@@ -227,6 +227,7 @@ An error when the compiler can see it; a stop with a message while running when 
 | `∈` | `in` |
 | `√` | `sqrt` |
 | `↦` | `=>` |
+| `∞` | `inf` (added Dec 2 2026, the user's choice) |
 | `x²`, `r⁻¹` (superscript `⁰`…`⁹` and `⁻`) | `x^2`, `r^-1` (added Dec 1 2026, the user's choice) |
 
 ```
@@ -236,6 +237,7 @@ if distance ≤ radius and target ∈ visible:
 
 - **Typed like Greek letters:** `\le` then Tab becomes `≤`.
 - **Superscripts are a power,** not part of a name: `E := m * c²`, `a := G * M / r²`. Typed `\^2` then Tab. Not a name as in Julia and Swift, where `r²` looks squared but isn't; not an error, which would refuse the notation Caracal promises.
+- **`∂` and `∇` are kept for future maths operators** (the user's choice, Dec 2 2026), the derivative and the gradient, designed with arrays; until then they are errors, not name characters, so no code can take them as names first.
 - **No new symbols can be invented;** the list grows only by a decision.
 - **Mixed styles:** a formatter setting could keep each project to one (decided with the formatter).
 
