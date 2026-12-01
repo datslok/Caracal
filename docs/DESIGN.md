@@ -47,3 +47,4 @@ To decide, roughly in this order:
 - Units of measure, for when they are built: new units, units in parameter types, angles
 - Digit separators in numbers (`20_000`, used in the README's example)
 - A project's settings file: its name and format
+- A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))

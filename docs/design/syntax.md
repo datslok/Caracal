@@ -73,6 +73,8 @@ firstColumn := grid[.., 0]
 everyOther := x[.. by 2]
 ```
 
+A slice is a window into the array, not a copy ([ownership](building.md)).
+
 **Rule (the user's): `..` has a space on each side** wherever something stands there: `1 .. len(t)`, `u[2 ..]`, `u[.. -2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
 
 The end is left out, as in Python. **Why:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).

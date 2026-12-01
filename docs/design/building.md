@@ -8,7 +8,19 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 
 - **Values by default.** `b = a` on a `Vec3` copies 12 bytes. A list of particles sits packed in memory like a C++ `std::vector`.
 - **The compiler moves instead of copying** when a value is used for the last time, so passing a big list around costs nothing.
-- **Borrowing lasts only for a call.** A function can borrow a value while it runs but can't keep it. That one rule removes most of Rust's difficulty: there are no lifetime annotations. Hylo works this way; Swift did too, but is now adding stored borrowed views with lifetime annotations ([fact check](../research/FACT_CHECK.md)).
+- **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it. That one rule removes most of Rust's difficulty: there are no lifetime annotations.
+- **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
+
+  ```
+  u := [10, 20, 30, 40, 50]
+  part := u[1 .. 3]      # looks at 20, 30
+  part[0] = 99           # u is now [10, 99, 30, 40, 50]
+  u.append(60)           # fine: part isn't used any more
+  ```
+
+  A window has `u`'s permissions: read-only if `u` is a `const` or a parameter without `mut`. A separate piece is asked for on purpose (`.copy()`; its spelling is still open).
+
+  **Why:** a window into a million numbers costs the same as one into three, as in numpy. Swift and Mojo both began with borrows only for a call and had to add views that last longer, for slices, string views and loops over their own containers; Hylo's views last until their last use, as here, with no annotations ([Swift and Rust](../research/COMPARE_SWIFT_RUST.md), [Mojo](../research/COMPARE_MOJO_CODON.md)). The compiler checks the one new rule and explains a break.
 - **Two escape hatches:** a `shared` type with reference counting, for graphs and caches; and arenas, for "everything made this frame is freed at frame end".
 
 **Why:** a garbage collector pauses at moments you don't choose, and in a 120 Hz tick that's a stutter. Manual freeing is fast but brings use-after-free bugs. Ownership is as fast as manual freeing, and the compiler catches the bugs.
