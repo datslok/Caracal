@@ -71,6 +71,27 @@ The first compiler is C++23, with the same setup as Ocelot: tests first, hooks, 
 
 - **Later milestone, self-hosting:** the compiler rewritten in Caracal and compiled by the C++ one. A compiler is a big, real program; once Caracal can carry it comfortably, it's ready for games.
 
+## The command line
+
+**Rule (the user's, Dec 1 2026): every setting is set the same way, `--set name=value`, with a few short aliases for
+the common ones.**
+
+```
+caracal run sim.car -O2                         # an alias: means --set codegen.optimise=2
+caracal run sim.car --set target.system=linux   # any setting, by its name
+caracal settings                                # every setting, its value and what it does
+```
+
+- **Why:** each setting is named once, beside its field in the one settings struct (CLAUDE.md rule 5), and the command
+  line, the listing and later a project's settings file all walk that one description. No flag needs code of its own,
+  so none can be forgotten, and the command line and a settings file can't drift apart.
+- **Aliases are data:** a fixed table, each row "this flag means that `--set`". Two ways to say the same thing stay
+  manageable because the table is small and listed by `caracal --help`.
+- **Rejected:** a hand-written flag per setting (`-O2`, `--target=linux`, as GCC and Clang do): familiar, but each flag
+  needs its own parsing code, which is how a setting gets forgotten or the file and flags differ.
+- `caracal --version` and `caracal --help` work as in every program; the commands stay `caracal run`, `check` and
+  `test`.
+
 ## Apps on ClowderOS
 
 **Rule (the user's): Caracal is the native language for building apps on ClowderOS.**
