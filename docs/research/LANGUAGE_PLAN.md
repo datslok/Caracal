@@ -34,7 +34,7 @@ Each goes to the user, one at a time, most important first. Evidence in the `COM
 - **Integer overflow:** decided Dec 1 2026, stops the program; wrapping only when asked (`numbers.md`)
 - **Cycles in `shared`:** decided Dec 1 2026, `weak` back-links, a compiler warning, a leak report in test builds (`building.md`)
 - **Two `mut` borrows in one call:** decided Dec 1 2026, a `mut` argument can't also arrive through another parameter (`syntax.md`)
-- **Not yet decided anywhere:** hot reloading
+- **Hot reloading:** decided Dec 1 2026, a goal for a later phase (`building.md`)
 - **For the build plan:** the REPL on the compiler's own JIT from the start; libraries shipped compiled; a fast linker and LLVM at `-O0` before our own back end
 
 ## Build plan

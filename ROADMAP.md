@@ -26,7 +26,7 @@ Milestone: the core language decided and written down, its research checked, the
 - [ ] Research: the claims made from memory checked, other languages compared, [plan](docs/research/LANGUAGE_PLAN.md)
   - [x] The 35 claims checked, with sources: [FACT_CHECK.md](docs/research/FACT_CHECK.md), `research-pass`
   - [x] Mojo, Julia, Nim, Swift, Odin and Jai, Zig, Rust and Codon compared: `COMPARE_*.md`
-  - [ ] The questions they raised decided ([list](docs/research/LANGUAGE_PLAN.md))
+  - [x] The questions they raised decided ([list](docs/research/LANGUAGE_PLAN.md))
 - [ ] The phases below re-planned from the research
 
 ## Later phases (a first sketch, to be re-planned at the end of phase 0)
@@ -39,6 +39,7 @@ Milestone: the core language decided and written down, its research checked, the
 - **Structs, interfaces and errors**
 - **Arrays:** whole-array maths fused into one loop; the pendulum runs
 - **REPL and notebooks** through LLVM's JIT
+- **Hot reloading:** changed functions swap into a running program
 - **Standard library** without libc: the Windows API on Windows, system calls on Linux and ClowderOS
 - **Plotting**
 - **Later and optional:** generics' advanced parts, units of measure, one source for CPU and GPU, a Python bridge, our own back end for fast debug builds, self-hosting

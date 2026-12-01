@@ -53,6 +53,16 @@ The compiler has two halves. The **front end** reads Caracal, checks types and o
 
 - **Later and optional:** our own simple back end for fast debug builds, as Jai and Zig have.
 
+## Hot reloading
+
+**Rule (the user's, Dec 1 2026): changing code while a program runs is a goal for a later phase, kept in mind from the start.** Save a changed function and the running game or simulation carries on with the new code, keeping its state: the pendulum swings with the new gravity, without a restart.
+
+- **Function bodies swap in live;** changing a struct's fields (its layout in memory) means a restart, at least at first.
+- **LLVM's JIT,** already planned for the REPL, is the natural tool.
+- **Kept in mind now** because early compiler choices decide whether it's easy or hard later.
+
+**Why:** a fast tweak-and-see loop is much of "fast and easy" for games and prototyping. A studio leaving Rust after three years named its absence among the main reasons ([Swift and Rust](../research/COMPARE_SWIFT_RUST.md)); Handmade Hero made the trick famous in C *(from memory)*.
+
 ## The compiler is written in C++23
 
 The first compiler is C++23, with the same setup as Ocelot: tests first, hooks, docs checks.
