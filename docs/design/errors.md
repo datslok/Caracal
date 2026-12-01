@@ -30,3 +30,26 @@ except FileNotFound:
   **Why:** whether a function can fail is part of its promise to callers in other files; inferred, a change deep inside can ripple out unseen. Nim and Mojo both started by inferring it and moved to writing it ([Julia and Nim](../research/COMPARE_JULIA_NIM.md), [Mojo](../research/COMPARE_MOJO_CODON.md)). Inside one file you see the code anyway, so private helpers stay light.
 - **Both warnings are quiet in scripts, the REPL and notebooks,** so `data := readFile("results.csv")` just works there; and on in projects, where the zero-warnings habit means every failing line gets its `try` and every public function that can fail its `raises`.
 - **Bugs panic:** an index out of range, a whole number that overflows or a failed `assert` stops the program with a message and the call stack.
+
+## The compiler's messages
+
+**The user's choice, Dec 1 2026,** after [the research](../research/PARSER_AND_ERRORS.md): Rust's shape in plain words. A typo in `fib.car`:
+
+```
+error: `fibb` isn't defined
+ --> fib.car:7:11
+  |
+7 |     print(fibb(n))
+  |           ^^^^
+  |
+help: did you mean `fib`? It's defined on line 1
+```
+
+- **The line as written, the spot underlined,** one plain statement of what's wrong, then a hint when there is one.
+- **Position first:** `file:line:column`, so editors and agents jump straight there. A one-line form (`fib.car:7:11: error: …`) serves editors and tests.
+- **A JSON form for tools and AI agents:** each message as data (file, line, column, message, hints), chosen by a setting.
+- **Fixes as exact edits:** a hint that can be applied says what to replace and where ("line 7, columns 11 to 14: `fib`"), so an editor or an agent applies it directly (Clang's fix-its, Rust's suggestions *(from memory)*).
+- **Why:** the most familiar shape for people coming from Rust and Python, and the easiest for agents, who have seen it countless times; Elm's first person costs words, Carbon's box drawing garbles in some terminals.
+- **No error codes for now** (the user's choice, Dec 2 2026): no Rust-style `E0425`; once `docs/learn/` has lessons, a message links to its lesson. The JSON form carries each message's kind as a stable name (`unknown-name`) for agents to match on. Codes can come later without breaking anything.
+- **At most 20 errors a run** (the user's choice, Dec 2 2026), then "too many errors (20); fix these and run again, or raise --set maxErrors". The first errors are usually the real ones; the limit lives in `Settings` (rule 5), and the JSON form follows it too.
+- **Colour only in a terminal** (the user's choice, Dec 2 2026): plain when the output goes to a file, a pipe or an agent, none at all when `NO_COLOR` is set, and settable with `--set`, as Python 3.13 and Rust do.

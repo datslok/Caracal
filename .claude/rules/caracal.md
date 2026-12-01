@@ -19,10 +19,13 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | building.md |
 | `b = a` shares a list | `b = a` moves it (if `a` is unused after) or is an error: `b = a.copy()` | building.md |
 | `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` always means "is of type" | syntax.md |
+| `a < b > c` chains any way | chains only one way: `0 < x ≤ 1`, `a == b == c`; mixed directions are errors | syntax.md |
+| `a and b or c` by precedence | unclear mixes need brackets: `(a and b) or c`; maths order works as usual | syntax.md |
 | `lambda x: x*x` | `x => x^2` | syntax.md |
 | `class C:` | `C := struct`, `I := interface`; no inheritance, `use Body` embeds | structs.md |
 | `_private` | `private` keyword; public by default | structs.md |
 | `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81`) | syntax.md |
+| `.5`, `5.` | `0.5`, `5.0`: digits on both sides of the dot; `3e8` is a decimal | numbers.md |
 | `int(x)`, `float(x)` | `x -> f32`; decimal to whole only by `floor`, `round`, `trunc` | numbers.md |
 | ints grow without limit | a whole number that overflows stops the program; wrapping only when asked | numbers.md |
 | `f32 * f64` mixes | an error until one side converts | numbers.md |
@@ -34,8 +37,8 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 
 **Same as Python:** indentation (spaces only; tabs are errors), `#` comments, `//` floor division, `/` real division (also on integers), `if`/`for`/`while`, `try:`/`except`, tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
 
-**From other languages:** `:=` and `name: T = v` (Odin, Jai), generics in `[ ]` with `T: Bound` and `where` (Python 3.12, Rust, Swift), embedding (Go), Greek and subscript names, `\theta` + Tab (Julia), `end` in brackets (Julia), units after a number `9.81 m/s^2` (built in, like F#), test blocks (Zig).
+**From other languages:** `:=` and `name: T = v` (Odin, Jai), generics in `[ ]` with `T: Bound` and `where` (Python 3.12, Rust, Swift), embedding (Go), Greek, subscript and prime names (`v₀`, `x′`), `\theta` + Tab (Julia), `end` in brackets (Julia), units after a number `9.81 m/s^2` (built in, like F#), test blocks (Zig).
 
-**Maths symbols:** `≤ ≥ ≠ ∈ √ ↦` mean the same as `<= >= != in sqrt =>`.
+**Maths symbols:** `≤ ≥ ≠ ∈ √ ↦ ∞` mean the same as `<= >= != in sqrt => inf`; `∂ ∇` are reserved; superscripts are powers (`r²` is `r^2`, `x⁻¹` is `x^-1`), never part of a name.
 
 Keep this file in step: a decision that changes how Caracal differs from Python updates its row the same turn.

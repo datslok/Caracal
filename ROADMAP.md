@@ -56,8 +56,20 @@ Milestone ✔: `caracal --version`, and a test seen to fail and pass.
 Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear error with line and column.
 
 - [x] Research: [lexer](docs/research/LEXER.md), [parser and errors](docs/research/PARSER_AND_ERRORS.md), [Windows back end](docs/research/BACKEND_WINDOWS.md): `research-first-program`
+- [x] Decisions: messages, names, numbers, precedence, chains, the compiler's insides: `decide-first-program`
 - [ ] A thin slice of the whole compiler: numbers, `:=`, `if`, loops, typed functions, `print`
+  - [ ] Foundations: `base/` (interning, index vectors), `source/` (files, line and column), `diagnostics/`: `foundations`
+  - [ ] `print(42)` end to end, each layer at its smallest, linked by lld with no C library: `print-42`
+  - [ ] Message tests: expected messages beside their lines in `.car` tests, the update tool: `message-tests`
+  - [ ] Unicode tables generated: names, subscripts, primes, NFC, look-alikes: `unicode-tables`
+  - [ ] The lexer in full: names, indentation, numbers, maths symbols, superscripts, errors: `lexer`
+  - [ ] The parser in full: the slice's grammar, brackets when unclear, chains, recovery: `parser`
+  - [ ] The checker: functions in any order, types, `:=`, "did you mean": `checker`
+  - [ ] Lowering widened: functions, calls, `if`, loops, comparisons: `lower-slice`
+  - [ ] Messages' JSON form, exact fixes, colour, the limit of 20: `diagnostics-forms`
 - [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)
+  - [ ] `caracal run` and `build`: the cache, the exit code, the timeout, the job object, identical builds: `run-command`
+  - [ ] Milestone: `examples/fib.car`, its typo test, compile time measured, the first lesson: `fib-milestone`
 
 ## Phase 3: Numbers and functions
 

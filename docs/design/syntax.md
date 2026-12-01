@@ -21,6 +21,7 @@ if speed > 10:
 ```
 
 - **Tabs are a compile error.** Spaces only, so code can never look right but mean something else.
+- **Rule (the user's, Dec 2 2026): a line ends with LF or CR LF; a lone CR is an error,** as in Carbon. A file works whichever system wrote it, and a lone CR almost always means a broken file.
 - **A built-in formatter** lays everyone's code out the same way.
 - **Comments start with `#`** (`//` is floor division).
 
@@ -110,6 +111,18 @@ resetWorld() :=
     particles.clear()
 ```
 
+**Rule (the user's, Dec 2 2026): functions may be used above where they are defined,** so a file reads top-down, `main` first and the details below. The compiler reads every function's first line, then the bodies (as Rust, Zig and Swift do); the cost is one quick pass at compile time, none at run time. Local variables stay top to bottom: `x := …` comes before `x` is used.
+
+**Rule (the user's, Dec 2 2026): a function that calls itself writes its return type.** Without it, the error gives the exact fix:
+
+```
+error: `fib` calls itself, so write its return type
+ --> fib.car:1:1
+help: fib(n: i64) -> i64 :=
+```
+
+**Why:** one simple rule, where working it out from the other branches breaks for functions that call each other and gives confusing messages when branches disagree; recursive functions are rarely one-liners, so the type helps the reader too.
+
 - **`-> f64` is the return type.** One-liners usually leave it out; the compiler infers it.
 - **`name(…) :=` always defines,** even with no parameters, so a definition is never mistaken for a call.
 - **A parameter's type may be left out,** as in Python:
@@ -192,6 +205,9 @@ An error when the compiler can see it; a stop with a message while running when 
 - **Units as a suffix** where they aren't obvious: `timeout_ms`, `restPotential_mV`.
 - **Rule (the user's): Greek letters are allowed in names,** so code looks like the formula on paper: `θ += ω * Δt`. Plain names (`theta`) work as well. Typing one: `\theta` then Tab becomes `θ`, Julia's trick, in Caracal's editor support. Julia and Python 3 allow Greek names.
 - **Rule (the user's, Dec 1 2026): subscript characters may end a name,** as in `v₀`, `x₁`, `Δtₙ`, typed `\_0` then Tab. The subscript is part of the name: `v₀` is one variable, not `v` at index 0. Julia allows these ([check](../research/COMPARE_JULIA_NIM.md)).
+- **Rule (the user's, Dec 1 2026): a name is Unicode's name characters, plus the subscripts, plus primes at the end,** as in `größe`, `v₀`, `x′`, `f″`. Unicode's list (`XID_Start`/`XID_Continue`, as Python, Rust and Swift use) holds every alphabet's letters but not the subscript digits `₀`…`₉`, which come from its maths profile, added on purpose ([lexer research](../research/LEXER.md)). **Why primes:** `x′` and `t′` are everywhere in maths and physics; Julia allows them. A typed `x'` gets an error pointing to `x′`. A subscript or prime never starts a name (the user's choice, Dec 2 2026): Unicode counts `ₙ` as a letter, but a lone `ₙ := 3` is almost always a typo. Not Julia's wider set (currency, maths symbols inside names): it would use up symbols wanted as operators.
+- **Rule (the user's, Dec 2 2026): names that look the same are the same.** A letter stored two ways (`é` as one character, or `e` plus an accent mark, as text from a PDF or a Mac file name may arrive) is turned into one form, Unicode's NFC, as Rust and Julia do. **Why:** an error about an invisible difference (C++23's way) confuses beginners; the cost is a table of a few kilobytes, generated from Unicode's files. Not Python's stronger NFKC, which turns `x₁` into `x1` ([lexer research](../research/LEXER.md)).
+- **Rule (the user's, Dec 2 2026): true look-alikes are the same character,** from a small fixed list, each added by a decision (Julia's way): the micro sign `µ` (AltGr+M on many keyboards) is Greek `μ`, and the minus sign `−` (in formulas pasted from a PDF) is `-`. **Why:** two variables that look identical, or an error over a difference nobody can see, are both worse than what you see being what you get.
 - **Rule (the user's): constants are named like variables, not `SHOUTING_CASE`,** and a maths or physics symbol keeps its own case:
 
   ```
@@ -212,6 +228,8 @@ An error when the compiler can see it; a stop with a message while running when 
 | `∈` | `in` |
 | `√` | `sqrt` |
 | `↦` | `=>` |
+| `∞` | `inf` (added Dec 2 2026, the user's choice) |
+| `x²`, `r⁻¹` (superscript `⁰`…`⁹` and `⁻`) | `x^2`, `r^-1` (added Dec 1 2026, the user's choice) |
 
 ```
 if distance ≤ radius and target ∈ visible:
@@ -219,10 +237,40 @@ if distance ≤ radius and target ∈ visible:
 ```
 
 - **Typed like Greek letters:** `\le` then Tab becomes `≤`.
+- **Superscripts are a power,** not part of a name: `E := m * c²`, `a := G * M / r²`. Typed `\^2` then Tab. Not a name as in Julia and Swift, where `r²` looks squared but isn't; not an error, which would refuse the notation Caracal promises.
+- **`∂` and `∇` are kept for future maths operators** (the user's choice, Dec 2 2026), the derivative and the gradient, designed with arrays; until then they are errors, not name characters, so no code can take them as names first.
 - **No new symbols can be invented;** the list grows only by a decision.
 - **Mixed styles:** a formatter setting could keep each project to one (decided with the formatter).
 
 **Why:** code can match the formula on paper, as Julia's does, and nobody is forced to use them.
+
+## Brackets when the order is unclear
+
+**Rule (the user's, Dec 2 2026): well-known orders work as usual; a mix whose order isn't obvious is an error asking for brackets** (Carbon's partial order, [parser research](../research/PARSER_AND_ERRORS.md)).
+
+```
+y := a + b * c         # fine: * first
+z := -x^2              # fine: -(x^2), as in maths
+if a and b or c:       # error: add brackets: (a and b) or c, or a and (b or c)
+if (a and b) or c:     # fine
+```
+
+- **Well-known:** maths order, comparisons below arithmetic, `not`, `and`, `or` below those; the exact table is written with the parser.
+- **Why (the user's):** as in maths, an expression with two possible readings is always written so only one is left. Python's single ladder answers every mix, but nobody remembers the rare ones, and a misread line in a simulation gives a plausible wrong number with no warning.
+
+## Comparisons chain one way
+
+**Rule (the user's, Dec 1 2026): comparisons chain as in Python, but only when they all point the same way.**
+
+```
+if 0 < x ≤ 1:          # x in (0, 1]: 0 < x and x ≤ 1
+if xMin ≤ x < xMax:    # fine
+if a == b == c:        # fine: all equal
+if a < b > c:          # error: the comparisons point opposite ways; write a < b and b > c
+```
+
+- **A chain is all `<` and `≤`, all `>` and `≥`, or all `==`;** anything else is an error with that hint. Each middle value is worked out once, as in Python.
+- **Why:** intervals read as on paper, while the mixed chains Python allows (`a < b > c`) are almost always mistakes. Rust and Zig refuse every chain, which refuses the interval too ([parser research](../research/PARSER_AND_ERRORS.md)).
 
 ## Brackets: boxes, sets and dictionaries
 

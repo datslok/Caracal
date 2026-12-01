@@ -15,6 +15,8 @@ count := 3                      # nothing decides: i64
 
 - **Pick a type yourself with `->`:** `number := 1.5 -> f32`. The arrow applies to everything on its left; inside a bigger formula use brackets: `(mass -> f64) * speed^2`.
 - **Per value only.** There's no file-wide default: a line means the same in every file, so copied code never silently changes precision.
+- **Rule (the user's, Dec 2 2026): a decimal has digits on both sides of its dot; an exponent makes a decimal.** `0.5`, `5.0`, `3e8`, `1.5e-9`; `.5` and `5.` are errors ("write 0.5"). **Why:** a lone dot is easy to miss, and `5.` would clash with method calls (`5.abs()`); `3e8` stays because physics writes constants that way, and like `9.81` it becomes `f64` unless something decides otherwise. Carbon refuses `3e8` too ([lexer research](../research/LEXER.md)); nobody misreads it as whole.
+- **Rule (the user's, Dec 2 2026): the rest of number writing follows Python, a little stricter.** Underscores between digits, also after the dot (`1_000_000`, `1.000_001`), never two in a row or at an end; `0x`, `0b`, `0o` in lowercase only, hex digits in either case (`0xFF_FF`); leading zeros (`0123`) an error, since C reads that as octal. No hex decimals (`0x1p-3`) for now; they can come later without breaking anything.
 - **A number that doesn't fit is an error:** `b: u8 = 300`.
 - **Rule (the user's, Dec 1 2026): a whole-number result that doesn't fit stops the program,** like an index out of range: `x: u8 = 255` then `x += 1` gives "overflow: 255 + 1 doesn't fit in u8". Code that wants wrapping (hashes, random numbers) says so with a wrapping form (spelling still open). Decimals don't overflow; they become `inf`.
 
