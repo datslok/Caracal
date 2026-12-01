@@ -21,6 +21,7 @@ Each step is one short line: what it builds, its branch names and the doc holdin
 Milestone: the core language decided and written down, its research checked, the later phases planned.
 
 - [x] Repo, `.gitattributes` (LF), README, ROADMAP, CLAUDE.md, the design doc: `repo-setup`
+- [x] Docs rules and skills from Ocelot (`docs.md`, `compact-docs`, `docs-review`), `new-session` skill: `ocelot-conventions`, `new-session-skill`
 - [ ] Core decisions in `docs/DESIGN.md` (open ones listed at its end)
 - [ ] Research: the claims made from memory checked, other languages compared, [plan](docs/research/LANGUAGE_PLAN.md)
 - [ ] The phases below re-planned from the research
