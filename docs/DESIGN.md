@@ -33,6 +33,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance |
+| [Modules](design/modules.md) | One file is one module, `import` |
 | [Errors](design/errors.md) | Errors as values with Python's shape, `try` |
 
 ---
@@ -41,7 +42,7 @@ It has three jobs, and every decision is weighed against all three:
 
 To decide, roughly in this order:
 
-- Modules and imports, with layers the compiler checks
+- Modules: how imports are written (`import x`, taking single names), layers the compiler checks
 - Built-in tests that register themselves
 - Units of measure, for when they are built: new units, units in parameter types, angles
 - One source for CPU and GPU code
