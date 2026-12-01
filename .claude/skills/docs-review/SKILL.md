@@ -13,4 +13,4 @@ Homes and budgets: `.claude/rules/docs.md`. Shrinking: `compact-docs` skill.
 4. **Architecture (once code exists):** each file describes the code as it is now; history and measurements belong in `docs/BUILDLOG.md`.
 5. **`README.md`:** what Caracal is, its status and how to build and run it, current and within budget.
 6. **Memory:** project rules out of Claude's memory (they live in `CLAUDE.md`, rules or skills); duplicates merged; stale entries deleted.
-7. Budgets met (by hand until `tools/docs_check.py` exists); everything moved or cut is explained to the user.
+7. `python -I tools/docs_check.py` passes and `--report`'s warnings are read; everything moved or cut is explained to the user.

@@ -42,7 +42,7 @@ Milestone: `caracal --version`, and a test seen to fail and pass.
 - [x] What to take from Mewton, Ocelot and ClowderOS: [FROM_SIBLINGS.md](docs/research/FROM_SIBLINGS.md), `from-siblings`
 - [x] The rules and the build system decided from it: `sibling-rules`, `build-system-choice`
 - [x] Personal-info check in git's hooks (`tools/personal_check.py`), from Ocelot: `personal-check`
-- [ ] Docs check (`tools/docs_check.py`): budgets, roadmap lines, the index, layers
+- [x] Docs check (`tools/docs_check.py`): budgets, roadmap lines, the index, layers: `docs-check`
 - [ ] Claude hooks: forbidden flags, branch flow, slow runs ask first, leftover programs
 - [ ] LLVM's developer package in MSYS2 (updates the shared LLVM and Clang: the user's go first)
 - [ ] CMake and Ninja, Ocelot's test framework, `visible_tests.ps1`, `caracal --version`: the milestone
