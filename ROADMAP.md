@@ -22,7 +22,7 @@ Milestone: the core language decided and written down, its research checked, the
 
 - [x] Repo, `.gitattributes` (LF), README, ROADMAP, CLAUDE.md, the design doc: `repo-setup`
 - [x] Docs rules and skills from Ocelot (`docs.md`, `compact-docs`, `docs-review`), `new-session` skill: `ocelot-conventions`, `new-session-skill`
-- [ ] Core decisions in `docs/DESIGN.md` (open ones listed at its end)
+- [x] Core decisions in `docs/design/`; the rest wait for their phase (`docs/DESIGN.md`, "Still open")
 - [ ] Research: the claims made from memory checked, other languages compared, [plan](docs/research/LANGUAGE_PLAN.md)
 - [ ] The phases below re-planned from the research
 
