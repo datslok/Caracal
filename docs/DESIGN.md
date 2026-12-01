@@ -308,10 +308,11 @@ count := 3                  # a plain number, no unit needed
 - **Optional:** a number without a unit is a plain number, as always. Quick scripts never have to mention units; a simulation can use them wherever a mix-up would hurt.
 - **Built in, not a library:** short to write (`2.0 m`, not `Meters(2.0)`) and with clear error messages, as F# does *(from memory)*.
 - **Built later:** decided now, implemented in a later phase (`ROADMAP.md`).
+- **Rule (the user's): a unit is written after a number, with a space,** as a physics book does: `2.0 m`, `9.81 m/s^2`. A unit counts as one only straight after a written number, so a variable called `m` (mass) or `s` still works. Not `2.0[m]` (`[ ]` looks things up), not F#'s `2.0<m>` *(from memory)* (`< >` compare), not `2.0 * m` (it would take the names `m` and `s` from every program).
 
 **Why:** a units mix-up is a classic, costly simulation bug (a Mars probe was lost to feet against metres *(from memory)*), and units make code read like a physics book.
 
-**Still open:** how a unit is written (`2.0 m`, `2.0[m]`, …) and how plain numbers and numbers with units mix.
+**Still open:** how plain numbers and numbers with units mix, and how a variable gets a unit (perhaps `x -> m`).
 
 ---
 
@@ -324,7 +325,7 @@ To decide, roughly in this order:
 - How a function returns several values
 - Modules and imports, with layers the compiler checks
 - Built-in tests that register themselves
-- Units of measure: how a unit is written, and how plain numbers mix with numbers with units
+- Units of measure: how plain numbers mix with numbers with units, and how a variable gets one
 - One source for CPU and GPU code
 - Reflection: settings, saving and hashing without listing fields by hand
 - Greek letters and symbols in names (`θ`, `Δt`)
