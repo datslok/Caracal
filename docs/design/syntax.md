@@ -227,6 +227,20 @@ if distance ≤ radius and target ∈ visible:
 
 **Why:** code can match the formula on paper, as Julia's does, and nobody is forced to use them.
 
+## Brackets when the order is unclear
+
+**Rule (the user's, Dec 2 2026): well-known orders work as usual; a mix whose order isn't obvious is an error asking for brackets** (Carbon's partial order, [parser research](../research/PARSER_AND_ERRORS.md)).
+
+```
+y := a + b * c         # fine: * first
+z := -x^2              # fine: -(x^2), as in maths
+if a and b or c:       # error: add brackets: (a and b) or c, or a and (b or c)
+if (a and b) or c:     # fine
+```
+
+- **Well-known:** maths order, comparisons below arithmetic, `not`, `and`, `or` below those; the exact table is written with the parser.
+- **Why (the user's):** as in maths, an expression with two possible readings is always written so only one is left. Python's single ladder answers every mix, but nobody remembers the rare ones, and a misread line in a simulation gives a plausible wrong number with no warning.
+
 ## Comparisons chain one way
 
 **Rule (the user's, Dec 1 2026): comparisons chain as in Python, but only when they all point the same way.**
