@@ -19,6 +19,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | building.md |
 | `b = a` shares a list | `b = a` moves it (if `a` is unused after) or is an error: `b = a.copy()` | building.md |
 | `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` always means "is of type" | syntax.md |
+| `a < b > c` chains any way | chains only one way: `0 < x ≤ 1`, `a == b == c`; mixed directions are errors | syntax.md |
 | `lambda x: x*x` | `x => x^2` | syntax.md |
 | `class C:` | `C := struct`, `I := interface`; no inheritance, `use Body` embeds | structs.md |
 | `_private` | `private` keyword; public by default | structs.md |
