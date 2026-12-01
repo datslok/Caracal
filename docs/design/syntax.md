@@ -1,0 +1,145 @@
+# Syntax
+
+Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, made on Dec 1 2026 unless a section says otherwise.
+
+## Four symbols, four meanings
+
+| Symbol | Means | Maths | Example |
+|---|---|---|---|
+| `:` | is of type | x ∈ ℝ | `x: f64`, `speed: f32 = 5.5` |
+| `->` | becomes this type | f: A → B | `1.5 -> f32`, `square(x: f64) -> f64` |
+| `:=` | is defined as | ≔ | `g := 9.81`, `square(x: f64) := x^2` |
+
+| `=>` | maps to (a value to a value) | x ↦ x² | `"g" => 9.81`, `x => x^2` |
+
+So `square(x: f64) -> f64 := x^2` reads as f: ℝ → ℝ, f(x) ≔ x². As in maths, → goes between kinds of things and ↦ between values: `1 -> f32` converts, `{1 => 2.5}` maps. `=>` is the keyboard's stand-in for ↦. A parameter is written `x: f64`, never `x -> f64`: it already *is* an f64, and `->` there would mean "convert whatever is passed in", the silent conversion Caracal rules out. Lean writes types the same way, `(x : ℝ)` *(from memory)*.
+
+## Blocks by indentation
+
+```
+if speed > 10:
+    brake()
+```
+
+- **Tabs are a compile error.** Spaces only, so code can never look right but mean something else.
+- **A built-in formatter** lays everyone's code out the same way.
+- **Comments start with `#`** (`//` is floor division).
+
+## `:=` defines, `=` changes
+
+`:=` is the maths symbol ≔, "is defined as". `=`, `+=` and friends change something that already exists.
+
+```
+velocity := 0.0                          # a new variable
+velocity += acceleration * dt            # a change
+velocty = velocity + acceleration * dt   # error: velocty doesn't exist
+```
+
+**Why:** in Python, `x = 5` both creates and changes, so a typo silently makes a new variable and the real one stays 0. Here it's one extra character for a whole class of bugs gone.
+
+- **A variable lives in the block it's made in.**
+- **But a name defined in every branch** of an `if`/`else` or `try`/`except`, with the same type, lives on after the block. Defined in only some branches, it's an error to use it afterwards.
+
+  ```
+  if fast:
+      dt := 1 / 240
+  else:
+      dt := 1 / 60
+  step(world, dt)          # fine: both branches defined dt
+  ```
+
+- **The REPL and notebooks may define a name again,** so re-running a cell never fails.
+- `:=` is short for `name: Type = value` with the type left out (as in Odin and Jai *(from memory)*).
+
+**Rejected:** `where` clauses ("energy = T + V, where T = …"). They only reorder `:=`, and add a second way to write the same thing.
+
+## Locals can change, `const` never does
+
+```
+const G = 6.674e-11
+
+omega := 0.0
+omega += alpha * dt        # fine: locals can change
+```
+
+The compiler sees every line of a function, so a "can't change" mark on locals would only help the reader, at the cost of friction in quick scripts. Function parameters are different, see `mut` below.
+
+## Ranges and slices use `..`
+
+```
+for i in 0 .. n:                  # 0, 1, …, n - 1
+interior := u[1 .. -1]
+firstColumn := grid[.., 0]
+everyOther := x[.. by 2]
+```
+
+**Rule (the user's): `..` has a space on each side** wherever something stands there: `1 .. len(t)`, `u[2 ..]`, `u[.. -2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
+
+The end is left out, as in Python. **Why:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).
+
+## Functions, written like maths
+
+**Rule (the user's): every definition uses `:=`,** functions included. There is no `fn` or `def`.
+
+```
+kineticEnergy(mass: f64, speed: f64) := 0.5 * mass * speed^2
+
+periodEstimate(length: f64, amplitude: f64) -> f64 :=
+    smallAngle := 2 * pi * sqrt(length / g)
+    return smallAngle * (1 + amplitude^2 / 16)
+
+resetWorld() :=
+    particles.clear()
+```
+
+- **`-> f64` is the return type.** One-liners usually leave it out; the compiler infers it.
+- **`name(…) :=` always defines,** even with no parameters, so a definition is never mistaken for a call.
+- **A parameter's type may be left out,** as in Python:
+
+  ```
+  double(x) := 2 * x
+
+  double(2.5)          # works on a decimal
+  double(Vec3(1, 2, 3))  # on a vector
+  double(heights)      # on a whole array
+  ```
+
+  Caracal works out what `x` is at each place the function is used, and makes a fast version for each kind it's used with, so leaving types off costs no speed. Inside one call nothing changes type. A wrong use (`double("cat")`) is caught before the program runs, and the message names the call it came from. This is generics done silently; writing an explicit blank (`biggest[T](a: T, b: T)`, "a and b are the same kind") is for when you want to say more. Julia and C++'s `auto` parameters work this way *(from memory)*.
+- **Default values and named arguments:**
+
+  ```
+  simulate(steps: i64, dt: f64 = 1 / 120, damping: f64 = 0.0) := ...
+  simulate(1000, damping = 0.3)
+  ```
+
+- **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0 .. 10)`. They use `=>`, "maps to" (x ↦ x²); `->` belongs to types.
+
+## `mut` on parameters
+
+```
+step(particles: mut List[Particle], dt: f64) :=
+    for p in mut particles:
+        p.position += p.velocity * dt
+```
+
+A function may change what it's given only if the parameter says `mut`. You can't see inside a function you call, so this is the one place where a "may change" mark really protects you, and ownership needs it to keep borrows safe.
+
+## Names
+
+- **`camelCase`** for functions and variables, **`PascalCase`** for types, as in Mewton, Ocelot and Whisker.
+- **Units as a suffix** where they aren't obvious: `timeout_ms`, `restPotential_mV`.
+- **Still to confirm:** the case for constants (`GRAVITY` or `gravity`).
+
+## Brackets: boxes, sets and dictionaries
+
+```
+particles := List[Particle]()                 # [ ] : a box's label, what it holds
+primes := {2, 3, 5, 7}                        # { } : a set, as on paper
+constants := {"g" => 9.81, "c" => 3e8}        # { } with => : a dictionary
+constants["g"]                                # [ ] : looking something up
+```
+
+- **`[ ]` labels a box** (`List[Particle]`, `Pair[f64]`) and an explicit blank (`biggest[T](a: T, b: T)`), as in Python 3.12 *(from memory)*. It also indexes; a label is a type and an index is a value, so they never mix.
+- **`{ }` is a set,** maths' set notation, and **a dictionary is a set of key ↦ value pairs.** Python's `{"g": 9.81}` can't work here, because `:` means "is of type".
+
+**Why not `<T>`:** `<` and `>` are "less than" and "greater than", and formulas are full of them.

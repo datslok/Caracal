@@ -11,12 +11,12 @@ Budgets and homes: `.claude/rules/docs.md`. The goal is the same facts in fewer 
 
 ## Order of cuts (cheapest loss first)
 
-1. **Move, don't delete:** history and measurements go to `docs/BUILDLOG.md`; research to its research doc; a decision's long discussion to its research doc, the decision itself stays in `docs/DESIGN.md`; a procedure to a skill.
+1. **Move, don't delete:** history and measurements go to `docs/BUILDLOG.md`; research to its research doc; a decision's long discussion to its research doc, the decision itself stays in its `docs/design/` topic file; a procedure to a skill.
 2. **Duplicates become links:** keep the fact in its one home, link to it from the others.
-3. **Split by topic:** `DESIGN.md` past its budget becomes `docs/design/<topic>.md` files (syntax, numbers, arrays, structs, errors…), each listed in `docs/INDEX.md`. Never split mid-topic just to fit. Prefer this to step 5 whenever rewording would lose meaning.
+3. **Split by topic:** a `docs/design/` topic file past its budget splits into narrower topics, each listed in `docs/DESIGN.md` and `docs/INDEX.md`. Never split mid-topic just to fit. Prefer this to step 5 whenever rewording would lose meaning.
 4. **Rules a tool can check become the tool:** a hook, a test or `tools/docs_check.py` once it exists; then delete the prose.
 5. **Then wording:** prose into bullets and tables, filler cut ("in order to" to "to"), one idea per bullet. Keep every name, number with its unit, link, example and reason.
-6. **Delete only** what is no longer true (a decision the user reversed: check `DESIGN.md` first) or a duplicate whose home is named.
+6. **Delete only** what is no longer true (a decision the user reversed: check the design docs first) or a duplicate whose home is named.
 
 ## Root CLAUDE.md: it cannot split
 

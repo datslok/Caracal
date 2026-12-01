@@ -37,7 +37,7 @@ plot(t, theta)
 
 Phase 0: the language is being designed. Nothing is built yet.
 
-- [docs/DESIGN.md](docs/DESIGN.md): every decision about the language so far, with examples and reasons
+- [docs/DESIGN.md](docs/DESIGN.md): every decision about the language so far, by topic, with examples and reasons
 - [ROADMAP.md](ROADMAP.md): what comes next
 - [docs/INDEX.md](docs/INDEX.md): every doc
 
