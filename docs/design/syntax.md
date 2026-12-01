@@ -67,7 +67,8 @@ The compiler sees every line of a function, so a "can't change" mark on locals w
 ## Ranges and slices use `..`
 
 ```
-for i in 0 .. n:                  # 0, 1, …, n - 1
+for i in 1 .. n:                  # 1, 2, …, n
+for i in 0 ..< n:                 # 0, 1, …, n - 1: n steps from 0
 interior := u[1 .. end - 1]
 firstColumn := grid[.., 0]
 everyOther := x[.. by 2]
@@ -75,19 +76,25 @@ everyOther := x[.. by 2]
 
 A slice is a window into the array, not a copy ([ownership](building.md)).
 
-**Rule (the user's, Dec 1 2026): no negative indices; `end` counts from the end.** Inside `[ ]`, `end` is the length, so `u[end - 1]` is the last element and `u[1 .. end - 1]` drops the first and last. A negative index is out of range and stops the program, like any other. Outside `[ ]`, `end` is an ordinary name.
+**Rule (the user's, Dec 1 2026): `..` includes its end; `..<` stops before it.** As in maths, `1 .. n` is 1, 2, …, n (Python's `range(1, n + 1)`); `0 ..< n` is Python's `range(n)`. This replaces the earlier rule that `..` left its end out.
+
+**Rule (the user's, Dec 1 2026): no negative indices; `end` is the last position.** It means this only inside `[ ]`; elsewhere `end` is an ordinary name. A negative index is out of range and stops the program, like any other.
 
 ```
-u := [10, 20, 30, 40, 50]     # end is 5
-u[end - 1]                    # 50
+u := [10, 20, 30, 40, 50]     # positions 0 to 4, so end is 4
+u[end]                        # 50
+u[1 .. end]                   # [20, 30, 40, 50]
+u[1 .. end - 1]               # [20, 30, 40]
 u[i - 1]                      # i = 0: error, index -1 is out of range
 ```
 
-**Why:** in Python, `u[i - 1]` with `i = 0` quietly reads the *last* element, so a grid's left edge reads its right edge with no error. `end` can't be misread, and it makes bounds checks cheaper, on the GPU too; Mojo dropped negative indexing for the same reasons ([Mojo](../research/COMPARE_MOJO_CODON.md)). Julia writes `end` the same way (there the last index), C# writes `^1` *(from memory)*.
+The heat equation's inside points, i = 1, …, N − 1, with their neighbours: `u[1 .. end - 1] += k * (u[2 ..] - 2 * u[1 .. end - 1] + u[.. end - 2])`.
 
-**Rule (the user's): `..` has a space on each side** wherever something stands there: `1 .. len(t)`, `u[2 ..]`, `u[.. end - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
+**Why:** in Python, `u[i - 1]` with `i = 0` quietly reads the *last* element, so a grid's left edge reads its right edge with no error. `end` can't be misread, and it makes bounds checks cheaper, on the GPU too; Mojo dropped negative indexing for the same reasons ([Mojo](../research/COMPARE_MOJO_CODON.md)). Julia writes `end` the same way, C# writes `^1` *(from memory)*. Every range means what it says: "up to `end`" includes `end`, and `..<` shows "stops before" in its shape. Swift and Kotlin have both forms *(from memory)*.
 
-The end is left out, as in Python. **Why:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).
+**Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< len(t)`, `u[2 ..]`, `u[.. end - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
+
+**Why `..`:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).
 
 ## Functions, written like maths
 

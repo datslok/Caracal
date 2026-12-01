@@ -2,7 +2,7 @@
 
 **Fast and easy.** Caracal reads like Python, is written the way maths is written, and runs like C++.
 
-Python is the inspiration for how it reads: indentation, no ceremony, quick to pick up. Maths is the model for how it's written: `x := 5` is "x is defined as 5", `square(x: f64) := x^2` is f(x) ≔ x², `0 .. n` counts 0, 1, …, n − 1, and `->` means "becomes this type", as in f: A → B.
+Python is the inspiration for how it reads: indentation, no ceremony, quick to pick up. Maths is the model for how it's written: `x := 5` is "x is defined as 5", `square(x: f64) := x^2` is f(x) ≔ x², `1 .. n` counts 1, 2, …, n, and `->` means "becomes this type", as in f: A → B.
 
 It's made for three things:
 
@@ -24,7 +24,7 @@ t := linspace(0, 20, 20_000)
 θ[0] = 1.2
 ω := 0.0
 
-for i in 1 .. len(t):
+for i in 1 ..< len(t):
     α := -g / length * sin(θ[i - 1]) - damping * ω
     ω += α * dt
     θ[i] = θ[i - 1] + ω * dt

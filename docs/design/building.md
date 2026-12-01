@@ -22,7 +22,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 
   ```
   u := [10, 20, 30, 40, 50]
-  part := u[1 .. 3]      # looks at 20, 30
+  part := u[1 .. 3]      # looks at 20, 30, 40
   part[0] = 99           # u is now [10, 99, 30, 40, 50]
   u.append(60)           # fine: part isn't used any more
   ```
