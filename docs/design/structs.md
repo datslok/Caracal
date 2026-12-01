@@ -40,3 +40,20 @@ c.moveBy(Vec2(1, 0))
   A private field or method can be used only in its struct's file, which is its [module](modules.md). **Why:** the code that uses the field stays clean (`self.balance`, not Python's `self._balance`), as in C++, Java and Swift *(from memory)*; public by default keeps the Python feel; one keyword for fields and methods means one rule to learn, and a struct shows the outside only what's meant to be used.
 
 **Why no inheritance:** inheritance is best at "this is a kind of that"; interfaces are best at "this can do that", which is what games and simulations mostly ask. A `FlyingEnemy` is simply both `Flies` and `Enemy`, with no single parent to choose. It's also how Mewton's ECS and Whisker's driver tables already work.
+
+## Reflection while compiling
+
+**Rule (the user's): code can loop over a struct's fields, and the compiler unrolls the loop while compiling.**
+
+```
+save(thing, file) :=
+    for field in fieldsOf(thing):
+        file.write(field.name, field.value)
+
+save(settings, file)      # works for any struct
+```
+
+- **No cost while running:** the result is exactly the hand-written version, one line per field.
+- **Not Python's and Java's reflection while running** *(from memory)*: that would make every struct carry a description of itself in memory and look fields up slowly, a hidden cost.
+
+**Why:** saving, printing, hashing and settings menus are written once for every struct, and never forget a field that was added later. Zig, Jai and C++26 do this *(from memory)*.
