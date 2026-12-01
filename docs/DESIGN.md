@@ -41,7 +41,6 @@ It has three jobs, and every decision is weighed against all three:
 
 To decide, roughly in this order:
 
-- Generics: how a condition on a blank is written (`T: Ordered`)
 - Private fields
 - How a function returns several values
 - Modules and imports, with layers the compiler checks

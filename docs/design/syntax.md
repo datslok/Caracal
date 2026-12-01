@@ -105,6 +105,14 @@ resetWorld() :=
   ```
 
   Caracal works out what `x` is at each place the function is used, and makes a fast version for each kind it's used with, so leaving types off costs no speed. Inside one call nothing changes type. A wrong use (`double("cat")`) is caught before the program runs, and the message names the call it came from. This is generics done silently; writing an explicit blank (`biggest[T](a: T, b: T)`, "a and b are the same kind") is for when you want to say more. Julia and C++'s `auto` parameters work this way *(from memory)*.
+- **Rule (the user's): a condition on a blank goes inside its brackets, with `:`:**
+
+  ```
+  biggest[T: Ordered](a: T, b: T) := a if a > b else b
+  totalArea[S: HasArea](shapes: List[S]) := sum(s.area() for s in shapes)
+  ```
+
+  The condition is an [interface](structs.md), "what the type can do"; `biggest(cat1, cat2)` is an error if cats can't be compared. **Why:** `:` already means "is of type", so `T: Ordered` reads "T is something ordered", like maths' x ∈ S; it's short for the common single condition, as in Python 3.12, Rust and Swift *(from memory)*. A `where T: Ordered` at the end, for long lists of conditions, could be added later without a clash.
 - **Default values and named arguments:**
 
   ```
