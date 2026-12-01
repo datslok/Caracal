@@ -36,7 +36,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Modules](design/modules.md) | One file is one module; `import` and `from … import`; layers |
 | [Tests](design/tests.md) | `test` blocks that register themselves |
 | [Plotting](design/plotting.md) | Our own plotting library |
-| [Errors](design/errors.md) | Errors as values with Python's shape, `try` |
+| [Errors](design/errors.md) | Errors as values with Python's shape, `try`; the compiler's messages |
 
 ---
 
