@@ -17,7 +17,7 @@ Each item below is a proposal until the user decides it. Rules go into `CLAUDE.m
 | **Layers, checked** (Mewton 4, Ocelot 6, ClowderOS 7; **adopted as Caracal's rule 10, the user's choice, Dec 1 2026**; the list of layers for the user's OK with the first code): a `src/` folder includes only from lower layers (`docs/LAYOUT.md`); includes from the `src` root, never `../` | The same; the compiler's natural layers are text and diagnostics < lexer < parser < checker < code generation < driver. The docs check enforces it | The parser never reaches into LLVM, so the front end stays testable without it and could later be reused by editor support |
 | **Close every copy you start** (Mewton 1, Ocelot 1, ClowderOS 2; **adopted as Caracal's rule 11, with a timeout on every run, the user's choice, Dec 1 2026**), with a Stop hook that keeps the turn going while one runs | Needed once the REPL or a hot-reloading program exists (phase 7); the hook can come with the other hooks in phase 1, its list empty until then | A forgotten copy keeps using the user's CPU while they game |
 | **Not by hand** (Ocelot 13, ClowderOS 11; **adopted as Caracal's rule 12, LLVM only, the user's choice, Dec 1 2026**): the few outside libraries allowed, named; anything else needs the user's go | LLVM is the one so far (`docs/design/building.md`). To decide when needed: a linker (LLVM's lld), a test framework (Ocelot's is ours) | One list stops libraries creeping in one "small" dependency at a time |
-| **Settings in one named place** (Mewton 6, Ocelot 11, ClowderOS 9), reachable from the command line | The compiler's options (optimisation level, warnings as errors, targets) in one settings struct, each named once and settable from the command line | Rule 5 already asks for one named place; this says where |
+| **Settings in one named place** (Mewton 6, Ocelot 11, ClowderOS 9; **adopted into Caracal's rule 5, the user's choice, Dec 1 2026**), reachable from the command line | The compiler's options (optimisation level, warnings as errors, targets) in one settings struct, each named once and settable from the command line | Rule 5 already asks for one named place; this says where |
 
 ## Tools to copy in phase 1
 
@@ -53,4 +53,3 @@ Each item below is a proposal until the user decides it. Rules go into `CLAUDE.m
 ## Open for the user
 
 - **The build system.** Ocelot uses CMake with Ninja, under its rule that CMake files only list targets and files, any logic being a Python script in `tools/`. Mewton and ClowderOS use make. LLVM ships its own CMake package (`find_package(LLVM)`) *(from memory)*, which favours Ocelot's way.
-- **Each rule in the first table:** whether it goes into `CLAUDE.md`, and in what words.
