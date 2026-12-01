@@ -5,8 +5,11 @@ Run from the repo root: python -I tools/hooks/test_claude_hooks.py (docs/archite
 
 import io
 import json
+import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 import unittest.mock
 from pathlib import Path
@@ -17,12 +20,15 @@ sys.path.insert(0, str(HOOKS_FOLDER))
 import claude_hooks  # noqa: E402
 
 SCRIPT = HOOKS_FOLDER / "claude_hooks.py"
+REPO_ROOT = HOOKS_FOLDER.parents[1]
 
 
-# Runs the hook script as Claude Code does: the check's name as argument, the event as JSON on stdin.
-def run_hook(check, event):
+# Runs the hook script as Claude Code does: the check's name as argument, the event as JSON on stdin, the project's
+# root in CLAUDE_PROJECT_DIR when given.
+def run_hook(check, event, project=None):
+    environment = dict(os.environ, CLAUDE_PROJECT_DIR=str(project)) if project is not None else None
     return subprocess.run([sys.executable, "-I", str(SCRIPT), check], input=json.dumps(event), capture_output=True,
-                          text=True, encoding="utf-8", timeout=60)
+                          text=True, encoding="utf-8", timeout=60, env=environment)
 
 
 class ReadingTheEvent(unittest.TestCase):
@@ -243,6 +249,52 @@ class DocsReminder(unittest.TestCase):
     def test_uncovered_code_is_named(self):
         reminder = claude_hooks.docs_reminder(["src/parser/parser.cpp"], self.COVERING)
         self.assertIn("src/parser/parser.cpp changed; no docs/architecture file's Covers: line claims it", reminder)
+
+
+class Formatting(unittest.TestCase):
+    # Which files are ours to format is tested with the format check (tools/test_format_check.py).
+
+    # The hook formats a written file with the project's .clang-format, the project found from CLAUDE_PROJECT_DIR,
+    # not from the shell's folder (a cd into src leaves the shell there).
+    def test_format_hook(self):
+        with tempfile.TemporaryDirectory() as folder:
+            shutil.copy(REPO_ROOT / ".clang-format", Path(folder) / ".clang-format")
+            source = Path(folder) / "src" / "a.cpp"
+            source.parent.mkdir()
+            source.write_bytes(b"int f(int a){if(a) return 1; return 2;}\n")
+            event = {"tool_name": "Write", "cwd": str(source.parent), "tool_input": {"file_path": str(source)}}
+            result = run_hook("format", event, project=folder)
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            self.assertEqual(source.read_bytes(),
+                             b"int f(int a) {\n    if (a) {\n        return 1;\n    }\n    return 2;\n}\n")
+
+    # Files not ours to format, and paths that are not files, are left alone.
+    def test_other_files_are_left_alone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            shutil.copy(REPO_ROOT / ".clang-format", Path(folder) / ".clang-format")
+            script = Path(folder) / "tools" / "a.py"
+            script.parent.mkdir()
+            script.write_bytes(b"x=1\n")
+            for path in [script, Path(folder) / "src" / "missing.cpp"]:
+                event = {"tool_name": "Write", "tool_input": {"file_path": str(path)}}
+                result = run_hook("format", event, project=folder)
+                self.assertEqual((result.returncode, result.stderr), (0, ""), path)
+            self.assertEqual(script.read_bytes(), b"x=1\n")
+
+    # A clang-format that cannot run is shown to Claude, so no file stays unformatted in silence.
+    def test_missing_clang_format_is_shown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "src" / "a.cpp"
+            source.parent.mkdir()
+            source.write_bytes(b"int x;\n")
+            event = {"tool_input": {"file_path": str(source)}}
+            with unittest.mock.patch.dict("os.environ", {"CLAUDE_PROJECT_DIR": folder}):
+                with unittest.mock.patch.object(claude_hooks, "clang_format", return_value=None):
+                    with self.assertRaises(SystemExit) as stop:
+                        with unittest.mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+                            claude_hooks.check_format(event)
+            self.assertEqual(stop.exception.code, 2)
+            self.assertIn("clang-format was not found", stderr.getvalue())
 
 
 class EndToEnd(unittest.TestCase):

@@ -7,6 +7,7 @@ Exit code 2 blocks the call and shows stderr to Claude; asking the user or remin
 """
 
 import json
+import os
 import re
 import subprocess
 import sys
@@ -15,9 +16,11 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# The docs check's Covers: lines and its notion of a current doc: one home for each (CLAUDE.md rule 5).
+# The docs check's Covers: lines and its notion of a current doc, and the format check's notion of our C++ files and
+# where clang-format is: one home for each (CLAUDE.md rule 5).
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 import docs_check  # noqa: E402
+from format_check import clang_format, wants_format  # noqa: E402
 
 # A doc's facts a script can see (.claude/rules/docs.md, "Compact, never lose meaning"): backticked names, links, and
 # numbers that say something (a decimal, two digits or more, or a unit), each with its unit. Bare one-digit numbers
@@ -348,7 +351,24 @@ def check_build_files(event):
         block(problem)
 
 
-CHECKS = {"commands": check_commands, "build-files": check_build_files}
+# The format hook (PostToolUse, Edit and Write): formats a just-written C++ file in place with the repo's
+# .clang-format. A failure is shown to Claude (exit 2 after the tool ran), so an unformatted file is never silent.
+def check_format(event):
+    path = Path(event.get("tool_input", {}).get("file_path", ""))
+    # The project's root, not the event's cwd: that is the shell's folder after a cd.
+    root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or REPO_ROOT)
+    if not path.is_file() or not wants_format(path, root):
+        return
+    program = clang_format()
+    if program is None:
+        block(f"clang-format was not found, so {path.name} is not formatted: install it with MSYS2 (pacman).")
+    result = subprocess.run([program, "-i", f"--style=file:{root / '.clang-format'}", str(path)], capture_output=True,
+                            text=True)
+    if result.returncode != 0:
+        block(f"clang-format failed on {path.name}: {result.stderr.strip()}")
+
+
+CHECKS = {"commands": check_commands, "build-files": check_build_files, "format": check_format}
 
 
 # The hook event Claude Code writes on stdin. utf-8-sig: a PowerShell pipe puts a byte-order mark first.
