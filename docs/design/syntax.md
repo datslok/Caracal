@@ -154,6 +154,28 @@ A function may change what it's given only if the parameter says `mut`. You can'
 - **Rule (the user's): Greek letters are allowed in names,** so code looks like the formula on paper: `θ += ω * Δt`. Plain names (`theta`) work as well. Typing one: `	heta` then Tab becomes `θ`, Julia's trick *(from memory)*, in Caracal's editor support. Julia and Python 3 allow Greek names *(from memory)*.
 - **Still to confirm:** the case for constants (`GRAVITY` or `gravity`).
 
+## Maths symbols, typed either way
+
+**Rule (the user's): a small, fixed list of maths symbols means exactly the same as their typed spelling.**
+
+| Maths | Typed |
+|---|---|
+| `≤` `≥` `≠` | `<=` `>=` `!=` |
+| `∈` | `in` |
+| `√` | `sqrt` |
+| `↦` | `=>` |
+
+```
+if distance ≤ radius and target ∈ visible:
+    speed := √(vx^2 + vy^2)
+```
+
+- **Typed like Greek letters:** `\le` then Tab becomes `≤`.
+- **No new symbols can be invented;** the list grows only by a decision.
+- **Mixed styles:** a formatter setting could keep each project to one (decided with the formatter).
+
+**Why:** code can match the formula on paper, as Julia's does *(from memory)*, and nobody is forced to use them.
+
 ## Brackets: boxes, sets and dictionaries
 
 ```
