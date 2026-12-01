@@ -34,6 +34,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance |
 | [Modules](design/modules.md) | One file is one module; `import` and `from … import`; layers |
+| [Tests](design/tests.md) | `test` blocks that register themselves |
 | [Errors](design/errors.md) | Errors as values with Python's shape, `try` |
 
 ---
@@ -42,7 +43,6 @@ It has three jobs, and every decision is weighed against all three:
 
 To decide, roughly in this order:
 
-- Built-in tests that register themselves
 - Units of measure, for when they are built: new units, units in parameter types, angles
 - One source for CPU and GPU code
 - Reflection: settings, saving and hashing without listing fields by hand
