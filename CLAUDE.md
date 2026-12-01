@@ -19,6 +19,7 @@ A programming language that reads like Python, is written like maths notation an
 5. **No duplication:** search before writing; each tuning value in one named place. Exception: speed, with a comment.
 6. **Branches:** one per feature, descriptive commits, merge into `main` with `--no-ff`, push, delete the branch locally and on GitHub. Commits are authored by the user only, never with AI attribution.
 7. **No personal information in the repo** (emails, home paths, usernames), so it can go public.
+8. **Build for scale, not ease** (the user's rule, Dec 1 2026): pick the design whose cost grows with what is used or changed, not with what exists. Each plan says what its cost grows with. Work may start simple, but no shortcut stays in.
 
 ## Conventions for the compiler's C++
 
