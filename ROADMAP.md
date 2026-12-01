@@ -70,6 +70,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
 - [ ] Lists, windows and `end`; `shared` and `weak`; arenas
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
+- [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
 
 ## Phase 5: Errors, modules and tests
 
