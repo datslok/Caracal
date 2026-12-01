@@ -12,7 +12,7 @@ Each step is one short line: what it builds, its branch names and the doc holdin
 - Build it ourselves to learn: the front end by hand, LLVM for machine code.
 - Measure before optimising.
 
-**Status:** phase 0 done; **phase 1, tooling, is current.**
+**Status:** phases 0 and 1 done; **phase 2, the first program, is current.**
 
 ---
 
@@ -35,9 +35,9 @@ Milestone ✔: the core language decided and written down, its research checked,
 - **Compile time measured** from phase 2 on (Rust's top complaint); **error messages** are a feature, each with a test.
 - Each phase gets its detailed steps when it starts.
 
-## Phase 1: Tooling ← current
+## Phase 1: Tooling (done, Dec 1 2026)
 
-Milestone: `caracal --version`, and a test seen to fail and pass.
+Milestone ✔: `caracal --version`, and a test seen to fail and pass.
 
 - [x] What to take from Mewton, Ocelot and ClowderOS: [FROM_SIBLINGS.md](docs/research/FROM_SIBLINGS.md), `from-siblings`
 - [x] The rules and the build system decided from it: `sibling-rules`, `build-system-choice`
@@ -47,15 +47,11 @@ Milestone: `caracal --version`, and a test seen to fail and pass.
 - [x] LLVM's developer package in MSYS2, 23.1.3 as the shared Clang, so nothing shared changed: `llvm-dev`
 - [x] `docs/LAYOUT.md`: the compiler's layers, researched, the user's OK: `compiler-layers`
 - [x] `.clang-format`, the format check and its hook, from Ocelot: `code-style`
-- [x] CMake and Ninja, Ocelot's test framework, `visible_tests.ps1`, `caracal --version`: the milestone; README's build: `readme-build`
-  - [x] CMake and Ninja presets, debug and release; LLVM found with `find_package`: `cmake-presets`
-  - [x] Ocelot's test framework: `TEST`, `CHECK`, the progress bar, its own tests: `test-framework`
-  - [x] The settings struct (rule 5) and `caracal --version`, with LLVM's version: `settings-version`
-  - [x] `visible_tests.ps1`: the C++ tests, the tools' tests and both checks in a window: `visible-tests`
-  - [x] The Stop hook for Claude's leftover runs (rule 11), tagged `--set runName=claude`: `leftover-hook`
+- [x] CMake and Ninja, the test framework, settings, `visible_tests.ps1`, the Stop hook, `caracal --version`: `cmake-presets`, `test-framework`, `settings-version`, `visible-tests`, `leftover-hook`, `readme-build`
 - [x] `add-test` skill, from ClowderOS: `add-test-skill`
+- [x] Docs review closes the phase (`docs-review` skill): `docs-review-phase1`
 
-## Phase 2: First program
+## Phase 2: First program ← current
 
 Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear error with line and column.
 

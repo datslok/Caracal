@@ -4,7 +4,7 @@ A programming language that reads like Python, is written like maths notation an
 
 Same workflow as the user's GameEngine; Ocelot has the freshest setup to copy (local paths: `CLAUDE.local.md`). Read other projects freely, never modify them.
 
-**Status (Dec 1 2026):** phase 0 (design and research) done; phase 1, tooling, next. No code yet. The decided language: `docs/DESIGN.md`, by topic in `docs/design/`. Work order: `ROADMAP.md`. Research: `docs/research/LANGUAGE_PLAN.md`.
+**Status:** phases 0 (design) and 1 (tooling: `caracal --version`, the tests, the checks and hooks) done; phase 2, the first program, next. The decided language: `docs/DESIGN.md`, by topic in `docs/design/`. Work order: `ROADMAP.md`. Research: `docs/research/LANGUAGE_PLAN.md`.
 
 ## Decided big picture (details and dates: `docs/DESIGN.md`)
 
@@ -30,7 +30,7 @@ Same workflow as the user's GameEngine; Ocelot has the freshest setup to copy (l
 
 ## Conventions for the compiler's C++
 
-The C++ the compiler is written in (none yet), not Caracal itself: Caracal has no braces, and its style lives in `docs/design/syntax.md`.
+The C++ the compiler is written in, not Caracal itself: Caracal has no braces, and its style lives in `docs/design/syntax.md`.
 
 - Line endings: LF everywhere, enforced by `.gitattributes`.
 - Strings: UTF-8 in `std::string`; `.car` source files are UTF-8.

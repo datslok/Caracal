@@ -35,7 +35,7 @@ plot(t, θ)
 
 ## Where things stand
 
-The core language is decided (phase 0), and phase 1's milestone works: `caracal --version` runs, with its tests. Caracal compiles nothing yet; phase 2's first program is `caracal run fib.car`.
+The core language is decided (phase 0) and the tooling built (phase 1): `caracal --version` runs, with its tests. Caracal compiles nothing yet; phase 2's first program is `caracal run fib.car`.
 
 - [docs/DESIGN.md](docs/DESIGN.md): every decision about the language so far, by topic, with examples and reasons
 - [ROADMAP.md](ROADMAP.md): what comes next
