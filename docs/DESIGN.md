@@ -45,6 +45,5 @@ It has three jobs, and every decision is weighed against all three:
 To decide, roughly in this order:
 
 - Units of measure, for when they are built: new units, units in parameter types, angles
-- numpy's "new axis" (`x[:, None]`), with a clearer name
 - Case for constants
 - A project's settings file: its name and format
