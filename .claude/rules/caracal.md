@@ -24,6 +24,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `_private` | `private` keyword; public by default | structs.md |
 | `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81`) | syntax.md |
 | `int(x)`, `float(x)` | `x -> f32`; decimal to whole only by `floor`, `round`, `trunc` | numbers.md |
+| ints grow without limit | a whole number that overflows stops the program; wrapping only when asked | numbers.md |
 | `f32 * f64` mixes | an error until one side converts | numbers.md |
 | untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | syntax.md |
 | raising quietly | `try` before a failing call; public failing functions say `raises` (warnings in projects) | errors.md |

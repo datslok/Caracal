@@ -31,7 +31,8 @@ Each goes to the user, one at a time, most important first. Evidence in the `COM
 - **Fusion without dots:** decided Dec 1 2026, per element only for one-number parameters, right side before the line, only pure maths fused (`arrays.md`)
 - **Reflection while running:** decided Dec 1 2026, compile time only, kept (`structs.md`)
 - **Integer `/`:** decided Dec 1 2026, kept: always real division (`numbers.md`)
-- **Not yet decided anywhere:** integer overflow, cycles in `shared`, two `mut` borrows in one call, hot reloading
+- **Integer overflow:** decided Dec 1 2026, stops the program; wrapping only when asked (`numbers.md`)
+- **Not yet decided anywhere:** cycles in `shared`, two `mut` borrows in one call, hot reloading
 - **For the build plan:** the REPL on the compiler's own JIT from the start; libraries shipped compiled; a fast linker and LLVM at `-O0` before our own back end
 
 ## Build plan

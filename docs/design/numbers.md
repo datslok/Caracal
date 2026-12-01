@@ -16,6 +16,9 @@ count := 3                      # nothing decides: i64
 - **Pick a type yourself with `->`:** `number := 1.5 -> f32`. The arrow applies to everything on its left; inside a bigger formula use brackets: `(mass -> f64) * speed^2`.
 - **Per value only.** There's no file-wide default: a line means the same in every file, so copied code never silently changes precision.
 - **A number that doesn't fit is an error:** `b: u8 = 300`.
+- **Rule (the user's, Dec 1 2026): a whole-number result that doesn't fit stops the program,** like an index out of range: `x: u8 = 255` then `x += 1` gives "overflow: 255 + 1 doesn't fit in u8". Code that wants wrapping (hashes, random numbers) says so with a wrapping form (spelling still open). Decimals don't overflow; they become `inf`.
+
+  **Why:** wrapping silently, as C, Mojo and Go do, turns a counter or an index into a wrong number with no error, the worst bug in a simulation; checking only in test builds, as Rust does, lets an untested case wrap in release *(from memory)*. The check is one rarely taken jump, the compiler drops the ones it can prove unneeded, and physics on decimals pays nothing; Rust and Swift users report about 0–5%, more in tight integer loops *(from memory; to be measured)*.
 - **Typed values never change type on their own:** an `f32` times an `f64` is an error until one is converted. This is how a stray `double` sneaks into C++ `float` code.
 - **`/` is always real division,** `//` rounds down. So `1 / 120` stays exactly a hundred-and-twentieth (in Go it's 0). Kept after the research (the user's choice, Dec 1 2026): Mojo made `1 / 2` between integers `0` for speed and generic code, and its Python users complained ([Mojo](../research/COMPARE_MOJO_CODON.md)).
 - **Rule (the user's): `->` never turns a decimal into a whole number; you say how,** with `floor`, `round` or `trunc`, which return whole numbers directly, as in Python 3:
