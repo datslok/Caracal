@@ -28,3 +28,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Left out for later: formatting waits for `.clang-format` (step 6), the leftover-programs Stop hook for the first program Claude runs (now under step 5). The slow-runs list starts empty.
 - Rule 3 now names the forbidden flags, which FROM_SIBLINGS adopted but `CLAUDE.md` never said.
 - Seen to fail: 38 planted bugs, one per behaviour, all caught; the docs check in git's `pre-commit` refused a commit with a planted broken path.
+
+### `llvm-dev` (Dec 1 2026)
+
+- Installed MSYS2's `mingw-w64-ucrt-x86_64-llvm` and `llvm-tools` 23.1.3 (84 MB download, 617 MB on disk), with the user's go. The package list was not refreshed (`pacman -S --needed`, no `-y`), so the shared `llvm-libs`, Clang and lld stayed at 23.1.3 and ClowderOS's build is unchanged.
+- Checked: a 15-line C++ program built with GCC (`llvm-config --cxxflags --ldflags --libs core --system-libs`) builds `answer() { return 42; }` in LLVM's IR, verifies and prints it.
+- GCC failed from Claude's Git Bash: "Cannot create temporary file in C:\WINDOWS\", with TMP set or `-pipe` alike, before compiling anything. The same build passed in the user's MSYS2 terminal and from Claude's PowerShell, so the compiler is built from PowerShell, as in ClowderOS.
