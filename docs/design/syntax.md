@@ -21,6 +21,7 @@ if speed > 10:
 ```
 
 - **Tabs are a compile error.** Spaces only, so code can never look right but mean something else.
+- **Rule (the user's, Dec 2 2026): a line ends with LF or CR LF; a lone CR is an error,** as in Carbon. A file works whichever system wrote it, and a lone CR almost always means a broken file.
 - **A built-in formatter** lays everyone's code out the same way.
 - **Comments start with `#`** (`//` is floor division).
 
