@@ -23,7 +23,7 @@ Milestone: the core language decided and written down, its research checked, the
 - [x] Repo, `.gitattributes` (LF), README, ROADMAP, CLAUDE.md, the design doc: `repo-setup`
 - [x] Docs rules and skills from Ocelot (`docs.md`, `compact-docs`, `docs-review`), `new-session` skill: `ocelot-conventions`, `new-session-skill`
 - [x] Core decisions in `docs/design/`; the rest wait for their phase (`docs/DESIGN.md`, "Still open")
-- [ ] Research: the claims made from memory checked, other languages compared, [plan](docs/research/LANGUAGE_PLAN.md)
+- [x] Research: the claims made from memory checked, other languages compared, [plan](docs/research/LANGUAGE_PLAN.md)
   - [x] The 35 claims checked, with sources: [FACT_CHECK.md](docs/research/FACT_CHECK.md), `research-pass`
   - [x] Mojo, Julia, Nim, Swift, Odin and Jai, Zig, Rust and Codon compared: `COMPARE_*.md`
   - [x] The questions they raised decided ([list](docs/research/LANGUAGE_PLAN.md))
