@@ -23,5 +23,16 @@ c.moveBy(Vec2(1, 0))
 - **Interfaces** say what a type can do; any struct with the right methods can be used where the interface is asked for. A struct can keep several interfaces at once.
 - **Reuse by embedding:** `use Body` inside a struct lends it `Body`'s fields and methods (Go's embedding *(from memory)*).
 - **Explicit `self`,** as in Python. For cleaner formulas, unpack first: `r := self.radius`.
+- **Rule (the user's): `private` hides a field; fields are public unless they say so.**
+
+  ```
+  Account := struct
+      private balance: f64
+      deposit(self: mut, amount: f64) := self.balance += amount
+
+  acct.balance = 1000000    # error: balance is private
+  ```
+
+  A private field can be used only in its struct's file (how that fits with modules is decided with modules). **Why:** the code that uses the field stays clean (`self.balance`, not Python's `self._balance`), as in C++, Java and Swift *(from memory)*; public by default keeps the Python feel.
 
 **Why no inheritance:** inheritance is best at "this is a kind of that"; interfaces are best at "this can do that", which is what games and simulations mostly ask. A `FlyingEnemy` is simply both `Flies` and `Enemy`, with no single parent to choose. It's also how Mewton's ECS and Whisker's driver tables already work.
