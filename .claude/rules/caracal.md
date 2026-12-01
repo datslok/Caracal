@@ -36,6 +36,6 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 
 **From other languages:** `:=` and `name: T = v` (Odin, Jai), generics in `[ ]` with `T: Bound` and `where` (Python 3.12, Rust, Swift), embedding (Go), Greek, subscript and prime names (`v₀`, `x′`), `\theta` + Tab (Julia), `end` in brackets (Julia), units after a number `9.81 m/s^2` (built in, like F#), test blocks (Zig).
 
-**Maths symbols:** `≤ ≥ ≠ ∈ √ ↦` mean the same as `<= >= != in sqrt =>`.
+**Maths symbols:** `≤ ≥ ≠ ∈ √ ↦` mean the same as `<= >= != in sqrt =>`; superscripts are powers (`r²` is `r^2`, `x⁻¹` is `x^-1`), never part of a name.
 
 Keep this file in step: a decision that changes how Caracal differs from Python updates its row the same turn.
