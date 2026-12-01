@@ -23,6 +23,6 @@
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
 | [architecture/docs-check.md](architecture/docs-check.md) | How the docs check works: budgets, paths, the index, layers, the clock, repeats |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders |
-| [LAYOUT.md](LAYOUT.md) | The compiler's source folders and their layers (none yet) |
+| [LAYOUT.md](LAYOUT.md) | The compiler's source folders and their layers, base to driver |
 | [BUILDLOG.md](BUILDLOG.md) | Each step's story: why, what was tried, what the plants caught |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |
