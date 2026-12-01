@@ -148,11 +148,13 @@ count := 3                      # nothing decides: i64
 ### Ranges and slices use `..`
 
 ```
-for i in 0..n:                    # 0, 1, …, n - 1
-interior := u[1..-1]
+for i in 0 .. n:                  # 0, 1, …, n - 1
+interior := u[1 .. -1]
 firstColumn := grid[.., 0]
 everyOther := x[.. by 2]
 ```
+
+**Rule (the user's): `..` has a space on each side** wherever something stands there: `1 .. len(t)`, `u[2 ..]`, `u[.. -2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
 
 The end is left out, as in Python. **Why:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).
 
@@ -181,7 +183,7 @@ resetWorld() :=
   simulate(1000, damping = 0.3)
   ```
 
-- **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0..10)`. Their exact spelling (`=>` or `↦`) is still open, but not `->`, which belongs to types.
+- **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0 .. 10)`. Their exact spelling (`=>` or `↦`) is still open, but not `->`, which belongs to types.
 
 ### `mut` on parameters
 
@@ -206,7 +208,7 @@ A function may change what it's given only if the parameter says `mut`. You can'
 ```
 x := linspace(-5, 5, 1000)
 y := gaussian(x, 1.0)                  # gaussian takes one number: applied to all 1000
-u[1..-1] += alpha * dt / dx^2 * (u[2..] - 2 * u[1..-1] + u[..-2])
+u[1 .. -1] += alpha * dt / dx^2 * (u[2 ..] - 2 * u[1 .. -1] + u[.. -2])
 rotated := points @ R.T
 ```
 
