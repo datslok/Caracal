@@ -18,6 +18,7 @@
 | [research/COMPARE_MOJO_CODON.md](research/COMPARE_MOJO_CODON.md) | Mojo and Codon: Python's feel compiled, and the decisions they reversed |
 | [research/COMPARE_JULIA_NIM.md](research/COMPARE_JULIA_NIM.md) | Julia and Nim: arrays, first-run latency, Nim's move from GC to ARC/ORC |
 | [research/COMPARE_ODIN_JAI_ZIG.md](research/COMPARE_ODIN_JAI_ZIG.md) | Odin, Jai and Zig: arenas, own back ends, system calls without libc |
+| [research/COMPILER_LAYOUT.md](research/COMPILER_LAYOUT.md) | How Carbon, Clang, Swift, Zig, Rust and Odin split their compilers into layers |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
 | [architecture/docs-check.md](architecture/docs-check.md) | How the docs check works: budgets, paths, the index, layers, the clock, repeats |
