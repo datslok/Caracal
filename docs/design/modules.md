@@ -33,3 +33,19 @@ import physics.collision as hit     # a short nickname: hit.check(a, b)
 - **No `from gravity import *`:** you couldn't tell where a name came from, and two files with the same name would collide silently. Python's own style guide discourages it *(from memory)*.
 
 **Why:** the whole file keeps it clear where each name lives; single names keep formulas clean, and the top of the file still lists every name's home.
+
+## Layers the compiler checks
+
+**Rule (the user's): a project may list its layers once, in its settings file; a lower layer can't import from a higher one.** Layers are folders.
+
+```
+layers: core < engine < game
+
+# inside engine/physics.car:
+import enemies     # error: engine can't import from game
+```
+
+- **Optional:** a script or small program never mentions layers.
+- **Still open:** the settings file's name and format.
+
+**Why:** without a check, a quiet `import` ties general code (an engine) to one particular use (a game), and big projects slowly tangle. The compiler guards the structure forever, as Ocelot's `tools/docs_check.py` does for its C++ includes.
