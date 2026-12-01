@@ -2,7 +2,7 @@
 
 Started Dec 1 2026. How other languages solved the problems Caracal faces, with sources and numbers, and what each finding means for Caracal. Nothing here is checked yet: this file is the list of what to check.
 
-## Facts in DESIGN.md written from memory
+## Facts in the design docs written from memory
 
 Each gets a source, then "holds" or "wrong, and here's what's true".
 

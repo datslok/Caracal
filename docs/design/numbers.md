@@ -1,0 +1,46 @@
+# Numbers and units
+
+Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, made on Dec 1 2026 unless a section says otherwise.
+
+## Numbers
+
+**A written number takes the type of whatever it meets.** While checking types, `17.5` is just an exact number. It gets a type from the first thing that decides one:
+
+```
+dt: f32 = 1 / 120               # the destination is f32
+player.y -= 17.5 * dt           # dt is f32, so 17.5 is f32: no 17.5f suffix
+g := 9.81                       # nothing decides: f64
+count := 3                      # nothing decides: i64
+```
+
+- **Pick a type yourself with `->`:** `number := 1.5 -> f32`. The arrow applies to everything on its left; inside a bigger formula use brackets: `(mass -> f64) * speed^2`.
+- **Per value only.** There's no file-wide default: a line means the same in every file, so copied code never silently changes precision.
+- **A number that doesn't fit is an error:** `b: u8 = 300`.
+- **Typed values never change type on their own:** an `f32` times an `f64` is an error until one is converted. This is how a stray `double` sneaks into C++ `float` code.
+- **`/` is always real division,** `//` rounds down. So `1 / 120` stays exactly a hundred-and-twentieth (in Go it's 0 *(from memory)*).
+- **Still open:** what `2.7 -> i64` does (cut, round, or refuse until you say which).
+
+**Why `->`:** it's the same arrow as a function's return type and maths' f: A → B. **Rule (the user's): `->` always means "becomes this type".**
+
+## Units of measure
+
+**Units are built into the language, and optional** (the user's choice). The compiler checks them; the program never pays for them, since they vanish once checked.
+
+```
+length := 2.0 m
+time := 0.5 s
+speed := length / time      # the compiler knows: m/s
+oops := length + time       # error: can't add metres and seconds
+count := 3                  # a plain number, no unit needed
+```
+
+- **Optional:** a number without a unit is a plain number, as always. Quick scripts never have to mention units; a simulation can use them wherever a mix-up would hurt.
+- **Built in, not a library:** short to write (`2.0 m`, not `Meters(2.0)`) and with clear error messages, as F# does *(from memory)*.
+- **Built later:** decided now, implemented in a later phase (`ROADMAP.md`).
+- **Rule (the user's): a unit is written after a number, with a space,** as a physics book does: `2.0 m`, `9.81 m/s^2`. A unit counts as one only straight after a written number, so a variable called `m` (mass) or `s` still works. Not `2.0[m]` (`[ ]` looks things up), not F#'s `2.0<m>` *(from memory)* (`< >` compare), not `2.0 * m` (it would take the names `m` and `s` from every program).
+- **Rule (the user's): a written number takes the unit it meets; a plain variable doesn't,** the same idea as a written number taking the type it meets ([Numbers](#numbers)). With `length := 2.0 m` and `count := 3`: `length + 1` is `length + 1 m`, `length > 0` works, `length + count` is an error. Multiplying by a plain number is always fine (`2 * length` is metres). **Why:** units stay optional in practice, and the dangerous case, a whole plain value from code without units, is still caught.
+- **Rule (the user's): `->` gives a plain value a unit and converts between units,** keeping "`->` always means becomes this type": `height := raw -> m`, `(90 km/h) -> m/s` is `25 m/s`, and `time -> m` is an error, since seconds can't become metres.
+
+**Why:** a units mix-up is a classic, costly simulation bug (a Mars probe was lost to feet against metres *(from memory)*), and units make code read like a physics book.
+
+**Still open, for when units are built:** declaring new units, writing a unit in a parameter's type, and angles (radians).

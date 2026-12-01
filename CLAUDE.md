@@ -2,7 +2,7 @@
 
 A programming language that reads like Python, is written like maths notation and runs like C++: for games and simulations, as ClowderOS's native app language, and for quick prototyping with plots. Motto "fast and easy"; files `.car`. What it is: `README.md`. Same workflow as the user's GameEngine; Ocelot has the freshest setup to copy (local paths: `CLAUDE.local.md`). Read other projects freely, never modify them.
 
-**Status (Dec 1 2026):** phase 0, design and research. No code yet. The decided language: `docs/DESIGN.md`. Work order: `ROADMAP.md`. Research: `docs/research/LANGUAGE_PLAN.md`.
+**Status (Dec 1 2026):** phase 0, design and research. No code yet. The decided language: `docs/DESIGN.md`, by topic in `docs/design/`. Work order: `ROADMAP.md`. Research: `docs/research/LANGUAGE_PLAN.md`.
 
 ## Decided big picture (details and dates: `docs/DESIGN.md`)
 
@@ -12,7 +12,7 @@ A programming language that reads like Python, is written like maths notation an
 
 ## Hard rules
 
-1. **IMPORTANT: design decisions are the user's.** Explain each choice in plain words with examples, give every option's pros and cons and a recommendation, and ask one decision at a time. Recommend the better design, never the easier one for ease. Record each decision in `docs/DESIGN.md` with the date ("the user's choice") the same turn; a standing rule in bold ("**Rule (the user's): …**").
+1. **IMPORTANT: design decisions are the user's.** Explain each choice in plain words with examples, give every option's pros and cons and a recommendation, and ask one decision at a time. Recommend the better design, never the easier one for ease. Record each decision in its topic file in `docs/design/` with the date ("the user's choice") the same turn; a standing rule in bold ("**Rule (the user's): …**").
 2. **IMPORTANT: research before building anything new:** how other languages and compilers do it (Mojo, Julia, Nim, Swift, Odin, Jai, Zig, Rust, LLVM's docs), with sources, saved in `docs/research/`. Facts from memory are marked *(from memory)* until checked. Explain the plan; build after the user's go. New work goes on `ROADMAP.md` before any code.
 3. **Tests first, and each seen to fail:** plant a bug, watch the test catch it, undo it. Keep routine tests to seconds.
 4. **IMPORTANT: two failed tries, then stop and consult the user.** Never a third blind attempt.
@@ -22,7 +22,7 @@ A programming language that reads like Python, is written like maths notation an
 
 ## Conventions for the compiler's C++
 
-The C++ the compiler is written in (none yet), not Caracal itself: Caracal has no braces, and its style lives in `docs/DESIGN.md`.
+The C++ the compiler is written in (none yet), not Caracal itself: Caracal has no braces, and its style lives in `docs/design/syntax.md`.
 
 - Line endings: LF everywhere, enforced by `.gitattributes`.
 - Strings: UTF-8 in `std::string`; `.car` source files are UTF-8.
@@ -37,7 +37,7 @@ The C++ the compiler is written in (none yet), not Caracal itself: Caracal has n
 ## Docs
 
 - **Where each fact goes, how docs are written, budgets:** `.claude/rules/docs.md` (loads when editing any `.md`).
-- `docs/DESIGN.md` is the truth for the language as decided; `ROADMAP.md` for unbuilt work (a step split into substeps lists them under it, indented; each step's commit ticks or rewrites its line).
+- `docs/DESIGN.md` and its topic files are the truth for the language as decided; `ROADMAP.md` for unbuilt work (a step split into substeps lists them under it, indented; each step's commit ticks or rewrites its line).
 - **Never lose meaning:** over budget, move facts to their home or split the file; never trim meaning away (`compact-docs` skill).
 - End of a phase: `docs-review` skill.
 - End each session with "where we stopped, what's next"; "new session" or a session's end: `new-session` skill.
