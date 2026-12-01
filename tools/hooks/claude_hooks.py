@@ -59,6 +59,16 @@ COMMAND_BREAK = re.compile(r"&&|\|\||[;|\n]")
 # Words before a command's program: PowerShell's call operator and bash's VAR=value.
 BEFORE_PROGRAM = re.compile(r"^(&|\w+=\S*)$")
 
+# Claude's runs of caracal carry --set runName=claude, so the Stop hook can tell them from the user's (CLAUDE.md
+# rule 11, docs/design/building.md). The tag as typed (quotes and PowerShell's argument commas may sit between) and
+# as a running process's command line shows it.
+CLAUDE_TAG = "--set runName=claude"
+TAGGED = re.compile(r"--set[\s'\",]+runName=claude\b")
+CARACAL_PROGRAM = "caracal.exe"
+
+# Programs that start another program in the background, named as one of their words.
+STARTERS = {"start-process", "saps", "start"}
+
 # git options that take the next word as their value.
 GIT_OPTIONS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree"}
 
@@ -126,6 +136,45 @@ def forbidden_flags_in_build_file(path, text):
         if flag is not None:
             return f"{flag.group(0)} in {name} is never allowed (CLAUDE.md rule 3)."
     return None
+
+
+# Whether a command runs caracal: as its program, or as the program a starter starts.
+def runs_caracal(command):
+    if command.program == "caracal":
+        return True
+    return command.program in STARTERS and any(program_name(word) == "caracal" for word in command.text.split()[1:])
+
+
+# Why a command line must not run, or None: a run of caracal without Claude's tag, which the Stop hook could not see.
+def untagged_run(command_line):
+    for command in commands_run(command_line):
+        if runs_caracal(command) and not TAGGED.search(command.text):
+            return (f"Add '{CLAUDE_TAG}' to every caracal you run, so the Stop hook sees it until it is closed "
+                    f"(CLAUDE.md rule 11): '{command.text}'.")
+    return None
+
+
+# The process ids among (pid, command line) pairs that are Claude's own runs.
+def claudes_runs(processes):
+    return [pid for pid, command_line in processes if TAGGED.search(command_line or "")]
+
+
+# (pid, command line) of every running process with this executable name. tasklist first, since it is quick and
+# almost always finds nothing; only then PowerShell, slower, for the command lines.
+def processes_named(name):
+    listed = subprocess.run(["tasklist", "/FI", f"IMAGENAME eq {name}", "/NH", "/FO", "CSV"], capture_output=True,
+                            text=True).stdout
+    if f'"{name.lower()}"' not in listed.lower():
+        return []
+    query = (f"Get-CimInstance Win32_Process -Filter \"name = '{name}'\" | "
+             "ForEach-Object { \"$($_.ProcessId)`t$($_.CommandLine)\" }")
+    output = subprocess.run(["powershell", "-NoProfile", "-Command", query], capture_output=True, text=True).stdout
+    processes = []
+    for line in output.splitlines():
+        pid, _, command_line = line.partition("\t")
+        if pid.strip().isdigit():
+            processes.append((int(pid), command_line))
+    return processes
 
 
 # Why a command line needs the user's go first, or None for a routine one.
@@ -323,7 +372,7 @@ def commit_reminders():
 # before slow runs, reminds of the docs before a commit.
 def check_commands(event):
     command_line = event.get("tool_input", {}).get("command", "")
-    problem = forbidden_flags(command_line)
+    problem = forbidden_flags(command_line) or untagged_run(command_line)
     subcommands = [name for name, _ in git_subcommands(command_line)]
     if problem is None and ("commit" in subcommands or "merge" in subcommands):
         branch = git("rev-parse", "--abbrev-ref", "HEAD")
@@ -368,7 +417,16 @@ def check_format(event):
         block(f"clang-format failed on {path.name}: {result.stderr.strip()}")
 
 
-CHECKS = {"commands": check_commands, "build-files": check_build_files, "format": check_format}
+# The runs check (Stop): keeps the turn going while one of Claude's runs of caracal goes (CLAUDE.md rule 11). Every
+# time, whether or not a Stop hook already fired: a run Claude started, Claude can stop.
+def check_runs(event):
+    pids = claudes_runs(processes_named(CARACAL_PROGRAM))
+    if pids:
+        block(f"Your caracal runs are still going (process {', '.join(map(str, pids))}). Stop-Process -Id each, then "
+              f"check Get-Process caracal (CLAUDE.md rule 11).")
+
+
+CHECKS = {"commands": check_commands, "build-files": check_build_files, "format": check_format, "runs": check_runs}
 
 
 # The hook event Claude Code writes on stdin. utf-8-sig: a PowerShell pipe puts a byte-order mark first.
