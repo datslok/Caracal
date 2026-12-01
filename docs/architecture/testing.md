@@ -20,7 +20,7 @@ TEST(aFailureShowsWhereWhatAndBothValues) {
 - **Failure messages** give the file, line, the check as written and both values. Integers of mixed signs compare by value, C strings as text, characters as `U+00E9`, code-point strings as `[U+0061 U+FFFD]`, text quoted with its escapes shown.
 - **An exception** thrown out of a test is a failure, not a crash. A `REQUIRE` that stops a test with no failure recorded is a failure of its own, so a broken recorder can never pass the run.
 
-Each test is written first and seen to fail, then a planted bug in the code it guards must be caught (CLAUDE.md rule 3).
+Each test is written first and seen to fail, then a planted bug in the code it guards must be caught (CLAUDE.md rule 3); the steps are the `add-test` skill's.
 
 ## Running
 

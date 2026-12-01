@@ -53,7 +53,7 @@ Milestone: `caracal --version`, and a test seen to fail and pass.
   - [x] The settings struct (rule 5) and `caracal --version`, with LLVM's version: `settings-version`
   - [x] `visible_tests.ps1`: the C++ tests, the tools' tests and both checks in a window: `visible-tests`
   - [x] The Stop hook for Claude's leftover runs (rule 11), tagged `--set runName=claude`: `leftover-hook`
-- [ ] `add-test` skill, from ClowderOS
+- [x] `add-test` skill, from ClowderOS: `add-test-skill`
 
 ## Phase 2: First program
 

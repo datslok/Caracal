@@ -1,0 +1,20 @@
+---
+name: add-test
+description: Use when writing a new test (every feature gets its tests first): a C++ test in tests/ or a Python test of a tool in tools/; to create it, run it, and see it fail correctly.
+---
+
+# Add a test
+
+How the framework works: `docs/architecture/testing.md`. CLAUDE.md rule 3: tests first, each seen to fail.
+
+1. **Before the code:** write the test and run it against the code as it is: it must fail, for the reason expected (a missing setting, a wrong value), not a typo.
+2. **A C++ test:** in `tests/<topic>_test.cpp`, `#include "test.h"`, one `TEST(whatItShows) { ... }` per behaviour, named as a sentence in `camelCase` (`aRunTakesItsName`). A new file is listed in `tests/CMakeLists.txt`; a new test in a listed file needs nothing.
+3. **Checks:** `CHECK_EQUAL(actual, expected)` for values (both printed on failure), `CHECK(condition)` otherwise. `REQUIRE` and `REQUIRE_EQUAL` only where going on makes no sense (a size before indexing).
+4. **A Python test of a tool:** `unittest`, in `tools/test_<tool>.py` or beside the tool (`tools/hooks/test_claude_hooks.py`); a file named `test_*.py` under `tools/` is run by the suite without being listed.
+5. **Error messages are a feature:** a test for each diagnostic checks its exact text, line and column.
+6. **Deterministic** (rule 9): no real time, no randomness without a fixed seed, no order between tests (each sets up what it needs). Time comes only through the clock interface.
+7. **No adjacent string literals** in C++ (`"a " "b"`): clang-format does not settle on a layout for them. Join named strings with `+` instead.
+8. **Shared helpers** go in one `tests/<topic>_helpers.h`, never copied between test files.
+9. **While iterating:** build from PowerShell with only `C:\msys64\ucrt64\bin` put first on `PATH` (`docs/architecture/build.md`), `ninja -C build/debug tests.exe`, then `build/debug/tests.exe <part of the name>`, by its path. A Python test: `python -I -B tools/<file>.py` after deleting that folder's `__pycache__`. The whole suite (`powershell -File tools/visible_tests.ps1`) before committing.
+10. **See it catch a bug:** once it passes, plant a bug in the code it guards (flip a comparison, drop a term, skip a step), rebuild, and watch the test fail with the expected values. A test no planted bug can fail is rewritten. Say in the reply which bugs it caught.
+11. **Several plants:** a script file (never inline backslashes in a heredoc) applies each in turn, reports a plant that did not apply, runs the tests and restores the file. Undo by an edit or that restore, never `git checkout` on a file holding other uncommitted work.
