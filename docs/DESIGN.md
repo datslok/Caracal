@@ -45,4 +45,5 @@ It has three jobs, and every decision is weighed against all three:
 To decide, roughly in this order:
 
 - Units of measure, for when they are built: new units, units in parameter types, angles
+- Digit separators in numbers (`20_000`, used in the README's example)
 - A project's settings file: its name and format

@@ -10,7 +10,7 @@ It's made for three things:
 - **Apps for ClowderOS,** as its native language. Caracal programs talk to the kernel directly, so they need no C library underneath.
 - **Quick prototyping, the way physicists use Python:** a script with no ceremony, whole-array maths, a plot at the end. Except the prototype is already fast enough to grow into the real simulation.
 
-A taste (a draft: the design is still being decided):
+A taste (the core is decided; details may still change):
 
 ```
 # Damped pendulum: a quick look
@@ -20,22 +20,22 @@ damping := 0.3
 dt := 0.001
 
 t := linspace(0, 20, 20_000)
-theta := zeros(len(t))
-theta[0] = 1.2
-omega := 0.0
+θ := zeros(len(t))
+θ[0] = 1.2
+ω := 0.0
 
 for i in 1 .. len(t):
-    alpha := -g / length * sin(theta[i - 1]) - damping * omega
-    omega += alpha * dt
-    theta[i] = theta[i - 1] + omega * dt
+    α := -g / length * sin(θ[i - 1]) - damping * ω
+    ω += α * dt
+    θ[i] = θ[i - 1] + ω * dt
 
-envelope := theta[0] * exp(-damping * t / 2)
-plot(t, theta)
+envelope := θ[0] * exp(-damping * t / 2)
+plot(t, θ)
 ```
 
 ## Where things stand
 
-Phase 0: the language is being designed. Nothing is built yet.
+Phase 0: the core language is decided; next, its research is checked against sources. Nothing is built yet.
 
 - [docs/DESIGN.md](docs/DESIGN.md): every decision about the language so far, by topic, with examples and reasons
 - [ROADMAP.md](ROADMAP.md): what comes next
@@ -44,5 +44,5 @@ Phase 0: the language is being designed. Nothing is built yet.
 ## How it will be built
 
 - The first compiler is written in C++23. Once Caracal can carry a program that big, the compiler is rewritten in Caracal itself.
-- LLVM turns Caracal into machine code: for Windows, for Linux and ClowderOS, and later perhaps for the GPU.
+- LLVM turns Caracal into machine code: for Windows, for Linux and ClowderOS, and later, as a goal, the same functions on the GPU.
 - Source files end in `.car`.
