@@ -1,6 +1,8 @@
 # Caracal
 
-A programming language that reads like Python, is written like maths notation and runs like C++: for games and simulations, as ClowderOS's native app language, and for quick prototyping with plots. Motto "fast and easy"; files `.car`. What it is: `README.md`. Same workflow as the user's GameEngine; Ocelot has the freshest setup to copy (local paths: `CLAUDE.local.md`). Read other projects freely, never modify them.
+A programming language that reads like Python, is written like maths notation and runs like C++: for games and simulations, as ClowderOS's native app language, and for quick prototyping with plots. Motto "fast and easy"; files `.car`. What it is: `README.md`.
+
+Same workflow as the user's GameEngine; Ocelot has the freshest setup to copy (local paths: `CLAUDE.local.md`). Read other projects freely, never modify them.
 
 **Status (Dec 1 2026):** phase 0 (design and research) done; phase 1, tooling, next. No code yet. The decided language: `docs/DESIGN.md`, by topic in `docs/design/`. Work order: `ROADMAP.md`. Research: `docs/research/LANGUAGE_PLAN.md`.
 
@@ -12,7 +14,8 @@ A programming language that reads like Python, is written like maths notation an
 
 ## Hard rules
 
-1. **IMPORTANT: design decisions are the user's.** Explain each choice in plain words with examples, give every option's pros and cons and a recommendation, and ask one decision at a time. Recommend the better design, never the easier one for ease. Record each decision in its topic file in `docs/design/` with the date ("the user's choice") the same turn; a standing rule in bold ("**Rule (the user's): …**").
+1. **IMPORTANT: design decisions are the user's.** Explain each choice in plain words with examples, give every option's pros and cons and a recommendation, and ask one decision at a time. Recommend the better design, never the easier one for ease.
+   - Record each decision in its topic file in `docs/design/` with the date ("the user's choice") the same turn; a standing rule in bold ("**Rule (the user's): …**").
 2. **IMPORTANT: research before building anything new:** how other languages and compilers do it (Mojo, Julia, Nim, Swift, Odin, Jai, Zig, Rust, LLVM's docs), with sources, saved in `docs/research/`. Facts from memory are marked *(from memory)* until checked. Explain the plan; build after the user's go. New work goes on `ROADMAP.md` before any code.
 3. **Tests first, and each seen to fail:** plant a bug, watch the test catch it, undo it. Keep routine tests to seconds.
 4. **IMPORTANT: two failed tries, then stop and consult the user.** Never a third blind attempt.
@@ -21,7 +24,7 @@ A programming language that reads like Python, is written like maths notation an
 7. **No personal information in the repo** (emails, home paths, usernames), so it can go public. Git's hooks check every commit (`docs/architecture/personal-check.md`).
 8. **Build for scale, not ease** (the user's rule, Dec 1 2026): pick the design whose cost grows with what is used or changed, not with what exists. Each plan says what its cost grows with. Work may start simple, but no shortcut stays in.
 9. **Deterministic** (the user's rule, Dec 1 2026): the same source gives the same program and the same messages in the same order. No containers ordered by address; the clock only through one interface.
-10. **Layers** (the user's rule, Dec 1 2026): a `src/` folder includes only from lower layers (`docs/LAYOUT.md`, checked by the docs check). Includes from the `src` root with the folder, never `../`.
+10. **Layers** (the user's rule, Dec 1 2026): a source folder includes only from lower layers (`docs/LAYOUT.md`, checked by the docs check). Includes from the `src` root with the folder, never `../`.
 11. **IMPORTANT: close every program you start, in the same step** (the user's rule, Dec 1 2026): every run has a timeout, and no turn ends with one running. Never touch the user's copies.
 12. **Outside code: LLVM only** (the user's rule, Dec 1 2026). Anything else from outside needs the user's go and is added here.
 

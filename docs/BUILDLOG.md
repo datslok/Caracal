@@ -12,3 +12,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Seen to fail: 13 planted bugs, one per behaviour, each caught (Windows and Linux home folders, the three exempt kinds of address, the private list ignored or case-sensitive, its comments kept, a missing list, frozen line numbers, removed lines checked, message comments checked, a find that never fails).
 - Two plants first did not apply: their search text carried backslashes the shell rewrote, so nothing changed. The plant script reports a plant that does not apply rather than counting it; replanted without backslashes, it was caught.
 - The first scan of all 28 files and every commit message found one address: a public mailing list's, in a Nim research link. Left as it is and noted in `docs/architecture/personal-check.md`.
+
+### `docs-check` (Dec 1 2026)
+
+- Ocelot's `tools/docs_check.py` and its tests ported, with Caracal's differences, each a test seen to fail first (9 failed against Ocelot's script): the design docs' 20 KB budgets, the index read as links, a path holding a letter (`//` is floor division), dates on the user's decisions not history, spans with spaces (Caracal code) not names, and the folders the check reads (`src/`, `tests/`) namable before the first code.
+- Left out as Ocelot's own: the OS-header check and the README against the browser's options. The clock check stays for rule 9, with no file allowed to read the OS's clock until the clock interface exists.
+- Seen to fail: 21 planted bugs, one per check and change. One was missed at first: allowing `../` still failed the include, as an unknown folder, so the test never read the reason; it now checks it (a gap inherited from Ocelot).
+- The first real run found two CLAUDE.md lines past 400 characters (split, nothing lost), rule 10 naming `src/` before it exists (reworded), and `docs/LAYOUT.md` missing (now a placeholder until the first code). Its own architecture file then named `src/` and `tests/`, which led to the planned folders above.
+- The shell turned `\\n` into line breaks in edit scripts run inline; edit scripts go in a file first.
+
