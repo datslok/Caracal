@@ -28,7 +28,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `f32 * f64` mixes | an error until one side converts | numbers.md |
 | untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | syntax.md |
 | raising quietly | `try` before a failing call; public failing functions say `raises` (warnings in projects) | errors.md |
-| changing an argument | only if the parameter says `mut`; loop with `for p in mut ps:` | syntax.md |
+| changing an argument | only if the parameter says `mut`; loop with `for p in mut ps:`; a `mut` argument can't also be passed through another parameter | syntax.md |
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls":` | tests.md |
 

@@ -173,6 +173,20 @@ step(particles: mut List[Particle], dt: f64) :=
 
 A function may change what it's given only if the parameter says `mut`. You can't see inside a function you call, so this is the one place where a "may change" mark really protects you, and ownership needs it to keep borrows safe.
 
+A call never copies its arguments: a parameter is a temporary second name for the caller's own value, which is how `step` moves *your* particles. Without `mut` the function may only look, so `summarize(data)` is guaranteed to leave `data` as it was (in Python a helper can quietly sort your list).
+
+**Rule (the user's, Dec 1 2026): something passed as `mut` can't also arrive through another parameter of the same call.** Looking is safe to share; changing is safe only alone:
+
+```
+multiply(a: Matrix, b: Matrix, result: mut Matrix) := ...
+multiply(m, m, m)            # error: m is changed through result while read through a
+m2 := multiply(m, m)         # fine
+collide(ps[i], ps[j])        # both mut: checked while running, stops if i == j
+update(world.particles, world.forces)   # different fields never overlap: fine
+```
+
+An error when the compiler can see it; a stop with a message while running when it can't, as with two elements of one list. **Why:** `multiply(m, m, m)` would overwrite entries of `m` it still has to read, a wrong answer with no error. Knowing a changed value never overlaps anything else also lets the compiler optimise as Fortran does *(from memory)*, with none of numpy's run-time overlap checks and hidden copies *(from memory)*. Swift enforces the same rule *(from memory)*.
+
 ## Names
 
 - **`camelCase`** for functions and variables, **`PascalCase`** for types, as in Mewton, Ocelot and Whisker. **Why (the user's, Dec 1 2026):** `snake_case` looks like maths subscripts (`x_max` reads as x with a subscript). Studies split: camelCase is more accurate, especially for beginners; underscores are read a little faster ([fact check](../research/FACT_CHECK.md)).

@@ -33,7 +33,8 @@ Each goes to the user, one at a time, most important first. Evidence in the `COM
 - **Integer `/`:** decided Dec 1 2026, kept: always real division (`numbers.md`)
 - **Integer overflow:** decided Dec 1 2026, stops the program; wrapping only when asked (`numbers.md`)
 - **Cycles in `shared`:** decided Dec 1 2026, `weak` back-links, a compiler warning, a leak report in test builds (`building.md`)
-- **Not yet decided anywhere:** two `mut` borrows in one call, hot reloading
+- **Two `mut` borrows in one call:** decided Dec 1 2026, a `mut` argument can't also arrive through another parameter (`syntax.md`)
+- **Not yet decided anywhere:** hot reloading
 - **For the build plan:** the REPL on the compiler's own JIT from the start; libraries shipped compiled; a fast linker and LLVM at `-O0` before our own back end
 
 ## Build plan
