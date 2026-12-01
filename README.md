@@ -35,11 +35,32 @@ plot(t, θ)
 
 ## Where things stand
 
-Phase 0 is done: the core language is decided, its research checked against sources, and the build planned. Next is phase 1, the tooling. Nothing is built yet.
+The core language is decided (phase 0), and phase 1's milestone works: `caracal --version` runs, with its tests. Caracal compiles nothing yet; phase 2's first program is `caracal run fib.car`.
 
 - [docs/DESIGN.md](docs/DESIGN.md): every decision about the language so far, by topic, with examples and reasons
 - [ROADMAP.md](ROADMAP.md): what comes next
 - [docs/INDEX.md](docs/INDEX.md): every doc
+
+## Build and run
+
+On Windows, with [MSYS2](https://www.msys2.org) and these UCRT64 packages:
+
+```
+pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-llvm mingw-w64-ucrt-x86_64-clang
+```
+
+Then, from the repo root in PowerShell, with `C:\msys64\ucrt64\bin` first on the `PATH` and none of MSYS2's other folders:
+
+```
+cmake --preset release
+ninja -C build/release
+build/release/caracal.exe --version
+```
+
+The first command configures once; the second builds `caracal.exe` and `tests.exe`. `cmake --preset debug` and `ninja -C build/debug` make a build for the debugger. More in [docs/architecture/build.md](docs/architecture/build.md).
+
+- **Tests:** `powershell -File tools/visible_tests.ps1` builds, then runs every test and check in a window of its own. The tools' tests need Python.
+- **Git's hooks:** run `git config core.hooksPath tools/githooks` once per clone, so every commit is checked for personal details and broken docs.
 
 ## How it will be built
 

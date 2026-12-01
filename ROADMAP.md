@@ -47,7 +47,7 @@ Milestone: `caracal --version`, and a test seen to fail and pass.
 - [x] LLVM's developer package in MSYS2, 23.1.3 as the shared Clang, so nothing shared changed: `llvm-dev`
 - [x] `docs/LAYOUT.md`: the compiler's layers, researched, the user's OK: `compiler-layers`
 - [x] `.clang-format`, the format check and its hook, from Ocelot: `code-style`
-- [ ] CMake and Ninja, Ocelot's test framework, `visible_tests.ps1`, `caracal --version`: the milestone
+- [x] CMake and Ninja, Ocelot's test framework, `visible_tests.ps1`, `caracal --version`: the milestone; README's build: `readme-build`
   - [x] CMake and Ninja presets, debug and release; LLVM found with `find_package`: `cmake-presets`
   - [x] Ocelot's test framework: `TEST`, `CHECK`, the progress bar, its own tests: `test-framework`
   - [x] The settings struct (rule 5) and `caracal --version`, with LLVM's version: `settings-version`
