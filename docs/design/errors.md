@@ -50,3 +50,4 @@ help: did you mean `fib`? It's defined on line 1
 - **A JSON form for tools and AI agents:** each message as data (file, line, column, message, hints), chosen by a setting.
 - **Fixes as exact edits:** a hint that can be applied says what to replace and where ("line 7, columns 11 to 14: `fib`"), so an editor or an agent applies it directly (Clang's fix-its, Rust's suggestions *(from memory)*).
 - **Why:** the most familiar shape for people coming from Rust and Python, and the easiest for agents, who have seen it countless times; Elm's first person costs words, Carbon's box drawing garbles in some terminals.
+- **No error codes for now** (the user's choice, Dec 2 2026): no Rust-style `E0425`; once `docs/learn/` has lessons, a message links to its lesson. The JSON form carries each message's kind as a stable name (`unknown-name`) for agents to match on. Codes can come later without breaking anything.
