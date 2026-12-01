@@ -31,6 +31,17 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 
   **Why:** a window into a million numbers costs the same as one into three, as in numpy. Swift and Mojo both began with borrows only for a call and had to add views that last longer, for slices, string views and loops over their own containers; Hylo's views last until their last use, as here, with no annotations ([Swift and Rust](../research/COMPARE_SWIFT_RUST.md), [Mojo](../research/COMPARE_MOJO_CODON.md)). The compiler checks the one new rule and explains a break.
 - **Two escape hatches:** a `shared` type with reference counting, for graphs and caches; and arenas, for "everything made this frame is freed at frame end".
+- **Rule (the user's, Dec 1 2026): a link back in a `shared` loop is marked `weak`.** A weak link doesn't count, so a parent and child holding each other are still freed:
+
+  ```
+  Node := struct
+      children: List[shared Node]
+      parent: weak Node            # the way back doesn't keep the parent alive
+  ```
+
+  The compiler warns when a `shared` type could form a loop with no weak link (dismissable for a plain tree, which it can't prove never loops), and test builds name anything never freed. Big lists of entities are better as indices ("entity 7"), as in Mewton's ECS.
+
+  **Why:** without it, two objects holding each other are never freed, a slow leak. A cycle collector (Python, Nim's ORC) would bring back pauses at moments you don't choose ([Julia and Nim](../research/COMPARE_JULIA_NIM.md)); forbidding loops outright would forbid every tree of `shared` nodes, since the compiler sees types, not what the program does. Swift uses `weak` the same way *(from memory)*.
 
 **Why:** a garbage collector pauses at moments you don't choose, and in a 120 Hz tick that's a stutter. Manual freeing is fast but brings use-after-free bugs. Ownership is as fast as manual freeing, and the compiler catches the bugs.
 
