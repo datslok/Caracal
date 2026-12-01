@@ -13,8 +13,8 @@ Pick the narrowest home. One home per fact; elsewhere, link to it.
 | A language decision: what, an example, why, the date | its topic file `docs/design/<topic>.md`, listed in `docs/DESIGN.md` with what's still open | When looked up |
 | A step, planned or done: one short line, its branch, the doc with its plan | `ROADMAP.md` | When looked up |
 | Research and sources | `docs/research/<TOPIC>.md`, listed in `docs/INDEX.md` | When looked up |
-| How the compiler works now (once code exists) | `docs/architecture/<system>.md`, its `Covers:` line naming its folders | When looked up |
-| Why, what was tried and measured (once code exists; at most 10 bullets a branch) | `docs/BUILDLOG.md` | When looked up |
+| How the compiler and its tools work now | `docs/architecture/<system>.md`, its `Covers:` line naming its folders | When looked up |
+| Why, what was tried and measured (at most 10 bullets a branch) | `docs/BUILDLOG.md` | When looked up |
 | A lesson for people learning Caracal: one feature, small examples that are tests | `docs/learn/<lesson>.md`, written in the phase that builds the feature | When looked up |
 | What Caracal is, how to build and run it | `README.md` (the only README, at the root) | When looked up |
 | A rule for almost every task | root `CLAUDE.md` | Every session, in full |

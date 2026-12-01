@@ -59,3 +59,21 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Seen to fail: the build without the code, then 30 planted bugs, 29 caught. The miss was a redundant check (`from_chars` refuses empty text itself), removed.
 - The format hook mangled the help text, written as adjacent literals: clang-format split it into three-letter pieces and changed it again on a second run. The help is now a table of rows (`docs/architecture/format-check.md`); its three plants were redone and caught.
 
+
+### `visible-tests` (Dec 1 2026)
+
+- Ocelot's `visible_tests.ps1` ported with two changes: the Python tests are found (`tools/**/test_*.py`), not listed, so a new one cannot be forgotten; and only MSYS2's `ucrt64\bin` goes on `PATH`, never its `usr\bin`.
+- With `ucrt64\bin` first, `python` found MSYS2's 3.14 instead of the user's, which git's hooks run; the script skips MSYS2's.
+- PowerShell 5.1's `*>>` wrote the log in UTF-16 while other lines went in as UTF-8, and turned Python's error stream into error records ("RemoteException" for blank lines); the log is written line by line as UTF-8 now.
+- Seen to fail: a planted failing C++ test and an unlisted failing Python test file each failed the run; both removed, the run passed.
+
+### `leftover-hook` (Dec 1 2026)
+
+- The user chose a name tag over finding Claude's runs by their parent process: Claude's caracal runs carry `--set runName=claude`, the commands hook blocks a run without it, the Stop hook blocks while a tagged copy runs. `runName` is the first setting in `pipeline::Settings`.
+- Seen to fail: 11 hook tests and 1 C++ test before the code; then 3 planted bugs (the tag without a word end, `Start-Process` ignored, every copy counted as Claude's), all caught. The live hook blocked an untagged `caracal.exe --version`.
+- An expected string written as adjacent literals hit clang-format's unstable layout again; it is two named strings joined with `+`, and the `add-test` skill says so.
+
+### `readme-build` and `add-test-skill` (Dec 1 2026)
+
+- README's build section followed step by step on a fresh clone: configured, built and printed `caracal 0.1.0 (LLVM 23.1.3)` in 7 s.
+- The `add-test` skill ported from ClowderOS, for Caracal's C++ and Python tests and planting by script.
