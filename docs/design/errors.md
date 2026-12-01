@@ -28,5 +28,5 @@ except FileNotFound:
   ```
 
   **Why:** whether a function can fail is part of its promise to callers in other files; inferred, a change deep inside can ripple out unseen. Nim and Mojo both started by inferring it and moved to writing it ([Julia and Nim](../research/COMPARE_JULIA_NIM.md), [Mojo](../research/COMPARE_MOJO_CODON.md)). Inside one file you see the code anyway, so private helpers stay light.
-- **Both warnings are quiet in scripts, the REPL and notebooks,** so `data := readFile("results.csv")` just works there; and on in projects, where the zero-warnings habit means every failing line gets its `try`.
+- **Both warnings are quiet in scripts, the REPL and notebooks,** so `data := readFile("results.csv")` just works there; and on in projects, where the zero-warnings habit means every failing line gets its `try` and every public function that can fail its `raises`.
 - **Bugs panic:** an index out of range or a failed `assert` stops the program with a message and the call stack.
