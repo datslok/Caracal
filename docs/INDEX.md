@@ -19,4 +19,6 @@
 | [research/COMPARE_JULIA_NIM.md](research/COMPARE_JULIA_NIM.md) | Julia and Nim: arrays, first-run latency, Nim's move from GC to ARC/ORC |
 | [research/COMPARE_ODIN_JAI_ZIG.md](research/COMPARE_ODIN_JAI_ZIG.md) | Odin, Jai and Zig: arenas, own back ends, system calls without libc |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
+| [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
+| [BUILDLOG.md](BUILDLOG.md) | Each step's story: why, what was tried, what the plants caught |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |
