@@ -41,7 +41,6 @@ It has three jobs, and every decision is weighed against all three:
 
 To decide, roughly in this order:
 
-- How a function returns several values
 - Modules and imports, with layers the compiler checks
 - Built-in tests that register themselves
 - Units of measure, for when they are built: new units, units in parameter types, angles
