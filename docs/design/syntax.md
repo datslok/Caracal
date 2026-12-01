@@ -68,14 +68,24 @@ The compiler sees every line of a function, so a "can't change" mark on locals w
 
 ```
 for i in 0 .. n:                  # 0, 1, …, n - 1
-interior := u[1 .. -1]
+interior := u[1 .. end - 1]
 firstColumn := grid[.., 0]
 everyOther := x[.. by 2]
 ```
 
 A slice is a window into the array, not a copy ([ownership](building.md)).
 
-**Rule (the user's): `..` has a space on each side** wherever something stands there: `1 .. len(t)`, `u[2 ..]`, `u[.. -2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
+**Rule (the user's, Dec 1 2026): no negative indices; `end` counts from the end.** Inside `[ ]`, `end` is the length, so `u[end - 1]` is the last element and `u[1 .. end - 1]` drops the first and last. A negative index is out of range and stops the program, like any other. Outside `[ ]`, `end` is an ordinary name.
+
+```
+u := [10, 20, 30, 40, 50]     # end is 5
+u[end - 1]                    # 50
+u[i - 1]                      # i = 0: error, index -1 is out of range
+```
+
+**Why:** in Python, `u[i - 1]` with `i = 0` quietly reads the *last* element, so a grid's left edge reads its right edge with no error. `end` can't be misread, and it makes bounds checks cheaper, on the GPU too; Mojo dropped negative indexing for the same reasons ([Mojo](../research/COMPARE_MOJO_CODON.md)). Julia writes `end` the same way (there the last index), C# writes `^1` *(from memory)*.
+
+**Rule (the user's): `..` has a space on each side** wherever something stands there: `1 .. len(t)`, `u[2 ..]`, `u[.. end - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
 
 The end is left out, as in Python. **Why:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).
 

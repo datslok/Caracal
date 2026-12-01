@@ -26,7 +26,7 @@ Each goes to the user, one at a time, most important first. Evidence in the `COM
 - **Views that outlive a call:** decided Dec 1 2026, a slice is a window lasting until its last use (`building.md`); returning one is still open
 - **Copying big values:** decided Dec 1 2026, `.copy()` required, else an error (`building.md`)
 - **Marking functions that can fail:** decided Dec 1 2026, `raises` on public functions, a warning if missing (`errors.md`)
-- **Negative slice ends** (`u[.. -2]`): Mojo dropped negative indexing for cheap bounds checks and GPU safety (`syntax.md`)
+- **Negative slice ends:** decided Dec 1 2026, none; `end` instead (`syntax.md`)
 - **Generic code checked only where used:** Nim's next compiler checks it up front; copies per type are Rust's top complaint, compile time (`syntax.md`)
 - **Fusion without dots:** a rule for side effects and for functions on both numbers and arrays (`arrays.md`)
 - **Reflection while running:** one run-time table may cost less than compile-time copies (`structs.md`)
