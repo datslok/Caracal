@@ -18,7 +18,16 @@ count := 3                      # nothing decides: i64
 - **A number that doesn't fit is an error:** `b: u8 = 300`.
 - **Typed values never change type on their own:** an `f32` times an `f64` is an error until one is converted. This is how a stray `double` sneaks into C++ `float` code.
 - **`/` is always real division,** `//` rounds down. So `1 / 120` stays exactly a hundred-and-twentieth (in Go it's 0 *(from memory)*).
-- **Still open:** what `2.7 -> i64` does (cut, round, or refuse until you say which).
+- **Rule (the user's): `->` never turns a decimal into a whole number; you say how,** with `floor`, `round` or `trunc`, which return whole numbers directly, as in Python 3 *(from memory)*:
+
+  ```
+  2.7 -> i64            # error: say floor, round or trunc
+  floor(-0.5)           # -1
+  round(2.7)            # 3
+  trunc(2.7)            # 2
+  ```
+
+  **Why:** cutting the decimals, as C, C++ and Rust do *(from memory)*, silently puts a point at `x = -0.5` in grid cell 0 instead of -1, a classic bug with negative coordinates; one word says exactly what's meant.
 
 **Why `->`:** it's the same arrow as a function's return type and maths' f: A → B. **Rule (the user's): `->` always means "becomes this type".**
 
