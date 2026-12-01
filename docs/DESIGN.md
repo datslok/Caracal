@@ -293,6 +293,29 @@ except FileNotFound:
 - **The warning is quiet in scripts, the REPL and notebooks,** and on in projects, where the zero-warnings habit means every failing line gets its `try`.
 - **Bugs panic:** an index out of range or a failed `assert` stops the program with a message and the call stack.
 
+## Units of measure
+
+**Units are built into the language, and optional** (the user's choice). The compiler checks them; the program never pays for them, since they vanish once checked.
+
+```
+length := 2.0 m
+time := 0.5 s
+speed := length / time      # the compiler knows: m/s
+oops := length + time       # error: can't add metres and seconds
+count := 3                  # a plain number, no unit needed
+```
+
+- **Optional:** a number without a unit is a plain number, as always. Quick scripts never have to mention units; a simulation can use them wherever a mix-up would hurt.
+- **Built in, not a library:** short to write (`2.0 m`, not `Meters(2.0)`) and with clear error messages, as F# does *(from memory)*.
+- **Built later:** decided now, implemented in a later phase (`ROADMAP.md`).
+- **Rule (the user's): a unit is written after a number, with a space,** as a physics book does: `2.0 m`, `9.81 m/s^2`. A unit counts as one only straight after a written number, so a variable called `m` (mass) or `s` still works. Not `2.0[m]` (`[ ]` looks things up), not F#'s `2.0<m>` *(from memory)* (`< >` compare), not `2.0 * m` (it would take the names `m` and `s` from every program).
+- **Rule (the user's): a written number takes the unit it meets; a plain variable doesn't,** the same idea as a written number taking the type it meets ([Numbers](#numbers)). With `length := 2.0 m` and `count := 3`: `length + 1` is `length + 1 m`, `length > 0` works, `length + count` is an error. Multiplying by a plain number is always fine (`2 * length` is metres). **Why:** units stay optional in practice, and the dangerous case, a whole plain value from code without units, is still caught.
+- **Rule (the user's): `->` gives a plain value a unit and converts between units,** keeping "`->` always means becomes this type": `height := raw -> m`, `(90 km/h) -> m/s` is `25 m/s`, and `time -> m` is an error, since seconds can't become metres.
+
+**Why:** a units mix-up is a classic, costly simulation bug (a Mars probe was lost to feet against metres *(from memory)*), and units make code read like a physics book.
+
+**Still open, for when units are built:** declaring new units, writing a unit in a parameter's type, and angles (radians).
+
 ---
 
 ## Still open
@@ -304,7 +327,7 @@ To decide, roughly in this order:
 - How a function returns several values
 - Modules and imports, with layers the compiler checks
 - Built-in tests that register themselves
-- Units of measure as types
+- Units of measure, for when they are built: new units, units in parameter types, angles
 - One source for CPU and GPU code
 - Reflection: settings, saving and hashing without listing fields by hand
 - Greek letters and symbols in names (`θ`, `Δt`)
