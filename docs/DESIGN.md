@@ -35,6 +35,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance, `private`, reflection |
 | [Modules](design/modules.md) | One file is one module; `import` and `from … import`; layers |
 | [Tests](design/tests.md) | `test` blocks that register themselves |
+| [Plotting](design/plotting.md) | Our own plotting library |
 | [Errors](design/errors.md) | Errors as values with Python's shape, `try` |
 
 ---
@@ -44,7 +45,6 @@ It has three jobs, and every decision is weighed against all three:
 To decide, roughly in this order:
 
 - Units of measure, for when they are built: new units, units in parameter types, angles
-- Plotting: our own library first, or a bridge to Python's matplotlib
 - Maths symbols as operators beside the typed ones: `↦` for `=>`, `≤`, `√`, `∈`
 - What `2.7 -> i64` does
 - numpy's "new axis" (`x[:, None]`), with a clearer name
