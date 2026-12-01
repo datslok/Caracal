@@ -18,4 +18,5 @@
 | [research/COMPARE_MOJO_CODON.md](research/COMPARE_MOJO_CODON.md) | Mojo and Codon: Python's feel compiled, and the decisions they reversed |
 | [research/COMPARE_JULIA_NIM.md](research/COMPARE_JULIA_NIM.md) | Julia and Nim: arrays, first-run latency, Nim's move from GC to ARC/ORC |
 | [research/COMPARE_ODIN_JAI_ZIG.md](research/COMPARE_ODIN_JAI_ZIG.md) | Odin, Jai and Zig: arenas, own back ends, system calls without libc |
+| [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

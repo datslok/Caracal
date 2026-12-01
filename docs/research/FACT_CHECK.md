@@ -75,7 +75,7 @@ Written from memory on Dec 1 2026, marked *(from memory)* where they're used.
 | Fortran optimises well because arguments that change never overlap; numpy checks overlap and copies | syntax.md, `mut` overlap |
 | Swift enforces exclusive access to a changed value; Swift marks a changed argument with `&` at the call | syntax.md, DESIGN.md "Still open" |
 
-### In the comparison files
+### In the other research files
 
 Background only: no decision rests on these.
 
@@ -96,3 +96,4 @@ Background only: no decision rests on these.
 | Rust's iterators and slices compile down to plain loops | COMPARE_SWIFT_RUST.md, Rust's speed |
 | Rust's const generics (`[f32; N]`) came in Rust 1.51, 2021 | COMPARE_SWIFT_RUST.md, Rust's generics |
 | Rust's multi-dimensional arrays live in libraries (`ndarray`, `nalgebra`) | COMPARE_SWIFT_RUST.md, Rust's arrays |
+| LLVM ships a CMake package, found with `find_package(LLVM)` | FROM_SIBLINGS.md, the build system |
