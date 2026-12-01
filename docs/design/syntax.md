@@ -56,7 +56,7 @@ velocty = velocity + acceleration * dt   # error: velocty doesn't exist
 ## Locals can change, `const` never does
 
 ```
-const G = 6.674e-11
+const G := 6.674e-11
 
 omega := 0.0
 omega += alpha * dt        # fine: locals can change

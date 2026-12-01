@@ -23,7 +23,7 @@ except FileNotFound:
   private parse(text: Text) -> Settings :=   # private: worked out
       ...
 
-  interface Saveable:
+  Saveable := interface
       save(self, path: Text) raises
   ```
 
