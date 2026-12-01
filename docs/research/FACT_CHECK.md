@@ -77,6 +77,7 @@ Written from memory on Dec 1 2026, marked *(from memory)* where they're used.
 | Swift enforces exclusive access to a changed value; Swift marks a changed argument with `&` at the call | syntax.md, DESIGN.md "Still open" |
 | Raku writes ranges open at either end as `^..`, `..^` and `^..^` | DESIGN.md "Still open", ranges that leave out their start |
 | Windows leaves a process's parent number pointing at a parent that has exited, and reuses process numbers | building.md, Claude's runs carry a name tag |
+| Clang's fix-its and Rust's machine-applicable suggestions give exact edits; both have a JSON message form (Dec 2 2026) | errors.md, the compiler's messages |
 
 ### In the other research files
 
