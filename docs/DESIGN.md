@@ -44,9 +44,8 @@ It has three jobs, and every decision is weighed against all three:
 To decide, roughly in this order:
 
 - Units of measure, for when they are built: new units, units in parameter types, angles
-- Greek letters and symbols in names (`θ`, `Δt`)
 - Plotting: our own library first, or a bridge to Python's matplotlib
-- Typing `↦` itself as well as `=>` (with Greek letters)
+- Maths symbols as operators beside the typed ones: `↦` for `=>`, `≤`, `√`, `∈`
 - What `2.7 -> i64` does
 - numpy's "new axis" (`x[:, None]`), with a clearer name
 - Case for constants
