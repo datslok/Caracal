@@ -20,9 +20,9 @@ A programming language that reads like Python, is written like maths notation an
 6. **Branches:** one per feature, descriptive commits, merge into `main` with `--no-ff`, push, delete the branch locally and on GitHub. Commits are authored by the user only, never with AI attribution.
 7. **No personal information in the repo** (emails, home paths, usernames), so it can go public.
 
-## Conventions
+## Conventions for the compiler's C++
 
-For the compiler's C++ (none written yet); Caracal's own style lives in `docs/DESIGN.md`.
+The C++ the compiler is written in (none yet), not Caracal itself: Caracal has no braces, and its style lives in `docs/DESIGN.md`.
 
 - Line endings: LF everywhere, enforced by `.gitattributes`.
 - Strings: UTF-8 in `std::string`; `.car` source files are UTF-8.
