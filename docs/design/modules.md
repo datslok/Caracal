@@ -19,3 +19,17 @@ gravity.fall(ball, dt)
 - **`private` means private to its file,** which is its module ([structs](structs.md)).
 
 **Why:** it's Python's feel, and you always know which file a name comes from. Not Go's and Odin's folder-is-a-module *(from memory)*, where files in a folder see each other without imports: handy for splitting a big module, but it hides where a name lives.
+
+## How an import is written
+
+**Rule (the user's): import a whole file, or single names from it; never everything at once.**
+
+```
+import gravity                      # the file: gravity.fall(ball, dt)
+from vectors import dot, cross      # single names: dot(cross(a, b), c)
+import physics.collision as hit     # a short nickname: hit.check(a, b)
+```
+
+- **No `from gravity import *`:** you couldn't tell where a name came from, and two files with the same name would collide silently. Python's own style guide discourages it *(from memory)*.
+
+**Why:** the whole file keeps it clear where each name lives; single names keep formulas clean, and the top of the file still lists every name's home.
