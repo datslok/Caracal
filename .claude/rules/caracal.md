@@ -1,0 +1,41 @@
+---
+paths:
+  - "**/*.car"
+  - "docs/design/**"
+  - "README.md"
+---
+
+# Writing Caracal: where it differs from Python
+
+Caracal reads like Python; these are the places your Python habits are wrong. Each links to its decision in `docs/design/`, which wins if this list disagrees.
+
+| Python habit | Caracal | Decision |
+|---|---|---|
+| `x = 5` creates | `x := 5` creates, `x = 6` changes; `=` on an unknown name is an error | syntax.md |
+| `def f(x):` | `f(x) := x^2`; longer: `f(x: f64) -> f64 :=` then an indented block | syntax.md |
+| `x ** 2` | `x^2` | syntax.md |
+| `range(n)` | `0 ..< n`; `1 .. n` includes n; spaces round `..` and `..<` | syntax.md |
+| `u[-1]`, `u[1:-1]` | `u[end]`, `u[1 .. end - 1]`; `end` is the last position; negatives are errors | syntax.md |
+| `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | building.md |
+| `b = a` shares a list | `b = a` moves it (if `a` is unused after) or is an error: `b = a.copy()` | building.md |
+| `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` always means "is of type" | syntax.md |
+| `lambda x: x*x` | `x => x^2` | syntax.md |
+| `class C:` | `C := struct`, `I := interface`; no inheritance, `use Body` embeds | structs.md |
+| `_private` | `private` keyword; public by default | structs.md |
+| `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81`) | syntax.md |
+| `int(x)`, `float(x)` | `x -> f32`; decimal to whole only by `floor`, `round`, `trunc` | numbers.md |
+| ints grow without limit | a whole number that overflows stops the program; wrapping only when asked | numbers.md |
+| `f32 * f64` mixes | an error until one side converts | numbers.md |
+| untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | syntax.md |
+| raising quietly | `try` before a failing call; public failing functions say `raises` (warnings in projects) | errors.md |
+| changing an argument | only if the parameter says `mut`; loop with `for p in mut ps:`; a `mut` argument can't also be passed through another parameter | syntax.md |
+| `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
+| `def test_x():` | `test "a ball speeds up as it falls":` | tests.md |
+
+**Same as Python:** indentation (spaces only; tabs are errors), `#` comments, `//` floor division, `/` real division (also on integers), `if`/`for`/`while`, `try:`/`except`, tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
+
+**From other languages:** `:=` and `name: T = v` (Odin, Jai), generics in `[ ]` with `T: Bound` and `where` (Python 3.12, Rust, Swift), embedding (Go), Greek and subscript names, `\theta` + Tab (Julia), `end` in brackets (Julia), units after a number `9.81 m/s^2` (built in, like F#), test blocks (Zig).
+
+**Maths symbols:** `≤ ≥ ≠ ∈ √ ↦` mean the same as `<= >= != in sqrt =>`.
+
+Keep this file in step: a decision that changes how Caracal differs from Python updates its row the same turn.

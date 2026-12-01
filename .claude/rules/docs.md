@@ -27,4 +27,5 @@ Pick the narrowest home. One home per fact; elsewhere, link to it.
 - Dense: no history outside `BUILDLOG.md`, `ROADMAP.md` and the dates on decisions. When something changes, rewrite its section; do not append.
 - **Budgets** (checked by hand until `tools/docs_check.py` exists): root `CLAUDE.md` 8 KB; each rule and skill 4 KB; `README.md` 20 KB; `DESIGN.md`, each design topic, research and architecture file 20 KB; a `ROADMAP.md` step 120 characters of prose. Long logs split into 30 KB parts listed by their index.
 - **Compact, never lose meaning:** every fact, number, reason and source survives, moved to its home when over budget; if trimming would lose meaning, split the file instead (`compact-docs` skill). Tell the user what was dropped and why.
+- **A decision that changes how Caracal differs from Python** also updates its row in `.claude/rules/caracal.md`, the agents' cheat sheet.
 - No personal information anywhere in the repo (CLAUDE.md, hard rule 7).

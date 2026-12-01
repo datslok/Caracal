@@ -20,4 +20,4 @@ test "a ball speeds up as it falls":
 - **Normal builds leave tests out completely,** so they cost nothing.
 - **Beside the code or in their own file:** a test sits next to what it checks, or in a separate file when a file grows long.
 
-**Why:** a test can't be skipped by a typo, as Python's `test`-name convention can (`tsetBall` silently never runs), and its name reads as a sentence. Zig works this way *(from memory)*.
+**Why:** a test can't be skipped by a typo, as Python's `test`-name convention can (`tsetBall` silently never runs), and its name reads as a sentence. Zig works this way.

@@ -23,7 +23,10 @@ Milestone: the core language decided and written down, its research checked, the
 - [x] Repo, `.gitattributes` (LF), README, ROADMAP, CLAUDE.md, the design doc: `repo-setup`
 - [x] Docs rules and skills from Ocelot (`docs.md`, `compact-docs`, `docs-review`), `new-session` skill: `ocelot-conventions`, `new-session-skill`
 - [x] Core decisions in `docs/design/`; the rest wait for their phase (`docs/DESIGN.md`, "Still open")
-- [ ] Research: the claims made from memory checked, other languages compared, [plan](docs/research/LANGUAGE_PLAN.md)
+- [x] Research: the claims made from memory checked, other languages compared, [plan](docs/research/LANGUAGE_PLAN.md)
+  - [x] The 35 claims checked, with sources: [FACT_CHECK.md](docs/research/FACT_CHECK.md), `research-pass`
+  - [x] Mojo, Julia, Nim, Swift, Odin and Jai, Zig, Rust and Codon compared: `COMPARE_*.md`
+  - [x] The questions they raised decided ([list](docs/research/LANGUAGE_PLAN.md))
 - [ ] The phases below re-planned from the research
 
 ## Later phases (a first sketch, to be re-planned at the end of phase 0)
@@ -36,6 +39,7 @@ Milestone: the core language decided and written down, its research checked, the
 - **Structs, interfaces and errors**
 - **Arrays:** whole-array maths fused into one loop; the pendulum runs
 - **REPL and notebooks** through LLVM's JIT
-- **Standard library** on system calls: Linux and ClowderOS programs
+- **Hot reloading:** changed functions swap into a running program
+- **Standard library** without libc: the Windows API on Windows, system calls on Linux and ClowderOS
 - **Plotting**
 - **Later and optional:** generics' advanced parts, units of measure, one source for CPU and GPU, a Python bridge, our own back end for fast debug builds, self-hosting

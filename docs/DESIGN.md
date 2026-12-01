@@ -2,7 +2,7 @@
 
 This is the language as decided so far. Each section gives the decision, an example, and the reason. Every decision here is the user's, made on Dec 1 2026 unless a section says otherwise.
 
-Facts about other languages marked *(from memory)* are still to be checked in [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md).
+Facts about other languages are checked, with sources, in [research/FACT_CHECK.md](research/FACT_CHECK.md); new ones are marked *(from memory)* until checked.
 
 ---
 
@@ -47,3 +47,5 @@ To decide, roughly in this order:
 - Units of measure, for when they are built: new units, units in parameter types, angles
 - Digit separators in numbers (`20_000`, used in the README's example)
 - A project's settings file: its name and format
+- Whether a call also writes `mut` (`move(mut ball)`), so a change shows at the call too, as Swift's `&` does *(from memory)*
+- A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))

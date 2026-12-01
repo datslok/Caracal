@@ -12,7 +12,7 @@ Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, mad
 
 | `=>` | maps to (a value to a value) | x ↦ x² | `"g" => 9.81`, `x => x^2` |
 
-So `square(x: f64) -> f64 := x^2` reads as f: ℝ → ℝ, f(x) ≔ x². As in maths, → goes between kinds of things and ↦ between values: `1 -> f32` converts, `{1 => 2.5}` maps. `=>` is the keyboard's stand-in for ↦. A parameter is written `x: f64`, never `x -> f64`: it already *is* an f64, and `->` there would mean "convert whatever is passed in", the silent conversion Caracal rules out. Lean writes types the same way, `(x : ℝ)` *(from memory)*.
+So `square(x: f64) -> f64 := x^2` reads as f: ℝ → ℝ, f(x) ≔ x². As in maths, → goes between kinds of things and ↦ between values: `1 -> f32` converts, `{1 => 2.5}` maps. `=>` is the keyboard's stand-in for ↦. A parameter is written `x: f64`, never `x -> f64`: it already *is* an f64, and `->` there would mean "convert whatever is passed in", the silent conversion Caracal rules out. Lean writes types the same way, `(x : ℝ)`.
 
 ## Blocks by indentation
 
@@ -49,14 +49,14 @@ velocty = velocity + acceleration * dt   # error: velocty doesn't exist
   ```
 
 - **The REPL and notebooks may define a name again,** so re-running a cell never fails.
-- `:=` is short for `name: Type = value` with the type left out (as in Odin and Jai *(from memory)*).
+- `:=` is short for `name: Type = value` with the type left out (as in Odin and Jai).
 
 **Rejected:** `where` clauses ("energy = T + V, where T = …"). They only reorder `:=`, and add a second way to write the same thing.
 
 ## Locals can change, `const` never does
 
 ```
-const G = 6.674e-11
+const G := 6.674e-11
 
 omega := 0.0
 omega += alpha * dt        # fine: locals can change
@@ -67,15 +67,34 @@ The compiler sees every line of a function, so a "can't change" mark on locals w
 ## Ranges and slices use `..`
 
 ```
-for i in 0 .. n:                  # 0, 1, …, n - 1
-interior := u[1 .. -1]
+for i in 1 .. n:                  # 1, 2, …, n
+for i in 0 ..< n:                 # 0, 1, …, n - 1: n steps from 0
+interior := u[1 .. end - 1]
 firstColumn := grid[.., 0]
 everyOther := x[.. by 2]
 ```
 
-**Rule (the user's): `..` has a space on each side** wherever something stands there: `1 .. len(t)`, `u[2 ..]`, `u[.. -2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
+A slice is a window into the array, not a copy ([ownership](building.md)).
 
-The end is left out, as in Python. **Why:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).
+**Rule (the user's, Dec 1 2026): `..` includes its end; `..<` stops before it.** As in maths, `1 .. n` is 1, 2, …, n (Python's `range(1, n + 1)`); `0 ..< n` is Python's `range(n)`. This replaces the earlier rule that `..` left its end out.
+
+**Rule (the user's, Dec 1 2026): no negative indices; `end` is the last position.** It means this only inside `[ ]`; elsewhere `end` is an ordinary name. A negative index is out of range and stops the program, like any other.
+
+```
+u := [10, 20, 30, 40, 50]     # positions 0 to 4, so end is 4
+u[end]                        # 50
+u[1 .. end]                   # [20, 30, 40, 50]
+u[1 .. end - 1]               # [20, 30, 40]
+u[i - 1]                      # i = 0: error, index -1 is out of range
+```
+
+The heat equation's inside points, i = 1, …, N − 1, with their neighbours: `u[1 .. end - 1] += k * (u[2 ..] - 2 * u[1 .. end - 1] + u[.. end - 2])`.
+
+**Why:** in Python, `u[i - 1]` with `i = 0` quietly reads the *last* element, so a grid's left edge reads its right edge with no error. `end` can't be misread, and it makes bounds checks cheaper, on the GPU too; Mojo dropped negative indexing for the same reasons ([Mojo](../research/COMPARE_MOJO_CODON.md)). Julia writes `end` the same way, C# writes `^1` *(from memory)*. Every range means what it says: "up to `end`" includes `end`, and `..<` shows "stops before" in its shape. Swift and Kotlin have both forms *(from memory)*.
+
+**Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< len(t)`, `u[2 ..]`, `u[.. end - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
+
+**Why `..`:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).
 
 ## Functions, written like maths
 
@@ -104,7 +123,14 @@ resetWorld() :=
   double(heights)      # on a whole array
   ```
 
-  Caracal works out what `x` is at each place the function is used, and makes a fast version for each kind it's used with, so leaving types off costs no speed. Inside one call nothing changes type. A wrong use (`double("cat")`) is caught before the program runs, and the message names the call it came from. This is generics done silently; writing an explicit blank (`biggest[T](a: T, b: T)`, "a and b are the same kind") is for when you want to say more. Julia and C++'s `auto` parameters work this way *(from memory)*.
+  Caracal works out what `x` is at each place the function is used, and makes a fast version for each kind it's used with, so leaving types off costs no speed. Inside one call nothing changes type. A wrong use (`double("cat")`) is caught before the program runs, and the message names the call it came from. This is generics done silently; writing an explicit blank (`biggest[T](a: T, b: T)`, "a and b are the same kind") is for when you want to say more. Julia and C++'s `auto` parameters work this way.
+- **Rule (the user's, Dec 1 2026): a public function in a project says what each parameter accepts;** leaving it out is a warning, like a missing `raises`. Scripts, notebooks and `private` helpers stay free. An interface can stand where a type goes, so the usual way is short:
+
+  ```
+  double(x: Numeric) := 2 * x     # "x is something numeric"
+  ```
+
+  It's still a fast version per kind, and the answer's type is still worked out. `double("cat")` now gets its error at the caller's line ("Text isn't Numeric"), not inside `double`'s file. The `[T]` form is only for saying two things are the same kind. `Numeric` is an example name; the standard interfaces come with the standard library. **Why:** with nothing said, a wrong use is only found by trying, so the error lands inside another file, and a module can't be checked on its own. Nim's next compiler checks generic code up front, and Zig's and Odin's users report the same pain ([Julia and Nim](../research/COMPARE_JULIA_NIM.md), [Odin, Jai and Zig](../research/COMPARE_ODIN_JAI_ZIG.md)).
 - **Rule (the user's): a condition on a blank goes inside its brackets with `:`, or in a `where` at the end:**
 
   ```
@@ -113,7 +139,7 @@ resetWorld() :=
   biggest[T](a: T, b: T) where T: Ordered := a if a > b else b
   ```
 
-  The condition is an [interface](structs.md), "what the type can do"; `biggest(cat1, cat2)` is an error if cats can't be compared. Both ways mean the same, so pick whichever reads cleaner: brackets for one short condition, `where` when there are many. **Why:** `:` already means "is of type", so `T: Ordered` reads "T is something ordered", like maths' x ∈ S, as in Python 3.12, Rust and Swift *(from memory)*; `where` reads like maths' "…where T is ordered" and keeps a long list out of the name, as in Rust and Swift *(from memory)*.
+  The condition is an [interface](structs.md), "what the type can do"; `biggest(cat1, cat2)` is an error if cats can't be compared. Both ways mean the same, so pick whichever reads cleaner: brackets for one short condition, `where` when there are many. **Why:** `:` already means "is of type", so `T: Ordered` reads "T is something ordered", like maths' x ∈ S, as in Python 3.12, Rust and Swift; `where` reads like maths' "…where T is ordered" and keeps a long list out of the name, as in Rust and Swift.
 - **Default values and named arguments:**
 
   ```
@@ -134,7 +160,7 @@ resetWorld() :=
   bounds(xs) -> (low: f64, high: f64) := (min(xs), max(xs))   # types spelled out, if wanted
   ```
 
-  Names are written with `=`, like named arguments; `(low, high)` from two local variables is an unnamed pair, so a function's inside names never leak out. Types are never required. **Why:** `(a, b)` is maths' ordered pair and Python's tuple, it costs nothing (the values come straight back), and names make a result explain itself without declaring a struct, as in Swift *(from memory)*.
+  Names are written with `=`, like named arguments; `(low, high)` from two local variables is an unnamed pair, so a function's inside names never leak out. Types are never required. **Why:** `(a, b)` is maths' ordered pair and Python's tuple, it costs nothing (the values come straight back), and names make a result explain itself without declaring a struct, as in Swift.
 - **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0 .. 10)`. They use `=>`, "maps to" (x ↦ x²); `->` belongs to types.
 
 ## `mut` on parameters
@@ -147,11 +173,26 @@ step(particles: mut List[Particle], dt: f64) :=
 
 A function may change what it's given only if the parameter says `mut`. You can't see inside a function you call, so this is the one place where a "may change" mark really protects you, and ownership needs it to keep borrows safe.
 
+A call never copies its arguments: a parameter is a temporary second name for the caller's own value, which is how `step` moves *your* particles. Without `mut` the function may only look, so `summarize(data)` is guaranteed to leave `data` as it was (in Python a helper can quietly sort your list).
+
+**Rule (the user's, Dec 1 2026): something passed as `mut` can't also arrive through another parameter of the same call.** Looking is safe to share; changing is safe only alone:
+
+```
+multiply(a: Matrix, b: Matrix, result: mut Matrix) := ...
+multiply(m, m, m)            # error: m is changed through result while read through a
+m2 := multiply(m, m)         # fine
+collide(ps[i], ps[j])        # both mut: checked while running, stops if i == j
+update(world.particles, world.forces)   # different fields never overlap: fine
+```
+
+An error when the compiler can see it; a stop with a message while running when it can't, as with two elements of one list. **Why:** `multiply(m, m, m)` would overwrite entries of `m` it still has to read, a wrong answer with no error. Knowing a changed value never overlaps anything else also lets the compiler optimise as Fortran does *(from memory)*, with none of numpy's run-time overlap checks and hidden copies *(from memory)*. Swift enforces the same rule *(from memory)*.
+
 ## Names
 
-- **`camelCase`** for functions and variables, **`PascalCase`** for types, as in Mewton, Ocelot and Whisker.
+- **`camelCase`** for functions and variables, **`PascalCase`** for types, as in Mewton, Ocelot and Whisker. **Why (the user's, Dec 1 2026):** `snake_case` looks like maths subscripts (`x_max` reads as x with a subscript). Studies split: camelCase is more accurate, especially for beginners; underscores are read a little faster ([fact check](../research/FACT_CHECK.md)).
 - **Units as a suffix** where they aren't obvious: `timeout_ms`, `restPotential_mV`.
-- **Rule (the user's): Greek letters are allowed in names,** so code looks like the formula on paper: `θ += ω * Δt`. Plain names (`theta`) work as well. Typing one: `\theta` then Tab becomes `θ`, Julia's trick *(from memory)*, in Caracal's editor support. Julia and Python 3 allow Greek names *(from memory)*.
+- **Rule (the user's): Greek letters are allowed in names,** so code looks like the formula on paper: `θ += ω * Δt`. Plain names (`theta`) work as well. Typing one: `\theta` then Tab becomes `θ`, Julia's trick, in Caracal's editor support. Julia and Python 3 allow Greek names.
+- **Rule (the user's, Dec 1 2026): subscript characters may end a name,** as in `v₀`, `x₁`, `Δtₙ`, typed `\_0` then Tab. The subscript is part of the name: `v₀` is one variable, not `v` at index 0. Julia allows these ([check](../research/COMPARE_JULIA_NIM.md)).
 - **Rule (the user's): constants are named like variables, not `SHOUTING_CASE`,** and a maths or physics symbol keeps its own case:
 
   ```
@@ -160,7 +201,7 @@ A function may change what it's given only if the parameter says `mut`. You can'
   const maxPlayers := 4
   ```
 
-  **Why:** in physics the case of a constant is its meaning (`g` and `G`), and `const` already marks it where it's defined while the compiler stops anyone changing it. Swift and Go work this way *(from memory)*.
+  **Why:** in physics the case of a constant is its meaning (`g` and `G`), and `const` already marks it where it's defined while the compiler stops anyone changing it. Swift and Go work this way.
 
 ## Maths symbols, typed either way
 
@@ -182,7 +223,7 @@ if distance ≤ radius and target ∈ visible:
 - **No new symbols can be invented;** the list grows only by a decision.
 - **Mixed styles:** a formatter setting could keep each project to one (decided with the formatter).
 
-**Why:** code can match the formula on paper, as Julia's does *(from memory)*, and nobody is forced to use them.
+**Why:** code can match the formula on paper, as Julia's does, and nobody is forced to use them.
 
 ## Brackets: boxes, sets and dictionaries
 
@@ -193,7 +234,9 @@ constants := {"g" => 9.81, "c" => 3e8}        # { } with => : a dictionary
 constants["g"]                                # [ ] : looking something up
 ```
 
-- **`[ ]` labels a box** (`List[Particle]`, `Pair[f64]`) and an explicit blank (`biggest[T](a: T, b: T)`), as in Python 3.12 *(from memory)*. It also indexes; a label is a type and an index is a value, so they never mix.
+- **`[ ]` labels a box** (`List[Particle]`, `Pair[f64]`) and an explicit blank (`biggest[T](a: T, b: T)`), as in Python 3.12. It also indexes; a label is a type and an index is a value, so they never mix.
+- **Rule (the user's, Dec 1 2026): indexing is `list[i]`, never `list_i`.** `_` can't index: `a_x` would mean the name `a_x` or `a` at `x` depending on whether some `x` exists, `timeout_ms` would turn into an index, and anything past one name (`list_(i+1)`, `grid_(i, j)`) needs brackets anyway.
+- **Later, in Caracal's editor support: `list[i]` may be *shown* as a subscript, `listᵢ`,** while the file keeps `[i]`, so code can look typeset without the ambiguity. Fortress showed code as typeset maths, `a[i]` as aᵢ ([check](../research/COMPARE_JULIA_NIM.md)).
 - **`{ }` is a set,** maths' set notation, and **a dictionary is a set of key ↦ value pairs.** Python's `{"g": 9.81}` can't work here, because `:` means "is of type".
 
 **Why not `<T>`:** `<` and `>` are "less than" and "greater than", and formulas are full of them.
