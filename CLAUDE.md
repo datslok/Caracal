@@ -22,13 +22,23 @@ A programming language that reads like Python, is written like maths notation an
 
 ## Conventions
 
+For the compiler's C++ (none written yet); Caracal's own style lives in `docs/DESIGN.md`.
+
 - Line endings: LF everywhere, enforced by `.gitattributes`.
-- Code style when code starts: Ocelot's (C++23, 1TBS, camelCase functions, PascalCase types, comments say why).
+- Strings: UTF-8 in `std::string`; `.car` source files are UTF-8.
+- **Readable by a human first:** short and concise, plain over clever. Small functions doing one thing, early returns instead of deep nesting, one idea per file. Fast code that has to be clever says why in a comment.
+- **Names say what things are,** spelled out (`tokenStart`, not `ts`); LLVM's names keep LLVM's spelling.
+- **Comments say why, never what:** one or two lines above a function when its name does not already say it.
+- **The one true brace style (1TBS):** every opening brace on the same line, functions and classes too; `} else {` on one line; braces on every branch, even one line. 4 spaces, 120 columns. Ocelot's `.clang-format` and format hook come with the first code.
+- Structs are filled with designated initializers (`.width = 4`), never by position.
+- RAII; exceptions only for the compiler's own bugs. Errors in the user's Caracal code are diagnostics, collected and reported (many per run), never thrown out of the lexer, parser or checker.
+- Match the code around you.
 
 ## Docs
 
-- `docs/DESIGN.md` is the truth for the language as decided; `ROADMAP.md` for unbuilt work; `docs/INDEX.md` lists every doc.
-- Human docs in README style (short paragraphs, bullets with bold lead-ins, tables) and the user's voice (MathBook's style guide, "Voice"; its path is in `CLAUDE.local.md`). Only this file stays dense.
-- One README, at the root.
+- **Where each fact goes, how docs are written, budgets:** `.claude/rules/docs.md` (loads when editing any `.md`).
+- `docs/DESIGN.md` is the truth for the language as decided; `ROADMAP.md` for unbuilt work (a step split into substeps lists them under it, indented; each step's commit ticks or rewrites its line).
+- **Never lose meaning:** over budget, move facts to their home or split the file; never trim meaning away (`compact-docs` skill).
+- End of a phase: `docs-review` skill.
 - End each session with "where we stopped, what's next"; at session end commit and push everything.
-- **A rule, not a memory:** a standing rule goes here or in a hook, not in Claude's memory.
+- **A rule, not a memory:** before saving a memory, ask whether it could be a rule instead (CLAUDE.md, a rule in `.claude/rules/`, a skill, or a hook if a script can check it). If so, write it there. Memory keeps only dated reminders and private facts that can't go in the public repo.
