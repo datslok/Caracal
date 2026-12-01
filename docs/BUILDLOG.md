@@ -46,3 +46,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Seen to fail: asking for LLVM "23" was refused although 23.1.3 is installed, as LLVM's package matches major and minor; it asks for 23.1 now.
 - A run with MSYS2's `usr\bin` first on `PATH` called its script named `cmd` instead of Windows' `cmd.exe`, and Windows asked the user which app should open it. Only `ucrt64\bin` goes on `PATH` now (`docs/architecture/build.md`).
 
+### `test-framework` (Dec 1 2026)
+
+- Ocelot's framework ported (`tests/test.h`, `test.cpp`, `progress.cpp`) with its 22 tests; left out: reference pictures, `--set`, `readSourceFile` (it would build this machine's repo folder into `tests.exe`).
+- Seen to fail: the build failed with the tests but no framework; then 23 planted bugs. Three were missed, two of them gaps inherited from Ocelot: with failure recording broken, the framework's own test of it went unrecorded too, and the run passed; and a nested run leaving the outer test recording into the wrong place was never checked. A `REQUIRE` that stops a test with nothing recorded is now a failure, and a nested-run test was added; both plants are caught. The third, the bar's second clamp, cannot fail while the share is clamped first (that plant is caught).
+- The first run, started through PowerShell's `Start-Process`, wrote `test_times.txt` into the repo root; `tests.exe` is run by its path.
+
