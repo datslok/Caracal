@@ -15,6 +15,7 @@ Pick the narrowest home. One home per fact; elsewhere, link to it.
 | Research and sources | `docs/research/<TOPIC>.md`, listed in `docs/INDEX.md` | When looked up |
 | How the compiler works now (once code exists) | `docs/architecture/<system>.md`, its `Covers:` line naming its folders | When looked up |
 | Why, what was tried and measured (once code exists; at most 10 bullets a branch) | `docs/BUILDLOG.md` | When looked up |
+| A lesson for people learning Caracal: one feature, small examples that are tests | `docs/learn/<lesson>.md`, written in the phase that builds the feature | When looked up |
 | What Caracal is, how to build and run it | `README.md` (the only README, at the root) | When looked up |
 | A rule for almost every task | root `CLAUDE.md` | Every session, in full |
 | A rule across folders | `.claude/rules/<name>.md` with `paths:` | Only when matching files are touched |
