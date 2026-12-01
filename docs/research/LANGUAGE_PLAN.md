@@ -39,4 +39,4 @@ Each goes to the user, one at a time, most important first. Evidence in the `COM
 
 ## Build plan
 
-Written once the comparisons are in: the phases on `ROADMAP.md`, each with what it builds and what it costs.
+Done Dec 1 2026: the phases on [ROADMAP.md](../../ROADMAP.md), re-planned from the comparisons.

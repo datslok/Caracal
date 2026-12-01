@@ -27,19 +27,77 @@ Milestone: the core language decided and written down, its research checked, the
   - [x] The 35 claims checked, with sources: [FACT_CHECK.md](docs/research/FACT_CHECK.md), `research-pass`
   - [x] Mojo, Julia, Nim, Swift, Odin and Jai, Zig, Rust and Codon compared: `COMPARE_*.md`
   - [x] The questions they raised decided ([list](docs/research/LANGUAGE_PLAN.md))
-- [ ] The phases below re-planned from the research
+- [x] The phases below re-planned from the research: `replan-phases`
+- [ ] Docs review closes the phase (`docs-review` skill)
 
-## Later phases (a first sketch, to be re-planned at the end of phase 0)
+## Through every phase
 
-- **Tooling:** test framework, hooks, docs checks, visible test runner (copied from Ocelot)
-- **Lexer and parser:** `caracal parse file.car` prints the program's tree, with clear error messages
-- **Types:** checking and inference
-- **First program:** LLVM turns Caracal into a Windows program; `caracal run hello.car`
-- **Ownership:** moves, borrows for a call, `mut`, `shared`, arenas
-- **Structs, interfaces and errors**
-- **Arrays:** whole-array maths fused into one loop; the pendulum runs
-- **REPL and notebooks** through LLVM's JIT
-- **Hot reloading:** changed functions swap into a running program
-- **Standard library** without libc: the Windows API on Windows, system calls on Linux and ClowderOS
-- **Plotting**
-- **Later and optional:** generics' advanced parts, units of measure, one source for CPU and GPU, a Python bridge, our own back end for fast debug builds, self-hosting
+- **A tiny program runs end to end first,** then each phase widens it; nothing waits for a whole stage to be finished.
+- **Lessons as we build:** each phase ends with its "Learn Caracal" lessons in `docs/learn/`; every example in them is a test.
+- **Examples:** `examples/` grows each phase; they teach people and agents alike.
+- **Compile time measured** from phase 2 on (Rust's top complaint); **error messages** are a feature, each with a test.
+- Each phase gets its detailed steps when it starts.
+
+## Phase 1: Tooling
+
+Milestone: `caracal --version`, and a test seen to fail and pass.
+
+- [ ] Build setup (C++23, MSYS2 GCC), test runner, format hook, docs check, copied from Ocelot
+
+## Phase 2: First program
+
+Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear error with line and column.
+
+- [ ] A thin slice of the whole compiler: numbers, `:=`, `if`, loops, typed functions, `print`
+- [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)
+
+## Phase 3: Numbers and functions
+
+Milestone: a projectile simulation printing a table.
+
+- [ ] Number rules, `->`, overflow checks, `..` and `..<`, untyped parameters, tuples, named arguments
+
+## Phase 4: Ownership and structs
+
+Milestone: a thousand particles bouncing in a box, the leak report empty.
+
+- [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
+- [ ] Lists, windows and `end`; `shared` and `weak`; arenas
+
+## Phase 5: Errors, modules and tests
+
+Milestone: a project of several files whose tests pass with `caracal test`.
+
+- [ ] `try` and `raises`, `import`, `test` blocks, scripts against projects
+- [ ] Basic editor support: highlighting, `\theta` + Tab
+
+## Phase 6: Arrays
+
+Milestone: the README's pendulum and the heat equation run, their speed measured against numpy and C++.
+
+- [ ] Whole-array maths, broadcasting, fusion and its three rules, `@`
+
+## Phase 7: REPL, notebooks and hot reloading
+
+Milestone: a running simulation picks up an edited function.
+
+- [ ] One JIT, the compiler's own (Mojo nearly lost its REPL to two); libraries cached compiled (Julia's lesson)
+
+## Phase 8: Plotting
+
+Milestone: the pendulum plotted live while it swings.
+
+## Phase 9: Learn website
+
+Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" running in the browser.
+
+## Phase 10: Standard library and other systems
+
+Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
+
+- [ ] Files, text, dictionaries; Linux system calls; ClowderOS
+
+## Later and optional
+
+- Units of measure; one source for CPU and GPU; a Python bridge; self-hosting
+- Our own back end, only if a fast linker and LLVM's quickest mode aren't fast enough (Zig and Odin: years of work)
