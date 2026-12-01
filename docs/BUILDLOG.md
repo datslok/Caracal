@@ -39,3 +39,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Moved ahead of step 5 with the layer table, so the first C++ is formatted from its first line. Ocelot's `.clang-format`, `tools/format_check.py` and its tests, and the hook formatting each C++ file Claude writes, ported; no folder of others' code to skip (rule 12), and Ocelot's literal check left out as its own.
 - Seen to fail: 15 planted bugs across the check and the hook. One was missed, a gap inherited from Ocelot: nothing tested that clang-format is "not found" when neither on `PATH` nor in MSYS2's folder. A test for it now catches the plant.
+
+### `cmake-presets` (Dec 1 2026)
+
+- `CMakeLists.txt` and `CMakePresets.json` after Ocelot's, without its C and SDL: debug `-O0 -g`, release `-O2 -g` with no `-DNDEBUG`, LLVM found with `find_package`. No target yet; `caracal.exe` comes with `--version`.
+- Seen to fail: asking for LLVM "23" was refused although 23.1.3 is installed, as LLVM's package matches major and minor; it asks for 23.1 now.
+- A run with MSYS2's `usr\bin` first on `PATH` called its script named `cmd` instead of Windows' `cmd.exe`, and Windows asked the user which app should open it. Only `ucrt64\bin` goes on `PATH` now (`docs/architecture/build.md`).
+

@@ -1,0 +1,39 @@
+# The build
+
+Covers: `CMakeLists.txt`, `CMakePresets.json`
+
+CMake with Ninja, the user's choice (`docs/design/building.md`), as Ocelot: the CMake files only list sources and settings. GCC from MSYS2 compiles; LLVM, the only outside code (rule 12), comes from MSYS2 too.
+
+| Command | Does |
+|---|---|
+| `cmake --preset debug`, `cmake --preset release` | Configures `build/debug/` or `build/release/` with Ninja |
+| `cmake --build --preset debug` | Builds what changed |
+
+## The tools
+
+| Tool | Version | From |
+|---|---|---|
+| GCC | 16.2 | MSYS2 UCRT64, `mingw-w64-ucrt-x86_64-gcc` |
+| CMake | 4.4.4 | MSYS2 UCRT64 |
+| Ninja | 1.13.2 | MSYS2 UCRT64 |
+| LLVM | 23.1.3 | MSYS2 UCRT64, `mingw-w64-ucrt-x86_64-llvm`: headers, the CMake package, one shared library (`libLLVM-23.dll`) |
+
+**Run from PowerShell with `C:\msys64\ucrt64\bin` first on `PATH`, and nothing else of MSYS2's.** `C:\msys64\usr\bin` holds Unix tools under Windows names, a script called plain `cmd` among them: put first, it shadows Windows' own and pops up "Select an app to open 'cmd'" on the user's screen. Claude builds from PowerShell, as GCC run from Claude's Git Bash cannot create its temporary files.
+
+## The presets
+
+- **`debug`:** `-O0 -g`, for the debugger.
+- **`release`:** `-O2 -g`, for using and measuring. CMake's own release flags add `-DNDEBUG`, which removes the asserts the tests rely on (rule 3), so the preset sets its flags itself; a hook blocks the flag in any build file (`docs/architecture/hooks.md`).
+- **Both:** GCC, Ninja, `compile_commands.json` for editors, each in its own folder under `build/`, which git ignores.
+
+## CMakeLists.txt
+
+- **C++23,** no GNU extensions, no module scanning (a step per file for nothing).
+- **LLVM 23.1** with `find_package(LLVM 23.1 REQUIRED CONFIG)`: one version for every build (rule 9). LLVM's package accepts a request only with major and minor version; "23" alone is refused. A missing or other LLVM fails the configure, never a silent fallback.
+- **Warnings** `-Wall -Wextra` on our code.
+- **`__FILE__` relative to the repo** (`-fmacro-prefix-map`): short failure messages, and no folder of this machine inside a program (rule 7).
+- **Includes from `src/`** with the folder (rule 10); programs land at the top of their build folder (`build/debug/caracal.exe`).
+
+## Cost
+
+Configuring takes about a second; a build grows with the files changed, as Ninja rebuilds only those.
