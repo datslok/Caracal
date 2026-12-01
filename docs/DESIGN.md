@@ -42,7 +42,6 @@ It has three jobs, and every decision is weighed against all three:
 
 To decide, roughly in this order:
 
-- A project's settings file: its name and format
 - Built-in tests that register themselves
 - Units of measure, for when they are built: new units, units in parameter types, angles
 - One source for CPU and GPU code
@@ -53,3 +52,4 @@ To decide, roughly in this order:
 - What `2.7 -> i64` does
 - numpy's "new axis" (`x[:, None]`), with a clearer name
 - Case for constants
+- A project's settings file: its name and format
