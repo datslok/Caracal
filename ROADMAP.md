@@ -48,7 +48,7 @@ Milestone: `caracal --version`, and a test seen to fail and pass.
 - [x] `docs/LAYOUT.md`: the compiler's layers, researched, the user's OK: `compiler-layers`
 - [x] `.clang-format`, the format check and its hook, from Ocelot: `code-style`
 - [ ] CMake and Ninja, Ocelot's test framework, `visible_tests.ps1`, `caracal --version`: the milestone
-  - [ ] CMake and Ninja presets, debug and release; LLVM found with `find_package`
+  - [x] CMake and Ninja presets, debug and release; LLVM found with `find_package`: `cmake-presets`
   - [ ] Ocelot's test framework: `TEST`, `CHECK`, the progress bar, its own tests
   - [ ] The settings struct (rule 5) and `caracal --version`, with LLVM's version
   - [ ] `visible_tests.ps1`: the C++ tests, the tools' tests and the docs check in a window
