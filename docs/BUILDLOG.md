@@ -52,3 +52,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Seen to fail: the build failed with the tests but no framework; then 23 planted bugs. Three were missed, two of them gaps inherited from Ocelot: with failure recording broken, the framework's own test of it went unrecorded too, and the run passed; and a nested run leaving the outer test recording into the wrong place was never checked. A `REQUIRE` that stops a test with nothing recorded is now a failure, and a nested-run test was added; both plants are caught. The third, the bar's second clamp, cannot fail while the share is clamped first (that plant is caught).
 - The first run, started through PowerShell's `Start-Process`, wrote `test_times.txt` into the repo root; `tests.exe` is run by its path.
 
+### `settings-version` (Dec 1 2026)
+
+- The user chose `--set name=value` for every setting with aliases as data, over a flag per setting. Ocelot's settings visitor ported to `base/` without sliders and live changes; `pipeline::Settings` is the one struct, empty until code generation; `driver/` reads the command line and runs caracal whole, so tests do too. `caracal --version` prints `caracal 0.1.0 (LLVM 23.1.3)`, asking LLVM itself.
+- Whole numbers are refused past what their type holds, where Ocelot's visitor clamped them; an unsigned value is compared by value, not wrapped into `int64` first.
+- Seen to fail: the build without the code, then 30 planted bugs, 29 caught. The miss was a redundant check (`from_chars` refuses empty text itself), removed.
+- The format hook mangled the help text, written as adjacent literals: clang-format split it into three-letter pieces and changed it again on a second run. The help is now a table of rows (`docs/architecture/format-check.md`); its three plants were redone and caught.
+

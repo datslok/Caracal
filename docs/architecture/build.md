@@ -33,7 +33,7 @@ CMake with Ninja, the user's choice (`docs/design/building.md`), as Ocelot: the 
 - **Warnings** `-Wall -Wextra` on our code.
 - **`__FILE__` relative to the repo** (`-fmacro-prefix-map`): short failure messages, and no folder of this machine inside a program (rule 7).
 - **Includes from `src/`** with the folder (rule 10); programs land at the top of their build folder (`build/debug/caracal.exe`).
-- **What it builds:** `tests.exe` from `tests/` (`docs/architecture/testing.md`); `caracal.exe` comes with `caracal --version`.
+- **What it builds:** `tests.exe` from `tests/` (`docs/architecture/testing.md`); `caracal.exe` from `src/driver/` (`docs/architecture/command-line.md`), linking LLVM's shared library.
 
 ## Cost
 
