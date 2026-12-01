@@ -28,7 +28,7 @@ It has three jobs, and every decision is weighed against all three:
 
 | Topic | What it decides |
 |---|---|
-| [How it's built](design/building.md) | Ownership memory, LLVM, the compiler in C++23, apps on ClowderOS |
+| [How it's built](design/building.md) | Ownership memory, LLVM, the compiler in C++23, apps on ClowderOS, CPU and GPU |
 | [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, ranges, functions, `mut` parameters, names, brackets |
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
@@ -44,7 +44,6 @@ It has three jobs, and every decision is weighed against all three:
 To decide, roughly in this order:
 
 - Units of measure, for when they are built: new units, units in parameter types, angles
-- One source for CPU and GPU code
 - Reflection: settings, saving and hashing without listing fields by hand
 - Greek letters and symbols in names (`θ`, `Δt`)
 - Plotting: our own library first, or a bridge to Python's matplotlib

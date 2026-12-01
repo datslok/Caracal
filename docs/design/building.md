@@ -36,3 +36,21 @@ ClowderOS speaks Linux's system calls to the letter, so a Caracal program built 
 - **Caracal's standard library makes system calls directly,** with no C library underneath (Go does this on Linux *(from memory)*). Apps run as soon as ClowderOS has system calls, long before it has glibc.
 - On Windows, the same library sits on the Windows API, so development happens there.
 - GUI apps come later, through ClowderOS's compositor.
+
+## One source for CPU and GPU
+
+**Rule (the user's): the same Caracal function can run on the CPU or the GPU, as a goal for a later phase, kept only if it works well.**
+
+```
+moveAll(particles, dt) :=
+    for p in particles:
+        p.position += p.velocity * dt
+
+moveAll(particles, dt)                # on the CPU
+gpu.run(moveAll, particles, dt)       # the same function on the GPU (spelling not decided)
+```
+
+- **The compiler checks GPU limits:** code sent to the GPU can't open files or grow lists.
+- **"Works well" is measured when it's built:** fast, with clear errors; if not, GPU code stays in a separate shader language.
+
+**Why:** one language, one set of structs and one place to fix bugs, instead of shaders in GLSL or HLSL whose data layout is kept in sync by hand. LLVM can produce SPIR-V, and Julia, Mojo and Slang do this *(from memory)*.
