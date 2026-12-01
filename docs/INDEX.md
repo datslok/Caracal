@@ -8,6 +8,7 @@
 | [design/numbers.md](design/numbers.md) | Numbers and units of measure |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
 | [design/structs.md](design/structs.md) | Structs, methods and interfaces |
+| [design/modules.md](design/modules.md) | Modules and imports |
 | [design/errors.md](design/errors.md) | Errors |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research: how other languages solved the same problems, with sources; facts in the design docs marked "from memory" are checked here |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |
