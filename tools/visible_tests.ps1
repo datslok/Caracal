@@ -1,0 +1,106 @@
+# Runs every test and check in a window of its own, so the run shows on the screen even when Claude starts it (its
+# shell has no visible console): builds, runs tests.exe in a new window that draws the progress bar, then the Python
+# tests and the checks, prints what they wrote and exits with their code. On a failure the window shows what failed
+# and stays open until closed or a minute passes (never forever: a run Claude started would hang).
+#   powershell -File tools/visible_tests.ps1 [-Build release|debug] [-Arguments "--times name ..."]
+# -InWindow and -Log are this script's own, for the part that runs inside the window.
+param(
+    [ValidateSet("release", "debug")] [string]$Build = "release",
+    [string]$Arguments = "",
+    [switch]$InWindow,
+    [string]$Log = ""
+)
+
+# The user's Python, the one git's hooks run: MSYS2 has a Python of its own, first on PATH once its folder is put
+# there (and the window inherits that PATH), so it is skipped.
+$python = Get-Command python -All -CommandType Application | Where-Object { $_.Source -notlike "C:\msys64\*" } |
+    Select-Object -First 1 -ExpandProperty Source
+if (-not $python) {
+    Write-Host "Python was not found on PATH."
+    exit 1
+}
+# Only ucrt64\bin: MSYS2's usr\bin holds a script named cmd that shadows Windows' own (docs/architecture/build.md).
+$env:PATH = "C:\msys64\ucrt64\bin;" + $env:PATH
+# Below normal, so a call or a game in use keeps the CPU while the build and tests use every core; the window, ninja,
+# the compilers and tests.exe started from here inherit it (Windows passes a below-normal class to child processes).
+(Get-Process -Id $PID).PriorityClass = "BelowNormal"
+$root = Split-Path -Parent $PSScriptRoot
+Set-Location $root
+$folder = Join-Path $root "build\$Build"
+
+# How long the window stays open on a failure. No key closes it: the window takes the keyboard when it opens, so
+# someone typing elsewhere would close it by accident. Its close button ends it early.
+$failureSeconds = 60
+
+# The Python scripts run after tests.exe: the two checks, then every test_*.py under tools/, found rather than listed
+# so a new test file runs without being added anywhere. Sorted by path, the same order every run (rule 9).
+function Get-PythonScripts {
+    $checks = @("tools/docs_check.py", "tools/format_check.py")
+    $tests = Get-ChildItem -Path "tools" -Recurse -File -Filter "test_*.py" |
+        ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace("\", "/") } |
+        Sort-Object -CaseSensitive
+    return $checks + $tests
+}
+
+# Appends a program's output to the log as plain text. A standard-error line comes as an error record, whose text is
+# its message: "$_" of an empty one would print its type name.
+function Add-ToLog {
+    process {
+        $line = if ($_ -is [Management.Automation.ErrorRecord]) { $_.Exception.Message } else { "$_" }
+        $line | Out-File -FilePath $Log -Append -Encoding utf8
+    }
+}
+
+if ($InWindow) {
+    $host.UI.RawUI.WindowTitle = "Caracal tests"
+    # Programs write UTF-8 (Python told so by -X utf8); each line goes to the log as plain text, as PowerShell 5.1's
+    # own redirection would write UTF-16 and wrap every standard-error line in an error record.
+    [Console]::OutputEncoding = [Text.Encoding]::UTF8
+    $testArguments = @($Arguments -split " " | Where-Object { $_ -ne "" })
+    Remove-Item $Log -ErrorAction SilentlyContinue
+    & (Join-Path $folder "tests.exe") @testArguments 2>&1 | Add-ToLog
+    $code = $LASTEXITCODE
+    # Any script failing fails the run; each still runs, so one log shows every failure.
+    foreach ($script in Get-PythonScripts) {
+        "== $script" | Out-File -FilePath $Log -Append -Encoding utf8
+        & $python -I -X utf8 $script 2>&1 | Add-ToLog
+        if ($code -eq 0) {
+            $code = $LASTEXITCODE
+        }
+    }
+    # Written before waiting: a window closed with its button reports its own exit code, not the tests'.
+    Set-Content -Path "$Log.code" -Value $code
+    if ($code -ne 0) {
+        Get-Content $Log | Write-Host
+        Write-Host ""
+        Write-Host "Tests failed. Close this window, or it closes by itself in $failureSeconds s."
+        Start-Sleep -Seconds $failureSeconds
+    }
+    exit $code
+}
+
+# A fresh clone has no build folder yet: configure it from its preset first.
+if (-not (Test-Path (Join-Path $folder "build.ninja"))) {
+    cmake --preset $Build
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+}
+ninja -C $folder
+if ($LASTEXITCODE -ne 0) {
+    exit $LASTEXITCODE
+}
+
+# Start-Process joins its arguments with spaces, so each value is quoted.
+$log = Join-Path $env:TEMP "caracal_tests.log"
+$windowArguments = @("-NoProfile", "-File", ('"{0}"' -f $PSCommandPath), "-InWindow", "-Build", $Build,
+    "-Log", ('"{0}"' -f $log), "-Arguments", ('"{0}"' -f $Arguments))
+Remove-Item "$log.code" -ErrorAction SilentlyContinue
+Start-Process powershell -ArgumentList $windowArguments -Wait
+Get-Content $log
+# No code file: the window was closed before the tests finished.
+if (-not (Test-Path "$log.code")) {
+    Write-Host "The test window was closed before the tests finished."
+    exit 1
+}
+exit [int](Get-Content "$log.code")

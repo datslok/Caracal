@@ -51,7 +51,7 @@ Milestone: `caracal --version`, and a test seen to fail and pass.
   - [x] CMake and Ninja presets, debug and release; LLVM found with `find_package`: `cmake-presets`
   - [x] Ocelot's test framework: `TEST`, `CHECK`, the progress bar, its own tests: `test-framework`
   - [x] The settings struct (rule 5) and `caracal --version`, with LLVM's version: `settings-version`
-  - [ ] `visible_tests.ps1`: the C++ tests, the tools' tests and the docs check in a window
+  - [x] `visible_tests.ps1`: the C++ tests, the tools' tests and both checks in a window: `visible-tests`
   - [ ] The Stop hook for leftover programs (rule 11), once Claude runs `caracal`
 - [ ] `add-test` skill, from ClowderOS
 

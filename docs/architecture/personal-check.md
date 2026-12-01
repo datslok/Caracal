@@ -9,7 +9,7 @@ Git hooks that refuse a commit holding personal details, so the repo can go publ
 | `git config core.hooksPath tools/githooks` | Once per clone: git does not take hooks from a clone by itself |
 | `python -I tools/personal_check.py staged` | The `pre-commit` hook: every line the staged diff adds; then the docs check (`docs/architecture/docs-check.md`) |
 | `python -I tools/personal_check.py message <file>` | The `commit-msg` hook: the message, without git's `#` lines |
-| `python -I tools/test_personal_check.py` | Its tests (the suite runs them once it exists, phase 1) |
+| `python -I tools/test_personal_check.py` | Its tests; `tools/visible_tests.ps1` runs them with the rest (`docs/architecture/testing.md`) |
 
 Each find prints as `personal: file:line: detail` and fails the commit. Lines a commit removes are not checked, nor binary files.
 
