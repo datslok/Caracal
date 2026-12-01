@@ -28,6 +28,20 @@ Each gets a source, then "holds" or "wrong, and here's what's true".
 | Python 3.12 writes generics as `def max[T](a: T, b: T)` | Generics | no |
 | Lean writes "x of type ℝ" as `(x : ℝ)` | Three symbols | no |
 | Swift checks a variable is set on every path before use | `:=` in branches | no |
+| F# has units of measure built in, written `2.0<m>`, gone after checking | Units of measure | no |
+| A Mars probe was lost to a feet and metres mix-up | Units of measure | no |
+| Python 3.12, Rust and Swift write a condition on a blank as `T: Bound`; Rust and Swift also have `where` | Generics | no |
+| C++, Java and Swift hide fields with a `private` keyword | Private | no |
+| Swift's tuples may name their parts | Several return values | no |
+| Go and Odin make a folder one module, its files seeing each other without imports | Modules | no |
+| Python's style guide discourages `from x import *` | Imports | no |
+| Zig has `test "name"` blocks that `zig test` finds and normal builds leave out | Tests | no |
+| Julia, Mojo and Slang run one source on CPU and GPU | CPU and GPU | no |
+| Zig, Jai and C++26 reflect on struct fields while compiling; Python and Java while running | Reflection | no |
+| Julia and Python 3 allow Greek letters in names; Julia types them with `\theta` and Tab | Names | no |
+| Julia accepts `≤`, `≠`, `∈`, `√` as operators | Maths symbols | no |
+| Python 3's `round` and `math.floor` return whole numbers; C, C++ and Rust cut decimals in a cast | Numbers | no |
+| Swift and Go name constants like variables | Names | no |
 | Eye-tracking: underscores read faster (Sharif & Maletic 2010); camelCase more accurate for trained programmers (Binkley et al. 2009) | Names | no |
 
 ## Languages to compare
