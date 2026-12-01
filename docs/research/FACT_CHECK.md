@@ -58,3 +58,17 @@ Verdicts: **holds**; **partly** (the main point stands, a detail was off); **wro
 | Python 3's `round` and `math.floor` return whole numbers; C, C++ and Rust cut decimals in a cast | holds | Python's `round` rounds halves to even (`round(0.5) == 0`). Out of range, the cast is undefined behaviour in C and C++; Rust clamps to the largest or smallest value and turns NaN into 0 (since Rust 1.45) | [Python: round](https://docs.python.org/3/library/functions.html#round); [cppreference: conversions](https://en.cppreference.com/w/cpp/language/implicit_conversion); [Rust 1.45](https://blog.rust-lang.org/2020/07/16/Rust-1.45.0/) |
 | Swift and Go name constants like variables | holds | Swift: "everything else is lowerCamelCase". Go: `maxLength`, not `MAX_LENGTH` | [Swift API guidelines](https://www.swift.org/documentation/api-design-guidelines/); [Go code review comments](https://go.dev/wiki/CodeReviewComments) |
 | Eye-tracking: underscores read faster (Sharif & Maletic 2010); camelCase more accurate for trained programmers (Binkley et al. 2009) | **wrong** | Binkley et al. 2009 was a timed online test, not eye-tracking: camelCase was more accurate for *everyone* (51.5% higher odds of a right answer) but 13.5% slower. Sharif & Maletic 2010 tracked eyes: no difference in accuracy, underscores read faster (4.5 s against 5.4 s). Together: experienced readers barely care; beginners do better with camelCase | [Binkley et al., Empirical Software Engineering 2013](https://www.cs.kent.edu/~jmaletic/cs69995-PC/papers/EMSE12.pdf) (both studies) |
+
+## Still to check
+
+Written from memory during the decisions of Dec 1 2026, marked *(from memory)* where they're used.
+
+| Claim | Where it's used |
+|---|---|
+| Swift uses `weak` for back-links in reference-counted loops | building.md, cycles in `shared` |
+| Handmade Hero made hot reloading famous in C | building.md, hot reloading |
+| Rust checks overflow only in debug builds and wraps in release; Swift always stops | numbers.md, overflow |
+| Overflow checks cost Rust and Swift about 0–5%, more in tight integer loops | numbers.md, overflow |
+| C# writes "from the end" as `^1`; Swift and Kotlin have both `..` / `...` and `..<` | syntax.md, ranges and `end` |
+| Fortran optimises well because arguments that change never overlap; numpy checks overlap and copies | syntax.md, `mut` overlap |
+| Swift enforces exclusive access to a changed value; Swift marks a changed argument with `&` at the call | syntax.md, DESIGN.md "Still open" |
