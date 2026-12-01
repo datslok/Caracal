@@ -32,7 +32,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, ranges, functions, `mut` parameters, names, brackets |
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
-| [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance |
+| [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance, `private`, reflection |
 | [Modules](design/modules.md) | One file is one module; `import` and `from … import`; layers |
 | [Tests](design/tests.md) | `test` blocks that register themselves |
 | [Errors](design/errors.md) | Errors as values with Python's shape, `try` |
@@ -44,7 +44,6 @@ It has three jobs, and every decision is weighed against all three:
 To decide, roughly in this order:
 
 - Units of measure, for when they are built: new units, units in parameter types, angles
-- Reflection: settings, saving and hashing without listing fields by hand
 - Greek letters and symbols in names (`θ`, `Δt`)
 - Plotting: our own library first, or a bridge to Python's matplotlib
 - Typing `↦` itself as well as `=>` (with Greek letters)
