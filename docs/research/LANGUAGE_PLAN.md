@@ -29,7 +29,7 @@ Each goes to the user, one at a time, most important first. Evidence in the `COM
 - **Negative slice ends:** decided Dec 1 2026, none; `end` instead (`syntax.md`)
 - **Generic code checked only where used:** decided Dec 1 2026, public functions in projects say what they accept, a warning if not (`syntax.md`); compile time per copy stays for the build plan
 - **Fusion without dots:** decided Dec 1 2026, per element only for one-number parameters, right side before the line, only pure maths fused (`arrays.md`)
-- **Reflection while running:** one run-time table may cost less than compile-time copies (`structs.md`)
+- **Reflection while running:** decided Dec 1 2026, compile time only, kept (`structs.md`)
 - **Integer `/`:** Mojo went the other way; kept unless the user reopens it (`numbers.md`)
 - **Not yet decided anywhere:** integer overflow, cycles in `shared`, two `mut` borrows in one call, hot reloading
 - **For the build plan:** the REPL on the compiler's own JIT from the start; libraries shipped compiled; a fast linker and LLVM at `-O0` before our own back end

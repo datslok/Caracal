@@ -57,3 +57,5 @@ save(settings, file)      # works for any struct
 - **Not Python's and Java's reflection while running**: that would make every struct carry a description of itself in memory and look fields up slowly, a hidden cost.
 
 **Why:** saving, printing, hashing and settings menus are written once for every struct, and never forget a field that was added later. Zig and C++26 do this; Jai too, though it also keeps type information in the running program.
+
+**Kept after the research (the user's choice, Dec 1 2026): no opt-in run-time table either.** Odin's creator argues one table per type grows more slowly than compile-time copies, which cost compile time and program size with many structs ([Odin, Jai and Zig](../research/COMPARE_ODIN_JAI_ZIG.md)). Running speed is the same either way, and a marked opt-in table could be added later without breaking any code, so it waits until a real inspector panel needs it.
