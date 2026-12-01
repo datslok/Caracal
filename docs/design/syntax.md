@@ -151,7 +151,7 @@ A function may change what it's given only if the parameter says `mut`. You can'
 
 - **`camelCase`** for functions and variables, **`PascalCase`** for types, as in Mewton, Ocelot and Whisker.
 - **Units as a suffix** where they aren't obvious: `timeout_ms`, `restPotential_mV`.
-- **Rule (the user's): Greek letters are allowed in names,** so code looks like the formula on paper: `θ += ω * Δt`. Plain names (`theta`) work as well. Typing one: `	heta` then Tab becomes `θ`, Julia's trick *(from memory)*, in Caracal's editor support. Julia and Python 3 allow Greek names *(from memory)*.
+- **Rule (the user's): Greek letters are allowed in names,** so code looks like the formula on paper: `θ += ω * Δt`. Plain names (`theta`) work as well. Typing one: `\theta` then Tab becomes `θ`, Julia's trick *(from memory)*, in Caracal's editor support. Julia and Python 3 allow Greek names *(from memory)*.
 - **Still to confirm:** the case for constants (`GRAVITY` or `gravity`).
 
 ## Maths symbols, typed either way
