@@ -50,6 +50,7 @@ Each item below is a proposal until the user decides it. Rules go into `CLAUDE.m
 - **The compiler is GCC from MSYS2** (`docs/design/building.md`); ClowderOS chose Clang and lld for its freestanding kernel, which Caracal's compiler isn't.
 - **Lessons in `docs/learn/`** instead of Mewton's and ClowderOS's guides: Caracal's readers learn the language, not the compiler.
 
-## Open for the user
+## Open for the user, now decided
 
-- **The build system.** Ocelot uses CMake with Ninja, under its rule that CMake files only list targets and files, any logic being a Python script in `tools/`. Mewton and ClowderOS use make. LLVM ships its own CMake package (`find_package(LLVM)`) *(from memory)*, which favours Ocelot's way.
+- **The build system:** decided Dec 1 2026, the user's choice: CMake with Ninja, as Ocelot, CMake files only listing (`docs/design/building.md`). Mewton and ClowderOS use make; LLVM's docs link it with CMake's `find_package(LLVM)` ([LLVM: CMake](https://llvm.org/docs/CMake.html)), which decided it.
+- **Checked on the dev PC, Dec 1 2026:** MSYS2 has CMake 4.4.4, Ninja 1.13.2, GCC 16.2 and LLVM 23.1.3's run-time libraries, but not LLVM's developer package (headers, CMake files). MSYS2's `mingw-w64-ucrt-x86_64-llvm` is 23.1.6 and lists `lib/cmake/llvm/LLVMConfig.cmake` (seen in a summary of its file list); installing it is a phase 1 step, with the user's go.
