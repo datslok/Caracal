@@ -40,7 +40,7 @@ Milestone ✔: the core language decided and written down, its research checked,
 Milestone: `caracal --version`, and a test seen to fail and pass.
 
 - [x] What to take from Mewton, Ocelot and ClowderOS: [FROM_SIBLINGS.md](docs/research/FROM_SIBLINGS.md), `from-siblings`
-- [ ] Build setup (C++23, MSYS2 GCC), test runner, format hook, docs check, copied from Ocelot
+- [ ] Build setup (C++23, MSYS2 GCC, CMake and Ninja), test runner, format hook, docs check, copied from Ocelot
 
 ## Phase 2: First program
 

@@ -67,6 +67,8 @@ The compiler has two halves. The **front end** reads Caracal, checks types and o
 
 The first compiler is C++23, with the same setup as Ocelot: tests first, hooks, docs checks.
 
+- **Rule (the user's, Dec 1 2026): CMake describes the build and Ninja runs it, as in Ocelot; CMake files only list** targets, their files and their dependencies. Any logic (generating code, fetching) is a Python script in `tools/` that CMake calls. **Why:** LLVM's own docs link it into a project with CMake's `find_package(LLVM)`, which brings its libraries, include paths and settings in the right order, and keeps working across LLVM versions; make would keep those lists by hand. Ninja rebuilds only what changed, quickly. Mewton's and ClowderOS's make was the alternative ([what Caracal takes from them](../research/FROM_SIBLINGS.md)).
+
 - **Later milestone, self-hosting:** the compiler rewritten in Caracal and compiled by the C++ one. A compiler is a big, real program; once Caracal can carry it comfortably, it's ready for games.
 
 ## Apps on ClowderOS
