@@ -92,6 +92,19 @@ caracal settings                                # every setting, its value and w
 - `caracal --version` and `caracal --help` work as in every program; the commands stay `caracal run`, `check` and
   `test`.
 
+**Claude's runs carry a name tag (the user's choice, Dec 1 2026):** Claude starts caracal as
+`caracal run fib.car --set runName=claude`, a hook blocks any run of Claude's without it, and the Stop hook keeps
+Claude's turn going while a tagged copy runs (CLAUDE.md rule 11).
+
+- **Why:** exact, as the user's copies never carry the tag; Ocelot (`--pipe claude`), GameEngine (`--port 47620`)
+  and ClowderOS (QEMU's `-name`) work the same way. The hook blocking a tagless run closes their one gap, a forgotten
+  tag. `runName` is a real setting: in phase 7 it can name the channel to a running program (REPL, hot reloading).
+- **Rejected:** "anything Claude Code started is Claude's", by walking each process's parents. It needs no tag, but a
+  program started in the background outlives the shell that started it, Windows leaves its parent pointing at a dead
+  process, and a reused process number could make one of the user's copies look like Claude's *(from memory)*.
+- **Limit:** a compiled program run directly, not through `caracal`, has no tag; rule 11's timeout covers it, and the
+  hook learns where built programs go once `caracal build` exists (phase 2).
+
 ## Apps on ClowderOS
 
 **Rule (the user's): Caracal is the native language for building apps on ClowderOS.**

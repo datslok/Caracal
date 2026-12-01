@@ -12,12 +12,8 @@ namespace driver {
 namespace {
 
 std::string settingsListing(const base::SettingsWalk& walk) {
-    std::vector<std::string> lines = base::listSettings(walk);
-    if (lines.empty()) {
-        return "No settings yet.\n";
-    }
     std::string text;
-    for (const std::string& line : lines) {
+    for (const std::string& line : base::listSettings(walk)) {
         text += line + "\n";
     }
     return text;

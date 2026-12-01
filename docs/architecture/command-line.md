@@ -8,7 +8,7 @@ How `caracal` reads its command line and sets its settings: every setting by `--
 |---|---|
 | `caracal --version` | `caracal 0.1.0 (LLVM 23.1.3)`: Caracal's version from CMake's `project()`, LLVM's from the library itself |
 | `caracal --help`, or nothing | The commands, `--set` and each alias with the `--set` it means |
-| `caracal settings` | Every setting as `name = value  (what it takes)  what it does`; "No settings yet." for now |
+| `caracal settings` | Every setting as `name = value  (what it takes)  what it does` |
 | `--set name=value` | Sets one setting, with any command; the value is everything after the first `=` |
 
 A problem prints as `caracal: ...` on the error stream, every one of them, not only the first; then the exit code is 1.
@@ -24,7 +24,7 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 ## The layers
 
 - **`base/`**: the visitor, applying and listing; it knows no setting.
-- **`pipeline/`**: `pipeline::Settings`, the one struct (`docs/LAYOUT.md`), with each layer's options as a group as the layers arrive. Empty until code generation.
+- **`pipeline/`**: `pipeline::Settings`, the one struct (`docs/LAYOUT.md`), with each layer's options as a group as the layers arrive. So far one setting, `runName` (text, at most 64 bytes): Claude's runs are named `claude`, so the Stop hook tells them from the user's (`docs/architecture/hooks.md`).
 - **`driver/`**: `parseCommandLine` reads the words into a command, assignments and problems; `aliases` is the table of short flags, each one row (empty until `-O` comes with code generation); `runCaracal` does a whole run and returns what to print and the exit code, so `main` only prints and tests run caracal whole.
 
 `driver` links LLVM's shared library (`libLLVM-23.dll`): `caracal.exe` runs with `C:\msys64\ucrt64\bin` on `PATH` (`docs/architecture/build.md`).

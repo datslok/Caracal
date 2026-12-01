@@ -105,7 +105,17 @@ TEST(aRunWithProblemsPrintsEachAndFails) {
 TEST(aRunListsTheSettings) {
     driver::RunResult result = driver::runCaracal(std::vector<std::string_view>{"settings"});
     CHECK_EQUAL(result.exitCode, 0);
-    CHECK_EQUAL(result.output, std::string("No settings yet.\n"));
+    const std::string takes = "runName =   (text, at most 64 bytes)  ";
+    const std::string about = "A name for this run, seen in the process list; Claude's runs are named claude\n";
+    CHECK_EQUAL(result.output, takes + about);
+}
+
+// Claude's runs carry --set runName=claude, so the Stop hook can tell them from the user's (docs/design/building.md).
+TEST(aRunTakesItsName) {
+    driver::RunResult result =
+        driver::runCaracal(std::vector<std::string_view>{"--version", "--set", "runName=claude"});
+    CHECK_EQUAL(result.exitCode, 0);
+    CHECK_EQUAL(result.errors, std::string(""));
 }
 
 TEST(aRunWithNoArgumentsPrintsHelp) {

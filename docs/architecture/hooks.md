@@ -25,8 +25,9 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 | `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, breaks of the branch flow, and a commit on a feature branch changing code but not `ROADMAP.md`; asks before slow runs; reminds of the docs before a commit |
 | `build-files` | PreToolUse, Edit and Write | Blocks a forbidden flag written into a build file |
 | `format` | PostToolUse, Edit and Write | Formats the C++ file just written with `.clang-format` |
+| `runs` | Stop | Keeps Claude's turn going while one of its runs of caracal goes |
 
-Still to come: a Stop hook keeping the turn going while one of Claude's programs runs (rule 11), with the first program Claude runs.
+**Claude's runs** (rule 11; the user's choice, `docs/design/building.md`): every caracal Claude runs carries `--set runName=claude`. The `commands` check blocks a run without it, whether caracal is the command's program (by any path, or PowerShell's `&`) or the program `Start-Process` starts; naming caracal otherwise (building it, `Get-Process caracal`, a commit message) passes. On each Stop, the `runs` check lists `caracal.exe` processes, `tasklist` first as it is quick and almost always finds none, then their command lines through PowerShell, and blocks while one carries the tag, naming its process ids. The user's copies never carry it, so they are never counted. A compiled program run directly is not seen yet: phase 2's `caracal build` adds where built programs go.
 
 **Forbidden flags** (rule 3): `-DNDEBUG` removes the asserts, `-ffast-math` changes floating-point results, `-Ofast` turns `-ffast-math` on. A command is blocked only when it builds (its program is CMake, Ninja, Make or a compiler) or sets a `FLAGS` variable, so searching for or writing about the flags passes. Build files are `CMakeLists.txt`, `CMakePresets.json` and `.cmake` files; a flag in a CMake comment passes.
 

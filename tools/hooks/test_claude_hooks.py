@@ -297,6 +297,69 @@ class Formatting(unittest.TestCase):
             self.assertIn("clang-format was not found", stderr.getvalue())
 
 
+class ClaudesRuns(unittest.TestCase):
+    # Claude's runs of caracal carry the tag, whether run directly, by the call operator or started in the background.
+    def test_tagged_runs_pass(self):
+        for command_line in ["build/release/caracal.exe --version --set runName=claude",
+                             '& "E:/r/build/debug/caracal.exe" run a.car --set "runName=claude"',
+                             'Start-Process build/release/caracal.exe -ArgumentList "run a.car --set runName=claude"',
+                             "Start-Process caracal -ArgumentList 'run','a.car','--set','runName=claude'"]:
+            self.assertIsNone(claude_hooks.untagged_run(command_line), command_line)
+
+    # A run without the tag would be invisible to the Stop hook, so it is blocked.
+    def test_untagged_runs_are_blocked(self):
+        for command_line in ["caracal --version", '& "E:/r/caracal.exe" run a.car', r".\build\release\caracal.exe",
+                             "ninja -C build/release && build/release/caracal.exe settings",
+                             'Start-Process build/release/caracal.exe -ArgumentList "run a.car"',
+                             "caracal run a.car --set runName=claudette"]:
+            self.assertIsNotNone(claude_hooks.untagged_run(command_line), command_line)
+
+    # The reason says what to add and why.
+    def test_reason_names_the_tag(self):
+        reason = claude_hooks.untagged_run("caracal --version")
+        self.assertIn("--set runName=claude", reason)
+        self.assertIn("rule 11", reason)
+
+    # Naming caracal without running it passes: building it, looking for it, stopping it, writing about it.
+    def test_mentions_pass(self):
+        for command_line in ["ninja -C build/release caracal.exe", "Get-Process caracal", "grep -n caracal README.md",
+                             'git commit -m "Run caracal --version"', "Stop-Process -Name caracal"]:
+            self.assertIsNone(claude_hooks.untagged_run(command_line), command_line)
+
+    # Only tagged copies are Claude's; the user's copies and processes whose command line cannot be read are left alone.
+    def test_claudes_runs_among_processes(self):
+        processes = [(10, '"E:\\r\\caracal.exe" run a.car'), (11, '"E:\\r\\caracal.exe" run a.car --set runName=claude'),
+                     (12, None), (13, "caracal.exe --set runName=claudette"), (14, "caracal.exe --set runName=claude")]
+        self.assertEqual(claude_hooks.claudes_runs(processes), [11, 14])
+
+    # The process list holds this test's own Python, with its command line.
+    def test_processes_named_finds_a_real_process(self):
+        processes = dict(claude_hooks.processes_named(Path(sys.executable).name))
+        self.assertIn(os.getpid(), processes)
+        self.assertIn(Path(sys.executable).name.lower(), processes[os.getpid()].lower())
+
+    # A program that is not running is found in no process.
+    def test_processes_named_finds_none(self):
+        self.assertEqual(claude_hooks.processes_named("no-such-program-here.exe"), [])
+
+    # While one of Claude's runs is going, the Stop hook keeps the turn going and names it.
+    def test_stop_blocks_while_a_run_goes(self):
+        running = [(10, "caracal.exe run a.car"), (11, "caracal.exe run a.car --set runName=claude")]
+        with unittest.mock.patch.object(claude_hooks, "processes_named", return_value=running):
+            with self.assertRaises(SystemExit) as stop:
+                with unittest.mock.patch("sys.stderr", new_callable=io.StringIO) as stderr:
+                    claude_hooks.check_runs({})
+        self.assertEqual(stop.exception.code, 2)
+        self.assertIn("11", stderr.getvalue())
+        self.assertNotIn("10", stderr.getvalue())
+        self.assertIn("rule 11", stderr.getvalue())
+
+    # With only the user's copies running, Claude may stop.
+    def test_stop_passes_with_only_the_users_runs(self):
+        with unittest.mock.patch.object(claude_hooks, "processes_named", return_value=[(10, "caracal.exe run a.car")]):
+            claude_hooks.check_runs({})
+
+
 class EndToEnd(unittest.TestCase):
     # A routine command passes silently: exit 0, nothing on stdout.
     def test_routine_command_passes(self):
@@ -316,6 +379,17 @@ class EndToEnd(unittest.TestCase):
         result = run_hook("build-files", event)
         self.assertEqual(result.returncode, 2)
         self.assertIn("CMakePresets.json", result.stderr)
+
+    # Claude running caracal without the tag is blocked through the commands check.
+    def test_untagged_run_blocks(self):
+        result = run_hook("commands", {"tool_name": "PowerShell", "tool_input": {"command": "caracal --version"}})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("runName=claude", result.stderr)
+
+    # The Stop hook with none of Claude's runs going lets Claude stop, silently.
+    def test_stop_with_nothing_running_passes(self):
+        result = run_hook("runs", {"hook_event_name": "Stop", "stop_hook_active": False})
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
     # An ordinary edit passes silently.
     def test_ordinary_edit_passes(self):
