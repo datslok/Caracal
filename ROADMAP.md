@@ -1,6 +1,6 @@
 # Roadmap
 
-Caracal: a programming language that reads like Python and runs like C++, for games, simulations, ClowderOS's apps and quick prototyping. Fast and easy.
+Caracal: a programming language that reads like Python, is written like maths and runs like C++, for games, simulations, ClowderOS's apps and quick prototyping. Fast and easy.
 
 Each phase ends with a **milestone**: something you can run and see. A phase is done when its milestone works and has tests.
 

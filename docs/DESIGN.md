@@ -10,6 +10,8 @@ Facts about other languages marked *(from memory)* are still to be checked in [r
 
 **Rule (the user's): Caracal writes and feels like Python, easy to read and quick to write, but with the speed and capability of C++, so that capable games and simulations can be written in it.**
 
+**Rule (the user's): Caracal reads like Python and is written the way maths is written and notated.** Python inspires how code reads; maths notation decides how things are written wherever the two differ (`:=` as ≔, `f(x) :=` for functions, `..` for ranges, `->` as "becomes this type").
+
 It has three jobs, and every decision is weighed against all three:
 
 - **Games and simulations:** C++ speed, data packed in memory, no pauses.
@@ -62,6 +64,16 @@ ClowderOS speaks Linux's system calls to the letter, so a Caracal program built 
 ---
 
 ## Syntax
+
+### Three symbols, three meanings
+
+| Symbol | Means | Maths | Example |
+|---|---|---|---|
+| `:` | is of type | x ∈ ℝ | `x: f64`, `speed: f32 = 5.5` |
+| `->` | becomes this type | f: A → B | `1.5 -> f32`, `square(x: f64) -> f64` |
+| `:=` | is defined as | ≔ | `g := 9.81`, `square(x: f64) := x^2` |
+
+So `square(x: f64) -> f64 := x^2` reads as f: ℝ → ℝ, f(x) ≔ x². A parameter is written `x: f64`, never `x -> f64`: it already *is* an f64, and `->` there would mean "convert whatever is passed in", the silent conversion Caracal rules out. Lean writes types the same way, `(x : ℝ)` *(from memory)*.
 
 ### Blocks by indentation
 
