@@ -1,6 +1,6 @@
 # Testing
 
-Covers: `tests/`
+Covers: `tests/`, `tools/visible_tests.ps1`
 
 Our own small test framework, ported from Ocelot's: one program, `tests.exe`, holding every C++ test, with a progress bar on its window. Why our own and not a library: rule 12 allows no outside code but LLVM, and the framework is two short files.
 
@@ -31,6 +31,15 @@ Each test is written first and seen to fail, then a planted bug in the code it g
 | `tests.exe --times` | Afterwards, the 30 slowest tests with their share of the run |
 
 Tests run sorted by file and line, the same order every run (rule 9). Run `tests.exe` by its path: the times file goes beside the path the program was started by.
+
+## Everything at once, in a window
+
+`powershell -File tools/visible_tests.ps1 [-Build release|debug] [-Arguments "--times name ..."]` builds (configuring the preset first on a fresh clone), then opens a window of its own that runs `tests.exe` with its progress bar, the docs and format checks and every `tools/**/test_*.py`. It prints the log afterwards and exits 1 if anything failed.
+
+- **Why a window:** Claude's shell has no visible console, so a run it starts shows on the user's screen.
+- **Python tests found, not listed:** a new `test_*.py` runs without being added anywhere; sorted by path (rule 9). It runs the user's Python, the one git's hooks run, not MSYS2's.
+- **On a failure** the window shows the log and stays open a minute, or until closed; no key closes it, so typing elsewhere cannot.
+- **Below-normal priority,** so a call or a game keeps the CPU while every core builds and tests.
 
 ## The progress bar
 
