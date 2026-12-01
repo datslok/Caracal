@@ -6,7 +6,7 @@ A Python script that keeps the docs true and small, so the rules in `.claude/rul
 
 | Command | Does |
 |---|---|
-| `python -I tools/docs_check.py` | Every check; prints each problem as `docs: file:line: what`; exit code 1 on any |
+| `python -I tools/docs_check.py` | Every check; prints each problem as `docs: file:line: what`; exit code 1 on any. Git's `pre-commit` hook runs it after the personal check, so a commit leaving the docs broken fails; it reads the working tree, not only what is staged |
 | `python -I tools/docs_check.py --report` | Warnings for the end-of-phase docs review; never fails |
 | `python -I tools/test_docs_check.py` | The check's own tests |
 
