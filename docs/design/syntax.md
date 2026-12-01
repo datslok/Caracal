@@ -9,7 +9,6 @@ Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, mad
 | `:` | is of type | x ∈ ℝ | `x: f64`, `speed: f32 = 5.5` |
 | `->` | becomes this type | f: A → B | `1.5 -> f32`, `square(x: f64) -> f64` |
 | `:=` | is defined as | ≔ | `g := 9.81`, `square(x: f64) := x^2` |
-
 | `=>` | maps to (a value to a value) | x ↦ x² | `"g" => 9.81`, `x => x^2` |
 
 So `square(x: f64) -> f64 := x^2` reads as f: ℝ → ℝ, f(x) ≔ x². As in maths, → goes between kinds of things and ↦ between values: `1 -> f32` converts, `{1 => 2.5}` maps. `=>` is the keyboard's stand-in for ↦. A parameter is written `x: f64`, never `x -> f64`: it already *is* an f64, and `->` there would mean "convert whatever is passed in", the silent conversion Caracal rules out. Lean writes types the same way, `(x : ℝ)`.

@@ -8,7 +8,7 @@ Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, mad
 
 ```
 # gravity.car
-fall(ball, dt) := ball.velocity.y -= 9.81 * dt
+fall(ball: mut, dt) := ball.velocity.y -= 9.81 * dt
 
 # main.car
 import gravity
