@@ -61,7 +61,9 @@ Verdicts: **holds**; **partly** (the main point stands, a detail was off); **wro
 
 ## Still to check
 
-Written from memory during the decisions of Dec 1 2026, marked *(from memory)* where they're used.
+Written from memory on Dec 1 2026, marked *(from memory)* where they're used.
+
+### In the design docs
 
 | Claim | Where it's used |
 |---|---|
@@ -72,3 +74,25 @@ Written from memory during the decisions of Dec 1 2026, marked *(from memory)* w
 | C# writes "from the end" as `^1`; Swift and Kotlin have both `..` / `...` and `..<` | syntax.md, ranges and `end` |
 | Fortran optimises well because arguments that change never overlap; numpy checks overlap and copies | syntax.md, `mut` overlap |
 | Swift enforces exclusive access to a changed value; Swift marks a changed argument with `&` at the call | syntax.md, DESIGN.md "Still open" |
+
+### In the comparison files
+
+Background only: no decision rests on these.
+
+| Claim | Where it's used |
+|---|---|
+| Julia's GC is generational and non-moving | COMPARE_JULIA_NIM.md, Julia's memory |
+| Nobody in the Julia project claims its GC for frame-timed games | COMPARE_JULIA_NIM.md, Julia's lessons |
+| Nim has no official REPL; INim (third party) and the experimental `nim secret` | COMPARE_JULIA_NIM.md, Nim's REPL |
+| Every Mojo number type is a `SIMD` vector of width 1 | COMPARE_MOJO_CODON.md, arrays |
+| Mojo's GPU code runs on NVIDIA and AMD | COMPARE_MOJO_CODON.md, GPU (twice) |
+| Mojo's `owned` argument convention became `var` | COMPARE_MOJO_CODON.md, argument names |
+| Odin is used for JangaFX's EmberGen | COMPARE_ODIN_JAI_ZIG.md, Odin |
+| Zig's arena is `std.heap.ArenaAllocator`, an ordinary allocator | COMPARE_ODIN_JAI_ZIG.md, Zig's memory |
+| Zig loops over a struct's fields while compiling with `@typeInfo` and `inline for` | COMPARE_ODIN_JAI_ZIG.md, Zig's generics |
+| Zig's self-hosting work began around 2020 | COMPARE_ODIN_JAI_ZIG.md, Zig's back end and "what it means" |
+| Swift has a REPL (`swift repl`, Xcode Playgrounds) and SIMD vector types | COMPARE_SWIFT_RUST.md, Swift |
+| Rust has no official REPL; the community's evcxr runs in Jupyter | COMPARE_SWIFT_RUST.md, Rust's REPL |
+| Rust's iterators and slices compile down to plain loops | COMPARE_SWIFT_RUST.md, Rust's speed |
+| Rust's const generics (`[f32; N]`) came in Rust 1.51, 2021 | COMPARE_SWIFT_RUST.md, Rust's generics |
+| Rust's multi-dimensional arrays live in libraries (`ndarray`, `nalgebra`) | COMPARE_SWIFT_RUST.md, Rust's arrays |

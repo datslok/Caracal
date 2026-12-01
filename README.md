@@ -35,7 +35,7 @@ plot(t, θ)
 
 ## Where things stand
 
-Phase 0: the core language is decided; next, its research is checked against sources. Nothing is built yet.
+Phase 0 is done: the core language is decided, its research checked against sources, and the build planned. Next is phase 1, the tooling. Nothing is built yet.
 
 - [docs/DESIGN.md](docs/DESIGN.md): every decision about the language so far, by topic, with examples and reasons
 - [ROADMAP.md](ROADMAP.md): what comes next

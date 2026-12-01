@@ -12,23 +12,20 @@ Each step is one short line: what it builds, its branch names and the doc holdin
 - Build it ourselves to learn: the front end by hand, LLVM for machine code.
 - Measure before optimising.
 
-**Status:** **phase 0, design and research, is current.**
+**Status:** phase 0 done; **phase 1, tooling, is current.**
 
 ---
 
-## Phase 0: Design and research (current)
+## Phase 0: Design and research (done, Dec 1 2026)
 
-Milestone: the core language decided and written down, its research checked, the later phases planned.
+Milestone ✔: the core language decided and written down, its research checked, the later phases planned.
 
 - [x] Repo, `.gitattributes` (LF), README, ROADMAP, CLAUDE.md, the design doc: `repo-setup`
 - [x] Docs rules and skills from Ocelot (`docs.md`, `compact-docs`, `docs-review`), `new-session` skill: `ocelot-conventions`, `new-session-skill`
 - [x] Core decisions in `docs/design/`; the rest wait for their phase (`docs/DESIGN.md`, "Still open")
-- [x] Research: the claims made from memory checked, other languages compared, [plan](docs/research/LANGUAGE_PLAN.md)
-  - [x] The 35 claims checked, with sources: [FACT_CHECK.md](docs/research/FACT_CHECK.md), `research-pass`
-  - [x] Mojo, Julia, Nim, Swift, Odin and Jai, Zig, Rust and Codon compared: `COMPARE_*.md`
-  - [x] The questions they raised decided ([list](docs/research/LANGUAGE_PLAN.md))
+- [x] Research: the claims made from memory checked, other languages compared, [plan](docs/research/LANGUAGE_PLAN.md): `research-pass`
 - [x] The phases below re-planned from the research: `replan-phases`
-- [ ] Docs review closes the phase (`docs-review` skill)
+- [x] Docs review closes the phase (`docs-review` skill): `docs-review-phase0`
 
 ## Through every phase
 
@@ -38,7 +35,7 @@ Milestone: the core language decided and written down, its research checked, the
 - **Compile time measured** from phase 2 on (Rust's top complaint); **error messages** are a feature, each with a test.
 - Each phase gets its detailed steps when it starts.
 
-## Phase 1: Tooling
+## Phase 1: Tooling ← current
 
 Milestone: `caracal --version`, and a test seen to fail and pass.
 
