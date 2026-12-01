@@ -28,5 +28,10 @@ include_directories(src)
 # Programs land at the top of the build folder: build/debug/caracal.exe.
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
+# The compiler's layers, lowest first (docs/LAYOUT.md).
+add_subdirectory(src/base)
+add_subdirectory(src/pipeline)
+add_subdirectory(src/driver)
+
 # The tests (docs/architecture/testing.md).
 add_subdirectory(tests)

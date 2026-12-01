@@ -9,5 +9,8 @@ target_include_directories(test_framework PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 add_executable(tests
     framework_test.cpp
     progress_test.cpp
+    settings_test.cpp
+    command_line_test.cpp
+    version_test.cpp
 )
-target_link_libraries(tests PRIVATE test_framework)
+target_link_libraries(tests PRIVATE test_framework driver)

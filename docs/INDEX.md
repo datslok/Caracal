@@ -3,7 +3,7 @@
 | Doc | What it holds |
 |---|---|
 | [DESIGN.md](DESIGN.md) | The language as decided so far: what Caracal is for, the topics, what's still open |
-| [design/building.md](design/building.md) | How it's built: ownership, LLVM, the C++23 compiler, ClowderOS, CPU and GPU |
+| [design/building.md](design/building.md) | How it's built: ownership, LLVM, the C++23 compiler, the command line, ClowderOS, CPU and GPU |
 | [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, ranges, functions, names, brackets |
 | [design/numbers.md](design/numbers.md) | Numbers and units of measure |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
@@ -24,6 +24,7 @@
 | [architecture/docs-check.md](architecture/docs-check.md) | How the docs check works: budgets, paths, the index, layers, the clock, repeats |
 | [architecture/build.md](architecture/build.md) | How the compiler is built: CMake, Ninja, the presets, the tools' versions |
 | [architecture/testing.md](architecture/testing.md) | How the C++ tests work: the framework, running them, the progress bar |
+| [architecture/command-line.md](architecture/command-line.md) | How caracal reads its command line: --set, aliases, the settings visitor |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders |
 | [LAYOUT.md](LAYOUT.md) | The compiler's source folders and their layers, base to driver |
