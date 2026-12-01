@@ -293,6 +293,26 @@ except FileNotFound:
 - **The warning is quiet in scripts, the REPL and notebooks,** and on in projects, where the zero-warnings habit means every failing line gets its `try`.
 - **Bugs panic:** an index out of range or a failed `assert` stops the program with a message and the call stack.
 
+## Units of measure
+
+**Units are built into the language, and optional** (the user's choice). The compiler checks them; the program never pays for them, since they vanish once checked.
+
+```
+length := 2.0 m
+time := 0.5 s
+speed := length / time      # the compiler knows: m/s
+oops := length + time       # error: can't add metres and seconds
+count := 3                  # a plain number, no unit needed
+```
+
+- **Optional:** a number without a unit is a plain number, as always. Quick scripts never have to mention units; a simulation can use them wherever a mix-up would hurt.
+- **Built in, not a library:** short to write (`2.0 m`, not `Meters(2.0)`) and with clear error messages, as F# does *(from memory)*.
+- **Built later:** decided now, implemented in a later phase (`ROADMAP.md`).
+
+**Why:** a units mix-up is a classic, costly simulation bug (a Mars probe was lost to feet against metres *(from memory)*), and units make code read like a physics book.
+
+**Still open:** how a unit is written (`2.0 m`, `2.0[m]`, …) and how plain numbers and numbers with units mix.
+
 ---
 
 ## Still open
@@ -304,7 +324,7 @@ To decide, roughly in this order:
 - How a function returns several values
 - Modules and imports, with layers the compiler checks
 - Built-in tests that register themselves
-- Units of measure as types
+- Units of measure: how a unit is written, and how plain numbers mix with numbers with units
 - One source for CPU and GPU code
 - Reflection: settings, saving and hashing without listing fields by hand
 - Greek letters and symbols in names (`θ`, `Δt`)
