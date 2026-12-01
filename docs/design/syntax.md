@@ -227,6 +227,20 @@ if distance ≤ radius and target ∈ visible:
 
 **Why:** code can match the formula on paper, as Julia's does, and nobody is forced to use them.
 
+## Comparisons chain one way
+
+**Rule (the user's, Dec 1 2026): comparisons chain as in Python, but only when they all point the same way.**
+
+```
+if 0 < x ≤ 1:          # x in (0, 1]: 0 < x and x ≤ 1
+if xMin ≤ x < xMax:    # fine
+if a == b == c:        # fine: all equal
+if a < b > c:          # error: the comparisons point opposite ways; write a < b and b > c
+```
+
+- **A chain is all `<` and `≤`, all `>` and `≥`, or all `==`;** anything else is an error with that hint. Each middle value is worked out once, as in Python.
+- **Why:** intervals read as on paper, while the mixed chains Python allows (`a < b > c`) are almost always mistakes. Rust and Zig refuse every chain, which refuses the interval too ([parser research](../research/PARSER_AND_ERRORS.md)).
+
 ## Brackets: boxes, sets and dictionaries
 
 ```
