@@ -121,6 +121,20 @@ resetWorld() :=
   simulate(1000, damping = 0.3)
   ```
 
+- **Rule (the user's): several values come back as a tuple, whose parts may have names:**
+
+  ```
+  bounds(xs) := (min(xs), max(xs))
+  low, high := bounds(heights)                    # the caller unpacks, choosing names
+
+  bounds(xs) := (low = min(xs), high = max(xs))   # or names its parts
+  r := bounds(heights)
+  r.low
+
+  bounds(xs) -> (low: f64, high: f64) := (min(xs), max(xs))   # types spelled out, if wanted
+  ```
+
+  Names are written with `=`, like named arguments; `(low, high)` from two local variables is an unnamed pair, so a function's inside names never leak out. Types are never required. **Why:** `(a, b)` is maths' ordered pair and Python's tuple, it costs nothing (the values come straight back), and names make a result explain itself without declaring a struct, as in Swift *(from memory)*.
 - **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0 .. 10)`. They use `=>`, "maps to" (x ↦ x²); `->` belongs to types.
 
 ## `mut` on parameters
