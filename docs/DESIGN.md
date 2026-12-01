@@ -65,7 +65,7 @@ ClowderOS speaks Linux's system calls to the letter, so a Caracal program built 
 
 ## Syntax
 
-### Three symbols, three meanings
+### Four symbols, four meanings
 
 | Symbol | Means | Maths | Example |
 |---|---|---|---|
@@ -73,7 +73,9 @@ ClowderOS speaks Linux's system calls to the letter, so a Caracal program built 
 | `->` | becomes this type | f: A → B | `1.5 -> f32`, `square(x: f64) -> f64` |
 | `:=` | is defined as | ≔ | `g := 9.81`, `square(x: f64) := x^2` |
 
-So `square(x: f64) -> f64 := x^2` reads as f: ℝ → ℝ, f(x) ≔ x². A parameter is written `x: f64`, never `x -> f64`: it already *is* an f64, and `->` there would mean "convert whatever is passed in", the silent conversion Caracal rules out. Lean writes types the same way, `(x : ℝ)` *(from memory)*.
+| `=>` | maps to (a value to a value) | x ↦ x² | `"g" => 9.81`, `x => x^2` |
+
+So `square(x: f64) -> f64 := x^2` reads as f: ℝ → ℝ, f(x) ≔ x². As in maths, → goes between kinds of things and ↦ between values: `1 -> f32` converts, `{1 => 2.5}` maps. `=>` is the keyboard's stand-in for ↦. A parameter is written `x: f64`, never `x -> f64`: it already *is* an f64, and `->` there would mean "convert whatever is passed in", the silent conversion Caracal rules out. Lean writes types the same way, `(x : ℝ)` *(from memory)*.
 
 ### Blocks by indentation
 
@@ -193,7 +195,7 @@ resetWorld() :=
   simulate(1000, damping = 0.3)
   ```
 
-- **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0 .. 10)`. Their exact spelling (`=>` or `↦`) is still open, but not `->`, which belongs to types.
+- **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0 .. 10)`. They use `=>`, "maps to" (x ↦ x²); `->` belongs to types.
 
 ### `mut` on parameters
 
@@ -212,6 +214,20 @@ A function may change what it's given only if the parameter says `mut`. You can'
 - **Still to confirm:** the case for constants (`GRAVITY` or `gravity`).
 
 ---
+
+## Brackets: boxes, sets and dictionaries
+
+```
+particles := List[Particle]()                 # [ ] : a box's label, what it holds
+primes := {2, 3, 5, 7}                        # { } : a set, as on paper
+constants := {"g" => 9.81, "c" => 3e8}        # { } with => : a dictionary
+constants["g"]                                # [ ] : looking something up
+```
+
+- **`[ ]` labels a box** (`List[Particle]`, `Pair[f64]`) and an explicit blank (`biggest[T](a: T, b: T)`), as in Python 3.12 *(from memory)*. It also indexes; a label is a type and an index is a value, so they never mix.
+- **`{ }` is a set,** maths' set notation, and **a dictionary is a set of key ↦ value pairs.** Python's `{"g": 9.81}` can't work here, because `:` means "is of type".
+
+**Why not `<T>`:** `<` and `>` are "less than" and "greater than", and formulas are full of them.
 
 ## Arrays: whole-array maths, numpy style
 
@@ -283,7 +299,7 @@ except FileNotFound:
 
 To decide, roughly in this order:
 
-- Generics: how an explicit blank and a box's label are written (`List[Particle]` or `List{Particle}`), and how a condition on a blank is written (`T: Ordered`)
+- Generics: how a condition on a blank is written (`T: Ordered`)
 - Private fields
 - How a function returns several values
 - Modules and imports, with layers the compiler checks
@@ -293,7 +309,7 @@ To decide, roughly in this order:
 - Reflection: settings, saving and hashing without listing fields by hand
 - Greek letters and symbols in names (`θ`, `Δt`)
 - Plotting: our own library first, or a bridge to Python's matplotlib
-- The spelling of unnamed functions (`=>` or `↦`)
+- Typing `↦` itself as well as `=>` (with Greek letters)
 - What `2.7 -> i64` does
 - numpy's "new axis" (`x[:, None]`), with a clearer name
 - Case for constants
