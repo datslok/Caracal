@@ -17,7 +17,7 @@ count := 3                      # nothing decides: i64
 - **Per value only.** There's no file-wide default: a line means the same in every file, so copied code never silently changes precision.
 - **A number that doesn't fit is an error:** `b: u8 = 300`.
 - **Typed values never change type on their own:** an `f32` times an `f64` is an error until one is converted. This is how a stray `double` sneaks into C++ `float` code.
-- **`/` is always real division,** `//` rounds down. So `1 / 120` stays exactly a hundred-and-twentieth (in Go it's 0).
+- **`/` is always real division,** `//` rounds down. So `1 / 120` stays exactly a hundred-and-twentieth (in Go it's 0). Kept after the research (the user's choice, Dec 1 2026): Mojo made `1 / 2` between integers `0` for speed and generic code, and its Python users complained ([Mojo](../research/COMPARE_MOJO_CODON.md)).
 - **Rule (the user's): `->` never turns a decimal into a whole number; you say how,** with `floor`, `round` or `trunc`, which return whole numbers directly, as in Python 3:
 
   ```
