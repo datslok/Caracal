@@ -22,6 +22,7 @@ A programming language that reads like Python, is written like maths notation an
 8. **Build for scale, not ease** (the user's rule, Dec 1 2026): pick the design whose cost grows with what is used or changed, not with what exists. Each plan says what its cost grows with. Work may start simple, but no shortcut stays in.
 9. **Deterministic** (the user's rule, Dec 1 2026): the same source gives the same program and the same messages in the same order. No containers ordered by address; the clock only through one interface.
 10. **Layers** (the user's rule, Dec 1 2026): a `src/` folder includes only from lower layers (`docs/LAYOUT.md`, checked by the docs check). Includes from the `src` root with the folder, never `../`.
+11. **IMPORTANT: close every program you start, in the same step** (the user's rule, Dec 1 2026): every run has a timeout, and no turn ends with one running. Never touch the user's copies.
 
 ## Conventions for the compiler's C++
 
