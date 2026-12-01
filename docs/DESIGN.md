@@ -45,6 +45,7 @@ It has three jobs, and every decision is weighed against all three:
 To decide, roughly in this order:
 
 - Units of measure, for when they are built: new units, units in parameter types, angles
+- Calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
 - Digit separators in numbers (`20_000`, used in the README's example)
 - A project's settings file: its name and format
 - Whether a call also writes `mut` (`move(mut ball)`), so a change shows at the call too, as Swift's `&` does *(from memory)*

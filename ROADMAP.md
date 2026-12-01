@@ -104,6 +104,7 @@ Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" run
 
 Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 
+- [ ] Calling C researched and decided first: Vulkan through NVIDIA's driver, for ClowderOS's apps and compositor
 - [ ] Files, text, dictionaries; Linux system calls; ClowderOS
 
 ## Later and optional
