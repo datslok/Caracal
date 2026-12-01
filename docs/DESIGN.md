@@ -175,7 +175,17 @@ resetWorld() :=
 
 - **`-> f64` is the return type.** One-liners usually leave it out; the compiler infers it.
 - **`name(…) :=` always defines,** even with no parameters, so a definition is never mistaken for a call.
-- **Parameters have types.** Whether a parameter without one means "any type that works" is the generics question, still open.
+- **A parameter's type may be left out,** as in Python:
+
+  ```
+  double(x) := 2 * x
+
+  double(2.5)          # works on a decimal
+  double(Vec3(1, 2, 3))  # on a vector
+  double(heights)      # on a whole array
+  ```
+
+  Caracal works out what `x` is at each place the function is used, and makes a fast version for each kind it's used with, so leaving types off costs no speed. Inside one call nothing changes type. A wrong use (`double("cat")`) is caught before the program runs, and the message names the call it came from. This is generics done silently; writing an explicit blank (`biggest[T](a: T, b: T)`, "a and b are the same kind") is for when you want to say more. Julia and C++'s `auto` parameters work this way *(from memory)*.
 - **Default values and named arguments:**
 
   ```
@@ -273,7 +283,7 @@ except FileNotFound:
 
 To decide, roughly in this order:
 
-- Generics (and whether an untyped parameter means "any type")
+- Generics: how an explicit blank and a box's label are written (`List[Particle]` or `List{Particle}`), and how a condition on a blank is written (`T: Ordered`)
 - Private fields
 - How a function returns several values
 - Modules and imports, with layers the compiler checks

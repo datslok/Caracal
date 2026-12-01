@@ -24,6 +24,8 @@ Each gets a source, then "holds" or "wrong, and here's what's true".
 | Go's struct embedding lends fields and methods | Structs | no |
 | Swift and Kotlin make methods overridable only when marked | (dropped with inheritance) | no |
 | Rust's `as`, Kotlin's and TypeScript's `as` for conversion | Numbers | no |
+| Julia and C++ `auto` parameters make a specialised copy per argument type | Functions, types optional | no |
+| Python 3.12 writes generics as `def max[T](a: T, b: T)` | Generics | no |
 | Lean writes "x of type ℝ" as `(x : ℝ)` | Three symbols | no |
 | Swift checks a variable is set on every path before use | `:=` in branches | no |
 | Eye-tracking: underscores read faster (Sharif & Maletic 2010); camelCase more accurate for trained programmers (Binkley et al. 2009) | Names | no |
