@@ -152,7 +152,15 @@ A function may change what it's given only if the parameter says `mut`. You can'
 - **`camelCase`** for functions and variables, **`PascalCase`** for types, as in Mewton, Ocelot and Whisker.
 - **Units as a suffix** where they aren't obvious: `timeout_ms`, `restPotential_mV`.
 - **Rule (the user's): Greek letters are allowed in names,** so code looks like the formula on paper: `θ += ω * Δt`. Plain names (`theta`) work as well. Typing one: `\theta` then Tab becomes `θ`, Julia's trick *(from memory)*, in Caracal's editor support. Julia and Python 3 allow Greek names *(from memory)*.
-- **Still to confirm:** the case for constants (`GRAVITY` or `gravity`).
+- **Rule (the user's): constants are named like variables, not `SHOUTING_CASE`,** and a maths or physics symbol keeps its own case:
+
+  ```
+  const g := 9.81 m/s^2              # gravity at the surface
+  const G := 6.674e-11 m^3/(kg s^2)  # Newton's constant: a different thing
+  const maxPlayers := 4
+  ```
+
+  **Why:** in physics the case of a constant is its meaning (`g` and `G`), and `const` already marks it where it's defined while the compiler stops anyone changing it. Swift and Go work this way *(from memory)*.
 
 ## Maths symbols, typed either way
 
