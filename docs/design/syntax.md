@@ -112,6 +112,16 @@ resetWorld() :=
 
 **Rule (the user's, Dec 2 2026): functions may be used above where they are defined,** so a file reads top-down, `main` first and the details below. The compiler reads every function's first line, then the bodies (as Rust, Zig and Swift do); the cost is one quick pass at compile time, none at run time. Local variables stay top to bottom: `x := …` comes before `x` is used.
 
+**Rule (the user's, Dec 2 2026): a function that calls itself writes its return type.** Without it, the error gives the exact fix:
+
+```
+error: `fib` calls itself, so write its return type
+ --> fib.car:1:1
+help: fib(n: i64) -> i64 :=
+```
+
+**Why:** one simple rule, where working it out from the other branches breaks for functions that call each other and gives confusing messages when branches disagree; recursive functions are rarely one-liners, so the type helps the reader too.
+
 - **`-> f64` is the return type.** One-liners usually leave it out; the compiler infers it.
 - **`name(…) :=` always defines,** even with no parameters, so a definition is never mistaken for a call.
 - **A parameter's type may be left out,** as in Python:
