@@ -46,7 +46,7 @@ Milestone: `caracal --version`, and a test seen to fail and pass.
 - [x] Claude hooks: forbidden flags, branch flow, the roadmap line, slow runs ask, docs reminders: `claude-hooks`
 - [x] LLVM's developer package in MSYS2, 23.1.3 as the shared Clang, so nothing shared changed: `llvm-dev`
 - [x] `docs/LAYOUT.md`: the compiler's layers, researched, the user's OK: `compiler-layers`
-- [ ] `.clang-format`, the format check and its hook (before the first C++)
+- [x] `.clang-format`, the format check and its hook, from Ocelot: `code-style`
 - [ ] CMake and Ninja, Ocelot's test framework, `visible_tests.ps1`, `caracal --version`: the milestone
   - [ ] CMake and Ninja presets, debug and release; LLVM found with `find_package`
   - [ ] Ocelot's test framework: `TEST`, `CHECK`, the progress bar, its own tests

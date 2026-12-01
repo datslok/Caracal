@@ -34,3 +34,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Installed MSYS2's `mingw-w64-ucrt-x86_64-llvm` and `llvm-tools` 23.1.3 (84 MB download, 617 MB on disk), with the user's go. The package list was not refreshed (`pacman -S --needed`, no `-y`), so the shared `llvm-libs`, Clang and lld stayed at 23.1.3 and ClowderOS's build is unchanged.
 - Checked: a 15-line C++ program built with GCC (`llvm-config --cxxflags --ldflags --libs core --system-libs`) builds `answer() { return 42; }` in LLVM's IR, verifies and prints it.
 - GCC failed from Claude's Git Bash: "Cannot create temporary file in C:\WINDOWS\", with TMP set or `-pipe` alike, before compiling anything. The same build passed in the user's MSYS2 terminal and from Claude's PowerShell, so the compiler is built from PowerShell, as in ClowderOS.
+
+### `code-style` (Dec 1 2026)
+
+- Moved ahead of step 5 with the layer table, so the first C++ is formatted from its first line. Ocelot's `.clang-format`, `tools/format_check.py` and its tests, and the hook formatting each C++ file Claude writes, ported; no folder of others' code to skip (rule 12), and Ocelot's literal check left out as its own.
+- Seen to fail: 15 planted bugs across the check and the hook. One was missed, a gap inherited from Ocelot: nothing tested that clang-format is "not found" when neither on `PATH` nor in MSYS2's folder. A test for it now catches the plant.

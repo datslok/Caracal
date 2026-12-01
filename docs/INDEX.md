@@ -22,6 +22,7 @@
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
 | [architecture/docs-check.md](architecture/docs-check.md) | How the docs check works: budgets, paths, the index, layers, the clock, repeats |
+| [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders |
 | [LAYOUT.md](LAYOUT.md) | The compiler's source folders and their layers, base to driver |
 | [BUILDLOG.md](BUILDLOG.md) | Each step's story: why, what was tried, what the plants caught |

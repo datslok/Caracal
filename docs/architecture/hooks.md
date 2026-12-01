@@ -24,8 +24,9 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 |---|---|---|
 | `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, breaks of the branch flow, and a commit on a feature branch changing code but not `ROADMAP.md`; asks before slow runs; reminds of the docs before a commit |
 | `build-files` | PreToolUse, Edit and Write | Blocks a forbidden flag written into a build file |
+| `format` | PostToolUse, Edit and Write | Formats the C++ file just written with `.clang-format` |
 
-Still to come: formatting each C++ file Claude writes, with `.clang-format` (phase 1); a Stop hook keeping the turn going while one of Claude's programs runs (rule 11), with the first program Claude runs.
+Still to come: a Stop hook keeping the turn going while one of Claude's programs runs (rule 11), with the first program Claude runs.
 
 **Forbidden flags** (rule 3): `-DNDEBUG` removes the asserts, `-ffast-math` changes floating-point results, `-Ofast` turns `-ffast-math` on. A command is blocked only when it builds (its program is CMake, Ninja, Make or a compiler) or sets a `FLAGS` variable, so searching for or writing about the flags passes. Build files are `CMakeLists.txt`, `CMakePresets.json` and `.cmake` files; a flag in a CMake comment passes.
 
@@ -34,6 +35,8 @@ Still to come: formatting each C++ file Claude writes, with `.clang-format` (pha
 **The roadmap line** (rule 2, and Docs in `CLAUDE.md`): on a feature branch, a commit changing code (`src/`, `tests/`, `tools/`, the root build files) must change `ROADMAP.md` too, ticking or rewriting its step's line, or listing the piece it finishes. Docs-only commits and merge commits pass. It cannot see a split only announced in chat, which rule 2 covers: the pieces go on the roadmap before their code.
 
 **Slow runs:** building a target named in `SLOW_TARGETS`, with Ninja, Make or `cmake --build`, asks the user. The list is empty: each slow suite is added when it arrives.
+
+**Formatting** (CLAUDE.md, "Conventions for the compiler's C++"): a C++ file Claude wrote that is ours to format is formatted in place with the project's `.clang-format`. Which files are ours and where clang-format is found are the format check's (`docs/architecture/format-check.md`), imported: one home for each. The project is found from `CLAUDE_PROJECT_DIR`, not the shell's folder, which a `cd` moves. Not finding clang-format, or its failing, is shown to Claude, so no file stays unformatted in silence. Only the file written changes.
 
 ## Before a commit
 

@@ -37,7 +37,7 @@ The C++ the compiler is written in (none yet), not Caracal itself: Caracal has n
 - **Readable by a human first:** short and concise, plain over clever. Small functions doing one thing, early returns instead of deep nesting, one idea per file. Fast code that has to be clever says why in a comment.
 - **Names say what things are,** spelled out (`tokenStart`, not `ts`); LLVM's names keep LLVM's spelling.
 - **Comments say why, never what:** one or two lines above a function when its name does not already say it.
-- **The one true brace style (1TBS):** every opening brace on the same line, functions and classes too; `} else {` on one line; braces on every branch, even one line. 4 spaces, 120 columns. Ocelot's `.clang-format` and format hook come with the first code.
+- **The one true brace style (1TBS):** every opening brace on the same line, functions and classes too; `} else {` on one line; braces on every branch, even one line. 4 spaces, 120 columns. `.clang-format` holds it; a hook formats each C++ file Claude writes (`docs/architecture/format-check.md`).
 - Structs are filled with designated initializers (`.width = 4`), never by position.
 - RAII; exceptions only for the compiler's own bugs. Errors in the user's Caracal code are diagnostics, collected and reported (many per run), never thrown out of the lexer, parser or checker.
 - Match the code around you.
