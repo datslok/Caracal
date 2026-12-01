@@ -55,6 +55,7 @@ Milestone ✔: `caracal --version`, and a test seen to fail and pass.
 
 Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear error with line and column.
 
+- [x] Research: [lexer](docs/research/LEXER.md), [parser and errors](docs/research/PARSER_AND_ERRORS.md), [Windows back end](docs/research/BACKEND_WINDOWS.md): `research-first-program`
 - [ ] A thin slice of the whole compiler: numbers, `:=`, `if`, loops, typed functions, `print`
 - [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)
 
