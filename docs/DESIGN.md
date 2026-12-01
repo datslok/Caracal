@@ -2,7 +2,7 @@
 
 This is the language as decided so far. Each section gives the decision, an example, and the reason. Every decision here is the user's, made on Dec 1 2026 unless a section says otherwise.
 
-Facts about other languages marked *(from memory)* are still to be checked in [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md).
+Facts about other languages are checked, with sources, in [research/FACT_CHECK.md](research/FACT_CHECK.md); new ones are marked *(from memory)* until checked.
 
 ---
 

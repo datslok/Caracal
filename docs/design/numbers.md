@@ -17,8 +17,8 @@ count := 3                      # nothing decides: i64
 - **Per value only.** There's no file-wide default: a line means the same in every file, so copied code never silently changes precision.
 - **A number that doesn't fit is an error:** `b: u8 = 300`.
 - **Typed values never change type on their own:** an `f32` times an `f64` is an error until one is converted. This is how a stray `double` sneaks into C++ `float` code.
-- **`/` is always real division,** `//` rounds down. So `1 / 120` stays exactly a hundred-and-twentieth (in Go it's 0 *(from memory)*).
-- **Rule (the user's): `->` never turns a decimal into a whole number; you say how,** with `floor`, `round` or `trunc`, which return whole numbers directly, as in Python 3 *(from memory)*:
+- **`/` is always real division,** `//` rounds down. So `1 / 120` stays exactly a hundred-and-twentieth (in Go it's 0).
+- **Rule (the user's): `->` never turns a decimal into a whole number; you say how,** with `floor`, `round` or `trunc`, which return whole numbers directly, as in Python 3:
 
   ```
   2.7 -> i64            # error: say floor, round or trunc
@@ -27,7 +27,7 @@ count := 3                      # nothing decides: i64
   trunc(2.7)            # 2
   ```
 
-  **Why:** cutting the decimals, as C, C++ and Rust do *(from memory)*, silently puts a point at `x = -0.5` in grid cell 0 instead of -1, a classic bug with negative coordinates; one word says exactly what's meant.
+  **Why:** cutting the decimals, as C, C++ and Rust do, silently puts a point at `x = -0.5` in grid cell 0 instead of -1, a classic bug with negative coordinates; one word says exactly what's meant.
 
 **Why `->`:** it's the same arrow as a function's return type and maths' f: A → B. **Rule (the user's): `->` always means "becomes this type".**
 
@@ -44,12 +44,12 @@ count := 3                  # a plain number, no unit needed
 ```
 
 - **Optional:** a number without a unit is a plain number, as always. Quick scripts never have to mention units; a simulation can use them wherever a mix-up would hurt.
-- **Built in, not a library:** short to write (`2.0 m`, not `Meters(2.0)`) and with clear error messages, as F# does *(from memory)*.
+- **Built in, not a library:** short to write (`2.0 m`, not `Meters(2.0)`) and with clear error messages, as F# does.
 - **Built later:** decided now, implemented in a later phase (`ROADMAP.md`).
-- **Rule (the user's): a unit is written after a number, with a space,** as a physics book does: `2.0 m`, `9.81 m/s^2`. A unit counts as one only straight after a written number, so a variable called `m` (mass) or `s` still works. Not `2.0[m]` (`[ ]` looks things up), not F#'s `2.0<m>` *(from memory)* (`< >` compare), not `2.0 * m` (it would take the names `m` and `s` from every program).
+- **Rule (the user's): a unit is written after a number, with a space,** as a physics book does: `2.0 m`, `9.81 m/s^2`. A unit counts as one only straight after a written number, so a variable called `m` (mass) or `s` still works. Not `2.0[m]` (`[ ]` looks things up), not F#'s `2.0<m>` (`< >` compare), not `2.0 * m` (it would take the names `m` and `s` from every program).
 - **Rule (the user's): a written number takes the unit it meets; a plain variable doesn't,** the same idea as a written number taking the type it meets ([Numbers](#numbers)). With `length := 2.0 m` and `count := 3`: `length + 1` is `length + 1 m`, `length > 0` works, `length + count` is an error. Multiplying by a plain number is always fine (`2 * length` is metres). **Why:** units stay optional in practice, and the dangerous case, a whole plain value from code without units, is still caught.
 - **Rule (the user's): `->` gives a plain value a unit and converts between units,** keeping "`->` always means becomes this type": `height := raw -> m`, `(90 km/h) -> m/s` is `25 m/s`, and `time -> m` is an error, since seconds can't become metres.
 
-**Why:** a units mix-up is a classic, costly simulation bug (a Mars probe was lost to feet against metres *(from memory)*), and units make code read like a physics book.
+**Why:** a units mix-up is a classic, costly simulation bug (the Mars Climate Orbiter was lost in 1999 when one team's pound-force seconds were read as newton-seconds), and units make code read like a physics book.
 
 **Still open, for when units are built:** declaring new units, writing a unit in a parameter's type, and angles (radians).

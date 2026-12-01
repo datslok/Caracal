@@ -21,7 +21,7 @@ c.moveBy(Vec2(1, 0))
 
 - **Structs are values,** packed side by side in a list.
 - **Interfaces** say what a type can do; any struct with the right methods can be used where the interface is asked for. A struct can keep several interfaces at once.
-- **Reuse by embedding:** `use Body` inside a struct lends it `Body`'s fields and methods (Go's embedding *(from memory)*).
+- **Reuse by embedding:** `use Body` inside a struct lends it `Body`'s fields and methods (Go's embedding).
 - **Explicit `self`,** as in Python. For cleaner formulas, unpack first: `r := self.radius`.
 - **Rule (the user's): `private` hides a field or a method; both are public unless they say so.**
 
@@ -37,7 +37,7 @@ c.moveBy(Vec2(1, 0))
   acct.logChange(5)         # error: logChange is private
   ```
 
-  A private field or method can be used only in its struct's file, which is its [module](modules.md). **Why:** the code that uses the field stays clean (`self.balance`, not Python's `self._balance`), as in C++, Java and Swift *(from memory)*; public by default keeps the Python feel; one keyword for fields and methods means one rule to learn, and a struct shows the outside only what's meant to be used.
+  A private field or method can be used only in its struct's file, which is its [module](modules.md). **Why:** the code that uses the field stays clean (`self.balance`, not Python's `self._balance`), as in C++, Java and Swift; public by default keeps the Python feel; one keyword for fields and methods means one rule to learn, and a struct shows the outside only what's meant to be used.
 
 **Why no inheritance:** inheritance is best at "this is a kind of that"; interfaces are best at "this can do that", which is what games and simulations mostly ask. A `FlyingEnemy` is simply both `Flies` and `Enemy`, with no single parent to choose. It's also how Mewton's ECS and Whisker's driver tables already work.
 
@@ -54,6 +54,6 @@ save(settings, file)      # works for any struct
 ```
 
 - **No cost while running:** the result is exactly the hand-written version, one line per field.
-- **Not Python's and Java's reflection while running** *(from memory)*: that would make every struct carry a description of itself in memory and look fields up slowly, a hidden cost.
+- **Not Python's and Java's reflection while running**: that would make every struct carry a description of itself in memory and look fields up slowly, a hidden cost.
 
-**Why:** saving, printing, hashing and settings menus are written once for every struct, and never forget a field that was added later. Zig, Jai and C++26 do this *(from memory)*.
+**Why:** saving, printing, hashing and settings menus are written once for every struct, and never forget a field that was added later. Zig and C++26 do this; Jai too, though it also keeps type information in the running program.

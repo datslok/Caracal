@@ -12,7 +12,7 @@ Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, mad
 
 | `=>` | maps to (a value to a value) | x ↦ x² | `"g" => 9.81`, `x => x^2` |
 
-So `square(x: f64) -> f64 := x^2` reads as f: ℝ → ℝ, f(x) ≔ x². As in maths, → goes between kinds of things and ↦ between values: `1 -> f32` converts, `{1 => 2.5}` maps. `=>` is the keyboard's stand-in for ↦. A parameter is written `x: f64`, never `x -> f64`: it already *is* an f64, and `->` there would mean "convert whatever is passed in", the silent conversion Caracal rules out. Lean writes types the same way, `(x : ℝ)` *(from memory)*.
+So `square(x: f64) -> f64 := x^2` reads as f: ℝ → ℝ, f(x) ≔ x². As in maths, → goes between kinds of things and ↦ between values: `1 -> f32` converts, `{1 => 2.5}` maps. `=>` is the keyboard's stand-in for ↦. A parameter is written `x: f64`, never `x -> f64`: it already *is* an f64, and `->` there would mean "convert whatever is passed in", the silent conversion Caracal rules out. Lean writes types the same way, `(x : ℝ)`.
 
 ## Blocks by indentation
 
@@ -49,7 +49,7 @@ velocty = velocity + acceleration * dt   # error: velocty doesn't exist
   ```
 
 - **The REPL and notebooks may define a name again,** so re-running a cell never fails.
-- `:=` is short for `name: Type = value` with the type left out (as in Odin and Jai *(from memory)*).
+- `:=` is short for `name: Type = value` with the type left out (as in Odin and Jai).
 
 **Rejected:** `where` clauses ("energy = T + V, where T = …"). They only reorder `:=`, and add a second way to write the same thing.
 
@@ -104,7 +104,7 @@ resetWorld() :=
   double(heights)      # on a whole array
   ```
 
-  Caracal works out what `x` is at each place the function is used, and makes a fast version for each kind it's used with, so leaving types off costs no speed. Inside one call nothing changes type. A wrong use (`double("cat")`) is caught before the program runs, and the message names the call it came from. This is generics done silently; writing an explicit blank (`biggest[T](a: T, b: T)`, "a and b are the same kind") is for when you want to say more. Julia and C++'s `auto` parameters work this way *(from memory)*.
+  Caracal works out what `x` is at each place the function is used, and makes a fast version for each kind it's used with, so leaving types off costs no speed. Inside one call nothing changes type. A wrong use (`double("cat")`) is caught before the program runs, and the message names the call it came from. This is generics done silently; writing an explicit blank (`biggest[T](a: T, b: T)`, "a and b are the same kind") is for when you want to say more. Julia and C++'s `auto` parameters work this way.
 - **Rule (the user's): a condition on a blank goes inside its brackets with `:`, or in a `where` at the end:**
 
   ```
@@ -113,7 +113,7 @@ resetWorld() :=
   biggest[T](a: T, b: T) where T: Ordered := a if a > b else b
   ```
 
-  The condition is an [interface](structs.md), "what the type can do"; `biggest(cat1, cat2)` is an error if cats can't be compared. Both ways mean the same, so pick whichever reads cleaner: brackets for one short condition, `where` when there are many. **Why:** `:` already means "is of type", so `T: Ordered` reads "T is something ordered", like maths' x ∈ S, as in Python 3.12, Rust and Swift *(from memory)*; `where` reads like maths' "…where T is ordered" and keeps a long list out of the name, as in Rust and Swift *(from memory)*.
+  The condition is an [interface](structs.md), "what the type can do"; `biggest(cat1, cat2)` is an error if cats can't be compared. Both ways mean the same, so pick whichever reads cleaner: brackets for one short condition, `where` when there are many. **Why:** `:` already means "is of type", so `T: Ordered` reads "T is something ordered", like maths' x ∈ S, as in Python 3.12, Rust and Swift; `where` reads like maths' "…where T is ordered" and keeps a long list out of the name, as in Rust and Swift.
 - **Default values and named arguments:**
 
   ```
@@ -134,7 +134,7 @@ resetWorld() :=
   bounds(xs) -> (low: f64, high: f64) := (min(xs), max(xs))   # types spelled out, if wanted
   ```
 
-  Names are written with `=`, like named arguments; `(low, high)` from two local variables is an unnamed pair, so a function's inside names never leak out. Types are never required. **Why:** `(a, b)` is maths' ordered pair and Python's tuple, it costs nothing (the values come straight back), and names make a result explain itself without declaring a struct, as in Swift *(from memory)*.
+  Names are written with `=`, like named arguments; `(low, high)` from two local variables is an unnamed pair, so a function's inside names never leak out. Types are never required. **Why:** `(a, b)` is maths' ordered pair and Python's tuple, it costs nothing (the values come straight back), and names make a result explain itself without declaring a struct, as in Swift.
 - **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0 .. 10)`. They use `=>`, "maps to" (x ↦ x²); `->` belongs to types.
 
 ## `mut` on parameters
@@ -149,9 +149,9 @@ A function may change what it's given only if the parameter says `mut`. You can'
 
 ## Names
 
-- **`camelCase`** for functions and variables, **`PascalCase`** for types, as in Mewton, Ocelot and Whisker.
+- **`camelCase`** for functions and variables, **`PascalCase`** for types, as in Mewton, Ocelot and Whisker. **Why (the user's, Dec 1 2026):** `snake_case` looks like maths subscripts (`x_max` reads as x with a subscript). Studies split: camelCase is more accurate, especially for beginners; underscores are read a little faster ([fact check](../research/FACT_CHECK.md)).
 - **Units as a suffix** where they aren't obvious: `timeout_ms`, `restPotential_mV`.
-- **Rule (the user's): Greek letters are allowed in names,** so code looks like the formula on paper: `θ += ω * Δt`. Plain names (`theta`) work as well. Typing one: `\theta` then Tab becomes `θ`, Julia's trick *(from memory)*, in Caracal's editor support. Julia and Python 3 allow Greek names *(from memory)*.
+- **Rule (the user's): Greek letters are allowed in names,** so code looks like the formula on paper: `θ += ω * Δt`. Plain names (`theta`) work as well. Typing one: `\theta` then Tab becomes `θ`, Julia's trick, in Caracal's editor support. Julia and Python 3 allow Greek names.
 - **Rule (the user's): constants are named like variables, not `SHOUTING_CASE`,** and a maths or physics symbol keeps its own case:
 
   ```
@@ -160,7 +160,7 @@ A function may change what it's given only if the parameter says `mut`. You can'
   const maxPlayers := 4
   ```
 
-  **Why:** in physics the case of a constant is its meaning (`g` and `G`), and `const` already marks it where it's defined while the compiler stops anyone changing it. Swift and Go work this way *(from memory)*.
+  **Why:** in physics the case of a constant is its meaning (`g` and `G`), and `const` already marks it where it's defined while the compiler stops anyone changing it. Swift and Go work this way.
 
 ## Maths symbols, typed either way
 
@@ -182,7 +182,7 @@ if distance ≤ radius and target ∈ visible:
 - **No new symbols can be invented;** the list grows only by a decision.
 - **Mixed styles:** a formatter setting could keep each project to one (decided with the formatter).
 
-**Why:** code can match the formula on paper, as Julia's does *(from memory)*, and nobody is forced to use them.
+**Why:** code can match the formula on paper, as Julia's does, and nobody is forced to use them.
 
 ## Brackets: boxes, sets and dictionaries
 
@@ -193,7 +193,7 @@ constants := {"g" => 9.81, "c" => 3e8}        # { } with => : a dictionary
 constants["g"]                                # [ ] : looking something up
 ```
 
-- **`[ ]` labels a box** (`List[Particle]`, `Pair[f64]`) and an explicit blank (`biggest[T](a: T, b: T)`), as in Python 3.12 *(from memory)*. It also indexes; a label is a type and an index is a value, so they never mix.
+- **`[ ]` labels a box** (`List[Particle]`, `Pair[f64]`) and an explicit blank (`biggest[T](a: T, b: T)`), as in Python 3.12. It also indexes; a label is a type and an index is a value, so they never mix.
 - **`{ }` is a set,** maths' set notation, and **a dictionary is a set of key ↦ value pairs.** Python's `{"g": 9.81}` can't work here, because `:` means "is of type".
 
 **Why not `<T>`:** `<` and `>` are "less than" and "greater than", and formulas are full of them.
