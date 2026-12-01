@@ -1,6 +1,6 @@
 # The build
 
-Covers: `CMakeLists.txt`, `CMakePresets.json`
+Covers: `CMakeLists.txt`, `CMakePresets.json`, `src/base/CMakeLists.txt`
 
 CMake with Ninja, the user's choice (`docs/design/building.md`), as Ocelot: the CMake files only list sources and settings. GCC from MSYS2 compiles; LLVM, the only outside code (rule 12), comes from MSYS2 too.
 
