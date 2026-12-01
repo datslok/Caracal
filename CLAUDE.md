@@ -17,7 +17,7 @@ Same workflow as the user's GameEngine; Ocelot has the freshest setup to copy (l
 1. **IMPORTANT: design decisions are the user's.** Explain each choice in plain words with examples, give every option's pros and cons and a recommendation, and ask one decision at a time. Recommend the better design, never the easier one for ease.
    - Record each decision in its topic file in `docs/design/` with the date ("the user's choice") the same turn; a standing rule in bold ("**Rule (the user's): …**").
 2. **IMPORTANT: research before building anything new:** how other languages and compilers do it (Mojo, Julia, Nim, Swift, Odin, Jai, Zig, Rust, LLVM's docs), with sources, saved in `docs/research/`. Facts from memory are marked *(from memory)* until checked. Explain the plan; build after the user's go. New work goes on `ROADMAP.md` before any code.
-3. **Tests first, and each seen to fail:** plant a bug, watch the test catch it, undo it. Keep routine tests to seconds.
+3. **Tests first, and each seen to fail:** plant a bug, watch the test catch it, undo it. Keep routine tests to seconds. Never `-DNDEBUG`, `-ffast-math` or `-Ofast`: the tests rely on asserts and exact floating point.
 4. **IMPORTANT: two failed tries, then stop and consult the user.** Never a third blind attempt.
 5. **No duplication:** search before writing; each tuning value in one named place; the compiler's options in one settings struct, each settable from the command line (the user's rule, Dec 1 2026). Exception: speed, with a comment.
 6. **Branches:** one per feature, descriptive commits, merge into `main` with `--no-ff`, push, delete the branch locally and on GitHub. Commits are authored by the user only, never with AI attribution.

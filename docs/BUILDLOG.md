@@ -21,3 +21,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The first real run found two CLAUDE.md lines past 400 characters (split, nothing lost), rule 10 naming `src/` before it exists (reworded), and `docs/LAYOUT.md` missing (now a placeholder until the first code). Its own architecture file then named `src/` and `tests/`, which led to the planned folders above.
 - The shell turned `\\n` into line breaks in edit scripts run inline; edit scripts go in a file first.
 
+
+### `claude-hooks` (Dec 1 2026)
+
+- Ocelot's `tools/hooks/claude_hooks.py` and its tests ported: forbidden flags in commands and build files, the branch flow, the roadmap line, slow runs and the docs reminders. Messages name Caracal's rules (3, 6, 2), tested.
+- Left out for later: formatting waits for `.clang-format` (step 6), the leftover-programs Stop hook for the first program Claude runs (now under step 5). The slow-runs list starts empty.
+- Rule 3 now names the forbidden flags, which FROM_SIBLINGS adopted but `CLAUDE.md` never said.
+- Seen to fail: 38 planted bugs, one per behaviour, all caught; the docs check in git's `pre-commit` refused a commit with a planted broken path.

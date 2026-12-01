@@ -43,9 +43,10 @@ Milestone: `caracal --version`, and a test seen to fail and pass.
 - [x] The rules and the build system decided from it: `sibling-rules`, `build-system-choice`
 - [x] Personal-info check in git's hooks (`tools/personal_check.py`), from Ocelot: `personal-check`
 - [x] Docs check (`tools/docs_check.py`): budgets, roadmap lines, the index, layers: `docs-check`
-- [ ] Claude hooks: forbidden flags, branch flow, slow runs ask first, leftover programs
+- [x] Claude hooks: forbidden flags, branch flow, the roadmap line, slow runs ask, docs reminders: `claude-hooks`
 - [ ] LLVM's developer package in MSYS2 (updates the shared LLVM and Clang: the user's go first)
 - [ ] CMake and Ninja, Ocelot's test framework, `visible_tests.ps1`, `caracal --version`: the milestone
+  - [ ] The Stop hook for leftover programs (rule 11), once Claude runs `caracal`
 - [ ] `.clang-format`, the format check and its hook
 - [ ] `add-test` skill, from ClowderOS
 - [ ] `docs/LAYOUT.md`: the compiler's layers, for the user's OK
