@@ -14,4 +14,8 @@
 | [design/errors.md](design/errors.md) | Errors |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |
 | [research/FACT_CHECK.md](research/FACT_CHECK.md) | The design docs' claims about other languages, each checked with a source |
+| [research/COMPARE_SWIFT_RUST.md](research/COMPARE_SWIFT_RUST.md) | Swift and Rust: ownership done two ways, why Swift added views that outlive a call |
+| [research/COMPARE_MOJO_CODON.md](research/COMPARE_MOJO_CODON.md) | Mojo and Codon: Python's feel compiled, and the decisions they reversed |
+| [research/COMPARE_JULIA_NIM.md](research/COMPARE_JULIA_NIM.md) | Julia and Nim: arrays, first-run latency, Nim's move from GC to ARC/ORC |
+| [research/COMPARE_ODIN_JAI_ZIG.md](research/COMPARE_ODIN_JAI_ZIG.md) | Odin, Jai and Zig: arenas, own back ends, system calls without libc |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

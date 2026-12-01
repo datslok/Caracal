@@ -25,7 +25,8 @@ Milestone: the core language decided and written down, its research checked, the
 - [x] Core decisions in `docs/design/`; the rest wait for their phase (`docs/DESIGN.md`, "Still open")
 - [ ] Research: the claims made from memory checked, other languages compared, [plan](docs/research/LANGUAGE_PLAN.md)
   - [x] The 35 claims checked, with sources: [FACT_CHECK.md](docs/research/FACT_CHECK.md), `research-pass`
-  - [ ] Mojo, Julia, Nim, Swift, Odin and Jai, Zig, Rust and Codon compared
+  - [x] Mojo, Julia, Nim, Swift, Odin and Jai, Zig, Rust and Codon compared: `COMPARE_*.md`
+  - [ ] The questions they raised decided ([list](docs/research/LANGUAGE_PLAN.md))
 - [ ] The phases below re-planned from the research
 
 ## Later phases (a first sketch, to be re-planned at the end of phase 0)

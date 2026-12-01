@@ -152,7 +152,7 @@ A function may change what it's given only if the parameter says `mut`. You can'
 - **`camelCase`** for functions and variables, **`PascalCase`** for types, as in Mewton, Ocelot and Whisker. **Why (the user's, Dec 1 2026):** `snake_case` looks like maths subscripts (`x_max` reads as x with a subscript). Studies split: camelCase is more accurate, especially for beginners; underscores are read a little faster ([fact check](../research/FACT_CHECK.md)).
 - **Units as a suffix** where they aren't obvious: `timeout_ms`, `restPotential_mV`.
 - **Rule (the user's): Greek letters are allowed in names,** so code looks like the formula on paper: `θ += ω * Δt`. Plain names (`theta`) work as well. Typing one: `\theta` then Tab becomes `θ`, Julia's trick, in Caracal's editor support. Julia and Python 3 allow Greek names.
-- **Rule (the user's, Dec 1 2026): subscript characters may end a name,** as in `v₀`, `x₁`, `Δtₙ`, typed `\_0` then Tab. The subscript is part of the name: `v₀` is one variable, not `v` at index 0. Julia allows these *(from memory)*.
+- **Rule (the user's, Dec 1 2026): subscript characters may end a name,** as in `v₀`, `x₁`, `Δtₙ`, typed `\_0` then Tab. The subscript is part of the name: `v₀` is one variable, not `v` at index 0. Julia allows these ([check](../research/COMPARE_JULIA_NIM.md)).
 - **Rule (the user's): constants are named like variables, not `SHOUTING_CASE`,** and a maths or physics symbol keeps its own case:
 
   ```
@@ -196,7 +196,7 @@ constants["g"]                                # [ ] : looking something up
 
 - **`[ ]` labels a box** (`List[Particle]`, `Pair[f64]`) and an explicit blank (`biggest[T](a: T, b: T)`), as in Python 3.12. It also indexes; a label is a type and an index is a value, so they never mix.
 - **Rule (the user's, Dec 1 2026): indexing is `list[i]`, never `list_i`.** `_` can't index: `a_x` would mean the name `a_x` or `a` at `x` depending on whether some `x` exists, `timeout_ms` would turn into an index, and anything past one name (`list_(i+1)`, `grid_(i, j)`) needs brackets anyway.
-- **Later, in Caracal's editor support: `list[i]` may be *shown* as a subscript, `listᵢ`,** while the file keeps `[i]`, so code can look typeset without the ambiguity. Fortress showed code as typeset maths *(from memory)*.
+- **Later, in Caracal's editor support: `list[i]` may be *shown* as a subscript, `listᵢ`,** while the file keeps `[i]`, so code can look typeset without the ambiguity. Fortress showed code as typeset maths, `a[i]` as aᵢ ([check](../research/COMPARE_JULIA_NIM.md)).
 - **`{ }` is a set,** maths' set notation, and **a dictionary is a set of key ↦ value pairs.** Python's `{"g": 9.81}` can't work here, because `:` means "is of type".
 
 **Why not `<T>`:** `<` and `>` are "less than" and "greater than", and formulas are full of them.
