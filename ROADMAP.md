@@ -92,6 +92,12 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Functions: signatures first, calls, `return`, a missing return, recursion's `-> T`: `checker`
     - [x] `program/` holds functions, locals and statements; speed measured; [checker.md](docs/architecture/checker.md): `checker`
   - [ ] Lowering widened: functions, calls, `if`, loops, comparisons: `lower-slice`
+    - [ ] Research: run-time errors, overflow checks, floored division, a `for` loop's last round ([LOWERING.md](docs/research/LOWERING.md)): `lower-slice`
+    - [ ] Decisions: what a run-time error prints, its exit code: `lower-slice`
+    - [ ] Locals, functions and calls; `if`, `while`, `for`, `break`, `continue`; `and` and `or`: `lower-slice`
+    - [ ] Arithmetic and comparisons on i64 and f64; `//` and `%` round down: `lower-slice`
+    - [ ] Run-time errors: overflow and division by zero stop the program; `canLower` gone: `lower-slice`
+  - [ ] Printing decimals: Dragonbox or Schubfach, the printed form decided: `print-decimals`
   - [ ] Messages' JSON form, help lines ("did you mean"), exact fixes, colour, the limit of 20: `diagnostics-forms`
 - [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)
   - [ ] `caracal run` and `build`: the cache, the exit code, the timeout, the job object, identical builds: `run-command`
