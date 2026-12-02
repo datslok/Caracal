@@ -22,6 +22,7 @@ if speed > 10:
 
 - **Tabs are a compile error.** Spaces only, so code can never look right but mean something else.
 - **Rule (the user's, Dec 2 2026): a line ends with LF or CR LF; a lone CR is an error,** as in Carbon. A file works whichever system wrote it, and a lone CR almost always means a broken file.
+- **Rule (the user's, Dec 2 2026): only brackets join lines;** inside `( [ {` a line goes on to the next and indentation doesn't count. A `\` at a line's end is an error, "wrap it in brackets". **Why:** one way to do it, the one Python's style guide prefers *(from memory)*, and a backslash breaks silently when an invisible space follows it; allowing it later breaks no program.
 - **A built-in formatter** lays everyone's code out the same way.
 - **Comments start with `#`** (`//` is floor division).
 
