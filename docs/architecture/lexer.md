@@ -39,4 +39,4 @@ Text into tokens: the first layer of `compiling.md`'s table. What it reads is de
 
 `tests/lex_test.cpp` runs the lexer alone (`lexOnly`) on text and checks kinds, values, lengths and messages; each kind of message also has a `tests/messages/lex/` file, except `invalid-utf8` and `lone-cr`, whose bytes an editor would mangle (`docs/architecture/testing.md`).
 
-- **Not yet:** Python's `%` and the bit operators, undecided, are unexpected characters. The parser reads neither blocks nor operators yet (the `parser` step).
+- **Not yet:** the bit operators, undecided, are unexpected characters. The parser reads neither blocks nor operators yet (the `parser` step).

@@ -23,6 +23,7 @@ count := 3                      # nothing decides: i64
   **Why:** wrapping silently, as C, Mojo and Go do, turns a counter or an index into a wrong number with no error, the worst bug in a simulation; checking only in test builds, as Rust does, lets an untested case wrap in release *(from memory)*. The check is one rarely taken jump, the compiler drops the ones it can prove unneeded, and physics on decimals pays nothing; Rust and Swift users report about 0–5%, more in tight integer loops *(from memory; to be measured)*.
 - **Typed values never change type on their own:** an `f32` times an `f64` is an error until one is converted. This is how a stray `double` sneaks into C++ `float` code.
 - **`/` is always real division,** `//` rounds down. So `1 / 120` stays exactly a hundred-and-twentieth (in Go it's 0). Kept after the research (the user's choice, Dec 1 2026): Mojo made `1 / 2` between integers `0` for speed and generic code, and its Python users complained ([Mojo](../research/COMPARE_MOJO_CODON.md)).
+- **Rule (the user's, Dec 2 2026): `%` is the remainder, as in Python,** with `%=`: `angle % 360`, `frame % 60`. It goes with `//`, so `-7 % 3` is `2` and `(a // b) * b + a % b == a` always holds. **Why:** wrapping around is everyday in games and simulations, and most Python code uses it. The bit operators (`& | ~ << >>`) wait for their own decision: `^` is already a power.
 - **Rule (the user's): `->` never turns a decimal into a whole number; you say how,** with `floor`, `round` or `trunc`, which return whole numbers directly, as in Python 3:
 
   ```

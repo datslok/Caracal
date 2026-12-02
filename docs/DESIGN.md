@@ -45,6 +45,7 @@ It has three jobs, and every decision is weighed against all three:
 
 To decide, roughly in this order:
 
+- The bit operators (`& | ~ << >>`) and how exclusive or is written, as `^` is a power
 - Units of measure, for when they are built: new units, units in parameter types, angles
 - Calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
 - Ranges that leave out their start, as maths' open intervals: `1 >.. 5` for (1, 5], `1 >..< 5` for (1, 5); mostly for decimals (`x in 0 >.. 1`), since whole numbers can start one later. Raku has all four forms (`^..`, `..^`, `^..^`) *(from memory)*; `>..` might be misread as "greater than". Phase 3, with the number rules
