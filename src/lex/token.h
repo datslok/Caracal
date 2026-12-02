@@ -11,6 +11,8 @@ enum class TokenKind : std::uint8_t {
     // A lone `_`, kept for "don't care" (docs/design/names.md).
     underscore,
     integer,
+    // A number with a dot or an exponent, kept as its text until its type is known.
+    decimal,
     leftParen,
     rightParen,
     leftSquare,

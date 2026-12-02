@@ -1,6 +1,7 @@
 add_library(lex STATIC
     tokenize.cpp
     names.cpp
+    numbers.cpp
     indentation.cpp
     keywords.cpp
 )

@@ -1,7 +1,7 @@
 #pragma once
 
 // The lexer's insides, shared by its source files, one idea each: tokenize.cpp the loop, names.cpp names,
-// indentation.cpp blocks and line joining. Everything else uses lex/tokenized_file.h.
+// numbers.cpp numbers, indentation.cpp blocks and line joining. Everything else uses lex/tokenized_file.h.
 
 #include "lex/keywords.h"
 #include "lex/tokenized_file.h"
@@ -32,7 +32,6 @@ private:
     void lexBracket(TokenKind kind, bool opens);
     void endLine();
     void skipComment();
-    void lexInteger();
     void lexInvalidUtf8();
     void lexUnexpected(std::uint32_t length);
     TokenKind lastKind() const;
@@ -50,6 +49,10 @@ private:
     bool isBlankFrom(std::uint32_t at) const;
     void lexContinuedLine();
     void closeBracketsFrom(std::uint32_t width);
+
+    // numbers.cpp
+    void lexNumber();
+    std::uint32_t numberEnd(std::uint32_t at) const;
 
     // names.cpp
     void lexName();

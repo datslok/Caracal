@@ -346,3 +346,54 @@ TEST(aBracketOpenAtTheEndOfTheFileIsNeverClosed) {
                        TokenKind::error, TokenKind::endOfLine, TokenKind::endOfFile}));
     CHECK_EQUAL(lexed->collector.sorted().size(), 2);
 }
+
+namespace {
+
+std::uint64_t integerAt(const Lexed& lexed, std::uint32_t index) {
+    return lexed.tokens.integers[lex::IntegerId{.value = tokenAt(lexed, index).payload()}];
+}
+
+} // namespace
+
+// Python's shapes, a little stricter (the user's rule, docs/design/numbers.md).
+TEST(wholeNumbersComeInFourBases) {
+    auto lexed = lexOnly("1_000_000 0xFF_ff 0b1010 0o17 0 0xFFFF_FFFF_FFFF_FFFF\n");
+    REQUIRE(kindsOf(lexed->tokens) ==
+            (std::vector{TokenKind::integer, TokenKind::integer, TokenKind::integer, TokenKind::integer,
+                         TokenKind::integer, TokenKind::integer, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK_EQUAL(integerAt(*lexed, 0), 1000000);
+    CHECK_EQUAL(integerAt(*lexed, 1), 0xFFFF);
+    CHECK_EQUAL(integerAt(*lexed, 2), 10);
+    CHECK_EQUAL(integerAt(*lexed, 3), 15);
+    CHECK_EQUAL(integerAt(*lexed, 4), 0);
+    CHECK_EQUAL(integerAt(*lexed, 5), 0xFFFFFFFFFFFFFFFF);
+    CHECK(lexed->collector.empty());
+}
+
+// A decimal is kept as its text, turned into a value once its type is known (docs/research/LEXER.md).
+TEST(decimalsAreTheirOwnKind) {
+    auto lexed = lexOnly("0.5 5.0 3e8 1.5e-9 1.000_001 2E+3 0.0\n");
+    CHECK(kindsOf(lexed->tokens) == (std::vector{TokenKind::decimal, TokenKind::decimal, TokenKind::decimal,
+                                                 TokenKind::decimal, TokenKind::decimal, TokenKind::decimal,
+                                                 TokenKind::decimal, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK_EQUAL(lexed->tokens.lengths[lex::TokenIndex{.value = 3}], 6);
+    CHECK(lexed->collector.empty());
+}
+
+// A dot followed by a letter or a second dot isn't the number's: `5.abs()` is a method call, `1..5` a range.
+TEST(aDotBeforeALetterOrADotEndsTheNumber) {
+    auto lexed = lexOnly("5.abs\n");
+    CHECK(tokenAt(*lexed, 0).kind() == TokenKind::integer);
+    CHECK_EQUAL(lexed->tokens.lengths[lex::TokenIndex{.value = 0}], 1);
+    auto range = lexOnly("1..5\n");
+    CHECK(tokenAt(*range, 0).kind() == TokenKind::integer);
+    CHECK_EQUAL(range->tokens.lengths[lex::TokenIndex{.value = 0}], 1);
+}
+
+TEST(aWholeNumberPastTwoToTheSixtyFourIsTooLargeInEveryBase) {
+    auto lexed = lexOnly("0x1_0000_0000_0000_0000 0b1" + std::string(64, '0') + "\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::error, TokenKind::error, TokenKind::endOfLine, TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 2);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::numberTooLarge);
+}

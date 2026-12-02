@@ -1,7 +1,6 @@
 #include "lex/lexer.h"
 
 #include <format>
-#include <limits>
 #include <stdexcept>
 
 namespace lex {
@@ -60,8 +59,8 @@ void Lexer::lexOne() {
         lexBackslash();
     } else if (character == '#') {
         skipComment();
-    } else if (isDigit(character)) {
-        lexInteger();
+    } else if (isDigit(character) || (character == '.' && offset + 1 < text.size() && isDigit(text[offset + 1]))) {
+        lexNumber();
     } else if (isAsciiLetter(character) || character == '_') {
         lexName();
     } else if (character == '(') {
@@ -153,28 +152,6 @@ void Lexer::skipComment() {
     while (offset < text.size() && text[offset] != '\n') {
         ++offset;
     }
-}
-
-void Lexer::lexInteger() {
-    const std::uint32_t start = offset;
-    std::uint64_t value = 0;
-    bool tooLarge = false;
-    while (offset < text.size() && isDigit(text[offset])) {
-        const std::uint64_t digit = static_cast<std::uint64_t>(text[offset] - '0');
-        if (value > (std::numeric_limits<std::uint64_t>::max() - digit) / 10) {
-            tooLarge = true;
-        }
-        value = value * 10 + digit;
-        ++offset;
-    }
-    const std::uint32_t length = offset - start;
-    if (tooLarge) {
-        addError(diagnostics::Kind::numberTooLarge, start, length,
-                 std::format("`{}` is too large for an i64; the largest is 9223372036854775807",
-                             text.substr(start, length)));
-        return;
-    }
-    add(TokenKind::integer, result.integers.push(value).value, start, length);
 }
 
 // A run of bad bytes is one message: a file saved in another encoding would otherwise give one per byte.
