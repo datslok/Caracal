@@ -21,6 +21,7 @@
 | [research/COMPILER_LAYOUT.md](research/COMPILER_LAYOUT.md) | How Carbon, Clang, Swift, Zig, Rust and Odin split their compilers into layers |
 | [research/LEXER.md](research/LEXER.md) | The lexer: Carbon's and Zig's tokens, Python's indentation, Unicode names and NFC, number literals |
 | [research/PARSER_AND_ERRORS.md](research/PARSER_AND_ERRORS.md) | The parser without recursion, precedence, recovery, checking the first slice, error messages and their tests |
+| [research/COLUMNS.md](research/COLUMNS.md) | What the column in `file:line:column` counts: bytes, characters, width or UTF-16, tool by tool |
 | [research/BACKEND_WINDOWS.md](research/BACKEND_WINDOWS.md) | LLVM to a Windows .exe with no C library: objects, runtime helpers, lld, determinism, `caracal run`, printing numbers |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
