@@ -50,20 +50,46 @@ std::string_view severityName(Severity severity) {
     return severity == Severity::error ? "error" : "warning";
 }
 
+// ANSI's colour codes, as Rust paints its messages (from memory): bold red errors, bold yellow warnings, a bold blue
+// gutter, a bold cyan `help`, bold green fixes, the message bold.
+enum class Ink { error, warning, gutter, help, fix, bold };
+
+struct Paint {
+    bool on = false;
+
+    std::string operator()(std::string_view text, Ink ink) const {
+        if (!on || text.empty()) {
+            return std::string(text);
+        }
+        static constexpr std::string_view codes[] = {"1;31", "1;33", "1;34", "1;36", "1;32", "1"};
+        return std::format("\x1b[{}m{}\x1b[0m", codes[static_cast<int>(ink)], text);
+    }
+
+    std::string severity(Severity severity) const {
+        return (*this)(severityName(severity), severity == Severity::error ? Ink::error : Ink::warning);
+    }
+};
+
+Ink inkOf(Severity severity) {
+    return severity == Severity::error ? Ink::error : Ink::warning;
+}
+
 // The column of line numbers left of `|`, as wide as the largest number shown.
 struct Gutter {
     std::size_t width = 1;
+    Paint paint;
 
     std::string bar() const {
-        return std::string(width + 1, ' ') + "|\n";
+        return paint(std::string(width + 1, ' ') + "|", Ink::gutter) + "\n";
     }
 
     std::string numbered(std::uint32_t line, std::string_view text) const {
-        return std::format("{:>{}} | {}\n", line, width, shown(text));
+        return paint(std::format("{:>{}} |", line, width), Ink::gutter) + " " + shown(text) + "\n";
     }
 
-    std::string marks(std::size_t indent, std::string_view marks) const {
-        return std::string(width + 1, ' ') + "| " + std::string(indent, ' ') + std::string(marks) + "\n";
+    std::string marks(std::size_t indent, std::string_view marks, Ink ink) const {
+        return paint(std::string(width + 1, ' ') + "|", Ink::gutter) + " " + std::string(indent, ' ') +
+               paint(marks, ink) + "\n";
     }
 };
 
@@ -78,7 +104,7 @@ std::uint32_t lastLineOf(const Places& places, base::Span span) {
     return end.line > start.line && end.byteInLine == 0 ? end.line - 1 : end.line;
 }
 
-Gutter gutterFor(const Diagnostic& message, const Places& places) {
+Gutter gutterFor(const Diagnostic& message, const Places& places, Paint paint) {
     std::uint32_t largest = lastLineOf(places, *message.span);
     for (const Help& help : message.help) {
         if (help.fix) {
@@ -87,11 +113,11 @@ Gutter gutterFor(const Diagnostic& message, const Places& places) {
             }
         }
     }
-    return {.width = std::to_string(largest).size()};
+    return {.width = std::to_string(largest).size(), .paint = paint};
 }
 
 // The lines a span covers, each underlined over its part; nothing to underline gets one mark where it is.
-std::string snippet(const Places& places, base::Span span, const Gutter& gutter) {
+std::string snippet(const Places& places, base::Span span, const Gutter& gutter, Ink ink) {
     const Place start = places.place(span.start);
     const Place end = endOf(places, span);
     const std::uint32_t lastLine = lastLineOf(places, span);
@@ -103,7 +129,8 @@ std::string snippet(const Places& places, base::Span span, const Gutter& gutter)
             line == end.line ? std::min<std::size_t>(end.byteInLine, lineText.size()) : lineText.size();
         const std::size_t width = to > from ? screenWidth(lineText.substr(from, to - from)) : 0;
         text += gutter.numbered(line, lineText);
-        text += gutter.marks(screenWidth(lineText.substr(0, from)), std::string(std::max<std::size_t>(width, 1), '^'));
+        text +=
+            gutter.marks(screenWidth(lineText.substr(0, from)), std::string(std::max<std::size_t>(width, 1), '^'), ink);
     }
     return text;
 }
@@ -123,7 +150,11 @@ std::string fixedLine(std::uint32_t line, std::string_view lineText, std::vector
         cursor = std::min<std::size_t>(place.byteInLine + edit->span.length, lineText.size());
     }
     fixed += lineText.substr(cursor);
-    return gutter.numbered(line, fixed) + gutter.marks(0, marks);
+    // Marks stop at the last edit, so no paint follows the line's end.
+    marks.erase(marks.find_last_not_of(' ') + 1);
+    const std::size_t indent = marks.find_first_not_of(' ');
+    return gutter.numbered(line, fixed) + gutter.marks(indent == std::string::npos ? 0 : indent,
+                                                       marks.substr(std::min(indent, marks.size())), Ink::fix);
 }
 
 std::string fixLines(const Places& places, const Fix& fix, const Gutter& gutter) {
@@ -139,24 +170,30 @@ std::string fixLines(const Places& places, const Fix& fix, const Gutter& gutter)
     return text;
 }
 
-std::string humanMessage(const Diagnostic& message, const Places& places) {
-    std::string text = std::format("{}: {}\n", severityName(severity(message.kind)), message.message);
+std::string helpLine(const Help& help, Paint paint) {
+    return paint("help", Ink::help) + ": " + help.text + "\n";
+}
+
+std::string humanMessage(const Diagnostic& message, const Places& places, Paint paint) {
+    const Severity severity = diagnostics::severity(message.kind);
+    std::string text = paint.severity(severity) + paint(": " + message.message, Ink::bold) + "\n";
     if (!message.span) {
         for (const Help& help : message.help) {
-            text += std::format("help: {}\n", help.text);
+            text += helpLine(help, paint);
         }
         return text;
     }
-    const Gutter gutter = gutterFor(message, places);
+    const Gutter gutter = gutterFor(message, places, paint);
     const Place start = places.place(message.span->start);
-    text += std::format("{}--> {}:{}:{}\n", std::string(gutter.width, ' '), start.fileName, start.line, start.column);
+    text += paint(std::string(gutter.width, ' ') + "-->", Ink::gutter) +
+            std::format(" {}:{}:{}\n", start.fileName, start.line, start.column);
     text += gutter.bar();
-    text += snippet(places, *message.span, gutter);
+    text += snippet(places, *message.span, gutter, inkOf(severity));
     if (!message.help.empty()) {
         text += gutter.bar();
     }
     for (const Help& help : message.help) {
-        text += std::format("help: {}\n", help.text);
+        text += helpLine(help, paint);
         if (help.fix) {
             text += fixLines(places, *help.fix, gutter);
         }
@@ -164,8 +201,8 @@ std::string humanMessage(const Diagnostic& message, const Places& places) {
     return text;
 }
 
-std::string oneLineMessage(const Diagnostic& message, const Places& places) {
-    const std::string_view severity = severityName(diagnostics::severity(message.kind));
+std::string oneLineMessage(const Diagnostic& message, const Places& places, Paint paint) {
+    const std::string severity = paint.severity(diagnostics::severity(message.kind));
     if (!message.span) {
         return std::format("{}: {}\n", severity, message.message);
     }
@@ -204,13 +241,16 @@ std::size_t shownCount(const std::vector<Diagnostic>& sorted, std::size_t errors
     return sorted.size();
 }
 
-std::string tooMany(std::size_t limit) {
-    return std::format("error: too many errors ({}); fix these and run again, or raise --set maxErrors\n", limit);
+std::string tooMany(std::size_t limit, Paint paint) {
+    return paint.severity(Severity::error) +
+           std::format(": too many errors ({}); fix these and run again, or raise --set maxErrors\n", limit);
 }
 
 } // namespace
 
-std::string printMessages(const std::vector<Diagnostic>& sorted, const Places& places, const Options& options, bool) {
+std::string printMessages(const std::vector<Diagnostic>& sorted, const Places& places, const Options& options,
+                          bool colored) {
+    const Paint paint = {.on = colored};
     const auto errors = static_cast<std::size_t>(std::ranges::count_if(sorted, isError));
     const std::size_t limit = options.maxErrors == 0 ? errors : static_cast<std::size_t>(options.maxErrors);
     const std::span<const Diagnostic> shown(sorted.data(), shownCount(sorted, errors, limit));
@@ -225,9 +265,9 @@ std::string printMessages(const std::vector<Diagnostic>& sorted, const Places& p
         return text + jsonSummary(errors, sorted.size() - errors, errorsShown) + "\n";
     case MessageFormat::oneLine:
         for (const Diagnostic& message : shown) {
-            text += oneLineMessage(message, places);
+            text += oneLineMessage(message, places, paint);
         }
-        return errors > limit ? text + tooMany(limit) : text;
+        return errors > limit ? text + tooMany(limit, paint) : text;
     case MessageFormat::human:
         break;
     }
@@ -235,10 +275,10 @@ std::string printMessages(const std::vector<Diagnostic>& sorted, const Places& p
         return text;
     }
     for (const Diagnostic& message : shown) {
-        text += humanMessage(message, places) + "\n";
+        text += humanMessage(message, places, paint) + "\n";
     }
     if (errors > limit) {
-        text += tooMany(limit) + "\n";
+        text += tooMany(limit, paint) + "\n";
     }
     return text + summary(errors, sorted.size() - errors);
 }

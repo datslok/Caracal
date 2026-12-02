@@ -24,8 +24,8 @@ struct Printed {
         return {.start = files.position(file, offset), .length = length};
     }
 
-    std::string print(diagnostics::Options options = {}) const {
-        return diagnostics::printMessages(collector.sorted(), files, options, false);
+    std::string print(diagnostics::Options options = {}, bool colored = false) const {
+        return diagnostics::printMessages(collector.sorted(), files, options, colored);
     }
 };
 
@@ -311,4 +311,74 @@ TEST(jsonBytesCountFromTheFilesStart) {
         {.kind = diagnostics::Kind::unknownName, .span = printed.span(7, 4), .message = "`prnt` isn't defined"});
     CHECK(printed.print(jsonForm).find(R"("line":2,"column":1,"endLine":2,"endColumn":5,"byteStart":7,"byteEnd":11)") !=
           std::string::npos);
+}
+
+namespace {
+
+// ANSI's codes, as Rust colours its messages: bold red errors, bold yellow warnings, a bold blue gutter.
+const std::string red = "\x1b[1;31m";
+const std::string yellow = "\x1b[1;33m";
+const std::string blue = "\x1b[1;34m";
+const std::string cyan = "\x1b[1;36m";
+const std::string green = "\x1b[1;32m";
+const std::string bold = "\x1b[1m";
+const std::string reset = "\x1b[0m";
+
+} // namespace
+
+TEST(colourPaintsEachPartOfAMessage) {
+    Printed printed("prnt(42)\n");
+    printed.collector.report({.kind = diagnostics::Kind::unknownName,
+                              .span = printed.span(0, 4),
+                              .message = "`prnt` isn't defined",
+                              .help = {didYouMeanPrint(printed)}});
+    const std::string expected =
+        red + "error" + reset + bold + ": `prnt` isn't defined" + reset + "\n" + blue + " -->" + reset +
+        " test.car:1:1\n" + blue + "  |" + reset + "\n" + blue + "1 |" + reset + " prnt(42)\n" + blue + "  |" + reset +
+        " " + red + "^^^^" + reset + "\n" + blue + "  |" + reset + "\n" + cyan + "help" + reset +
+        ": did you mean `print`? It's built in\n" + blue + "  |" + reset + "\n" + blue + "1 |" + reset +
+        " print(42)\n" + blue + "  |" + reset + " " + green + "~~~~~" + reset + "\n\nfound 1 error\n";
+    CHECK_EQUAL(printed.print({}, true), expected);
+}
+
+TEST(aWarningIsPaintedYellow) {
+    Printed printed("print(1.0 / 0.0)\n");
+    printed.collector.report({.kind = diagnostics::Kind::decimalDivisionByZero,
+                              .span = printed.span(12, 3),
+                              .message = "dividing by a written 0.0 gives inf"});
+    const std::string output = printed.print({}, true);
+    CHECK(output.starts_with(yellow + "warning" + reset));
+    CHECK(output.find(yellow + "^^^" + reset) != std::string::npos);
+}
+
+TEST(theOneLineFormPaintsOnlyTheSeverity) {
+    Printed printed("prnt\n");
+    printed.collector.report(
+        {.kind = diagnostics::Kind::unknownName, .span = printed.span(0, 4), .message = "`prnt` isn't defined"});
+    CHECK_EQUAL(printed.print(shortForm, true), "test.car:1:1: " + red + "error" + reset + ": `prnt` isn't defined\n");
+}
+
+TEST(theTooManyLineIsPaintedAsAnError) {
+    Printed printed("a b\n");
+    for (std::uint32_t offset = 0; offset < 4; offset += 2) {
+        printed.collector.report(
+            {.kind = diagnostics::Kind::unknownName, .span = printed.span(offset, 1), .message = "unknown"});
+    }
+    CHECK(printed.print({.maxErrors = 1}, true).find(red + "error" + reset + ": too many errors (1)") !=
+          std::string::npos);
+}
+
+// The JSON form is read by tools, never a terminal: no colour, whatever the caller says (docs/design/errors.md).
+TEST(jsonIsNeverPainted) {
+    Printed printed("prnt\n");
+    printed.collector.report(
+        {.kind = diagnostics::Kind::unknownName, .span = printed.span(0, 4), .message = "`prnt` isn't defined"});
+    CHECK_EQUAL(printed.print(jsonForm, true), printed.print(jsonForm, false));
+}
+
+TEST(withoutColourThereIsNoEscape) {
+    Printed printed("prnt\n");
+    printed.collector.report(
+        {.kind = diagnostics::Kind::unknownName, .span = printed.span(0, 4), .message = "`prnt` isn't defined"});
+    CHECK(printed.print().find('\x1b') == std::string::npos);
 }
