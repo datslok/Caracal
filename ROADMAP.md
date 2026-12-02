@@ -118,6 +118,12 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] The cache: a fingerprint by BLAKE3, Zig's file list, a lock, renamed into place, cleaned daily: `run-command`
     - [x] `caracal run`, `build` and `-o`, the messages printed in colour, each ending's exit code tested whole: `run-command`
   - [ ] Milestone: `examples/fib.car`, its typo test, compile time measured, the first lesson: `fib-milestone`
+    - [x] Research ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md), [LESSONS.md](docs/research/LESSONS.md)); decisions: a table, a speed tool, short pages, output blocks: `fib-milestone`
+    - [ ] `--set timeReport=true`: each stage timed through the clock interface, a table on standard error: `fib-milestone`
+    - [ ] Lessons tested: each `car` block run, its `output` or `error` block compared exactly: `fib-milestone`
+    - [ ] `examples/fib.car` and the lessons for phase 2, the typo shown in the errors lesson: `fib-milestone`
+    - [ ] `compile_speed.exe`: the examples built ten times, the best run per stage, written in `compiling.md`: `fib-milestone`
+    - [ ] Docs review closes the phase (`docs-review` skill): `docs-review-phase2`
 
 ## Phase 3: Numbers and functions
 
@@ -142,6 +148,7 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 
 - [ ] `try` and `raises`, `import`, `test` blocks, scripts against projects
 - [ ] Basic editor support: highlighting, `\theta` + Tab
+- [ ] Compile time as a timeline file for the browser, LLVM's own profiler ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md))
 
 ## Phase 6: Arrays
 

@@ -14,6 +14,7 @@
 | [design/tests.md](design/tests.md) | Tests |
 | [design/plotting.md](design/plotting.md) | Plotting |
 | [design/errors.md](design/errors.md) | Errors |
+| [design/lessons.md](design/lessons.md) | Lessons: one short page a topic, output blocks checked by tests |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |
 | [research/FACT_CHECK.md](research/FACT_CHECK.md) | The design docs' claims about other languages, each checked with a source |
 | [research/COMPARE_SWIFT_RUST.md](research/COMPARE_SWIFT_RUST.md) | Swift and Rust: ownership done two ways, why Swift added views that outlive a call |
@@ -31,6 +32,8 @@
 | [research/PRINT_DECIMALS.md](research/PRINT_DECIMALS.md) | Printing decimals: other languages' printed forms, runtime code without libc, Schubfach and its rivals, `floor` and `fmod` |
 | [research/DIAGNOSTICS_FORMS.md](research/DIAGNOSTICS_FORMS.md) | Printing messages: rustc's JSON, fixes and their sureness, SARIF, error limits, colour on Windows |
 | [research/RUN_COMMAND.md](research/RUN_COMMAND.md) | `caracal run` and `build`: where the .exe goes, the fingerprint, cleaning the cache, timeouts, Ctrl-C, exit codes |
+| [research/COMPILE_TIME.md](research/COMPILE_TIME.md) | Measuring compile time: Clang's reports and timeline, LLVM's profiler, rustc-perf, Zig, Go's compilebench |
+| [research/LESSONS.md](research/LESSONS.md) | Lessons: how Rust, Go, Gleam, w3schools and Python shape them, how docs' code is tested, PRIMM |
 | [research/BACKEND_WINDOWS.md](research/BACKEND_WINDOWS.md) | LLVM to a Windows .exe with no C library: objects, runtime helpers, lld, determinism, `caracal run`, printing numbers |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
