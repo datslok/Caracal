@@ -2,6 +2,7 @@
 add_library(test_framework STATIC
     test.cpp
     progress.cpp
+    watchdog.cpp
 )
 target_include_directories(test_framework PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 
@@ -13,7 +14,13 @@ add_executable(tests
     base_test.cpp
     diagnostics_test.cpp
     source_test.cpp
+    lex_test.cpp
+    parse_test.cpp
+    check_test.cpp
+    build_test.cpp
+    process_helpers.cpp
     command_line_test.cpp
     version_test.cpp
+    watchdog_test.cpp
 )
-target_link_libraries(tests PRIVATE test_framework source driver)
+target_link_libraries(tests PRIVATE test_framework driver)

@@ -1,0 +1,7 @@
+# lld, part of LLVM (rule 12), linked into caracal as a library (docs/design/building.md).
+add_library(codegen STATIC
+    codegen.cpp
+    link.cpp
+    options.cpp
+)
+target_link_libraries(codegen PUBLIC lower diagnostics PRIVATE lldCOFF lldCommon)

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "base/settings.h"
+#include "codegen/options.h"
 
 #include <string>
 
@@ -12,6 +13,7 @@ struct Settings {
     // Claude's runs are named claude, so the Stop hook tells them from the user's (docs/design/building.md); in
     // phase 7 it can name the channel to a running program.
     std::string runName;
+    codegen::Options codegen;
 };
 
 // Names every setting once, for --set, caracal settings and later a project's settings file.

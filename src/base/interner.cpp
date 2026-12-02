@@ -12,4 +12,11 @@ NameId Interner::intern(std::string_view text) {
     return id;
 }
 
+std::optional<NameId> Interner::find(std::string_view text) const {
+    if (auto found = idsByText.find(text); found != idsByText.end()) {
+        return found->second;
+    }
+    return std::nullopt;
+}
+
 } // namespace base

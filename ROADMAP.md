@@ -59,7 +59,8 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
 - [x] Decisions: messages, names, numbers, precedence, chains, the compiler's insides: `decide-first-program`
 - [ ] A thin slice of the whole compiler: numbers, `:=`, `if`, loops, typed functions, `print`
   - [x] Foundations: `base/` (interning, index vectors), `source/` (files, line and column), `diagnostics/`: `foundations`
-  - [ ] `print(42)` end to end, each layer at its smallest, linked by lld with no C library: `print-42`
+  - [x] `print(42)` end to end, each layer at its smallest, linked by lld with no C library: `print-42`
+    - [x] A timeout inside `tests.exe`: a watchdog per test and through its exit, `--timeout`: `print-42`
   - [ ] Message tests: expected messages beside their lines in `.car` tests, the update tool: `message-tests`
   - [ ] Unicode tables generated: names, subscripts, primes, NFC, look-alikes: `unicode-tables`
   - [ ] The lexer in full: names, indentation, numbers, maths symbols, superscripts, errors: `lexer`

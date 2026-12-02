@@ -1,0 +1,54 @@
+#include "process_helpers.h"
+
+#include <windows.h>
+
+#include <fstream>
+#include <iterator>
+#include <stdexcept>
+
+ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseconds) {
+    const std::filesystem::path outputPath = std::filesystem::path(program).replace_extension(".output.txt");
+    SECURITY_ATTRIBUTES inheritable = {};
+    inheritable.nLength = sizeof(SECURITY_ATTRIBUTES);
+    inheritable.bInheritHandle = TRUE;
+    HANDLE output = CreateFileW(outputPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ, &inheritable, CREATE_ALWAYS,
+                                FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (output == INVALID_HANDLE_VALUE) {
+        throw std::runtime_error("can't create " + outputPath.string());
+    }
+    // Windows' own structs: zeroed, then the fields needed.
+    STARTUPINFOW startup = {};
+    startup.cb = sizeof(STARTUPINFOW);
+    startup.dwFlags = STARTF_USESTDHANDLES;
+    startup.hStdOutput = output;
+    startup.hStdError = output;
+    PROCESS_INFORMATION process = {};
+    std::wstring commandLine = L"\"" + program.wstring() + L"\"";
+    const BOOL started = CreateProcessW(program.c_str(), commandLine.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW,
+                                        nullptr, nullptr, &startup, &process);
+    CloseHandle(output);
+    if (!started) {
+        throw std::runtime_error("can't start " + program.string());
+    }
+    ProgramRun run;
+    if (WaitForSingleObject(process.hProcess, static_cast<DWORD>(timeoutMilliseconds)) == WAIT_TIMEOUT) {
+        TerminateProcess(process.hProcess, 1);
+        WaitForSingleObject(process.hProcess, INFINITE);
+        run.timedOut = true;
+    }
+    DWORD exitCode = 0;
+    GetExitCodeProcess(process.hProcess, &exitCode);
+    run.exitCode = exitCode;
+    CloseHandle(process.hThread);
+    CloseHandle(process.hProcess);
+    std::ifstream file(outputPath, std::ios::binary);
+    run.output.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    return run;
+}
+
+std::filesystem::path freshFolder(const std::string& name) {
+    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "caracal_tests" / name;
+    std::filesystem::remove_all(folder);
+    std::filesystem::create_directories(folder);
+    return folder;
+}

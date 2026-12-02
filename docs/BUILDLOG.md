@@ -84,3 +84,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user chose characters for a column, after the research in `docs/research/COLUMNS.md`: Clang, Go and Zig count bytes, Python characters, GCC and rustc screen width.
 - Seen to fail: 17 planted bugs, all caught. Two crashed instead of failing a check (an arena that never used up space, an index one too high), both writes past the end; one made the file search loop forever and was swapped for a plant that ends.
 - A first draft of the arena gave oversized text its own block by insertion tricks; it became a plain "next free byte, bytes left" pair.
+
+### `print-42` (Dec 2 2026)
+
+- `print(42)` runs through every layer at its smallest: lexer, parser, checker, lowering, LLVM at `-O2`, lld inside caracal (`docs/architecture/compiling.md`). The program is 2,560 bytes, imports only kernel32 and is identical build after build.
+- A program set aside memory outside a function's first block, so LLVM asked for `__chkstk`, which no library supplies; memory is now set aside in the first block only. Our own `__chkstk` still comes with the helpers (`docs/design/building.md`).
+- `tests.exe` hung after its summary once a test had linked: lld's LLVM thread pool waits at exit for threads Windows has already stopped. Confirmed by linking with `/threads:1`; fixed by `llvm_shutdown()` before exit, in caracal's `main` and in `build_test.cpp`.
+- The hang showed `tests.exe` had no timeout (rule 11). The user chose a watchdog inside it: each test and the exit watched, `--timeout`, 10 s by default (`docs/architecture/testing.md`). One hung copy couldn't be killed by Claude; the user ended it from Task Manager.
+- Seen to fail: 5 watchdog plants, a planted 30 s hang (stopped after 2 s with its name), then 23 compiler plants. 18 caught at once; `/Brepro` and `optimize` were missed, so the identical-builds test now sets `SOURCE_DATE_EPOCH` to two values and a new test compares `optimize=0` with 2, both then caught. Removing `/nodefaultlib` can't be caught until an object asks for a C library. `cannot-write-file` had no test; it has one now, its plant caught.
+- `tests.exe` relinks in 2 s with lld inside; `caracal.exe` doesn't hold lld until a command builds programs (`run-command`).
+- Inline heredoc scripts turned `\n` in C++ strings into real line breaks twice; scripts go in files written by the editor, as the build notes say.

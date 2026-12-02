@@ -1,13 +1,16 @@
 #include "test.h"
 
 #include "progress.h"
+#include "watchdog.h"
 
 #include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <cstdio>
 #include <exception>
 #include <fstream>
 #include <iterator>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -117,6 +120,36 @@ bool report(const test::Test& test, const test::Outcome& outcome) {
     return false;
 }
 
+// A test that runs past this is a hang (CLAUDE.md rule 11); routine tests take seconds.
+constexpr int defaultTimeoutSeconds = 10;
+
+// --timeout N: the seconds each test may take. Removed from the words; nothing when it is missing or not a number.
+std::optional<int> takeTimeout(std::vector<std::string_view>& words) {
+    const auto flag = std::ranges::find(words, "--timeout");
+    if (flag == words.end()) {
+        return defaultTimeoutSeconds;
+    }
+    int seconds = 0;
+    const bool hasValue = flag + 1 != words.end();
+    const std::string_view value = hasValue ? *(flag + 1) : std::string_view();
+    auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), seconds);
+    words.erase(flag, hasValue ? flag + 2 : flag + 1);
+    if (!hasValue || error != std::errc{} || end != value.data() + value.size() || seconds <= 0) {
+        return std::nullopt;
+    }
+    return seconds;
+}
+
+// What a hang does: names the test, then ends the whole run as a failure. _Exit skips the rest of the exit, which
+// may be what hangs.
+void endHungRun(std::string_view name, int seconds) {
+    const std::string message =
+        std::format("\nTIMED OUT {} after {} s; the run is stopped (--timeout sets the limit)\n", name, seconds);
+    std::fputs(message.c_str(), stdout);
+    std::fflush(stdout);
+    std::_Exit(1);
+}
+
 // The test runner's own clock: timing tests is not the compiler, so rule 9's clock interface does not apply here.
 double secondsSince(std::chrono::steady_clock::time_point start) {
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
@@ -124,11 +157,21 @@ double secondsSince(std::chrono::steady_clock::time_point start) {
 
 } // namespace
 
-// tests.exe [--times] [name...]: runs every test, or those whose names contain one of the given parts, with the
-// progress bar on the window. --times lists the slowest tests after. Exit code 1 on failure.
+// tests.exe [--times] [--timeout seconds] [name...]: runs every test, or those whose names contain one of the given
+// parts, with the progress bar on the window. --times lists the slowest tests after; --timeout is how long one test
+// may take, 10 s by default. Exit code 1 on failure or a hang.
 int main(int argumentCount, char** arguments) {
     std::vector<std::string_view> wanted(arguments + 1, arguments + argumentCount);
     bool showTimes = std::erase(wanted, "--times") > 0;
+    const std::optional<int> timeoutSeconds = takeTimeout(wanted);
+    if (!timeoutSeconds) {
+        test::print("--timeout takes a whole number of seconds, more than 0.\n");
+        return 1;
+    }
+    // Never destroyed, so it still watches while the program exits, past main's end.
+    auto* watchdog =
+        new test::Watchdog(std::chrono::seconds(*timeoutSeconds),
+                           [seconds = *timeoutSeconds](std::string_view name) { endHungRun(name, seconds); });
 
     std::vector<test::Test> tests = selectTests(wanted);
     // A filter that matches nothing is a typo, not a pass.
@@ -159,6 +202,7 @@ int main(int argumentCount, char** arguments) {
         state.elapsed = secondsSince(runStart);
         progress.show(state);
 
+        watchdog->watch(std::string(tests[index].name));
         auto testStart = std::chrono::steady_clock::now();
         test::Outcome outcome = test::runTest(tests[index]);
         thisRun.push_back({.name = tests[index].name, .seconds = secondsSince(testStart)});
@@ -169,6 +213,7 @@ int main(int argumentCount, char** arguments) {
         }
     }
 
+    watchdog->watch("finishing the run and exiting");
     state.elapsed = secondsSince(runStart);
     progress.finish(state);
     saveTimes(timesPath, lastTimes, thisRun);

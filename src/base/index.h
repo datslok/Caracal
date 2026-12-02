@@ -39,6 +39,11 @@ public:
         return values[index.value];
     }
 
+    // Drops everything from the given size on, as when a parser throws away a line it couldn't read.
+    void truncate(std::size_t size) {
+        values.erase(values.begin() + static_cast<std::ptrdiff_t>(size), values.end());
+    }
+
     std::size_t size() const {
         return values.size();
     }
