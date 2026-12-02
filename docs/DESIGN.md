@@ -54,9 +54,10 @@ To decide, roughly in this order:
 - Calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
 - Ranges that leave out their start, as maths' open intervals: `1 >.. 5` for (1, 5], `1 >..< 5` for (1, 5); mostly for decimals (`x in 0 >.. 1`), since whole numbers can start one later. Raku has all four forms (`^..`, `..^`, `^..^`) *(from memory)*; `>..` might be misread as "greater than". Phase 3, with the number rules
 - A project's settings file: its name and format
-- Formatting a printed number: choosing exponent form or not, digits after the dot, padding for tables; "easy" (the user's ask, Dec 2 2026)
+- Formatting a printed number: choosing other than the default exponent form ([numbers](design/numbers.md)), digits after the dot, padding for tables; "easy" (the user's ask, Dec 2 2026)
 - A recursive function with no types at all (`fib(n) :=` calling itself), which the rule "a function that calls itself writes its return type" forbids today: C++'s rule, where a `return` above the self-call settles the type *(from memory)*, was recommended (Dec 2 2026); phase 3, with untyped parameters
 - Changing a `for` loop's variable inside the loop (`for i in 0 ..< n:` then `i = 2`): Python allows it, for the next round only; until decided it is `not-built-yet`
 - A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects
+- Smaller ones kept in their topic files: the spelling of wrapping arithmetic ([numbers](design/numbers.md)); `true`, `false` and a "nothing" value ([names](design/names.md)); the lone `_` with unpacking (names); the GPU call's spelling ([building](design/building.md))
 - Whether a call also writes `mut` (`move(mut ball)`), so a change shows at the call too, as Swift's `&` does *(from memory)*
-- A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))
+- A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([building](design/building.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))

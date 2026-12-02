@@ -2,7 +2,7 @@
 
 Covers: `tests/`, `tools/visible_tests.ps1`, `tools/update_messages.py`, `tools/test_update_messages.py`
 
-Our own small test framework, ported from Ocelot's: one program, `tests.exe`, holding every C++ test, with a progress bar on its window. Why our own and not a library: rule 12 allows no outside code but LLVM, and the framework is two short files.
+Our own small test framework, ported from Ocelot's: one program, `tests.exe`, holding every C++ test, with a progress bar on its window. Why our own and not a library: rule 12 allows no outside code but LLVM, and the framework is a few short files (`test.h`, the progress bar, the watchdog).
 
 ## Writing a test
 
@@ -38,7 +38,7 @@ prnt(42)
 - **One test runs them all** (`everyMessageTestFileMatchesTheCompiler`): each file without its message comments goes through the front end, files under `lex/` and `parse/` only as far as the parser, so a layer's files hold its own messages, the messages are put back as comments, and the result must equal the file. No message may be missing or extra.
 - **Every kind of message has a file** (`everyKindOfMessageHasAMessageTest`), except the four about files on disk and linking, which can't come from code, and `invalid-utf8` and `lone-cr`, whose broken bytes and lone CRs an editor would easily mangle; their C++ tests are named in that test.
 - **When wording changes,** `python -I tools/update_messages.py [--build debug|release]` builds `tests.exe`, runs the file test, which writes each differing file to `build/<preset>/messages/`, and copies those over the tests. `git diff` then shows each new message beside its code, for a person to check.
-- **Where the files are:** found from `tests.exe`'s own place, `build/<preset>/`, two folders down from the repo, so no folder of this machine is built into it (rule 7).
+- **Where the files are:** found from `tests.exe`'s own place, `build/<preset>/`, two folders down from the repo, so no folder of this machine is built into it (rule 7): `repoFolder()` finds it for the message files, lessons and examples.
 - **Cost:** the run grows with the number of files, the update with the files that changed.
 
 ## Lesson tests
@@ -48,7 +48,7 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 - **Notes on a car block:** `file=fib.car` names the file its messages show (`program.car` by default); `exit=101` the exit code expected (0, or 1 when an error block follows).
 - **A failure points at the lesson,** `docs/learn/03-functions.md:21`, with what ran and what the lesson says.
 - **Nothing is skipped quietly:** an output or error block not right after its program, a note unknown, a block never closed, or an empty `docs/learn/` is a failure.
-- **Cost:** a build and a run per example, about 0.1 s each; grows with the examples.
+- **Cost:** a build and a run per example; grows with the examples.
 - **`examples/` too:** `everyExampleRunsCleanly` runs each `.car` there and wants exit code 0, some output and no message, so an example can't rot unseen.
 
 ## Running
@@ -95,7 +95,7 @@ Every run has a timeout (CLAUDE.md rule 11), built into `tests.exe` so it holds 
 
 ## What Ocelot has that Caracal left out
 
-Reference pictures, `--save-references` and `--set` (Caracal draws nothing yet), a program per layer (`tests.exe` links in seconds so far), and `readSourceFile` for data files, which would build this machine's repo folder into the program: it comes back with the first data file.
+Reference pictures, `--save-references` and `--set` (Caracal draws nothing yet), and a program per layer (`tests.exe` links in seconds so far).
 
 ## Tests of the framework
 

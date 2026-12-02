@@ -122,6 +122,25 @@ class RoadmapSteps(RepoTest):
         self.assertEqual(docs_check.check_roadmap_steps(root), [])
 
 
+class LessonLinks(RepoTest):
+    def test_each_lesson_ending_on_a_link_to_the_next_passes(self):
+        root = self.repo({"docs/learn/01-a.md": "# A\n\nText.\n\n**Next:** [B](02-b.md)\n",
+                          "docs/learn/02-b.md": "# B\n\nThe last lesson needs no link.\n"})
+        self.assertEqual(docs_check.check_lesson_links(root), [])
+
+    def test_a_lesson_not_ending_on_the_next_ones_link_is_named(self):
+        root = self.repo({"docs/learn/01-a.md": "# A\n\n**Next:** [B](02-b.md)\n\nMore text.\n",
+                          "docs/learn/02-b.md": "# B\n\n**Next:** [C](03-c.md)\n",
+                          "docs/learn/03-c.md": "# C\n"})
+        self.assertOneProblem(docs_check.check_lesson_links(root), "docs/learn/01-a.md", "02-b.md")
+
+    def test_a_link_to_the_wrong_lesson_is_named(self):
+        root = self.repo({"docs/learn/01-a.md": "# A\n\n**Next:** [C](03-c.md)\n",
+                          "docs/learn/02-b.md": "# B\n\n**Next:** [C](03-c.md)\n",
+                          "docs/learn/03-c.md": "# C\n"})
+        self.assertOneProblem(docs_check.check_lesson_links(root), "docs/learn/01-a.md", "02-b.md")
+
+
 class Paths(RepoTest):
     def test_paths_that_exist_pass(self):
         root = self.repo({

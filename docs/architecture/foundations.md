@@ -30,7 +30,7 @@ A position is one 32-bit number across every loaded file: each file takes the ne
 | `locate(position)` | The file, line and column, from 1 |
 | `lineText(file, line)` | A line as written, without `\n` or `\r\n` |
 
-- **Columns count characters** (the user's choice, `docs/design/errors.md`): `locate` counts the bytes before the position on its line that start a UTF-8 character. The JSON form will add the byte offset.
+- **Columns count characters** (the user's choice, `docs/design/errors.md`): `locate` counts the bytes before the position on its line that start a UTF-8 character. The JSON form adds the byte offsets.
 - **Finding a place:** a binary search over the files' starts, another over the file's line starts, then a walk along that one line.
 
 ## `diagnostics/`
@@ -66,8 +66,8 @@ A position is one 32-bit number across every loaded file: each file takes the ne
 - **Interning:** one hash and lookup per name met; a new name adds one copy of its text. Grows with the names in the program.
 - **Adding a file:** one pass over its bytes for the line table. Grows with the source's size, once.
 - **Locating:** a logarithm of the files and lines, then the line's length; only when a message is printed.
-- **Sorting messages:** grows with the messages, which the limit of 20 will cap.
+- **Sorting messages:** grows with the messages collected; the limit of 20 caps only those printed.
 
 ## Tests
 
-`tests/base_test.cpp`, `tests/diagnostics_test.cpp`, `tests/print_test.cpp`, `tests/source_test.cpp`. Loading writes its own file in the system's temporary folder, so `tests.exe` needs nothing from the repo.
+`tests/base_test.cpp`, `tests/diagnostics_test.cpp`, `tests/print_test.cpp`, `tests/source_test.cpp`. Loading writes its own file in the system's temporary folder, so these tests need nothing from the repo.

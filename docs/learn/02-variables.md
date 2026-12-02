@@ -17,7 +17,7 @@ print(seconds)
 
 ## Changing one: `=` and `+=`
 
-Once a name exists, `=` gives it a new value, and `+=` adds to the one it has. `-=`, `*=` and `/=` work the same way.
+Once a name exists, `=` gives it a new value, and `+=` adds to the one it has. `-=` and `*=` work the same way; `/=` only on a decimal, since `/` always gives one. Predict what this prints:
 
 ```car
 apples := 5
@@ -53,3 +53,5 @@ A written number takes the type it meets, so the `3` here becomes the decimal 3.
 
 - Predict what this prints, then run it: `total := 10`, `total -= 4`, `total *= 3`, `print(total)`.
 - Make a variable for your age in years and print it in days (leap years aside).
+
+**Next:** [Functions](03-functions.md)

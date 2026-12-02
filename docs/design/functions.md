@@ -22,7 +22,7 @@ resetWorld() :=
 **Rule (the user's, Dec 2 2026): a function that calls itself writes its return type.** Without it, the error gives the exact fix:
 
 ```
-error: `fib` calls itself, so write its return type
+error: `fib` calls itself, so write its return type after `->`
  --> fib.car:1:1
 help: fib(n: i64) -> i64 :=
 ```
@@ -30,7 +30,7 @@ help: fib(n: i64) -> i64 :=
 **Why:** one simple rule, where working it out from the other branches breaks for functions that call each other and gives confusing messages when branches disagree; recursive functions are rarely one-liners, so the type helps the reader too.
 
 - **`-> f64` is the return type.** One-liners usually leave it out; the compiler infers it.
-- **Rule (the user's, Dec 2 2026): a block body's return type is worked out from its `return`s too,** so `-> T` is written only by choice or when the function calls itself. Every `return` gives the same type, a written number taking the type it meets; a clash names both lines, "`half` returns an i64 on line 3 but an f64 on line 4". A block with no `return` of a value gives nothing. **Why:** one rule for one-liners and blocks, and the only one that fits untyped parameters, where `twice(x)` gives an i64 for `twice(3)` and an f64 for `twice(2.5)`, so no one type could be written. C++'s `auto`, Nim and Julia work it out; Kotlin, Rust, Swift and Zig make a block write it ([research](../research/CHECKER.md)).
+- **Rule (the user's, Dec 2 2026): a block body's return type is worked out from its `return`s too,** so `-> T` is written only by choice or when the function calls itself. Every `return` gives the same type, a written number taking the type it meets; a clash names both lines, "`half` returns an i64 on line 3 but an f64 on line 4". A block with no `return` of a value gives nothing. **Why:** one rule for one-liners and blocks, and the only one that fits untyped parameters, where `twice(x)` gives an i64 for `twice(3)` and an f64 for `twice(2.5)`, so no one type could be written. C++'s `auto`, Nim and Julia work it out *(from memory)*; Kotlin, Rust, Swift and Zig make a block write it ([research](../research/CHECKER.md)).
 - **`name(…) :=` always defines,** even with no parameters, so a definition is never mistaken for a call.
 - **A parameter's type may be left out,** as in Python:
 

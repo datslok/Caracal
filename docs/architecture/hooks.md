@@ -11,7 +11,7 @@ Scripts Claude Code runs around Claude's own tool calls, so the hard rules in `C
 
 ## How a check answers
 
-- **Block:** exit code 2 with the reason on stderr. Claude Code cancels the call and shows the reason to Claude.
+- **Block:** exit code 2 with the reason on stderr. Claude Code cancels the whole call, so no part of a chained command ran, and shows the reason to Claude.
 - **Ask:** a PreToolUse permission question (`permissionDecision` `ask`) shown to the user, who decides.
 - **Remind:** text for Claude (`additionalContext`) and the user (`systemMessage`); the call goes ahead.
 - **Pass:** exit code 0, nothing printed.
@@ -27,7 +27,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 | `format` | PostToolUse, Edit and Write | Formats the C++ file just written with `.clang-format` |
 | `runs` | Stop | Keeps Claude's turn going while one of its runs of caracal goes |
 
-**Claude's runs** (rule 11; the user's choice, `docs/design/building.md`): every caracal Claude runs carries `--set runName=claude`. The `commands` check blocks a run without it, whether caracal is the command's program (by any path, or PowerShell's `&`) or the program `Start-Process` starts; naming caracal otherwise (building it, `Get-Process caracal`, a commit message) passes. On each Stop, the `runs` check lists `caracal.exe` processes, `tasklist` first as it is quick and almost always finds none, then their command lines through PowerShell, and blocks while one carries the tag, naming its process ids. The user's copies never carry it, so they are never counted. A compiled program run directly is not seen yet: phase 2's `caracal build` adds where built programs go.
+**Claude's runs** (rule 11; the user's choice, `docs/design/building.md`): every caracal Claude runs carries `--set runName=claude`. The `commands` check blocks a run without it, whether caracal is the command's program (by any path, or PowerShell's `&`) or the program `Start-Process` starts; naming caracal otherwise (building it, `Get-Process caracal`, a commit message) passes. On each Stop, the `runs` check lists `caracal.exe` processes, `tasklist` first as it is quick and almost always finds none, then their command lines through PowerShell, and blocks while one carries the tag, naming its process ids. The user's copies never carry it, so they are never counted. A program from `caracal build` run directly is not seen: only `caracal.exe` processes are listed.
 
 **Forbidden flags** (rule 3): `-DNDEBUG` removes the asserts, `-ffast-math` changes floating-point results, `-Ofast` turns `-ffast-math` on. A command is blocked only when it builds (its program is CMake, Ninja, Make or a compiler) or sets a `FLAGS` variable, so searching for or writing about the flags passes. Build files are `CMakeLists.txt`, `CMakePresets.json` and `.cmake` files; a flag in a CMake comment passes.
 

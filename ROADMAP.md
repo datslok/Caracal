@@ -12,7 +12,7 @@ Each step is one short line: what it builds, its branch names and the doc holdin
 - Build it ourselves to learn: the front end by hand, LLVM for machine code.
 - Measure before optimising.
 
-**Status:** phases 0 and 1 done; **phase 2, the first program, is current.**
+**Status:** phases 0 to 2 done; **phase 3, numbers and functions, is current.**
 
 ---
 
@@ -51,86 +51,33 @@ Milestone ✔: `caracal --version`, and a test seen to fail and pass.
 - [x] `add-test` skill, from ClowderOS: `add-test-skill`
 - [x] Docs review closes the phase (`docs-review` skill): `docs-review-phase1`
 
-## Phase 2: First program ← current
+## Phase 2: First program (done, Dec 1–2 2026)
 
-Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear error with line and column.
+Milestone ✔: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear error with line and column.
 
 - [x] Research: [lexer](docs/research/LEXER.md), [parser and errors](docs/research/PARSER_AND_ERRORS.md), [Windows back end](docs/research/BACKEND_WINDOWS.md): `research-first-program`
 - [x] Decisions: messages, names, numbers, precedence, chains, the compiler's insides: `decide-first-program`
-- [x] A thin slice of the whole compiler: numbers, `:=`, `if`, loops, typed functions, `print`
-  - [x] Foundations: `base/` (interning, index vectors), `source/` (files, line and column), `diagnostics/`: `foundations`
-  - [x] `print(42)` end to end, each layer at its smallest, linked by lld with no C library: `print-42`
-    - [x] A timeout inside `tests.exe`: a watchdog per test and through its exit, `--timeout`: `print-42`
-  - [x] Message tests: expected messages above their lines in `.car` tests, the update tool: `message-tests`
-  - [x] Unicode tables generated: names, subscripts, primes, NFC, look-alikes: `unicode-tables`
-    - [x] Unicode 18.0 downloaded, pinned and checked; the code point trie, both from Ocelot: `unicode-tables`
-    - [x] Research: how NFC is built, [NFC.md](docs/research/NFC.md): `unicode-tables`
-    - [x] `unicode/`: each character's name class (start, continue, subscript, superscript, prime): `unicode-tables`
-    - [x] NFC, tested on Unicode's own test file; the look-alikes list: `unicode-tables`
-  - [x] The lexer in full: names, indentation, numbers, maths symbols, superscripts, errors: `lexer`
-    - [x] Name decisions: superscript letters, subscript signs, `x₁y`, stacked marks, `_`: `decide-lexer-names`
-    - [x] Names in full: Unicode, subscripts, primes, NFC, look-alikes, the name rules, keywords: `lexer`
-    - [x] Indentation: block start and end, brackets join lines, tabs, lone CR: `lexer`
-    - [x] Numbers in every decided shape, and their errors: `lexer`
-    - [x] Symbols, their maths twins, superscript powers: `lexer`
-    - [x] Speed measured; `docs/architecture/lexer.md`: `lexer`
-    - [x] `%` and `%=`, Python's remainder (the user's choice): `remainder-operator`
-  - [x] The parser in full: the slice's grammar, brackets when unclear, chains, recovery: `parser`
-    - [x] The operator table: `%`, `not`, towers, after `/` (the user's choices, [PRECEDENCE.md](docs/research/PRECEDENCE.md)): `parser`
-    - [x] Expressions by the table: signs, powers, chains, brackets, calls with commas: `parser`
-    - [x] Statements: `:=`, `x: T = v`, `=` and `+=`, `return`, `break`, `continue`: `parser`
-    - [x] Blocks: `if`, `elif`, `else`, `while`, `for … in`, functions with typed parameters: `parser`
-    - [x] Recovery: a broken line skips its block, a forgotten `:`, no ghost messages: `parser`
-    - [x] Message tests stop at their layer; the checker says what it can't read yet: `parser`
-    - [x] [parser.md](docs/architecture/parser.md); 6.8 ns a token, a ninth of lexing: `parser`
-  - [x] The checker: functions in any order, types, `:=`, "did you mean": `checker`
-    - [x] Research: a name defined again, conditions, a script's variables, return types ([CHECKER.md](docs/research/CHECKER.md)): `checker`
-    - [x] The Python cheat sheet's budget raised to 8 KB (the user's choice): `checker`
-    - [x] Decisions: hiding a name in a block, `if count:`, a script's variables in functions, block bodies' `-> T`: `checker`
-    - [x] Scopes: `:=`, `=` and `+=`, blocks, "did you mean" by Rust's distance: `checker`
-    - [x] Types: i64, f64, true-or-false; numbers take the type they meet; operators, comparisons, conditions: `checker`
-    - [x] Functions: signatures first, calls, `return`, a missing return, recursion's `-> T`: `checker`
-    - [x] `program/` holds functions, locals and statements; speed measured; [checker.md](docs/architecture/checker.md): `checker`
-  - [x] Lowering widened: functions, calls, `if`, loops, comparisons: `lower-slice`
-    - [x] Research: run-time errors, overflow checks, floored division, a `for` loop's last round ([LOWERING.md](docs/research/LOWERING.md)): `lower-slice`
-    - [x] Decisions: a run-time error's shape, standard error, 101, the stack later, dividing by zero: `lower-slice`
-    - [x] Locals, functions and calls; `if`, `while`, `for`, `break`, `continue`; `and` and `or`: `lower-slice`
-    - [x] Arithmetic and comparisons on i64 and f64; `//` and `%` round down: `lower-slice`
-    - [x] Run-time errors: overflow and division by zero stop the program; `canLower` gone: `lower-slice`
-  - [x] Decimals at run time: printing them, `//` and `%` ([PRINT_DECIMALS.md](docs/research/PRINT_DECIMALS.md)): `print-decimals`
-    - [x] Decisions: the printed form, the runtime in C++, Schubfach, x86-64-v2, `1.0 / 0.0` warns: `print-decimals`
-    - [x] The runtime's C++ compiled to bitcode by clang, merged into programs that use it; the CPU a setting: `print-decimals`
-    - [x] `//` and `%` on decimals: our own `fmod`, `floor` inline, Python's signs: `print-decimals`
-    - [x] Schubfach: its table from our own script, tested against `std::to_chars` on millions of values: `print-decimals`
-    - [x] `print` of a decimal in the decided form; `inf` and `nan` as names: `print-decimals`
-    - [x] `1.0 / 0.0` warns and points to `inf`; `0.0 / 0.0` to `nan`: `print-decimals`
-  - [x] Messages' JSON form, help lines ("did you mean"), exact fixes, colour, the limit of 20: `diagnostics-forms`
-    - [x] Research ([DIAGNOSTICS_FORMS.md](docs/research/DIAGNOSTICS_FORMS.md)); decisions: JSON lines, `sure` and `maybe`, colour: `diagnostics-forms`
-    - [x] Messages carry help lines and fixes; the hints after `;` moved out; message tests show both: `diagnostics-forms`
-    - [x] The printed form in Rust's shape, each fix's fixed line, the one-line form, the limit, a summary: `diagnostics-forms`
-    - [x] Screen width from Unicode's East Asian Width, so `^^^^` lines up under wide characters: `diagnostics-forms`
-    - [x] The JSON form: one object a line, byte offsets, fixes with their sureness, the summary last: `diagnostics-forms`
-    - [x] Colour: the decided order, Windows' console and MSYS2's terminal, plain when it can't: `diagnostics-forms`
-- [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)
-  - [x] `caracal run` and `build`: the cache, the exit code, the timeout, the job object, identical builds: `run-command`
-    - [x] Research ([RUN_COMMAND.md](docs/research/RUN_COMMAND.md)); decisions: the cache per user, cleaning, 124, `build`'s place: `run-command`
-    - [x] Starting a program: a job object, the timeout, Ctrl-C left to it, its whole exit code, crashes named: `run-command`
-    - [x] The cache: a fingerprint by BLAKE3, Zig's file list, a lock, renamed into place, cleaned daily: `run-command`
-    - [x] `caracal run`, `build` and `-o`, the messages printed in colour, each ending's exit code tested whole: `run-command`
-  - [x] Milestone: `examples/fib.car`, its typo test, compile time measured, the first lesson: `fib-milestone`
-    - [x] Research ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md), [LESSONS.md](docs/research/LESSONS.md)); decisions: a table, a speed tool, short pages, output blocks: `fib-milestone`
-    - [x] `--set timeReport=true`: each stage timed through the clock interface, a table on standard error: `fib-milestone`
-    - [x] Lessons tested: each `car` block run, its `output` or `error` block compared exactly: `fib-milestone`
-    - [x] `examples/fib.car` and the lessons for phase 2, the typo shown in the errors lesson: `fib-milestone`
-    - [x] `compile_speed.exe`: the examples built ten times, the best run per stage, written in `compiling.md`: `fib-milestone`
-    - [ ] Docs review closes the phase (`docs-review` skill): `docs-review-phase2`
+- [x] Foundations: `base/` (interning, index vectors), `source/` (files, line and column), `diagnostics/`: `foundations`
+- [x] `print(42)` end to end, each layer at its smallest, linked by lld with no C library; a timeout per test: `print-42`
+- [x] Message tests: expected messages above their lines in `.car` tests, the update tool: `message-tests`
+- [x] Unicode tables generated: names, subscripts, primes, [NFC](docs/research/NFC.md), look-alikes: `unicode-tables`
+- [x] The lexer in full: names, indentation, numbers, maths symbols, superscripts, `%`: `decide-lexer-names`, `lexer`, `remainder-operator`
+- [x] The parser in full: the [operator table](docs/research/PRECEDENCE.md), chains, blocks, recovery: `parser`
+- [x] The checker: functions in any order, types, `:=`, "did you mean" ([CHECKER.md](docs/research/CHECKER.md)): `checker`
+- [x] Lowering widened: functions, calls, `if`, loops, run-time errors ([LOWERING.md](docs/research/LOWERING.md)): `lower-slice`
+- [x] Decimals at run time: printing them, `//` and `%` ([PRINT_DECIMALS.md](docs/research/PRINT_DECIMALS.md)): `print-decimals`
+- [x] Messages' JSON form, help lines, exact fixes, colour, the limit of 20 ([DIAGNOSTICS_FORMS.md](docs/research/DIAGNOSTICS_FORMS.md)): `diagnostics-forms`
+- [x] `caracal run` and `build`: the cache, the exit code, the timeout, the job object ([RUN_COMMAND.md](docs/research/RUN_COMMAND.md)): `run-command`
+- [x] Milestone: `examples/fib.car`, its typo, compile time measured, the first lessons ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md)): `fib-milestone`
+- [x] Docs review closes the phase (`docs-review` skill): `docs-review-phase2`
 
-## Phase 3: Numbers and functions
+## Phase 3: Numbers and functions ← current
 
 Milestone: a projectile simulation printing a table.
 
 - [ ] A run-time error's call stack: researched (Go's table, Rust's debug files), then built: `call-stack`
 - [ ] Number rules, `->`, every type's overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
+- [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
 
 ## Phase 4: Ownership and structs

@@ -57,7 +57,7 @@ Something that doubles every year passes a thousand in ten years. A `while` loop
 
 ## Leaving early: `break` and `continue`
 
-`break` leaves the loop; `continue` skips to its next round.
+`break` leaves the loop; `continue` skips to its next round. Predict which numbers this prints:
 
 ```car
 for i in 1 .. 10:
@@ -79,3 +79,5 @@ for i in 1 .. 10:
 
 - Print the numbers from 10 down to 1. (Hint: a `while` loop, and `-=`.)
 - How many years does a doubling take to pass a million? Predict first.
+
+**Next:** [Reading an error](05-errors.md)

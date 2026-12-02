@@ -41,7 +41,7 @@ Names and types, and the checked program as plain data: `checker.md`.
 
 ## `codegen/`
 
-- **The target** is `x86_64-pc-windows-msvc` for any x86-64 processor (`x86-64`); newer instructions wait for measuring.
+- **The target** is `x86_64-pc-windows-msvc` at the `processor` level, `x86-64-v2` by default, `x86-64-v3` or `x86-64-v4` for newer ones (`--set processor=`, `runtime.md`).
 - **`optimize`** (`codegen::Options`, `--set optimize=0` to `3`, default 2): LLVM's new pass manager at that level, then machine code into `<name>.obj` in the work folder. The LLVM code is verified first; broken code is a compiler bug, thrown.
 - **Import libraries** are written by LLVM from the import list (`writeImportLibrary`), one per system library: no Windows SDK.
 - **`link.cpp` is the one place lld is called,** as a library: `/entry:caracalStart /subsystem:console /machine:x64 /nodefaultlib /Brepro`. A failed link is a `link-failed` message holding lld's own words. lld that crashed can't run again, so a second link after that throws.
@@ -53,16 +53,9 @@ Lexing, parsing and checking grow with the source's size, once each. Lowering gr
 
 ## Compile time
 
-`build/release/compile_speed.exe` (`tests/compile_speed.cpp`) builds every program in `examples/` ten times through `pipeline::buildProgram` and prints each stage's best run and the best total (`docs/design/building.md`); run by hand at each phase's end, its numbers written here and compared with the last by the `docs-review` skill. `--set timeReport=true` shows the same stages for one run.
+`build/release/compile_speed.exe` (`tests/compile_speed.cpp`) builds every program in `examples/` ten times through `pipeline::buildProgram` and prints each stage's best run and the best total (`docs/design/building.md`); run by hand at each phase's end by the `docs-review` skill, its numbers written in `docs/BUILDLOG.md` and compared with the last. `--set timeReport=true` shows the same stages for one run.
 
-| Measured | fib.car | fib_fast.car |
-|---|---|---|
-| Reading, lexing, parsing, checking, lowering | 0.16 ms | 0.14 ms |
-| LLVM, optimising at `-O2` and machine code | 7.11 ms | 7.52 ms |
-| Linking (import libraries and lld) | 7.34 ms | 7.11 ms |
-| **Total** | **14.79 ms** | **15.26 ms** |
-
-Measured Dec 2 2026, end of phase 2, on a release build. Caracal's own stages are about 1% of a build; LLVM and lld share the rest about evenly, so a faster build of small programs means asking less of them (`--set optimize=0`, a lighter link), not a faster front end. Rust's top complaint is compile time (`docs/research/COMPILE_TIME.md`): this table is the baseline that shows it creeping.
+Caracal's own stages are a small part of a build; LLVM and lld take nearly all of it, so a faster build of small programs means asking less of them (`--set optimize=0`, a lighter link), not a faster front end. Rust's top complaint is compile time (`docs/research/COMPILE_TIME.md`): the build log's tables, one a phase, show it creeping.
 
 ## Tests
 

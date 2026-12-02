@@ -56,3 +56,5 @@ A computer keeps a decimal in binary, with about 16 digits. One third doesn't fi
 
 - Make the program print the number of seconds in a day.
 - What does `print(-7 // 2)` print? Predict first: rounding *down* goes towards minus infinity.
+
+**Next:** [Variables](02-variables.md)

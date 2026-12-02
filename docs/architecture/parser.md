@@ -14,7 +14,7 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 
 ## Files
 
-`parser.h` holds the class; `parse.cpp` the loop over lines, blocks and recovery; `statements.cpp` each kind of line; `expression.cpp` expressions; `precedence.cpp` the operator table.
+`parser.h` holds the class; `parse.cpp` the loop over lines, blocks and recovery; `statements.cpp` each kind of line; `expression.cpp` expressions; `precedence.cpp` the operator table; `tree.cpp` `shapeOf` and `topLevelStatements`; `parse.h` the entry point.
 
 ## Lines and blocks
 
@@ -41,7 +41,7 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 
 ## Speed
 
-`build/release/front_speed.exe` lexes, parses and checks a generated file of everyday lines that the checker accepts, 13.6 MB, 3.9 million tokens and 3.4 million nodes, five times each, and prints the best runs. Measured Dec 2 2026 on a release build: **parsing about 28 ms, 491 MB/s, 7.1 ns a token**, a sixth of lexing's time; checking: `checker.md`. The cost grows with the tokens, once, plus the look past a function's brackets.
+`build/release/front_speed.exe` lexes, parses and checks a generated file of everyday lines that the checker accepts, 13.6 MB, 3.9 million tokens and 3.4 million nodes, five times each, and prints the best runs. Its numbers are in `docs/BUILDLOG.md` (`docs-review-phase2`); checking: `checker.md`. The cost grows with the tokens, once, plus the look past a function's brackets.
 
 ## Tests
 

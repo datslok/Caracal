@@ -199,3 +199,15 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `runCaracal` and the sorted file listing moved into `tests/process_helpers`, shared by the run tests, the lesson test and the speed tool; the cache tests' fake clock became `tests/hand_clock.h`, shared by three files.
 - clang-format joined adjacent string literals in a test into one long line again; raw strings instead.
 - Seen to fail: 6 plants, each caught (stage lines not added up, "from the cache" dropped, linking left untimed, an output block after prose accepted, a wrong lesson answer, a broken example). A restored plant still sat in an unrebuilt `tests.exe` once and failed a later run: rebuild after undoing.
+
+### `docs-review-phase2` (Dec 2 2026)
+
+- Two agents checked the architecture docs against the code, and the lessons and design files against the compiler (short runs of `caracal.exe`), read-only; every fix applied by hand.
+- Stale: compiling.md said programs target plain x86-64 (they target `x86-64-v2`); LAYOUT.md listed `check` and `test` as built; hooks.md waited for a `caracal build` that exists; foundations.md said the limit of 20 caps sorting (it caps printing only).
+- Lesson 2 said `/=` works like `+=`: on a whole number it is an error, since `/` gives a decimal. Lesson 3 said Caracal "can't" work out a recursive function's type, which is only undecided. Both are prose no test reads.
+- Design files quoted messages as first imagined; four now quote what the compiler prints. The recursion message's exact fix, decided, was never built: on the roadmap.
+- Six claims listed as unchecked in FACT_CHECK.md had no *(from memory)* mark where used; marked. None of the marked claims has been checked yet.
+- Lessons end on a link to the next (the user's ask); the docs check holds it, its test seen to fail by a plant accepting the link anywhere in the page.
+- Speed measured at phase 2's end, moved out of the architecture docs, on a release build: lexing about 172 ms (79 MB/s, 44 ns a token), parsing about 28 ms (491 MB/s, 7.1 ns a token), checking about 158 ms (86 MB/s, 40 ns a token), each for `front_speed.exe`'s 13.6 MB, 3.9 million tokens.
+- Compile time, `compile_speed.exe`, best of ten (fib.car, fib_fast.car): front end 0.16 and 0.14 ms; LLVM at `-O2` 7.11 and 7.52 ms; linking 7.34 and 7.11 ms; total 14.79 and 15.26 ms. Caracal's own stages are about 1% of a build; LLVM and lld share the rest about evenly. Phase 3's review compares with these.
+- Also moved: Schubfach's exact multiply printed a value near 1.85e17 one digit short; its test against `std::to_chars` takes about a quarter of a second, and a run once outside the tests of 50 million random bit patterns and 20 million everyday sizes (10^-5 to 10^18) found no difference; Unicode's NFC test file takes about 1.1 s in a debug build; a lesson example costs about 0.1 s to build and run.
