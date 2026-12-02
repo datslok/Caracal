@@ -150,5 +150,6 @@ Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 ## Later and optional
 
 - Units of measure; one source for CPU and GPU; a Python bridge; self-hosting
+- A `writing-caracal` skill for deeper detail than the cheat sheet, once the language needs it (the user's idea)
 - Our own back end, only if a fast linker and LLVM's quickest mode aren't fast enough (Zig and Odin: years of work)
 - A licence, once Caracal is usable; none until then (the user's choice, Dec 1 2026)

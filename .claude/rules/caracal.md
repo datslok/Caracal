@@ -12,7 +12,8 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | Python habit | Caracal | Decision |
 |---|---|---|
 | `x = 5` creates | `x := 5` creates, once while it lives; `x = 6` changes; `=` on an unknown name is an error | syntax.md |
-| `def f(x):` | `f(x) := x^2`; longer: `f(x: f64) -> f64 :=` then an indented block | syntax.md |
+| `def f(x):` | `f(x) := x^2`; longer: `f(x: f64) -> f64 :=` then an indented block | functions.md |
+| functions read module globals | functions see the script's `const`s and functions, not its variables | syntax.md |
 | `x ** 2` | `x^2` | syntax.md |
 | `range(n)` | `0 ..< n`; `1 .. n` includes n; spaces round `..` and `..<` | syntax.md |
 | `u[-1]`, `u[1:-1]` | `u[end]`, `u[1 .. end - 1]`; `end` is the last position; negatives are errors | syntax.md |
@@ -30,9 +31,9 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `int(x)`, `float(x)` | `x -> f32`; decimal to whole only by `floor`, `round`, `trunc` | numbers.md |
 | ints grow without limit | a whole number that overflows stops the program; wrapping only when asked | numbers.md |
 | `f32 * f64` mixes | an error until one side converts | numbers.md |
-| untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | syntax.md |
+| untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | functions.md |
 | raising quietly | `try` before a failing call; public failing functions say `raises` (warnings in projects) | errors.md |
-| changing an argument | only if the parameter says `mut`; loop with `for p in mut ps:`; a `mut` argument can't also be passed through another parameter | syntax.md |
+| changing an argument | only if the parameter says `mut`; loop with `for p in mut ps:`; a `mut` argument can't also be passed through another parameter | functions.md |
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls":` | tests.md |
 

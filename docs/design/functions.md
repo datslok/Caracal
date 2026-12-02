@@ -1,0 +1,106 @@
+# Functions
+
+Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, made on Dec 1 2026 unless a section says otherwise.
+
+## Functions, written like maths
+
+**Rule (the user's): every definition uses `:=`,** functions included. There is no `fn` or `def`.
+
+```
+kineticEnergy(mass: f64, speed: f64) := 0.5 * mass * speed^2
+
+periodEstimate(length: f64, amplitude: f64) -> f64 :=
+    smallAngle := 2 * pi * sqrt(length / g)
+    return smallAngle * (1 + amplitude^2 / 16)
+
+resetWorld() :=
+    particles.clear()
+```
+
+**Rule (the user's, Dec 2 2026): functions may be used above where they are defined,** so a file reads top-down, `main` first and the details below. The compiler reads every function's first line, then the bodies (as Rust, Zig and Swift do); the cost is one quick pass at compile time, none at run time. Local variables stay top to bottom: `x := …` comes before `x` is used.
+
+**Rule (the user's, Dec 2 2026): a function that calls itself writes its return type.** Without it, the error gives the exact fix:
+
+```
+error: `fib` calls itself, so write its return type
+ --> fib.car:1:1
+help: fib(n: i64) -> i64 :=
+```
+
+**Why:** one simple rule, where working it out from the other branches breaks for functions that call each other and gives confusing messages when branches disagree; recursive functions are rarely one-liners, so the type helps the reader too.
+
+- **`-> f64` is the return type.** One-liners usually leave it out; the compiler infers it.
+- **`name(…) :=` always defines,** even with no parameters, so a definition is never mistaken for a call.
+- **A parameter's type may be left out,** as in Python:
+
+  ```
+  double(x) := 2 * x
+
+  double(2.5)          # works on a decimal
+  double(Vec3(1, 2, 3))  # on a vector
+  double(heights)      # on a whole array
+  ```
+
+  Caracal works out what `x` is at each place the function is used, and makes a fast version for each kind it's used with, so leaving types off costs no speed. Inside one call nothing changes type. A wrong use (`double("cat")`) is caught before the program runs, and the message names the call it came from. This is generics done silently; writing an explicit blank (`biggest[T](a: T, b: T)`, "a and b are the same kind") is for when you want to say more. Julia and C++'s `auto` parameters work this way.
+- **Rule (the user's, Dec 1 2026): a public function in a project says what each parameter accepts;** leaving it out is a warning, like a missing `raises`. Scripts, notebooks and `private` helpers stay free. An interface can stand where a type goes, so the usual way is short:
+
+  ```
+  double(x: Numeric) := 2 * x     # "x is something numeric"
+  ```
+
+  It's still a fast version per kind, and the answer's type is still worked out. `double("cat")` now gets its error at the caller's line ("Text isn't Numeric"), not inside `double`'s file. The `[T]` form is only for saying two things are the same kind. `Numeric` is an example name; the standard interfaces come with the standard library. **Why:** with nothing said, a wrong use is only found by trying, so the error lands inside another file, and a module can't be checked on its own. Nim's next compiler checks generic code up front, and Zig's and Odin's users report the same pain ([Julia and Nim](../research/COMPARE_JULIA_NIM.md), [Odin, Jai and Zig](../research/COMPARE_ODIN_JAI_ZIG.md)).
+- **Rule (the user's): a condition on a blank goes inside its brackets with `:`, or in a `where` at the end:**
+
+  ```
+  biggest[T: Ordered](a: T, b: T) := a if a > b else b
+  totalArea[S: HasArea](shapes: List[S]) := sum(s.area() for s in shapes)
+  biggest[T](a: T, b: T) where T: Ordered := a if a > b else b
+  ```
+
+  The condition is an [interface](structs.md), "what the type can do"; `biggest(cat1, cat2)` is an error if cats can't be compared. Both ways mean the same, so pick whichever reads cleaner: brackets for one short condition, `where` when there are many. **Why:** `:` already means "is of type", so `T: Ordered` reads "T is something ordered", like maths' x ∈ S, as in Python 3.12, Rust and Swift; `where` reads like maths' "…where T is ordered" and keeps a long list out of the name, as in Rust and Swift.
+- **Default values and named arguments:**
+
+  ```
+  simulate(steps: i64, dt: f64 = 1 / 120, damping: f64 = 0.0) := ...
+  simulate(1000, damping = 0.3)
+  ```
+
+- **Rule (the user's): several values come back as a tuple, whose parts may have names:**
+
+  ```
+  bounds(xs) := (min(xs), max(xs))
+  low, high := bounds(heights)                    # the caller unpacks, choosing names
+
+  bounds(xs) := (low = min(xs), high = max(xs))   # or names its parts
+  r := bounds(heights)
+  r.low
+
+  bounds(xs) -> (low: f64, high: f64) := (min(xs), max(xs))   # types spelled out, if wanted
+  ```
+
+  Names are written with `=`, like named arguments; `(low, high)` from two local variables is an unnamed pair, so a function's inside names never leak out. Types are never required. **Why:** `(a, b)` is maths' ordered pair and Python's tuple, it costs nothing (the values come straight back), and names make a result explain itself without declaring a struct, as in Swift.
+- **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0 .. 10)`. They use `=>`, "maps to" (x ↦ x²); `->` belongs to types.
+
+## `mut` on parameters
+
+```
+step(particles: mut List[Particle], dt: f64) :=
+    for p in mut particles:
+        p.position += p.velocity * dt
+```
+
+A function may change what it's given only if the parameter says `mut`. You can't see inside a function you call, so this is the one place where a "may change" mark really protects you, and ownership needs it to keep borrows safe.
+
+A call never copies its arguments: a parameter is a temporary second name for the caller's own value, which is how `step` moves *your* particles. Without `mut` the function may only look, so `summarize(data)` is guaranteed to leave `data` as it was (in Python a helper can quietly sort your list).
+
+**Rule (the user's, Dec 1 2026): something passed as `mut` can't also arrive through another parameter of the same call.** Looking is safe to share; changing is safe only alone:
+
+```
+multiply(a: Matrix, b: Matrix, result: mut Matrix) := ...
+multiply(m, m, m)            # error: m is changed through result while read through a
+m2 := multiply(m, m)         # fine
+collide(ps[i], ps[j])        # both mut: checked while running, stops if i == j
+update(world.particles, world.forces)   # different fields never overlap: fine
+```
+
+An error when the compiler can see it; a stop with a message while running when it can't, as with two elements of one list. **Why:** `multiply(m, m, m)` would overwrite entries of `m` it still has to read, a wrong answer with no error. Knowing a changed value never overlaps anything else also lets the compiler optimise as Fortran does *(from memory)*, with none of numpy's run-time overlap checks and hidden copies *(from memory)*. Swift enforces the same rule *(from memory)*.
