@@ -83,6 +83,9 @@ Written from memory on Dec 1 2026, marked *(from memory)* where they're used.
 | Python, Julia and Fortran read `2^3^2` top-down; MATLAB and Excel left to right (Dec 2 2026) | syntax.md, power towers; PRECEDENCE.md |
 | ISO's guide for formulas asks for brackets after a solidus (`a/bc`) (Dec 2 2026) | syntax.md, after `/` |
 | Python reads `a + b % c`, `not a == b` and `a ** b` as PRECEDENCE.md's Python column says (Dec 2 2026) | PRECEDENCE.md, Python's column |
+| Python treats 0, empty and `None` as false in a condition (Dec 2 2026) | CHECKER.md, conditions; syntax.md, a condition is true or false |
+| Zig refuses a whole number as a condition (Dec 2 2026) | CHECKER.md, conditions |
+| Julia works out a function's return type from its body (Dec 2 2026) | CHECKER.md, return types; functions.md |
 
 ### In the other research files
 
