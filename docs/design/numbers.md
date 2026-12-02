@@ -27,6 +27,7 @@ count := 3                      # nothing decides: i64
 - **Rule (the user's, Dec 2 2026): dividing by a whole zero stops the program; dividing by a decimal zero follows IEEE.** `n := 0` then `5 / n`, `0 / n`, `5 // n` or `5 % n` gives "division by zero"; `z := 0.0` then `5.0 / z` is `inf`, `-5.0 / z` is `-inf`, `0.0 / z` is `nan`.
 
   **Why:** a whole `0` is exactly zero, so there's no limit to take and the answer is undefined; an exact zero divisor is almost surely a mistake, caught on its own line, as `//` and `%` must be anyway. A decimal `0.0` may be a number too small to store (`1e-200 * 1e-200`), so `inf`, "too big to store", is the honest answer, and decimal maths pays no check. `nan` for whole numbers was weighed: it would spread silently, far from the mistake.
+- **A decimal divided by a written `0.0` gives `inf` or `nan` with a warning** (the user's choice, Dec 2 2026): `1.0 / 0.0` warns "dividing by a written 0.0 gives inf; write `inf` if you mean it", `0.0 / 0.0` points to `nan`. Only a zero typed in place warns, never a variable or a `const`. **Why:** the rule keeps no exception, the same sum giving the same answer however it is written, while the likely slip is still seen. An error, as Go gives, would make `1.0 / 0.0` and `1.0 / z` differ.
 - **The smallest i64 `% -1` is 0** (the user's choice, Dec 2 2026), as in Python and Julia, while `// -1` on it overflows: the true quotient doesn't fit, the remainder does. **Why:** an error means the answer doesn't fit. Rust panics on both, as the processor's division faults on the pair either way; Caracal checks first and gives 0 ([research](../research/LOWERING.md)).
 - **Rule (the user's): `->` never turns a decimal into a whole number; you say how,** with `floor`, `round` or `trunc`, which return whole numbers directly, as in Python 3:
 
@@ -38,6 +39,14 @@ count := 3                      # nothing decides: i64
   ```
 
   **Why:** cutting the decimals, as C, C++ and Rust do, silently puts a point at `x = -0.5` in grid cell 0 instead of -1, a classic bug with negative coordinates; one word says exactly what's meant.
+
+### Printing a decimal
+
+- **`print` shows the shortest digits that read back to the same number,** as every language studied does: `0.1`, and `0.1 + 0.2` as `0.30000000000000004` ([research](../research/PRINT_DECIMALS.md)).
+- **Rule (the user's, Dec 2 2026): a whole decimal keeps its `.0`,** as in Python, Julia and Swift: `print(6 / 2)` shows `3.0`, `print(6 // 2)` shows `3`. **Why:** the output shows the type, so a sum that went decimal is easy to spot, and what is printed reads back as the same value (`3` typed in would be whole). Tables that want no decimals will get a format option.
+- **Rule (the user's, Dec 2 2026): exponent form starts below 0.0001 and from 10¹⁶ up,** Python's limits: `1234567.0` and `1e15` print in full, `1e16` and `0.00001` with an exponent, and an easy way to choose otherwise (its spelling waits for formatting). **Why:** every whole decimal stored exactly (up to about 9·10¹⁵) prints in full, so counts and scores never flip form; only real extremes switch. Go's and Julia's switch at a million was weighed: everyday game numbers would mix forms in one column.
+- **Rule (the user's, Dec 2 2026): the exponent is written short,** `1e16`, `1e-5`, `6.674e-11`, as Caracal's own numbers are written, not C's `1e+16` and `1e-05`. No `.0` before the `e`: an exponent already makes a decimal.
+- **Rule (the user's, Dec 2 2026): infinity and not-a-number print as `inf`, `-inf` and `nan`,** as in Python and Swift; negative zero as `-0.0`. **Why:** `inf` is already Caracal's name for `∞`, so what is printed reads back, with `nan` a name the same way; Python, spreadsheets and CSV readers understand it. Printing `∞` was weighed: other programs and some terminals can't read it.
 
 **Why `->`:** it's the same arrow as a function's return type and maths' f: A → B. **Rule (the user's): `->` always means "becomes this type".**
 

@@ -28,6 +28,7 @@
 | [research/COLUMNS.md](research/COLUMNS.md) | What the column in `file:line:column` counts: bytes, characters, width or UTF-16, tool by tool |
 | [research/CHECKER.md](research/CHECKER.md) | The checker: a name defined again, non-boolean conditions, a script's variables in functions, return types worked out |
 | [research/LOWERING.md](research/LOWERING.md) | Lowering: run-time errors elsewhere, overflow checks in LLVM, floored division, a `for` loop's last round |
+| [research/PRINT_DECIMALS.md](research/PRINT_DECIMALS.md) | Printing decimals: other languages' printed forms, runtime code without libc, Schubfach and its rivals, `floor` and `fmod` |
 | [research/BACKEND_WINDOWS.md](research/BACKEND_WINDOWS.md) | LLVM to a Windows .exe with no C library: objects, runtime helpers, lld, determinism, `caracal run`, printing numbers |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
