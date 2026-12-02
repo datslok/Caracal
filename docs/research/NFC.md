@@ -71,4 +71,4 @@ NFC is canonical decomposition, then canonical composition ([UAX #15 §1.2](http
 - **Per name:** all bytes below 0x80, nothing to do; else the quick check, one lookup a character; only on Maybe or No the full run into a reused buffer. Cost grows with the length of non-ASCII names.
 - **Checks in the generator:** ccc from `UnicodeData.txt` equals `DerivedCombiningClass.txt`; `NFC_QC` worked out from the pairs equals the file's; at most 256 classes; expansions at most 4.
 - **Tests:** every line of the six parts; every other assigned code point its own NFC; the quick check never says Yes where NFC changes the text. Plants: no blocked rule (Part2, Part3), one-level expansion (Part1), no look again (Part4, Part5), `TIndex` 0 accepted (Hangul).
-- **Open for the user:** a cap on runs of marks in a name (an error past 30, Unicode's stream-safe limit), or no cap and a growing buffer.
+- **Decided (the user's choice, Dec 2 2026):** a run of marks in a name is capped at 30, an error past it ([names](../design/names.md)).
