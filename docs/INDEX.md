@@ -20,6 +20,7 @@
 | [research/COMPARE_ODIN_JAI_ZIG.md](research/COMPARE_ODIN_JAI_ZIG.md) | Odin, Jai and Zig: arenas, own back ends, system calls without libc |
 | [research/COMPILER_LAYOUT.md](research/COMPILER_LAYOUT.md) | How Carbon, Clang, Swift, Zig, Rust and Odin split their compilers into layers |
 | [research/LEXER.md](research/LEXER.md) | The lexer: Carbon's and Zig's tokens, Python's indentation, Unicode names and NFC, number literals |
+| [research/NFC.md](research/NFC.md) | NFC: the algorithm, Unicode 18.0 measured, how Julia, Rust, Go and ICU store it, the test file, pitfalls |
 | [research/PARSER_AND_ERRORS.md](research/PARSER_AND_ERRORS.md) | The parser without recursion, precedence, recovery, checking the first slice, error messages and their tests |
 | [research/COLUMNS.md](research/COLUMNS.md) | What the column in `file:line:column` counts: bytes, characters, width or UTF-16, tool by tool |
 | [research/BACKEND_WINDOWS.md](research/BACKEND_WINDOWS.md) | LLVM to a Windows .exe with no C library: objects, runtime helpers, lld, determinism, `caracal run`, printing numbers |
@@ -32,6 +33,7 @@
 | [architecture/foundations.md](architecture/foundations.md) | How the compiler's foundations work: indices, interning, positions, source files, messages |
 | [architecture/compiling.md](architecture/compiling.md) | How a .car file becomes an .exe: the lexer, parser, checker, lowering, LLVM and lld |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
+| [architecture/unicode.md](architecture/unicode.md) | How Unicode's tables are downloaded and generated: name classes, NFC, look-alikes |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders, Claude's runs |
 | [LAYOUT.md](LAYOUT.md) | The compiler's source folders and their layers, base to driver |
 | [BUILDLOG.md](BUILDLOG.md) | Each step's story: why, what was tried, what the plants caught |

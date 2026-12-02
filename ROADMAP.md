@@ -62,7 +62,11 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
   - [x] `print(42)` end to end, each layer at its smallest, linked by lld with no C library: `print-42`
     - [x] A timeout inside `tests.exe`: a watchdog per test and through its exit, `--timeout`: `print-42`
   - [x] Message tests: expected messages above their lines in `.car` tests, the update tool: `message-tests`
-  - [ ] Unicode tables generated: names, subscripts, primes, NFC, look-alikes: `unicode-tables`
+  - [x] Unicode tables generated: names, subscripts, primes, NFC, look-alikes: `unicode-tables`
+    - [x] Unicode 18.0 downloaded, pinned and checked; the code point trie, both from Ocelot: `unicode-tables`
+    - [x] Research: how NFC is built, [NFC.md](docs/research/NFC.md): `unicode-tables`
+    - [x] `unicode/`: each character's name class (start, continue, subscript, superscript, prime): `unicode-tables`
+    - [x] NFC, tested on Unicode's own test file; the look-alikes list: `unicode-tables`
   - [ ] The lexer in full: names, indentation, numbers, maths symbols, superscripts, errors: `lexer`
   - [ ] The parser in full: the slice's grammar, brackets when unclear, chains, recovery: `parser`
   - [ ] The checker: functions in any order, types, `:=`, "did you mean": `checker`

@@ -64,3 +64,12 @@ std::filesystem::path testsProgramFolder() {
         path.resize(path.size() * 2);
     }
 }
+
+std::filesystem::path repoFolder() {
+    return testsProgramFolder().parent_path().parent_path();
+}
+
+std::string bytesOf(const std::filesystem::path& path) {
+    std::ifstream file(path, std::ios::binary);
+    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
+}
