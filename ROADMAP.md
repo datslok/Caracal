@@ -107,6 +107,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
 
 Milestone: a projectile simulation printing a table.
 
+- [ ] A run-time error's call stack: researched (Go's table, Rust's debug files), then built: `call-stack`
 - [ ] Number rules, `->`, overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
 
 ## Phase 4: Ownership and structs
