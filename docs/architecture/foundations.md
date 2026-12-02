@@ -7,9 +7,9 @@ What every layer of the compiler stands on (`docs/LAYOUT.md`, layers 0 to 2): sm
 ## `base/`
 
 - **`Index<Tag>`:** a 32-bit number naming one thing of one kind. Each kind has its own tag (`NameId`, `FileId`), so passing a file's number where a name's is expected doesn't compile.
-- **`IndexVector<IndexType, Value>`:** a vector looked up only by its kind of index; `push` hands out 0, 1, 2 in order.
+- **`IndexVector<IndexType, Value>`:** a vector looked up only by its kind of index; `push` hands out 0, 1, 2 in order; `truncate` drops everything past a size, as the parser does with a line it couldn't read.
 - **`TextArena`:** text copied into 64 KiB blocks that never move, so a `string_view` into it stays valid; text bigger than a block gets a block of its own size.
-- **`Interner`:** `intern("velocity")` gives a `NameId`, the same one each time; `text(id)` gives the text back. Names are numbered in the order first seen (rule 9). A hash map finds them; it is only looked up, never walked, so its order never reaches the output.
+- **`Interner`:** `intern("velocity")` gives a `NameId`, the same one each time; `text(id)` gives the text back; `find("print")` gives the number only if the name has been seen, adding nothing. Names are numbered in the order first seen (rule 9). A hash map finds them; it is only looked up, never walked, so its order never reaches the output.
 - **`Position` and `Span`** (`position.h`): see below; here because `diagnostics/` sits below `source/`.
 
 ## Positions
