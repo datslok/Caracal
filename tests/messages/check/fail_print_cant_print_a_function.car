@@ -1,2 +1,2 @@
-# message at 7: wrong-argument-type: `print` can't print a function (5)
+# message at 7: not-a-value: `print` is a function, not a value; call it with `()` (5)
 print(print)

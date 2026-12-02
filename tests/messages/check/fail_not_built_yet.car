@@ -1,6 +1,12 @@
-# The checker reads only `print` of whole numbers so far; everything else the parser reads waits for it.
-# message at 1: not-built-yet: not built yet; so far Caracal runs only `print` of whole numbers (1)
-x := 1
-# message at 1: not-built-yet: not built yet; so far Caracal runs only `print` of whole numbers (5)
-print(1 + 2)
-print(42)
+# Parts of the slice's grammar that wait for later steps.
+# message at 8: not-built-yet: powers aren't built yet (1)
+print(2^3)
+# message at 8: not-built-yet: a parameter without a type isn't built yet; write one, as in `x: f64` (1)
+double(x) := 2 * x
+# message at 6: not-built-yet: a range outside a `for` loop isn't built yet (6)
+r := 0 .. 3
+# message at 7: not-built-yet: printing true or false isn't built yet; it waits for their spelling (5)
+print(1 < 2)
+for i in 0 ..< 3:
+    # message at 5: not-built-yet: changing a `for` loop's variable isn't built yet; it waits for a decision (1)
+    i = 2

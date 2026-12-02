@@ -1,0 +1,14 @@
+# message at 1: missing-return: `bounce` doesn't return a value on every path (6)
+bounce(v: f64) :=
+    if v < 0:
+        return -v
+# message at 1: missing-return: `sign` doesn't return a value on every path (4)
+sign(x: i64) -> i64 :=
+    if x > 0:
+        return 1
+    elif x < 0:
+        return -1
+# message at 1: missing-return: `loop` doesn't return a value on every path (4)
+loop(x: i64) -> i64 :=
+    while x > 0:
+        return x

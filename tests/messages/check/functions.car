@@ -1,0 +1,24 @@
+# Functions may be used above where they are defined.
+print(fib(10))
+print(area(2.0, 3.5))
+greet(3)
+fib(n: i64) -> i64 :=
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+area(width: f64, height: f64) := width * height
+# A block's return type is worked out from its returns; a written number takes the type it meets.
+half(n: i64) :=
+    if n < 0:
+        return 0
+    return n / 2
+absolute(x: f64) :=
+    if x < 0:
+        return -x
+    else:
+        return x
+greet(times: i64) :=
+    for i in 1 .. times:
+        print(i)
+    return
+quarter(n: i64) := half(n) / 2.0

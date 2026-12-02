@@ -1,6 +1,7 @@
 #pragma once
 
 #include "base/index.h"
+#include "base/interner.h"
 
 #include <cstdint>
 #include <vector>
@@ -8,33 +9,125 @@
 namespace program {
 
 /*
- * The checked program as plain data (docs/LAYOUT.md): what the checker found, which lowering turns into LLVM's code.
- * So far the first program's: whole-number constants and printing them, in the order the file's lines run.
+ * The checked program as plain data (docs/LAYOUT.md): what the checker found, which lowering turns into LLVM's code
+ * (docs/architecture/checker.md). Each function's body is a flat run of instructions, its blocks marked by start and
+ * end instructions as WebAssembly's are, so lowering reads it front to back with a stack and never recurses. An
+ * instruction that gives a value is named by its index; its operands are earlier instructions.
  */
 enum class Type : std::uint8_t {
+    // What a call that gives no value gives, such as print(1).
+    nothing,
     i64,
+    f64,
+    // True or false: what comparisons give and conditions take. Its spelling waits for the booleans' decision.
+    boolean,
 };
 
-using ValueId = base::Index<struct ValueTag>;
+using InstructionId = base::Index<struct InstructionTag>;
+using LocalId = base::Index<struct LocalTag>;
+using FunctionId = base::Index<struct FunctionTag>;
+using IntegerId = base::Index<struct IntegerTag>;
+using DecimalId = base::Index<struct DecimalTag>;
 
-struct Value {
-    Type type;
-    std::int64_t integer;
-};
-
-enum class StatementKind : std::uint8_t {
+enum class Op : std::uint8_t {
+    // Values. `first` is the IntegerId or DecimalId.
+    integer,
+    decimal,
+    // `first` is the local.
+    readLocal,
+    // `first` is the local, `second` the value; gives nothing.
+    writeLocal,
+    // Arithmetic on two values of the instruction's type, `first` and `second`.
+    add,
+    subtract,
+    multiply,
+    divide,
+    // Rounds down, as Python's `//`.
+    floorDivide,
+    // Takes the sign of the divisor, as Python's `%`, so `(a // b) * b + a % b == a`.
+    remainder,
+    // `first`, of the instruction's type.
+    negate,
+    // `first`, an i64, as an f64.
+    toDecimal,
+    // Comparisons of `first` and `second`, both of one type; the instruction's type is boolean.
+    equal,
+    notEqual,
+    less,
+    lessEqual,
+    greater,
+    greaterEqual,
+    // `first`, true or false.
+    logicalNot,
+    // `and` and `or`, which skip their right side once the left decides: `first` is the left value. The right
+    // side's instructions follow, then shortCircuitEnd, whose `first` is the right value and which gives the result.
+    andStart,
+    orStart,
+    shortCircuitEnd,
+    // `first` is the FunctionId, `second` where its arguments start in Program::arguments; as many as it has
+    // parameters.
+    call,
+    // `first` is the value; gives nothing.
     print,
+    // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
+    ifStart,
+    elseStart,
+    ifEnd,
+    // `while`: loopStart, the condition's instructions, exitUnless (`first` the condition), the body, loopEnd.
+    loopStart,
+    exitUnless,
+    loopEnd,
+    // `for i in a .. b`: forStart (`first` the local, `second` the start value, `third` the end value), the body,
+    // loopEnd. `inclusive` says `..` rather than `..<`.
+    forStart,
+    // Leave or restart the innermost loop.
+    breakLoop,
+    continueLoop,
+    // `first` is the value, unless the instruction's type is nothing.
+    returnValue,
 };
 
-struct Statement {
-    StatementKind kind;
-    ValueId argument;
+struct Instruction {
+    Op op;
+    // The type of the value it gives; nothing for instructions that give none.
+    Type type = Type::nothing;
+    // `..` rather than `..<`, on forStart only.
+    bool inclusive = false;
+    std::uint32_t first = 0;
+    std::uint32_t second = 0;
+    std::uint32_t third = 0;
+};
+
+struct Local {
+    base::NameId name;
+    Type type;
+    // The local whose storage it shares: itself, unless it was defined in every branch of an `if` and so lives on
+    // after it as one variable (docs/design/syntax.md), when every branch's local shares the first branch's storage.
+    LocalId storage;
+};
+
+struct Function {
+    base::NameId name;
+    Type returnType = Type::nothing;
+    // Its parameters are its first locals, in order.
+    std::uint32_t parameterCount = 0;
+    // Its locals, and its instructions, as half-open ranges of the program's.
+    std::uint32_t firstLocal = 0;
+    std::uint32_t localCount = 0;
+    std::uint32_t firstInstruction = 0;
+    std::uint32_t instructionCount = 0;
 };
 
 struct Program {
-    base::IndexVector<ValueId, Value> values;
-    // A script's lines, run top to bottom when the program starts.
-    std::vector<Statement> topLevel;
+    base::IndexVector<FunctionId, Function> functions;
+    base::IndexVector<InstructionId, Instruction> instructions;
+    base::IndexVector<LocalId, Local> locals;
+    base::IndexVector<IntegerId, std::int64_t> integers;
+    base::IndexVector<DecimalId, double> decimals;
+    // Every call's arguments, each an instruction's value, in order.
+    std::vector<InstructionId> arguments;
+    // The script's own lines, run top to bottom when the program starts: a function with no parameters.
+    FunctionId script;
 };
 
 } // namespace program

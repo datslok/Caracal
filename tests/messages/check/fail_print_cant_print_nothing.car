@@ -1,2 +1,0 @@
-# message at 7: wrong-argument-type: this gives no value for `print` to print (8)
-print(print(1))

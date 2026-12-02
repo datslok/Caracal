@@ -1,0 +1,8 @@
+greet(n: i64) :=
+    print(n)
+# message at 6: no-value: this call gives no value (8)
+x := greet(1)
+# message at 7: no-value: this call gives no value (8)
+print(greet(2))
+# message at 7: no-value: this call gives no value (8)
+print(print(1))

@@ -13,6 +13,9 @@ KILOBYTE = 1024
 # What loads into every session stays small; a reference file past its budget splits into narrower topics.
 ROOT_CLAUDE_KILOBYTES = 8
 RULE_FILE_KILOBYTES = 4
+# The Python cheat sheet grows with the language, and loads only when Caracal is written (the user's choice, Dec 2 2026).
+CHEAT_SHEET = ".claude/rules/caracal.md"
+CHEAT_SHEET_KILOBYTES = 8
 README_KILOBYTES = 20
 REFERENCE_FILE_KILOBYTES = 20
 LOG_PART_KILOBYTES = 30
@@ -92,6 +95,8 @@ def is_rule_file(path):
 def budget_of(path):
     if path == "CLAUDE.md":
         return ROOT_CLAUDE_KILOBYTES
+    if path == CHEAT_SHEET:
+        return CHEAT_SHEET_KILOBYTES
     if is_rule_file(path):
         return RULE_FILE_KILOBYTES
     if path == "README.md":

@@ -4,7 +4,8 @@
 |---|---|
 | [DESIGN.md](DESIGN.md) | The language as decided so far: what Caracal is for, the topics, what's still open |
 | [design/building.md](design/building.md) | How it's built: ownership, LLVM, the C++23 compiler, the command line, ClowderOS, CPU and GPU |
-| [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, ranges, functions, brackets |
+| [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, ranges, brackets |
+| [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped and `mut` parameters |
 | [design/names.md](design/names.md) | Names and maths symbols |
 | [design/numbers.md](design/numbers.md) | Numbers and units of measure |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
@@ -25,6 +26,7 @@
 | [research/PARSER_AND_ERRORS.md](research/PARSER_AND_ERRORS.md) | The parser without recursion, precedence, recovery, checking the first slice, error messages and their tests |
 | [research/PRECEDENCE.md](research/PRECEDENCE.md) | Carbon's operator order cell by cell against Python's, for Caracal's precedence table |
 | [research/COLUMNS.md](research/COLUMNS.md) | What the column in `file:line:column` counts: bytes, characters, width or UTF-16, tool by tool |
+| [research/CHECKER.md](research/CHECKER.md) | The checker: a name defined again, non-boolean conditions, a script's variables in functions, return types worked out |
 | [research/BACKEND_WINDOWS.md](research/BACKEND_WINDOWS.md) | LLVM to a Windows .exe with no C library: objects, runtime helpers, lld, determinism, `caracal run`, printing numbers |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
@@ -36,6 +38,7 @@
 | [architecture/compiling.md](architecture/compiling.md) | How a .car file becomes an .exe: the lexer, parser, checker, lowering, LLVM and lld |
 | [architecture/lexer.md](architecture/lexer.md) | The lexer: tokens, blocks and brackets, names, numbers, operators and superscripts, its speed |
 | [architecture/parser.md](architecture/parser.md) | The parser: the flat tree and its shapes, lines and blocks, the shunting yard and operator table, recovery, its speed |
+| [architecture/checker.md](architecture/checker.md) | The checker: the checked program's instructions, the passes, one binding per name, did you mean, types, returns, its speed |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/unicode.md](architecture/unicode.md) | How Unicode's tables are downloaded and generated: name classes, NFC, look-alikes |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders, Claude's runs |

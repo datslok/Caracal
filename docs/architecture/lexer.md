@@ -33,7 +33,7 @@ Text into tokens: the first layer of `compiling.md`'s table. What it reads is de
 
 ## Speed
 
-`build/release/front_speed.exe` (`parser.md`) lexes a generated file of everyday lines (names, numbers, operators, calls, a block, a comment, a Greek name, `x²`), 15.2 MB and 4.3 million tokens, five times, and prints the best run. Measured Dec 2 2026 on a release build: **about 260 ms, 59 MB/s, 60 ns a token**, so a million lines lex in well under a second. The cost grows with the file's length, once; names outside ASCII alone touch the Unicode tables and NFC.
+`build/release/front_speed.exe` (`parser.md`) lexes a generated file of everyday lines (names, numbers, operators, calls, a block, a comment, a Greek name), 13.6 MB and 3.9 million tokens, five times, and prints the best run. Measured Dec 2 2026 on a release build: **about 172 ms, 79 MB/s, 44 ns a token**, so a million lines lex in well under a second. The cost grows with the file's length, once; names outside ASCII alone touch the Unicode tables and NFC.
 
 ## Tests
 

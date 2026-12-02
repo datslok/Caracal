@@ -1,0 +1,4 @@
+g := 9.81
+# message at 23: script-variable-in-function: `fall` can't see the script's variable `g`, defined on line 1; pass it in as a parameter (1)
+fall(t: f64) := 0.5 * g * t
+print(fall(2.0))

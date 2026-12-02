@@ -1,0 +1,72 @@
+# The checker
+
+Covers: `src/check/`, `src/program/`, `tests/check_test.cpp`, `tests/suggest_test.cpp`, `tests/program_text.h`, `tests/program_text.cpp`, `tests/messages/check/`
+
+The syntax tree into the checked program, after the parser (`compiling.md`): what every name means and what type every value has. What it checks is decided in `docs/design/syntax.md`, `functions.md` and `numbers.md`; the research behind it is in `docs/research/PARSER_AND_ERRORS.md` and `docs/research/CHECKER.md`.
+
+## The checked program (`program/`)
+
+- **Plain data, no pointers** (`program.h`): functions, locals, instructions, the written numbers, and the calls' arguments, each a vector named by small numbers. Lowering reads it and never calls the checker (`docs/LAYOUT.md`).
+- **A body is a flat run of instructions.** An instruction giving a value is named by its index, and its operands are earlier instructions. Blocks are marked by start and end instructions, as WebAssembly's are: `ifStart`, `elseStart`, `ifEnd`; `loopStart`, `exitUnless`, `loopEnd`; `forStart` … `loopEnd`. So lowering reads a body front to back with a stack, and never recurses.
+- **`elif`** is an `elseStart` followed by an `if` nested inside it, so the `if` ends with one `ifEnd` per `elif`, plus its own.
+- **`and`, `or` and chains** skip their right side: `andStart` or `orStart` take the left value, the right side's instructions follow, and `shortCircuitEnd` gives the result. `0 < x <= 10` is `0 < x and x <= 10`, with `x` read once.
+- **Locals are variables lowering stores.** Each body's locals are a run of the program's, its parameters first. A name defined in every branch of an `if` is one variable afterwards: each branch's local points to the first branch's `storage`.
+- **The script** is a function of its own, with no parameters (`Program::script`). Its lines run when the program starts.
+
+## Files
+
+| File | Holds |
+|---|---|
+| `check.cpp` | The passes over the file, in order |
+| `checker.h` | The parts the files share: the context, the operands, the body checker |
+| `body.cpp` | The walk over a body's nodes: blocks, definitions, changes, returns |
+| `expressions.cpp` | Operands, written numbers, operators, comparisons, calls |
+| `scopes.cpp` | Which name means what |
+| `suggest.cpp` | "Did you mean": the distance between names |
+| `tree_shape.cpp` | Where each node's subtree begins |
+| `context.cpp` | Positions, messages, the built-in names |
+
+## The passes
+
+- **Functions first:** every function's name is bound before any body is read, so functions may be used above where they are defined. Then every first line is read: parameters, which so far must have a type, and a return type if one is written.
+- **Then the order of the bodies:** a function whose return type is left out is checked after every such function it calls. The order comes from a depth-first walk with its own stack. A walk that comes back to a function still open has found one that calls itself, which must write `-> T` (`recursion-needs-return-type`). Functions with a written return type come next, in file order, then the script.
+- **One pass over each body,** reading the nodes children first with a stack of operands, as Carbon's checker does. Start nodes (`ifStart`, `blockStart`) come before their contents, so instructions are emitted in the order they run.
+- **The right side of `and`:** its nodes come before the `and` node, but `andStart` must be emitted before them. `TreeShape` finds where each `and`'s right side begins before the walk, and the walk starts the short circuit there.
+
+## Names
+
+- **One binding per name** (`scopes.h`): a name can't be defined again while it lives, so a table indexed by the name's number gives its one meaning, and a list of what each open block defined undoes it at the block's end. A lookup costs one index, however large the program.
+- **Bindings:** a local, a function, `print`, a type (`i64`, `f64`), a type for phase 3 (`f32`, `u8` and the rest give `not-built-yet`), a name left over from some branches of an `if` (`defined-in-some-branches` when used), or a broken definition, which every use accepts in silence.
+- **Functions don't see the script's variables:** the script's names are found before any body, so a function using one hears why (`script-variable-in-function`).
+- **"Did you mean"** (`suggest.cpp`): Rust's way. A name differing only in ASCII capitals comes first. Otherwise, the closest within a third of the typed name's characters, counted by restricted Damerau-Levenshtein, where swapping neighbours is one edit. Ties go to the earliest candidate: the built-in names first, then the names in reach, in the order they were defined (rule 9). It runs only for an unknown name, over the names in reach.
+
+## Types
+
+- **Types:** `i64`, `f64`, true-or-false (spelled `boolean` in the code until its spelling is decided), and nothing, for a call that gives no value.
+- **A written number stays a number until something uses it:** `2 * g` makes the `2` an f64 when `g` is one. With nothing to decide, a whole number is an i64 and a decimal an f64. Two written numbers are worked out while compiling, with i64 overflow and division by zero caught (`number-too-large`, `division-by-zero`). Decimals are worked out as f64, not exactly; exact numbers come with phase 3's number rules.
+- **Typed values never mix:** an i64 and an f64 are an error until one is converted. `/` always gives an f64, so `toDecimal` converts both i64 sides first; `//` and `%` round down, as in Python.
+- **A condition, and each side of `and`, `or` and `not`, takes true or false** (`not-true-or-false`, with the fix `count != 0`).
+
+## Returns
+
+- **A written return type** is checked against every `return`.
+- **One left out** is worked out from the returns: the first typed value decides it. A written number returned before that waits: it's emitted as a guess and patched once the type is known, so `return 0` and then `return n / 2` gives an f64. A disagreement names both lines (`return-types-differ`).
+- **A function returning a value** must return on every path (`missing-return`). A block returns if it holds a `return`, or an `if` with an `else` whose every branch returns; loops never count.
+- **A function whose returns were all mistakes** keeps an unknown return type, so its calls stay silent.
+
+## Mistakes
+
+- **No cascades:** a failed part is an error operand that every later check accepts in silence. A local whose definition failed is broken, and its uses are silent too.
+- **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `mismatched-types`, `not-true-or-false`, `number-too-large`, `division-by-zero`, `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `not-built-yet`.
+- **Not built yet:** powers, parameters without a type, ranges outside `for`, printing true or false, changing a `for` loop's variable (an open question), functions inside blocks, and types other than i64 and f64. Each gives `not-built-yet`.
+- **Until the `lower-slice` step,** lowering runs only `print` of whole numbers; a program the checker accepts beyond that gets one `not-built-yet` from the pipeline.
+
+## Speed
+
+`build/release/front_speed.exe` (`parser.md`) also checks its generated file. Measured Dec 2 2026 on a release build: **checking about 158 ms for 13.6 MB, 3.9 million tokens: 86 MB/s, 40 ns a token**, about as long as lexing. The cost grows with the nodes, once. Looking a name up is one index. A suggestion grows with the names in reach, and only for a mistake. Not yet tuned: each statement's `TreeShape` and each block's list of names allocate.
+
+## Tests
+
+- **`tests/check_test.cpp`** checks the instructions themselves, printed as lines by `tests/program_text.h` (`3: add i64 %1 %2`).
+- **`tests/suggest_test.cpp`** checks the distance, the limit, capitals and ties.
+- **Every message** has a file in `tests/messages/check/`. `scopes.car`, `types.car` and `functions.car` hold what the checker accepts, and must give no message.

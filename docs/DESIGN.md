@@ -29,7 +29,8 @@ It has three jobs, and every decision is weighed against all three:
 | Topic | What it decides |
 |---|---|
 | [How it's built](design/building.md) | Ownership memory, LLVM, the compiler in C++23, the command line, apps on ClowderOS, CPU and GPU |
-| [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, ranges, functions, `mut` parameters, brackets |
+| [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, ranges, brackets |
+| [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters, `mut` parameters |
 | [Names and maths symbols](design/names.md) | How names are written (Greek, subscripts, primes), maths symbols and superscripts |
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
@@ -52,5 +53,7 @@ To decide, roughly in this order:
 - Calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
 - Ranges that leave out their start, as maths' open intervals: `1 >.. 5` for (1, 5], `1 >..< 5` for (1, 5); mostly for decimals (`x in 0 >.. 1`), since whole numbers can start one later. Raku has all four forms (`^..`, `..^`, `^..^`) *(from memory)*; `>..` might be misread as "greater than". Phase 3, with the number rules
 - A project's settings file: its name and format
+- Changing a `for` loop's variable inside the loop (`for i in 0 ..< n:` then `i = 2`): Python allows it, for the next round only; until decided it is `not-built-yet`
+- A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects
 - Whether a call also writes `mut` (`move(mut ball)`), so a change shows at the call too, as Swift's `&` does *(from memory)*
 - A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))

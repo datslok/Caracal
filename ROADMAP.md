@@ -83,9 +83,16 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Recovery: a broken line skips its block, a forgotten `:`, no ghost messages: `parser`
     - [x] Message tests stop at their layer; the checker says what it can't read yet: `parser`
     - [x] [parser.md](docs/architecture/parser.md); 6.8 ns a token, a ninth of lexing: `parser`
-  - [ ] The checker: functions in any order, types, `:=`, "did you mean": `checker`
+  - [x] The checker: functions in any order, types, `:=`, "did you mean": `checker`
+    - [x] Research: a name defined again, conditions, a script's variables, return types ([CHECKER.md](docs/research/CHECKER.md)): `checker`
+    - [x] The Python cheat sheet's budget raised to 8 KB (the user's choice): `checker`
+    - [x] Decisions: hiding a name in a block, `if count:`, a script's variables in functions, block bodies' `-> T`: `checker`
+    - [x] Scopes: `:=`, `=` and `+=`, blocks, "did you mean" by Rust's distance: `checker`
+    - [x] Types: i64, f64, true-or-false; numbers take the type they meet; operators, comparisons, conditions: `checker`
+    - [x] Functions: signatures first, calls, `return`, a missing return, recursion's `-> T`: `checker`
+    - [x] `program/` holds functions, locals and statements; speed measured; [checker.md](docs/architecture/checker.md): `checker`
   - [ ] Lowering widened: functions, calls, `if`, loops, comparisons: `lower-slice`
-  - [ ] Messages' JSON form, exact fixes, colour, the limit of 20: `diagnostics-forms`
+  - [ ] Messages' JSON form, help lines ("did you mean"), exact fixes, colour, the limit of 20: `diagnostics-forms`
 - [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)
   - [ ] `caracal run` and `build`: the cache, the exit code, the timeout, the job object, identical builds: `run-command`
   - [ ] Milestone: `examples/fib.car`, its typo test, compile time measured, the first lesson: `fib-milestone`
@@ -94,7 +101,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
 
 Milestone: a projectile simulation printing a table.
 
-- [ ] Number rules, `->`, overflow checks, `..` and `..<`, untyped parameters, tuples, named arguments
+- [ ] Number rules, `->`, overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
 
 ## Phase 4: Ownership and structs
 
@@ -143,5 +150,6 @@ Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 ## Later and optional
 
 - Units of measure; one source for CPU and GPU; a Python bridge; self-hosting
+- A `writing-caracal` skill for deeper detail than the cheat sheet, once the language needs it (the user's idea)
 - Our own back end, only if a fast linker and LLVM's quickest mode aren't fast enough (Zig and Odin: years of work)
 - A licence, once Caracal is usable; none until then (the user's choice, Dec 1 2026)
