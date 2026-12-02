@@ -86,6 +86,10 @@ Written from memory on Dec 1 2026, marked *(from memory)* where they're used.
 | Python treats 0, empty and `None` as false in a condition (Dec 2 2026) | CHECKER.md, conditions; syntax.md, a condition is true or false |
 | Zig refuses a whole number as a condition (Dec 2 2026) | CHECKER.md, conditions |
 | Julia works out a function's return type from its body (Dec 2 2026) | CHECKER.md, return types; functions.md |
+| IEEE 754 gives `inf` or `-inf` for a decimal divided by zero, and `nan` for `0.0 / 0.0` (Dec 2 2026) | numbers.md, dividing by zero; LOWERING.md |
+| Programs and shells often use exit code 2 for wrong arguments (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
+| Go keeps its own address-to-line table in every program; Rust reads the PDB through DbgHelp on Windows (Dec 2 2026) | errors.md, the call stack's own step; LOWERING.md |
+| Linux exit codes are 0 to 255; a Windows process ended by an unhandled exception exits with its code (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
 
 ### In the other research files
 
@@ -108,3 +112,8 @@ Background only: no decision rests on these.
 | Rust's iterators and slices compile down to plain loops | COMPARE_SWIFT_RUST.md, Rust's speed |
 | Rust's const generics (`[f32; N]`) came in Rust 1.51, 2021 | COMPARE_SWIFT_RUST.md, Rust's generics |
 | Rust's multi-dimensional arrays live in libraries (`ndarray`, `nalgebra`) | COMPARE_SWIFT_RUST.md, Rust's arrays |
+| Rust's run-time message is `attempt to divide by zero`; Zig's is `division by zero`, on stderr | LOWERING.md, panics |
+| Swift traps on overflow in every build but `-Ounchecked` | LOWERING.md, panics |
+| Zig's `for (a..b)` has only the exclusive form | LOWERING.md, a `for` loop's last round |
+| On x86-64, LLVM's `frem` and `floor` become calls to the C library's `fmod` and `floor` | LOWERING.md, decimals' `//` and `%` |
+| Clang at -O0 keeps locals on the stack | LOWERING.md, locals |
