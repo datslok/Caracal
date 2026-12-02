@@ -28,28 +28,54 @@ TokenizedFile Lexer::run() {
     while (offset < text.size()) {
         lexOne();
     }
+    closeBracketsFrom(0);
     endLine();
+    endOpenBlocks();
     add(TokenKind::endOfFile, 0, offset, 0);
     return std::move(result);
 }
 
 void Lexer::lexOne() {
+    if (atLineStart) {
+        atLineStart = false;
+        tabReportedOnLine = false;
+        if (openBrackets.empty()) {
+            lexIndentation();
+        } else {
+            lexContinuedLine();
+        }
+        return;
+    }
     const char character = text[offset];
-    if (character == ' ' || character == '\r') {
+    if (character == ' ') {
         spaceBefore = true;
         ++offset;
+    } else if (character == '\t') {
+        lexTab();
+    } else if (character == '\r') {
+        lexCarriageReturn();
     } else if (character == '\n') {
-        endLine();
-        ++offset;
+        lexLineEnd();
+    } else if (character == '\\') {
+        lexBackslash();
     } else if (character == '#') {
         skipComment();
     } else if (isDigit(character)) {
         lexInteger();
     } else if (isAsciiLetter(character) || character == '_') {
         lexName();
-    } else if (character == '(' || character == ')') {
-        add(character == '(' ? TokenKind::leftParen : TokenKind::rightParen, 0, offset, 1);
-        ++offset;
+    } else if (character == '(') {
+        lexBracket(TokenKind::leftParen, true);
+    } else if (character == ')') {
+        lexBracket(TokenKind::rightParen, false);
+    } else if (character == '[') {
+        lexBracket(TokenKind::leftSquare, true);
+    } else if (character == ']') {
+        lexBracket(TokenKind::rightSquare, false);
+    } else if (character == '{') {
+        lexBracket(TokenKind::leftCurly, true);
+    } else if (character == '}') {
+        lexBracket(TokenKind::rightCurly, false);
     } else {
         lexOther();
     }
@@ -70,6 +96,49 @@ void Lexer::lexOther() {
     } else {
         lexUnexpected(character.length);
     }
+}
+
+// Tabs are errors (docs/design/syntax.md), one message a line; the tab then counts as space.
+void Lexer::lexTab() {
+    if (!tabReportedOnLine) {
+        report(diagnostics::Kind::tab, offset, 1, "tabs aren't allowed; use spaces");
+        tabReportedOnLine = true;
+    }
+    spaceBefore = true;
+    ++offset;
+}
+
+// CR LF ends a line as LF does; a lone CR is an error (the user's rule), almost always a broken file.
+void Lexer::lexCarriageReturn() {
+    if (text.substr(offset, 2) == "\r\n") {
+        ++offset;
+        return;
+    }
+    addError(diagnostics::Kind::loneCarriageReturn, offset, 1,
+             "a lone CR isn't a line end; save the file with LF or CR LF line ends");
+    ++offset;
+}
+
+// Inside brackets a line goes on to the next (the user's rule); elsewhere it ends.
+void Lexer::lexLineEnd() {
+    if (!openBrackets.empty()) {
+        spaceBefore = true;
+    } else {
+        endLine();
+    }
+    atLineStart = true;
+    ++offset;
+}
+
+// A closing bracket too many is left for the parser to report; it closes nothing, so the lines after it still end.
+void Lexer::lexBracket(TokenKind kind, bool opens) {
+    if (opens) {
+        openBrackets.push_back({.offset = offset, .lineWidth = lineWidth});
+    } else if (!openBrackets.empty()) {
+        openBrackets.pop_back();
+    }
+    add(kind, 0, offset, 1);
+    ++offset;
 }
 
 // Blank lines and comment lines give no end of line, so the parser never sees an empty statement.
@@ -138,10 +207,15 @@ void Lexer::add(TokenKind kind, std::uint32_t payload, std::uint32_t start, std:
 
 // The message, and an error token over its text so the layers after the lexer stay quiet about it.
 void Lexer::addError(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message) {
+    report(kind, start, length, std::move(message));
+    add(TokenKind::error, 0, start, length);
+}
+
+// A message with no token: for mistakes the lexer fully recovers from, as a tab, which counts as space.
+void Lexer::report(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message) {
     collector.report({.kind = kind,
                       .span = base::Span{.start = files.position(result.file, start), .length = length},
                       .message = std::move(message)});
-    add(TokenKind::error, 0, start, length);
 }
 
 unicode::DecodedCharacter Lexer::characterAt(std::uint32_t at) const {

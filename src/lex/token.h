@@ -13,7 +13,14 @@ enum class TokenKind : std::uint8_t {
     integer,
     leftParen,
     rightParen,
+    leftSquare,
+    rightSquare,
+    leftCurly,
+    rightCurly,
     endOfLine,
+    // Indenting further starts a block, indenting less ends one, as Python's INDENT and DEDENT.
+    blockStart,
+    blockEnd,
     endOfFile,
     // Text the lexer couldn't make sense of; a message has been reported for it.
     error,

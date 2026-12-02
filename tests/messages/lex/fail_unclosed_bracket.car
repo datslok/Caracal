@@ -1,0 +1,6 @@
+# A line not indented more than a bracket's own line ends it, so later mistakes are still found.
+# message at 6: unclosed-bracket: this `(` is never closed; close it, or indent the next line more (1)
+print(1
+print(2)
+# message at 6: unclosed-bracket: this `(` is never closed; close it, or indent the next line more (1)
+print(3

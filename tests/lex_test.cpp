@@ -206,3 +206,143 @@ TEST(marksAreCountedInARow) {
     CHECK(tokenAt(*lexed, 0).kind() == TokenKind::name);
     CHECK(lexed->collector.empty());
 }
+
+TEST(indentingStartsABlockAndUnindentingEndsIt) {
+    auto lexed = lexOnly("a\n    b\nc\n");
+    CHECK(kindsOf(lexed->tokens) == (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart,
+                                                 TokenKind::name, TokenKind::endOfLine, TokenKind::blockEnd,
+                                                 TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK(lexed->collector.empty());
+}
+
+TEST(severalBlocksEndAtOnce) {
+    auto lexed = lexOnly("a\n  b\n    c\nd\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name, TokenKind::endOfLine,
+                       TokenKind::blockEnd, TokenKind::blockEnd, TokenKind::name, TokenKind::endOfLine,
+                       TokenKind::endOfFile}));
+}
+
+TEST(blocksStillOpenEndAtTheEndOfTheFile) {
+    auto lexed = lexOnly("a\n    b");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::blockEnd, TokenKind::endOfFile}));
+}
+
+// Blank lines and comment lines say nothing about blocks, however they are indented.
+TEST(blankAndCommentLinesLeaveBlocksAlone) {
+    auto lexed = lexOnly("a\n    b\n\n  # a note\n        \n    c\nd\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::name, TokenKind::endOfLine, TokenKind::blockEnd,
+                       TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+}
+
+// Inside ( [ { a line goes on to the next, and its indentation doesn't count (the user's rule).
+TEST(insideBracketsLinesJoin) {
+    auto lexed = lexOnly("f(a\n  b [c\n    d] {e\n      f})\ng\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::leftParen, TokenKind::name, TokenKind::name, TokenKind::leftSquare,
+                       TokenKind::name, TokenKind::name, TokenKind::rightSquare, TokenKind::leftCurly, TokenKind::name,
+                       TokenKind::name, TokenKind::rightCurly, TokenKind::rightParen, TokenKind::endOfLine,
+                       TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK(lexed->collector.empty());
+}
+
+// A closing bracket too many is the parser's to report; it mustn't stop the lines after it from ending.
+TEST(anExtraClosingBracketDoesntJoinLines) {
+    auto lexed = lexOnly(")\na\n");
+    CHECK(kindsOf(lexed->tokens) == (std::vector{TokenKind::rightParen, TokenKind::endOfLine, TokenKind::name,
+                                                 TokenKind::endOfLine, TokenKind::endOfFile}));
+}
+
+// Un-indenting to a width no open block has is an error; the line then counts as part of the block it falls in.
+TEST(anUnmatchedUnindentIsOneMessage) {
+    auto lexed = lexOnly("a\n    b\n  c\nd\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::blockEnd, TokenKind::name, TokenKind::endOfLine,
+                       TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 1);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::unmatchedIndent);
+}
+
+// A tab gets one message a line and counts as 4 spaces, so the lines below don't cascade into more errors.
+TEST(aTabIsOneMessageALineAndCountsAsFourSpaces) {
+    auto lexed = lexOnly("a\n\tb\t\tc\n    d\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::name, TokenKind::endOfLine, TokenKind::blockEnd,
+                       TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 1);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::tab);
+}
+
+// A lone CR is an error (the user's rule), tested here: an editor may quietly turn the one in a message file into
+// a line end.
+TEST(aLoneCrIsAnError) {
+    auto lexed = lexOnly("a\rb\r\nc\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::error, TokenKind::name, TokenKind::endOfLine, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 1);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::loneCarriageReturn);
+}
+
+// A backslash at a line's end is an error (the user's rule); the lines still join, as the writer meant, so the
+// next line gives no second message.
+TEST(aBackslashAtALinesEndJoinsWithAnError) {
+    auto lexed = lexOnly("a \\  \n    b\nc\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::error, TokenKind::name, TokenKind::endOfLine, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 1);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::backslashContinuation);
+}
+
+// On the file's last line, with no line end after it, the backslash still ends lexing cleanly.
+TEST(aBackslashEndingTheFileEndsIt) {
+    auto lexed = lexOnly("a \\");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::error, TokenKind::endOfLine, TokenKind::endOfFile}));
+}
+
+// A closing bracket may line up with the line that opened it (the user's rule).
+TEST(aClosingBracketMayLineUpWithItsLine) {
+    auto lexed = lexOnly("f(\n    a\n)\nb\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::leftParen, TokenKind::name, TokenKind::rightParen,
+                       TokenKind::endOfLine, TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK(lexed->collector.empty());
+}
+
+// A line not indented more than the bracket's own line ends the bracket, with an error token where the `)` was
+// missing, so the parser stays quiet and the next line lexes as usual.
+TEST(aLineNotIndentedMoreEndsAnOpenBracket) {
+    auto lexed = lexOnly("f(1\ng\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::leftParen, TokenKind::integer, TokenKind::error,
+                       TokenKind::endOfLine, TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 1);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::unclosedBracket);
+}
+
+// Only the brackets opened on lines indented as far or further end; one opened on a shallower line goes on.
+TEST(anOuterBracketOnAShallowerLineStaysOpen) {
+    auto lexed = lexOnly("f(\n    g(1\n    h)\nk\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::leftParen, TokenKind::name, TokenKind::leftParen, TokenKind::integer,
+                       TokenKind::error, TokenKind::name, TokenKind::rightParen, TokenKind::endOfLine, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK_EQUAL(lexed->collector.sorted().size(), 1);
+}
+
+TEST(aBracketOpenAtTheEndOfTheFileIsNeverClosed) {
+    auto lexed = lexOnly("f(g(1");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::leftParen, TokenKind::name, TokenKind::leftParen, TokenKind::integer,
+                       TokenKind::error, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK_EQUAL(lexed->collector.sorted().size(), 2);
+}

@@ -70,7 +70,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
   - [ ] The lexer in full: names, indentation, numbers, maths symbols, superscripts, errors: `lexer`
     - [x] Name decisions: superscript letters, subscript signs, `x₁y`, stacked marks, `_`: `decide-lexer-names`
     - [x] Names in full: Unicode, subscripts, primes, NFC, look-alikes, the name rules, keywords: `lexer`
-    - [ ] Indentation: block start and end, brackets join lines, tabs, lone CR: `lexer`
+    - [x] Indentation: block start and end, brackets join lines, tabs, lone CR: `lexer`
     - [ ] Numbers in every decided shape, and their errors: `lexer`
     - [ ] Symbols, their maths twins, superscript powers: `lexer`
     - [ ] Speed measured; `docs/architecture/lexer.md`: `lexer`

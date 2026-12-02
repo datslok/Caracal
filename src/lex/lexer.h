@@ -1,7 +1,7 @@
 #pragma once
 
-// The lexer's insides, shared by its source files (one idea each: tokenize.cpp the loop, names.cpp names);
-// everything else uses lex/tokenized_file.h.
+// The lexer's insides, shared by its source files, one idea each: tokenize.cpp the loop, names.cpp names,
+// indentation.cpp blocks and line joining. Everything else uses lex/tokenized_file.h.
 
 #include "lex/keywords.h"
 #include "lex/tokenized_file.h"
@@ -11,6 +11,7 @@
 #include <cstdint>
 #include <string>
 #include <string_view>
+#include <vector>
 
 namespace lex {
 
@@ -25,6 +26,10 @@ private:
     // tokenize.cpp
     void lexOne();
     void lexOther();
+    void lexTab();
+    void lexCarriageReturn();
+    void lexLineEnd();
+    void lexBracket(TokenKind kind, bool opens);
     void endLine();
     void skipComment();
     void lexInteger();
@@ -33,7 +38,18 @@ private:
     TokenKind lastKind() const;
     void add(TokenKind kind, std::uint32_t payload, std::uint32_t start, std::uint32_t length);
     void addError(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message);
+    void report(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message);
     unicode::DecodedCharacter characterAt(std::uint32_t at) const;
+
+    // indentation.cpp
+    void lexIndentation();
+    void startOrEndBlocks(std::uint32_t width, std::uint32_t lineStart);
+    void endOpenBlocks();
+    void lexBackslash();
+    std::uint32_t skipIndentation(std::uint32_t& width);
+    bool isBlankFrom(std::uint32_t at) const;
+    void lexContinuedLine();
+    void closeBracketsFrom(std::uint32_t width);
 
     // names.cpp
     void lexName();
@@ -50,6 +66,19 @@ private:
     TokenizedFile result;
     std::uint32_t offset = 0;
     bool spaceBefore = false;
+    // Widths of the open blocks, innermost last; the file itself is the block at 0.
+    std::vector<std::uint32_t> blockWidths{0};
+    // Open ( [ {, innermost last: inside them lines join, if indented more than the bracket's own line.
+    struct OpenBracket {
+        std::uint32_t offset;
+        std::uint32_t lineWidth;
+    };
+    std::vector<OpenBracket> openBrackets;
+    // How far the current line is indented.
+    std::uint32_t lineWidth = 0;
+    bool atLineStart = true;
+    // A tab gives one message a line, not one each.
+    bool tabReportedOnLine = false;
     // Reused for each name outside ASCII, so a file allocates only for its longest one.
     std::u32string decoded;
     std::u32string normalized;
