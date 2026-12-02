@@ -78,6 +78,8 @@ Written from memory on Dec 1 2026, marked *(from memory)* where they're used.
 | Raku writes ranges open at either end as `^..`, `..^` and `^..^` | DESIGN.md "Still open", ranges that leave out their start |
 | Windows leaves a process's parent number pointing at a parent that has exited, and reuses process numbers | building.md, Claude's runs carry a name tag |
 | Clang's fix-its and Rust's machine-applicable suggestions give exact edits; both have a JSON message form (Dec 2 2026) | errors.md, the compiler's messages |
+| Python's style guide (PEP 8) prefers brackets to a backslash for joining lines (Dec 2 2026) | syntax.md, only brackets join lines |
+| Julia allows a name to go on after a subscript (`x₁y`) (Dec 2 2026) | names.md, a subscript ends a name |
 
 ### In the other research files
 
