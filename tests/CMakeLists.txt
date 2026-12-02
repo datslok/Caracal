@@ -33,6 +33,7 @@ add_executable(tests
     nfc_test.cpp
     utf8_test.cpp
     runtime_test.cpp
+    print_decimal_test.cpp
 )
 target_link_libraries(tests PRIVATE test_framework driver unicode runtime)
 

@@ -9,7 +9,24 @@
 
 namespace runtime {
 
+// A printed decimal's longest text, "-2.2250738585072014e-308" (24 bytes), with room to spare.
+inline constexpr int decimalTextBytes = 32;
+
+// value = digits 10^exponent, with no trailing zeros in the digits.
+struct ShortestDecimal {
+    unsigned long long digits;
+    int exponent;
+};
+
+// The shortest digits that read back to a positive, finite value; the closest of them when several are as short
+// (Schubfach's method, docs/architecture/runtime.md).
+ShortestDecimal shortestDecimal(double positive);
+
 extern "C" {
+
+// The decimal as `print` shows it (docs/design/numbers.md): `3.0`, `0.1`, `1e16`, `1e-5`, `inf`, `nan`; written to
+// the text, at most decimalTextBytes, and its length returned.
+int caracalFormatDecimal(double value, char* text);
 
 // Python's `//` on decimals: a // b rounded down, so (a // b) * b + a % b is a, as near as decimals allow. A zero
 // divisor follows IEEE: floor(a / 0.0), so inf, -inf or nan (docs/design/numbers.md).
