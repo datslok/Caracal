@@ -57,7 +57,7 @@ Tests run sorted by file and line, the same order every run (rule 9). Run `tests
 Every run has a timeout (CLAUDE.md rule 11), built into `tests.exe` so it holds however the run is started. A watchdog thread (`tests/watchdog.h`) watches each test in turn, then the run's finishing and its exit; past the limit it prints `TIMED OUT <test> after 10 s` and ends the run with exit code 1. It is never destroyed, so it still watches after `main` returns.
 
 - **What it can't catch:** a hang inside Windows' own end of a process, which stops every other thread first, the watchdog's too. A program that uses lld must call `llvm_shutdown()` before that point, or LLVM's thread pool hangs it there (`docs/architecture/compiling.md`); `tests/build_helpers.cpp` does.
-- **Programs the tests build** run with their own timeout, 10 s, and are killed past it (`tests/process_helpers.h`).
+- **Programs the tests build** run as caracal runs them (`driver/start_program.h`): in a job object, with their own timeout, 10 s, past which they and all they started are ended (`tests/process_helpers.h`).
 
 ## Everything at once, in a window
 
