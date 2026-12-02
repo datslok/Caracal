@@ -2,3 +2,5 @@ build/
 __pycache__/
 *.pyc
 CLAUDE.local.md
+# Editor settings: each person's own.
+.vscode/
