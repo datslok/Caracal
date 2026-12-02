@@ -20,6 +20,7 @@ if speed > 10:
     brake()
 ```
 
+- **Rule (the user's, Dec 2 2026): a short body may share its header's line,** after the `:` of `if`, `elif`, `else`, `while`, `for` and `try`, or the `:=` of a function: `if n < 2: return n`, `for p in mut particles: p.age += dt`, `fall(ball: mut, dt) := ball.velocity.y -= 9.81 * dt`. Python's limits *(from memory)*: one simple instruction, never a block header (`if a: if b: x = 1` is an error), and no indented block below it as well. **Why:** a very simple body needn't take two lines; short guards are everywhere in games and simulations, and people and agents bring the habit from Python. Against it: two ways to write one thing, and a debugger or coverage report can't tell the body's line from its header's.
 - **Tabs are a compile error.** Spaces only, so code can never look right but mean something else.
 - **Rule (the user's, Dec 2 2026): a line ends with LF or CR LF; a lone CR is an error,** as in Carbon. A file works whichever system wrote it, and a lone CR almost always means a broken file.
 - **Rule (the user's, Dec 2 2026): only brackets join lines;** inside `( [ {` a line goes on to the next and indentation doesn't count. A `\` at a line's end is an error, "only brackets join lines", with the help "wrap the expression in `( )`". **Why:** one way to do it, the one Python's style guide prefers *(from memory)*, and a backslash breaks silently when an invisible space follows it; allowing it later breaks no program.

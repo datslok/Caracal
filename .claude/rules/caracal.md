@@ -42,6 +42,8 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 
 **Same as Python:** indentation (spaces only; tabs are errors; only brackets join lines, no `\` at a line's end), `#` comments, `//` floor division, `%` remainder, `/` real division (also on integers), `if`/`for`/`while`, `try:`/`except`, tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
 
+**One-line bodies** as in Python, after a function's `:=` too: `if n < 2: return n`, `f(b: mut) := b.x -= 1` (syntax.md).
+
 **From other languages:** `:=` and `name: T = v` (Odin, Jai), generics in `[ ]` with `T: Bound` and `where` (Python 3.12, Rust, Swift), embedding (Go), Greek, subscript and prime names (`v₀`, `x′`), `\theta` + Tab (Julia), `end` in brackets (Julia), units after a number `9.81 m/s^2` (built in, like F#), test blocks (Zig).
 
 **Maths symbols:** `≤ ≥ ≠ ∈ √ ↦ ∞` mean the same as `<= >= != in sqrt => inf`; `∂ ∇` are reserved; superscripts are powers (`r²` is `r^2`, `x⁻¹` is `x^-1`, one letter too: `2ⁿ` is `2^n`), never part of a name.
