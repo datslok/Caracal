@@ -4,6 +4,7 @@
 #include "diagnostics/print.h"
 #include "source/source_files.h"
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -223,4 +224,91 @@ TEST(aCombiningMarkTakesNoPlace) {
     printed.collector.report(
         {.kind = diagnostics::Kind::unknownName, .span = printed.span(6, 4), .message = "`prnt` isn't defined"});
     CHECK(printed.print().find("1 | x\U00000302 + prnt\n  |     ^^^^\n") != std::string::npos);
+}
+
+namespace {
+
+const diagnostics::Options jsonForm = {.format = diagnostics::MessageFormat::json};
+
+} // namespace
+
+// One JSON object a line, the summary last (the user's choice, docs/design/errors.md): columns from 1 and bytes from
+// 0, each end just past the span, as rustc's.
+TEST(theJsonFormIsAnObjectALineThenTheSummary) {
+    Printed printed("prnt(42)\n");
+    printed.collector.report({.kind = diagnostics::Kind::unknownName,
+                              .span = printed.span(0, 4),
+                              .message = "`prnt` isn't defined",
+                              .help = {didYouMeanPrint(printed)}});
+    const std::string span =
+        R"({"file":"test.car","line":1,"column":1,"endLine":1,"endColumn":5,"byteStart":0,"byteEnd":4})";
+    const std::string message = std::string(R"({"type":"message","kind":"unknown-name","severity":"error",)") +
+                                R"("message":"`prnt` isn't defined","span":)" + span +
+                                R"(,"help":[{"message":"did you mean `print`? It's built in","fix":)" +
+                                R"({"sureness":"maybe","edits":[{"span":)" + span + R"(,"text":"print"}]}}]})";
+    const std::string summary = R"({"type":"summary","errors":1,"warnings":0,"errorsShown":1})";
+    CHECK_EQUAL(printed.print(jsonForm), message + "\n" + summary + "\n");
+}
+
+TEST(jsonGivesNoPlaceAsNullAndAHelpWithoutAFixAsNull) {
+    Printed printed("");
+    printed.collector.report({.kind = diagnostics::Kind::cannotReadFile,
+                              .message = "can't read `gone.car`",
+                              .help = {{.text = "check the name"}}});
+    CHECK(printed.print(jsonForm).starts_with(
+        R"({"type":"message","kind":"cannot-read-file","severity":"error","message":"can't read `gone.car`",)" +
+        std::string(R"("span":null,"help":[{"message":"check the name","fix":null}]})") + "\n"));
+}
+
+// Columns count characters, bytes count bytes: `θ²` is two of one and four of the other.
+TEST(jsonColumnsCountCharactersAndBytesCountBytes) {
+    Printed printed("e := \U000003B8\U000000B2 + velocty\n");
+    printed.collector.report(
+        {.kind = diagnostics::Kind::unknownName, .span = printed.span(12, 7), .message = "`velocty` isn't defined"});
+    CHECK(printed.print(jsonForm).find(
+              R"("line":1,"column":11,"endLine":1,"endColumn":18,"byteStart":12,"byteEnd":19)") != std::string::npos);
+}
+
+// Quotes, backslashes and control characters are escaped; other characters stay as UTF-8, which JSON allows.
+TEST(jsonEscapesWhatItMust) {
+    Printed printed("x\n");
+    printed.collector.report({.kind = diagnostics::Kind::unknownName,
+                              .span = printed.span(0, 1),
+                              .message = "a \"quote\", a \\, a tab\t, a line\n, a bell\a and \U000003B8"});
+    CHECK(printed.print(jsonForm).find(R"("message":"a \"quote\", a \\, a tab\t, a line\n, a bell\u0007 and )" +
+                                       std::string("\U000003B8\"")) != std::string::npos);
+}
+
+TEST(jsonFollowsTheLimitAndSaysHowManyItShowed) {
+    Printed printed("a b c\n");
+    for (std::uint32_t offset = 0; offset < 6; offset += 2) {
+        printed.collector.report(
+            {.kind = diagnostics::Kind::unknownName, .span = printed.span(offset, 1), .message = "unknown"});
+    }
+    const std::string output = printed.print({.format = diagnostics::MessageFormat::json, .maxErrors = 2});
+    CHECK_EQUAL(static_cast<int>(std::ranges::count(output, '\n')), 3);
+    CHECK(output.ends_with(R"({"type":"summary","errors":3,"warnings":0,"errorsShown":2})" + std::string("\n")));
+}
+
+TEST(jsonWithNoMessagesIsTheSummaryAlone) {
+    Printed printed("print(1)\n");
+    CHECK_EQUAL(printed.print(jsonForm),
+                R"({"type":"summary","errors":0,"warnings":0,"errorsShown":0})" + std::string("\n"));
+}
+
+// A broken byte would make the line unreadable as JSON, so it becomes U+FFFD, the replacement character.
+TEST(jsonReplacesABrokenByte) {
+    Printed printed("x\n");
+    printed.collector.report(
+        {.kind = diagnostics::Kind::invalidUtf8, .span = printed.span(0, 1), .message = std::string("bad \xFF byte")});
+    CHECK(printed.print(jsonForm).find("\"message\":\"bad \U0000FFFD byte\"") != std::string::npos);
+}
+
+// Bytes count from the file's start, for tools that read the file as bytes; lines and columns are for people.
+TEST(jsonBytesCountFromTheFilesStart) {
+    Printed printed("x := 1\nprnt(x)\n");
+    printed.collector.report(
+        {.kind = diagnostics::Kind::unknownName, .span = printed.span(7, 4), .message = "`prnt` isn't defined"});
+    CHECK(printed.print(jsonForm).find(R"("line":2,"column":1,"endLine":2,"endColumn":5,"byteStart":7,"byteEnd":11)") !=
+          std::string::npos);
 }

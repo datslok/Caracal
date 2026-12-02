@@ -1,5 +1,6 @@
 #include "diagnostics/print.h"
 
+#include "diagnostics/json.h"
 #include "diagnostics/kind.h"
 #include "unicode/screen_width.h"
 #include "unicode/utf8.h"
@@ -8,6 +9,7 @@
 #include <cstddef>
 #include <format>
 #include <map>
+#include <span>
 
 namespace diagnostics {
 
@@ -182,34 +184,63 @@ std::string summary(std::size_t errors, std::size_t warnings) {
     return std::format("found {}\n", errors > 0 ? counted(errors, "error") : counted(warnings, "warning"));
 }
 
+bool isError(const Diagnostic& message) {
+    return severity(message.kind) == Severity::error;
+}
+
+// How many messages are shown: past the limit's last error, nothing more, warnings included, as the first errors are
+// the ones to fix. All are shown when the errors fit.
+std::size_t shownCount(const std::vector<Diagnostic>& sorted, std::size_t errors, std::size_t limit) {
+    if (errors <= limit) {
+        return sorted.size();
+    }
+    std::size_t errorsSeen = 0;
+    for (std::size_t index = 0; index < sorted.size(); ++index) {
+        errorsSeen += isError(sorted[index]) ? 1 : 0;
+        if (errorsSeen == limit) {
+            return index + 1;
+        }
+    }
+    return sorted.size();
+}
+
+std::string tooMany(std::size_t limit) {
+    return std::format("error: too many errors ({}); fix these and run again, or raise --set maxErrors\n", limit);
+}
+
 } // namespace
 
 std::string printMessages(const std::vector<Diagnostic>& sorted, const Places& places, const Options& options, bool) {
-    if (sorted.empty()) {
-        return {};
-    }
-    const auto errors = static_cast<std::size_t>(std::ranges::count_if(
-        sorted, [](const Diagnostic& message) { return severity(message.kind) == Severity::error; }));
+    const auto errors = static_cast<std::size_t>(std::ranges::count_if(sorted, isError));
     const std::size_t limit = options.maxErrors == 0 ? errors : static_cast<std::size_t>(options.maxErrors);
-    const bool human = options.format == MessageFormat::human;
+    const std::span<const Diagnostic> shown(sorted.data(), shownCount(sorted, errors, limit));
+    const std::size_t errorsShown = std::min(errors, limit);
     std::string text;
-    std::size_t errorsShown = 0;
-    // Past the limit's last error, nothing more is shown, warnings included: the first errors are the ones to fix.
-    for (const Diagnostic& message : sorted) {
-        if (errorsShown == limit && errors > limit) {
-            break;
+    switch (options.format) {
+    case MessageFormat::json:
+        // A summary even for a clean run, so a tool always gets a last line to read.
+        for (const Diagnostic& message : shown) {
+            text += jsonMessage(message, places) + "\n";
         }
-        text += human ? humanMessage(message, places) + "\n" : oneLineMessage(message, places);
-        errorsShown += severity(message.kind) == Severity::error ? 1 : 0;
+        return text + jsonSummary(errors, sorted.size() - errors, errorsShown) + "\n";
+    case MessageFormat::oneLine:
+        for (const Diagnostic& message : shown) {
+            text += oneLineMessage(message, places);
+        }
+        return errors > limit ? text + tooMany(limit) : text;
+    case MessageFormat::human:
+        break;
+    }
+    if (sorted.empty()) {
+        return text;
+    }
+    for (const Diagnostic& message : shown) {
+        text += humanMessage(message, places) + "\n";
     }
     if (errors > limit) {
-        text += std::format("error: too many errors ({}); fix these and run again, or raise --set maxErrors\n", limit);
-        text += human ? "\n" : "";
+        text += tooMany(limit) + "\n";
     }
-    if (human) {
-        text += summary(errors, sorted.size() - errors);
-    }
-    return text;
+    return text + summary(errors, sorted.size() - errors);
 }
 
 } // namespace diagnostics
