@@ -8,9 +8,9 @@ namespace {
 // A fenced block as written: its language, the notes after it, its text with each line's end kept.
 struct Block {
     int line = 0;
-    std::string language;
-    std::vector<std::string> notes;
-    std::string text;
+    std::string language = "";
+    std::vector<std::string> notes = {};
+    std::string text = "";
     // Only blank lines between this block and the one before.
     bool followsDirectly = false;
 };

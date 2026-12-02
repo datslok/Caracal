@@ -57,7 +57,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
 
 - [x] Research: [lexer](docs/research/LEXER.md), [parser and errors](docs/research/PARSER_AND_ERRORS.md), [Windows back end](docs/research/BACKEND_WINDOWS.md): `research-first-program`
 - [x] Decisions: messages, names, numbers, precedence, chains, the compiler's insides: `decide-first-program`
-- [ ] A thin slice of the whole compiler: numbers, `:=`, `if`, loops, typed functions, `print`
+- [x] A thin slice of the whole compiler: numbers, `:=`, `if`, loops, typed functions, `print`
   - [x] Foundations: `base/` (interning, index vectors), `source/` (files, line and column), `diagnostics/`: `foundations`
   - [x] `print(42)` end to end, each layer at its smallest, linked by lld with no C library: `print-42`
     - [x] A timeout inside `tests.exe`: a watchdog per test and through its exit, `--timeout`: `print-42`
@@ -117,12 +117,12 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Starting a program: a job object, the timeout, Ctrl-C left to it, its whole exit code, crashes named: `run-command`
     - [x] The cache: a fingerprint by BLAKE3, Zig's file list, a lock, renamed into place, cleaned daily: `run-command`
     - [x] `caracal run`, `build` and `-o`, the messages printed in colour, each ending's exit code tested whole: `run-command`
-  - [ ] Milestone: `examples/fib.car`, its typo test, compile time measured, the first lesson: `fib-milestone`
+  - [x] Milestone: `examples/fib.car`, its typo test, compile time measured, the first lesson: `fib-milestone`
     - [x] Research ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md), [LESSONS.md](docs/research/LESSONS.md)); decisions: a table, a speed tool, short pages, output blocks: `fib-milestone`
     - [x] `--set timeReport=true`: each stage timed through the clock interface, a table on standard error: `fib-milestone`
     - [x] Lessons tested: each `car` block run, its `output` or `error` block compared exactly: `fib-milestone`
-    - [ ] `examples/fib.car` and the lessons for phase 2, the typo shown in the errors lesson: `fib-milestone`
-    - [ ] `compile_speed.exe`: the examples built ten times, the best run per stage, written in `compiling.md`: `fib-milestone`
+    - [x] `examples/fib.car` and the lessons for phase 2, the typo shown in the errors lesson: `fib-milestone`
+    - [x] `compile_speed.exe`: the examples built ten times, the best run per stage, written in `compiling.md`: `fib-milestone`
     - [ ] Docs review closes the phase (`docs-review` skill): `docs-review-phase2`
 
 ## Phase 3: Numbers and functions

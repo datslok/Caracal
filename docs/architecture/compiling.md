@@ -1,6 +1,6 @@
 # From a .car file to an .exe
 
-Covers: `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`, `tests/run_test.cpp`, `tests/build_helpers.h`, `tests/build_helpers.cpp`
+Covers: `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`, `tests/run_test.cpp`, `tests/build_helpers.h`, `tests/build_helpers.cpp`, `tests/compile_speed.cpp`, `examples/`
 
 How a `.car` file becomes a Windows program, through every layer of `docs/LAYOUT.md`. Each layer holds phase 2's slice so far; the later steps of `ROADMAP.md` widen them one by one. The foundations they stand on (names, positions, messages): `foundations.md`.
 
@@ -49,7 +49,20 @@ Names and types, and the checked program as plain data: `checker.md`.
 
 ## Cost
 
-Lexing, parsing and checking grow with the source's size, once each. Lowering grows with the instructions, once each; a run-time error's place is worked out only for the operations that can fail. LLVM's optimiser and lld dominate a build of a small program; the compile time is measured from the `fib-milestone` step on.
+Lexing, parsing and checking grow with the source's size, once each. Lowering grows with the instructions, once each; a run-time error's place is worked out only for the operations that can fail. LLVM's optimiser and lld dominate a build of a small program.
+
+## Compile time
+
+`build/release/compile_speed.exe` (`tests/compile_speed.cpp`) builds every program in `examples/` ten times through `pipeline::buildProgram` and prints each stage's best run and the best total (`docs/design/building.md`); run by hand at each phase's end, its numbers written here and compared with the last by the `docs-review` skill. `--set timeReport=true` shows the same stages for one run.
+
+| Measured | fib.car | fib_fast.car |
+|---|---|---|
+| Reading, lexing, parsing, checking, lowering | 0.16 ms | 0.14 ms |
+| LLVM, optimising at `-O2` and machine code | 7.11 ms | 7.52 ms |
+| Linking (import libraries and lld) | 7.34 ms | 7.11 ms |
+| **Total** | **14.79 ms** | **15.26 ms** |
+
+Measured Dec 2 2026, end of phase 2, on a release build. Caracal's own stages are about 1% of a build; LLVM and lld share the rest about evenly, so a faster build of small programs means asking less of them (`--set optimize=0`, a lighter link), not a faster front end. Rust's top complaint is compile time (`docs/research/COMPILE_TIME.md`): this table is the baseline that shows it creeping.
 
 ## Tests
 

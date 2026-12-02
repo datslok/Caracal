@@ -17,12 +17,8 @@ std::string tableLine(std::chrono::nanoseconds duration, std::string_view name) 
 }
 
 std::string table(const base::StageTimes& times, std::string_view shownSource, bool fromCache) {
-    std::string text =
-        std::format("compile time of {}:{}\n", shownSource, fromCache ? " none, it came from the cache" : "");
-    for (const base::StageTime& stage : times.stages()) {
-        text += tableLine(stage.duration, stage.name);
-    }
-    return text + tableLine(times.total(), "total");
+    return std::format("compile time of {}:{}\n", shownSource, fromCache ? " none, it came from the cache" : "") +
+           timeTable(times.stages(), times.total());
 }
 
 std::string json(const base::StageTimes& times, std::string_view shownSource, bool fromCache) {
@@ -38,6 +34,14 @@ std::string json(const base::StageTimes& times, std::string_view shownSource, bo
 }
 
 } // namespace
+
+std::string timeTable(const std::vector<base::StageTime>& stages, std::chrono::nanoseconds total) {
+    std::string text;
+    for (const base::StageTime& stage : stages) {
+        text += tableLine(stage.duration, stage.name);
+    }
+    return text + tableLine(total, "total");
+}
 
 std::string timeReport(const base::StageTimes& times, std::string_view shownSource, bool fromCache,
                        diagnostics::MessageFormat format) {

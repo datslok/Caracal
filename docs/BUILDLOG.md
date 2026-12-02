@@ -188,3 +188,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The tests' own `runProgram` now calls caracal's, so test programs run in a job object too, and one place starts programs.
 - caracal wrote `\r\n` through C's text mode while its programs write `\n`; `main` now writes bytes as they are.
 - Seen to fail: 34 plants across starting programs, the cache, the command line and `run` itself; misses were a guard covered twice by design, a key whose shaping the fingerprint already holds, and two cases of the list's rewrite on a hit, each answered by a new test.
+
+### `fib-milestone` (Dec 2 2026)
+
+- Research by two agents (`docs/research/COMPILE_TIME.md`, `LESSONS.md`), then four decisions: a table for one run's compile time, a speed tool rather than a failing threshold, one short page a lesson in PRIMM's order, output in its own block.
+- Measured: `fib.car` builds in about 15 ms on a release build; Caracal's own stages are about 1% of it, LLVM and lld share the rest about evenly. Durations come from a new stopwatch reading on the one clock interface, never the wall clock, which can jump.
+- A stage timed twice (the cache, looked in and later written) adds to its first line, so the table has one line a stage in the order they first ran; the report goes before the messages, keeping the JSON summary last.
+- The lesson test runs each example through the real `caracal.exe`, so a lesson shows exactly what a reader sees; its failures point at the lesson's own line. All five lessons passed on their first run, so a wrong answer was planted to prove the test looks.
+- Writing the lessons found that the fast `fib(92)` stops with an overflow although F(92) fits: the loop works out one number ahead. Kept as lesson 3's puzzle.
+- `runCaracal` and the sorted file listing moved into `tests/process_helpers`, shared by the run tests, the lesson test and the speed tool; the cache tests' fake clock became `tests/hand_clock.h`, shared by three files.
+- clang-format joined adjacent string literals in a test into one long line again; raw strings instead.
+- Seen to fail: 6 plants, each caught (stage lines not added up, "from the cache" dropped, linking left untimed, an output block after prose accepted, a wrong lesson answer, a broken example). A restored plant still sat in an unrebuilt `tests.exe` once and failed a later run: rebuild after undoing.

@@ -4,6 +4,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -80,6 +81,17 @@ std::filesystem::path testsProgramFolder() {
 
 std::filesystem::path repoFolder() {
     return testsProgramFolder().parent_path().parent_path();
+}
+
+std::vector<std::filesystem::path> sortedFiles(const std::filesystem::path& folder, std::string_view extension) {
+    std::vector<std::filesystem::path> files;
+    for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+        if (entry.path().extension() == extension) {
+            files.push_back(entry.path());
+        }
+    }
+    std::ranges::sort(files);
+    return files;
 }
 
 std::string bytesOf(const std::filesystem::path& path) {

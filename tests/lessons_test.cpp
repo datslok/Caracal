@@ -113,18 +113,6 @@ print(1)
 
 namespace {
 
-std::vector<std::filesystem::path> lessonFiles() {
-    std::vector<std::filesystem::path> lessons;
-    for (const auto& entry : std::filesystem::directory_iterator(repoFolder() / "docs" / "learn")) {
-        if (entry.path().extension() == ".md") {
-            lessons.push_back(entry.path());
-        }
-    }
-    // Sorted, so the run and its failures come in the same order every time (rule 9).
-    std::ranges::sort(lessons);
-    return lessons;
-}
-
 // One example, run as a user would; each difference is a failure at the lesson's own line.
 void checkExample(const std::filesystem::path& lesson, const LessonExample& example, int number) {
     const std::filesystem::path folder = freshFolder(std::format("lesson_{}_{}", lesson.stem().string(), number));
@@ -150,7 +138,7 @@ void checkExample(const std::filesystem::path& lesson, const LessonExample& exam
 } // namespace
 
 TEST(everyLessonExampleRunsAsItsLessonSays) {
-    const std::vector<std::filesystem::path> lessons = lessonFiles();
+    const std::vector<std::filesystem::path> lessons = sortedFiles(repoFolder() / "docs" / "learn", ".md");
     CHECK(!lessons.empty());
     for (const std::filesystem::path& lesson : lessons) {
         const LessonExamples read = lessonExamples(bytesOf(lesson));
@@ -161,6 +149,21 @@ TEST(everyLessonExampleRunsAsItsLessonSays) {
         int number = 0;
         for (const LessonExample& example : read.examples) {
             checkExample(lesson, example, ++number);
+        }
+    }
+}
+
+// The programs in examples/ build and run without a message, so none can quietly break.
+TEST(everyExampleRunsCleanly) {
+    const std::vector<std::filesystem::path> examples = sortedFiles(repoFolder() / "examples", ".car");
+    CHECK(!examples.empty());
+    for (const std::filesystem::path& example : examples) {
+        const std::filesystem::path folder = freshFolder("example_" + example.stem().string());
+        std::filesystem::copy_file(example, folder / example.filename());
+        const ProgramRun run = runCaracal(folder, L"run " + example.filename().wstring() + L" --set timeout=10");
+        const std::string where = "examples/" + example.filename().string();
+        if (run.exitCode != 0 || !run.errors.empty() || run.output.empty()) {
+            test::recordFailure(where, 1, std::format("exit code {}, standard error:\n{}", run.exitCode, run.errors));
         }
     }
 }

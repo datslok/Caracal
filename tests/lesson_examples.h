@@ -15,9 +15,9 @@ struct LessonExample {
     // The line of the ```car fence, for failures to point at.
     int line = 0;
     std::string fileName = "program.car";
-    std::string program;
-    std::string output;
-    std::string errors;
+    std::string program = "";
+    std::string output = "";
+    std::string errors = "";
     unsigned long exitCode = 0;
 };
 
