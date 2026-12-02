@@ -1,6 +1,6 @@
 # Unicode
 
-Covers: `src/unicode/`, `tools/fetch.py`, `tools/fetch_ucd.py`, `tools/code_point_trie.py`, `tools/unicode_data.py`, `tools/generate_unicode.py`, `tools/test_fetch.py`, `tools/test_code_point_trie.py`, `tools/test_unicode_data.py`, `tools/test_generate_unicode.py`, `tests/utf8_test.cpp`
+Covers: `src/unicode/`, `tools/fetch.py`, `tools/fetch_ucd.py`, `tools/code_point_trie.py`, `tools/unicode_data.py`, `tools/generate_unicode.py`, `tools/test_fetch.py`, `tools/test_code_point_trie.py`, `tools/test_unicode_data.py`, `tools/test_generate_unicode.py`, `tests/utf8_test.cpp`, `tests/unicode_test.cpp`
 
 What the lexer needs to know about a character, from tables generated out of Unicode's own data files, as Ocelot does. Why generated, and why NFC: `docs/design/names.md` and `docs/design/building.md` (the download); how NFC works and how others store it: `docs/research/NFC.md`.
 
@@ -53,6 +53,10 @@ One byte for each of the 1,114,112 code points, stored in blocks of 64 shared be
 ## Look-alikes
 
 `unicode::withoutLookAlike(c)` (`src/unicode/look_alikes.h`) gives the character from the user's list: `µ` is `μ`, `−` is `-` (`docs/design/names.md`). The list lives in one array in `look_alikes.cpp`, each entry with its decision's date; NFC already joins the characters Unicode calls the same (Kelvin's sign and `K`).
+
+## Superscript powers
+
+`unicode::superscriptBase(c)` (`src/unicode/superscripts.h`) gives the plain character a superscript stands for in a power, or 0: `²` is `2`, `⁻` is `-` (its decomposition is the minus sign, a look-alike of `-`), `ⁿ` is `n`, `ᵝ` is `β`. `unicode_data.superscript_bases` takes `<super>` decompositions of one character: digits, the signs `⁻ ⁺ ⁼ ⁽ ⁾` (the last four only for the fix a message offers), and modifier letters (Lm), so the ordinals `ª` and `º` (Lo) stay out. A modifier letter standing for anything but a letter, by the UCD's own categories (Python's Unicode may be older), stops the build. 287 pairs sorted by superscript, found by binary search.
 
 ## UTF-8
 

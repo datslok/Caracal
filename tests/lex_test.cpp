@@ -397,3 +397,57 @@ TEST(aWholeNumberPastTwoToTheSixtyFourIsTooLargeInEveryBase) {
     REQUIRE_EQUAL(lexed->collector.sorted().size(), 2);
     CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::numberTooLarge);
 }
+
+// Longest first: `//=` is one token, not `/` `/` `=`.
+TEST(everyOperatorIsItsOwnToken) {
+    auto lexed = lexOnly(": := = += -= *= /= //= ^= @= -> => .. ..< . , + - * / // ^ @ == != < > <= >=\n");
+    CHECK(
+        kindsOf(lexed->tokens) ==
+        (std::vector{TokenKind::colon,        TokenKind::colonEqual, TokenKind::equal,      TokenKind::plusEqual,
+                     TokenKind::minusEqual,   TokenKind::starEqual,  TokenKind::slashEqual, TokenKind::slashSlashEqual,
+                     TokenKind::caretEqual,   TokenKind::atEqual,    TokenKind::arrow,      TokenKind::fatArrow,
+                     TokenKind::dotDot,       TokenKind::dotDotLess, TokenKind::dot,        TokenKind::comma,
+                     TokenKind::plus,         TokenKind::minus,      TokenKind::star,       TokenKind::slash,
+                     TokenKind::slashSlash,   TokenKind::caret,      TokenKind::at,         TokenKind::equalEqual,
+                     TokenKind::notEqual,     TokenKind::less,       TokenKind::greater,    TokenKind::lessEqual,
+                     TokenKind::greaterEqual, TokenKind::endOfLine,  TokenKind::endOfFile}));
+    CHECK(lexed->collector.empty());
+}
+
+// The maths symbols give the same tokens as their keyboard forms (the user's choice, docs/design/names.md):
+// ≤ ≥ ≠ ∈ ↦, and the minus sign − pasted from a PDF.
+TEST(mathsSymbolsAreTheirKeyboardTwins) {
+    auto lexed =
+        lexOnly("\U00002264 \U00002265 \U00002260 \U00002208 \U000021A6 \U00002212 \U00002212= a\U00002212>b\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::lessEqual, TokenKind::greaterEqual, TokenKind::notEqual, TokenKind::inKeyword,
+                       TokenKind::fatArrow, TokenKind::minus, TokenKind::minusEqual, TokenKind::name, TokenKind::arrow,
+                       TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK(lexed->collector.empty());
+}
+
+// √ is sqrt and ∞ is inf: names, as their keyboard forms are.
+TEST(theRootAndInfinityAreNames) {
+    auto lexed = lexOnly("\U0000221A \U0000221E\n");
+    CHECK_EQUAL(nameText(*lexed, 0), "sqrt");
+    CHECK_EQUAL(nameText(*lexed, 1), "inf");
+}
+
+// A superscript power is `^` and its exponent: x² is x^2, r⁻¹ is r^-1, 2ⁿ is 2^n, x²³ is x^23. The `^` takes no
+// text of its own, so a message about it points at the superscript.
+TEST(superscriptsArePowers) {
+    auto lexed = lexOnly("x\U000000B2 r\U0000207B\U000000B9 2\U0000207F x\U000000B2\U000000B3\n");
+    REQUIRE(kindsOf(lexed->tokens) ==
+            (std::vector{TokenKind::name, TokenKind::caret, TokenKind::integer, TokenKind::name, TokenKind::caret,
+                         TokenKind::minus, TokenKind::integer, TokenKind::integer, TokenKind::caret, TokenKind::name,
+                         TokenKind::name, TokenKind::caret, TokenKind::integer, TokenKind::endOfLine,
+                         TokenKind::endOfFile}));
+    CHECK_EQUAL(integerAt(*lexed, 2), 2);
+    CHECK_EQUAL(integerAt(*lexed, 6), 1);
+    CHECK_EQUAL(nameText(*lexed, 9), "n");
+    CHECK_EQUAL(integerAt(*lexed, 12), 23);
+    CHECK_EQUAL(lexed->tokens.lengths[lex::TokenIndex{.value = 1}], 0);
+    CHECK_EQUAL(lexed->tokens.lengths[lex::TokenIndex{.value = 12}], 4);
+    CHECK_EQUAL(lexed->tokens.tokens[lex::TokenIndex{.value = 6}].offset(), 8);
+    CHECK(lexed->collector.empty());
+}

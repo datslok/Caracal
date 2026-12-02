@@ -90,23 +90,18 @@ std::optional<std::uint64_t> valueOf(std::string_view digits, unsigned radix) {
 // What a number's text turned out to be: a whole number with its value, a decimal, or a mistake with its message.
 struct Number {
     TokenKind kind = TokenKind::error;
-    diagnostics::Kind problem = diagnostics::Kind::badNumber;
     std::string message;
-    std::uint64_t value = 0;
+    // A whole number's digits, underscores and all, and their radix.
+    std::string_view digits;
+    unsigned radix = 10;
 };
 
 Number bad(std::string message) {
-    return {.kind = TokenKind::error, .problem = diagnostics::Kind::badNumber, .message = std::move(message)};
+    return {.kind = TokenKind::error, .message = std::move(message), .digits = {}, .radix = 10};
 }
 
-Number wholeNumber(std::string_view run, std::string_view digits, unsigned radix) {
-    const std::optional<std::uint64_t> value = valueOf(digits, radix);
-    if (!value) {
-        return {.kind = TokenKind::error,
-                .problem = diagnostics::Kind::numberTooLarge,
-                .message = std::format("`{}` is too large for an i64; the largest is 9223372036854775807", run)};
-    }
-    return {.kind = TokenKind::integer, .problem = diagnostics::Kind::badNumber, .message = {}, .value = *value};
+Number wholeNumber(std::string_view digits, unsigned radix) {
+    return {.kind = TokenKind::integer, .message = {}, .digits = digits, .radix = radix};
 }
 
 Number readPrefixed(std::string_view run, const Base& base) {
@@ -132,7 +127,7 @@ Number readPrefixed(std::string_view run, const Base& base) {
     if (!underscoresBetweenDigits(digits)) {
         return bad("an underscore goes between two digits, as in `1_000`");
     }
-    return wholeNumber(run, digits, base.radix);
+    return wholeNumber(digits, base.radix);
 }
 
 std::string_view takeDigits(std::string_view run, std::size_t& at) {
@@ -194,9 +189,9 @@ Number readDecimal(std::string_view run) {
                                wholeDigits.substr(firstNonZero), run.substr(whole.size())));
     }
     if (hasDot || hasExponent) {
-        return {.kind = TokenKind::decimal, .problem = diagnostics::Kind::badNumber, .message = {}, .value = 0};
+        return {.kind = TokenKind::decimal, .message = {}, .digits = {}, .radix = 10};
     }
-    return wholeNumber(run, whole, 10);
+    return wholeNumber(whole, 10);
 }
 
 } // namespace
@@ -211,6 +206,8 @@ std::uint32_t Lexer::numberEnd(std::uint32_t at) const {
         const bool hasNext = at + 1 < text.size();
         if (isDigit(character) || isAsciiLetter(character) || character == '_') {
             ++at;
+        } else if (static_cast<unsigned char>(character) >= 0x80 && continuesName(at)) {
+            at += characterAt(at).length;
         } else if (character == '.' && !(hasNext && (text[at + 1] == '.' || startsWord(text[at + 1])))) {
             ++at;
         } else if ((character == '+' || character == '-') && !prefixed && at > start &&
@@ -223,6 +220,24 @@ std::uint32_t Lexer::numberEnd(std::uint32_t at) const {
     return at;
 }
 
+// A whole number's value, or the message past 2^64 - 1; also for a superscript power's digits (symbols.cpp).
+void Lexer::lexWholeValue(std::string_view digits, unsigned radix, std::uint32_t start, std::uint32_t length) {
+    const std::optional<std::uint64_t> value = valueOf(digits, radix);
+    if (!value) {
+        addError(diagnostics::Kind::numberTooLarge, start, length,
+                 std::format("`{}` is too large for an i64; the largest is 9223372036854775807",
+                             text.substr(start, length)));
+        return;
+    }
+    add(TokenKind::integer, result.integers.push(*value).value, start, length);
+}
+
+bool Lexer::continuesName(std::uint32_t at) const {
+    const unicode::DecodedCharacter character = characterAt(at);
+    const unicode::NameClass nameClass = nameClassInLexer(character.codePoint);
+    return character.valid && (nameClass == unicode::NameClass::start || nameClass == unicode::NameClass::continuing);
+}
+
 void Lexer::lexNumber() {
     const std::uint32_t start = offset;
     offset = numberEnd(offset);
@@ -230,9 +245,9 @@ void Lexer::lexNumber() {
     const Base* base = baseOf(run);
     const Number number = base != nullptr ? readPrefixed(run, *base) : readDecimal(run);
     if (number.kind == TokenKind::error) {
-        addError(number.problem, start, offset - start, number.message);
+        addError(diagnostics::Kind::badNumber, start, offset - start, number.message);
     } else if (number.kind == TokenKind::integer) {
-        add(TokenKind::integer, result.integers.push(number.value).value, start, offset - start);
+        lexWholeValue(number.digits, number.radix, start, offset - start);
     } else {
         add(TokenKind::decimal, 0, start, offset - start);
     }

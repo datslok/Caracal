@@ -1,7 +1,8 @@
 #pragma once
 
 // The lexer's insides, shared by its source files, one idea each: tokenize.cpp the loop, names.cpp names,
-// numbers.cpp numbers, indentation.cpp blocks and line joining. Everything else uses lex/tokenized_file.h.
+// numbers.cpp numbers, symbols.cpp operators and superscripts, indentation.cpp blocks and line joining. Everything else
+// uses lex/tokenized_file.h.
 
 #include "lex/keywords.h"
 #include "lex/tokenized_file.h"
@@ -52,6 +53,13 @@ private:
 
     // numbers.cpp
     void lexNumber();
+    void lexWholeValue(std::string_view digits, unsigned radix, std::uint32_t start, std::uint32_t length);
+    bool continuesName(std::uint32_t at) const;
+
+    // symbols.cpp
+    void lexSymbol(char32_t codePoint, std::uint32_t length);
+    void lexOperator(char first, std::uint32_t firstLength);
+    void lexSuperscripts();
     std::uint32_t numberEnd(std::uint32_t at) const;
 
     // names.cpp

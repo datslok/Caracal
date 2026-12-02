@@ -72,7 +72,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Names in full: Unicode, subscripts, primes, NFC, look-alikes, the name rules, keywords: `lexer`
     - [x] Indentation: block start and end, brackets join lines, tabs, lone CR: `lexer`
     - [x] Numbers in every decided shape, and their errors: `lexer`
-    - [ ] Symbols, their maths twins, superscript powers: `lexer`
+    - [x] Symbols, their maths twins, superscript powers: `lexer`
     - [ ] Speed measured; `docs/architecture/lexer.md`: `lexer`
   - [ ] The parser in full: the slice's grammar, brackets when unclear, chains, recovery: `parser`
   - [ ] The checker: functions in any order, types, `:=`, "did you mean": `checker`

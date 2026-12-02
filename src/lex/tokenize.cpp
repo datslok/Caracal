@@ -80,7 +80,7 @@ void Lexer::lexOne() {
     }
 }
 
-// Past ASCII's fast cases: a character outside ASCII, bytes that aren't UTF-8, or a character with no meaning.
+// Past ASCII's fast cases: an operator, a character outside ASCII, or bytes that aren't UTF-8.
 void Lexer::lexOther() {
     const unicode::DecodedCharacter character = characterAt(offset);
     if (!character.valid) {
@@ -92,8 +92,10 @@ void Lexer::lexOther() {
         lexName();
     } else if (nameClass == unicode::NameClass::subscript || nameClass == unicode::NameClass::prime) {
         lexBadNameStart(nameClass);
+    } else if (nameClass == unicode::NameClass::superscript) {
+        lexSuperscripts();
     } else {
-        lexUnexpected(character.length);
+        lexSymbol(character.codePoint, character.length);
     }
 }
 
