@@ -80,6 +80,9 @@ Written from memory on Dec 1 2026, marked *(from memory)* where they're used.
 | Clang's fix-its and Rust's machine-applicable suggestions give exact edits; both have a JSON message form (Dec 2 2026) | errors.md, the compiler's messages |
 | Python's style guide (PEP 8) prefers brackets to a backslash for joining lines (Dec 2 2026) | syntax.md, only brackets join lines |
 | Julia allows a name to go on after a subscript (`x₁y`) (Dec 2 2026) | names.md, a subscript ends a name |
+| Python, Julia and Fortran read `2^3^2` top-down; MATLAB and Excel left to right (Dec 2 2026) | syntax.md, power towers; PRECEDENCE.md |
+| ISO's guide for formulas asks for brackets after a solidus (`a/bc`) (Dec 2 2026) | syntax.md, after `/` |
+| Python reads `a + b % c`, `not a == b` and `a ** b` as PRECEDENCE.md's Python column says (Dec 2 2026) | PRECEDENCE.md, Python's column |
 
 ### In the other research files
 
