@@ -7,6 +7,7 @@ The compiler's source folders and their layers (CLAUDE.md, rule 10): a folder in
 | Layer | Folder | Holds |
 |---|---|---|
 | 0 | `base/` | Interning (each name stored once, then a small number), arenas, vectors indexed by small numbers, the clock interface (rule 9) |
+| 0 | `unicode/` | Unicode's tables, generated at build time from its data files: what a character can be in a name, NFC |
 | 1 | `diagnostics/` | Error messages: one list of every kind, collected, then sorted by position so the order never changes (rule 9) |
 | 2 | `source/` | Loaded `.car` files; a position is one number, turned into line and column only when printed |
 | 3 | `lex/` | Text into tokens |

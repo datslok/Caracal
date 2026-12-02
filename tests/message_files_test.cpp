@@ -18,11 +18,6 @@ PlacedMessage unknownPrnt(std::uint32_t line, std::uint32_t column) {
 
 const std::string unknownPrntComment = "# message at 1: unknown-name: `prnt` isn't defined (4)\n";
 
-// The repo, found from tests.exe's place in build/<preset>/, so no folder of this machine is built in.
-std::filesystem::path repoFolder() {
-    return testsProgramFolder().parent_path().parent_path();
-}
-
 std::filesystem::path messageTestFolder() {
     return repoFolder() / "tests" / "messages";
 }
@@ -31,11 +26,6 @@ std::filesystem::path messageTestFolder() {
 // tools/update_messages.py to copy over the file.
 std::filesystem::path actualMessageFolder() {
     return testsProgramFolder() / "messages";
-}
-
-std::string readText(const std::filesystem::path& path) {
-    std::ifstream file(path, std::ios::binary);
-    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
 
 // Sorted by path, so failures come in the same order every run (rule 9).
@@ -66,7 +56,7 @@ std::vector<PlacedMessage> placedMessagesOf(const FrontEnd& front) {
 void checkMessageFile(const std::filesystem::path& path) {
     const std::filesystem::path relative = std::filesystem::relative(path, messageTestFolder());
     const std::string where = std::filesystem::relative(path, repoFolder()).generic_string();
-    const std::string fileText = readText(path);
+    const std::string fileText = bytesOf(path);
     auto front = runFrontEnd(withoutMessageComments(fileText));
     const std::vector<PlacedMessage> messages = placedMessagesOf(*front);
     const bool namedToFail = relative.filename().string().starts_with("fail_");
@@ -157,7 +147,7 @@ TEST(everyKindOfMessageHasAMessageTest) {
     };
     std::set<std::string> found;
     for (const std::filesystem::path& path : messageTestFiles()) {
-        for (std::string& kind : messageKindsIn(readText(path))) {
+        for (std::string& kind : messageKindsIn(bytesOf(path))) {
             found.insert(std::move(kind));
         }
     }

@@ -41,11 +41,6 @@ Built build(const std::string& testName, const std::string& source, int optimize
     return built;
 }
 
-std::string bytesOf(const std::filesystem::path& path) {
-    std::ifstream file(path, std::ios::binary);
-    return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
-}
-
 } // namespace
 
 // The milestone of print-42: a .car file becomes an .exe that prints, with no C library.

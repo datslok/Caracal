@@ -24,5 +24,7 @@ add_executable(tests
     command_line_test.cpp
     version_test.cpp
     watchdog_test.cpp
+    unicode_test.cpp
+    nfc_test.cpp
 )
-target_link_libraries(tests PRIVATE test_framework driver)
+target_link_libraries(tests PRIVATE test_framework driver unicode)

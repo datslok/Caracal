@@ -101,3 +101,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The comparison is whole files: a file without its message comments, run and given them back, must equal itself. So the rules for placing comments live in one C++ file, and the Python tool only copies.
 - Seen to fail: 7 plants, all caught: a message's wording, the column, comments kept in the code, a comment a line too low, the kind misread, a missing kind's file, a file misnamed `fail_`; and the tool copying unchanged files.
 - A heredoc wrote a real null byte for `L'\0'`, and another broke a docs script: scripts with backslashes go in files written by the editor, always.
+
+### `unicode-tables` (Dec 2 2026)
+
+- The user chose to download Unicode's data at build time, pinned and checked, as Ocelot does; Ocelot's download, trie and C++ writing were copied, trimmed to the one zip.
+- NFC researched first (`docs/research/NFC.md`), the design taken as it stood; the tables matched the research's counts exactly: 72 classes, 2,081 decompositions, 961 pairs.
+- The generator's own check caught Unicode 16's new case twice: composites that join the character before (U+113C5), then a chain of them (U+16126), found only after reading the data, as the research warned.
+- `\u` escapes Claude wrote in C++ arrived as raw characters, making `e` + accent and `é` look the same in a test; tests use `\U0000XXXX` now, a rule in CLAUDE.md.
+- Seen to fail: 18 plants. 16 caught at once; lookups above U+FFFF were never tested until a plant there went unseen, and one plant (reading a three-field line as a property) changes nothing on real data, so no test can see it.
+- The first fetch test expected the wrong sort order (capitals sort first); the test was wrong, not the code.

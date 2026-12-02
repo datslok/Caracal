@@ -19,3 +19,9 @@ std::filesystem::path freshFolder(const std::string& name);
 
 // The folder tests.exe runs from, build/<preset>/.
 std::filesystem::path testsProgramFolder();
+
+// The repo, found from tests.exe's place in build/<preset>/, so no folder of this machine is built in (rule 7).
+std::filesystem::path repoFolder();
+
+// A file's bytes as they are; empty when it can't be read.
+std::string bytesOf(const std::filesystem::path& path);

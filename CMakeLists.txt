@@ -32,6 +32,7 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 
 # The compiler's layers, lowest first (docs/LAYOUT.md).
 add_subdirectory(src/base)
+add_subdirectory(src/unicode)
 add_subdirectory(src/diagnostics)
 add_subdirectory(src/source)
 add_subdirectory(src/lex)

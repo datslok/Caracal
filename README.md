@@ -57,7 +57,7 @@ ninja -C build/release
 build/release/caracal.exe --version
 ```
 
-The first command configures once; the second builds `caracal.exe` and `tests.exe`. `cmake --preset debug` and `ninja -C build/debug` make a build for the debugger. More in [docs/architecture/build.md](docs/architecture/build.md).
+The first command configures once, downloading Unicode's data files (5.7 MB, once, so it needs the internet); the second builds `caracal.exe` and `tests.exe`. Building needs Python, which turns Unicode's files into tables. `cmake --preset debug` and `ninja -C build/debug` make a build for the debugger. More in [docs/architecture/build.md](docs/architecture/build.md).
 
 - **Tests:** `powershell -File tools/visible_tests.ps1` builds, then runs every test and check in a window of its own. The tools' tests need Python.
 - **Git's hooks:** run `git config core.hooksPath tools/githooks` once per clone, so every commit is checked for personal details and broken docs.
