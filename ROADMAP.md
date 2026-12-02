@@ -131,6 +131,7 @@ Milestone: a projectile simulation printing a table.
 
 - [ ] A run-time error's call stack: researched (Go's table, Rust's debug files), then built: `call-stack`
 - [ ] Number rules, `->`, every type's overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
+- [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
 
 ## Phase 4: Ownership and structs
 

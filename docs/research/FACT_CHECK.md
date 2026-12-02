@@ -88,6 +88,7 @@ Written from memory on Dec 1 2026, marked *(from memory)* where they're used.
 | Julia works out a function's return type from its body (Dec 2 2026) | CHECKER.md, return types; functions.md |
 | IEEE 754 gives `inf` or `-inf` for a decimal divided by zero, and `nan` for `0.0 / 0.0` (Dec 2 2026) | numbers.md, dividing by zero; LOWERING.md |
 | Programs and shells often use exit code 2 for wrong arguments (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
+| C++ lets a function with a deduced return type call itself once a `return` above has settled the type (Dec 2 2026) | DESIGN.md "Still open", a recursive function with no types |
 | Go keeps its own address-to-line table in every program; Rust reads the PDB through DbgHelp on Windows (Dec 2 2026) | errors.md, the call stack's own step; LOWERING.md |
 | Linux exit codes are 0 to 255; a Windows process ended by an unhandled exception exits with its code (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
 | x86-64-v2's extras (SSE4.1, SSE4.2, POPCNT) are in PCs from about 2008 on (Dec 2 2026) | building.md, x86-64-v2 by default; PRINT_DECIMALS.md, decision D |
