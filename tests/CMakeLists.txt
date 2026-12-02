@@ -14,6 +14,7 @@ add_executable(tests
     base_test.cpp
     diagnostics_test.cpp
     print_test.cpp
+    program_cache_test.cpp
     color_test.cpp
     source_test.cpp
     lex_test.cpp

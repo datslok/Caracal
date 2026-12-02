@@ -49,7 +49,29 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 - **The exit code is kept whole,** 32 bits; `crashName` names Windows' crash codes from Windows' header ntstatus.h (`STATUS_ACCESS_VIOLATION` for `0xC0000005`), as Cargo does.
 - **A program that can't start** gives a `startProblem` with Windows' own words, in English when installed, else its error number.
 
+## The cache of built programs
+
+`driver/program_cache.cpp` keeps what `caracal run` builds, one folder per user (`defaultCacheFolder`, `%LOCALAPPDATA%\caracal`), Zig's design (`docs/design/building.md`; research: `docs/research/RUN_COMMAND.md`).
+
+| In the cache | Holds |
+|---|---|
+| `h/<key>.txt` | A key's list: a line per source read, `size time hash path` |
+| `h/<key>.lock` | The key's lock, held while a run looks and builds |
+| `o/<fingerprint>/` | One program and what its build left beside it |
+| `tmp/<process>-<count>/` | A run's work folder while it builds |
+| `cleaned` | When the last cleaning ran, by the clock |
+
+- **The key** hashes the shaping (all that makes the program besides its sources: compiler, LLVM, settings, the source's printed name) and the source's absolute path; it names the list.
+- **The fingerprint** hashes the shaping and each source's contents, not its path, so one program kept in two folders is stored once. Both are BLAKE3 from LLVM, 128 bits as 32 hex characters.
+- **Looking (`open`):** takes the key's lock (`LockFileEx`; a second run of one program waits, then finds it), then checks each listed source. A source is read and hashed only when its size or time differ from the list's, or its time was untrusted. The fingerprint comes from the sources as they are now, so a source changed back finds its earlier program. A hit with changed times rewrites the list, so the next run reads nothing.
+- **Zig's guard:** the lock file is written as the run starts, and its time is the build's. A source whose time is not older is recorded as 0, never trusted, so a change within the same tick can't hide. Times are read through Windows, to 100 ns: libstdc++'s `std::filesystem` gives whole seconds on Windows (measured), which would make every quick edit-and-run read its source again.
+- **Storing (`store`):** the sources' texts as the compiler read them are hashed, never the files again, so a file changed after the build is never recorded as built. The work folder is renamed to its fingerprint; when one is there already, it is used and the work folder goes. An entry dropped without storing takes its work folder with it.
+- **Used and cleaned** (`markUsedEvery`, `cleanEvery`, `workFolderLeftAfter`): a hit marks its program and list used, at most once an hour; `cleanIfDue` runs at most once a day, deleting programs and lists unused for `keepDays` days and work folders a day old. A program still running can't be deleted and stays for next time.
+- **Cost:** a run looks at its sources' sizes and times, reads only the changed ones, and writes nothing on most hits; cleaning looks at the cache once a day.
+
 ## Tests
+
+`tests/program_cache_test.cpp` drives the cache with a fake clock and Windows' file times: found once built, changed sources, the size-and-time shortcut and Zig's guard on both sides, a source changed back, shaping, two folders sharing a program, a second run waiting on the lock, cleaning by age and at most daily, work folders.
 
 `tests/start_program_test.cpp` runs Windows' `cmd.exe`, which exits with any code and starts programs of its own: whole exit codes, a timeout and a program left running each ending its grandchild, streams to files, a missing program, crash names and the console handler's answers.
 

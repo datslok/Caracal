@@ -294,13 +294,18 @@ class Layers(LayeredTest):
 
 
 class OsClock(LayeredTest):
-    # Until the compiler's clock interface exists, no file in src/ may read the OS's clock, platform/ included.
-    def test_no_folder_or_file_may_read_the_os_clock_yet(self):
+    # Only the clock interface's own files (base/clock.h and .cpp) may read the OS's clock; a file of the same name
+    # elsewhere may not.
+    def test_only_the_clock_interfaces_files_may_read_the_os_clock(self):
         root = self.layered_repo({
+            "src/base/clock.h": "std::chrono::system_clock::time_point now() const;\n",
+            "src/base/clock.cpp": "return std::chrono::system_clock::now();\n",
             "src/core/clock.cpp": "return std::chrono::system_clock::now();\n",
             "src/platform/command_pipe.cpp": "const ULONGLONG deadline = GetTickCount64();\n",
         })
-        self.assertEqual(len(docs_check.check_os_clock(root)), 2)
+        problems = docs_check.check_os_clock(root)
+        self.assertEqual([problem.split(":")[0] for problem in problems],
+                         ["src/core/clock.cpp", "src/platform/command_pipe.cpp"])
 
     def test_each_way_of_reading_the_os_clock_elsewhere_is_named_with_its_line(self):
         root = self.layered_repo({"src/text/font.cpp": (

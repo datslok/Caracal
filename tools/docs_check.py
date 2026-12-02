@@ -61,9 +61,8 @@ USERS_DECISION = re.compile(r"[Tt]he user's [a-z ]+, (Jan|Feb|Mar|Apr|May|Jun|Ju
 # A timing ("16 ms", "60 fps"): measured, it belongs in the build log; a budget may stay.
 MEASUREMENT = re.compile(r"\b\d+(\.\d+)? ?(ms|us|fps|FPS)\b")
 
-# The files that hold the compiler's clock interface, the only ones that may read the OS's (rule 9). None yet: until
-# the interface exists, no file in src/ may read the clock.
-CLOCK_FILES = ()
+# The files that hold the compiler's clock interface, the only ones that may read the OS's (rule 9).
+CLOCK_FILES = ("src/base/clock.h", "src/base/clock.cpp")
 
 # Ways C++ reads the OS's time: the standard library's clocks, C's time() and clock(), Windows' and POSIX's own. A
 # name that only contains such a word (timeout(, runtime(, x.clock()) is not one.
