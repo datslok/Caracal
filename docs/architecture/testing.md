@@ -34,7 +34,7 @@ prnt(42)
 - **The comment:** `# message at` the column, the message's stable name, its text and, in brackets, how many bytes it underlines. Other comments are the test's own and stay as written.
 - **`fail_` in the name** means the file must give messages; any other file must give none.
 - **One test runs them all** (`everyMessageTestFileMatchesTheCompiler`): each file without its message comments goes through the front end, the messages are put back as comments, and the result must equal the file. No message may be missing or extra.
-- **Every kind of message has a file** (`everyKindOfMessageHasAMessageTest`), except the four about files on disk and linking, which can't come from code, and `invalid-utf8`, whose broken bytes an editor would easily mangle; their C++ tests are named in that test.
+- **Every kind of message has a file** (`everyKindOfMessageHasAMessageTest`), except the four about files on disk and linking, which can't come from code, and `invalid-utf8` and `lone-cr`, whose broken bytes and lone CRs an editor would easily mangle; their C++ tests are named in that test.
 - **When wording changes,** `python -I tools/update_messages.py [--build debug|release]` builds `tests.exe`, runs the file test, which writes each differing file to `build/<preset>/messages/`, and copies those over the tests. `git diff` then shows each new message beside its code, for a person to check.
 - **Where the files are:** found from `tests.exe`'s own place, `build/<preset>/`, two folders down from the repo, so no folder of this machine is built into it (rule 7).
 - **Cost:** the run grows with the number of files, the update with the files that changed.
