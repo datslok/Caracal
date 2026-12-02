@@ -75,6 +75,7 @@ Milestone ✔: `caracal run fib.car` prints Fibonacci numbers; a typo gives a cl
 
 Milestone: a projectile simulation printing a table.
 
+- [x] Lesson 4 split into choices and loops, three programs at most a page (the user's choice): `split-loops-lesson`
 - [ ] A run-time error's call stack: researched (Go's table, Rust's debug files), then built: `call-stack`
 - [ ] Number rules, `->`, every type's overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far

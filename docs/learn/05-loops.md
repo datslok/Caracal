@@ -1,25 +1,6 @@
-# Choices and loops
+# Loops
 
-A program can choose what to do, and do something many times.
-
-## `if`, `elif` and `else`
-
-```car
-temperature := 23
-
-if temperature < 10:
-    print(1)
-elif temperature < 25:
-    print(2)
-else:
-    print(3)
-```
-
-```output
-2
-```
-
-The lines indented under `if` run only when its condition is true. `elif` ("else if") is tried next, and `else` catches the rest. The `:` ends the line that asks; the indentation shows what belongs to it.
+A loop does something many times, without writing it out again.
 
 ## `for`: a counted loop
 
@@ -80,4 +61,4 @@ for i in 1 .. 10:
 - Print the numbers from 10 down to 1. (Hint: a `while` loop, and `-=`.)
 - How many years does a doubling take to pass a million? Predict first.
 
-**Next:** [Reading an error](05-errors.md)
+**Next:** [Reading an error](06-errors.md)
