@@ -50,6 +50,7 @@ class Budgets(RepoTest):
         root = self.repo({
             "CLAUDE.md": "x" * 8 * 1024,
             ".claude/rules/docs.md": "x" * 4 * 1024,
+            ".claude/rules/caracal.md": "x" * 8 * 1024,
             ".claude/skills/drive/SKILL.md": "x" * 4 * 1024,
             "src/html/CLAUDE.md": "x" * 4 * 1024,
             "README.md": "x" * 20 * 1024,
@@ -66,6 +67,7 @@ class Budgets(RepoTest):
         cases = {
             "CLAUDE.md": 8,
             ".claude/rules/docs.md": 4,
+            ".claude/rules/caracal.md": 8,
             ".claude/skills/drive/SKILL.md": 4,
             "src/html/CLAUDE.md": 4,
             "README.md": 20,
