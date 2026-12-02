@@ -1,0 +1,182 @@
+#include "program_text.h"
+
+#include <format>
+#include <stdexcept>
+
+namespace {
+
+using program::Op;
+
+const char* opName(Op op) {
+    switch (op) {
+    case Op::integer:
+        return "integer";
+    case Op::decimal:
+        return "decimal";
+    case Op::readLocal:
+        return "readLocal";
+    case Op::writeLocal:
+        return "writeLocal";
+    case Op::add:
+        return "add";
+    case Op::subtract:
+        return "subtract";
+    case Op::multiply:
+        return "multiply";
+    case Op::divide:
+        return "divide";
+    case Op::floorDivide:
+        return "floorDivide";
+    case Op::remainder:
+        return "remainder";
+    case Op::negate:
+        return "negate";
+    case Op::toDecimal:
+        return "toDecimal";
+    case Op::equal:
+        return "equal";
+    case Op::notEqual:
+        return "notEqual";
+    case Op::less:
+        return "less";
+    case Op::lessEqual:
+        return "lessEqual";
+    case Op::greater:
+        return "greater";
+    case Op::greaterEqual:
+        return "greaterEqual";
+    case Op::logicalNot:
+        return "logicalNot";
+    case Op::andStart:
+        return "andStart";
+    case Op::orStart:
+        return "orStart";
+    case Op::shortCircuitEnd:
+        return "shortCircuitEnd";
+    case Op::call:
+        return "call";
+    case Op::print:
+        return "print";
+    case Op::ifStart:
+        return "ifStart";
+    case Op::elseStart:
+        return "elseStart";
+    case Op::ifEnd:
+        return "ifEnd";
+    case Op::loopStart:
+        return "loopStart";
+    case Op::exitUnless:
+        return "exitUnless";
+    case Op::loopEnd:
+        return "loopEnd";
+    case Op::forStart:
+        return "forStart";
+    case Op::breakLoop:
+        return "breakLoop";
+    case Op::continueLoop:
+        return "continueLoop";
+    case Op::returnValue:
+        return "returnValue";
+    }
+    return "?";
+}
+
+const char* typeName(program::Type type) {
+    switch (type) {
+    case program::Type::nothing:
+        return "";
+    case program::Type::i64:
+        return " i64";
+    case program::Type::f64:
+        return " f64";
+    case program::Type::boolean:
+        return " boolean";
+    }
+    return " ?";
+}
+
+const program::Function& named(const program::Program& program, const base::Interner& names,
+                               std::string_view function) {
+    if (function == "script") {
+        return program.functions[program.script];
+    }
+    for (std::uint32_t id = 0; id < program.functions.size(); ++id) {
+        const program::FunctionId functionId{.value = id};
+        if (functionId != program.script && names.text(program.functions[functionId].name) == function) {
+            return program.functions[functionId];
+        }
+    }
+    throw std::invalid_argument(std::format("no function named {}", function));
+}
+
+} // namespace
+
+std::vector<std::string> programText(const program::Program& program, const base::Interner& names,
+                                     std::string_view function) {
+    const program::Function& checked = named(program, names, function);
+    const std::uint32_t first = checked.firstInstruction;
+    auto value = [&](std::uint32_t id) { return std::format("%{}", id - first); };
+    auto local = [&](std::uint32_t id) { return std::format("L{}", id - checked.firstLocal); };
+    std::vector<std::string> lines;
+    for (std::uint32_t index = first; index < first + checked.instructionCount; ++index) {
+        const program::Instruction& instruction = program.instructions[program::InstructionId{.value = index}];
+        std::string line = std::format("{}: {}{}", index - first, opName(instruction.op), typeName(instruction.type));
+        switch (instruction.op) {
+        case Op::integer:
+            line += std::format(" {}", program.integers[program::IntegerId{.value = instruction.first}]);
+            break;
+        case Op::decimal:
+            line += std::format(" {}", program.decimals[program::DecimalId{.value = instruction.first}]);
+            break;
+        case Op::readLocal:
+            line += " " + local(instruction.first);
+            break;
+        case Op::writeLocal:
+            line += std::format(" {} {}", local(instruction.first), value(instruction.second));
+            break;
+        case Op::add:
+        case Op::subtract:
+        case Op::multiply:
+        case Op::divide:
+        case Op::floorDivide:
+        case Op::remainder:
+        case Op::equal:
+        case Op::notEqual:
+        case Op::less:
+        case Op::lessEqual:
+        case Op::greater:
+        case Op::greaterEqual:
+            line += std::format(" {} {}", value(instruction.first), value(instruction.second));
+            break;
+        case Op::call: {
+            const program::Function& called = program.functions[program::FunctionId{.value = instruction.first}];
+            line += std::format(" {}", names.text(called.name));
+            for (std::uint32_t argument = 0; argument < called.parameterCount; ++argument) {
+                line += " " + value(program.arguments[instruction.second + argument].value);
+            }
+            break;
+        }
+        case Op::forStart:
+            line += std::format(" {} {}{}{}", local(instruction.first), value(instruction.second),
+                                instruction.inclusive ? ".." : "..<", value(instruction.third));
+            break;
+        case Op::returnValue:
+            if (instruction.type != program::Type::nothing) {
+                line += " " + value(instruction.first);
+            }
+            break;
+        case Op::elseStart:
+        case Op::ifEnd:
+        case Op::loopStart:
+        case Op::loopEnd:
+        case Op::breakLoop:
+        case Op::continueLoop:
+            break;
+        default:
+            line += " " + value(instruction.first);
+            break;
+        }
+        lines.push_back(std::move(line));
+    }
+    return lines;
+}

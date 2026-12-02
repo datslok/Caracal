@@ -1,0 +1,8 @@
+# message at 1: return-outside-function: `return` is only for inside a function (6)
+return 1
+# message at 1: outside-loop: `break` is only for inside a loop (5)
+break
+for i in 0 ..< 3:
+    continue
+# message at 1: outside-loop: `continue` is only for inside a loop (8)
+continue

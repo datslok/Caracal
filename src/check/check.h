@@ -10,9 +10,9 @@
 namespace check {
 
 /*
- * Names and types: the tree into the checked program. So far the first program's: `print` with one whole number. A
- * failed part is an error value every later check accepts in silence, so one mistake gives one message
- * (docs/research/PARSER_AND_ERRORS.md). The `checker` step brings the rest (ROADMAP.md).
+ * Names and types: the tree into the checked program (docs/architecture/checker.md). Every function's first line is
+ * read before any body, so functions may be used above where they are defined. A failed part is an error value
+ * every later check accepts in silence, so one mistake gives one message (docs/research/PARSER_AND_ERRORS.md).
  */
 program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& tokens, const base::Interner& names,
                            const source::SourceFiles& files, diagnostics::Collector& collector);

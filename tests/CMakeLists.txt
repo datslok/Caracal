@@ -18,6 +18,8 @@ add_executable(tests
     parse_test.cpp
     tree_text.cpp
     check_test.cpp
+    program_text.cpp
+    suggest_test.cpp
     message_files.cpp
     message_files_test.cpp
     build_test.cpp

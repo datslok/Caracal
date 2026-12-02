@@ -10,8 +10,18 @@
 #include <llvm/IR/LLVMContext.h>
 
 #include <optional>
+#include <string>
+#include <string_view>
 
 namespace pipeline {
+
+namespace {
+
+// Until the `lower-slice` step: the checker accepts more than lowering can run yet.
+constexpr std::string_view notRunnableYet =
+    "checked, but running it isn't built yet; so far Caracal runs only `print` of whole numbers";
+
+} // namespace
 
 bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem::path& executable,
                   const std::filesystem::path& workFolder, const Settings& settings, source::SourceFiles& files,
@@ -26,6 +36,12 @@ bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem
     const parse::Tree tree = parse::parseFile(tokens, files, collector);
     const program::Program checked = check::checkFile(tree, tokens, names, files, collector);
     if (collector.errorCount() > 0) {
+        return false;
+    }
+    if (!lower::canLower(checked)) {
+        collector.report({.kind = diagnostics::Kind::notBuiltYet,
+                          .span = std::nullopt,
+                          .message = std::string(notRunnableYet)});
         return false;
     }
     llvm::LLVMContext context;

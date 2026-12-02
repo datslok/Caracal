@@ -1,0 +1,14 @@
+# message at 1: recursion-needs-return-type: `fib` calls itself, so write its return type after `->` (3)
+fib(n: i64) :=
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+# message at 1: recursion-needs-return-type: `isEven` calls itself through `isOdd`, so write its return type after `->` (6)
+isEven(n: i64) :=
+    if n == 0:
+        return n
+    return isOdd(n - 1)
+isOdd(n: i64) :=
+    if n == 0:
+        return n
+    return isEven(n - 1)

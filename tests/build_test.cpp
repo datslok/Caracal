@@ -112,7 +112,7 @@ TEST(codeWithAMistakeBuildsNoProgram) {
     const Built built = build("mistake", "prnt(42)\n");
     CHECK(!built.succeeded);
     CHECK(!std::filesystem::exists(built.executable));
-    CHECK_EQUAL(built.messages, (Lines{"unknown-name: `prnt` isn't defined"}));
+    CHECK_EQUAL(built.messages, (Lines{"unknown-name: `prnt` isn't defined; did you mean `print`? It's built in"}));
 }
 
 TEST(aMissingSourceFileBuildsNoProgram) {

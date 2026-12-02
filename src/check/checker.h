@@ -1,0 +1,246 @@
+#pragma once
+
+// The checker's insides, shared by its files (docs/architecture/checker.md); check.h is its one entry.
+
+#include "base/interner.h"
+#include "check/scopes.h"
+#include "check/tree_shape.h"
+#include "diagnostics/collector.h"
+#include "lex/tokenized_file.h"
+#include "parse/parse.h"
+#include "program/program.h"
+#include "source/source_files.h"
+
+#include <cstdint>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <vector>
+
+namespace check {
+
+// What the checker knows of a function before and after checking its body.
+struct FunctionInfo {
+    // Its statement's nodes: functionStart first, the function node last.
+    parse::NodeRange nodes;
+    // Where its body's nodes begin: a block, or one expression.
+    std::uint32_t bodyBegin = 0;
+    base::NameId name;
+    base::Span nameSpan;
+    std::vector<base::NameId> parameterNames = {};
+    std::vector<base::Span> parameterSpans = {};
+    std::vector<program::Type> parameterTypes = {};
+    // A parameter had no type or a wrong one: its calls are accepted in silence.
+    bool signatureBroken = false;
+    bool returnWritten = false;
+    // Known once written, or once its body is checked; unknown when it couldn't be worked out (reported).
+    std::optional<program::Type> returnType = std::nullopt;
+    // The bindings its name got: false for a second definition of a name.
+    bool bound = false;
+};
+
+// Everything the checker's parts share while checking one file.
+struct Context {
+    const parse::Tree& tree;
+    const lex::TokenizedFile& tokens;
+    const base::Interner& names;
+    const source::SourceFiles& files;
+    diagnostics::Collector& collector;
+    program::Program program;
+    Scopes scopes;
+    // Indexed by program::FunctionId.
+    std::vector<FunctionInfo> functions;
+    // Indexed by name: where the script first defines it, so a function using it hears why it can't.
+    std::vector<std::optional<base::Position>> scriptVariables;
+
+    const parse::Node& node(std::uint32_t index) const {
+        return tree[parse::NodeIndex{.value = index}];
+    }
+
+    lex::TokenKind tokenKind(std::uint32_t nodeIndex) const {
+        return tokens.tokens[node(nodeIndex).token].kind();
+    }
+
+    base::NameId nameAt(std::uint32_t nodeIndex) const {
+        return {.value = tokens.tokens[node(nodeIndex).token].payload()};
+    }
+
+    base::Span spanOf(lex::TokenIndex token) const;
+    base::Span nodeSpan(std::uint32_t nodeIndex) const {
+        return spanOf(node(nodeIndex).token);
+    }
+    std::uint32_t lineOf(base::Position position) const;
+    std::string_view textOf(base::Span span) const;
+
+    void report(diagnostics::Kind kind, base::Span span, std::string message);
+
+    // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
+    void reportUnknown(base::NameId name, base::Span span);
+};
+
+// Spans from the first's start to the last's end.
+base::Span joined(base::Span first, base::Span last);
+
+// "an i64", "an f64", "true or false": how a message names a type.
+std::string describe(program::Type type);
+
+// The words and types built in, the same in every file.
+struct BuiltIn {
+    std::string_view text;
+    BindingKind kind;
+    program::Type type = program::Type::nothing;
+};
+std::vector<BuiltIn> builtIns();
+
+/*
+ * What an expression turned out to be, kept on a stack while a body's nodes are read children first. Nothing is
+ * emitted for a name or a written number until something uses it, so a written number can take the type it meets.
+ */
+enum class OperandKind : std::uint8_t {
+    value,
+    local,
+    wholeNumber,
+    decimalNumber,
+    // A call that gives no value.
+    nothing,
+    function,
+    print,
+    type,
+    typeNotBuilt,
+    // `a .. b`, for a `for` loop.
+    range,
+    // A name being defined.
+    binding,
+    // `x: T` before its value: `type` holds T.
+    annotation,
+    // Something already reported: every check accepts it in silence, so one mistake gives one message.
+    error,
+    // Where a call's arguments, or a bracket, begin.
+    callStart,
+    parenStart,
+    // The left side of an `and` or `or` (or a chain), its start instruction emitted.
+    shortCircuit,
+};
+
+struct Operand {
+    OperandKind kind;
+    base::Span span = {};
+    program::Type type = program::Type::nothing;
+    // An InstructionId, LocalId, FunctionId or NameId, by kind; a range's start value.
+    std::uint32_t id = 0;
+    // A range's end value.
+    std::uint32_t second = 0;
+    bool inclusive = false;
+    std::int64_t whole = 0;
+    double decimal = 0;
+    // A comparison's right side, for a chain going on from it: its value and type.
+    bool chains = false;
+    std::uint32_t chainRight = 0;
+    program::Type chainType = program::Type::nothing;
+};
+
+/*
+ * Checks one body, the script's or a function's, front to back with a stack of operands, emitting its instructions
+ * into the program as it goes (docs/architecture/checker.md). One instance per body.
+ */
+class BodyChecker {
+public:
+    // For the script, `function` is the script's and `info` null.
+    BodyChecker(Context& context, program::FunctionId function, FunctionInfo* info);
+
+    void checkNodes(parse::NodeRange range);
+    // Ends the body: its returns worked out and checked, its ranges in the program filled in.
+    void finish();
+
+private:
+    enum class FrameKind : std::uint8_t { ifChain, whileLoop, forLoop };
+    struct Frame {
+        FrameKind kind;
+        base::Position at;
+        bool awaitingCondition = false;
+        std::uint32_t nestedIfs = 0;
+        bool hasElse = false;
+        bool allBranchesReturn = true;
+        std::vector<std::vector<std::pair<base::NameId, Binding>>> branches = {};
+    };
+    enum class BlockOwner : std::uint8_t { body, branch, loop };
+    struct Block {
+        BlockOwner owner;
+        bool returns = false;
+    };
+    enum class LocalRole : std::uint8_t { variable, parameter, loopVariable, broken };
+    struct PendingReturn {
+        Operand constant;
+        program::InstructionId value;
+        program::InstructionId returnInstruction;
+    };
+
+    // body.cpp: the walk, blocks and statements.
+    void visit(std::uint32_t node);
+    void startBlock();
+    void endBlock();
+    void endIf();
+    void endLoop();
+    void define(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
+    bool mayDefine(base::NameId name, base::Span span, const Operand* value);
+    program::LocalId newLocal(base::NameId name, program::Type type, base::Position at, LocalRole role);
+    void assign(std::uint32_t node);
+    void returnValue(const Operand& value);
+    void returnNothing(base::Span span);
+    void settleReturnType(program::Type type);
+    void statementReturns(bool returns);
+    void loopJump(std::uint32_t node);
+    Operand pop();
+
+    // expressions.cpp: operands, operators and calls.
+    Operand resolve(base::NameId name, base::Span span);
+    Operand annotation(const Operand& type);
+    // Whether the operand is a value; reports what it is instead if not.
+    bool isValue(const Operand& operand);
+    std::optional<program::Type> typeOf(const Operand& operand) const;
+    bool fits(const Operand& operand, program::Type type) const;
+    std::string describeOperand(const Operand& operand) const;
+    program::InstructionId materialize(const Operand& operand, program::Type type);
+    program::Type defaultType(const Operand& operand) const;
+    program::InstructionId emit(program::Instruction instruction);
+    program::InstructionId constant(const Operand& operand, program::Type type);
+    Operand valueOperand(program::InstructionId id, program::Type type, base::Span span) const;
+    Operand prefix(std::uint32_t node, const Operand& operand);
+    Operand infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right);
+    Operand comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand range(lex::TokenKind op, const Operand& left, const Operand& right);
+    void startShortCircuit(std::uint32_t logicNode);
+    Operand endShortCircuit(const Operand& left, const Operand& right);
+    std::optional<program::InstructionId> condition(const Operand& operand);
+    Operand call(std::uint32_t node);
+    Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
+    Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments);
+
+    Context& context;
+    program::FunctionId function;
+    FunctionInfo* info;
+    std::uint32_t firstLocal;
+    std::uint32_t firstInstruction;
+    std::optional<TreeShape> shape;
+    // For each node starting the right side of an `and`, an `or` or a chained comparison: that operator's node.
+    std::vector<std::pair<std::uint32_t, std::uint32_t>> shortCircuitStarts;
+    std::vector<Operand> operands;
+    std::vector<Frame> frames;
+    std::vector<Block> blocks;
+    // Indexed by local, counted from this body's first.
+    std::vector<LocalRole> roles;
+    std::uint32_t loopDepth = 0;
+    // A function whose return type is left out: what its returns have shown so far.
+    std::optional<program::Type> returnType;
+    std::uint32_t returnTypeLine = 0;
+    std::vector<PendingReturn> pendingReturns;
+    // A return whose value was already reported: the return type may be unknowable, and calls stay silent.
+    bool brokenReturn = false;
+    // Parameters whose name was already taken, reported once: their uses are accepted in silence.
+    std::vector<base::NameId> clashingParameters;
+};
+
+} // namespace check

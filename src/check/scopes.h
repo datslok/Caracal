@@ -1,0 +1,90 @@
+#pragma once
+
+#include "base/interner.h"
+#include "base/position.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <utility>
+#include <vector>
+
+namespace check {
+
+enum class BindingKind : std::uint8_t {
+    none,
+    // `id` is the LocalId.
+    local,
+    // `id` is the FunctionId.
+    function,
+    print,
+    // `id` is the program::Type.
+    type,
+    // A number type that comes in phase 3, such as f32.
+    typeNotBuilt,
+    // Defined in only some branches of an `if`, or with different types: `id` indexes Scopes::partials.
+    partial,
+    // Its definition's line couldn't be read and was reported: every use is accepted in silence.
+    broken,
+};
+
+struct Binding {
+    BindingKind kind = BindingKind::none;
+    std::uint32_t id = 0;
+    // Where it is defined, for "defined on line 1"; built-in names have none.
+    bool builtIn = false;
+    base::Position definedAt;
+};
+
+// Why a name defined in an `if`'s branches doesn't live on after it.
+struct Partial {
+    // The `if`'s first token.
+    base::Position ifAt;
+    // Defined in every branch, but with these two types; else defined only in some.
+    bool typesDiffer = false;
+};
+
+/*
+ * Which name means what, at the place being checked. A name can't be defined again while it lives
+ * (docs/design/syntax.md), so each has at most one binding: a table indexed by the name's number, with a list of
+ * what each open block defined to undo when it ends. Looking a name up costs one index, whatever the program's size.
+ */
+class Scopes {
+public:
+    explicit Scopes(std::size_t nameCount) : bindings(nameCount) {}
+
+    const Binding& find(base::NameId name) const {
+        return bindings[name.value];
+    }
+
+    // A name for the whole file: a function, or a built-in name.
+    void defineGlobal(base::NameId name, Binding binding);
+
+    void open();
+    // Ends the innermost block; returns what it defined, in order.
+    std::vector<std::pair<base::NameId, Binding>> close();
+
+    // In the innermost block. A partial binding is replaced; the caller checks for any other first.
+    void define(base::NameId name, Binding binding);
+
+    // Every name in reach, globals first, then in the order defined, for suggestions (rule 9).
+    std::vector<base::NameId> namesInReach() const;
+
+    std::uint32_t addPartial(Partial partial) {
+        partials.push_back(partial);
+        return static_cast<std::uint32_t>(partials.size() - 1);
+    }
+
+    const Partial& partial(std::uint32_t id) const {
+        return partials[id];
+    }
+
+private:
+    std::vector<Binding> bindings;
+    std::vector<base::NameId> globals;
+    // What each open block defined, in order, and where each block's names start in it.
+    std::vector<base::NameId> defined;
+    std::vector<std::size_t> blockStarts;
+    std::vector<Partial> partials;
+};
+
+} // namespace check

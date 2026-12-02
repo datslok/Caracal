@@ -1,43 +1,138 @@
 #include "test.h"
 
 #include "compile_helpers.h"
+#include "program_text.h"
 
-#include <cstdint>
+#include <string>
 #include <vector>
 
 namespace {
 
-std::vector<std::int64_t> printedBy(const FrontEnd& front) {
-    std::vector<std::int64_t> numbers;
-    for (const program::Statement& statement : front.program.topLevel) {
-        numbers.push_back(front.program.values[statement.argument].integer);
-    }
-    return numbers;
+std::vector<std::string> checked(const std::string& text, std::string_view function = "script") {
+    auto front = runFrontEnd(text);
+    CHECK(front->collector.empty());
+    return programText(front->program, front->names, function);
 }
 
 } // namespace
 
 TEST(printOfANumberIsChecked) {
-    auto front = runFrontEnd("print(42)\n");
-    CHECK(front->collector.empty());
-    CHECK_EQUAL(printedBy(*front), (std::vector<std::int64_t>{42}));
-    CHECK(front->program.values[program::ValueId{.value = 0}].type == program::Type::i64);
+    CHECK_EQUAL(checked("print(42)\n"), (Lines{"0: integer i64 42", "1: print %0"}));
 }
 
 TEST(printsRunInTheOrderWritten) {
-    auto front = runFrontEnd("print(3)\nprint(1)\nprint(2)\n");
-    CHECK_EQUAL(printedBy(*front), (std::vector<std::int64_t>{3, 1, 2}));
+    CHECK_EQUAL(checked("print(3)\nprint(1)\n"),
+                (Lines{"0: integer i64 3", "1: print %0", "2: integer i64 1", "3: print %2"}));
 }
 
 TEST(theLargestI64Fits) {
-    auto front = runFrontEnd("print(9223372036854775807)\n");
-    CHECK(front->collector.empty());
-    CHECK_EQUAL(printedBy(*front), (std::vector<std::int64_t>{9223372036854775807}));
+    CHECK_EQUAL(checked("print(9223372036854775807)\n"), (Lines{"0: integer i64 9223372036854775807", "1: print %0"}));
 }
 
-// A bare name or number on its own line is checked like any expression; nothing is printed.
+// A bare name or number on its own line is checked like any expression; nothing is emitted.
 TEST(aBareNumberLineIsFine) {
-    auto front = runFrontEnd("42\nprint\n");
+    CHECK_EQUAL(checked("42\nprint\n"), Lines{});
+}
+
+TEST(definitionsAndChangesWriteLocals) {
+    CHECK_EQUAL(checked("x := 1\nx += 2\nprint(x)\n"),
+                (Lines{"0: integer i64 1", "1: writeLocal L0 %0", "2: readLocal i64 L0", "3: integer i64 2",
+                       "4: add i64 %2 %3", "5: writeLocal L0 %4", "6: readLocal i64 L0", "7: print %6"}));
+}
+
+TEST(aWrittenNumberTakesTheTypeItMeets) {
+    CHECK_EQUAL(checked("g := 9.81\ny := 2 * g\n"),
+                (Lines{"0: decimal f64 9.81", "1: writeLocal L0 %0", "2: decimal f64 2", "3: readLocal f64 L0",
+                       "4: multiply f64 %2 %3", "5: writeLocal L1 %4"}));
+}
+
+TEST(dividingWholeNumbersGivesADecimal) {
+    CHECK_EQUAL(checked("n := 7\nh := n / 2\n"),
+                (Lines{"0: integer i64 7", "1: writeLocal L0 %0", "2: readLocal i64 L0", "3: integer i64 2",
+                       "4: toDecimal f64 %2", "5: toDecimal f64 %3", "6: divide f64 %4 %5", "7: writeLocal L1 %6"}));
+}
+
+// As Python: `//` rounds down and `%` takes the divisor's sign.
+TEST(writtenNumbersAreWorkedOutWhileCompiling) {
+    CHECK_EQUAL(checked("x := 7 // 2 + (10 % 4)\ny := -7 % 3\nz := -7 // 2\n"),
+                (Lines{"0: integer i64 5", "1: writeLocal L0 %0", "2: integer i64 2", "3: writeLocal L1 %2",
+                       "4: integer i64 -4", "5: writeLocal L2 %4"}));
+}
+
+// `0 < x <= 10` is `0 < x and x <= 10`, with `x` read once.
+TEST(aChainComparesItsMiddleOnce) {
+    CHECK_EQUAL(checked("x := 5\nok := 0 < x <= 10\n"),
+                (Lines{"0: integer i64 5", "1: writeLocal L0 %0", "2: integer i64 0", "3: readLocal i64 L0",
+                       "4: less boolean %2 %3", "5: andStart %4", "6: integer i64 10", "7: lessEqual boolean %3 %6",
+                       "8: shortCircuitEnd boolean %7", "9: writeLocal L1 %8"}));
+}
+
+TEST(theRightSideOfAnOrIsInsideIt) {
+    CHECK_EQUAL(checked("x := 5\nok := x < 0 or x > 9\n"),
+                (Lines{"0: integer i64 5", "1: writeLocal L0 %0", "2: readLocal i64 L0", "3: integer i64 0",
+                       "4: less boolean %2 %3", "5: orStart %4", "6: readLocal i64 L0", "7: integer i64 9",
+                       "8: greater boolean %6 %7", "9: shortCircuitEnd boolean %8", "10: writeLocal L1 %9"}));
+}
+
+TEST(anIfWithElifAndElseNestsItsBlocks) {
+    CHECK_EQUAL(checked("x := 5\nif x < 0:\n    print(1)\nelif x < 9:\n    print(2)\nelse:\n    print(3)\n"),
+                (Lines{"0: integer i64 5",      "1: writeLocal L0 %0", "2: readLocal i64 L0", "3: integer i64 0",
+                       "4: less boolean %2 %3", "5: ifStart %4",       "6: integer i64 1",    "7: print %6",
+                       "8: elseStart",          "9: readLocal i64 L0", "10: integer i64 9",   "11: less boolean %9 %10",
+                       "12: ifStart %11",       "13: integer i64 2",   "14: print %13",       "15: elseStart",
+                       "16: integer i64 3",     "17: print %16",       "18: ifEnd",           "19: ifEnd"}));
+}
+
+TEST(loopsMarkTheirBlocks) {
+    CHECK_EQUAL(
+        checked("n := 3\nwhile n > 0:\n    n -= 1\n    if n == 1:\n        break\nfor i in 1 .. n:\n" "    continue\n"),
+        (Lines{"0: integer i64 3",
+               "1: writeLocal L0 %0",
+               "2: loopStart",
+               "3: readLocal i64 L0",
+               "4: integer i64 0",
+               "5: greater boolean %3 %4",
+               "6: exitUnless %5",
+               "7: readLocal i64 L0",
+               "8: integer i64 1",
+               "9: subtract i64 %7 %8",
+               "10: writeLocal L0 %9",
+               "11: readLocal i64 L0",
+               "12: integer i64 1",
+               "13: equal boolean %11 %12",
+               "14: ifStart %13",
+               "15: breakLoop",
+               "16: ifEnd",
+               "17: loopEnd",
+               "18: integer i64 1",
+               "19: readLocal i64 L0",
+               "20: forStart i64 L1 %18..%19",
+               "21: continueLoop",
+               "22: loopEnd"}));
+}
+
+// Defined in every branch, `dt` lives on after the `if` as one variable: each branch's local shares one storage.
+TEST(aNameDefinedInEveryBranchIsOneVariable) {
+    auto front = runFrontEnd("if 1 < 2:\n    dt := 1\nelse:\n    dt := 2\nprint(dt)\n");
     CHECK(front->collector.empty());
-    CHECK(front->program.topLevel.empty());
+    REQUIRE_EQUAL(front->program.locals.size(), 2u);
+    CHECK_EQUAL(front->program.locals[program::LocalId{.value = 0}].storage.value, 0u);
+    CHECK_EQUAL(front->program.locals[program::LocalId{.value = 1}].storage.value, 0u);
+}
+
+// `half` is used above its definition; its return type comes from its returns, the written 0 taking f64.
+TEST(aReturnTypeIsWorkedOutFromTheReturns) {
+    const std::string text = "print(half(3))\nhalf(n: i64) :=\n    if n < 0:\n        return 0\n    return n / 2\n";
+    CHECK_EQUAL(
+        checked(text, "half"),
+        (Lines{"0: readLocal i64 L0", "1: integer i64 0", "2: less boolean %0 %1", "3: ifStart %2", "4: decimal f64 0",
+               "5: returnValue f64 %4", "6: ifEnd", "7: readLocal i64 L0", "8: integer i64 2", "9: toDecimal f64 %7",
+               "10: toDecimal f64 %8", "11: divide f64 %9 %10", "12: returnValue f64 %11"}));
+    CHECK_EQUAL(checked(text), (Lines{"0: integer i64 3", "1: call f64 half %0", "2: print %1"}));
+}
+
+TEST(aOneLineFunctionReturnsItsExpression) {
+    CHECK_EQUAL(
+        checked("area(w: f64, h: f64) := w * h\n", "area"),
+        (Lines{"0: readLocal f64 L0", "1: readLocal f64 L1", "2: multiply f64 %0 %1", "3: returnValue f64 %2"}));
 }

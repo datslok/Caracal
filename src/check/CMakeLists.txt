@@ -1,4 +1,10 @@
 add_library(check STATIC
+    body.cpp
     check.cpp
+    context.cpp
+    expressions.cpp
+    scopes.cpp
+    suggest.cpp
+    tree_shape.cpp
 )
-target_link_libraries(check PUBLIC parse program)
+target_link_libraries(check PUBLIC parse program PRIVATE unicode)

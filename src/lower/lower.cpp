@@ -7,6 +7,8 @@
 #include <llvm/IR/Function.h>
 #include <llvm/IR/IRBuilder.h>
 
+#include <span>
+
 namespace lower {
 
 namespace {
@@ -76,6 +78,33 @@ llvm::Function* definePrintInteger(llvm::Module& module, WindowsCalls& windows) 
 
 } // namespace
 
+namespace {
+
+const program::Function& scriptOf(const program::Program& program) {
+    return program.functions[program.script];
+}
+
+// The script's instructions, in order.
+auto scriptInstructions(const program::Program& program) {
+    const program::Function& script = scriptOf(program);
+    return std::span(program.instructions.begin() + script.firstInstruction, script.instructionCount);
+}
+
+} // namespace
+
+bool canLower(const program::Program& program) {
+    for (const program::Instruction& instruction : scriptInstructions(program)) {
+        const bool wholeNumber = instruction.op == program::Op::integer;
+        const bool printOfOne = instruction.op == program::Op::print &&
+                                program.instructions[program::InstructionId{.value = instruction.first}].op ==
+                                    program::Op::integer;
+        if (!wholeNumber && !printOfOne) {
+            return false;
+        }
+    }
+    return true;
+}
+
 LoweredProgram lowerProgram(const program::Program& program, llvm::LLVMContext& context) {
     LoweredProgram lowered = {.module = std::make_unique<llvm::Module>("program", context), .imports = {}};
     llvm::Module& module = *lowered.module;
@@ -85,11 +114,16 @@ LoweredProgram lowerProgram(const program::Program& program, llvm::LLVMContext& 
                                          llvm::Function::ExternalLinkage, entryName, module);
     llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", start));
     llvm::Function* printInteger = nullptr;
-    for (const program::Statement& statement : program.topLevel) {
+    for (const program::Instruction& instruction : scriptInstructions(program)) {
+        if (instruction.op != program::Op::print) {
+            continue;
+        }
         if (!printInteger) {
             printInteger = definePrintInteger(module, windows);
         }
-        builder.CreateCall(printInteger, {builder.getInt64(program.values[statement.argument].integer)});
+        const program::Instruction& argument = program.instructions[program::InstructionId{.value = instruction.first}];
+        const std::int64_t value = program.integers[program::IntegerId{.value = argument.first}];
+        builder.CreateCall(printInteger, {builder.getInt64(value)});
     }
     windows.exitProcess(builder, builder.getInt32(0));
     return lowered;

@@ -1,0 +1,24 @@
+# `:=` defines, `=` and `+=` change, and a name lives in its block.
+total := 0
+total = total + 1
+total += 2
+for i in 0 ..< 3:
+    step := i * 2
+    total += step
+# Blocks side by side may reuse a name.
+for i in 0 ..< 2:
+    step := i
+    total -= step
+# A name defined in every branch, with one type, lives on after the `if`.
+if total > 3:
+    dt := 1
+elif total > 1:
+    dt := 2
+else:
+    dt := 3
+print(dt)
+# A name defined only in some branches may be defined again afterwards.
+if total > 3:
+    late := 1
+late := 2
+print(late)

@@ -87,9 +87,9 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Research: a name defined again, conditions, a script's variables, return types ([CHECKER.md](docs/research/CHECKER.md)): `checker`
     - [x] The Python cheat sheet's budget raised to 8 KB (the user's choice): `checker`
     - [x] Decisions: hiding a name in a block, `if count:`, a script's variables in functions, block bodies' `-> T`: `checker`
-    - [ ] Scopes: `:=`, `=` and `+=`, blocks, "did you mean" by Rust's distance: `checker`
-    - [ ] Types: i64, f64, true-or-false; numbers take the type they meet; operators, comparisons, conditions: `checker`
-    - [ ] Functions: signatures first, calls, `return`, a missing return, recursion's `-> T`: `checker`
+    - [x] Scopes: `:=`, `=` and `+=`, blocks, "did you mean" by Rust's distance: `checker`
+    - [x] Types: i64, f64, true-or-false; numbers take the type they meet; operators, comparisons, conditions: `checker`
+    - [x] Functions: signatures first, calls, `return`, a missing return, recursion's `-> T`: `checker`
     - [ ] `program/` holds functions, locals and statements; speed measured; `docs/architecture/checker.md`: `checker`
   - [ ] Lowering widened: functions, calls, `if`, loops, comparisons: `lower-slice`
   - [ ] Messages' JSON form, exact fixes, colour, the limit of 20: `diagnostics-forms`
