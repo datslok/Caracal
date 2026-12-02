@@ -29,6 +29,7 @@
 | [architecture/build.md](architecture/build.md) | How the compiler is built: CMake, Ninja, the presets, the tools' versions |
 | [architecture/testing.md](architecture/testing.md) | How the tests work: the framework, running them, `visible_tests.ps1`, the progress bar |
 | [architecture/command-line.md](architecture/command-line.md) | How caracal reads its command line: --set, aliases, the settings visitor |
+| [architecture/foundations.md](architecture/foundations.md) | How the compiler's foundations work: indices, interning, positions, source files, messages |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders, Claude's runs |
 | [LAYOUT.md](LAYOUT.md) | The compiler's source folders and their layers, base to driver |

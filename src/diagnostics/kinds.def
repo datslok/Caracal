@@ -1,0 +1,8 @@
+// Every kind of message the compiler gives, in one list (Carbon's kind.def): its name in the code, its stable name
+// for the JSON form that agents match on (never changed once shipped, docs/design/errors.md) and its severity.
+// Each kind has a test that produces it.
+//
+// CARACAL_DIAGNOSTIC(name, stableName, severity)
+
+CARACAL_DIAGNOSTIC(cannotReadFile, "cannot-read-file", error)
+CARACAL_DIAGNOSTIC(sourceTooLarge, "source-too-large", error)

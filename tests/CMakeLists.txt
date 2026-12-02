@@ -10,7 +10,10 @@ add_executable(tests
     framework_test.cpp
     progress_test.cpp
     settings_test.cpp
+    base_test.cpp
+    diagnostics_test.cpp
+    source_test.cpp
     command_line_test.cpp
     version_test.cpp
 )
-target_link_libraries(tests PRIVATE test_framework driver)
+target_link_libraries(tests PRIVATE test_framework source driver)
