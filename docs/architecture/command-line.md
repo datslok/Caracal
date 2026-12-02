@@ -87,7 +87,7 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 
 ## The time report
 
-`--set timeReport=true` makes `caracal run` and `build` time each stage (`base::StageTimes`, `foundations.md`): `cache` (cleaning, looking in, storing), then the pipeline's `reading`, `lexing`, `parsing`, `checking` and `lowering`, and `codegen/`'s `LLVM` (optimising and machine code) and `linking` (import libraries and lld). `driver/time_report.cpp` writes the table, or one JSON object with `messageFormat=json`, ahead of the messages, so the JSON summary stays the last line. A program found in the cache says so, its only stage the cache. A build that stops at a mistake reports the stages it ran.
+`--set timeReport=true` makes `caracal run` and `build` time each stage (`base::StageTimes`, `foundations.md`): `cache` (cleaning, looking in, storing), then the pipeline's `reading`, `lexing`, `parsing`, `checking` and `lowering`, and `codegen/`'s `LLVM` (optimising and machine code) and `linking` (import libraries and lld). `driver/time_report.cpp` writes the table (its lines from `timeTable`, which `tests/compile_speed.cpp` prints too), or one JSON object with `messageFormat=json`, ahead of the messages, so the JSON summary stays the last line. A program found in the cache says so, its only stage the cache. A build that stops at a mistake reports the stages it ran.
 
 ## Tests
 
