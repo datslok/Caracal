@@ -199,3 +199,28 @@ TEST(aFixAfterAGreekLetterIsMarkedUnderIt) {
                    .fix = diagnostics::Fix{.edits = {{.span = printed.span(10, 4), .text = "print"}}}}}});
     CHECK(printed.print().find("1 | e := \U000003B8 + print\n  |          ~~~~~\n") != std::string::npos);
 }
+
+// A wide character, as Chinese text or an emoji, takes two places on screen, so the underline after it moves two.
+TEST(theUnderlineSkipsTwoPlacesForAWideCharacter) {
+    Printed printed("x := \U00004E2D + prnt\n");
+    printed.collector.report(
+        {.kind = diagnostics::Kind::unknownName, .span = printed.span(11, 4), .message = "`prnt` isn't defined"});
+    const std::string output = printed.print();
+    CHECK(output.find(" --> test.car:1:10\n") != std::string::npos);
+    CHECK(output.find("1 | x := \U00004E2D + prnt\n  |           ^^^^\n") != std::string::npos);
+}
+
+TEST(anEmojiIsTwoPlacesWideUnderlined) {
+    Printed printed("x := \U0001F600\n");
+    printed.collector.report(
+        {.kind = diagnostics::Kind::unexpectedCharacter, .span = printed.span(5, 4), .message = "unexpected"});
+    CHECK(printed.print().find("1 | x := \U0001F600\n  |      ^^\n") != std::string::npos);
+}
+
+// A combining mark stacks on the letter before it and takes no place: `x̂` is one.
+TEST(aCombiningMarkTakesNoPlace) {
+    Printed printed("x\U00000302 + prnt\n");
+    printed.collector.report(
+        {.kind = diagnostics::Kind::unknownName, .span = printed.span(6, 4), .message = "`prnt` isn't defined"});
+    CHECK(printed.print().find("1 | x\U00000302 + prnt\n  |     ^^^^\n") != std::string::npos);
+}

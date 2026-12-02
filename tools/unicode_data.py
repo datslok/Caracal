@@ -42,6 +42,14 @@ class NameClass(IntEnum):
     prime = 5
 
 
+class ScreenWidth(IntEnum):
+    """How many places a character takes in a terminal, for placing a message's `^^^^` (docs/design/errors.md)."""
+
+    zero = 0
+    one = 1
+    two = 2
+
+
 def read_lines(text, source):
     """Each data line as ((first, last), [fields]), comments and blank lines skipped, fields stripped."""
     lines = []
@@ -98,6 +106,29 @@ def name_classes(core_properties_text, unicode_data_text):
     for prime in PRIMES:
         classes[prime] = NameClass.prime
     return classes
+
+
+def screen_widths(unicode_data_text, core_properties_text, east_asian_width_text, hangul_text):
+    """A ScreenWidth for every code point, by GCC's rules (contrib/unicode/gen_wcwidth.py, read in
+    docs/research/DIAGNOSTICS_FORMS.md): none for combining marks (Mn, Me), default-ignorables but the soft hyphen,
+    which shows, and Hangul's vowels and finals, which join the syllable before them; two for East Asian Wide and
+    Fullwidth; one for everything else, ambiguous and unassigned included. Emoji sequences wait for strings."""
+    widths = [ScreenWidth.one] * CODE_POINT_LIMIT
+    for (first, last), fields in read_lines(east_asian_width_text, "EastAsianWidth.txt"):
+        if fields[0] in ("W", "F"):
+            widths[first : last + 1] = [ScreenWidth.two] * (last + 1 - first)
+    zero = set()
+    for (first, _), fields in read_lines(unicode_data_text, "UnicodeData.txt"):
+        if fields[1] in ("Mn", "Me"):
+            zero.add(first)
+    ignorable = binary_property(core_properties_text, "DerivedCoreProperties.txt", "Default_Ignorable_Code_Point")
+    zero.update(ignorable - {0xAD})
+    for (first, last), fields in read_lines(hangul_text, "HangulSyllableType.txt"):
+        if fields[0] in ("V", "T"):
+            zero.update(range(first, last + 1))
+    for code_point in zero:
+        widths[code_point] = ScreenWidth.zero
+    return widths
 
 
 # Superscript signs and what they stand for in a power: ⁻ decomposes to the minus sign U+2212, which is the

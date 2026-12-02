@@ -110,7 +110,8 @@ class Generate(unittest.TestCase):
         with tempfile.TemporaryDirectory() as folder:
             ucd = Path(folder) / "UCD"
             ucd.mkdir()
-            (ucd / "DerivedCoreProperties.txt").write_text("0061 ; XID_Start\n0061 ; XID_Continue\n", encoding="utf-8")
+            (ucd / "DerivedCoreProperties.txt").write_text("0061 ; XID_Start\n0061 ; XID_Continue\n200D ; Default_Ignorable_Code_Point\n",
+                                                           encoding="utf-8")
             (ucd / "UnicodeData.txt").write_text("2080;SUBSCRIPT ZERO;No;0;EN;<sub> 0030;;0;0;N;;;;;\n",
                                                  encoding="utf-8")
             # The smallest file the checks accept: one exclusion with its No, and Hangul's vowels and finals Maybe.
@@ -118,10 +119,13 @@ class Generate(unittest.TestCase):
             properties = "0000 ; Full_Composition_Exclusion\n0000 ; NFC_QC; N\n"
             properties += "".join(f"{code_point:04X} ; NFC_QC; M\n" for code_point in hangul)
             (ucd / "DerivedNormalizationProps.txt").write_text(properties, encoding="utf-8")
+            (ucd / "EastAsianWidth.txt").write_text("4E00..9FFF;W\n", encoding="utf-8")
+            (ucd / "HangulSyllableType.txt").write_text("1160..11A7 ; V\n", encoding="utf-8")
             output = Path(folder) / "generated"
             generate_unicode.generate(ucd, output)
             tables = (("name_class", b"enum class NameClass"), ("normalization", b"struct Composition"),
-                      ("superscript_bases", b"struct SuperscriptBase"))
+                      ("superscript_bases", b"struct SuperscriptBase"),
+                      ("screen_width", b"enum class ScreenWidth"))
             for name, declared in tables:
                 header = (output / f"{name}.h").read_bytes()
                 self.assertIn(declared, header)

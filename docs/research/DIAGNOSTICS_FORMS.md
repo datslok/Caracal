@@ -80,6 +80,14 @@ The [spec](https://docs.oasis-open.org/sarif/sarif/v2.1.0/errata01/os/sarif-v2.1
 - **Colour codes:** set `ENABLE_VIRTUAL_TERMINAL_PROCESSING` (0x0004) with `ENABLE_PROCESSED_OUTPUT` through `SetConsoleMode`; failing with `ERROR_INVALID_PARAMETER` means an old Windows, so stay plain ([virtual terminal sequences](https://learn.microsoft.com/en-us/windows/console/console-virtual-terminal-sequences)). Clang uses the console's own colour calls unless `-fansi-escape-codes`.
 - **VS Code and Windows Terminal** run programs on ConPTY, a real console, so they look like one *(unverified)*.
 
+## Screen width
+
+Where a message's `^^^^` goes when the line holds wide characters or combining marks:
+
+- **GCC** ([gen_wcwidth.py](https://raw.githubusercontent.com/gcc-mirror/gcc/master/contrib/unicode/gen_wcwidth.py), [README](https://raw.githubusercontent.com/gcc-mirror/gcc/master/contrib/unicode/README), [utf8_gen.py](https://raw.githubusercontent.com/gcc-mirror/gcc/master/contrib/unicode/from_glibc/utf8_gen.py)): reads `UnicodeData.txt`, `DerivedCoreProperties.txt`, `EastAsianWidth.txt` and `HangulSyllableType.txt`. None for categories Mn and Me (and bidi class NSM), every `Default_Ignorable_Code_Point` but U+00AD, the soft hyphen, and Hangul jamo of type V and T; two for East Asian Width W and F, plus U+115F and two small forced ranges; one for everything else, ambiguous and unassigned included. No emoji data.
+- **Rust's `unicode-width`** ([docs](https://docs.rs/unicode-width/latest/unicode_width/), [README](https://raw.githubusercontent.com/unicode-rs/unicode-width/master/README.md)): none for default-ignorables, `Grapheme_Extend` and Hangul V and T; two for W and F, and for emoji sequences (ZWJ, modifiers, emoji presentation); ambiguous two only in an East Asian context.
+- **For Caracal:** GCC's character-by-character rules now, since code outside strings holds no sequences; Rust's sequence rules when strings arrive.
+
 ## What this suggests for Caracal
 
 - **The JSON form:** one object a line, as rustc, with a `type` on each and a summary object last (`{"type":"summary","errors":2,"warnings":1}`) rather than rustc's spanless error found by its text. SARIF can come later as an extra output if a service wants it.

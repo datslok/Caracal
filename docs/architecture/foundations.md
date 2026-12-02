@@ -37,7 +37,7 @@ A position is one 32-bit number across every loaded file: each file takes the ne
 - **`Diagnostic`:** a kind, an optional span (none for a message about no place, like a file that can't be read) its text, lowercase with no full stop (`docs/design/errors.md`), and its help lines.
 - **`Help`:** something to do, printed on its own `help:` line ("did you mean `fib`?"); a fact ("the largest is …") stays in the message. A help line may carry a `Fix`: edits (a span and the text put there; an empty span inserts) and how sure it is. `sure` only when the layer went on as if the fix were made: `x'` is then read as `x′`, `**` as `^`, a forgotten `:` as written; `maybe` for guesses.
 - **`Collector`:** `report` keeps every message and counts errors; `sorted` gives them by position, those without one first, and messages at one place in the order reported, so the output never depends on which phase ran first (rule 9).
-- **Still to come** (`diagnostics-forms`): the JSON form, colour, wide characters' width.
+- **Still to come** (`diagnostics-forms`): the JSON form, colour.
 
 ## Printing messages
 
@@ -45,7 +45,7 @@ A position is one 32-bit number across every loaded file: each file takes the ne
 
 - **Places** (`places.h`): the printer asks an interface for a position's file, line, column and line text; `SourceFiles` answers it from the layer above (Carbon's converter), so `diagnostics/` needs no file of its own.
 - **The human form,** Rust's shape (`docs/design/errors.md`): `error:` or `warning:` and the message, ` --> file:line:column`, the line with `^^^^` under the span (one `^` for an empty span, every line of a span over several), then each `help:`. A help with a fix shows each line it changes, the edits made, `~` under new text and `+` under an insertion. A blank line ends each message, and a count ends the run: `found 2 errors and 1 warning`.
-- **Lining up:** a tab is shown as the lexer counts it, 4 spaces; marks are placed by screen width, so far a character each.
+- **Lining up:** a tab is shown as the lexer counts it, 4 spaces; marks are placed by screen width (`unicode::screenWidth`): a combining mark takes no place, Chinese or an emoji two.
 - **The one-line form** (`messageFormat=short`): `file:line:column: error: message`, no help, no count; a message about no place is `error: message`.
 - **The limit** (`maxErrors`, 20; 0 shows every one, as Clang): once that many errors are shown and more exist, nothing after is shown, warnings included, then `error: too many errors (20); fix these and run again, or raise --set maxErrors`. The count still names them all.
 - **Settings** (`options.h`): `messageFormat` (human, short, json), `color` (auto, always, never), `maxErrors`, flat in `pipeline::Settings`, as the messages name them.

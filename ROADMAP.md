@@ -108,7 +108,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Research ([DIAGNOSTICS_FORMS.md](docs/research/DIAGNOSTICS_FORMS.md)); decisions: JSON lines, `sure` and `maybe`, colour: `diagnostics-forms`
     - [x] Messages carry help lines and fixes; the hints after `;` moved out; message tests show both: `diagnostics-forms`
     - [x] The printed form in Rust's shape, each fix's fixed line, the one-line form, the limit, a summary: `diagnostics-forms`
-    - [ ] Screen width from Unicode's East Asian Width, so `^^^^` lines up under wide characters: `diagnostics-forms`
+    - [x] Screen width from Unicode's East Asian Width, so `^^^^` lines up under wide characters: `diagnostics-forms`
     - [ ] The JSON form: one object a line, byte offsets, fixes with their sureness, the summary last: `diagnostics-forms`
     - [ ] Colour: the decided order, Windows' console and MSYS2's terminal, plain when it can't: `diagnostics-forms`
 - [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)

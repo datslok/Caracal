@@ -1,6 +1,8 @@
 #include "diagnostics/print.h"
 
 #include "diagnostics/kind.h"
+#include "unicode/screen_width.h"
+#include "unicode/utf8.h"
 
 #include <algorithm>
 #include <cstddef>
@@ -14,16 +16,18 @@ namespace {
 // The lexer counts a tab as 4 spaces (docs/architecture/lexer.md), so a line is shown with it as 4.
 constexpr std::size_t tabWidth = 4;
 
-// How many places text takes on screen: a tab 4, every other character 1 for now; wide characters come with
-// Unicode's East Asian Width (ROADMAP, diagnostics-forms).
+// How many places text takes on screen: a tab 4, each character as Unicode's widths say (none for a combining mark,
+// two for Chinese or an emoji), a broken byte one, as the lexer reports it.
 std::size_t screenWidth(std::string_view text) {
     std::size_t width = 0;
-    for (const char c : text) {
-        if (c == '\t') {
+    for (std::size_t at = 0; at < text.size();) {
+        const unicode::DecodedCharacter character = unicode::decodeUtf8(text, at);
+        if (character.codePoint == U'\t') {
             width += tabWidth;
-        } else if ((static_cast<unsigned char>(c) & 0xC0) != 0x80) {
-            ++width;
+        } else {
+            width += character.valid ? static_cast<std::size_t>(unicode::screenWidth(character.codePoint)) : 1;
         }
+        at += character.length;
     }
     return width;
 }

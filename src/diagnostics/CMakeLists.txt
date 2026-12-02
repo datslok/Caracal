@@ -4,4 +4,4 @@ add_library(diagnostics STATIC
     options.cpp
     print.cpp
 )
-target_link_libraries(diagnostics PUBLIC base)
+target_link_libraries(diagnostics PUBLIC base unicode)
