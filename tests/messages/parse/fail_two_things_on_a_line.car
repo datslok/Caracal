@@ -1,0 +1,2 @@
+# message at 7: expected-end-of-line: expected the end of the line; one statement goes on a line (2)
+print 42

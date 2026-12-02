@@ -73,19 +73,3 @@ TEST(theLargestWholeNumberLexes) {
     auto front = runFrontEnd("18446744073709551615\n");
     CHECK_EQUAL(front->tokens.integers[lex::IntegerId{.value = 0}], 18446744073709551615u);
 }
-
-TEST(aNumberTooLargeForAnyWholeTypeIsAMessage) {
-    const std::string expected = "1:7 number-too-large: `18446744073709551616` " + tooLargeForI64 + " (20)";
-    CHECK_EQUAL(messagesFor("print(18446744073709551616)\n"), (Lines{expected}));
-}
-
-TEST(anUnexpectedCharacterIsAMessageAndLexingGoesOn) {
-    CHECK_EQUAL(messagesFor("print(4$2)\nx := 1\n"), (Lines{"1:8 unexpected-character: unexpected character `$` (1)",
-                                                            "2:3 unexpected-character: unexpected character `:` (1)",
-                                                            "2:4 unexpected-character: unexpected character `=` (1)"}));
-}
-
-// A character of several bytes is one message, underlined whole.
-TEST(anUnexpectedCharacterIsWholeEvenInUtf8) {
-    CHECK_EQUAL(messagesFor("x€\n"), (Lines{"1:2 unexpected-character: unexpected character `€` (3)"}));
-}

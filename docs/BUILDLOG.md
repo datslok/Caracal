@@ -94,3 +94,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Seen to fail: 5 watchdog plants, a planted 30 s hang (stopped after 2 s with its name), then 23 compiler plants. 18 caught at once; `/Brepro` and `optimize` were missed, so the identical-builds test now sets `SOURCE_DATE_EPOCH` to two values and a new test compares `optimize=0` with 2, both then caught. Removing `/nodefaultlib` can't be caught until an object asks for a C library. `cannot-write-file` had no test; it has one now, its plant caught.
 - `tests.exe` relinks in 2 s with lld inside; `caracal.exe` doesn't hold lld until a command builds programs (`run-command`).
 - Inline heredoc scripts turned `\n` in C++ strings into real line breaks twice; scripts go in files written by the editor, as the build notes say.
+
+### `message-tests` (Dec 2 2026)
+
+- Every message test moved from C++ strings into 16 `.car` files under `tests/messages/`, plus one that must give none; the user chose comments above the line. The update tool wrote their comments, which matched the old C++ expectations exactly.
+- The comparison is whole files: a file without its message comments, run and given them back, must equal itself. So the rules for placing comments live in one C++ file, and the Python tool only copies.
+- Seen to fail: 7 plants, all caught: a message's wording, the column, comments kept in the code, a comment a line too low, the kind misread, a missing kind's file, a file misnamed `fail_`; and the tool copying unchanged files.
+- A heredoc wrote a real null byte for `L'\0'`, and another broke a docs script: scripts with backslashes go in files written by the editor, always.

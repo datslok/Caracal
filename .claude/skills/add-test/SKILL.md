@@ -11,7 +11,7 @@ How the framework works: `docs/architecture/testing.md`. CLAUDE.md rule 3: tests
 2. **A C++ test:** in `tests/<topic>_test.cpp`, `#include "test.h"`, one `TEST(whatItShows) { ... }` per behaviour, named as a sentence in `camelCase` (`aRunTakesItsName`). A new file is listed in `tests/CMakeLists.txt`; a new test in a listed file needs nothing.
 3. **Checks:** `CHECK_EQUAL(actual, expected)` for values (both printed on failure), `CHECK(condition)` otherwise. `REQUIRE` and `REQUIRE_EQUAL` only where going on makes no sense (a size before indexing).
 4. **A Python test of a tool:** `unittest`, in `tools/test_<tool>.py` or beside the tool (`tools/hooks/test_claude_hooks.py`); a file named `test_*.py` under `tools/` is run by the suite without being listed.
-5. **Error messages are a feature:** a test for each diagnostic checks its exact text, line and column.
+5. **Error messages are a feature:** each kind is tested by a `tests/messages/<layer>/fail_*.car` file, the expected messages written above their lines; write the code, run `python -I tools/update_messages.py`, read the comments it adds (`docs/architecture/testing.md`, "Message tests").
 6. **Deterministic** (rule 9): no real time, no randomness without a fixed seed, no order between tests (each sets up what it needs). Time comes only through the clock interface.
 7. **No adjacent string literals** in C++ (`"a " "b"`): clang-format does not settle on a layout for them. Join named strings with `+` instead.
 8. **Shared helpers** go in one `tests/<topic>_helpers.h`, never copied between test files.

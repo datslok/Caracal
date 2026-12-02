@@ -1,0 +1,5 @@
+# The error value is accepted in silence by every later check.
+# message at 7: unknown-name: `prnt` isn't defined (4)
+print(prnt(1))
+# message at 1: unknown-name: `prnt` isn't defined (4)
+prnt(1)(2)

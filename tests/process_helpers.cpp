@@ -52,3 +52,15 @@ std::filesystem::path freshFolder(const std::string& name) {
     std::filesystem::create_directories(folder);
     return folder;
 }
+
+std::filesystem::path testsProgramFolder() {
+    std::wstring path(MAX_PATH, L'\0');
+    while (true) {
+        const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+        if (length < path.size()) {
+            path.resize(length);
+            return std::filesystem::path(path).parent_path();
+        }
+        path.resize(path.size() * 2);
+    }
+}

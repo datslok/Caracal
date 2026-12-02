@@ -1,0 +1,6 @@
+# Lexing goes on after a bad character.
+# message at 8: unexpected-character: unexpected character `$` (1)
+print(4$2)
+# message at 3: unexpected-character: unexpected character `:` (1)
+# message at 4: unexpected-character: unexpected character `=` (1)
+x := 1
