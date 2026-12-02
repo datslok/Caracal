@@ -5,6 +5,8 @@
 namespace {
 
 const std::string_view commentStart = "# message at ";
+const std::string_view helpStart = "# help: ";
+const std::string_view fixStart = "# fix ";
 
 // The file's lines, each with its line ending; text after the last line ending is a last line without one.
 std::vector<std::string_view> linesOf(std::string_view text) {
@@ -32,17 +34,65 @@ std::string_view messageCommentBody(std::string_view line) {
     return line;
 }
 
+// Whether a line is one of the help or fix lines written under a message.
+bool isHelpOrFixComment(std::string_view line) {
+    line.remove_prefix(indentationOf(line).size());
+    return line.starts_with(helpStart) || line.starts_with(fixStart);
+}
+
+// In double quotes, with `"`, `\` and line ends escaped, so any edit's text reads back on one line.
+std::string quoted(std::string_view text) {
+    std::string result = "\"";
+    for (const char c : text) {
+        if (c == '"' || c == '\\') {
+            result += '\\';
+            result += c;
+        } else if (c == '\n') {
+            result += "\\n";
+        } else {
+            result += c;
+        }
+    }
+    return result + "\"";
+}
+
+// An edit on its message's line gives only the column: a line number would count the code without the comments,
+// which a reader of the file doesn't see.
+std::string fixLine(const PlacedFix& fix, std::uint32_t messageLine) {
+    std::string line = std::format("{}{}: ", fixStart, fix.sureness);
+    for (std::size_t index = 0; index < fix.edits.size(); ++index) {
+        const PlacedEdit& edit = fix.edits[index];
+        const std::string place =
+            edit.line == messageLine ? std::format("{}", edit.column) : std::format("{}:{}", edit.line, edit.column);
+        line += std::format("{}{} ({}) {}", index == 0 ? "" : ", ", place, edit.length, quoted(edit.text));
+    }
+    return line;
+}
+
 std::string commentFor(const PlacedMessage& message, std::string_view indentation) {
-    return std::format("{}{}{}: {}: {} ({})\n", indentation, commentStart, message.column, message.kind, message.text,
-                       message.length);
+    std::string comment = std::format("{}{}{}: {}: {} ({})\n", indentation, commentStart, message.column, message.kind,
+                                      message.text, message.length);
+    for (const PlacedHelp& help : message.help) {
+        comment += std::format("{}{}{}\n", indentation, helpStart, help.text);
+        if (help.fix) {
+            comment += std::format("{}{}\n", indentation, fixLine(*help.fix, message.line));
+        }
+    }
+    return comment;
 }
 
 } // namespace
 
 std::string withoutMessageComments(std::string_view fileText) {
     std::string code;
+    // Help and fix lines are the test's only right under a message, so a comment of the test's own that happens to
+    // start `# help:` stays.
+    bool underMessage = false;
     for (std::string_view line : linesOf(fileText)) {
-        if (messageCommentBody(line).empty()) {
+        if (!messageCommentBody(line).empty()) {
+            underMessage = true;
+        } else if (!(underMessage && isHelpOrFixComment(line))) {
+            underMessage = false;
             code += line;
         }
     }

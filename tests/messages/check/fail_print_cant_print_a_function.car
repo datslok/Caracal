@@ -1,2 +1,3 @@
-# message at 7: not-a-value: `print` is a function, not a value; call it with `()` (5)
+# message at 7: not-a-value: `print` is a function, not a value (5)
+# help: call it with `()`
 print(print)

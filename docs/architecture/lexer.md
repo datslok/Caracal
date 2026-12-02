@@ -23,13 +23,13 @@ Text into tokens: the first layer of `compiling.md`'s table. What it reads is de
 ## Numbers, operators and superscripts
 
 - **Numbers** (`docs/design/numbers.md`): the text runs over digits, letters, `_`, a dot unless a word or a second dot follows (`5.abs()`, `1..5`), and a sign after a base-10 `e`, so `0xFG` or `2x` is one mistake, not two tokens. Then it is read: a whole number in base 10, 16, 2 or 8 becomes a `u64` in `integers`; a decimal (a dot or an exponent) stays text, turned into a value once its type is known, so `0.1` as an `f32` is the nearest `f32`. Every other shape is `bad-number`, with the fix where there is one; past 2^64 - 1 is `number-too-large`.
-- **Operators** (`symbols.cpp`): one list, longest first, so `//=` is one token. Each maths symbol is its keyboard twin's token (`≤` is `<=`, `∈` is `in`, `↦` is `=>`); `√` and `∞` are the names `sqrt` and `inf`; the minus sign `−` goes through the look-alike list, so `−=` is `-=`. `∂` and `∇` are `reserved-symbol`; Python's `**` is `wrong-operator`.
+- **Operators** (`symbols.cpp`): one list, longest first, so `//=` is one token. Each maths symbol is its keyboard twin's token (`≤` is `<=`, `∈` is `in`, `↦` is `=>`); `√` and `∞` are the names `sqrt` and `inf`; the minus sign `−` goes through the look-alike list, so `−=` is `-=`. `∂` and `∇` are `reserved-symbol`; Python's `**` is `wrong-operator`, then read as `^`, so its fix is `sure`.
 - **Superscripts** are a power: `^` with no text of its own, then the exponent from `unicode::superscriptBase`: a number with maybe a minus (`r⁻¹` is `r ^ - 1`) or one letter (`2ⁿ` is `2 ^ n`). Anything else is `bad-power` with the keyboard form (`^(n-1)`); a superscript with no power meaning (`º`) is `unexpected-character`.
 
 ## Mistakes
 
-- **Mistakes** are an error token over the text plus a message, and lexing goes on: `unexpected-character` (a whole UTF-8 character), `invalid-utf8` (a run of bad bytes, one message), `bad-name-start` (`_x`, `ₙ`, `′`), `bad-name-end` (`x₁y`, `x′₀`, with the fix), `too-many-marks` (past 30 in a row), `apostrophe-for-prime` (`x'`), `number-too-large` (past 2⁶⁴ − 1). Blocks, brackets, numbers and symbols add their own, named above.
-- **No mistake stops the lexer:** each is an error token (or, for a tab or an unmatched indent, which it fully recovers from, a message alone), so later layers see a complete token list and one run reports every mistake.
+- **Mistakes** are an error token over the text plus a message, and lexing goes on: `unexpected-character` (a whole UTF-8 character), `invalid-utf8` (a run of bad bytes, one message), `bad-name-start` (`_x`, `ₙ`, `′`), `bad-name-end` (`x₁y`, `x′₀`, with the fix), `too-many-marks` (past 30 in a row), `number-too-large` (past 2⁶⁴ − 1). Blocks, brackets, numbers and symbols add their own, named above. `apostrophe-for-prime` (`x'`) is the one name mistake read on as meant: the name is `x′`, so its fix is `sure`; past four apostrophes no prime fits and it is an error token.
+- **No mistake stops the lexer:** each is an error token (or, for one it fully recovers from, a message alone: a tab, an unmatched indent, `x'`, `**`), so later layers see a complete token list and one run reports every mistake.
 
 ## Speed
 

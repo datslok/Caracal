@@ -1,5 +1,6 @@
 # In Python _count means private; Caracal says `private`.
-# message at 7: bad-name-start: a name starts with a letter, not `_`; for a hidden name, use `private` (6)
+# message at 7: bad-name-start: a name starts with a letter, not `_` (6)
+# help: for a hidden name, use `private`
 print(_count)
 # message at 7: bad-name-start: a name starts with a letter; a subscript only ends one, as in `x₀` (3)
 print(ₙ)

@@ -53,8 +53,8 @@ std::vector<parse::NodeRange> collectFunctions(Context& context) {
                                         {.kind = BindingKind::function, .id = id, .definedAt = info.nameSpan.start});
             info.bound = true;
         } else if (existing.builtIn) {
-            context.report(diagnostics::Kind::alreadyDefined, info.nameSpan,
-                           std::format("`{}` is built in; pick another name", text));
+            context.report(diagnostics::Kind::alreadyDefined, info.nameSpan, std::format("`{}` is built in", text),
+                           {{.text = "pick another name"}});
         } else {
             context.report(diagnostics::Kind::alreadyDefined, info.nameSpan,
                            std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)));
@@ -119,9 +119,8 @@ void readSignature(Context& context, FunctionInfo& info) {
         if (kind == parse::NodeKind::typedParameter) {
             type = typeAt(context, shape, node - 2);
         } else {
-            context.report(diagnostics::Kind::notBuiltYet, span,
-                           std::format("a parameter without a type isn't built yet; write one, as in `{}: f64`",
-                                       context.textOf(span)));
+            context.report(diagnostics::Kind::notBuiltYet, span, "a parameter without a type isn't built yet",
+                           {{.text = std::format("write one, as in `{}: f64`", context.textOf(span))}});
         }
         info.signatureBroken = info.signatureBroken || !type;
         info.parameterNames.push_back(context.nameAt(nameNode));

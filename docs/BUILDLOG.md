@@ -166,3 +166,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Program size: 2.5 KB for `print(42)`, 16 KB once a decimal is printed, the table most of it.
 - Seen to fail: 29 plants across the runtime, lowering, the checker and two tools, all caught; three missed at first showed weak tests (snapping, a filter naming the wrong test, folding cases where the old formula agreed), each strengthened.
 - Heredocs here turn `\n` in a script into a real line break: edit scripts go through the Write tool.
+
+### `diagnostics-forms` (Dec 2 2026)
+
+- Research first (`docs/research/DIAGNOSTICS_FORMS.md`, an agent for rustc, Clang, GCC, SARIF and colour on Windows, a second for screen widths), then four decisions, one at a time: one JSON object a line, fixes `sure` or `maybe`, `NO_COLOR` before `FORCE_COLOR`, every fix showing its fixed line.
+- Hints after a `;` became help lines: something to do is a help line, a fact stays in the message. Seven kinds got fixes; three are `sure`, so the lexer now reads `x'` as `x′` and `**` as `^`, as Clang requires of a sure fix.
+- A test makes every `sure` fix in the message tests and checks one message fewer, so the promise is checked, not trusted.
+- A fix's line number in a message test first counted the code without its comments, which no reader sees; now only the column is written when the edit is on the message's line.
+- The printer asks `diagnostics::Places` where a position is, and `SourceFiles` answers (Carbon's converter), so no layer moved.
+- Screen widths: GCC's rules, character by character, a 14.2 KB trie from four files already in the pinned zip; Rust's emoji sequences wait for strings.
+- clang-format split two long test strings into neighbouring literals it can't settle; named strings joined with `+` instead.
+- Seen to fail: 43 plants across the help lines, the message tests, the printer, the widths, the JSON form and colour; two missed at first (marks placed by bytes, byte offsets counted from the line), each answered by a new test.

@@ -40,15 +40,31 @@ std::vector<std::filesystem::path> messageTestFiles() {
     return files;
 }
 
+std::optional<PlacedFix> placedFixOf(const FrontEnd& front, const std::optional<diagnostics::Fix>& fix) {
+    if (!fix) {
+        return std::nullopt;
+    }
+    PlacedFix placed = {.sureness = fix->sureness == diagnostics::Sureness::sure ? "sure" : "maybe"};
+    for (const diagnostics::Edit& edit : fix->edits) {
+        const source::Location at = front.files.locate(edit.span.start);
+        placed.edits.push_back({.line = at.line, .column = at.column, .length = edit.span.length, .text = edit.text});
+    }
+    return placed;
+}
+
 std::vector<PlacedMessage> placedMessagesOf(const FrontEnd& front) {
     std::vector<PlacedMessage> messages;
     for (const diagnostics::Diagnostic& message : front.collector.sorted()) {
         const source::Location at = front.files.locate(message.span->start);
-        messages.push_back({.line = at.line,
-                            .column = at.column,
-                            .kind = std::string(diagnostics::stableName(message.kind)),
-                            .text = message.message,
-                            .length = message.span->length});
+        PlacedMessage placed = {.line = at.line,
+                                .column = at.column,
+                                .kind = std::string(diagnostics::stableName(message.kind)),
+                                .text = message.message,
+                                .length = message.span->length};
+        for (const diagnostics::Help& help : message.help) {
+            placed.help.push_back({.text = help.text, .fix = placedFixOf(front, help.fix)});
+        }
+        messages.push_back(std::move(placed));
     }
     return messages;
 }
@@ -122,6 +138,35 @@ TEST(takingCommentsOutLeavesTheCode) {
     CHECK_EQUAL(withoutMessageComments(file), "# a comment of the test's own stays\nprnt(42)\n    x\n");
 }
 
+TEST(helpLinesAndFixesGoUnderTheirMessage) {
+    PlacedMessage message = unknownPrnt(1, 1);
+    message.help = {
+        {.text = "did you mean `print`? It's built in",
+         .fix = PlacedFix{.sureness = "maybe", .edits = {{.line = 1, .column = 1, .length = 4, .text = "print"}}}},
+        {.text = "no fix here"}};
+    CHECK_EQUAL(withMessageComments("prnt(1)\n", {message}),
+                unknownPrntComment + "# help: did you mean `print`? It's built in\n" +
+                    "# fix maybe: 1 (4) \"print\"\n# help: no fix here\nprnt(1)\n");
+}
+
+// A fix's text is quoted, so an insertion of a quote, a backslash or a line end reads back unambiguously. An edit
+// on another line than its message's names the line, counted in the code without the comments.
+TEST(aFixWithSeveralEditsQuotesEachText) {
+    PlacedMessage message = unknownPrnt(1, 1);
+    const std::vector<PlacedEdit> edits = {{.line = 1, .column = 1, .length = 0, .text = "(\"\\\n"},
+                                           {.line = 2, .column = 3, .length = 1, .text = ""}};
+    message.help = {{.text = "wrap it", .fix = PlacedFix{.sureness = "sure", .edits = edits}}};
+    CHECK_EQUAL(withMessageComments("prnt\n", {message}),
+                unknownPrntComment + "# help: wrap it\n# fix sure: 1 (0) \"(\\\"\\\\\\n\", 2:3 (1) \"\"\nprnt\n");
+}
+
+TEST(takingCommentsOutTakesHelpAndFixLinesToo) {
+    const std::string file = unknownPrntComment + "# help: did you mean `print`?\n# fix maybe: 1:1 (4) \"print\"\n" +
+                             "prnt(1)\n# help: a comment of the test's own, under no message, stays\n";
+    CHECK_EQUAL(withoutMessageComments(file),
+                "prnt(1)\n# help: a comment of the test's own, under no message, stays\n");
+}
+
 TEST(theKindsOfAFilesMessagesAreFound) {
     const std::string file = unknownPrntComment + "# message at 7: number-too-large: too large (20)\nx\n";
     CHECK_EQUAL(messageKindsIn(file), (std::vector<std::string>{"unknown-name", "number-too-large"}));
@@ -135,6 +180,47 @@ TEST(everyMessageTestFileMatchesTheCompiler) {
     REQUIRE(!files.empty());
     for (const std::filesystem::path& path : files) {
         checkMessageFile(path);
+    }
+}
+
+namespace {
+
+// The code with a fix's edits made, the last first so earlier offsets stay right.
+std::string withFixApplied(const FrontEnd& front, const diagnostics::Fix& fix) {
+    std::string code(front.files.text(front.file));
+    std::vector<diagnostics::Edit> edits = fix.edits;
+    std::ranges::sort(edits, [](const auto& left, const auto& right) { return left.span.start > right.span.start; });
+    const std::uint32_t fileStart = front.files.position(front.file, 0).value;
+    for (const diagnostics::Edit& edit : edits) {
+        code.replace(edit.span.start.value - fileStart, edit.span.length, edit.text);
+    }
+    return code;
+}
+
+} // namespace
+
+// A `sure` fix is what the compiler itself went on as if written (docs/design/errors.md, Clang's rule), so making
+// it takes away its own message and brings no new one.
+TEST(everySureFixTakesAwayItsMessageAndBringsNoOther) {
+    for (const std::filesystem::path& path : messageTestFiles()) {
+        const std::filesystem::path relative = std::filesystem::relative(path, messageTestFolder());
+        const Through through = relative.begin()->string() == "check" ? Through::check : Through::parse;
+        const auto front = runFrontEnd(withoutMessageComments(bytesOf(path)), through);
+        const std::size_t before = front->collector.sorted().size();
+        for (const diagnostics::Diagnostic& message : front->collector.sorted()) {
+            for (const diagnostics::Help& help : message.help) {
+                if (!help.fix || help.fix->sureness != diagnostics::Sureness::sure) {
+                    continue;
+                }
+                const auto fixed = runFrontEnd(withFixApplied(*front, *help.fix), through);
+                const std::size_t after = fixed->collector.sorted().size();
+                if (after != before - 1) {
+                    test::recordFailure(relative.generic_string(), front->files.locate(message.span->start).line,
+                                        std::format("its sure fix \"{}\" leaves {} messages of {}, not one fewer",
+                                                    help.fix->edits.front().text, after, before));
+                }
+            }
+        }
     }
 }
 

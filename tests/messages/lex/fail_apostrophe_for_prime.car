@@ -1,4 +1,8 @@
-# message at 7: apostrophe-for-prime: a prime is `′`, not `'`: write `x′` (2)
+# message at 7: apostrophe-for-prime: a prime is `′`, not `'` (2)
+# help: write `x′`
+# fix sure: 7 (2) "x′"
 print(x')
-# message at 7: apostrophe-for-prime: a prime is `′`, not `'`: write `f″` (3)
+# message at 7: apostrophe-for-prime: a prime is `′`, not `'` (3)
+# help: write `f″`
+# fix sure: 7 (3) "f″"
 print(f'')

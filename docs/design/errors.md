@@ -59,9 +59,21 @@ help: did you mean `fib`? It's defined on line 1
 - **The line as written, the spot underlined,** one plain statement of what's wrong, then a hint when there is one.
 - **Position first:** `file:line:column`, so editors and agents jump straight there. A one-line form (`fib.car:7:11: error: …`) serves editors and tests.
 - **A column counts characters** (the user's choice, Dec 2 2026, after [the research](../research/COLUMNS.md)), from 1, as Python: in `energy := θ² + velocty`, `velocty` is at column 16, though `θ` and `²` take two bytes each. Bytes (Clang, Go, Zig) would say 18 and send an editor's click two places too far. Characters and screen width part only on emoji and East Asian text, found in strings and comments; the `^^^^` is placed by screen width regardless, and the JSON form adds the byte offset for tools.
-- **A JSON form for tools and AI agents:** each message as data (file, line, column, message, hints), chosen by a setting.
-- **Fixes as exact edits:** a hint that can be applied says what to replace and where ("line 7, columns 11 to 14: `fib`"), so an editor or an agent applies it directly (Clang's fix-its, Rust's suggestions *(from memory)*).
+- **A JSON form for tools and AI agents:** each message as data (file, line, column, message, hints), chosen by a setting (`--set messageFormat=json`).
+- **One JSON object a line, a summary last** (the user's choice, Dec 2 2026, after [the research](../research/DIAGNOSTICS_FORMS.md)), as rustc: `{"type":"message","kind":"unknown-name",…}` per message, then `{"type":"summary","errors":1,"warnings":1}`. **Why:** an agent reads each line as it comes, and a crash halfway leaves the lines before it whole. One array a run (GCC's, deprecated in GCC 15) can't be read until the end; SARIF is about 15 nested lines an error and can come later as an extra output.
+- **Fixes as exact edits:** a hint that can be applied says what to replace and where ("line 7, columns 11 to 14: `fib`"), so an editor or an agent applies it directly (Clang's fix-its, Rust's suggestions).
+- **Every fix shows its fixed line** (the user's choice, Dec 2 2026), under its help line, the change marked as modern rustc does; a help line without an edit stays one line. **Why:** you see exactly what to type and where, and no one judges message by message which fixes are shown; the limit of 20 bounds the length.
+
+```
+help: did you mean `fib`? It's defined on line 1
+  |
+7 |     print(fib(n))
+  |           ~~~
+```
+
+- **A fix is `sure` or `maybe`** (the user's choice, Dec 2 2026, after [the research](../research/DIAGNOSTICS_FORMS.md)). `sure` is only what the compiler itself assumed when it went on (Clang's rule), so applying it never brings a new error: `x'` to `x′`. `maybe` is a good guess to look at first: `fibb` to `fib`. Help that is only an example ("as in `x: f64`") has no edit. **Why:** agents keep the exact edit for the commonest mistake, a typo, and know which edits are safe; Rust's other two levels (placeholders, unknown) are no edit and old code's silence.
 - **Why:** the most familiar shape for people coming from Rust and Python, and the easiest for agents, who have seen it countless times; Elm's first person costs words, Carbon's box drawing garbles in some terminals.
 - **No error codes for now** (the user's choice, Dec 2 2026): no Rust-style `E0425`; once `docs/learn/` has lessons, a message links to its lesson. The JSON form carries each message's kind as a stable name (`unknown-name`) for agents to match on. Codes can come later without breaking anything.
 - **At most 20 errors a run** (the user's choice, Dec 2 2026), then "too many errors (20); fix these and run again, or raise --set maxErrors". The first errors are usually the real ones; the limit lives in `Settings` (rule 5), and the JSON form follows it too.
 - **Colour only in a terminal** (the user's choice, Dec 2 2026): plain when the output goes to a file, a pipe or an agent, none at all when `NO_COLOR` is set, and settable with `--set`, as Python 3.13 and Rust do.
+- **Colour's order, first match wins** (the user's choice, Dec 2 2026, after [the research](../research/DIAGNOSTICS_FORMS.md)): `--set color=always|never`; then `NO_COLOR`, before `FORCE_COLOR` (Python 3.13's order); `TERM=dumb` off; otherwise on exactly when the messages go to a terminal, MSYS2's counted (Rust, Git and Go count it). The JSON form never has colour. **Why:** turning colour off is the wish that hurts most when ignored; force-color.org states no order, only a code sample.

@@ -21,11 +21,14 @@ set(UCD_FILES
     ${UCD}/DerivedCoreProperties.txt
     ${UCD}/UnicodeData.txt
     ${UCD}/DerivedNormalizationProps.txt
+    ${UCD}/EastAsianWidth.txt
+    ${UCD}/HangulSyllableType.txt
 )
 add_custom_command(
     OUTPUT ${GENERATED}/name_class.h ${GENERATED}/name_class.cpp
         ${GENERATED}/normalization.h ${GENERATED}/normalization.cpp
         ${GENERATED}/superscript_bases.h ${GENERATED}/superscript_bases.cpp
+        ${GENERATED}/screen_width.h ${GENERATED}/screen_width.cpp
     COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/generate_unicode.py ${UCD} ${GENERATED}
     DEPENDS ${GENERATOR} ${UCD_FILES}
 )
@@ -34,6 +37,7 @@ add_library(unicode STATIC
     ${GENERATED}/name_class.cpp
     ${GENERATED}/normalization.cpp
     ${GENERATED}/superscript_bases.cpp
+    ${GENERATED}/screen_width.cpp
     nfc.cpp
     look_alikes.cpp
     utf8.cpp

@@ -160,7 +160,14 @@ bool Parser::endHeader(lex::TokenIndex keyword) {
         return true;
     }
     if (kind() == lex::TokenKind::endOfLine) {
-        report(diagnostics::Kind::expectedColon, here(), message);
+        // Taken as written, so the fix is sure (Clang's rule); it goes right after the line's last token, before
+        // any comment.
+        const lex::TokenIndex last = lex::TokenIndex{.value = here().value - 1};
+        const base::Position end = files.position(tokens.file, tokens.tokens[last].offset() + tokens.lengths[last]);
+        report(diagnostics::Kind::expectedColon, here(), message,
+               {{.text = "add `:`",
+                 .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                         .edits = {{.span = {.start = end, .length = 0}, .text = ":"}}}}});
         return true;
     }
     fail(diagnostics::Kind::expectedColon, message);
@@ -178,19 +185,21 @@ bool Parser::endLine() {
 
 // One message per line: the first problem is reported, the rest of the line skipped. An error token already has its
 // message from the lexer, so it adds none.
-void Parser::fail(diagnostics::Kind messageKind, std::string message) {
+void Parser::fail(diagnostics::Kind messageKind, std::string message, std::vector<diagnostics::Help> help) {
     if (!failed && kind() != lex::TokenKind::error) {
-        report(messageKind, here(), std::move(message));
+        report(messageKind, here(), std::move(message), std::move(help));
     }
     failed = true;
 }
 
-void Parser::report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message) {
+void Parser::report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message,
+                    std::vector<diagnostics::Help> help) {
     const lex::Token& token = tokens.tokens[at];
     collector.report(
         {.kind = messageKind,
          .span = base::Span{.start = files.position(tokens.file, token.offset()), .length = tokens.lengths[at]},
-         .message = std::move(message)});
+         .message = std::move(message),
+         .help = std::move(help)});
 }
 
 Tree parseFile(const lex::TokenizedFile& tokens, const source::SourceFiles& files, diagnostics::Collector& collector) {

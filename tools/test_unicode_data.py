@@ -10,7 +10,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import unicode_data  # noqa: E402
-from unicode_data import NameClass, UcdError  # noqa: E402
+from unicode_data import NameClass, ScreenWidth, UcdError  # noqa: E402
 
 CORE_PROPERTIES = """# DerivedCoreProperties.txt, cut down
 0041..005A    ; XID_Start # L&  [26] LATIN CAPITAL LETTER A..LATIN CAPITAL LETTER Z
@@ -206,6 +206,49 @@ class Normalization(unittest.TestCase):
         properties += "".join(f"{code_point:04X} ; NFC_QC; M\n" for code_point in unicode_data.HANGUL_FINALS)
         data = unicode_data.normalization_data(chain, properties)
         self.assertEqual(data.classes[data.class_of[0x16126]].quick_check, unicode_data.QuickCheck.maybe)
+
+
+class ScreenWidths(unittest.TestCase):
+    """GCC's rules, character by character (docs/research/DIAGNOSTICS_FORMS.md)."""
+
+    MARKS = """0041;LATIN CAPITAL LETTER A;Lu;0;L;;;;;N;;;;0061;
+00AD;SOFT HYPHEN;Cf;0;BN;;;;;N;;;;;
+0301;COMBINING ACUTE ACCENT;Mn;230;NSM;;;;;N;NON-SPACING ACUTE;;;;
+20DD;COMBINING ENCLOSING CIRCLE;Me;0;NSM;;;;;N;ENCLOSING CIRCLE;;;;
+"""
+    IGNORABLE = """00AD          ; Default_Ignorable_Code_Point # Cf       SOFT HYPHEN
+200D          ; Default_Ignorable_Code_Point # Cf       ZERO WIDTH JOINER
+"""
+    EAST_ASIAN = """0041..005A;Na  # Lu    [26] LATIN CAPITAL LETTER A..LATIN CAPITAL LETTER Z
+00A1;A           # Po         INVERTED EXCLAMATION MARK
+1100..115F;W     # Lo    [96] HANGUL CHOSEONG KIYEOK..HANGUL CHOSEONG FILLER
+4E00..9FFF;W     # Lo  [20992] CJK UNIFIED IDEOGRAPH-4E00..CJK UNIFIED IDEOGRAPH-9FFF
+FF01..FF60;F     # Po    [96] FULLWIDTH EXCLAMATION MARK..FULLWIDTH RIGHT WHITE PARENTHESIS
+1F600..1F64F;W   # So    [80] GRINNING FACE..PERSON WITH FOLDED HANDS
+"""
+    HANGUL = """1100..115F    ; L # Lo  [96] HANGUL CHOSEONG KIYEOK..HANGUL CHOSEONG FILLER
+1160..11A7    ; V # Lo  [72] HANGUL JUNGSEONG FILLER..HANGUL JUNGSEONG O-YAE
+11A8..11FF    ; T # Lo  [88] HANGUL JONGSEONG KIYEOK..HANGUL JONGSEONG SSANGNIEUN
+"""
+
+    def setUp(self):
+        self.widths = unicode_data.screen_widths(self.MARKS, self.IGNORABLE, self.EAST_ASIAN, self.HANGUL)
+
+    def test_one_width_for_every_code_point(self):
+        self.assertEqual(len(self.widths), 0x110000)
+
+    def test_most_characters_take_one_place(self):
+        for code_point in (ord("A"), 0xA1, 0x3B8, 0x10FFFF):
+            self.assertEqual(self.widths[code_point], ScreenWidth.one, hex(code_point))
+
+    def test_marks_and_ignorables_take_none_but_the_soft_hyphen(self):
+        for code_point in (0x301, 0x20DD, 0x200D, 0x1160, 0x11A8):
+            self.assertEqual(self.widths[code_point], ScreenWidth.zero, hex(code_point))
+        self.assertEqual(self.widths[0xAD], ScreenWidth.one)
+
+    def test_wide_and_fullwidth_take_two(self):
+        for code_point in (0x4E00, 0x9FFF, 0xFF01, 0x1F600, 0x1100):
+            self.assertEqual(self.widths[code_point], ScreenWidth.two, hex(code_point))
 
 
 if __name__ == "__main__":

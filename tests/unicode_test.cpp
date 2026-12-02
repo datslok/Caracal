@@ -2,6 +2,7 @@
 
 #include "unicode/look_alikes.h"
 #include "unicode/name_class.h"
+#include "unicode/screen_width.h"
 #include "unicode/superscripts.h"
 
 using unicode::NameClass;
@@ -94,4 +95,19 @@ TEST(superscriptsStandForTheirPlainCharacter) {
     CHECK(unicode::superscriptBase(U'\U000000AA') == 0);
     CHECK(unicode::superscriptBase(U'\U00002122') == 0);
     CHECK(unicode::superscriptBase(U'n') == 0);
+}
+
+// Unicode 18.0's own widths, as generated: what places a message's `^^^^` (docs/design/errors.md).
+TEST(screenWidthsComeFromUnicodesData) {
+    using unicode::ScreenWidth;
+    using unicode::screenWidth;
+    CHECK(screenWidth(U'a') == ScreenWidth::one);
+    CHECK(screenWidth(U'\U000003B8') == ScreenWidth::one);  // θ
+    CHECK(screenWidth(U'\U000000AD') == ScreenWidth::one);  // the soft hyphen shows
+    CHECK(screenWidth(U'\U00000302') == ScreenWidth::zero); // a combining circumflex
+    CHECK(screenWidth(U'\U0000200D') == ScreenWidth::zero); // the zero width joiner
+    CHECK(screenWidth(U'\U00001161') == ScreenWidth::zero); // a Hangul vowel joins the syllable before
+    CHECK(screenWidth(U'\U00004E2D') == ScreenWidth::two);  // 中
+    CHECK(screenWidth(U'\U0000FF21') == ScreenWidth::two);  // a fullwidth A
+    CHECK(screenWidth(U'\U0001F600') == ScreenWidth::two);  // an emoji
 }

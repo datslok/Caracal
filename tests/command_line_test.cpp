@@ -3,6 +3,7 @@
 #include "driver/command_line.h"
 #include "driver/run.h"
 #include "driver/version.h"
+#include "pipeline/settings.h"
 
 #include <array>
 #include <string>
@@ -112,7 +113,26 @@ TEST(aRunListsTheSettings) {
     const std::string processor =
         std::string("processor = x86-64-v2  (x86-64-v2, x86-64-v3 or x86-64-v4)  ") +
         "The oldest processors the program runs on: x86-64-v2 has every PC since about 2008\n";
-    CHECK_EQUAL(result.output, takes + about + optimize + processor);
+    const std::string format = std::string("messageFormat = human  (human, short or json)  ") +
+                               "How messages are written: human for people, short for editors, json for tools\n";
+    const std::string color = std::string("color = auto  (auto, always or never)  ") +
+                              "Colour in messages: auto colours only a terminal, and NO_COLOR turns it off\n";
+    const std::string maxErrors = std::string("maxErrors = 20  (0 to 1000000)  ") +
+                                  "How many errors a run shows before it stops showing them; 0 shows every one\n";
+    CHECK_EQUAL(result.output, takes + about + optimize + processor + format + color + maxErrors);
+}
+
+// The decided names (docs/design/errors.md): `--set maxErrors`, `--set color=never`, `--set messageFormat=json`.
+TEST(theMessageSettingsTakeTheirDecidedNames) {
+    pipeline::Settings settings;
+    const base::SettingsWalk walk = [&](base::SettingsVisitor& visitor) { pipeline::visit(settings, visitor); };
+    const std::vector<std::string> problems = base::applySettings(walk, {{.name = "maxErrors", .value = "5"},
+                                                                         {.name = "color", .value = "never"},
+                                                                         {.name = "messageFormat", .value = "json"}});
+    CHECK(problems.empty());
+    CHECK_EQUAL(settings.diagnostics.maxErrors, 5);
+    CHECK(settings.diagnostics.color == diagnostics::Color::never);
+    CHECK(settings.diagnostics.format == diagnostics::MessageFormat::json);
 }
 
 // Claude's runs carry --set runName=claude, so the Stop hook can tell them from the user's (docs/design/building.md).

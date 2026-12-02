@@ -8,6 +8,7 @@ void visit(Settings& settings, base::SettingsVisitor& visitor) {
                   settings.runName, base::TextLimits{.maxBytes = 64});
     // Flat, not a group: `--set optimize=0` (docs/design/building.md).
     codegen::visit(settings.codegen, visitor);
+    diagnostics::visit(settings.diagnostics, visitor);
 }
 
 } // namespace pipeline

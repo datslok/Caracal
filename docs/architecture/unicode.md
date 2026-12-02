@@ -38,6 +38,14 @@ One byte for each of the 1,114,112 code points, stored in blocks of 64 shared be
 - **The table describes; the lexer decides.** What may start, end or sit inside a name (a subscript only at the end, `ⁿ` and `₊` in names or not) is the lexer's rule.
 - **Size:** a 22.5 KB trie (measured).
 
+## Screen widths
+
+How many places a character takes in a terminal, so a message's `^^^^` lines up under what it points at (`docs/design/errors.md`); `unicode::screenWidth`, generated from `UnicodeData.txt`, `DerivedCoreProperties.txt`, `EastAsianWidth.txt` and `HangulSyllableType.txt`, all in the pinned zip.
+
+- **GCC's rules,** character by character (`docs/research/DIAGNOSTICS_FORMS.md`): none for combining marks (Mn, Me: the hat of `x̂` in a name), for default-ignorables but the soft hyphen, and for Hangul's vowels and finals, which join the syllable before; two for East Asian Wide and Fullwidth (Chinese, emoji); one for the rest, ambiguous and unassigned included.
+- **Not yet:** Rust's rules for emoji sequences (a heart with a variation selector, families joined by ZWJ), which need a string's characters together; they come with strings.
+- **Size:** a 14.2 KB trie (measured).
+
 ## NFC
 
 `unicode::toNfc(text, result)` and `unicode::quickCheckNfc(text)` (`src/unicode/nfc.h`) work on code points. The research's design, unchanged:

@@ -34,7 +34,7 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 
 - **One message a line:** the first problem is reported, what was built of the line dropped, and one `errorStatement` left at its first token. On a definition's line it is an `invalidDefinition` at the name instead, so the checker can keep later uses of the name quiet.
 - **A broken line skips its block,** and a broken `if` its `elif` and `else` lines with theirs, so a lost header gives no ghost messages from lines that depended on it.
-- **A forgotten `:` at a header's end** is reported (`expected-colon`) and taken as written, so the block below is still read.
+- **A forgotten `:` at a header's end** is reported (`expected-colon`) and taken as written, so the block below is still read; its fix, `sure`, puts the `:` right after the line's last token, before any comment.
 - **No block below a header:** `expected-block` and an empty block marked with the error. **A block below no header:** `unexpected-indent` once, its lines read as if they weren't indented.
 - **Its messages:** `expected-expression`, `expected-closing-bracket`, `expected-end-of-line`, `brackets-needed` (both readings shown), `mixed-chain` (the fix with `and`), `expected-colon`, `expected-block`, `unexpected-indent`, `misplaced-clause`, `expected-name`, `expected-in`, `expected-equal`. An error token from the lexer adds no second message.
 - **Not yet:** a block's body on its header line and a comma after the last argument are refused until decided (`docs/DESIGN.md`, "Still open"); indexing, fields, lists, `->`, `in` as a test, `=>`, `const` and tuples come with their phases.

@@ -286,6 +286,13 @@ def generate(ucd_folder, output_folder):
     header, source = superscript_tables(unicode_data.superscript_bases(data), "UnicodeData.txt")
     write(output_folder / "superscript_bases.h", header)
     write(output_folder / "superscript_bases.cpp", source)
+    east_asian = (ucd_folder / "EastAsianWidth.txt").read_text(encoding="utf-8")
+    hangul = (ucd_folder / "HangulSyllableType.txt").read_text(encoding="utf-8")
+    widths = unicode_data.screen_widths(data, core, east_asian, hangul)
+    sources = "UnicodeData.txt, DerivedCoreProperties.txt, EastAsianWidth.txt and HangulSyllableType.txt"
+    header, source = enumerated_table("screen_width", unicode_data.ScreenWidth, widths, sources)
+    write(output_folder / "screen_width.h", header)
+    write(output_folder / "screen_width.cpp", source)
 
 
 def main(arguments):

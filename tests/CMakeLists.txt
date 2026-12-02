@@ -13,6 +13,8 @@ add_executable(tests
     settings_test.cpp
     base_test.cpp
     diagnostics_test.cpp
+    print_test.cpp
+    color_test.cpp
     source_test.cpp
     lex_test.cpp
     parse_test.cpp

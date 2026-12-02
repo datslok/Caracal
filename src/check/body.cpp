@@ -410,10 +410,13 @@ bool BodyChecker::mayDefine(base::NameId name, base::Span span, const Operand* v
         std::string message =
             std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt));
         const bool isVariable = roles[existing.id - firstLocal] == LocalRole::variable;
+        std::vector<diagnostics::Help> help;
         if (value != nullptr && isVariable && value->kind != OperandKind::error) {
-            message += std::format("; to change it, write `{} = {}`", text, context.textOf(value->span));
+            const std::string change = std::format("{} = {}", text, context.textOf(value->span));
+            help.push_back({.text = std::format("to change it, write `{}`", change),
+                            .fix = diagnostics::Fix{.edits = {{.span = joined(span, value->span), .text = change}}}});
         }
-        context.report(diagnostics::Kind::alreadyDefined, span, std::move(message));
+        context.report(diagnostics::Kind::alreadyDefined, span, std::move(message), std::move(help));
         return false;
     }
     case BindingKind::function:
@@ -421,8 +424,8 @@ bool BodyChecker::mayDefine(base::NameId name, base::Span span, const Operand* v
                        std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)));
         return false;
     default:
-        context.report(diagnostics::Kind::alreadyDefined, span,
-                       std::format("`{}` is built in; pick another name", text));
+        context.report(diagnostics::Kind::alreadyDefined, span, std::format("`{}` is built in", text),
+                       {{.text = "pick another name"}});
         return false;
     }
 }
@@ -452,8 +455,8 @@ void BodyChecker::assign(std::uint32_t node) {
     switch (roles[target.id - firstLocal]) {
     case LocalRole::parameter:
         context.report(diagnostics::Kind::parameterCantChange, target.span,
-                       std::format("`{}` is a parameter, which can't change; ", name) +
-                           std::format("copy it into a variable first, such as `remaining := {}`", name));
+                       std::format("`{}` is a parameter, which can't change", name),
+                       {{.text = std::format("copy it into a variable first, such as `remaining := {}`", name)}});
         return;
     case LocalRole::loopVariable:
         context.report(diagnostics::Kind::notBuiltYet, target.span,

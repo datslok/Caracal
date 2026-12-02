@@ -1,5 +1,6 @@
 # Everything but main, so tests link it too.
 add_library(driver STATIC
+    color.cpp
     command_line.cpp
     run.cpp
     version.cpp

@@ -72,7 +72,7 @@ struct Context {
     std::uint32_t lineOf(base::Position position) const;
     std::string_view textOf(base::Span span) const;
 
-    void report(diagnostics::Kind kind, base::Span span, std::string message);
+    void report(diagnostics::Kind kind, base::Span span, std::string message, std::vector<diagnostics::Help> help = {});
 
     // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
     void reportUnknown(base::NameId name, base::Span span);
@@ -209,7 +209,7 @@ private:
     Operand infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right);
-    void warnWrittenZero(const Operand& divisor, std::optional<double> result);
+    void warnWrittenZero(const Operand& divisor, std::optional<double> result, base::Span division);
     Operand comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand range(lex::TokenKind op, const Operand& left, const Operand& right);

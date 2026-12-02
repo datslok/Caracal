@@ -1,13 +1,19 @@
 # Python's power is Caracal's ^ (.claude/rules/caracal.md).
-# message at 9: wrong-operator: a power is written `^`, as in `x^2` (2)
+# message at 9: wrong-operator: a power is written `^`, not `**` (2)
+# help: write `^`
+# fix sure: 9 (2) "^"
 print(x ** 2)
 # ∂ and ∇ are kept for the derivative and the gradient (the user's choice).
 # message at 7: reserved-symbol: `∂` is kept for a future maths operator (3)
 print(∂)
 # One superscript letter is a power; more, or a letter with digits or signs, is written with ^.
-# message at 8: bad-power: a superscript power is a number or one letter: write `^max` (8)
+# message at 8: bad-power: a superscript power is a number or one letter (8)
+# help: write `^max`
+# fix maybe: 8 (8) "^max"
 print(xᵐᵃˣ)
-# message at 8: bad-power: a superscript power is a number or one letter: write `^(n-1)` (8)
+# message at 8: bad-power: a superscript power is a number or one letter (8)
+# help: write `^(n-1)`
+# fix maybe: 8 (8) "^(n-1)"
 print(xⁿ⁻¹)
 # The ordinal º is no power.
 # message at 8: unexpected-character: unexpected character `º` (2)

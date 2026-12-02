@@ -1,9 +1,12 @@
 # Comparisons chain only when they all point the same way.
-# message at 7: mixed-chain: `<` and `>` point opposite ways, so they can't chain: write `a < b and b > c` (1)
+# message at 7: mixed-chain: `<` and `>` point opposite ways, so they can't chain (1)
+# help: write `a < b and b > c`
 a < b > c
-# message at 8: mixed-chain: `==` and `<` can't chain: write `a == b and b < c` (1)
+# message at 8: mixed-chain: `==` and `<` can't chain (1)
+# help: write `a == b and b < c`
 a == b < c
-# message at 8: mixed-chain: `!=` doesn't chain: write `a != b and b != c` (2)
+# message at 8: mixed-chain: `!=` doesn't chain (2)
+# help: write `a != b and b != c`
 a != b != c
 # These are fine.
 0 < x <= 1

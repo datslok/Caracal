@@ -1,6 +1,8 @@
 # Tabs are errors anywhere, one message a line; inside brackets too.
-# message at 7: tab: tabs aren't allowed; use spaces (1)
+# message at 7: tab: tabs aren't allowed (1)
+# help: use spaces
 print(	42)
 print(
-# message at 1: tab: tabs aren't allowed; use spaces (1)
+# message at 1: tab: tabs aren't allowed (1)
+# help: use spaces
 	42)
