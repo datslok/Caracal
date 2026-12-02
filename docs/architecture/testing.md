@@ -41,6 +41,16 @@ prnt(42)
 - **Where the files are:** found from `tests.exe`'s own place, `build/<preset>/`, two folders down from the repo, so no folder of this machine is built into it (rule 7).
 - **Cost:** the run grows with the number of files, the update with the files that changed.
 
+## Lesson tests
+
+Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/lessons_test.cpp` reads each lesson's ```` ```car ```` blocks with the ```` ```output ```` and ```` ```error ```` blocks right after them (`tests/lesson_examples.h`), runs each program through the real `caracal.exe` from a folder of its own (`runCaracal`, `tests/process_helpers.h`, with `--set color=never` and a 10 s timeout), and compares standard output, standard error and the exit code exactly.
+
+- **Notes on a car block:** `file=fib.car` names the file its messages show (`program.car` by default); `exit=101` the exit code expected (0, or 1 when an error block follows).
+- **A failure points at the lesson,** `docs/learn/03-functions.md:21`, with what ran and what the lesson says.
+- **Nothing is skipped quietly:** an output or error block not right after its program, a note unknown, a block never closed, or an empty `docs/learn/` is a failure.
+- **Cost:** a build and a run per example, about 0.1 s each; grows with the examples.
+- **`examples/` too:** `everyExampleRunsCleanly` runs each `.car` there and wants exit code 0, some output and no message, so an example can't rot unseen.
+
 ## Running
 
 | Command | Does |

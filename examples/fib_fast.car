@@ -1,0 +1,14 @@
+# The Fibonacci numbers, fast: a loop keeps the last two, so each number takes one step.
+
+n := 20
+
+printFib(n: i64) :=
+    a := 0
+    b := 1
+    for i in 0 .. n:
+        print(a)
+        next := a + b
+        a = b
+        b = next
+
+printFib(n)

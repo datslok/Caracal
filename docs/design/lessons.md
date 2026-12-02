@@ -1,0 +1,39 @@
+# Lessons
+
+Part of [Caracal's design](../DESIGN.md): how the "Learn Caracal" lessons in `docs/learn/` are shaped. Every decision here is the user's, made on Dec 2 2026 unless a section says otherwise.
+
+## One short page per topic
+
+**Rule (the user's, Dec 2 2026): a lesson is one short page about one topic,** as A Tour of Go, Gleam's tour and w3schools do:
+
+```
+docs/learn/
+  01-first-program.md    caracal run, print
+  02-variables.md        :=, = and +=
+  03-functions.md        fib(n: i64) -> i64 :=
+```
+
+- **A few paragraphs and one to three small programs,** each in PRIMM's order: predict what it prints, run it and see, then change it ("make it print the first 20").
+- **Why:** each page becomes one "Try it yourself" page of phase 9's website with no rewriting, and a topic is easy to find again. PRIMM is the one order here tested by research: across 13 schools and 493 pupils its classes beat a control group. Not one chapter building one program (the Rust Book's guessing game): a strong story, but long, cut up later for the website, with a topic like `if` hidden in its middle ([research](../research/LESSONS.md)).
+
+## Every example is a test, its output in its own block
+
+**Rule (the user's, Dec 2 2026): a lesson's program is a ```` ```car ```` block, and what it prints follows in an ```` ```output ```` block,** checked exactly by the tests:
+
+````
+```car
+for i in 0 .. 5:
+    print(i * i)
+```
+```output
+0
+1
+4
+9
+16
+```
+````
+
+- **An example meant to fail** is followed by an ```` ```error ```` block holding the exact message, as the terminal shows it, `^^^^` and help lines included.
+- **Special cases are a note on the block,** as Rust's and Zig's are: ```` ```car exit=101 ```` for a program that stops with a run-time error.
+- **Why:** the reader sees the output as the terminal shows it; the website can hide the block until "Run" is pressed, PRIMM's predict step; a message of many lines fits whole. Not Go's `# Output:` comment at the end of the code: the answer sits in the code the reader edits, can't be hidden for predicting, and a message of many lines doesn't fit ([research](../research/LESSONS.md)).

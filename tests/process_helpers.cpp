@@ -4,6 +4,7 @@
 
 #include <windows.h>
 
+#include <algorithm>
 #include <fstream>
 #include <iterator>
 #include <stdexcept>
@@ -41,6 +42,24 @@ ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseco
             .timedOut = ending.timedOut};
 }
 
+ProgramRun runCaracal(const std::filesystem::path& folder, const std::wstring& words) {
+    const std::wstring cache = L"--set \"cache.folder=" + (folder / "cache").wstring() + L"\"";
+    HANDLE output = createdFile(folder / "caracal.output.txt");
+    HANDLE errors = createdFile(folder / "caracal.errors.txt");
+    const driver::ProgramEnding ending = driver::runProgram({.program = testsProgramFolder() / "caracal.exe",
+                                                             .arguments = words + L" " + cache,
+                                                             .workingFolder = folder,
+                                                             .timeoutMilliseconds = 60000,
+                                                             .output = output,
+                                                             .errors = errors});
+    CloseHandle(output);
+    CloseHandle(errors);
+    return {.output = bytesOf(folder / "caracal.output.txt"),
+            .errors = bytesOf(folder / "caracal.errors.txt"),
+            .exitCode = ending.exitCode,
+            .timedOut = ending.timedOut};
+}
+
 std::filesystem::path freshFolder(const std::string& name) {
     const std::filesystem::path folder = std::filesystem::temp_directory_path() / "caracal_tests" / name;
     std::filesystem::remove_all(folder);
@@ -62,6 +81,17 @@ std::filesystem::path testsProgramFolder() {
 
 std::filesystem::path repoFolder() {
     return testsProgramFolder().parent_path().parent_path();
+}
+
+std::vector<std::filesystem::path> sortedFiles(const std::filesystem::path& folder, std::string_view extension) {
+    std::vector<std::filesystem::path> files;
+    for (const auto& entry : std::filesystem::directory_iterator(folder)) {
+        if (entry.path().extension() == extension) {
+            files.push_back(entry.path());
+        }
+    }
+    std::ranges::sort(files);
+    return files;
 }
 
 std::string bytesOf(const std::filesystem::path& path) {

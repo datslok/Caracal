@@ -39,6 +39,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Tests](design/tests.md) | `test` blocks that register themselves |
 | [Plotting](design/plotting.md) | Our own plotting library |
 | [Errors](design/errors.md) | Errors as values with Python's shape, `try`; the compiler's messages |
+| [Lessons](design/lessons.md) | The "Learn Caracal" lessons: one short page a topic, tested examples |
 
 ---
 
@@ -54,6 +55,7 @@ To decide, roughly in this order:
 - Ranges that leave out their start, as maths' open intervals: `1 >.. 5` for (1, 5], `1 >..< 5` for (1, 5); mostly for decimals (`x in 0 >.. 1`), since whole numbers can start one later. Raku has all four forms (`^..`, `..^`, `^..^`) *(from memory)*; `>..` might be misread as "greater than". Phase 3, with the number rules
 - A project's settings file: its name and format
 - Formatting a printed number: choosing exponent form or not, digits after the dot, padding for tables; "easy" (the user's ask, Dec 2 2026)
+- A recursive function with no types at all (`fib(n) :=` calling itself), which the rule "a function that calls itself writes its return type" forbids today: C++'s rule, where a `return` above the self-call settles the type *(from memory)*, was recommended (Dec 2 2026); phase 3, with untyped parameters
 - Changing a `for` loop's variable inside the loop (`for i in 0 ..< n:` then `i = 2`): Python allows it, for the next round only; until decided it is `not-built-yet`
 - A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects
 - Whether a call also writes `mut` (`move(mut ball)`), so a change shows at the call too, as Swift's `&` does *(from memory)*

@@ -19,6 +19,7 @@ void visit(Settings& settings, base::SettingsVisitor& visitor) {
                   settings.timeout, {.min = 0, .max = maxTimeoutSeconds});
     visitor.field("output", "Where caracal build writes the program; empty for fib.exe in the current folder",
                   settings.output, base::TextLimits{.maxBytes = maxPathBytes});
+    visitor.field("timeReport", "Prints how long each stage of compiling took, on standard error", settings.timeReport);
     visitor.group("cache", [&] {
         visitor.field("folder", "Where built programs are kept; empty for the folder per user, %LOCALAPPDATA%\\caracal",
                       settings.cache.folder, base::TextLimits{.maxBytes = maxPathBytes});

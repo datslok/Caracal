@@ -2,6 +2,8 @@
 
 #include <filesystem>
 #include <string>
+#include <string_view>
+#include <vector>
 
 // What a program printed and how it ended.
 struct ProgramRun {
@@ -16,6 +18,10 @@ struct ProgramRun {
 // the timeout (rule 11: every run has a timeout, and none outlives the test).
 ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseconds = 10000);
 
+// The real caracal.exe run from the folder, as a user would, with these words after its name and a cache folder inside
+// the folder, never the user's cache.
+ProgramRun runCaracal(const std::filesystem::path& folder, const std::wstring& words);
+
 // A fresh, empty folder under the system's temporary folder, for one test's files.
 std::filesystem::path freshFolder(const std::string& name);
 
@@ -24,6 +30,9 @@ std::filesystem::path testsProgramFolder();
 
 // The repo, found from tests.exe's place in build/<preset>/, so no folder of this machine is built in (rule 7).
 std::filesystem::path repoFolder();
+
+// The files in a folder (not below it) with this extension, sorted, so runs and failures keep one order (rule 9).
+std::vector<std::filesystem::path> sortedFiles(const std::filesystem::path& folder, std::string_view extension);
 
 // A file's bytes as they are; empty when it can't be read.
 std::string bytesOf(const std::filesystem::path& path);

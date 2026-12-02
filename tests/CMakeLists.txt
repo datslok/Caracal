@@ -12,6 +12,8 @@ add_executable(tests
     progress_test.cpp
     settings_test.cpp
     base_test.cpp
+    stage_times_test.cpp
+    time_report_test.cpp
     diagnostics_test.cpp
     print_test.cpp
     program_cache_test.cpp
@@ -39,6 +41,8 @@ add_executable(tests
     utf8_test.cpp
     runtime_test.cpp
     print_decimal_test.cpp
+    lessons_test.cpp
+    lesson_examples.cpp
 )
 target_link_libraries(tests PRIVATE test_framework driver unicode runtime)
 # The end-to-end tests run caracal.exe itself (tests/run_command_test.cpp).
@@ -47,3 +51,8 @@ add_dependencies(tests caracal)
 # The lexer's and parser's speed, run by hand on a release build (docs/architecture/parser.md); not a test.
 add_executable(front_speed front_speed.cpp)
 target_link_libraries(front_speed PRIVATE check)
+
+# Compile time stage by stage, best of ten builds of each example, run by hand on a release build at each phase's
+# end (docs/architecture/compiling.md); not a test.
+add_executable(compile_speed compile_speed.cpp process_helpers.cpp)
+target_link_libraries(compile_speed PRIVATE driver)

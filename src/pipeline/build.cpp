@@ -16,23 +16,38 @@
 namespace pipeline {
 
 bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem::path& executable,
-                  const std::filesystem::path& workFolder, const Settings& settings, source::SourceFiles& files,
-                  diagnostics::Collector& collector) {
-    const std::optional<source::FileId> file = files.load(sourceFile, collector);
+                  const std::filesystem::path& workFolder, const Settings& settings, base::StageTimes& times,
+                  source::SourceFiles& files, diagnostics::Collector& collector) {
+    const std::optional<source::FileId> file = [&] {
+        const auto reading = times.time("reading");
+        return files.load(sourceFile, collector);
+    }();
     if (!file) {
         return false;
     }
     // Lexing, parsing and checking each go on after a mistake, so one run reports every mistake they can find.
     base::Interner names;
-    const lex::TokenizedFile tokens = lex::tokenize(files, *file, names, collector);
-    const parse::Tree tree = parse::parseFile(tokens, files, collector);
-    const program::Program checked = check::checkFile(tree, tokens, names, files, collector);
+    const lex::TokenizedFile tokens = [&] {
+        const auto lexing = times.time("lexing");
+        return lex::tokenize(files, *file, names, collector);
+    }();
+    const parse::Tree tree = [&] {
+        const auto parsing = times.time("parsing");
+        return parse::parseFile(tokens, files, collector);
+    }();
+    const program::Program checked = [&] {
+        const auto checking = times.time("checking");
+        return check::checkFile(tree, tokens, names, files, collector);
+    }();
     if (collector.errorCount() > 0) {
         return false;
     }
     llvm::LLVMContext context;
-    lower::LoweredProgram lowered = lower::lowerProgram(checked, files, context);
-    return codegen::buildExecutable(lowered, settings.codegen, executable, workFolder, collector);
+    lower::LoweredProgram lowered = [&] {
+        const auto lowering = times.time("lowering");
+        return lower::lowerProgram(checked, files, context);
+    }();
+    return codegen::buildExecutable(lowered, settings.codegen, executable, workFolder, times, collector);
 }
 
 } // namespace pipeline

@@ -145,6 +145,8 @@ TEST(aRunListsTheSettings) {
                                 "Seconds before caracal run stops the program, exit code 124; 0 waits for ever\n";
     const std::string output = std::string("output =   (text, at most 32767 bytes)  ") +
                                "Where caracal build writes the program; empty for fib.exe in the current folder\n";
+    const std::string timeReport = std::string("timeReport = false  (true or false)  ") +
+                                   "Prints how long each stage of compiling took, on standard error\n";
     const std::string cacheFolder = std::string("cache.folder =   (text, at most 32767 bytes)  ") +
                                     "Where built programs are kept; empty for the folder per user, " +
                                     "%LOCALAPPDATA%\\caracal\n";
@@ -161,8 +163,8 @@ TEST(aRunListsTheSettings) {
                               "Colour in messages: auto colours only a terminal, and NO_COLOR turns it off\n";
     const std::string maxErrors = std::string("maxErrors = 20  (0 to 1000000)  ") +
                                   "How many errors a run shows before it stops showing them; 0 shows every one\n";
-    CHECK_EQUAL(result.output, takes + about + timeout + output + cacheFolder + keepDays + optimize + processor +
-                                   format + color + maxErrors);
+    CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + cacheFolder + keepDays + optimize +
+                                   processor + format + color + maxErrors);
 }
 
 // The decided names (docs/design/errors.md): `--set maxErrors`, `--set color=never`, `--set messageFormat=json`.
