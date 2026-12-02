@@ -5,7 +5,7 @@
 #include <string>
 #include <string_view>
 
-// NFC, so that names that look the same are the same (the user's rule, docs/design/syntax.md); how it works:
+// NFC, so that names that look the same are the same (the user's rule, docs/design/names.md); how it works:
 // docs/research/NFC.md and docs/architecture/unicode.md.
 namespace unicode {
 

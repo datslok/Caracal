@@ -1,6 +1,6 @@
 #pragma once
 
-// True look-alikes are the same character (the user's rule, docs/design/syntax.md): a small fixed list, each entry
+// True look-alikes are the same character (the user's rule, docs/design/names.md): a small fixed list, each entry
 // added by the user's decision, as Julia keeps one. NFC already joins characters Unicode calls the same (Kelvin's
 // sign and K); this list is for those it keeps apart.
 namespace unicode {

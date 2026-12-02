@@ -2,6 +2,7 @@
 
 #include "compile_helpers.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -17,8 +18,25 @@ std::vector<TokenKind> kindsOf(const lex::TokenizedFile& tokens) {
     return kinds;
 }
 
-const lex::Token& tokenAt(const FrontEnd& front, std::uint32_t index) {
-    return front.tokens.tokens[lex::TokenIndex{.value = index}];
+// Only the lexer, for tests whose text the parser and checker would rightly refuse (bare names).
+struct Lexed {
+    source::SourceFiles files;
+    base::Interner names;
+    diagnostics::Collector collector;
+    lex::TokenizedFile tokens;
+};
+
+std::unique_ptr<Lexed> lexOnly(std::string text) {
+    auto lexed = std::make_unique<Lexed>();
+    const source::FileId file = *lexed->files.add("test.car", std::move(text), lexed->collector);
+    lexed->tokens = lex::tokenize(lexed->files, file, lexed->names, lexed->collector);
+    return lexed;
+}
+
+// For a FrontEnd or a Lexed: both hold tokens and names.
+template <typename Run>
+const lex::Token& tokenAt(const Run& run, std::uint32_t index) {
+    return run.tokens.tokens[lex::TokenIndex{.value = index}];
 }
 
 } // namespace
@@ -72,4 +90,119 @@ TEST(theSameNameIsTheSameNumber) {
 TEST(theLargestWholeNumberLexes) {
     auto front = runFrontEnd("18446744073709551615\n");
     CHECK_EQUAL(front->tokens.integers[lex::IntegerId{.value = 0}], 18446744073709551615u);
+}
+
+namespace {
+
+// A token that isn't a name has no text to look up, so a failing test reports instead of crashing.
+template <typename Run>
+std::string_view nameText(const Run& front, std::uint32_t index) {
+    if (tokenAt(front, index).kind() != TokenKind::name) {
+        return "(not a name)";
+    }
+    return front.names.text(base::NameId{.value = tokenAt(front, index).payload()});
+}
+
+} // namespace
+
+TEST(namesComeInEveryAlphabet) {
+    auto front = lexOnly("gr\U000000F6\U000000DFe \U000003B8 \U00004E2D \U0001D465\n");
+    REQUIRE_EQUAL(front->tokens.tokens.size(), 6);
+    CHECK_EQUAL(nameText(*front, 0), "gr\U000000F6\U000000DFe");
+    CHECK_EQUAL(nameText(*front, 1), "\U000003B8");
+    CHECK_EQUAL(nameText(*front, 2), "\U00004E2D");
+    CHECK_EQUAL(nameText(*front, 3), "\U0001D465");
+    CHECK(front->collector.empty());
+}
+
+// v₀ k₊ a₁₂ v₀ₓ x′ f″ Δtₙ q₀′: subscripts, then primes, end a name.
+TEST(subscriptsAndPrimesEndAName) {
+    const std::string names[] = {"v\U00002080", "k\U0000208A", "a\U00002081\U00002082", "v\U00002080\U00002093",
+                                 "x\U00002032", "f\U00002033", "\U00000394t\U00002099", "q\U00002080\U00002032"};
+    std::string text;
+    for (const std::string& name : names) {
+        text += name + " ";
+    }
+    auto front = lexOnly(text + "\n");
+    REQUIRE_EQUAL(front->tokens.tokens.size(), 10);
+    for (std::uint32_t index = 0; index < 8; ++index) {
+        CHECK(tokenAt(*front, index).kind() == TokenKind::name);
+        CHECK_EQUAL(nameText(*front, index), names[index]);
+    }
+    CHECK(front->collector.empty());
+}
+
+// é written as one character and as e plus an accent is one name, stored in NFC (the user's rule).
+TEST(twoSpellingsOfALetterAreOneName) {
+    auto front = lexOnly("caf\U000000E9 cafe\U00000301\n");
+    CHECK_EQUAL(tokenAt(*front, 0).payload(), tokenAt(*front, 1).payload());
+    CHECK_EQUAL(nameText(*front, 1), "caf\U000000E9");
+}
+
+TEST(theMicroSignIsGreekMu) {
+    auto front = lexOnly("\U000000B5 \U000003BC\n");
+    CHECK_EQUAL(tokenAt(*front, 0).payload(), tokenAt(*front, 1).payload());
+    CHECK_EQUAL(nameText(*front, 0), "\U000003BC");
+}
+
+// Thirty marks in a row is Unicode's stream-safe limit, still a name; past it is an error (too_many_marks.car).
+TEST(thirtyMarksInARowAreStillAName) {
+    std::string name = "e";
+    for (int mark = 0; mark < 30; ++mark) {
+        name += "\U00000301";
+    }
+    auto front = lexOnly(name + "\n");
+    CHECK(tokenAt(*front, 0).kind() == TokenKind::name);
+    CHECK(front->collector.empty());
+}
+
+TEST(everyKeywordIsItsOwnKind) {
+    const std::string firstHalf = "if elif else for in while break continue return and or not const mut struct ";
+    const std::string secondHalf = "interface private use import from try except raises test shared weak where end";
+    auto front = lexOnly(firstHalf + secondHalf + "\n");
+    CHECK(kindsOf(front->tokens) ==
+          (std::vector{TokenKind::ifKeyword,        TokenKind::elifKeyword,     TokenKind::elseKeyword,
+                       TokenKind::forKeyword,       TokenKind::inKeyword,       TokenKind::whileKeyword,
+                       TokenKind::breakKeyword,     TokenKind::continueKeyword, TokenKind::returnKeyword,
+                       TokenKind::andKeyword,       TokenKind::orKeyword,       TokenKind::notKeyword,
+                       TokenKind::constKeyword,     TokenKind::mutKeyword,      TokenKind::structKeyword,
+                       TokenKind::interfaceKeyword, TokenKind::privateKeyword,  TokenKind::useKeyword,
+                       TokenKind::importKeyword,    TokenKind::fromKeyword,     TokenKind::tryKeyword,
+                       TokenKind::exceptKeyword,    TokenKind::raisesKeyword,   TokenKind::testKeyword,
+                       TokenKind::sharedKeyword,    TokenKind::weakKeyword,     TokenKind::whereKeyword,
+                       TokenKind::endKeyword,       TokenKind::endOfLine,       TokenKind::endOfFile}));
+}
+
+TEST(wordsNearAKeywordAreNames) {
+    auto front = lexOnly("iff If ending endx\n");
+    CHECK(kindsOf(front->tokens) == (std::vector{TokenKind::name, TokenKind::name, TokenKind::name, TokenKind::name,
+                                                 TokenKind::endOfLine, TokenKind::endOfFile}));
+}
+
+// A lone _ is kept for "don't care" (the user's rule); a name starting with _ is an error (bad_name_start.car).
+TEST(aLoneUnderscoreIsItsOwnToken) {
+    auto front = lexOnly("_ x_max\n");
+    CHECK(kindsOf(front->tokens) ==
+          (std::vector{TokenKind::underscore, TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+}
+
+// A run of bytes that aren't UTF-8 is one message and one error token; the names on either side still lex.
+TEST(bytesThatArentUtf8AreOneMessage) {
+    auto front = lexOnly("a\xFF\xFE b\n");
+    CHECK(kindsOf(front->tokens) == (std::vector{TokenKind::name, TokenKind::error, TokenKind::name,
+                                                 TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK_EQUAL(front->tokens.lengths[lex::TokenIndex{.value = 1}], 2);
+    REQUIRE_EQUAL(front->collector.sorted().size(), 1);
+    CHECK(front->collector.sorted()[0].kind == diagnostics::Kind::invalidUtf8);
+}
+
+// The cap is on marks in a row: two letters with 20 marks each are fine.
+TEST(marksAreCountedInARow) {
+    std::string marks;
+    for (int mark = 0; mark < 20; ++mark) {
+        marks += "\U00000301";
+    }
+    auto lexed = lexOnly("e" + marks + "e" + marks + "\n");
+    CHECK(tokenAt(*lexed, 0).kind() == TokenKind::name);
+    CHECK(lexed->collector.empty());
 }

@@ -144,6 +144,7 @@ TEST(everyKindOfMessageHasAMessageTest) {
         "source-too-large",  // source_test.cpp
         "cannot-write-file", // build_test.cpp
         "link-failed",       // build_test.cpp
+        "invalid-utf8",      // lex_test.cpp: a file of broken bytes is easily mangled
     };
     std::set<std::string> found;
     for (const std::filesystem::path& path : messageTestFiles()) {

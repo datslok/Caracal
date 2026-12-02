@@ -26,5 +26,6 @@ add_executable(tests
     watchdog_test.cpp
     unicode_test.cpp
     nfc_test.cpp
+    utf8_test.cpp
 )
 target_link_libraries(tests PRIVATE test_framework driver unicode)

@@ -1,0 +1,59 @@
+#include "lex/keywords.h"
+
+#include <array>
+#include <string_view>
+
+namespace lex {
+
+namespace {
+
+struct Keyword {
+    std::string_view text;
+    TokenKind kind;
+};
+
+// The one home of the list; a new feature's word joins it with its decision (docs/design/names.md).
+constexpr std::array keywordList{
+    Keyword{.text = "if", .kind = TokenKind::ifKeyword},
+    Keyword{.text = "elif", .kind = TokenKind::elifKeyword},
+    Keyword{.text = "else", .kind = TokenKind::elseKeyword},
+    Keyword{.text = "for", .kind = TokenKind::forKeyword},
+    Keyword{.text = "in", .kind = TokenKind::inKeyword},
+    Keyword{.text = "while", .kind = TokenKind::whileKeyword},
+    Keyword{.text = "break", .kind = TokenKind::breakKeyword},
+    Keyword{.text = "continue", .kind = TokenKind::continueKeyword},
+    Keyword{.text = "return", .kind = TokenKind::returnKeyword},
+    Keyword{.text = "and", .kind = TokenKind::andKeyword},
+    Keyword{.text = "or", .kind = TokenKind::orKeyword},
+    Keyword{.text = "not", .kind = TokenKind::notKeyword},
+    Keyword{.text = "const", .kind = TokenKind::constKeyword},
+    Keyword{.text = "mut", .kind = TokenKind::mutKeyword},
+    Keyword{.text = "struct", .kind = TokenKind::structKeyword},
+    Keyword{.text = "interface", .kind = TokenKind::interfaceKeyword},
+    Keyword{.text = "private", .kind = TokenKind::privateKeyword},
+    Keyword{.text = "use", .kind = TokenKind::useKeyword},
+    Keyword{.text = "import", .kind = TokenKind::importKeyword},
+    Keyword{.text = "from", .kind = TokenKind::fromKeyword},
+    Keyword{.text = "try", .kind = TokenKind::tryKeyword},
+    Keyword{.text = "except", .kind = TokenKind::exceptKeyword},
+    Keyword{.text = "raises", .kind = TokenKind::raisesKeyword},
+    Keyword{.text = "test", .kind = TokenKind::testKeyword},
+    Keyword{.text = "shared", .kind = TokenKind::sharedKeyword},
+    Keyword{.text = "weak", .kind = TokenKind::weakKeyword},
+    Keyword{.text = "where", .kind = TokenKind::whereKeyword},
+    Keyword{.text = "end", .kind = TokenKind::endKeyword},
+};
+
+} // namespace
+
+Keywords::Keywords(base::Interner& names) {
+    for (const Keyword& keyword : keywordList) {
+        const base::NameId name = names.intern(keyword.text);
+        if (name.value >= kinds.size()) {
+            kinds.resize(name.value + 1, TokenKind::name);
+        }
+        kinds[name.value] = keyword.kind;
+    }
+}
+
+} // namespace lex

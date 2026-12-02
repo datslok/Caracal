@@ -69,7 +69,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] NFC, tested on Unicode's own test file; the look-alikes list: `unicode-tables`
   - [ ] The lexer in full: names, indentation, numbers, maths symbols, superscripts, errors: `lexer`
     - [x] Name decisions: superscript letters, subscript signs, `x₁y`, stacked marks, `_`: `decide-lexer-names`
-    - [ ] Names in full: Unicode, subscripts, primes, NFC, look-alikes, the name rules, keywords: `lexer`
+    - [x] Names in full: Unicode, subscripts, primes, NFC, look-alikes, the name rules, keywords: `lexer`
     - [ ] Indentation: block start and end, brackets join lines, tabs, lone CR: `lexer`
     - [ ] Numbers in every decided shape, and their errors: `lexer`
     - [ ] Symbols, their maths twins, superscript powers: `lexer`

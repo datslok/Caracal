@@ -1,4 +1,6 @@
 add_library(lex STATIC
     tokenize.cpp
+    names.cpp
+    keywords.cpp
 )
-target_link_libraries(lex PUBLIC source)
+target_link_libraries(lex PUBLIC source unicode)

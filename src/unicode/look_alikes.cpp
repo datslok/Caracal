@@ -11,7 +11,7 @@ struct LookAlike {
     char32_t to;
 };
 
-// The one home of the list; each entry is the user's decision, with its date (docs/design/syntax.md).
+// The one home of the list; each entry is the user's decision, with its date (docs/design/names.md).
 constexpr std::array lookAlikes{
     // The micro sign (AltGr+M on many keyboards) is Greek mu; Dec 2 2026.
     LookAlike{.from = U'\U000000B5', .to = U'\U000003BC'},

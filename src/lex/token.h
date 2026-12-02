@@ -8,6 +8,8 @@ namespace lex {
 
 enum class TokenKind : std::uint8_t {
     name,
+    // A lone `_`, kept for "don't care" (docs/design/names.md).
+    underscore,
     integer,
     leftParen,
     rightParen,
@@ -15,6 +17,35 @@ enum class TokenKind : std::uint8_t {
     endOfFile,
     // Text the lexer couldn't make sense of; a message has been reported for it.
     error,
+    // The keywords, in lex/keywords.cpp's order.
+    ifKeyword,
+    elifKeyword,
+    elseKeyword,
+    forKeyword,
+    inKeyword,
+    whileKeyword,
+    breakKeyword,
+    continueKeyword,
+    returnKeyword,
+    andKeyword,
+    orKeyword,
+    notKeyword,
+    constKeyword,
+    mutKeyword,
+    structKeyword,
+    interfaceKeyword,
+    privateKeyword,
+    useKeyword,
+    importKeyword,
+    fromKeyword,
+    tryKeyword,
+    exceptKeyword,
+    raisesKeyword,
+    testKeyword,
+    sharedKeyword,
+    weakKeyword,
+    whereKeyword,
+    endKeyword,
 };
 
 using TokenIndex = base::Index<struct TokenTag>;

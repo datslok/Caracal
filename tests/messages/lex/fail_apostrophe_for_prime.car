@@ -1,0 +1,4 @@
+# message at 7: apostrophe-for-prime: a prime is `′`, not `'`: write `x′` (2)
+print(x')
+# message at 7: apostrophe-for-prime: a prime is `′`, not `'`: write `f″` (3)
+print(f'')

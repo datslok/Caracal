@@ -34,5 +34,6 @@ add_library(unicode STATIC
     ${GENERATED}/normalization.cpp
     nfc.cpp
     look_alikes.cpp
+    utf8.cpp
 )
 target_include_directories(unicode PUBLIC ${CMAKE_BINARY_DIR}/generated)
