@@ -38,6 +38,7 @@ except FileNotFound:
   ```
 
   **Why:** one shape for everything Caracal prints, learned once by people, editors and agents, and it can grow the source line and its `^^^` as compile errors have. A one-line form (`game.car:12:7: overflow: …`) would be a second shape ([research](../research/LOWERING.md)).
+- **Rule (the user's, Dec 2 2026): a run-time error goes to standard error,** as in Rust, Go, Zig and Python, with any `print` output still held back written out first, so the order on screen stays right. **Why:** `caracal run sim.car > results.txt` keeps the file to the program's own output while the error still shows; on standard output it would hide in the file and break whatever reads it next.
 
 ## The compiler's messages
 
