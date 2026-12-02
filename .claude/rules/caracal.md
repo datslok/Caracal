@@ -35,6 +35,8 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls":` | tests.md |
 
+**Keywords:** Python's spellings plus `const mut struct interface private use raises test shared weak where end`, all reserved now (names.md).
+
 **Same as Python:** indentation (spaces only; tabs are errors), `#` comments, `//` floor division, `/` real division (also on integers), `if`/`for`/`while`, `try:`/`except`, tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
 
 **From other languages:** `:=` and `name: T = v` (Odin, Jai), generics in `[ ]` with `T: Bound` and `where` (Python 3.12, Rust, Swift), embedding (Go), Greek, subscript and prime names (`v₀`, `x′`), `\theta` + Tab (Julia), `end` in brackets (Julia), units after a number `9.81 m/s^2` (built in, like F#), test blocks (Zig).
