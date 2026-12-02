@@ -18,6 +18,7 @@ CMake with Ninja, the user's choice (`docs/design/building.md`), as Ocelot: the 
 | Ninja | 1.13.2 | MSYS2 UCRT64 |
 | LLVM | 23.1.3 | MSYS2 UCRT64, `mingw-w64-ucrt-x86_64-llvm`: headers, the CMake package, one shared library (`libLLVM-23.dll`) |
 | lld | 23.1.3 | MSYS2 UCRT64, `mingw-w64-ucrt-x86_64-lld`: static `lldCOFF` and `lldCommon`, found by `find_package(LLD)`, which asks for that exact LLVM |
+| Python | 3.13 | The user's own: `tools/fetch_ucd.py` at configure time, `tools/generate_unicode.py` at build time (`docs/architecture/unicode.md`) |
 
 **Run from PowerShell with `C:\msys64\ucrt64\bin` first on `PATH`, and nothing else of MSYS2's.** `C:\msys64\usr\bin` holds Unix tools under Windows names, a script called plain `cmd` among them: put first, it shadows Windows' own and pops up "Select an app to open 'cmd'" on the user's screen. Claude builds from PowerShell, as GCC run from Claude's Git Bash cannot create its temporary files.
 
@@ -34,7 +35,7 @@ CMake with Ninja, the user's choice (`docs/design/building.md`), as Ocelot: the 
 - **Warnings** `-Wall -Wextra` on our code.
 - **`__FILE__` relative to the repo** (`-fmacro-prefix-map`): short failure messages, and no folder of this machine inside a program (rule 7).
 - **Includes from `src/`** with the folder (rule 10); programs land at the top of their build folder (`build/debug/caracal.exe`).
-- **What it builds:** `tests.exe` from `tests/` (`docs/architecture/testing.md`); `caracal.exe` from `src/driver/` (`docs/architecture/command-line.md`), linking LLVM's shared library.
+- **What it builds:** `tests.exe` from `tests/` (`docs/architecture/testing.md`); `caracal.exe` from `src/driver/` (`docs/architecture/command-line.md`), linking LLVM's shared library; the `unicode` library's tables, generated from Unicode's data files downloaded at the first configure (`docs/architecture/unicode.md`).
 
 ## Cost
 
