@@ -4,6 +4,8 @@ A function is a named calculation: give it values, and it gives back an answer. 
 
 ## A one-line function
 
+Predict what this prints, then run it:
+
 ```car
 square(x: i64) := x * x
 
@@ -44,7 +46,7 @@ for i in 0 .. 10:
 55
 ```
 
-`fib` gives the Fibonacci numbers: each is the sum of the two before it. It calls itself, so it writes its type of answer, `-> i64`, "gives back a whole number"; Caracal can't work that out from a calculation that depends on itself.
+`fib` gives the Fibonacci numbers: each is the sum of the two before it. It calls itself, so it writes its type of answer, `-> i64`, "gives back a whole number"; Caracal doesn't yet work that out from a calculation that depends on itself.
 
 ## Fast and slow
 
@@ -73,3 +75,5 @@ Ninety steps instead of about 10¹⁹ calls. A better method beats a faster comp
 
 - Write `cube(x: i64)` and print `cube(3)`.
 - Print `fib(91)` with the fast version, then `fib(92)`. The second stops the program, though the 92nd Fibonacci number fits in an `i64`. Read the message: which sum didn't fit, and why does the loop work it out at all? Caracal stops rather than print a wrong number.
+
+**Next:** [Choices and loops](04-if-and-loops.md)

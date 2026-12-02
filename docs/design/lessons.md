@@ -37,3 +37,14 @@ for i in 0 .. 5:
 - **An example meant to fail** is followed by an ```` ```error ```` block holding the exact message, as the terminal shows it, `^^^^` and help lines included.
 - **Special cases are a note on the block,** as Rust's and Zig's are: ```` ```car exit=101 ```` for a program that stops with a run-time error.
 - **Why:** the reader sees the output as the terminal shows it; the website can hide the block until "Run" is pressed, PRIMM's predict step; a message of many lines fits whole. Not Go's `# Output:` comment at the end of the code: the answer sits in the code the reader edits, can't be hidden for predicting, and a message of many lines doesn't fit ([research](../research/LESSONS.md)).
+
+## Each lesson leads to the next
+
+**Rule (the user's, Dec 2 2026): a lesson ends on a link to the next one,** after its "Try it" list:
+
+```
+**Next:** [Functions](03-functions.md)
+```
+
+- **Why:** a reader finishing a page goes straight on, as A Tour of Go's and Gleam's tours do with their "next" button, without going back to the index.
+- The last lesson has no link until the next one is written; the docs check holds the rest (`docs/architecture/docs-check.md`).

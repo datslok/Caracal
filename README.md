@@ -35,7 +35,7 @@ plot(t, θ)
 
 ## Where things stand
 
-The core language is decided (phase 0) and the tooling built (phase 1). Phase 2's slice compiles: whole numbers and decimals, `:=`, `if`, loops, typed functions and `print`, into a Windows program with no C library, run by `caracal run`. Its milestone, `fib.car` with a typo's clear message, is next.
+The core language is decided (phase 0) and the tooling built (phase 1). Phase 2 made the first programs run: whole numbers and decimals, `:=`, `if`, loops, typed functions and `print`, compiled into a Windows program with no C library and run by `caracal run`. [examples/fib.car](examples/fib.car) prints Fibonacci numbers, a typo gets a clear message with its line and column, and the first lessons are in [docs/learn/](docs/learn/). Phase 3, numbers and functions, is next.
 
 - [docs/DESIGN.md](docs/DESIGN.md): every decision about the language so far, by topic, with examples and reasons
 - [ROADMAP.md](ROADMAP.md): what comes next

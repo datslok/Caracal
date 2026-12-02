@@ -62,7 +62,7 @@ The syntax tree into the checked program, after the parser (`compiling.md`): wha
 
 ## Speed
 
-`build/release/front_speed.exe` (`parser.md`) also checks its generated file. Measured Dec 2 2026 on a release build: **checking about 158 ms for 13.6 MB, 3.9 million tokens: 86 MB/s, 40 ns a token**, about as long as lexing. The cost grows with the nodes, once. Looking a name up is one index. A suggestion grows with the names in reach, and only for a mistake. Not yet tuned: each statement's `TreeShape` and each block's list of names allocate.
+`build/release/front_speed.exe` (`parser.md`) also checks its generated file. Its numbers are in `docs/BUILDLOG.md` (`docs-review-phase2`). The cost grows with the nodes, once. Looking a name up is one index. A suggestion grows with the names in reach, and only for a mistake. Not yet tuned: each statement's `TreeShape` and each block's list of names allocate.
 
 ## Tests
 

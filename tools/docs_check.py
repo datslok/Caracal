@@ -173,6 +173,19 @@ def check_roadmap_steps(root):
     return problems
 
 
+# Each lesson but the last ends on a link to the next, so a reader goes on without the index
+# (docs/design/lessons.md). Lessons are numbered, so their names sort in reading order.
+def check_lesson_links(root):
+    lessons = sorted((root / "docs" / "learn").glob("*.md"))
+    problems = []
+    for lesson, following in zip(lessons, lessons[1:]):
+        lines = [line for line in lesson.read_text(encoding="utf-8").splitlines() if line.strip()]
+        if not lines or f"]({following.name})" not in lines[-1]:
+            problems.append(f"{relative(root, lesson)}: its last line should link to the next lesson, "
+                            f"{following.name}")
+    return problems
+
+
 # ---- Paths named in docs ----
 
 
@@ -382,7 +395,8 @@ def check_repeats(root):
 
 
 def all_problems(root):
-    return (check_budgets(root) + check_rule_lines(root) + check_roadmap_steps(root) + check_paths(root)
+    return (check_budgets(root) + check_rule_lines(root) + check_roadmap_steps(root) + check_lesson_links(root)
+            + check_paths(root)
             + check_index(root) + check_coverage(root) + check_layers(root) + check_os_clock(root)
             + check_repeats(root))
 

@@ -19,7 +19,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `u[-1]`, `u[1:-1]` | `u[end]`, `u[1 .. end - 1]`; `end` is the last position; negatives are errors | syntax.md |
 | `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | building.md |
 | `b = a` shares a list | `b = a` moves it (if `a` is unused after) or is an error: `b = a.copy()` | building.md |
-| `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` always means "is of type" | syntax.md |
+| `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` means "is of type" (and ends a block's first line) | syntax.md |
 | `a < b > c` chains any way | chains only one way: `0 < x ≤ 1`, `a == b == c`; mixed directions are errors | syntax.md |
 | `a and b or c`, `i + 1 % n`, `x / 2 * pi`, `not a == b` | maths order as usual; brackets needed: `and` with `or`; `%` with `+ - * / //`; after `/`, `//` (`a * b / c` is fine); `not` before a comparison (`a != b`) | syntax.md |
 | `if items:`, `while n:` | conditions, `and`, `or`, `not` take true or false: `while n != 0:` | syntax.md |
@@ -30,7 +30,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `.5`, `5.` | `0.5`, `5.0`: digits on both sides of the dot; `3e8` is a decimal | numbers.md |
 | `int(x)`, `float(x)` | `x -> f32`; decimal to whole only by `floor`, `round`, `trunc` | numbers.md |
 | ints grow without limit | a whole number that overflows stops the program; wrapping only when asked | numbers.md |
-| `1.0 / 0.0` raises; `float("inf")`, `math.nan` | gives `inf` (`0.0 / 0.0` is `nan`); `inf`, `∞` and `nan` are built-in names; dividing by a whole `0` stops the program | numbers.md |
+| `1.0 / 0.0` raises; `float("inf")`, `math.nan` | gives `inf` (`0.0 / 0.0` is `nan`; a written `0.0` warns); `inf`, `∞` and `nan` are built-in names; dividing by a whole `0` stops the program | numbers.md |
 | `f32 * f64` mixes | an error until one side converts | numbers.md |
 | untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | functions.md |
 | raising quietly | `try` before a failing call; public failing functions say `raises` (warnings in projects) | errors.md |

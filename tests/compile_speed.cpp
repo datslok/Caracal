@@ -1,5 +1,5 @@
 // How long compiling takes, stage by stage (docs/design/building.md): not a test, run by hand on a release build,
-// build/release/compile_speed.exe, at each phase's end, its numbers written in docs/architecture/compiling.md. It
+// build/release/compile_speed.exe, at each phase's end, its numbers written in docs/BUILDLOG.md. It
 // builds every program in examples/ several times and prints each stage's best run, Rust's and Go's way of taming
 // the noise of wall time (docs/research/COMPILE_TIME.md).
 

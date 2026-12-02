@@ -55,7 +55,7 @@ How many places a character takes in a terminal, so a message's `^^^^` lines up 
 - **The run:** decompose, put marks in Unicode's order (an insertion sort that never swaps equal classes), compose in place, the starter read anew after each composite.
 - **The quick check:** one lookup a character. Yes and no are certain; maybe needs `toNfc`. The lexer skips both for a name of ASCII alone (`docs/research/NFC.md`).
 - **Checked when generated:** `NFC_QC` No must equal `Full_Composition_Exclusion`, and Maybe exactly the characters the pairs say may join one before: second characters, Hangul's vowels and finals, and composites whose decomposition, expanded all the way, starts with one (Gurung Khema's U+16126 is U+16121 + U+1611F, U+16121 being U+1611E twice). A mismatch is a Unicode the generator doesn't understand, and the build stops.
-- **Tested on Unicode's own file:** every line of `NormalizationTest.txt`'s six parts, every other assigned character its own NFC, and the quick check never yes where NFC changes the text; about 1.1 s in a debug build.
+- **Tested on Unicode's own file:** every line of `NormalizationTest.txt`'s six parts, every other assigned character its own NFC, and the quick check never yes where NFC changes the text.
 - **Size:** 54 KB (measured): an 11.8 KB trie, 16.6 KB of decompositions, the 13.8 KB of code points they point into, 11.5 KB of pairs.
 
 ## Look-alikes
