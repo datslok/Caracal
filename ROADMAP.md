@@ -58,7 +58,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
 - [x] Research: [lexer](docs/research/LEXER.md), [parser and errors](docs/research/PARSER_AND_ERRORS.md), [Windows back end](docs/research/BACKEND_WINDOWS.md): `research-first-program`
 - [x] Decisions: messages, names, numbers, precedence, chains, the compiler's insides: `decide-first-program`
 - [ ] A thin slice of the whole compiler: numbers, `:=`, `if`, loops, typed functions, `print`
-  - [ ] Foundations: `base/` (interning, index vectors), `source/` (files, line and column), `diagnostics/`: `foundations`
+  - [x] Foundations: `base/` (interning, index vectors), `source/` (files, line and column), `diagnostics/`: `foundations`
   - [ ] `print(42)` end to end, each layer at its smallest, linked by lld with no C library: `print-42`
   - [ ] Message tests: expected messages beside their lines in `.car` tests, the update tool: `message-tests`
   - [ ] Unicode tables generated: names, subscripts, primes, NFC, look-alikes: `unicode-tables`

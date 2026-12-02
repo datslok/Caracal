@@ -47,6 +47,7 @@ help: did you mean `fib`? It's defined on line 1
 
 - **The line as written, the spot underlined,** one plain statement of what's wrong, then a hint when there is one.
 - **Position first:** `file:line:column`, so editors and agents jump straight there. A one-line form (`fib.car:7:11: error: …`) serves editors and tests.
+- **A column counts characters** (the user's choice, Dec 2 2026, after [the research](../research/COLUMNS.md)), from 1, as Python: in `energy := θ² + velocty`, `velocty` is at column 16, though `θ` and `²` take two bytes each. Bytes (Clang, Go, Zig) would say 18 and send an editor's click two places too far. Characters and screen width part only on emoji and East Asian text, found in strings and comments; the `^^^^` is placed by screen width regardless, and the JSON form adds the byte offset for tools.
 - **A JSON form for tools and AI agents:** each message as data (file, line, column, message, hints), chosen by a setting.
 - **Fixes as exact edits:** a hint that can be applied says what to replace and where ("line 7, columns 11 to 14: `fib`"), so an editor or an agent applies it directly (Clang's fix-its, Rust's suggestions *(from memory)*).
 - **Why:** the most familiar shape for people coming from Rust and Python, and the easiest for agents, who have seen it countless times; Elm's first person costs words, Carbon's box drawing garbles in some terminals.

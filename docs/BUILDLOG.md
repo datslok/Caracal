@@ -77,3 +77,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - README's build section followed step by step on a fresh clone: configured, built and printed `caracal 0.1.0 (LLVM 23.1.3)` in 7 s.
 - The `add-test` skill ported from ClowderOS, for Caracal's C++ and Python tests and planting by script.
+
+### `foundations` (Dec 2 2026)
+
+- Built `base/` (indices, the text arena, interning, positions), `diagnostics/` (one list of kinds, the collector) and `source/` (files, line and column), as `docs/architecture/foundations.md` describes.
+- The user chose characters for a column, after the research in `docs/research/COLUMNS.md`: Clang, Go and Zig count bytes, Python characters, GCC and rustc screen width.
+- Seen to fail: 17 planted bugs, all caught. Two crashed instead of failing a check (an arena that never used up space, an index one too high), both writes past the end; one made the file search loop forever and was swapped for a plant that ends.
+- A first draft of the arena gave oversized text its own block by insertion tricks; it became a plain "next free byte, bytes left" pair.
