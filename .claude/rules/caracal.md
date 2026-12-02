@@ -23,8 +23,8 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `a and b or c` by precedence | unclear mixes need brackets: `(a and b) or c`; maths order works as usual | syntax.md |
 | `lambda x: x*x` | `x => x^2` | syntax.md |
 | `class C:` | `C := struct`, `I := interface`; no inheritance, `use Body` embeds | structs.md |
-| `_private` | `private` keyword; public by default | structs.md |
-| `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81`) | syntax.md |
+| `_private` | `private` keyword; public by default; a name starting with `_` is an error | structs.md |
+| `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81`) | names.md |
 | `.5`, `5.` | `0.5`, `5.0`: digits on both sides of the dot; `3e8` is a decimal | numbers.md |
 | `int(x)`, `float(x)` | `x -> f32`; decimal to whole only by `floor`, `round`, `trunc` | numbers.md |
 | ints grow without limit | a whole number that overflows stops the program; wrapping only when asked | numbers.md |
@@ -39,6 +39,6 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 
 **From other languages:** `:=` and `name: T = v` (Odin, Jai), generics in `[ ]` with `T: Bound` and `where` (Python 3.12, Rust, Swift), embedding (Go), Greek, subscript and prime names (`v₀`, `x′`), `\theta` + Tab (Julia), `end` in brackets (Julia), units after a number `9.81 m/s^2` (built in, like F#), test blocks (Zig).
 
-**Maths symbols:** `≤ ≥ ≠ ∈ √ ↦ ∞` mean the same as `<= >= != in sqrt => inf`; `∂ ∇` are reserved; superscripts are powers (`r²` is `r^2`, `x⁻¹` is `x^-1`), never part of a name.
+**Maths symbols:** `≤ ≥ ≠ ∈ √ ↦ ∞` mean the same as `<= >= != in sqrt => inf`; `∂ ∇` are reserved; superscripts are powers (`r²` is `r^2`, `x⁻¹` is `x^-1`, one letter too: `2ⁿ` is `2^n`), never part of a name.
 
 Keep this file in step: a decision that changes how Caracal differs from Python updates its row the same turn.
