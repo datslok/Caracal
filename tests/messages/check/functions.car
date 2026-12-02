@@ -1,6 +1,6 @@
 # Functions may be used above where they are defined.
 print(fib(10))
-print(area(2.0, 3.5))
+size := area(2.0, 3.5)
 greet(3)
 fib(n: i64) -> i64 :=
     if n < 2:

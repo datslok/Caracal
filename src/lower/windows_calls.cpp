@@ -8,8 +8,9 @@ namespace {
 
 constexpr const char* kernel32 = "kernel32.dll";
 
-// GetStdHandle's number for standard output: STD_OUTPUT_HANDLE, (DWORD)-11.
+// GetStdHandle's numbers for the streams: STD_OUTPUT_HANDLE, (DWORD)-11, and STD_ERROR_HANDLE, (DWORD)-12.
 constexpr std::int32_t standardOutput = -11;
+constexpr std::int32_t standardError = -12;
 
 } // namespace
 
@@ -24,7 +25,11 @@ llvm::Function* WindowsCalls::declare(const char* name, llvm::FunctionType* type
     return function;
 }
 
-void WindowsCalls::writeOutput(llvm::IRBuilder<>& builder, llvm::Value* bytes, llvm::Value* length) {
+llvm::Value* WindowsCalls::streamNumber(llvm::IRBuilder<>& builder, Stream stream) const {
+    return builder.getInt32(stream == Stream::output ? standardOutput : standardError);
+}
+
+void WindowsCalls::write(llvm::IRBuilder<>& builder, llvm::Value* stream, llvm::Value* bytes, llvm::Value* length) {
     llvm::LLVMContext& context = module.getContext();
     llvm::Type* pointer = llvm::PointerType::getUnqual(context);
     llvm::Type* dword = llvm::Type::getInt32Ty(context);
@@ -32,7 +37,7 @@ void WindowsCalls::writeOutput(llvm::IRBuilder<>& builder, llvm::Value* bytes, l
     llvm::Function* writeFile =
         declare("WriteFile", llvm::FunctionType::get(dword, {pointer, pointer, dword, pointer, pointer}, false));
 
-    llvm::Value* handle = builder.CreateCall(getStdHandle, {builder.getInt32(standardOutput)});
+    llvm::Value* handle = builder.CreateCall(getStdHandle, {stream});
     // In the function's first block, so it is a fixed slot of the frame: memory set aside anywhere else is
     // variable-sized to LLVM, and on Windows that calls __chkstk.
     llvm::BasicBlock& entry = builder.GetInsertBlock()->getParent()->getEntryBlock();

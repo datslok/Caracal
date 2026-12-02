@@ -1,0 +1,60 @@
+#include "build_helpers.h"
+
+#include "test.h"
+
+#include "pipeline/build.h"
+
+#include <llvm/Support/ManagedStatic.h>
+
+#include <fstream>
+
+namespace {
+
+// Stops LLVM's thread pool, which lld links with, as tests.exe exits and before LLVM's library is unloaded: on
+// Windows its threads are gone by then, and waiting for them hangs the exit (as in caracal's main).
+const llvm::llvm_shutdown_obj stopLlvm;
+
+std::string withoutFolder(std::string text, const std::filesystem::path& source) {
+    const std::string folder = source.parent_path().generic_string() + "/";
+    for (std::size_t at = text.find(folder); at != std::string::npos; at = text.find(folder)) {
+        text.erase(at, folder.size());
+    }
+    return text;
+}
+
+} // namespace
+
+Built build(const std::string& testName, const std::string& source, int optimize) {
+    const std::filesystem::path folder = freshFolder(testName);
+    Built built = {.source = folder / "program.car", .executable = folder / "program.exe"};
+    std::ofstream(built.source, std::ios::binary) << source;
+    pipeline::Settings settings;
+    settings.codegen.optimize = optimize;
+    source::SourceFiles files;
+    diagnostics::Collector collector;
+    built.succeeded = pipeline::buildProgram(built.source, built.executable, folder, settings, files, collector);
+    for (const diagnostics::Diagnostic& message : collector.sorted()) {
+        built.messages.push_back(std::string(diagnostics::stableName(message.kind)) + ": " + message.message);
+    }
+    return built;
+}
+
+ProgramRun buildAndRun(const std::string& testName, const std::string& source) {
+    const Built plain = build(testName + "Plain", source, 0);
+    const Built optimised = build(testName, source, 2);
+    CHECK_EQUAL(plain.messages, std::vector<std::string>{});
+    CHECK_EQUAL(optimised.messages, std::vector<std::string>{});
+    if (!plain.succeeded || !optimised.succeeded) {
+        return {.output = "(not built)"};
+    }
+    ProgramRun plainRun = runProgram(plain.executable);
+    ProgramRun run = runProgram(optimised.executable);
+    CHECK(!run.timedOut);
+    CHECK_EQUAL(plainRun.output, run.output);
+    // The errors name the source file by its path, in each build's own folder: shown as program.car alone.
+    plainRun.errors = withoutFolder(plainRun.errors, plain.source);
+    run.errors = withoutFolder(run.errors, optimised.source);
+    CHECK_EQUAL(plainRun.errors, run.errors);
+    CHECK_EQUAL(plainRun.exitCode, run.exitCode);
+    return run;
+}

@@ -1,15 +1,15 @@
 # From a .car file to an .exe
 
-Covers: `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`
+Covers: `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`, `tests/run_test.cpp`, `tests/build_helpers.h`, `tests/build_helpers.cpp`
 
-How `print(42)` becomes a Windows program, through every layer of `docs/LAYOUT.md`. Each layer is at its smallest so far (phase 2's `print-42` step); the later steps of `ROADMAP.md` widen them one by one. The foundations they stand on (names, positions, messages): `foundations.md`.
+How a `.car` file becomes a Windows program, through every layer of `docs/LAYOUT.md`. Each layer holds phase 2's slice so far; the later steps of `ROADMAP.md` widen them one by one. The foundations they stand on (names, positions, messages): `foundations.md`.
 
 | Layer | In | Out | So far |
 |---|---|---|---|
 | `lex/` | A file's text | Tokens, 8 bytes each | Everything the language has decided: names, keywords, blocks, numbers, operators, superscripts |
 | `parse/` | Tokens | A flat tree, children first | The slice's grammar: expressions by the operator table, definitions, `if`, loops, functions |
 | `check/` | The tree | `program/`'s data | The slice: scopes, i64 and f64, conditions, functions in any order |
-| `lower/` | `program/` | LLVM's code, the imports | `print` of a written whole number, the entry, three kernel32 calls |
+| `lower/` | `program/` | LLVM's code, the imports | Everything the checker accepts: locals, functions, blocks, loops, i64 and f64, run-time errors |
 | `codegen/` | LLVM's code | An `.exe` | Optimising, an object file, import libraries, lld |
 
 `pipeline::buildProgram` runs them in order. Lexing, parsing and checking each go on after a mistake, so one run reports every mistake they find; no program is built while there are errors.
@@ -28,8 +28,14 @@ Names and types, and the checked program as plain data: `checker.md`.
 
 ## `lower/`
 
-- **The entry** is `caracalStart` (`lower::entryName`): no C runtime's `mainCRTStartup`. It runs the statements, then `ExitProcess(0)`.
-- **`print` of an i64** is LLVM code of our own: digits written backwards into a 24-byte buffer by remainders of 10, the magnitude divided unsigned so the most negative i64 prints too, then one write.
+- **The entry** is `caracalStart` (`lower::entryName`): no C runtime's `mainCRTStartup`. It calls the script, a function of its own, then `ExitProcess(0)` (`lower.cpp`).
+- **Each body front to back** (`body.cpp`): one pass over its instructions with a stack each of open `if`s, loops and `and`s or `or`s, as the block markers allow (`checker.md`). Each local is a slot in the frame, made in the first block; LLVM's optimiser turns the slots into registers, as Clang's code is. Locals sharing storage (a name defined in every branch) share one slot.
+- **Blocks** are made detached and put at the function's end when entered, so the code reads in order. After a `return`, `break` or `continue` the rest goes into an unreachable block, which LLVM drops.
+- **`for i in a .. b`** works out `b` once, tests before each round and steps after it; `..` leaves after the round where `i` is `b`, so `i` never steps past the largest i64 (Julia's way).
+- **`and` and `or`** branch to their right side only when the left doesn't decide, and pick the result with a phi, as Clang does.
+- **Whole-number arithmetic is checked** (`docs/design/numbers.md`): `+ - *` and negation by LLVM's `with.overflow` intrinsics; `//` and `%` check for a zero divisor and the smallest i64 by -1 first, then fix LLVM's rounding towards zero into Python's rounding down. `/` on whole numbers checks for zero, then divides as decimals. A failed check jumps to a block calling the error's function.
+- **Decimals** follow IEEE: `/` by zero gives `inf` or `nan`; `==` is LLVM's ordered `oeq`, `!=` the unordered `une`, so `nan != nan`. A program using decimals defines `_fltused`, the symbol LLVM's code names for the C runtime.
+- **The runtime** (`runtime.cpp`) is LLVM code of our own, each piece defined when a program first uses it: `caracal.writeInteger` (digits written backwards into a 24-byte buffer by remainders of 10, the magnitude divided unsigned so the most negative i64 prints too, then one write), and one function per run-time error (overflow, negation, division by zero), cold and never returning: the message on standard error, ` --> file:line:column`, then exit code 101 (`runtimeErrorExitCode`; `docs/design/errors.md`). Texts are kept once each.
 - **Every call into Windows is in `windows_calls.cpp`** (the user's choice, `docs/design/building.md`): `GetStdHandle`, `WriteFile`, `ExitProcess` from kernel32, each declared `dllimport` when first used and listed as an import, in that order (rule 9).
 - **Plain bytes** for now; `WriteConsoleW` for a console comes with text.
 
@@ -43,8 +49,8 @@ Names and types, and the checked program as plain data: `checker.md`.
 
 ## Cost
 
-Lexing, parsing and checking grow with the source's size, once each. Lowering grows with the statements. LLVM's optimiser and lld dominate a build of a small program; the compile time is measured from the `fib-milestone` step on.
+Lexing, parsing and checking grow with the source's size, once each. Lowering grows with the instructions, once each; a run-time error's place is worked out only for the operations that can fail. LLVM's optimiser and lld dominate a build of a small program; the compile time is measured from the `fib-milestone` step on.
 
 ## Tests
 
-`tests/lex_test.cpp`, `parse_test.cpp`, `check_test.cpp` run the front end on text (`tests/compile_helpers.h`) and check each message's line, column, kind, text and underline length. `tests/build_test.cpp` builds programs into a fresh temporary folder, runs them with a timeout (`tests/process_helpers.h`) and checks what they print, that two builds are identical, and that only kernel32 is imported.
+`tests/lex_test.cpp`, `parse_test.cpp`, `check_test.cpp` run the front end on text (`tests/compile_helpers.h`) and check each message's line, column, kind, text and underline length. `tests/build_test.cpp` builds programs into a fresh temporary folder (`tests/build_helpers.h`), runs them with a timeout (`tests/process_helpers.h`) and checks what they print, that two builds are identical, and that only kernel32 is imported. `tests/run_test.cpp` runs each program built at `-O0` and `-O2`, which must agree, and checks its output, its standard error kept apart, and its exit code: arithmetic, blocks, loops, functions, `and` and `or`, decimals, and each run-time error.

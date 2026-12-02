@@ -31,8 +31,6 @@ const char* opName(Op op) {
         return "remainder";
     case Op::negate:
         return "negate";
-    case Op::toDecimal:
-        return "toDecimal";
     case Op::equal:
         return "equal";
     case Op::notEqual:

@@ -23,6 +23,8 @@ add_executable(tests
     message_files.cpp
     message_files_test.cpp
     build_test.cpp
+    build_helpers.cpp
+    run_test.cpp
     process_helpers.cpp
     command_line_test.cpp
     version_test.cpp

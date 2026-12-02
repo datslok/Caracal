@@ -178,9 +178,8 @@ bool Parser::insideBrackets() const {
 }
 
 void Parser::failUnclosed() {
-    const auto innermost = std::find_if(pending.rbegin(), pending.rend(), [](const Pending& entry) {
-        return !isOperator(entry);
-    });
+    const auto innermost =
+        std::find_if(pending.rbegin(), pending.rend(), [](const Pending& entry) { return !isOperator(entry); });
     fail(diagnostics::Kind::expectedClosingBracket, innermost->kind == Pending::Kind::call
                                                         ? "expected `,` or `)` after the call's argument"
                                                         : "expected `)` to close the bracket");
@@ -196,16 +195,16 @@ void Parser::failBrackets(const Pending& left) {
     } else if (prefixAfter) {
         message = std::format("`{1}` after `{0}` needs brackets: `a {0} ({1} b)`", leftText, rightText);
     } else if (left.kind == Pending::Kind::prefix) {
-        message = std::format("`{0}` and `{1}` need brackets to show which comes first: `({0} a) {1} b` or "
-                              "`{0} (a {1} b)`",
-                              leftText, rightText);
+        message =
+            std::format("`{0}` and `{1}` need brackets to show which comes first: `({0} a) {1} b` or `{0} (a {1} b)`",
+                        leftText, rightText);
         if (kind() == lex::TokenKind::equalEqual) {
             message += ", which is `a != b`";
         }
     } else {
-        message = std::format("`{0}` and `{1}` need brackets to show which comes first: `(a {0} b) {1} c` or "
-                              "`a {0} (b {1} c)`",
-                              leftText, rightText);
+        message = std::format(
+            "`{0}` and `{1}` need brackets to show which comes first: `(a {0} b) {1} c` or `a {0} (b {1} c)`", leftText,
+            rightText);
     }
     fail(diagnostics::Kind::bracketsNeeded, std::move(message));
 }

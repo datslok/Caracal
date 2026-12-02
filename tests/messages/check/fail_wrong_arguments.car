@@ -8,4 +8,4 @@ print(fib(1.5))
 # message at 11: not-a-value: `fib` is a function, not a value; call it with `()` (3)
 print(fib(fib))
 area(w: f64, h: f64) := w * h
-print(area(2, 3))
+size := area(2, 3)

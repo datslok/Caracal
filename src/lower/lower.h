@@ -1,6 +1,7 @@
 #pragma once
 
 #include "program/program.h"
+#include "source/source_files.h"
 
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
@@ -26,11 +27,9 @@ struct LoweredProgram {
     std::vector<Import> imports;
 };
 
-// Whether lowering can run the program yet: so far only `print` of whole numbers written in the script; the
-// `lower-slice` step widens it (ROADMAP.md) and this goes.
-bool canLower(const program::Program& program);
-
-// The checked program into LLVM's code for 64-bit Windows, with no C library (docs/design/building.md).
-LoweredProgram lowerProgram(const program::Program& program, llvm::LLVMContext& context);
+// The checked program into LLVM's code for 64-bit Windows, with no C library (docs/design/building.md). The files
+// give run-time errors their places.
+LoweredProgram lowerProgram(const program::Program& program, const source::SourceFiles& files,
+                            llvm::LLVMContext& context);
 
 } // namespace lower

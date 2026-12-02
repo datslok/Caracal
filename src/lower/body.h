@@ -1,0 +1,112 @@
+#pragma once
+
+#include "lower/runtime.h"
+#include "program/program.h"
+#include "source/source_files.h"
+
+#include <llvm/IR/BasicBlock.h>
+#include <llvm/IR/Function.h>
+#include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/Intrinsics.h>
+
+#include <string>
+#include <vector>
+
+namespace lower {
+
+// The LLVM type a value of the type is.
+llvm::Type* typeOf(program::Type type, llvm::LLVMContext& context);
+
+// What every body's lowering shares: the checked program, the files for run-time errors' places, each function's
+// LLVM function, and the runtime.
+struct ProgramParts {
+    const program::Program& program;
+    const source::SourceFiles& files;
+    const std::vector<llvm::Function*>& functions;
+    Runtime& runtime;
+};
+
+/*
+ * One function's instructions into LLVM's code (docs/architecture/compiling.md), front to back with a stack of open
+ * blocks, never recursing, as the instructions' block markers allow (docs/architecture/checker.md). Each local is a
+ * slot in the frame, which LLVM's optimiser turns into registers, as Clang's code is.
+ */
+class BodyLowerer {
+public:
+    BodyLowerer(const ProgramParts& parts, program::FunctionId function);
+
+    void lower();
+
+private:
+    // An open `if`: where the `else` goes, if it hasn't started, and where the branches meet.
+    struct OpenIf {
+        llvm::BasicBlock* otherwise;
+        llvm::BasicBlock* merge;
+        bool elseStarted = false;
+    };
+    // An open loop: where `continue` goes, and where it ends. A `for` loop also steps its variable.
+    struct OpenLoop {
+        llvm::BasicBlock* next;
+        llvm::BasicBlock* exit;
+        llvm::BasicBlock* header;
+        bool isFor = false;
+        bool inclusive = false;
+        llvm::Value* forVariable = nullptr;
+        llvm::Value* end = nullptr;
+    };
+    // An open `and` or `or`: the block that decided on the left value alone, and where the result is chosen.
+    struct OpenShortCircuit {
+        llvm::BasicBlock* decided;
+        llvm::BasicBlock* end;
+        bool isOr;
+    };
+
+    llvm::Value* lowerInstruction(const program::Instruction& instruction);
+    llvm::Value* arithmetic(const program::Instruction& instruction);
+    llvm::Value* wholeArithmetic(const program::Instruction& instruction, llvm::Value* left, llvm::Value* right);
+    llvm::Value* checked(llvm::Intrinsic::ID operation, llvm::Value* left, llvm::Value* right,
+                         std::string_view operatorText, base::Position at);
+    llvm::Value* floorDivide(llvm::Value* left, llvm::Value* right, base::Position at);
+    llvm::Value* remainder(llvm::Value* left, llvm::Value* right, base::Position at);
+    llvm::Value* divide(const program::Instruction& instruction, llvm::Value* left, llvm::Value* right);
+    llvm::Value* negate(const program::Instruction& instruction);
+    llvm::Value* compare(const program::Instruction& instruction);
+    llvm::Value* call(const program::Instruction& instruction);
+    void failIfZero(llvm::Value* divisor, base::Position at);
+    // Starts the block the error's code goes in when the condition holds, and returns where to go on otherwise.
+    llvm::BasicBlock* startFailure(llvm::Value* failed);
+
+    void startIf(llvm::Value* condition);
+    void startElse();
+    void endIf();
+    void startLoop();
+    void exitUnless(llvm::Value* condition);
+    void startFor(const program::Instruction& instruction);
+    void endLoop();
+    void startShortCircuit(llvm::Value* left, bool isOr);
+    llvm::Value* endShortCircuit(llvm::Value* right);
+    // Ends the block with a jump, a return or an error; what follows is unreachable and goes in a block of its own.
+    void afterJump();
+    void finish();
+
+    llvm::BasicBlock* newBlock(const char* name);
+    // Puts the block at the function's end and continues there.
+    void enter(llvm::BasicBlock* block);
+    llvm::Value* valueOf(std::uint32_t instruction) const;
+    llvm::Value* slotOf(std::uint32_t local) const;
+    program::Type operandType(const program::Instruction& instruction) const;
+    // " --> file:line:column" and the line's end, for a run-time error at the position.
+    std::string place(base::Position at) const;
+
+    const ProgramParts& parts;
+    const program::Function& function;
+    llvm::Function* target;
+    llvm::IRBuilder<> builder;
+    std::vector<llvm::Value*> values;
+    std::vector<llvm::Value*> slots;
+    std::vector<OpenIf> ifs;
+    std::vector<OpenLoop> loops;
+    std::vector<OpenShortCircuit> shortCircuits;
+};
+
+} // namespace lower

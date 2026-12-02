@@ -30,6 +30,17 @@ except FileNotFound:
   **Why:** whether a function can fail is part of its promise to callers in other files; inferred, a change deep inside can ripple out unseen. Nim and Mojo both started by inferring it and moved to writing it ([Julia and Nim](../research/COMPARE_JULIA_NIM.md), [Mojo](../research/COMPARE_MOJO_CODON.md)). Inside one file you see the code anyway, so private helpers stay light.
 - **Both warnings are quiet in scripts, the REPL and notebooks,** so `data := readFile("results.csv")` just works there; and on in projects, where the zero-warnings habit means every failing line gets its `try` and every public function that can fail its `raises`.
 - **Bugs panic:** an index out of range, a whole number that overflows or a failed `assert` stops the program with a message and the call stack.
+- **Rule (the user's, Dec 2 2026): a run-time error looks like the compiler's messages,** with "at run time" saying when it was found:
+
+  ```
+  error at run time: 255 + 1 doesn't fit in u8
+   --> game.car:12:7
+  ```
+
+  **Why:** one shape for everything Caracal prints, learned once by people, editors and agents, and it can grow the source line and its `^^^` as compile errors have. A one-line form (`game.car:12:7: overflow: …`) would be a second shape ([research](../research/LOWERING.md)).
+- **Rule (the user's, Dec 2 2026): a run-time error goes to standard error,** as in Rust, Go, Zig and Python, with any `print` output still held back written out first, so the order on screen stays right. **Why:** `caracal run sim.car > results.txt` keeps the file to the program's own output while the error still shows; on standard output it would hide in the file and break whatever reads it next.
+- **Rule (the user's, Dec 2 2026): a run-time error ends the program with exit code 101,** Rust's, the same on every system, one named constant. **Why:** the code says whose fault it was: 101 is a bug, fix the code; 1 or a program's own code is an expected failure (a missing file, bad input), fix the situation. Scripts, agents and `caracal test` can tell them apart without reading text; 1 would make them look alike, 2 often means wrong arguments, and a trap's code can't print a message.
+- **The call stack comes in its own step, right after phase 2** (the user's choice, Dec 2 2026): until then a run-time error prints its message and `file:line:column`, which needs no debug data. **Why:** the line where it broke is usually what's needed; the stack needs research of its own (Go's table built into every program against Rust reading Windows' debug files) and shouldn't be squeezed into the loops-and-functions step ([research](../research/LOWERING.md)).
 
 ## The compiler's messages
 

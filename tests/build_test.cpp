@@ -1,47 +1,14 @@
 #include "test.h"
 
+#include "build_helpers.h"
 #include "compile_helpers.h"
-#include "process_helpers.h"
 
 #include "pipeline/build.h"
-
-#include <llvm/Support/ManagedStatic.h>
 
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <string>
-
-namespace {
-
-// Stops LLVM's thread pool, which lld links with, as tests.exe exits and before LLVM's library is unloaded: on
-// Windows its threads are gone by then, and waiting for them hangs the exit (as in caracal's main).
-const llvm::llvm_shutdown_obj stopLlvm;
-
-struct Built {
-    bool succeeded = false;
-    std::filesystem::path executable;
-    std::vector<std::string> messages = {};
-};
-
-// Writes the source to a fresh folder and builds it there; the test's own file, so nothing comes from the repo.
-Built build(const std::string& testName, const std::string& source, int optimize = 2) {
-    const std::filesystem::path folder = freshFolder(testName);
-    const std::filesystem::path sourcePath = folder / "program.car";
-    std::ofstream(sourcePath, std::ios::binary) << source;
-    pipeline::Settings settings;
-    settings.codegen.optimize = optimize;
-    source::SourceFiles files;
-    diagnostics::Collector collector;
-    Built built = {.executable = folder / "program.exe"};
-    built.succeeded = pipeline::buildProgram(sourcePath, built.executable, folder, settings, files, collector);
-    for (const diagnostics::Diagnostic& message : collector.sorted()) {
-        built.messages.push_back(std::string(diagnostics::stableName(message.kind)) + ": " + message.message);
-    }
-    return built;
-}
-
-} // namespace
 
 // The milestone of print-42: a .car file becomes an .exe that prints, with no C library.
 TEST(printFortyTwoRuns) {

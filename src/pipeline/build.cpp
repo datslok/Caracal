@@ -15,14 +15,6 @@
 
 namespace pipeline {
 
-namespace {
-
-// Until the `lower-slice` step: the checker accepts more than lowering can run yet.
-constexpr std::string_view notRunnableYet =
-    "checked, but running it isn't built yet; so far Caracal runs only `print` of whole numbers";
-
-} // namespace
-
 bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem::path& executable,
                   const std::filesystem::path& workFolder, const Settings& settings, source::SourceFiles& files,
                   diagnostics::Collector& collector) {
@@ -38,14 +30,8 @@ bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem
     if (collector.errorCount() > 0) {
         return false;
     }
-    if (!lower::canLower(checked)) {
-        collector.report({.kind = diagnostics::Kind::notBuiltYet,
-                          .span = std::nullopt,
-                          .message = std::string(notRunnableYet)});
-        return false;
-    }
     llvm::LLVMContext context;
-    lower::LoweredProgram lowered = lower::lowerProgram(checked, context);
+    lower::LoweredProgram lowered = lower::lowerProgram(checked, files, context);
     return codegen::buildExecutable(lowered, settings.codegen, executable, workFolder, collector);
 }
 

@@ -1,0 +1,23 @@
+#pragma once
+
+#include "process_helpers.h"
+
+#include <filesystem>
+#include <string>
+#include <vector>
+
+// A program built from a test's source, and the messages building it gave.
+struct Built {
+    bool succeeded = false;
+    std::filesystem::path source;
+    std::filesystem::path executable;
+    std::vector<std::string> messages = {};
+};
+
+// Writes the source to a fresh folder and builds it there; the test's own file, so nothing comes from the repo.
+Built build(const std::string& testName, const std::string& source, int optimize = 2);
+
+// Builds the source at -O0 and at -O2 and runs both: the run, after checking that the two printed the same, wrote the
+// same errors and ended alike, since the optimiser must never change what a program does. The errors show the source
+// as `program.car`, without its folder.
+ProgramRun buildAndRun(const std::string& testName, const std::string& source);
