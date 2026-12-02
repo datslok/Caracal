@@ -1,6 +1,7 @@
 #include "lower/runtime.h"
 
 #include "runtime/bitcode.h"
+#include "runtime/runtime.h"
 
 #include <llvm/Bitcode/BitcodeReader.h>
 #include <llvm/IR/BasicBlock.h>
@@ -91,6 +92,38 @@ llvm::Function* Runtime::defineWriteInteger() {
     windows.write(builder, stream, byteAt(start), length);
     builder.CreateRetVoid();
     return function;
+}
+
+/*
+ * caracal.writeDecimal(stream, number): the runtime's C++ lays the text out in a buffer (caracalFormatDecimal), the
+ * line's end goes after it, then one write. A function of its own, so its buffer is set aside once, at its start,
+ * however many times a loop prints.
+ */
+llvm::Function* Runtime::writeDecimal() {
+    if (decimalWriter) {
+        return decimalWriter;
+    }
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* i32 = llvm::Type::getInt32Ty(context);
+    llvm::Type* f64 = llvm::Type::getDoubleTy(context);
+    llvm::Type* i8 = llvm::Type::getInt8Ty(context);
+    llvm::Type* pointer = llvm::PointerType::getUnqual(context);
+    decimalWriter = llvm::Function::Create(llvm::FunctionType::get(llvm::Type::getVoidTy(context), {i32, f64}, false),
+                                           llvm::Function::InternalLinkage, "caracal.writeDecimal", module);
+    llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", decimalWriter));
+    // One byte more than the longest text, for the line's end.
+    llvm::Value* buffer = builder.CreateAlloca(llvm::ArrayType::get(i8, ::runtime::decimalTextBytes + 1));
+    llvm::Function* format =
+        libraryFunction("caracalFormatDecimal", llvm::FunctionType::get(i32, {f64, pointer}, false));
+    llvm::Value* length = builder.CreateCall(format, {decimalWriter->getArg(1), buffer});
+    builder.CreateStore(builder.getInt8('\n'), builder.CreateGEP(i8, buffer, length));
+    windows.write(builder, decimalWriter->getArg(0), buffer, builder.CreateAdd(length, builder.getInt32(1)));
+    builder.CreateRetVoid();
+    return decimalWriter;
+}
+
+void Runtime::printDecimal(llvm::IRBuilder<>& builder, llvm::Value* number) {
+    builder.CreateCall(writeDecimal(), {windows.streamNumber(builder, Stream::output), number});
 }
 
 void Runtime::printInteger(llvm::IRBuilder<>& builder, llvm::Value* number) {

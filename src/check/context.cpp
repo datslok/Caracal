@@ -68,6 +68,8 @@ std::string describe(program::Type type) {
 std::vector<BuiltIn> builtIns() {
     return {
         {.text = "print", .kind = BindingKind::print},
+        {.text = "inf", .kind = BindingKind::infinity},
+        {.text = "nan", .kind = BindingKind::notANumber},
         {.text = "i64", .kind = BindingKind::type, .type = program::Type::i64},
         {.text = "f64", .kind = BindingKind::type, .type = program::Type::f64},
         {.text = "i8", .kind = BindingKind::typeNotBuilt},

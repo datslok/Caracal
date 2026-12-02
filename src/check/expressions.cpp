@@ -150,6 +150,10 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return {.kind = OperandKind::function, .span = span, .id = binding.id};
     case BindingKind::print:
         return {.kind = OperandKind::print, .span = span};
+    case BindingKind::infinity:
+        return {.kind = OperandKind::decimalNumber, .span = span, .decimal = std::numeric_limits<double>::infinity()};
+    case BindingKind::notANumber:
+        return {.kind = OperandKind::decimalNumber, .span = span, .decimal = std::numeric_limits<double>::quiet_NaN()};
     case BindingKind::type:
         return {.kind = OperandKind::type, .span = span, .type = static_cast<Type>(binding.id)};
     case BindingKind::typeNotBuilt:
@@ -619,11 +623,6 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
     if (fits(argument, Type::boolean)) {
         context.report(diagnostics::Kind::notBuiltYet, argument.span,
                        "printing true or false isn't built yet; it waits for their spelling");
-        return {.kind = OperandKind::error};
-    }
-    if (fits(argument, Type::f64) && !fits(argument, Type::i64)) {
-        context.report(diagnostics::Kind::notBuiltYet, argument.span,
-                       "printing a decimal isn't built yet; it waits for the `print-decimals` step");
         return {.kind = OperandKind::error};
     }
     const program::InstructionId value = materialize(argument, defaultType(argument));

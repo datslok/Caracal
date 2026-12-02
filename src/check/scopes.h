@@ -17,6 +17,9 @@ enum class BindingKind : std::uint8_t {
     // `id` is the FunctionId.
     function,
     print,
+    // `inf` (also the infinity sign) and `nan`: decimals, taking the type they meet as a written decimal does.
+    infinity,
+    notANumber,
     // `id` is the program::Type.
     type,
     // A number type that comes in phase 3, such as f32.

@@ -102,7 +102,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] The runtime's C++ compiled to bitcode by clang, merged into programs that use it; the CPU a setting: `print-decimals`
     - [x] `//` and `%` on decimals: our own `fmod`, `floor` inline, Python's signs: `print-decimals`
     - [x] Schubfach: its table from our own script, tested against `std::to_chars` on millions of values: `print-decimals`
-    - [ ] `print` of a decimal in the decided form; `inf` and `nan` as names: `print-decimals`
+    - [x] `print` of a decimal in the decided form; `inf` and `nan` as names: `print-decimals`
     - [ ] `1.0 / 0.0` warns and points to `inf`; `0.0 / 0.0` to `nan`: `print-decimals`
   - [ ] Messages' JSON form, help lines ("did you mean"), exact fixes, colour, the limit of 20: `diagnostics-forms`
 - [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)

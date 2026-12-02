@@ -94,7 +94,11 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::call:
         return call(instruction);
     case Op::print:
-        parts.runtime.printInteger(builder, valueOf(instruction.first));
+        if (operandType(instruction) == Type::f64) {
+            parts.runtime.printDecimal(builder, valueOf(instruction.first));
+        } else {
+            parts.runtime.printInteger(builder, valueOf(instruction.first));
+        }
         return nullptr;
     case Op::ifStart:
         startIf(valueOf(instruction.first));
