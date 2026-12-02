@@ -28,7 +28,7 @@ The syntax tree into the checked program, after the parser (`compiling.md`): wha
 
 ## The passes
 
-- **Functions first:** every function's name is bound before any body is read, so functions may be used above where they are defined. Then every first line is read: parameters, which so far must have a type, and a return type if one is written.
+- **Functions first:** the file's top-level statements come from `parse::topLevelStatements`; every function's name is bound before any body is read, so functions may be used above where they are defined. Then every first line is read: parameters, which so far must have a type, and a return type if one is written.
 - **Then the order of the bodies:** a function whose return type is left out is checked after every such function it calls. The order comes from a depth-first walk with its own stack. A walk that comes back to a function still open has found one that calls itself, which must write `-> T` (`recursion-needs-return-type`). Functions with a written return type come next, in file order, then the script.
 - **One pass over each body,** reading the nodes children first with a stack of operands, as Carbon's checker does. Start nodes (`ifStart`, `blockStart`) come before their contents, so instructions are emitted in the order they run.
 - **The right side of `and`:** its nodes come before the `and` node, but `andStart` must be emitted before them. `TreeShape` finds where each `and`'s right side begins before the walk, and the walk starts the short circuit there.
@@ -56,7 +56,7 @@ The syntax tree into the checked program, after the parser (`compiling.md`): wha
 
 ## Mistakes
 
-- **No cascades:** a failed part is an error operand that every later check accepts in silence. A local whose definition failed is broken, and its uses are silent too.
+- **No cascades:** a failed part is an error operand that every later check accepts in silence, so `print(prnt(1))` gives one message. A local whose definition failed is broken, and its uses are silent too.
 - **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `mismatched-types`, `not-true-or-false`, `number-too-large`, `division-by-zero`, `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `not-built-yet`.
 - **Not built yet:** powers, parameters without a type, ranges outside `for`, printing true or false, changing a `for` loop's variable (an open question), functions inside blocks, and types other than i64 and f64. Each gives `not-built-yet`.
 - **Until the `lower-slice` step,** lowering runs only `print` of whole numbers; a program the checker accepts beyond that gets one `not-built-yet` from the pipeline.
