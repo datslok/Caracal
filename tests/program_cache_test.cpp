@@ -1,5 +1,7 @@
 #include "test.h"
 
+#include "hand_clock.h"
+
 #include "driver/program_cache.h"
 #include "process_helpers.h"
 
@@ -15,17 +17,6 @@
 namespace {
 
 using namespace std::chrono_literals;
-
-// A clock the test sets, so "six days later" takes no time (rule 9).
-class FakeClock : public base::Clock {
-public:
-    // Starts at the real time, as the files the cache sees carry real times.
-    base::Time time = base::systemClock().now();
-
-    base::Time now() const override {
-        return time;
-    }
-};
 
 void write(const std::filesystem::path& path, const std::string& text) {
     std::ofstream file(path, std::ios::binary | std::ios::trunc);
@@ -91,7 +82,7 @@ bool hits(driver::ProgramCache& cache, const driver::CacheKey& key) {
 
 TEST(aProgramIsBuiltOnceThenFound) {
     const std::filesystem::path folder = freshFolder("cache_found");
-    const FakeClock clock;
+    const HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     std::filesystem::path stored;
@@ -110,7 +101,7 @@ TEST(aProgramIsBuiltOnceThenFound) {
 
 TEST(aChangedSourceIsBuiltAgain) {
     const std::filesystem::path folder = freshFolder("cache_changed");
-    const FakeClock clock;
+    const HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     const std::filesystem::path first = buildFresh(cache, keyFor(folder / "fib.car"));
@@ -124,7 +115,7 @@ TEST(aChangedSourceIsBuiltAgain) {
 // Zig's shortcut: a source whose size and time are as recorded is not read again, so a run costs what changed.
 TEST(aSourceOfTheSameSizeAndTimeIsNotReadAgain) {
     const std::filesystem::path folder = freshFolder("cache_trusted");
-    const FakeClock clock;
+    const HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     buildFresh(cache, keyFor(folder / "fib.car"));
@@ -137,7 +128,7 @@ TEST(aSourceOfTheSameSizeAndTimeIsNotReadAgain) {
 // purpose), and before the next build's, so only the guard when storing can catch the change.
 TEST(aSourceAsNewAsTheBuildIsReadAgain) {
     const std::filesystem::path folder = freshFolder("cache_racy");
-    const FakeClock clock;
+    const HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     const std::filesystem::path source = folder / "fib.car";
     write(source, "print(1)\n");
@@ -155,7 +146,7 @@ TEST(aSourceAsNewAsTheBuildIsReadAgain) {
 // A source saved again unchanged is read once, then its new time is trusted: it is not read on every run after.
 TEST(aSourceSavedUnchangedIsReadOnce) {
     const std::filesystem::path folder = freshFolder("cache_saved");
-    const FakeClock clock;
+    const HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     buildFresh(cache, keyFor(folder / "fib.car"));
@@ -168,7 +159,7 @@ TEST(aSourceSavedUnchangedIsReadOnce) {
 // The guard holds for a time recorded on a hit too: a source as new as the run is read again next time.
 TEST(aSourceAsNewAsAFindingRunIsReadAgain) {
     const std::filesystem::path folder = freshFolder("cache_racy_hit");
-    const FakeClock clock;
+    const HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     buildFresh(cache, keyFor(folder / "fib.car"));
@@ -181,7 +172,7 @@ TEST(aSourceAsNewAsAFindingRunIsReadAgain) {
 
 TEST(aSourceChangedBackFindsItsEarlierProgram) {
     const std::filesystem::path folder = freshFolder("cache_back");
-    const FakeClock clock;
+    const HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     const std::filesystem::path first = buildFresh(cache, keyFor(folder / "fib.car"));
@@ -195,7 +186,7 @@ TEST(aSourceChangedBackFindsItsEarlierProgram) {
 
 TEST(anotherShapingIsAnotherProgram) {
     const std::filesystem::path folder = freshFolder("cache_shaping");
-    const FakeClock clock;
+    const HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     const std::filesystem::path fast = buildFresh(cache, keyFor(folder / "fib.car", "optimize=2"));
@@ -208,7 +199,7 @@ TEST(anotherShapingIsAnotherProgram) {
 
 TEST(theSameSourcesInTwoFoldersShareOneProgram) {
     const std::filesystem::path folder = freshFolder("cache_shared");
-    const FakeClock clock;
+    const HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     std::filesystem::create_directories(folder / "a");
     std::filesystem::create_directories(folder / "b");
@@ -223,7 +214,7 @@ TEST(theSameSourcesInTwoFoldersShareOneProgram) {
 // The second run waits on the first's lock, then finds what the first built instead of building it again.
 TEST(aSecondRunWaitsForTheFirstsBuild) {
     const std::filesystem::path folder = freshFolder("cache_lock");
-    const FakeClock clock;
+    const HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     bool secondFound = false;
@@ -240,7 +231,7 @@ TEST(aSecondRunWaitsForTheFirstsBuild) {
 
 TEST(programsUnusedForKeepDaysAreDeleted) {
     const std::filesystem::path folder = freshFolder("cache_clean");
-    FakeClock clock;
+    HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     const std::filesystem::path program = buildFresh(cache, keyFor(folder / "fib.car"));
@@ -255,7 +246,7 @@ TEST(programsUnusedForKeepDaysAreDeleted) {
 
 TEST(aFoundProgramCountsAsUsed) {
     const std::filesystem::path folder = freshFolder("cache_used");
-    FakeClock clock;
+    HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     const std::filesystem::path program = buildFresh(cache, keyFor(folder / "fib.car"));
@@ -268,7 +259,7 @@ TEST(aFoundProgramCountsAsUsed) {
 
 TEST(cleaningRunsAtMostOnceADay) {
     const std::filesystem::path folder = freshFolder("cache_daily");
-    FakeClock clock;
+    HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     const std::filesystem::path program = buildFresh(cache, keyFor(folder / "fib.car"));
@@ -286,7 +277,7 @@ TEST(cleaningRunsAtMostOnceADay) {
 
 TEST(anEntryDroppedWithoutStoringTakesItsWorkFolder) {
     const std::filesystem::path folder = freshFolder("cache_dropped");
-    const FakeClock clock;
+    const HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     writeOld(folder / "fib.car", "print(1)\n");
     const std::filesystem::path work = cache.open(keyFor(folder / "fib.car")).workFolder();
@@ -296,7 +287,7 @@ TEST(anEntryDroppedWithoutStoringTakesItsWorkFolder) {
 // A run killed while building leaves its work folder in the cache's tmp: gone after a day.
 TEST(workFoldersLeftByAKilledRunAreDeletedAfterADay) {
     const std::filesystem::path folder = freshFolder("cache_work");
-    FakeClock clock;
+    HandClock clock;
     driver::ProgramCache cache(folder / "cache", clock);
     const std::filesystem::path left = folder / "cache" / "tmp" / "1234-1";
     std::filesystem::create_directories(left);

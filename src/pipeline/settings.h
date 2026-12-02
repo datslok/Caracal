@@ -26,6 +26,8 @@ struct Settings {
     int timeout = 0;
     // Where caracal build writes the program; empty for the source's name in the current folder.
     std::string output;
+    // Prints how long each stage of compiling took, on standard error (docs/design/building.md).
+    bool timeReport = false;
     CacheSettings cache;
     codegen::Options codegen;
     diagnostics::Options diagnostics;

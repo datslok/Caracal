@@ -161,11 +161,16 @@ std::optional<std::vector<std::filesystem::path>> writeImportLibraries(const std
 } // namespace
 
 bool buildExecutable(lower::LoweredProgram& program, const Options& options, const std::filesystem::path& executable,
-                     const std::filesystem::path& workFolder, diagnostics::Collector& collector) {
+                     const std::filesystem::path& workFolder, base::StageTimes& times,
+                     diagnostics::Collector& collector) {
     const std::filesystem::path object = workFolder / executable.filename().replace_extension(".obj");
-    if (!writeObject(*program.module, options, object, collector)) {
-        return false;
+    {
+        const auto llvmStage = times.time("LLVM");
+        if (!writeObject(*program.module, options, object, collector)) {
+            return false;
+        }
     }
+    const auto linking = times.time("linking");
     std::optional<std::vector<std::filesystem::path>> libraries =
         writeImportLibraries(program.imports, workFolder, collector);
     if (!libraries) {

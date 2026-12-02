@@ -36,7 +36,9 @@ Built buildWith(const std::string& testName, const std::string& source, const pi
     std::ofstream(built.source, std::ios::binary) << source;
     source::SourceFiles files;
     diagnostics::Collector collector;
-    built.succeeded = pipeline::buildProgram(built.source, built.executable, folder, settings, files, collector);
+    base::StageTimes untimed;
+    built.succeeded =
+        pipeline::buildProgram(built.source, built.executable, folder, settings, untimed, files, collector);
     for (const diagnostics::Diagnostic& message : collector.sorted()) {
         built.messages.push_back(std::string(diagnostics::stableName(message.kind)) + ": " + message.message);
     }

@@ -5,6 +5,7 @@ add_library(driver STATIC
     program_cache.cpp
     run.cpp
     start_program.cpp
+    time_report.cpp
     version.cpp
 )
 target_link_libraries(driver PUBLIC pipeline PRIVATE LLVM)

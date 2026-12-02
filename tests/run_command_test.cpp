@@ -197,3 +197,65 @@ TEST(buildWithMistakesWritesNothing) {
     CHECK(build.errors.contains("fibb"));
     CHECK(!std::filesystem::exists(folder / "fib.exe"));
 }
+
+namespace {
+
+// The stages a time report names, in its order: each line's words after "ms  ".
+std::vector<std::string> reportedStages(const std::string& report) {
+    std::vector<std::string> stages;
+    std::size_t lineStart = 0;
+    while (lineStart < report.size()) {
+        const std::size_t lineEnd = report.find('\n', lineStart);
+        const std::string line = report.substr(lineStart, lineEnd - lineStart);
+        const std::size_t unit = line.find(" ms  ");
+        if (unit != std::string::npos) {
+            stages.push_back(line.substr(unit + 5));
+        }
+        lineStart = lineEnd == std::string::npos ? report.size() : lineEnd + 1;
+    }
+    return stages;
+}
+
+using Stages = std::vector<std::string>;
+
+} // namespace
+
+TEST(theTimeReportNamesEachStageInTheOrderTheyRan) {
+    const std::filesystem::path folder = folderWithFib("time_report", "print(42)\n");
+    const CaracalRun run = runCaracal(folder, L"run fib.car --set timeReport=true");
+    CHECK_EQUAL(run.exitCode, 0);
+    CHECK_EQUAL(run.output, std::string("42\n"));
+    CHECK(run.errors.starts_with("compile time of fib.car:\n"));
+    CHECK_EQUAL(reportedStages(run.errors),
+                (Stages{"cache", "reading", "lexing", "parsing", "checking", "lowering", "LLVM", "linking", "total"}));
+}
+
+TEST(theTimeReportOfAProgramFromTheCacheSaysSo) {
+    const std::filesystem::path folder = folderWithFib("time_report_cached", "print(42)\n");
+    runCaracal(folder, L"run fib.car");
+    const CaracalRun run = runCaracal(folder, L"run fib.car --set timeReport=true");
+    CHECK(run.errors.starts_with("compile time of fib.car: none, it came from the cache\n"));
+    CHECK_EQUAL(reportedStages(run.errors), (Stages{"cache", "total"}));
+}
+
+// Building stops after the checker finds a mistake, so the report ends there; the messages follow it.
+TEST(theTimeReportStopsWhereTheBuildStopped) {
+    const std::filesystem::path folder = folderWithFib("time_report_mistake", typoProgram);
+    const CaracalRun run = runCaracal(folder, L"run fib.car --set timeReport=true --set color=never");
+    CHECK_EQUAL(run.exitCode, 1);
+    CHECK_EQUAL(reportedStages(run.errors), (Stages{"cache", "reading", "lexing", "parsing", "checking", "total"}));
+    CHECK(run.errors.find("total") < run.errors.find("fibb"));
+}
+
+// The JSON form comes first, so the messages' summary stays the last line.
+TEST(theTimeReportInJsonComesBeforeTheMessages) {
+    const std::filesystem::path folder = folderWithFib("time_report_json", typoProgram);
+    const CaracalRun run = runCaracal(folder, L"run fib.car --set timeReport=true --set messageFormat=json");
+    CHECK(run.errors.starts_with(R"({"type":"compileTime","source":"fib.car","fromCache":false,"stages":[)"));
+    CHECK(run.errors.contains("\n{\"type\":\"message\""));
+}
+
+TEST(withoutTheSettingThereIsNoTimeReport) {
+    const std::filesystem::path folder = folderWithFib("time_report_off", "print(42)\n");
+    CHECK_EQUAL(runCaracal(folder, L"build fib.car").errors, std::string(""));
+}

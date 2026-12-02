@@ -2,12 +2,14 @@
 
 #include "base/clock.h"
 #include "base/settings.h"
+#include "base/stage_times.h"
 #include "diagnostics/collector.h"
 #include "diagnostics/print.h"
 #include "driver/color.h"
 #include "driver/command_line.h"
 #include "driver/program_cache.h"
 #include "driver/start_program.h"
+#include "driver/time_report.h"
 #include "driver/version.h"
 #include "pipeline/build.h"
 #include "pipeline/settings.h"
@@ -71,35 +73,44 @@ std::string shapingOf(const pipeline::Settings& settings, std::string_view shown
            std::string(shownSource) + "\n";
 }
 
-// A built program, or the messages saying why there is none; warnings come with a program too.
+// A built program, or the messages saying why there is none; warnings come with a program too. The time report,
+// when asked for, comes first, so the JSON form's summary stays the last line.
 struct Built {
     std::optional<std::filesystem::path> program;
     std::string messages = "";
 };
 
+std::string timeReportIfAsked(const base::StageTimes& times, const std::filesystem::path& source, bool fromCache,
+                              const pipeline::Settings& settings) {
+    if (!times.on()) {
+        return "";
+    }
+    return timeReport(times, source.generic_string(), fromCache, settings.diagnostics.format);
+}
+
 // Builds the source through the cache, or finds it there. The cache's lock is let go before returning, so the
 // program can be started (docs/architecture/command-line.md).
 Built buildCached(const std::filesystem::path& source, const pipeline::Settings& settings) {
+    base::StageTimes times = settings.timeReport ? base::StageTimes(base::systemClock()) : base::StageTimes();
     const std::filesystem::path cacheFolder =
         settings.cache.folder.empty() ? defaultCacheFolder() : pathFromText(settings.cache.folder);
     ProgramCache cache(cacheFolder, base::systemClock());
-    cache.cleanIfDue(settings.cache.keepDays);
     const std::filesystem::path programName = source.stem().wstring() + L".exe";
-    CacheEntry entry = cache.open({.shaping = shapingOf(settings, source.generic_string()),
-                                   .source = std::filesystem::absolute(source),
-                                   .programName = programName.string()});
+    CacheEntry entry = [&] {
+        const auto looking = times.time("cache");
+        cache.cleanIfDue(settings.cache.keepDays);
+        return cache.open({.shaping = shapingOf(settings, source.generic_string()),
+                           .source = std::filesystem::absolute(source),
+                           .programName = programName.string()});
+    }();
     if (entry.program()) {
-        return {.program = entry.program()};
+        return {.program = entry.program(), .messages = timeReportIfAsked(times, source, true, settings)};
     }
     source::SourceFiles files;
     diagnostics::Collector collector;
     const bool built = pipeline::buildProgram(source, entry.workFolder() / programName, entry.workFolder(), settings,
-                                              files, collector);
+                                              times, files, collector);
     Built result;
-    if (!collector.empty()) {
-        const bool colored = standardErrorGetsColor(settings.diagnostics.color);
-        result.messages = diagnostics::printMessages(collector.sorted(), files, settings.diagnostics, colored);
-    }
     if (built) {
         std::vector<SourceRead> sources;
         for (std::uint32_t index = 0; index < files.fileCount(); ++index) {
@@ -107,7 +118,13 @@ Built buildCached(const std::filesystem::path& source, const pipeline::Settings&
             sources.push_back(
                 {.path = std::filesystem::absolute(pathFromText(files.name(file))), .text = files.text(file)});
         }
+        const auto storing = times.time("cache");
         result.program = entry.store(sources);
+    }
+    result.messages = timeReportIfAsked(times, source, false, settings);
+    if (!collector.empty()) {
+        const bool colored = standardErrorGetsColor(settings.diagnostics.color);
+        result.messages += diagnostics::printMessages(collector.sorted(), files, settings.diagnostics, colored);
     }
     return result;
 }
