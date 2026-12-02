@@ -76,4 +76,4 @@ Ninety steps instead of about 10¹⁹ calls. A better method beats a faster comp
 - Write `cube(x: i64)` and print `cube(3)`.
 - Print `fib(91)` with the fast version, then `fib(92)`. The second stops the program, though the 92nd Fibonacci number fits in an `i64`. Read the message: which sum didn't fit, and why does the loop work it out at all? Caracal stops rather than print a wrong number.
 
-**Next:** [Choices and loops](04-if-and-loops.md)
+**Next:** [Choices](04-choices.md)
