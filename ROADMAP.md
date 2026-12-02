@@ -113,6 +113,10 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Colour: the decided order, Windows' console and MSYS2's terminal, plain when it can't: `diagnostics-forms`
 - [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)
   - [ ] `caracal run` and `build`: the cache, the exit code, the timeout, the job object, identical builds: `run-command`
+    - [x] Research ([RUN_COMMAND.md](docs/research/RUN_COMMAND.md)); decisions: the cache per user, cleaning, 124, `build`'s place: `run-command`
+    - [ ] Starting a program: a job object, the timeout, Ctrl-C left to it, its whole exit code, crashes named: `run-command`
+    - [ ] The cache: a fingerprint by BLAKE3, Zig's file list, a lock, renamed into place, cleaned daily: `run-command`
+    - [ ] `caracal run`, `build` and `-o`, the messages printed in colour, each ending's exit code tested whole: `run-command`
   - [ ] Milestone: `examples/fib.car`, its typo test, compile time measured, the first lesson: `fib-milestone`
 
 ## Phase 3: Numbers and functions

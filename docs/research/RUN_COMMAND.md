@@ -75,7 +75,7 @@ Where a run's `.exe` goes, what its fingerprint covers, cleaning the cache, two 
 
 - **The cache:** per-user (`%LOCALAPPDATA%\caracal`), as all four that keep it; this differs from building.md's "in the project", decided before this research, so it goes back to the user.
 - **The fingerprint:** Zig's two layers, so a file's contents are hashed again only when it changed (rule 8); Nim's every-time hash grows with the program.
-- **The hash:** 128 bits, 32 hex characters, any fast hash; LLVM has BLAKE3 (`llvm/Support/BLAKE3.h`) *(from memory)*.
+- **The hash:** 128 bits, 32 hex characters, any fast hash; LLVM has BLAKE3 (`llvm/Support/BLAKE3.h`, in MSYS2's LLVM 23 [checked]).
 - **Writing:** a temporary folder renamed into place, the manifest a lock let go before the program starts.
 - **Cleaning:** Go's (touch when used, trim daily, a limit in days), the numbers in the settings struct.
 - **Ctrl-C:** Cargo's and Odin's handler, so the program decides; the job object covers `caracal` being killed.
