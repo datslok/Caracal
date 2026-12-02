@@ -105,6 +105,12 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] `print` of a decimal in the decided form; `inf` and `nan` as names: `print-decimals`
     - [x] `1.0 / 0.0` warns and points to `inf`; `0.0 / 0.0` to `nan`: `print-decimals`
   - [ ] Messages' JSON form, help lines ("did you mean"), exact fixes, colour, the limit of 20: `diagnostics-forms`
+    - [x] Research ([DIAGNOSTICS_FORMS.md](docs/research/DIAGNOSTICS_FORMS.md)); decisions: JSON lines, `sure` and `maybe`, colour: `diagnostics-forms`
+    - [ ] Messages carry help lines and fixes; the hints after `;` moved out; message tests show both: `diagnostics-forms`
+    - [ ] The printed form in Rust's shape, each fix's fixed line, the one-line form, the limit, a summary: `diagnostics-forms`
+    - [ ] Screen width from Unicode's East Asian Width, so `^^^^` lines up under wide characters: `diagnostics-forms`
+    - [ ] The JSON form: one object a line, byte offsets, fixes with their sureness, the summary last: `diagnostics-forms`
+    - [ ] Colour: the decided order, Windows' console and MSYS2's terminal, plain when it can't: `diagnostics-forms`
 - [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)
   - [ ] `caracal run` and `build`: the cache, the exit code, the timeout, the job object, identical builds: `run-command`
   - [ ] Milestone: `examples/fib.car`, its typo test, compile time measured, the first lesson: `fib-milestone`
