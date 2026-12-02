@@ -1,0 +1,189 @@
+#include "lower/runtime.h"
+
+#include <llvm/IR/BasicBlock.h>
+#include <llvm/IR/Constants.h>
+#include <llvm/IR/GlobalVariable.h>
+
+namespace lower {
+
+namespace {
+
+// An i64 needs at most 19 digits, a minus sign and the line's end.
+constexpr std::uint64_t integerBufferBytes = 24;
+
+constexpr std::string_view errorStart = "error at run time: ";
+
+} // namespace
+
+llvm::Function* Runtime::writeInteger() {
+    if (!integerWriter) {
+        integerWriter = defineWriteInteger();
+    }
+    return integerWriter;
+}
+
+/*
+ * caracal.writeInteger(stream, number, lineEnd): digits written from the buffer's end backwards, the remainder by 10
+ * each time, then a minus sign if negative, then one write. The magnitude is divided unsigned, so the most negative
+ * i64, whose negation doesn't fit, still prints. The line's end, when asked for, is the buffer's last byte; without
+ * it the digits take that byte.
+ */
+llvm::Function* Runtime::defineWriteInteger() {
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* i64 = llvm::Type::getInt64Ty(context);
+    llvm::Type* i8 = llvm::Type::getInt8Ty(context);
+    llvm::Type* i32 = llvm::Type::getInt32Ty(context);
+    auto* function = llvm::Function::Create(
+        llvm::FunctionType::get(llvm::Type::getVoidTy(context), {i32, i64, llvm::Type::getInt1Ty(context)}, false),
+        llvm::Function::InternalLinkage, "caracal.writeInteger", module);
+    llvm::Value* stream = function->getArg(0);
+    llvm::Value* number = function->getArg(1);
+    llvm::Value* lineEnd = function->getArg(2);
+    auto* entry = llvm::BasicBlock::Create(context, "entry", function);
+    auto* digits = llvm::BasicBlock::Create(context, "digits", function);
+    auto* afterDigits = llvm::BasicBlock::Create(context, "afterDigits", function);
+    auto* sign = llvm::BasicBlock::Create(context, "sign", function);
+    auto* write = llvm::BasicBlock::Create(context, "write", function);
+    llvm::IRBuilder<> builder(entry);
+
+    llvm::Value* buffer = builder.CreateAlloca(llvm::ArrayType::get(i8, integerBufferBytes));
+    auto byteAt = [&](llvm::Value* index) { return builder.CreateGEP(i8, buffer, index); };
+    llvm::Value* isNegative = builder.CreateICmpSLT(number, builder.getInt64(0));
+    llvm::Value* magnitude = builder.CreateSelect(isNegative, builder.CreateNeg(number), number);
+    llvm::Value* last = builder.getInt64(integerBufferBytes - 1);
+    builder.CreateStore(builder.getInt8('\n'), byteAt(last));
+    llvm::Value* digitsEnd = builder.CreateSelect(lineEnd, last, builder.getInt64(integerBufferBytes));
+    builder.CreateBr(digits);
+
+    builder.SetInsertPoint(digits);
+    llvm::PHINode* position = builder.CreatePHI(i64, 2);
+    llvm::PHINode* rest = builder.CreatePHI(i64, 2);
+    llvm::Value* digitPosition = builder.CreateSub(position, builder.getInt64(1));
+    llvm::Value* digit = builder.CreateTrunc(builder.CreateURem(rest, builder.getInt64(10)), i8);
+    builder.CreateStore(builder.CreateAdd(digit, builder.getInt8('0')), byteAt(digitPosition));
+    llvm::Value* nextRest = builder.CreateUDiv(rest, builder.getInt64(10));
+    builder.CreateCondBr(builder.CreateICmpEQ(nextRest, builder.getInt64(0)), afterDigits, digits);
+    position->addIncoming(digitsEnd, entry);
+    position->addIncoming(digitPosition, digits);
+    rest->addIncoming(magnitude, entry);
+    rest->addIncoming(nextRest, digits);
+
+    builder.SetInsertPoint(afterDigits);
+    builder.CreateCondBr(isNegative, sign, write);
+
+    builder.SetInsertPoint(sign);
+    llvm::Value* signPosition = builder.CreateSub(digitPosition, builder.getInt64(1));
+    builder.CreateStore(builder.getInt8('-'), byteAt(signPosition));
+    builder.CreateBr(write);
+
+    builder.SetInsertPoint(write);
+    llvm::PHINode* start = builder.CreatePHI(i64, 2);
+    start->addIncoming(digitPosition, afterDigits);
+    start->addIncoming(signPosition, sign);
+    llvm::Value* length = builder.CreateTrunc(builder.CreateSub(builder.getInt64(integerBufferBytes), start), i32);
+    windows.write(builder, stream, byteAt(start), length);
+    builder.CreateRetVoid();
+    return function;
+}
+
+void Runtime::printInteger(llvm::IRBuilder<>& builder, llvm::Value* number) {
+    builder.CreateCall(writeInteger(), {windows.streamNumber(builder, Stream::output), number, builder.getTrue()});
+}
+
+llvm::Constant* Runtime::text(std::string_view bytes) {
+    auto found = texts.find(bytes);
+    if (found != texts.end()) {
+        return found->second;
+    }
+    llvm::Constant* data = llvm::ConstantDataArray::getString(module.getContext(), bytes, false);
+    auto* global = new llvm::GlobalVariable(module, data->getType(), true, llvm::GlobalValue::PrivateLinkage, data);
+    global->setUnnamedAddr(llvm::GlobalValue::UnnamedAddr::Global);
+    texts.emplace(std::string(bytes), global);
+    return global;
+}
+
+void Runtime::writeText(llvm::IRBuilder<>& builder, std::string_view bytes) {
+    writeText(builder, text(bytes), builder.getInt32(static_cast<std::uint32_t>(bytes.size())));
+}
+
+void Runtime::writeText(llvm::IRBuilder<>& builder, llvm::Value* bytes, llvm::Value* length) {
+    windows.write(builder, windows.streamNumber(builder, Stream::error), bytes, length);
+}
+
+void Runtime::stop(llvm::IRBuilder<>& builder) {
+    windows.exitProcess(builder, builder.getInt32(runtimeErrorExitCode));
+}
+
+// Cold, so LLVM moves the code that calls it out of the way; it never returns, so nothing after the call is kept.
+llvm::Function* Runtime::errorFunction(const char* name, llvm::ArrayRef<llvm::Type*> parameters) {
+    llvm::LLVMContext& context = module.getContext();
+    auto* function = llvm::Function::Create(llvm::FunctionType::get(llvm::Type::getVoidTy(context), parameters, false),
+                                            llvm::Function::InternalLinkage, name, module);
+    function->addFnAttr(llvm::Attribute::Cold);
+    function->addFnAttr(llvm::Attribute::NoReturn);
+    function->addFnAttr(llvm::Attribute::NoInline);
+    llvm::BasicBlock::Create(context, "entry", function);
+    return function;
+}
+
+void Runtime::callError(llvm::IRBuilder<>& builder, llvm::Function* function, std::vector<llvm::Value*> arguments,
+                        std::string_view place) {
+    arguments.push_back(text(place));
+    arguments.push_back(builder.getInt32(static_cast<std::uint32_t>(place.size())));
+    builder.CreateCall(function, arguments);
+    builder.CreateUnreachable();
+}
+
+// caracal.overflow(left, operator, operatorLength, right, place, placeLength): "… left + right doesn't fit in i64".
+void Runtime::overflow(llvm::IRBuilder<>& builder, llvm::Value* left, std::string_view operatorText, llvm::Value* right,
+                       std::string_view place) {
+    if (!overflowError) {
+        llvm::Type* i64 = builder.getInt64Ty();
+        llvm::Type* i32 = builder.getInt32Ty();
+        llvm::Type* pointer = builder.getPtrTy();
+        overflowError = errorFunction("caracal.overflow", {i64, pointer, i32, i64, pointer, i32});
+        llvm::IRBuilder<> body(&overflowError->getEntryBlock());
+        llvm::Value* stream = windows.streamNumber(body, Stream::error);
+        writeText(body, errorStart);
+        body.CreateCall(writeInteger(), {stream, overflowError->getArg(0), body.getFalse()});
+        writeText(body, overflowError->getArg(1), overflowError->getArg(2));
+        body.CreateCall(writeInteger(), {stream, overflowError->getArg(3), body.getFalse()});
+        writeText(body, " doesn't fit in i64\n");
+        writeText(body, overflowError->getArg(4), overflowError->getArg(5));
+        stop(body);
+    }
+    const std::string spaced = " " + std::string(operatorText) + " ";
+    llvm::Value* operatorBytes = text(spaced);
+    callError(builder, overflowError,
+              {left, operatorBytes, builder.getInt32(static_cast<std::uint32_t>(spaced.size())), right}, place);
+}
+
+// caracal.negationOverflow(number, place, placeLength): "… -(number) doesn't fit in i64".
+void Runtime::negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, std::string_view place) {
+    if (!negationError) {
+        negationError =
+            errorFunction("caracal.negationOverflow", {builder.getInt64Ty(), builder.getPtrTy(), builder.getInt32Ty()});
+        llvm::IRBuilder<> body(&negationError->getEntryBlock());
+        writeText(body, std::string(errorStart) + "-(");
+        body.CreateCall(writeInteger(),
+                        {windows.streamNumber(body, Stream::error), negationError->getArg(0), body.getFalse()});
+        writeText(body, ") doesn't fit in i64\n");
+        writeText(body, negationError->getArg(1), negationError->getArg(2));
+        stop(body);
+    }
+    callError(builder, negationError, {number}, place);
+}
+
+// caracal.divisionByZero(place, placeLength).
+void Runtime::divisionByZero(llvm::IRBuilder<>& builder, std::string_view place) {
+    if (!divisionError) {
+        divisionError = errorFunction("caracal.divisionByZero", {builder.getPtrTy(), builder.getInt32Ty()});
+        llvm::IRBuilder<> body(&divisionError->getEntryBlock());
+        writeText(body, std::string(errorStart) + "division by zero\n");
+        writeText(body, divisionError->getArg(0), divisionError->getArg(1));
+        stop(body);
+    }
+    callError(builder, divisionError, {}, place);
+}
+
+} // namespace lower

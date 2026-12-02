@@ -254,8 +254,8 @@ TEST(aFunctionWithABlockAndReturnType) {
     const std::string text =
         "fib(n: i64) -> i64 :=\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n";
     const std::string header = "(function fib (parameters (typedParameter n (typeAnnotation i64))) (returnType i64)";
-    const std::string body = " (block (ifStatement (< n 2) (block (returnValue n))) (returnValue (+ (call fib (- n 1)) "
-                             "(call fib (- n 2))))))";
+    const std::string condition = " (block (ifStatement (< n 2) (block (returnValue n)))";
+    const std::string body = condition + " (returnValue (+ (call fib (- n 1)) (call fib (- n 2))))))";
     CHECK_EQUAL(parsed(text).tree, header + body);
 }
 

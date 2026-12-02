@@ -49,7 +49,7 @@ TEST(aWrittenNumberTakesTheTypeItMeets) {
 TEST(dividingWholeNumbersGivesADecimal) {
     CHECK_EQUAL(checked("n := 7\nh := n / 2\n"),
                 (Lines{"0: integer i64 7", "1: writeLocal L0 %0", "2: readLocal i64 L0", "3: integer i64 2",
-                       "4: toDecimal f64 %2", "5: toDecimal f64 %3", "6: divide f64 %4 %5", "7: writeLocal L1 %6"}));
+                       "4: divide f64 %2 %3", "5: writeLocal L1 %4"}));
 }
 
 // As Python: `//` rounds down and `%` takes the divisor's sign.
@@ -122,13 +122,12 @@ TEST(aNameDefinedInEveryBranchIsOneVariable) {
 
 // `half` is used above its definition; its return type comes from its returns, the written 0 taking f64.
 TEST(aReturnTypeIsWorkedOutFromTheReturns) {
-    const std::string text = "print(half(3))\nhalf(n: i64) :=\n    if n < 0:\n        return 0\n    return n / 2\n";
-    CHECK_EQUAL(
-        checked(text, "half"),
-        (Lines{"0: readLocal i64 L0", "1: integer i64 0", "2: less boolean %0 %1", "3: ifStart %2", "4: decimal f64 0",
-               "5: returnValue f64 %4", "6: ifEnd", "7: readLocal i64 L0", "8: integer i64 2", "9: toDecimal f64 %7",
-               "10: toDecimal f64 %8", "11: divide f64 %9 %10", "12: returnValue f64 %11"}));
-    CHECK_EQUAL(checked(text), (Lines{"0: integer i64 3", "1: call f64 half %0", "2: print %1"}));
+    const std::string text = "x := half(3)\nhalf(n: i64) :=\n    if n < 0:\n        return 0\n    return n / 2\n";
+    CHECK_EQUAL(checked(text, "half"),
+                (Lines{"0: readLocal i64 L0", "1: integer i64 0", "2: less boolean %0 %1", "3: ifStart %2",
+                       "4: decimal f64 0", "5: returnValue f64 %4", "6: ifEnd", "7: readLocal i64 L0",
+                       "8: integer i64 2", "9: divide f64 %7 %8", "10: returnValue f64 %9"}));
+    CHECK_EQUAL(checked(text), (Lines{"0: integer i64 3", "1: call f64 half %0", "2: writeLocal L0 %1"}));
 }
 
 TEST(aOneLineFunctionReturnsItsExpression) {

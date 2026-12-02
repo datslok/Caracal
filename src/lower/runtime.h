@@ -1,0 +1,60 @@
+#pragma once
+
+#include "lower/windows_calls.h"
+
+#include <llvm/IR/Function.h>
+#include <llvm/IR/IRBuilder.h>
+#include <llvm/IR/Module.h>
+
+#include <map>
+#include <string>
+#include <string_view>
+
+namespace lower {
+
+// How a program stopped by a run-time error ends: a bug, told apart from an expected failure (the user's choice,
+// docs/design/errors.md).
+inline constexpr std::uint32_t runtimeErrorExitCode = 101;
+
+/*
+ * The code every program may need beyond its own lines: printing, and stopping with a run-time error. Each piece is
+ * LLVM code of our own (no C library, docs/design/building.md), defined the first time a program uses it.
+ */
+class Runtime {
+public:
+    Runtime(llvm::Module& module, WindowsCalls& windows) : module(module), windows(windows) {}
+
+    // Prints an i64 and a line's end.
+    void printInteger(llvm::IRBuilder<>& builder, llvm::Value* number);
+
+    // Stop the program: "error at run time: …", the place (` --> file:line:column`), exit code 101. Each ends the
+    // block it is called in.
+    void overflow(llvm::IRBuilder<>& builder, llvm::Value* left, std::string_view operatorText, llvm::Value* right,
+                  std::string_view place);
+    void negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, std::string_view place);
+    void divisionByZero(llvm::IRBuilder<>& builder, std::string_view place);
+
+private:
+    llvm::Function* writeInteger();
+    llvm::Function* defineWriteInteger();
+    // A run-time error's function: cold, never returning, defined by its body.
+    llvm::Function* errorFunction(const char* name, llvm::ArrayRef<llvm::Type*> parameters);
+    // Text kept in the program, each distinct text once.
+    llvm::Constant* text(std::string_view bytes);
+    void writeText(llvm::IRBuilder<>& builder, std::string_view bytes);
+    void writeText(llvm::IRBuilder<>& builder, llvm::Value* bytes, llvm::Value* length);
+    void stop(llvm::IRBuilder<>& builder);
+    void callError(llvm::IRBuilder<>& builder, llvm::Function* function, std::vector<llvm::Value*> arguments,
+                   std::string_view place);
+
+    llvm::Module& module;
+    WindowsCalls& windows;
+    llvm::Function* integerWriter = nullptr;
+    llvm::Function* overflowError = nullptr;
+    llvm::Function* negationError = nullptr;
+    llvm::Function* divisionError = nullptr;
+    // Ordered by text, but only looked up: the program's layout follows the order of first use (rule 9).
+    std::map<std::string, llvm::GlobalVariable*, std::less<>> texts;
+};
+
+} // namespace lower

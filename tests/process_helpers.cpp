@@ -6,27 +6,40 @@
 #include <iterator>
 #include <stdexcept>
 
-ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseconds) {
-    const std::filesystem::path outputPath = std::filesystem::path(program).replace_extension(".output.txt");
+namespace {
+
+// A file the started program inherits as one of its standard streams.
+HANDLE inheritableFile(const std::filesystem::path& path) {
     SECURITY_ATTRIBUTES inheritable = {};
     inheritable.nLength = sizeof(SECURITY_ATTRIBUTES);
     inheritable.bInheritHandle = TRUE;
-    HANDLE output = CreateFileW(outputPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ, &inheritable, CREATE_ALWAYS,
-                                FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (output == INVALID_HANDLE_VALUE) {
-        throw std::runtime_error("can't create " + outputPath.string());
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, &inheritable, CREATE_ALWAYS,
+                              FILE_ATTRIBUTE_NORMAL, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        throw std::runtime_error("can't create " + path.string());
     }
+    return file;
+}
+
+} // namespace
+
+ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseconds) {
+    const std::filesystem::path outputPath = std::filesystem::path(program).replace_extension(".output.txt");
+    const std::filesystem::path errorsPath = std::filesystem::path(program).replace_extension(".errors.txt");
+    HANDLE output = inheritableFile(outputPath);
+    HANDLE errors = inheritableFile(errorsPath);
     // Windows' own structs: zeroed, then the fields needed.
     STARTUPINFOW startup = {};
     startup.cb = sizeof(STARTUPINFOW);
     startup.dwFlags = STARTF_USESTDHANDLES;
     startup.hStdOutput = output;
-    startup.hStdError = output;
+    startup.hStdError = errors;
     PROCESS_INFORMATION process = {};
     std::wstring commandLine = L"\"" + program.wstring() + L"\"";
     const BOOL started = CreateProcessW(program.c_str(), commandLine.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW,
                                         nullptr, nullptr, &startup, &process);
     CloseHandle(output);
+    CloseHandle(errors);
     if (!started) {
         throw std::runtime_error("can't start " + program.string());
     }
@@ -41,8 +54,8 @@ ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseco
     run.exitCode = exitCode;
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
-    std::ifstream file(outputPath, std::ios::binary);
-    run.output.assign(std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>());
+    run.output = bytesOf(outputPath);
+    run.errors = bytesOf(errorsPath);
     return run;
 }
 

@@ -2,6 +2,7 @@
 
 #include "base/index.h"
 #include "base/interner.h"
+#include "base/position.h"
 
 #include <cstdint>
 #include <vector>
@@ -37,10 +38,12 @@ enum class Op : std::uint8_t {
     readLocal,
     // `first` is the local, `second` the value; gives nothing.
     writeLocal,
-    // Arithmetic on two values of the instruction's type, `first` and `second`.
+    // Arithmetic on two values of the instruction's type, `first` and `second`. On whole numbers, a result that doesn't
+    // fit and a whole zero divisor stop the program, at `at` (docs/design/numbers.md).
     add,
     subtract,
     multiply,
+    // Real division: an f64, from two i64s or two f64s (docs/design/numbers.md).
     divide,
     // Rounds down, as Python's `//`.
     floorDivide,
@@ -48,8 +51,6 @@ enum class Op : std::uint8_t {
     remainder,
     // `first`, of the instruction's type.
     negate,
-    // `first`, an i64, as an f64.
-    toDecimal,
     // Comparisons of `first` and `second`, both of one type; the instruction's type is boolean.
     equal,
     notEqual,
@@ -96,6 +97,8 @@ struct Instruction {
     std::uint32_t first = 0;
     std::uint32_t second = 0;
     std::uint32_t third = 0;
+    // Where a run-time error points, on arithmetic that can fail: its operator.
+    base::Position at = {};
 };
 
 struct Local {

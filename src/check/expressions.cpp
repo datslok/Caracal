@@ -157,8 +157,9 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         const std::uint32_t line = context.lineOf(partial.ifAt);
         const std::string_view text = context.names.text(name);
         const std::string where =
-            partial.typesDiffer ? std::format("`{}` has a different type in each branch of the `if` on line {}", text, line)
-                                : std::format("`{}` is defined only in some branches of the `if` on line {}", text, line);
+            partial.typesDiffer
+                ? std::format("`{}` has a different type in each branch of the `if` on line {}", text, line)
+                : std::format("`{}` is defined only in some branches of the `if` on line {}", text, line);
         context.report(diagnostics::Kind::definedInSomeBranches, span, where + ", so it doesn't live on after it");
         return {.kind = OperandKind::error, .span = span};
     }
@@ -169,9 +170,9 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
     }
     const std::optional<base::Position> scriptVariable = context.scriptVariables[name.value];
     if (info != nullptr && scriptVariable) {
-        const std::string unseen = std::format("`{}` can't see the script's variable `{}`, defined on line {}",
-                                               context.names.text(info->name), context.names.text(name),
-                                               context.lineOf(*scriptVariable));
+        const std::string unseen =
+            std::format("`{}` can't see the script's variable `{}`, defined on line {}", context.names.text(info->name),
+                        context.names.text(name), context.lineOf(*scriptVariable));
         context.report(diagnostics::Kind::scriptVariableInFunction, span, unseen + "; pass it in as a parameter");
     } else {
         context.reportUnknown(name, span);
@@ -318,7 +319,9 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
         return {.kind = OperandKind::decimalNumber, .span = span, .decimal = -operand.decimal};
     }
     const program::InstructionId value = materialize(operand, operand.type);
-    return valueOperand(emit({.op = Op::negate, .type = operand.type, .first = value.value}), operand.type, span);
+    return valueOperand(
+        emit({.op = Op::negate, .type = operand.type, .first = value.value, .at = context.nodeSpan(node).start}),
+        operand.type, span);
 }
 
 Operand BodyChecker::infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
@@ -367,17 +370,21 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
             std::format("`{}` can't mix {} and {}", operatorText(op), describeOperand(left), describeOperand(right)));
         return broken;
     }
-    program::InstructionId leftValue = materialize(left, type);
-    program::InstructionId rightValue = materialize(right, type);
     const Op operation = arithmeticOp(op);
-    Type result = type;
-    // `/` is always real division (docs/design/numbers.md): whole numbers become decimals first.
-    if (operation == Op::divide && type == Type::i64) {
-        leftValue = emit({.op = Op::toDecimal, .type = Type::f64, .first = leftValue.value});
-        rightValue = emit({.op = Op::toDecimal, .type = Type::f64, .first = rightValue.value});
-        result = Type::f64;
+    if (type == Type::f64 && (operation == Op::floorDivide || operation == Op::remainder)) {
+        context.report(diagnostics::Kind::notBuiltYet, opSpan,
+                       std::format("`{}` on decimals isn't built yet", operatorText(op)));
+        return broken;
     }
-    return valueOperand(emit({.op = operation, .type = result, .first = leftValue.value, .second = rightValue.value}),
+    const program::InstructionId leftValue = materialize(left, type);
+    const program::InstructionId rightValue = materialize(right, type);
+    // `/` is always real division (docs/design/numbers.md): whole numbers give a decimal.
+    const Type result = operation == Op::divide ? Type::f64 : type;
+    return valueOperand(emit({.op = operation,
+                              .type = result,
+                              .first = leftValue.value,
+                              .second = rightValue.value,
+                              .at = opSpan.start}),
                         result, span);
 }
 
@@ -615,6 +622,11 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
     if (fits(argument, Type::boolean)) {
         context.report(diagnostics::Kind::notBuiltYet, argument.span,
                        "printing true or false isn't built yet; it waits for their spelling");
+        return {.kind = OperandKind::error};
+    }
+    if (fits(argument, Type::f64) && !fits(argument, Type::i64)) {
+        context.report(diagnostics::Kind::notBuiltYet, argument.span,
+                       "printing a decimal isn't built yet; it waits for the `print-decimals` step");
         return {.kind = OperandKind::error};
     }
     const program::InstructionId value = materialize(argument, defaultType(argument));

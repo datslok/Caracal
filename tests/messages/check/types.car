@@ -11,5 +11,3 @@ inside := (0 < g <= 10 and not (count == 2)) or count >= 100
 same := small == inside
 x: f64 = 1
 print(count)
-print(g)
-print(half)

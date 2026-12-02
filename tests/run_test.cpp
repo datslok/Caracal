@@ -1,0 +1,284 @@
+#include "test.h"
+
+#include "build_helpers.h"
+
+#include <string>
+
+// Programs built and run, each at -O0 and -O2 (build_helpers.h): what lowering makes of the checked program
+// (docs/architecture/compiling.md). A run-time error's shape, stream and exit code: docs/design/errors.md.
+
+namespace {
+
+constexpr unsigned long runtimeErrorExitCode = 101;
+
+// What a run-time error writes, its place shown as program.car alone (build_helpers.h).
+std::string runtimeError(const std::string& message, int line, int column) {
+    return "error at run time: " + message + "\n --> program.car:" + std::to_string(line) + ":" +
+           std::to_string(column) + "\n";
+}
+
+} // namespace
+
+TEST(variablesHoldAndChange) {
+    const ProgramRun run = buildAndRun("variables", R"(x := 7
+y := x * 6
+print(y)
+y -= 2
+print(y)
+print(-x)
+print(x - y)
+)");
+    CHECK_EQUAL(run.output, "42\n40\n-7\n-33\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Python's `//` and `%`: rounding down, the remainder taking the divisor's sign (docs/design/numbers.md).
+TEST(floorDivisionAndRemainderRoundDown) {
+    const ProgramRun run = buildAndRun("floorDivision", R"(a := -7
+b := 2
+print(a // b)
+print(a % b)
+c := 7
+d := -2
+print(c // d)
+print(c % d)
+print(c // b)
+print(c % b)
+print(a // d)
+print(a % d)
+e := 6
+print(e // b)
+print(e % b)
+print(a % c)
+)");
+    CHECK_EQUAL(run.output, "-4\n1\n-4\n-1\n3\n1\n3\n-1\n3\n0\n0\n");
+}
+
+TEST(theSmallestWholeNumberRemainderByMinusOneIsZero) {
+    const ProgramRun run = buildAndRun("smallestRemainder", R"(smallest := -9223372036854775807 - 1
+minusOne := -1
+print(smallest % minusOne)
+)");
+    CHECK_EQUAL(run.output, "0\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+TEST(ifElifElseTakesOneBranch) {
+    const ProgramRun run = buildAndRun("ifElifElse", R"(sign(n: i64) -> i64 :=
+    if n < 0:
+        return -1
+    elif n == 0:
+        return 0
+    else:
+        return 1
+print(sign(-5))
+print(sign(0))
+print(sign(8))
+count := 3
+if count > 1:
+    print(100)
+if count > 5:
+    print(200)
+)");
+    CHECK_EQUAL(run.output, "-1\n0\n1\n100\n");
+}
+
+// A name defined in every branch lives on after the `if` as one variable (docs/design/syntax.md).
+TEST(aNameDefinedInEveryBranchLivesOn) {
+    const ProgramRun run = buildAndRun("everyBranch", R"(total := 2
+if total > 3:
+    dt := 1
+elif total > 1:
+    dt := 2
+else:
+    dt := 3
+print(dt)
+)");
+    CHECK_EQUAL(run.output, "2\n");
+}
+
+TEST(whileLoopsBreakAndContinue) {
+    const ProgramRun run = buildAndRun("whileLoops", R"(n := 0
+while n < 10:
+    n += 1
+    if n % 2 == 0:
+        continue
+    if n > 7:
+        break
+    print(n)
+print(n)
+)");
+    CHECK_EQUAL(run.output, "1\n3\n5\n7\n9\n");
+}
+
+TEST(forLoopsCountOverRanges) {
+    const ProgramRun run = buildAndRun("forLoops", R"(for i in 1 .. 3:
+    print(i)
+for i in 0 ..< 2:
+    print(i)
+for i in 5 .. 4:
+    print(i)
+for i in 3 ..< 3:
+    print(i)
+for i in 0 ..< 10:
+    if i == 1:
+        continue
+    if i == 3:
+        break
+    print(i)
+)");
+    CHECK_EQUAL(run.output, "1\n2\n3\n0\n1\n0\n2\n");
+}
+
+// The last round of `..` must not step past the end: one more would overflow (docs/research/LOWERING.md).
+TEST(aForLoopEndingAtTheLargestWholeNumberStops) {
+    const ProgramRun run = buildAndRun("forToLargest", R"(largest := 9223372036854775807
+for i in largest - 1 .. largest:
+    print(i)
+)");
+    CHECK_EQUAL(run.output, "9223372036854775806\n9223372036854775807\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+TEST(functionsCallAndRecurse) {
+    const ProgramRun run = buildAndRun("functions", R"(fib(n: i64) -> i64 :=
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+greet(times: i64) :=
+    for i in 1 .. times:
+        print(i)
+    return
+    print(99)
+add(a: i64, b: i64) := a + b
+print(fib(20))
+greet(2)
+print(add(40, 2))
+)");
+    CHECK_EQUAL(run.output, "6765\n1\n2\n42\n");
+}
+
+// The right side of `and` and `or` runs only when the left doesn't decide: here it would divide by zero.
+TEST(andAndOrSkipTheirRightSide) {
+    const ProgramRun run = buildAndRun("shortCircuit", R"(n := 0
+if n != 0 and 10 // n > 1:
+    print(1)
+else:
+    print(2)
+if n == 0 or 10 // n > 1:
+    print(3)
+if n == 0 and n < 1:
+    print(4)
+if n != 0 or n > 1:
+    print(5)
+if not (n > 0):
+    print(6)
+if -1 < n <= 0:
+    print(7)
+)");
+    CHECK_EQUAL(run.output, "2\n3\n4\n6\n7\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Decimals compute and compare; `nan` equals nothing, itself included (docs/research/LOWERING.md).
+TEST(decimalsComputeAndCompare) {
+    const ProgramRun run = buildAndRun("decimals", R"(x := 0.1 + 0.2
+if x > 0.3:
+    print(1)
+if x != 0.3:
+    print(2)
+whole := 7
+half := whole / 2
+if half == 3.5:
+    print(3)
+zero := 0.0
+infinite := 1.0 / zero
+if infinite > 1e308:
+    print(4)
+notANumber := zero / zero
+if notANumber != notANumber:
+    print(5)
+if notANumber == notANumber:
+    print(6)
+if notANumber < 1.0 or notANumber >= 1.0:
+    print(7)
+scaled(v: f64) -> f64 := -v * 2.0
+if scaled(1.5) == -3.0:
+    print(8)
+)");
+    CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n8\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+TEST(anOverflowStopsTheProgram) {
+    const ProgramRun run = buildAndRun("addOverflow", R"(print(1)
+x := 9223372036854775807
+y := x + 1
+print(y)
+)");
+    CHECK_EQUAL(run.output, "1\n");
+    CHECK_EQUAL(run.errors, runtimeError("9223372036854775807 + 1 doesn't fit in i64", 3, 8));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(aSubtractionOverflowNamesItsNumbers) {
+    const ProgramRun run = buildAndRun("subtractOverflow", R"(x := -9223372036854775807
+x -= 2
+)");
+    CHECK_EQUAL(run.errors, runtimeError("-9223372036854775807 - 2 doesn't fit in i64", 2, 3));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(aMultiplicationOverflowInAFunction) {
+    const ProgramRun run = buildAndRun("multiplyOverflow", R"(grow(n: i64) -> i64 :=
+    return n * 3
+print(grow(3074457345618258602))
+print(grow(3074457345618258603))
+)");
+    CHECK_EQUAL(run.output, "9223372036854775806\n");
+    CHECK_EQUAL(run.errors, runtimeError("3074457345618258603 * 3 doesn't fit in i64", 2, 14));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(negatingTheSmallestWholeNumberOverflows) {
+    const ProgramRun run = buildAndRun("negateOverflow", R"(smallest := -9223372036854775807 - 1
+print(-smallest)
+)");
+    CHECK_EQUAL(run.errors, runtimeError("-(-9223372036854775808) doesn't fit in i64", 2, 7));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(theSmallestWholeNumberFloorDividedByMinusOneOverflows) {
+    const ProgramRun run = buildAndRun("floorDivideOverflow", R"(smallest := -9223372036854775807 - 1
+minusOne := -1
+print(smallest // minusOne)
+)");
+    CHECK_EQUAL(run.errors, runtimeError("-9223372036854775808 // -1 doesn't fit in i64", 3, 16));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+// Dividing by a whole zero stops the program, whichever division (docs/design/numbers.md).
+TEST(floorDividingByAWholeZeroStops) {
+    const ProgramRun run = buildAndRun("floorDivideByZero", R"(n := 0
+print(5 // n)
+)");
+    CHECK_EQUAL(run.errors, runtimeError("division by zero", 2, 9));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(theRemainderByAWholeZeroStops) {
+    const ProgramRun run = buildAndRun("remainderByZero", R"(n := 0
+print(5 % n)
+)");
+    CHECK_EQUAL(run.errors, runtimeError("division by zero", 2, 9));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(dividingByAWholeZeroStopsEvenZeroByZero) {
+    const ProgramRun run = buildAndRun("divideByZero", R"(n := 0
+half := 0 / n
+)");
+    CHECK_EQUAL(run.errors, runtimeError("division by zero", 2, 11));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}

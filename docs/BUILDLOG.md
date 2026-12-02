@@ -142,3 +142,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Message review caught two cascades (a parameter named after a function, a function whose only return was a mistake) and a doubled recursion message; each fixed, each with its test.
 - Seen to fail: 13 plants, all caught; one by an assertion stopping `tests.exe`, which the plant script first misread as "not caught" by looking only for `FAILED` lines.
 - Speed: checking 40 ns a token, about lexing's time (44 on the new speed file, which the checker accepts; the old one with `x²` measured 60). Not tuned yet.
+
+### `lower-slice` (Dec 2 2026)
+
+- Research first (`docs/research/LOWERING.md`), then five decisions, one at a time: a run-time error looks like the compiler's messages, goes to standard error, exits with 101, its call stack waits for its own step, and the smallest i64 `% -1` is 0. The user asked why 101 helps: it says whose fault a failure was.
+- Division by zero: the user reshaped it. `1/0` isn't infinity, they said; a whole zero is exact, so dividing by it stops the program, while a decimal zero may be "too small to store", so IEEE's `inf` stays.
+- The user's new rule: an option worse in every case isn't offered (CLAUDE.md, rule 1); `% -1` panicking was only easier to build.
+- Printing decimals and `//` and `%` on decimals moved to their own step: with no C library, `floor` and `fmod` must be ours.
+- `toDecimal` went: `/` takes two i64s and gives an f64, so lowering knows the divisor is whole and checks it for zero.
+- Every run test builds at `-O0` and `-O2` and compares them, so an optimiser-dependent bug shows.
+- Seen to fail: 14 plants in lowering and the runtime, all caught on the first full run.
+- Two files that already failed the format check on `main` (side-by-side literals clang-format can't settle) were fixed.
