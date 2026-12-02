@@ -68,6 +68,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] `unicode/`: each character's name class (start, continue, subscript, superscript, prime): `unicode-tables`
     - [x] NFC, tested on Unicode's own test file; the look-alikes list: `unicode-tables`
   - [ ] The lexer in full: names, indentation, numbers, maths symbols, superscripts, errors: `lexer`
+    - [ ] Name decisions: superscript letters, subscript signs, `x₁y`, stacked marks, `_`: `decide-lexer-names`
   - [ ] The parser in full: the slice's grammar, brackets when unclear, chains, recovery: `parser`
   - [ ] The checker: functions in any order, types, `:=`, "did you mean": `checker`
   - [ ] Lowering widened: functions, calls, `if`, loops, comparisons: `lower-slice`

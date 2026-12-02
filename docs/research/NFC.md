@@ -1,6 +1,6 @@
 # NFC: how to build it compactly and correctly
 
-How Unicode's NFC works and how Julia, Rust, Go and ICU store its data, read on Dec 2 2026 for the `unicode-tables` step: names that look the same are the same (the user's rule, [syntax](../design/syntax.md)). Every number marked *measured* came from a script Claude ran on Unicode 18.0's own files (`UnicodeData.txt`, `DerivedNormalizationProps.txt`, `NormalizationTest.txt`).
+How Unicode's NFC works and how Julia, Rust, Go and ICU store its data, read on Dec 2 2026 for the `unicode-tables` step: names that look the same are the same (the user's rule, [names](../design/names.md)). Every number marked *measured* came from a script Claude ran on Unicode 18.0's own files (`UnicodeData.txt`, `DerivedNormalizationProps.txt`, `NormalizationTest.txt`).
 
 **Others do it:** Rust normalizes names to NFC, "two identifiers are equal if their NFC forms are equal" ([reference](https://doc.rust-lang.org/reference/identifiers.html)); Julia too, plus a few look-alikes such as µ→μ and −→- ([manual](https://docs.julialang.org/en/v1/manual/variables/)). A name stays a name under NFC, and the reverse ([UAX #31 §5.1.3](https://www.unicode.org/reports/tr31/)). Specs read: [UAX #15 rev. 58](https://www.unicode.org/reports/tr15/) and [chapter 3 of Unicode 18.0](https://www.unicode.org/versions/Unicode18.0.0/core-spec/chapter-3/), §3.11 and §3.12.
 

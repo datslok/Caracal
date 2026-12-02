@@ -29,7 +29,8 @@ It has three jobs, and every decision is weighed against all three:
 | Topic | What it decides |
 |---|---|
 | [How it's built](design/building.md) | Ownership memory, LLVM, the compiler in C++23, the command line, apps on ClowderOS, CPU and GPU |
-| [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, ranges, functions, `mut` parameters, names, brackets |
+| [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, ranges, functions, `mut` parameters, brackets |
+| [Names and maths symbols](design/names.md) | How names are written (Greek, subscripts, primes), maths symbols and superscripts |
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance, `private`, reflection |

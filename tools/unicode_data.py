@@ -14,7 +14,7 @@ CODE_POINT_LIMIT = 0x110000
 # four to six digits, then fields.
 LINE = re.compile(r"^([0-9A-F]{4,6})(?:\.\.([0-9A-F]{4,6}))?\s*;(.*)$")
 
-# The primes a name may end with, as Julia allows (the user's rule, docs/design/syntax.md): ′ ″ ‴ ⁗.
+# The primes a name may end with, as Julia allows (the user's rule, docs/design/names.md): ′ ″ ‴ ⁗.
 PRIMES = (0x2032, 0x2033, 0x2034, 0x2057)
 
 # Hangul's vowels and final consonants, which join the syllable before them by arithmetic, not by the pair table
