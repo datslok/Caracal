@@ -2,7 +2,7 @@
 
 This is the language as decided so far. Each section gives the decision, an example, and the reason. Every decision here is the user's, made on Dec 1 2026 unless a section says otherwise.
 
-Facts about other languages are checked, with sources, in [research/FACT_CHECK.md](research/FACT_CHECK.md); new ones are marked *(from memory)* until checked.
+Facts about other languages are checked, with sources, in [research/FACT_CHECK.md](research/FACT_CHECK.md); new ones are marked *(from memory)* and listed in [research/TO_CHECK.md](research/TO_CHECK.md) until checked.
 
 ---
 
@@ -48,7 +48,6 @@ It has three jobs, and every decision is weighed against all three:
 To decide, roughly in this order:
 
 - The bit operators (`& | ~ << >>`) and how exclusive or is written, as `^` is a power
-- A block's body on its header line (`if x < 0: x = 0`, Python allows it); until decided the body goes on its own lines
 - A comma after the last argument (`f(a, b,)`, Python allows it, handy when a call spans lines); until decided an error
 - Units of measure, for when they are built: new units, units in parameter types, angles
 - Calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
