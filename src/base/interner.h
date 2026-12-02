@@ -4,6 +4,7 @@
 #include "base/text_arena.h"
 
 #include <cstddef>
+#include <optional>
 #include <string_view>
 #include <unordered_map>
 
@@ -16,6 +17,9 @@ using NameId = Index<struct NameTag>;
 class Interner {
 public:
     NameId intern(std::string_view text);
+
+    // The name's number if it has been seen, without adding it.
+    std::optional<NameId> find(std::string_view text) const;
 
     std::string_view text(NameId id) const {
         return texts[id];

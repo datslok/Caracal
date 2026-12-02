@@ -17,6 +17,7 @@ CMake with Ninja, the user's choice (`docs/design/building.md`), as Ocelot: the 
 | CMake | 4.4.4 | MSYS2 UCRT64 |
 | Ninja | 1.13.2 | MSYS2 UCRT64 |
 | LLVM | 23.1.3 | MSYS2 UCRT64, `mingw-w64-ucrt-x86_64-llvm`: headers, the CMake package, one shared library (`libLLVM-23.dll`) |
+| lld | 23.1.3 | MSYS2 UCRT64, `mingw-w64-ucrt-x86_64-lld`: static `lldCOFF` and `lldCommon`, found by `find_package(LLD)`, which asks for that exact LLVM |
 
 **Run from PowerShell with `C:\msys64\ucrt64\bin` first on `PATH`, and nothing else of MSYS2's.** `C:\msys64\usr\bin` holds Unix tools under Windows names, a script called plain `cmd` among them: put first, it shadows Windows' own and pops up "Select an app to open 'cmd'" on the user's screen. Claude builds from PowerShell, as GCC run from Claude's Git Bash cannot create its temporary files.
 

@@ -1,0 +1,54 @@
+#include "lower/windows_calls.h"
+
+#include <llvm/IR/DerivedTypes.h>
+
+namespace lower {
+
+namespace {
+
+constexpr const char* kernel32 = "kernel32.dll";
+
+// GetStdHandle's number for standard output: STD_OUTPUT_HANDLE, (DWORD)-11.
+constexpr std::int32_t standardOutput = -11;
+
+} // namespace
+
+llvm::Function* WindowsCalls::declare(const char* name, llvm::FunctionType* type) {
+    if (llvm::Function* existing = module.getFunction(name)) {
+        return existing;
+    }
+    // Called through the import table's pointer, as dllimport says; the import library supplies it.
+    llvm::Function* function = llvm::Function::Create(type, llvm::Function::ExternalLinkage, name, module);
+    function->setDLLStorageClass(llvm::GlobalValue::DLLImportStorageClass);
+    imports.push_back({.library = kernel32, .function = name});
+    return function;
+}
+
+void WindowsCalls::writeOutput(llvm::IRBuilder<>& builder, llvm::Value* bytes, llvm::Value* length) {
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* pointer = llvm::PointerType::getUnqual(context);
+    llvm::Type* dword = llvm::Type::getInt32Ty(context);
+    llvm::Function* getStdHandle = declare("GetStdHandle", llvm::FunctionType::get(pointer, {dword}, false));
+    llvm::Function* writeFile =
+        declare("WriteFile", llvm::FunctionType::get(dword, {pointer, pointer, dword, pointer, pointer}, false));
+
+    llvm::Value* handle = builder.CreateCall(getStdHandle, {builder.getInt32(standardOutput)});
+    // In the function's first block, so it is a fixed slot of the frame: memory set aside anywhere else is
+    // variable-sized to LLVM, and on Windows that calls __chkstk.
+    llvm::BasicBlock& entry = builder.GetInsertBlock()->getParent()->getEntryBlock();
+    llvm::IRBuilder<> entryBuilder(&entry, entry.begin());
+    llvm::Value* written = entryBuilder.CreateAlloca(dword);
+    builder.CreateCall(writeFile, {handle, bytes, length, written,
+                                   llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(context))});
+}
+
+void WindowsCalls::exitProcess(llvm::IRBuilder<>& builder, llvm::Value* code) {
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Function* exit = declare("ExitProcess", llvm::FunctionType::get(llvm::Type::getVoidTy(context),
+                                                                          {llvm::Type::getInt32Ty(context)}, false));
+    exit->setDoesNotReturn();
+    builder.CreateCall(exit, {code});
+    builder.CreateUnreachable();
+}
+
+} // namespace lower

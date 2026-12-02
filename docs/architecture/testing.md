@@ -29,8 +29,16 @@ Each test is written first and seen to fail, then a planted bug in the code it g
 | `build/debug/tests.exe` | Every test; exit code 1 on any failure |
 | `tests.exe progress framework` | Only tests whose names contain one of the words; no match is a failure (a typo, not a pass) |
 | `tests.exe --times` | Afterwards, the 30 slowest tests with their share of the run |
+| `tests.exe --timeout 30` | Lets each test take up to 30 s before the run is stopped as hung; 10 s by default |
 
 Tests run sorted by file and line, the same order every run (rule 9). Run `tests.exe` by its path: the times file goes beside the path the program was started by.
+
+## The timeout
+
+Every run has a timeout (CLAUDE.md rule 11), built into `tests.exe` so it holds however the run is started. A watchdog thread (`tests/watchdog.h`) watches each test in turn, then the run's finishing and its exit; past the limit it prints `TIMED OUT <test> after 10 s` and ends the run with exit code 1. It is never destroyed, so it still watches after `main` returns.
+
+- **What it can't catch:** a hang inside Windows' own end of a process, which stops every other thread first, the watchdog's too. A program that uses lld must call `llvm_shutdown()` before that point, or LLVM's thread pool hangs it there (`docs/architecture/compiling.md`); `tests/build_test.cpp` does.
+- **Programs the tests build** run with their own timeout, 10 s, and are killed past it (`tests/process_helpers.h`).
 
 ## Everything at once, in a window
 

@@ -15,6 +15,8 @@ set(CMAKE_CXX_SCAN_FOR_MODULES OFF)
 # LLVM's package accepts a request only with its major and minor version: "23" alone is refused.
 find_package(LLVM 23.1 REQUIRED CONFIG)
 message(STATUS "LLVM ${LLVM_PACKAGE_VERSION} from ${LLVM_DIR}")
+# lld, LLVM's linker, from the same MSYS2 LLVM; its package asks for that exact LLVM itself.
+find_package(LLD REQUIRED CONFIG)
 
 add_compile_options(-Wall -Wextra)
 
@@ -32,6 +34,12 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR})
 add_subdirectory(src/base)
 add_subdirectory(src/diagnostics)
 add_subdirectory(src/source)
+add_subdirectory(src/lex)
+add_subdirectory(src/parse)
+add_subdirectory(src/program)
+add_subdirectory(src/check)
+add_subdirectory(src/lower)
+add_subdirectory(src/codegen)
 add_subdirectory(src/pipeline)
 add_subdirectory(src/driver)
 
