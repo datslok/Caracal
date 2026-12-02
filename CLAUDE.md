@@ -14,7 +14,7 @@ Same workflow as the user's GameEngine; Ocelot has the freshest setup to copy (l
 
 ## Hard rules
 
-1. **IMPORTANT: design decisions are the user's.** Explain each choice in plain words with examples, give every option's pros and cons and a recommendation, and ask one decision at a time. Recommend the better design, never the easier one for ease.
+1. **IMPORTANT: design decisions are the user's.** Explain each choice in plain words with examples, give every option's pros and cons and a recommendation, and ask one decision at a time. Recommend the better design, never the easier one for ease. An option worse in every case isn't an option: say in a line why it's left out (the user's rule, Dec 2 2026).
    - Record each decision in its topic file in `docs/design/` with the date ("the user's choice") the same turn; a standing rule in bold ("**Rule (the user's): …**").
 2. **IMPORTANT: research before building anything new:** how other languages and compilers do it (Mojo, Julia, Nim, Swift, Odin, Jai, Zig, Rust, LLVM's docs), with sources, saved in `docs/research/`. Facts from memory are marked *(from memory)* until checked. Explain the plan; build after the user's go. New work goes on `ROADMAP.md` before any code.
 3. **Tests first, and each seen to fail:** plant a bug, watch the test catch it, undo it. Keep routine tests to seconds. Never `-DNDEBUG`, `-ffast-math` or `-Ofast`: the tests rely on asserts and exact floating point.

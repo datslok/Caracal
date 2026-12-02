@@ -24,6 +24,7 @@ count := 3                      # nothing decides: i64
 - **Typed values never change type on their own:** an `f32` times an `f64` is an error until one is converted. This is how a stray `double` sneaks into C++ `float` code.
 - **`/` is always real division,** `//` rounds down. So `1 / 120` stays exactly a hundred-and-twentieth (in Go it's 0). Kept after the research (the user's choice, Dec 1 2026): Mojo made `1 / 2` between integers `0` for speed and generic code, and its Python users complained ([Mojo](../research/COMPARE_MOJO_CODON.md)).
 - **Rule (the user's, Dec 2 2026): `%` is the remainder, as in Python,** with `%=`: `angle % 360`, `frame % 60`. It goes with `//`, so `-7 % 3` is `2` and `(a // b) * b + a % b == a` always holds. **Why:** wrapping around is everyday in games and simulations, and most Python code uses it. The bit operators (`& | ~ << >>`) wait for their own decision: `^` is already a power.
+- **The smallest i64 `% -1` is 0** (the user's choice, Dec 2 2026), as in Python and Julia, while `// -1` on it overflows: the true quotient doesn't fit, the remainder does. **Why:** an error means the answer doesn't fit. Rust panics on both, as the processor's division faults on the pair either way; Caracal checks first and gives 0 ([research](../research/LOWERING.md)).
 - **Rule (the user's): `->` never turns a decimal into a whole number; you say how,** with `floor`, `round` or `trunc`, which return whole numbers directly, as in Python 3:
 
   ```
