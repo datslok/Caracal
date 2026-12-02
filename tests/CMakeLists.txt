@@ -27,6 +27,7 @@ add_executable(tests
     build_test.cpp
     build_helpers.cpp
     run_test.cpp
+    start_program_test.cpp
     process_helpers.cpp
     command_line_test.cpp
     version_test.cpp

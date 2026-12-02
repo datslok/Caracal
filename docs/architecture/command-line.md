@@ -1,6 +1,6 @@
 # The command line and settings
 
-Covers: `src/base/settings.h`, `src/base/settings.cpp`, `src/pipeline/`, `src/driver/`
+Covers: `src/base/settings.h`, `src/base/settings.cpp`, `src/pipeline/`, `src/driver/`, `tests/process_helpers.cpp`
 
 How `caracal` reads its command line and sets its settings: every setting by `--set name=value`, with a few aliases as data (the user's choice, `docs/design/building.md`, "The command line"). The one settings struct is rule 5's.
 
@@ -38,6 +38,19 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 - **The console's colour codes** are turned on with `ENABLE_VIRTUAL_TERMINAL_PROCESSING`; an old Windows refuses, and the messages stay plain unless colour was forced.
 - **Not yet called:** `standardErrorGetsColor` joins it all for `caracal run` and `build` (`run-command`), whose tests run it end to end.
 
+## Starting a program
+
+`driver/start_program.cpp` starts a built program and waits for it, for `caracal run` and for the tests' `runProgram` alike (`docs/design/building.md`; research: `docs/research/RUN_COMMAND.md`).
+
+- **A job object** with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`: the program starts suspended, joins the job, then runs. Whatever it starts joins too, and all of it ends when the job's handle closes: when the run is over, or when caracal itself is killed (rule 11).
+- **The timeout** (`timeoutMilliseconds`, 0 for none) is the wait's limit; past it the whole job is ended, and the ending says `timedOut`.
+- **Ctrl-C is the program's:** while waiting, caracal's console handler answers Ctrl-C and Ctrl-Break as handled, so caracal lives on and reports how the program ended (Cargo's and Odin's way); closing the console still ends both.
+- **Standard streams:** copies of caracal's own, or of the handles given, made inheritable and passed in Windows' inherit list, so the program gets those three and no other handle caracal holds (a cache lock, a test's file).
+- **The exit code is kept whole,** 32 bits; `crashName` names Windows' crash codes from Windows' header ntstatus.h (`STATUS_ACCESS_VIOLATION` for `0xC0000005`), as Cargo does.
+- **A program that can't start** gives a `startProblem` with Windows' own words, in English when installed, else its error number.
+
 ## Tests
+
+`tests/start_program_test.cpp` runs Windows' `cmd.exe`, which exits with any code and starts programs of its own: whole exit codes, a timeout and a program left running each ending its grandchild, streams to files, a missing program, crash names and the console handler's answers.
 
 `tests/settings_test.cpp` walks a sample tree with every kind of field; `tests/command_line_test.cpp` reads command lines against a sample alias table and runs caracal whole; `tests/version_test.cpp` checks the line and that LLVM's version is the one CMake pins; `tests/color_test.cpp` gives the colour order every environment and checks that a pipe and a file are no terminal.
