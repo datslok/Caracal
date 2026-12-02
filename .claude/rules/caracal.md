@@ -21,6 +21,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` always means "is of type" | syntax.md |
 | `a < b > c` chains any way | chains only one way: `0 < x ≤ 1`, `a == b == c`; mixed directions are errors | syntax.md |
 | `a and b or c`, `i + 1 % n`, `x / 2 * pi`, `not a == b` | maths order as usual; brackets needed: `and` with `or`; `%` with `+ - * / //`; after `/`, `//` (`a * b / c` is fine); `not` before a comparison (`a != b`) | syntax.md |
+| `if items:`, `while n:` | conditions, `and`, `or`, `not` take true or false: `while n != 0:` | syntax.md |
 | `lambda x: x*x` | `x => x^2` | syntax.md |
 | `class C:` | `C := struct`, `I := interface`; no inheritance, `use Body` embeds | structs.md |
 | `_private` | `private` keyword; public by default; a name starting with `_` is an error | structs.md |
