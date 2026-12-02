@@ -185,7 +185,8 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         const std::string unseen =
             std::format("`{}` can't see the script's variable `{}`, defined on line {}", context.names.text(info->name),
                         context.names.text(name), context.lineOf(*scriptVariable));
-        context.report(diagnostics::Kind::scriptVariableInFunction, span, unseen + "; pass it in as a parameter");
+        context.report(diagnostics::Kind::scriptVariableInFunction, span, unseen,
+                       {{.text = "pass it in as a parameter"}});
     } else {
         context.reportUnknown(name, span);
     }
@@ -222,7 +223,8 @@ bool BodyChecker::isValue(const Operand& operand) {
     case OperandKind::function:
     case OperandKind::print:
         context.report(diagnostics::Kind::notAValue, operand.span,
-                       std::format("`{}` is a function, not a value; call it with `()`", context.textOf(operand.span)));
+                       std::format("`{}` is a function, not a value", context.textOf(operand.span)),
+                       {{.text = "call it with `()`"}});
         return false;
     case OperandKind::type:
     case OperandKind::typeNotBuilt:
@@ -370,7 +372,7 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
     }
     const Type type = typeOf(left).value_or(typeOf(right).value_or(Type::i64));
     if (type == Type::f64 && isDivision(op) && isConstant(right) && asDouble(right) == 0) {
-        warnWrittenZero(right, std::nullopt);
+        warnWrittenZero(right, std::nullopt, span);
     }
     for (const Operand* side : {&left, &right}) {
         if (!isConstant(*side) && !isNumber(side->type)) {
@@ -463,7 +465,7 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
         break;
     }
     if (byZero) {
-        warnWrittenZero(right, result);
+        warnWrittenZero(right, result, joined(left.span, right.span));
     }
     return {.kind = OperandKind::decimalNumber, .decimal = result};
 }
@@ -473,17 +475,22 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
  * however it is written, with a warning naming the clearer spelling (the user's choice, docs/design/numbers.md).
  * The answer is named when both sides were written. A `const`, when it comes, must not warn: only a typed zero.
  */
-void BodyChecker::warnWrittenZero(const Operand& divisor, std::optional<double> result) {
+void BodyChecker::warnWrittenZero(const Operand& divisor, std::optional<double> result, base::Span division) {
     const std::string_view zero = context.textOf(divisor.span);
     if (!result) {
-        context.report(
-            diagnostics::Kind::decimalDivisionByZero, divisor.span,
-            std::format("dividing by a written {} gives inf, -inf or nan; write `inf` or `nan` if you mean one", zero));
+        context.report(diagnostics::Kind::decimalDivisionByZero, divisor.span,
+                       std::format("dividing by a written {} gives inf, -inf or nan", zero),
+                       {{.text = "write `inf` or `nan` if you mean one"}});
         return;
     }
+    // The same value spelled plainly, so the fix is sure: a warning's fix must not change what the code means
+    // (Clang's rule).
     const std::string_view word = std::isnan(*result) ? "nan" : *result > 0 ? "inf" : "-inf";
     context.report(diagnostics::Kind::decimalDivisionByZero, divisor.span,
-                   std::format("dividing by a written {} gives {}; write `{}` if you mean it", zero, word, word));
+                   std::format("dividing by a written {} gives {}", zero, word),
+                   {{.text = std::format("write `{}` if you mean it", word),
+                     .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                             .edits = {{.span = division, .text = std::string(word)}}}}});
 }
 
 Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
@@ -607,8 +614,8 @@ std::optional<program::InstructionId> BodyChecker::condition(const Operand& oper
     if (!fits(operand, Type::boolean)) {
         const std::string_view text = context.textOf(operand.span);
         context.report(diagnostics::Kind::notTrueOrFalse, operand.span,
-                       std::format("`{}` is {}, not true or false; compare it, as in `{} != 0`", text,
-                                   describeOperand(operand), text));
+                       std::format("`{}` is {}, not true or false", text, describeOperand(operand)),
+                       {{.text = std::format("compare it, as in `{} != 0`", text)}});
         return std::nullopt;
     }
     return materialize(operand, Type::boolean);

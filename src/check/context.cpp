@@ -20,8 +20,9 @@ std::string_view Context::textOf(base::Span span) const {
     return files.text(location.file).substr(span.start.value - fileStart.value, span.length);
 }
 
-void Context::report(diagnostics::Kind kind, base::Span span, std::string message) {
-    collector.report({.kind = kind, .span = span, .message = std::move(message)});
+void Context::report(diagnostics::Kind kind, base::Span span, std::string message,
+                     std::vector<diagnostics::Help> help) {
+    collector.report({.kind = kind, .span = span, .message = std::move(message), .help = std::move(help)});
 }
 
 void Context::reportUnknown(base::NameId name, base::Span span) {
@@ -40,11 +41,13 @@ void Context::reportUnknown(base::NameId name, base::Span span) {
             where.push_back(std::format("It's defined on line {}", lineOf(binding.definedAt)));
         }
     }
-    std::string message = std::format("`{}` isn't defined", names.text(name));
+    std::vector<diagnostics::Help> help;
     if (const std::optional<std::size_t> closest = closestName(names.text(name), candidates)) {
-        message += std::format("; did you mean `{}`? {}", candidates[*closest], where[*closest]);
+        const std::string_view candidate = candidates[*closest];
+        help.push_back({.text = std::format("did you mean `{}`? {}", candidate, where[*closest]),
+                        .fix = diagnostics::Fix{.edits = {{.span = span, .text = std::string(candidate)}}}});
     }
-    report(diagnostics::Kind::unknownName, span, std::move(message));
+    report(diagnostics::Kind::unknownName, span, std::format("`{}` isn't defined", names.text(name)), std::move(help));
 }
 
 base::Span joined(base::Span first, base::Span last) {

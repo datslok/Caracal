@@ -34,9 +34,10 @@ A position is one 32-bit number across every loaded file: each file takes the ne
 ## `diagnostics/`
 
 - **`kinds.def`:** every kind of message in one list (Carbon's `kind.def`): its name in the code, its stable name for the JSON form (`cannot-read-file`, never changed once shipped), its severity. Each kind has a test that produces it.
-- **`Diagnostic`:** a kind, an optional span (none for a message about no place, like a file that can't be read) and its text, lowercase with no full stop (`docs/design/errors.md`).
+- **`Diagnostic`:** a kind, an optional span (none for a message about no place, like a file that can't be read) its text, lowercase with no full stop (`docs/design/errors.md`), and its help lines.
+- **`Help`:** something to do, printed on its own `help:` line ("did you mean `fib`?"); a fact ("the largest is …") stays in the message. A help line may carry a `Fix`: edits (a span and the text put there; an empty span inserts) and how sure it is. `sure` only when the layer went on as if the fix were made: `x'` is then read as `x′`, `**` as `^`, a forgotten `:` as written; `maybe` for guesses.
 - **`Collector`:** `report` keeps every message and counts errors; `sorted` gives them by position, those without one first, and messages at one place in the order reported, so the output never depends on which phase ran first (rule 9).
-- **Still to come** (`diagnostics-forms`): printing in Rust's shape, the JSON form, exact fixes, colour, the limit of 20.
+- **Still to come** (`diagnostics-forms`): printing in Rust's shape, the JSON form, colour, the limit of 20.
 
 ## Cost
 

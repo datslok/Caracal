@@ -1,21 +1,30 @@
 # Mixes whose order readers disagree on need brackets (docs/design/syntax.md).
-# message at 7: brackets-needed: `+` and `%` need brackets to show which comes first: `(a + b) % c` or `a + (b % c)` (1)
+# message at 7: brackets-needed: `+` and `%` need brackets to show which comes first (1)
+# help: write `(a + b) % c` or `a + (b % c)`
 i + 1 % n
-# message at 7: brackets-needed: `%` and `*` need brackets to show which comes first: `(a % b) * c` or `a % (b * c)` (1)
+# message at 7: brackets-needed: `%` and `*` need brackets to show which comes first (1)
+# help: write `(a % b) * c` or `a % (b * c)`
 a % b * c
-# message at 7: brackets-needed: `/` and `*` need brackets to show which comes first: `(a / b) * c` or `a / (b * c)` (1)
+# message at 7: brackets-needed: `/` and `*` need brackets to show which comes first (1)
+# help: write `(a / b) * c` or `a / (b * c)`
 x / 2 * pi
-# message at 7: brackets-needed: `/` and `/` need brackets to show which comes first: `(a / b) / c` or `a / (b / c)` (1)
+# message at 7: brackets-needed: `/` and `/` need brackets to show which comes first (1)
+# help: write `(a / b) / c` or `a / (b / c)`
 a / b / c
-# message at 9: brackets-needed: `and` and `or` need brackets to show which comes first: `(a and b) or c` or `a and (b or c)` (2)
+# message at 9: brackets-needed: `and` and `or` need brackets to show which comes first (2)
+# help: write `(a and b) or c` or `a and (b or c)`
 a and b or c
-# message at 7: brackets-needed: `not` and `==` need brackets to show which comes first: `(not a) == b` or `not (a == b)`, which is `a != b` (2)
+# message at 7: brackets-needed: `not` and `==` need brackets to show which comes first (2)
+# help: write `(not a) == b` or `not (a == b)`, which is `a != b`
 not a == b
-# message at 5: brackets-needed: `not` after `not` needs brackets: `not (not a)` (3)
+# message at 5: brackets-needed: `not` after `not` needs brackets (3)
+# help: write `not (not a)`
 not not a
-# message at 6: brackets-needed: `not` after `==` needs brackets: `a == (not b)` (3)
+# message at 6: brackets-needed: `not` after `==` needs brackets (3)
+# help: write `a == (not b)`
 a == not b
-# message at 8: brackets-needed: `..` and `..` need brackets to show which comes first: `(a .. b) .. c` or `a .. (b .. c)` (2)
+# message at 8: brackets-needed: `..` and `..` need brackets to show which comes first (2)
+# help: write `(a .. b) .. c` or `a .. (b .. c)`
 1 .. 2 .. 3
 # These are fine.
 (i + 1) % n

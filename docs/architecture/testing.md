@@ -32,6 +32,8 @@ prnt(42)
 ```
 
 - **The comment:** `# message at` the column, the message's stable name, its text and, in brackets, how many bytes it underlines. Other comments are the test's own and stay as written.
+- **Help and fixes, right under it:** `# help: did you mean `print`? It's built in`, then its fix if it has one, `# fix maybe: 1 (4) "print"`: sure or maybe, then each edit's column, the bytes it replaces and its new text quoted. An edit on another line gives `line:column`, the line counted without the comments.
+- **A `sure` fix keeps its promise** (`everySureFixTakesAwayItsMessageAndBringsNoOther`): each is made in turn and the file run again, giving exactly one message fewer (Clang's rule, `docs/design/errors.md`).
 - **`fail_` in the name** means the file must give messages; any other file must give none.
 - **One test runs them all** (`everyMessageTestFileMatchesTheCompiler`): each file without its message comments goes through the front end, files under `lex/` and `parse/` only as far as the parser, so a layer's files hold its own messages, the messages are put back as comments, and the result must equal the file. No message may be missing or extra.
 - **Every kind of message has a file** (`everyKindOfMessageHasAMessageTest`), except the four about files on disk and linking, which can't come from code, and `invalid-utf8` and `lone-cr`, whose broken bytes and lone CRs an editor would easily mangle; their C++ tests are named in that test.

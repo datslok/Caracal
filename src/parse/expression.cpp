@@ -189,38 +189,40 @@ void Parser::failBrackets(const Pending& left) {
     const std::string_view leftText = lex::spelling(tokens.tokens[left.token].kind());
     const std::string_view rightText = lex::spelling(kind());
     const bool prefixAfter = prefixGroup(kind()) && !binaryGroup(kind());
-    std::string message;
-    if (prefixAfter && left.kind == Pending::Kind::prefix) {
-        message = std::format("`{1}` after `{0}` needs brackets: `{0} ({1} a)`", leftText, rightText);
-    } else if (prefixAfter) {
-        message = std::format("`{1}` after `{0}` needs brackets: `a {0} ({1} b)`", leftText, rightText);
-    } else if (left.kind == Pending::Kind::prefix) {
-        message =
-            std::format("`{0}` and `{1}` need brackets to show which comes first: `({0} a) {1} b` or `{0} (a {1} b)`",
-                        leftText, rightText);
+    if (prefixAfter) {
+        const std::string_view example = left.kind == Pending::Kind::prefix ? "`{0} ({1} a)`" : "`a {0} ({1} b)`";
+        fail(diagnostics::Kind::bracketsNeeded, std::format("`{1}` after `{0}` needs brackets", leftText, rightText),
+             {{.text = "write " + std::vformat(example, std::make_format_args(leftText, rightText))}});
+        return;
+    }
+    const std::string message =
+        std::format("`{0}` and `{1}` need brackets to show which comes first", leftText, rightText);
+    std::string help;
+    if (left.kind == Pending::Kind::prefix) {
+        help = std::format("write `({0} a) {1} b` or `{0} (a {1} b)`", leftText, rightText);
         if (kind() == lex::TokenKind::equalEqual) {
-            message += ", which is `a != b`";
+            help += ", which is `a != b`";
         }
     } else {
-        message = std::format(
-            "`{0}` and `{1}` need brackets to show which comes first: `(a {0} b) {1} c` or `a {0} (b {1} c)`", leftText,
-            rightText);
+        help = std::format("write `(a {0} b) {1} c` or `a {0} (b {1} c)`", leftText, rightText);
     }
-    fail(diagnostics::Kind::bracketsNeeded, std::move(message));
+    fail(diagnostics::Kind::bracketsNeeded, message, {{.text = std::move(help)}});
 }
 
 void Parser::failChain(const Pending& left) {
     const lex::TokenKind leftKind = tokens.tokens[left.token].kind();
     const std::string_view leftText = lex::spelling(leftKind);
     const std::string_view rightText = lex::spelling(kind());
-    const std::string fix = std::format("write `a {0} b and b {1} c`", leftText, rightText);
+    std::vector<diagnostics::Help> help = {{.text = std::format("write `a {0} b and b {1} c`", leftText, rightText)}};
     if (leftKind == lex::TokenKind::notEqual || kind() == lex::TokenKind::notEqual) {
-        fail(diagnostics::Kind::mixedChain, "`!=` doesn't chain: " + fix);
+        fail(diagnostics::Kind::mixedChain, "`!=` doesn't chain", std::move(help));
     } else if (leftKind == lex::TokenKind::equalEqual || kind() == lex::TokenKind::equalEqual) {
-        fail(diagnostics::Kind::mixedChain, std::format("`{}` and `{}` can't chain: ", leftText, rightText) + fix);
+        fail(diagnostics::Kind::mixedChain, std::format("`{}` and `{}` can't chain", leftText, rightText),
+             std::move(help));
     } else {
         fail(diagnostics::Kind::mixedChain,
-             std::format("`{}` and `{}` point opposite ways, so they can't chain: ", leftText, rightText) + fix);
+             std::format("`{}` and `{}` point opposite ways, so they can't chain", leftText, rightText),
+             std::move(help));
     }
 }
 

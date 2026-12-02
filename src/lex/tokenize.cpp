@@ -102,7 +102,7 @@ void Lexer::lexOther() {
 // Tabs are errors (docs/design/syntax.md), one message a line; the tab then counts as space.
 void Lexer::lexTab() {
     if (!tabReportedOnLine) {
-        report(diagnostics::Kind::tab, offset, 1, "tabs aren't allowed; use spaces");
+        report(diagnostics::Kind::tab, offset, 1, "tabs aren't allowed", {{.text = "use spaces"}});
         tabReportedOnLine = true;
     }
     spaceBefore = true;
@@ -185,16 +185,21 @@ void Lexer::add(TokenKind kind, std::uint32_t payload, std::uint32_t start, std:
 }
 
 // The message, and an error token over its text so the layers after the lexer stay quiet about it.
-void Lexer::addError(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message) {
-    report(kind, start, length, std::move(message));
+void Lexer::addError(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message,
+                     std::vector<diagnostics::Help> help) {
+    report(kind, start, length, std::move(message), std::move(help));
     add(TokenKind::error, 0, start, length);
 }
 
 // A message with no token: for mistakes the lexer fully recovers from, as a tab, which counts as space.
-void Lexer::report(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message) {
-    collector.report({.kind = kind,
-                      .span = base::Span{.start = files.position(result.file, start), .length = length},
-                      .message = std::move(message)});
+void Lexer::report(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message,
+                   std::vector<diagnostics::Help> help) {
+    collector.report(
+        {.kind = kind, .span = span(start, length), .message = std::move(message), .help = std::move(help)});
+}
+
+base::Span Lexer::span(std::uint32_t start, std::uint32_t length) const {
+    return {.start = files.position(result.file, start), .length = length};
 }
 
 unicode::DecodedCharacter Lexer::characterAt(std::uint32_t at) const {

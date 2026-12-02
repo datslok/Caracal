@@ -41,8 +41,12 @@ private:
     void lexUnexpected(std::uint32_t length);
     TokenKind lastKind() const;
     void add(TokenKind kind, std::uint32_t payload, std::uint32_t start, std::uint32_t length);
-    void addError(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message);
-    void report(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message);
+    void addError(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message,
+                  std::vector<diagnostics::Help> help = {});
+    // A stretch of this file as a span, for messages and their fixes.
+    base::Span span(std::uint32_t start, std::uint32_t length) const;
+    void report(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message,
+                std::vector<diagnostics::Help> help = {});
     unicode::DecodedCharacter characterAt(std::uint32_t at) const;
 
     // indentation.cpp

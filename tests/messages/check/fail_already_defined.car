@@ -1,13 +1,18 @@
 total := 0
 for i in 1 .. 10:
-    # message at 5: already-defined: `total` is already defined on line 1; to change it, write `total = total + i` (5)
+    # message at 5: already-defined: `total` is already defined on line 1 (5)
+    # help: to change it, write `total = total + i`
+    # fix maybe: 5 (18) "total = total + i"
     total := total + i
-# message at 1: already-defined: `total` is already defined on line 1; to change it, write `total = 5` (5)
+# message at 1: already-defined: `total` is already defined on line 1 (5)
+# help: to change it, write `total = 5`
+# fix maybe: 1 (14) "total = 5"
 total: i64 = 5
 for i in 0 ..< 3:
     # message at 5: already-defined: `i` is already defined on line 5 (1)
     i := 1
-# message at 1: already-defined: `print` is built in; pick another name (5)
+# message at 1: already-defined: `print` is built in (5)
+# help: pick another name
 print := 3
 fib(n: i64) -> i64 := n
 # message at 1: already-defined: `fib` is already defined on line 8 (3)

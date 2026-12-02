@@ -1,4 +1,5 @@
 countdown(n: i64) :=
     while n > 0:
-        # message at 9: parameter-cant-change: `n` is a parameter, which can't change; copy it into a variable first, such as `remaining := n` (1)
+        # message at 9: parameter-cant-change: `n` is a parameter, which can't change (1)
+        # help: copy it into a variable first, such as `remaining := n`
         n -= 1

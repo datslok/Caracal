@@ -1,13 +1,33 @@
 #pragma once
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
 
 // Message tests (docs/architecture/testing.md): a .car file holds its expected messages as comments, each on the
 // line above the line it is about: `# message at 7: unknown-name: `prnt` isn't defined (4)`, the column, the
-// message's stable name, its text and the length it underlines. These turn a file into its code and back.
+// message's stable name, its text and the length it underlines. Under it, each help line (`# help: …`) and its
+// fix, if any (`# fix maybe: 7:11 (4) "fib"`: line, column, length in bytes, the new text quoted, edits split by
+// commas). These turn a file into its code and back.
+
+struct PlacedEdit {
+    std::uint32_t line = 1;
+    std::uint32_t column = 1;
+    std::uint32_t length = 0;
+    std::string text;
+};
+
+struct PlacedFix {
+    std::string sureness;
+    std::vector<PlacedEdit> edits = {};
+};
+
+struct PlacedHelp {
+    std::string text;
+    std::optional<PlacedFix> fix = std::nullopt;
+};
 
 struct PlacedMessage {
     std::uint32_t line = 1;
@@ -15,6 +35,7 @@ struct PlacedMessage {
     std::string kind;
     std::string text;
     std::uint32_t length = 0;
+    std::vector<PlacedHelp> help = {};
 };
 
 // The file with every message comment taken out: the code the front end is run on.

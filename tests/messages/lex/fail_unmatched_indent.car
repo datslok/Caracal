@@ -2,5 +2,6 @@
 print(1)
     # message at 5: unexpected-indent: this line is indented, but no `if`, `for`, `while` or function line above it starts a block (5)
     print(2)
-  # message at 1: unmatched-indent: indented 2 spaces, which lines up with no block around it; use 0 or 4 (2)
+  # message at 1: unmatched-indent: indented 2 spaces, which lines up with no block around it (2)
+  # help: use 0 or 4
   print(3)

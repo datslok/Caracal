@@ -1,3 +1,4 @@
 # Only brackets join lines (the user's rule).
-# message at 11: backslash-continuation: only brackets join lines: wrap the expression in ( ) (1)
+# message at 11: backslash-continuation: only brackets join lines (1)
+# help: wrap the expression in `( )`
 print(42) \

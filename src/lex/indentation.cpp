@@ -64,8 +64,8 @@ void Lexer::closeBracketsFrom(std::uint32_t width) {
     bool closedAny = false;
     while (!openBrackets.empty() && openBrackets.back().lineWidth >= width) {
         const std::uint32_t at = openBrackets.back().offset;
-        report(diagnostics::Kind::unclosedBracket, at, 1,
-               std::format("this `{}` is never closed; close it, or indent the next line more", text[at]));
+        report(diagnostics::Kind::unclosedBracket, at, 1, std::format("this `{}` is never closed", text[at]),
+               {{.text = "close it, or indent the next line more"}});
         openBrackets.pop_back();
         closedAny = true;
     }
@@ -110,8 +110,8 @@ void Lexer::startOrEndBlocks(std::uint32_t width, std::uint32_t lineStart) {
     }
     if (width != blockWidths.back()) {
         report(diagnostics::Kind::unmatchedIndent, lineStart, offset - lineStart,
-               std::format("indented {} spaces, which lines up with no block around it; use {}", width,
-                           widthChoices(std::move(choices))));
+               std::format("indented {} spaces, which lines up with no block around it", width),
+               {{.text = std::format("use {}", widthChoices(std::move(choices)))}});
     }
 }
 
@@ -134,8 +134,8 @@ void Lexer::lexBackslash() {
         lexUnexpected(1);
         return;
     }
-    addError(diagnostics::Kind::backslashContinuation, offset, 1,
-             "only brackets join lines: wrap the expression in ( )");
+    addError(diagnostics::Kind::backslashContinuation, offset, 1, "only brackets join lines",
+             {{.text = "wrap the expression in `( )`"}});
     const std::size_t lineEnd = text.find('\n', after);
     offset = lineEnd == std::string_view::npos ? static_cast<std::uint32_t>(text.size())
                                                : static_cast<std::uint32_t>(lineEnd + 1);

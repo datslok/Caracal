@@ -1,15 +1,25 @@
 velocity := 0.5
-# message at 1: unknown-name: `velocty` isn't defined; did you mean `velocity`? It's defined on line 1 (7)
+# message at 1: unknown-name: `velocty` isn't defined (7)
+# help: did you mean `velocity`? It's defined on line 1
+# fix maybe: 1 (7) "velocity"
 velocty = 1.5
-# message at 7: unknown-name: `velocty` isn't defined; did you mean `velocity`? It's defined on line 1 (7)
+# message at 7: unknown-name: `velocty` isn't defined (7)
+# help: did you mean `velocity`? It's defined on line 1
+# fix maybe: 7 (7) "velocity"
 print(velocty)
-# message at 1: unknown-name: `prnt` isn't defined; did you mean `print`? It's built in (4)
+# message at 1: unknown-name: `prnt` isn't defined (4)
+# help: did you mean `print`? It's built in
+# fix maybe: 1 (4) "print"
 prnt(1)
-# message at 1: unknown-name: `Velocity` isn't defined; did you mean `velocity`? It's defined on line 1 (8)
+# message at 1: unknown-name: `Velocity` isn't defined (8)
+# help: did you mean `velocity`? It's defined on line 1
+# fix maybe: 1 (8) "velocity"
 Velocity += 1.0
 # Swapping two neighbouring letters is one edit.
 fib(n: i64) -> i64 := n
-# message at 7: unknown-name: `fbi` isn't defined; did you mean `fib`? It's defined on line 7 (3)
+# message at 7: unknown-name: `fbi` isn't defined (3)
+# help: did you mean `fib`? It's defined on line 7
+# fix maybe: 7 (3) "fib"
 print(fbi(3))
 # Too far from every name: no suggestion.
 # message at 7: unknown-name: `somethingElse` isn't defined (13)

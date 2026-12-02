@@ -128,7 +128,12 @@ void Lexer::lexSymbol(char32_t codePoint, std::uint32_t length) {
 void Lexer::lexOperator(char first, std::uint32_t firstLength) {
     const std::string_view after = text.substr(offset + firstLength, 2);
     if (first == '*' && after.starts_with('*')) {
-        addError(diagnostics::Kind::wrongOperator, offset, firstLength + 1, "a power is written `^`, as in `x^2`");
+        // Read as `^` from then on, so the fix is sure (Clang's rule).
+        report(diagnostics::Kind::wrongOperator, offset, firstLength + 1, "a power is written `^`, not `**`",
+               {{.text = "write `^`",
+                 .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                         .edits = {{.span = span(offset, firstLength + 1), .text = "^"}}}}});
+        add(TokenKind::caret, 0, offset, firstLength + 1);
         offset += firstLength + 1;
         return;
     }
@@ -187,8 +192,10 @@ void Lexer::lexSuperscripts() {
         unicode::appendUtf8(plain.front(), letter);
         add(TokenKind::name, internName(letter, plain.front() < 0x80).value, start, length);
     } else {
-        addError(diagnostics::Kind::badPower, start, length,
-                 std::format("a superscript power is a number or one letter: write `{}`", keyboardPower(plain)));
+        const std::string power = keyboardPower(plain);
+        addError(diagnostics::Kind::badPower, start, length, "a superscript power is a number or one letter",
+                 {{.text = std::format("write `{}`", power),
+                   .fix = diagnostics::Fix{.edits = {{.span = span(start, length), .text = power}}}}});
     }
 }
 

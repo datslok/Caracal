@@ -1,7 +1,10 @@
 # Every mistake in the file is reported in one run, in the order of the file.
-# message at 1: unknown-name: `prnt` isn't defined; did you mean `print`? It's built in (4)
+# message at 1: unknown-name: `prnt` isn't defined (4)
+# help: did you mean `print`? It's built in
+# fix maybe: 1 (4) "print"
 prnt(1)
-# message at 6: unclosed-bracket: this `(` is never closed; close it, or indent the next line more (1)
+# message at 6: unclosed-bracket: this `(` is never closed (1)
+# help: close it, or indent the next line more
 print(1
 print(2)
 # message at 1: unknown-name: `x` isn't defined (1)

@@ -127,18 +127,22 @@ void Lexer::lexName() {
     if (written == "_") {
         add(TokenKind::underscore, 0, start, length);
     } else if (written.front() == '_') {
-        addError(diagnostics::Kind::badNameStart, start, length,
-                 "a name starts with a letter, not `_`; for a hidden name, use `private`");
+        addError(diagnostics::Kind::badNameStart, start, length, "a name starts with a letter, not `_`",
+                 {{.text = "for a hidden name, use `private`"}});
     } else if (scan.bodyAfterEnd != 0) {
         const std::string_view first = text.substr(start, scan.bodyAfterEnd - start);
         const std::string_view rest = text.substr(scan.bodyAfterEnd, scan.end - scan.bodyAfterEnd);
         const std::string_view what = scan.endBeforeBody == NameClass::subscript ? "subscript" : "prime";
+        const std::string product = std::format("{} * {}", first, rest);
         addError(diagnostics::Kind::badNameEnd, start, length,
-                 std::format("a {} ends a name, so `{}` isn't one; for a product, write `{} * {}`", what, written,
-                             first, rest));
+                 std::format("a {} ends a name, so `{}` isn't one", what, written),
+                 {{.text = std::format("for a product, write `{}`", product),
+                   .fix = diagnostics::Fix{.edits = {{.span = span(start, length), .text = product}}}}});
     } else if (scan.subscriptAfterPrime) {
-        addError(diagnostics::Kind::badNameEnd, start, length,
-                 std::format("a prime comes after a subscript: write `{}`, not `{}`", reorderedName(written), written));
+        const std::string reordered = reorderedName(written);
+        addError(diagnostics::Kind::badNameEnd, start, length, "a prime comes after a subscript",
+                 {{.text = std::format("write `{}`", reordered),
+                   .fix = diagnostics::Fix{.edits = {{.span = span(start, length), .text = reordered}}}}});
     } else if (scan.mostMarks > mostMarksInARow) {
         addError(diagnostics::Kind::tooManyMarks, start, length,
                  std::format("{} marks in a row; a name allows at most {}", scan.mostMarks, mostMarksInARow));
@@ -161,18 +165,26 @@ void Lexer::lexBadNameStart(NameClass startClass) {
     addError(diagnostics::Kind::badNameStart, start, offset - start, std::string(message));
 }
 
-// `x'` typed for `x′`: the whole is one error, offering the prime that many apostrophes stand for.
+// `x'` typed for `x′`: one error, and the name read as `x′` from then on, so the fix is sure (Clang's rule). Past
+// four apostrophes no prime stands for them, and the name is an error.
 void Lexer::lexApostrophes(std::uint32_t nameStart, std::uint32_t nameEnd) {
     offset = nameEnd;
     while (offset < text.size() && text[offset] == '\'') {
         ++offset;
     }
     const std::uint32_t count = offset - nameEnd;
-    std::string message = "a prime is `\U00002032`, not `'`";
-    if (count <= std::size(primesByCount)) {
-        message += std::format(": write `{}{}`", text.substr(nameStart, nameEnd - nameStart), primesByCount[count - 1]);
+    const std::string_view message = "a prime is `\U00002032`, not `'`";
+    if (count > std::size(primesByCount)) {
+        addError(diagnostics::Kind::apostropheForPrime, nameStart, offset - nameStart, std::string(message));
+        return;
     }
-    addError(diagnostics::Kind::apostropheForPrime, nameStart, offset - nameStart, std::move(message));
+    const std::string primed =
+        std::string(text.substr(nameStart, nameEnd - nameStart)) + std::string(primesByCount[count - 1]);
+    report(diagnostics::Kind::apostropheForPrime, nameStart, offset - nameStart, std::string(message),
+           {{.text = std::format("write `{}`", primed),
+             .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                     .edits = {{.span = span(nameStart, offset - nameStart), .text = primed}}}}});
+    add(TokenKind::name, internName(primed, false).value, nameStart, offset - nameStart);
 }
 
 std::uint32_t Lexer::skipNameCharacters(std::uint32_t at) const {

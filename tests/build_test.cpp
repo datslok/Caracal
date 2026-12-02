@@ -90,8 +90,7 @@ TEST(theRuntimeMergesOnlyWhatIsCalled) {
 TEST(aWarningStillBuildsTheProgram) {
     const Built built = build("warningBuilds", "best := 1.0 / 0.0\nprint(best)\n");
     CHECK(built.succeeded);
-    CHECK_EQUAL(built.messages,
-                Lines{"decimal-division-by-zero: dividing by a written 0.0 gives inf; write `inf` if you mean it"});
+    CHECK_EQUAL(built.messages, Lines{"decimal-division-by-zero: dividing by a written 0.0 gives inf"});
     CHECK_EQUAL(runProgram(built.executable).output, "inf\n");
 }
 
@@ -125,7 +124,7 @@ TEST(codeWithAMistakeBuildsNoProgram) {
     const Built built = build("mistake", "prnt(42)\n");
     CHECK(!built.succeeded);
     CHECK(!std::filesystem::exists(built.executable));
-    CHECK_EQUAL(built.messages, (Lines{"unknown-name: `prnt` isn't defined; did you mean `print`? It's built in"}));
+    CHECK_EQUAL(built.messages, (Lines{"unknown-name: `prnt` isn't defined"}));
 }
 
 TEST(aMissingSourceFileBuildsNoProgram) {

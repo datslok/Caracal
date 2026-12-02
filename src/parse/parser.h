@@ -66,8 +66,9 @@ private:
     bool openBlock(Opened kind, lex::TokenIndex token);
     bool endHeader(lex::TokenIndex keyword);
     bool endLine();
-    void fail(diagnostics::Kind messageKind, std::string message);
-    void report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message);
+    void fail(diagnostics::Kind messageKind, std::string message, std::vector<diagnostics::Help> help = {});
+    void report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message,
+                std::vector<diagnostics::Help> help = {});
 
     // statements.cpp
     bool parseStatement();
