@@ -84,6 +84,20 @@ class NormalizationTables(unittest.TestCase):
                         self.source.index("{.first = 0x000C0, .second = 0x00304, .composite = 0x001DE}"))
 
 
+class SuperscriptTable(unittest.TestCase):
+    def setUp(self):
+        self.header, self.source = generate_unicode.superscript_tables({0x207F: 0x6E, 0xB2: 0x32}, "UnicodeData.txt")
+
+    def test_the_header_declares_the_pairs(self):
+        self.assertIn("struct SuperscriptBase {", self.header)
+        self.assertIn("extern const std::span<const SuperscriptBase> superscriptBases;", self.header)
+
+    # Sorted by superscript, for binary search, whatever order they came in.
+    def test_pairs_are_sorted(self):
+        self.assertLess(self.source.index("{.superscript = 0x000B2, .base = 0x00032}"),
+                        self.source.index("{.superscript = 0x0207F, .base = 0x0006E}"))
+
+
 class Names(unittest.TestCase):
     def test_camel_case(self):
         self.assertEqual(generate_unicode.camel_case("name_class", capitalize_first=True), "NameClass")
@@ -106,7 +120,9 @@ class Generate(unittest.TestCase):
             (ucd / "DerivedNormalizationProps.txt").write_text(properties, encoding="utf-8")
             output = Path(folder) / "generated"
             generate_unicode.generate(ucd, output)
-            for name, declared in (("name_class", b"enum class NameClass"), ("normalization", b"struct Composition")):
+            tables = (("name_class", b"enum class NameClass"), ("normalization", b"struct Composition"),
+                      ("superscript_bases", b"struct SuperscriptBase"))
+            for name, declared in tables:
                 header = (output / f"{name}.h").read_bytes()
                 self.assertIn(declared, header)
                 self.assertNotIn(b"\r\n", header)

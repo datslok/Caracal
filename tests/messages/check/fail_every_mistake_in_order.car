@@ -1,7 +1,7 @@
 # Every mistake in the file is reported in one run, in the order of the file.
 # message at 1: unknown-name: `prnt` isn't defined (4)
 prnt(1)
-# message at 8: expected-closing-bracket: expected `)` to close the call (0)
+# message at 6: unclosed-bracket: this `(` is never closed; close it, or indent the next line more (1)
 print(1
 print(2)
 # message at 1: unknown-name: `x` isn't defined (1)

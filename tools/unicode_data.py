@@ -100,6 +100,38 @@ def name_classes(core_properties_text, unicode_data_text):
     return classes
 
 
+# Superscript signs and what they stand for in a power: ⁻ decomposes to the minus sign U+2212, which is the
+# hyphen-minus (the user's look-alike rule); ⁺ ⁼ ⁽ ⁾ only let a message offer the exact fix (`x^(n+1)`).
+SUPERSCRIPT_SIGNS = {0x2212: ord("-"), ord("+"): ord("+"), ord("="): ord("="), ord("("): ord("("), ord(")"): ord(")")}
+
+
+def superscript_bases(unicode_data_text):
+    """{superscript: the plain character it stands for in a power} (docs/design/names.md): digits, the signs above,
+    and modifier letters (category Lm), so the ordinals ª and º, plain letters (Lo), are left out. A modifier letter
+    standing for anything but one letter (by the same file, not Python's own older Unicode) is a Unicode this script
+    doesn't understand, and stops the build."""
+    bases = {}
+    fields_of = unicode_data_fields(unicode_data_text)
+    for code_point, fields in fields_of.items():
+        decomposition = fields[4] if len(fields) > 4 else ""
+        if not decomposition.startswith("<super> "):
+            continue
+        parts = [int(part, 16) for part in decomposition.split()[1:]]
+        category = fields[1]
+        if len(parts) != 1:
+            continue
+        plain = parts[0]
+        if category == "Lm":
+            if not fields_of.get(plain, ["", "Cn"])[1].startswith("L"):
+                raise UcdError(f"UnicodeData.txt: superscript letter {code_point:04X} stands for {plain:04X}")
+            bases[code_point] = plain
+        elif ord("0") <= plain <= ord("9"):
+            bases[code_point] = plain
+        elif plain in SUPERSCRIPT_SIGNS:
+            bases[code_point] = SUPERSCRIPT_SIGNS[plain]
+    return bases
+
+
 class QuickCheck(IntEnum):
     """NFC_QC: yes never joins the character before, maybe may, no never appears in NFC (UAX #15 §9)."""
 

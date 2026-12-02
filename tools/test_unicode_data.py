@@ -95,6 +95,36 @@ class NameClasses(unittest.TestCase):
             self.assertEqual(self.classes[ord(prime)], NameClass.prime, prime)
 
 
+
+# Superscripts with and without a power's meaning: ² and ⁿ, the minus ⁻ (whose decomposition is the minus sign), the
+# bracket ⁽ (for the fix offered), the ordinal ª (Lo, not a modifier letter) and ™ (two letters).
+SUPERSCRIPT_DATA = """00AA;FEMININE ORDINAL INDICATOR;Lo;0;L;<super> 0061;;;;N;;;;;
+00B2;SUPERSCRIPT TWO;No;0;EN;<super> 0032;;2;2;N;SUPERSCRIPT DIGIT TWO;;;;
+1D5D;MODIFIER LETTER SMALL BETA;Lm;0;L;<super> 03B2;;;;N;;;;;
+03B2;GREEK SMALL LETTER BETA;Ll;0;L;;;;;N;;;0392;;0392
+0032;DIGIT TWO;Nd;0;EN;;2;2;2;N;;;;;
+006E;LATIN SMALL LETTER N;Ll;0;L;;;;;N;;;004E;;004E
+207B;SUPERSCRIPT MINUS;Sm;0;ES;<super> 2212;;;;N;SUPERSCRIPT HYPHEN-MINUS;;;;
+207D;SUPERSCRIPT LEFT PARENTHESIS;Ps;0;ON;<super> 0028;;;;Y;SUPERSCRIPT OPENING PARENTHESIS;;;;
+207F;SUPERSCRIPT LATIN SMALL LETTER N;Lm;0;L;<super> 006E;;;;N;;;;;
+2122;TRADE MARK SIGN;So;0;ON;<super> 0054 004D;;;;N;TRADEMARK;;;;
+2080;SUBSCRIPT ZERO;No;0;EN;<sub> 0030;;0;0;N;SUBSCRIPT DIGIT ZERO;;;;
+"""
+
+
+class SuperscriptPowerTest(unittest.TestCase):
+    """The plain character each superscript stands for in a power (the user's rules, docs/design/names.md)."""
+
+    def test_digits_letters_and_signs_have_their_plain_character(self):
+        bases = unicode_data.superscript_bases(SUPERSCRIPT_DATA)
+        self.assertEqual(bases, {0xB2: ord("2"), 0x1D5D: 0x3B2, 0x207B: ord("-"), 0x207D: ord("("), 0x207F: ord("n")})
+
+    def test_a_superscript_letter_must_stand_for_a_letter(self):
+        data = "02B0;MODIFIER LETTER SMALL H;Lm;0;L;<super> 0032;;;;N;;;;;\n"
+        with self.assertRaises(UcdError):
+            unicode_data.superscript_bases(data)
+
+
 # A cut-down UCD for NFC: A, a grave accent, À (A + grave), Ǹ-like chains, a singleton and an exclusion.
 NFC_UNICODE_DATA = """0041;LATIN CAPITAL LETTER A;Lu;0;L;;;;;N;;;;0061;
 0300;COMBINING GRAVE ACCENT;Mn;230;NSM;;;;;N;;;;;

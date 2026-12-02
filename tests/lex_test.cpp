@@ -2,6 +2,7 @@
 
 #include "compile_helpers.h"
 
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -17,8 +18,25 @@ std::vector<TokenKind> kindsOf(const lex::TokenizedFile& tokens) {
     return kinds;
 }
 
-const lex::Token& tokenAt(const FrontEnd& front, std::uint32_t index) {
-    return front.tokens.tokens[lex::TokenIndex{.value = index}];
+// Only the lexer, for tests whose text the parser and checker would rightly refuse (bare names).
+struct Lexed {
+    source::SourceFiles files;
+    base::Interner names;
+    diagnostics::Collector collector;
+    lex::TokenizedFile tokens;
+};
+
+std::unique_ptr<Lexed> lexOnly(std::string text) {
+    auto lexed = std::make_unique<Lexed>();
+    const source::FileId file = *lexed->files.add("test.car", std::move(text), lexed->collector);
+    lexed->tokens = lex::tokenize(lexed->files, file, lexed->names, lexed->collector);
+    return lexed;
+}
+
+// For a FrontEnd or a Lexed: both hold tokens and names.
+template <typename Run>
+const lex::Token& tokenAt(const Run& run, std::uint32_t index) {
+    return run.tokens.tokens[lex::TokenIndex{.value = index}];
 }
 
 } // namespace
@@ -72,4 +90,364 @@ TEST(theSameNameIsTheSameNumber) {
 TEST(theLargestWholeNumberLexes) {
     auto front = runFrontEnd("18446744073709551615\n");
     CHECK_EQUAL(front->tokens.integers[lex::IntegerId{.value = 0}], 18446744073709551615u);
+}
+
+namespace {
+
+// A token that isn't a name has no text to look up, so a failing test reports instead of crashing.
+template <typename Run>
+std::string_view nameText(const Run& front, std::uint32_t index) {
+    if (tokenAt(front, index).kind() != TokenKind::name) {
+        return "(not a name)";
+    }
+    return front.names.text(base::NameId{.value = tokenAt(front, index).payload()});
+}
+
+} // namespace
+
+TEST(namesComeInEveryAlphabet) {
+    auto front = lexOnly("gr\U000000F6\U000000DFe \U000003B8 \U00004E2D \U0001D465\n");
+    REQUIRE_EQUAL(front->tokens.tokens.size(), 6);
+    CHECK_EQUAL(nameText(*front, 0), "gr\U000000F6\U000000DFe");
+    CHECK_EQUAL(nameText(*front, 1), "\U000003B8");
+    CHECK_EQUAL(nameText(*front, 2), "\U00004E2D");
+    CHECK_EQUAL(nameText(*front, 3), "\U0001D465");
+    CHECK(front->collector.empty());
+}
+
+// v₀ k₊ a₁₂ v₀ₓ x′ f″ Δtₙ q₀′: subscripts, then primes, end a name.
+TEST(subscriptsAndPrimesEndAName) {
+    const std::string names[] = {"v\U00002080", "k\U0000208A", "a\U00002081\U00002082", "v\U00002080\U00002093",
+                                 "x\U00002032", "f\U00002033", "\U00000394t\U00002099", "q\U00002080\U00002032"};
+    std::string text;
+    for (const std::string& name : names) {
+        text += name + " ";
+    }
+    auto front = lexOnly(text + "\n");
+    REQUIRE_EQUAL(front->tokens.tokens.size(), 10);
+    for (std::uint32_t index = 0; index < 8; ++index) {
+        CHECK(tokenAt(*front, index).kind() == TokenKind::name);
+        CHECK_EQUAL(nameText(*front, index), names[index]);
+    }
+    CHECK(front->collector.empty());
+}
+
+// é written as one character and as e plus an accent is one name, stored in NFC (the user's rule).
+TEST(twoSpellingsOfALetterAreOneName) {
+    auto front = lexOnly("caf\U000000E9 cafe\U00000301\n");
+    CHECK_EQUAL(tokenAt(*front, 0).payload(), tokenAt(*front, 1).payload());
+    CHECK_EQUAL(nameText(*front, 1), "caf\U000000E9");
+}
+
+TEST(theMicroSignIsGreekMu) {
+    auto front = lexOnly("\U000000B5 \U000003BC\n");
+    CHECK_EQUAL(tokenAt(*front, 0).payload(), tokenAt(*front, 1).payload());
+    CHECK_EQUAL(nameText(*front, 0), "\U000003BC");
+}
+
+// Thirty marks in a row is Unicode's stream-safe limit, still a name; past it is an error (too_many_marks.car).
+TEST(thirtyMarksInARowAreStillAName) {
+    std::string name = "e";
+    for (int mark = 0; mark < 30; ++mark) {
+        name += "\U00000301";
+    }
+    auto front = lexOnly(name + "\n");
+    CHECK(tokenAt(*front, 0).kind() == TokenKind::name);
+    CHECK(front->collector.empty());
+}
+
+TEST(everyKeywordIsItsOwnKind) {
+    const std::string firstHalf = "if elif else for in while break continue return and or not const mut struct ";
+    const std::string secondHalf = "interface private use import from try except raises test shared weak where end";
+    auto front = lexOnly(firstHalf + secondHalf + "\n");
+    CHECK(kindsOf(front->tokens) ==
+          (std::vector{TokenKind::ifKeyword,        TokenKind::elifKeyword,     TokenKind::elseKeyword,
+                       TokenKind::forKeyword,       TokenKind::inKeyword,       TokenKind::whileKeyword,
+                       TokenKind::breakKeyword,     TokenKind::continueKeyword, TokenKind::returnKeyword,
+                       TokenKind::andKeyword,       TokenKind::orKeyword,       TokenKind::notKeyword,
+                       TokenKind::constKeyword,     TokenKind::mutKeyword,      TokenKind::structKeyword,
+                       TokenKind::interfaceKeyword, TokenKind::privateKeyword,  TokenKind::useKeyword,
+                       TokenKind::importKeyword,    TokenKind::fromKeyword,     TokenKind::tryKeyword,
+                       TokenKind::exceptKeyword,    TokenKind::raisesKeyword,   TokenKind::testKeyword,
+                       TokenKind::sharedKeyword,    TokenKind::weakKeyword,     TokenKind::whereKeyword,
+                       TokenKind::endKeyword,       TokenKind::endOfLine,       TokenKind::endOfFile}));
+}
+
+TEST(wordsNearAKeywordAreNames) {
+    auto front = lexOnly("iff If ending endx\n");
+    CHECK(kindsOf(front->tokens) == (std::vector{TokenKind::name, TokenKind::name, TokenKind::name, TokenKind::name,
+                                                 TokenKind::endOfLine, TokenKind::endOfFile}));
+}
+
+// A lone _ is kept for "don't care" (the user's rule); a name starting with _ is an error (bad_name_start.car).
+TEST(aLoneUnderscoreIsItsOwnToken) {
+    auto front = lexOnly("_ x_max\n");
+    CHECK(kindsOf(front->tokens) ==
+          (std::vector{TokenKind::underscore, TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+}
+
+// A run of bytes that aren't UTF-8 is one message and one error token; the names on either side still lex.
+TEST(bytesThatArentUtf8AreOneMessage) {
+    auto front = lexOnly("a\xFF\xFE b\n");
+    CHECK(kindsOf(front->tokens) == (std::vector{TokenKind::name, TokenKind::error, TokenKind::name,
+                                                 TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK_EQUAL(front->tokens.lengths[lex::TokenIndex{.value = 1}], 2);
+    REQUIRE_EQUAL(front->collector.sorted().size(), 1);
+    CHECK(front->collector.sorted()[0].kind == diagnostics::Kind::invalidUtf8);
+}
+
+// The cap is on marks in a row: two letters with 20 marks each are fine.
+TEST(marksAreCountedInARow) {
+    std::string marks;
+    for (int mark = 0; mark < 20; ++mark) {
+        marks += "\U00000301";
+    }
+    auto lexed = lexOnly("e" + marks + "e" + marks + "\n");
+    CHECK(tokenAt(*lexed, 0).kind() == TokenKind::name);
+    CHECK(lexed->collector.empty());
+}
+
+TEST(indentingStartsABlockAndUnindentingEndsIt) {
+    auto lexed = lexOnly("a\n    b\nc\n");
+    CHECK(kindsOf(lexed->tokens) == (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart,
+                                                 TokenKind::name, TokenKind::endOfLine, TokenKind::blockEnd,
+                                                 TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK(lexed->collector.empty());
+}
+
+TEST(severalBlocksEndAtOnce) {
+    auto lexed = lexOnly("a\n  b\n    c\nd\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name, TokenKind::endOfLine,
+                       TokenKind::blockEnd, TokenKind::blockEnd, TokenKind::name, TokenKind::endOfLine,
+                       TokenKind::endOfFile}));
+}
+
+TEST(blocksStillOpenEndAtTheEndOfTheFile) {
+    auto lexed = lexOnly("a\n    b");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::blockEnd, TokenKind::endOfFile}));
+}
+
+// Blank lines and comment lines say nothing about blocks, however they are indented.
+TEST(blankAndCommentLinesLeaveBlocksAlone) {
+    auto lexed = lexOnly("a\n    b\n\n  # a note\n        \n    c\nd\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::name, TokenKind::endOfLine, TokenKind::blockEnd,
+                       TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+}
+
+// Inside ( [ { a line goes on to the next, and its indentation doesn't count (the user's rule).
+TEST(insideBracketsLinesJoin) {
+    auto lexed = lexOnly("f(a\n  b [c\n    d] {e\n      f})\ng\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::leftParen, TokenKind::name, TokenKind::name, TokenKind::leftSquare,
+                       TokenKind::name, TokenKind::name, TokenKind::rightSquare, TokenKind::leftCurly, TokenKind::name,
+                       TokenKind::name, TokenKind::rightCurly, TokenKind::rightParen, TokenKind::endOfLine,
+                       TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK(lexed->collector.empty());
+}
+
+// A closing bracket too many is the parser's to report; it mustn't stop the lines after it from ending.
+TEST(anExtraClosingBracketDoesntJoinLines) {
+    auto lexed = lexOnly(")\na\n");
+    CHECK(kindsOf(lexed->tokens) == (std::vector{TokenKind::rightParen, TokenKind::endOfLine, TokenKind::name,
+                                                 TokenKind::endOfLine, TokenKind::endOfFile}));
+}
+
+// Un-indenting to a width no open block has is an error; the line then counts as part of the block it falls in.
+TEST(anUnmatchedUnindentIsOneMessage) {
+    auto lexed = lexOnly("a\n    b\n  c\nd\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::blockEnd, TokenKind::name, TokenKind::endOfLine,
+                       TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 1);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::unmatchedIndent);
+}
+
+// A tab gets one message a line and counts as 4 spaces, so the lines below don't cascade into more errors.
+TEST(aTabIsOneMessageALineAndCountsAsFourSpaces) {
+    auto lexed = lexOnly("a\n\tb\t\tc\n    d\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::endOfLine, TokenKind::blockStart, TokenKind::name, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::name, TokenKind::endOfLine, TokenKind::blockEnd,
+                       TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 1);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::tab);
+}
+
+// A lone CR is an error (the user's rule), tested here: an editor may quietly turn the one in a message file into
+// a line end.
+TEST(aLoneCrIsAnError) {
+    auto lexed = lexOnly("a\rb\r\nc\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::error, TokenKind::name, TokenKind::endOfLine, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 1);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::loneCarriageReturn);
+}
+
+// A backslash at a line's end is an error (the user's rule); the lines still join, as the writer meant, so the
+// next line gives no second message.
+TEST(aBackslashAtALinesEndJoinsWithAnError) {
+    auto lexed = lexOnly("a \\  \n    b\nc\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::error, TokenKind::name, TokenKind::endOfLine, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 1);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::backslashContinuation);
+}
+
+// On the file's last line, with no line end after it, the backslash still ends lexing cleanly.
+TEST(aBackslashEndingTheFileEndsIt) {
+    auto lexed = lexOnly("a \\");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::error, TokenKind::endOfLine, TokenKind::endOfFile}));
+}
+
+// A closing bracket may line up with the line that opened it (the user's rule).
+TEST(aClosingBracketMayLineUpWithItsLine) {
+    auto lexed = lexOnly("f(\n    a\n)\nb\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::leftParen, TokenKind::name, TokenKind::rightParen,
+                       TokenKind::endOfLine, TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK(lexed->collector.empty());
+}
+
+// A line not indented more than the bracket's own line ends the bracket, with an error token where the `)` was
+// missing, so the parser stays quiet and the next line lexes as usual.
+TEST(aLineNotIndentedMoreEndsAnOpenBracket) {
+    auto lexed = lexOnly("f(1\ng\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::leftParen, TokenKind::integer, TokenKind::error,
+                       TokenKind::endOfLine, TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 1);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::unclosedBracket);
+}
+
+// Only the brackets opened on lines indented as far or further end; one opened on a shallower line goes on.
+TEST(anOuterBracketOnAShallowerLineStaysOpen) {
+    auto lexed = lexOnly("f(\n    g(1\n    h)\nk\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::leftParen, TokenKind::name, TokenKind::leftParen, TokenKind::integer,
+                       TokenKind::error, TokenKind::name, TokenKind::rightParen, TokenKind::endOfLine, TokenKind::name,
+                       TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK_EQUAL(lexed->collector.sorted().size(), 1);
+}
+
+TEST(aBracketOpenAtTheEndOfTheFileIsNeverClosed) {
+    auto lexed = lexOnly("f(g(1");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::leftParen, TokenKind::name, TokenKind::leftParen, TokenKind::integer,
+                       TokenKind::error, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK_EQUAL(lexed->collector.sorted().size(), 2);
+}
+
+namespace {
+
+std::uint64_t integerAt(const Lexed& lexed, std::uint32_t index) {
+    return lexed.tokens.integers[lex::IntegerId{.value = tokenAt(lexed, index).payload()}];
+}
+
+} // namespace
+
+// Python's shapes, a little stricter (the user's rule, docs/design/numbers.md).
+TEST(wholeNumbersComeInFourBases) {
+    auto lexed = lexOnly("1_000_000 0xFF_ff 0b1010 0o17 0 0xFFFF_FFFF_FFFF_FFFF\n");
+    REQUIRE(kindsOf(lexed->tokens) ==
+            (std::vector{TokenKind::integer, TokenKind::integer, TokenKind::integer, TokenKind::integer,
+                         TokenKind::integer, TokenKind::integer, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK_EQUAL(integerAt(*lexed, 0), 1000000);
+    CHECK_EQUAL(integerAt(*lexed, 1), 0xFFFF);
+    CHECK_EQUAL(integerAt(*lexed, 2), 10);
+    CHECK_EQUAL(integerAt(*lexed, 3), 15);
+    CHECK_EQUAL(integerAt(*lexed, 4), 0);
+    CHECK_EQUAL(integerAt(*lexed, 5), 0xFFFFFFFFFFFFFFFF);
+    CHECK(lexed->collector.empty());
+}
+
+// A decimal is kept as its text, turned into a value once its type is known (docs/research/LEXER.md).
+TEST(decimalsAreTheirOwnKind) {
+    auto lexed = lexOnly("0.5 5.0 3e8 1.5e-9 1.000_001 2E+3 0.0\n");
+    CHECK(kindsOf(lexed->tokens) == (std::vector{TokenKind::decimal, TokenKind::decimal, TokenKind::decimal,
+                                                 TokenKind::decimal, TokenKind::decimal, TokenKind::decimal,
+                                                 TokenKind::decimal, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK_EQUAL(lexed->tokens.lengths[lex::TokenIndex{.value = 3}], 6);
+    CHECK(lexed->collector.empty());
+}
+
+// A dot followed by a letter or a second dot isn't the number's: `5.abs()` is a method call, `1..5` a range.
+TEST(aDotBeforeALetterOrADotEndsTheNumber) {
+    auto lexed = lexOnly("5.abs\n");
+    CHECK(tokenAt(*lexed, 0).kind() == TokenKind::integer);
+    CHECK_EQUAL(lexed->tokens.lengths[lex::TokenIndex{.value = 0}], 1);
+    auto range = lexOnly("1..5\n");
+    CHECK(tokenAt(*range, 0).kind() == TokenKind::integer);
+    CHECK_EQUAL(range->tokens.lengths[lex::TokenIndex{.value = 0}], 1);
+}
+
+TEST(aWholeNumberPastTwoToTheSixtyFourIsTooLargeInEveryBase) {
+    auto lexed = lexOnly("0x1_0000_0000_0000_0000 0b1" + std::string(64, '0') + "\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::error, TokenKind::error, TokenKind::endOfLine, TokenKind::endOfFile}));
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 2);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::numberTooLarge);
+}
+
+// Longest first: `//=` is one token, not `/` `/` `=`.
+TEST(everyOperatorIsItsOwnToken) {
+    auto lexed = lexOnly(": := = += -= *= /= //= ^= @= -> => .. ..< . , + - * / // ^ @ == != < > <= >=\n");
+    CHECK(
+        kindsOf(lexed->tokens) ==
+        (std::vector{TokenKind::colon,        TokenKind::colonEqual, TokenKind::equal,      TokenKind::plusEqual,
+                     TokenKind::minusEqual,   TokenKind::starEqual,  TokenKind::slashEqual, TokenKind::slashSlashEqual,
+                     TokenKind::caretEqual,   TokenKind::atEqual,    TokenKind::arrow,      TokenKind::fatArrow,
+                     TokenKind::dotDot,       TokenKind::dotDotLess, TokenKind::dot,        TokenKind::comma,
+                     TokenKind::plus,         TokenKind::minus,      TokenKind::star,       TokenKind::slash,
+                     TokenKind::slashSlash,   TokenKind::caret,      TokenKind::at,         TokenKind::equalEqual,
+                     TokenKind::notEqual,     TokenKind::less,       TokenKind::greater,    TokenKind::lessEqual,
+                     TokenKind::greaterEqual, TokenKind::endOfLine,  TokenKind::endOfFile}));
+    CHECK(lexed->collector.empty());
+}
+
+// The maths symbols give the same tokens as their keyboard forms (the user's choice, docs/design/names.md):
+// ≤ ≥ ≠ ∈ ↦, and the minus sign − pasted from a PDF.
+TEST(mathsSymbolsAreTheirKeyboardTwins) {
+    auto lexed =
+        lexOnly("\U00002264 \U00002265 \U00002260 \U00002208 \U000021A6 \U00002212 \U00002212= a\U00002212>b\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::lessEqual, TokenKind::greaterEqual, TokenKind::notEqual, TokenKind::inKeyword,
+                       TokenKind::fatArrow, TokenKind::minus, TokenKind::minusEqual, TokenKind::name, TokenKind::arrow,
+                       TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK(lexed->collector.empty());
+}
+
+// √ is sqrt and ∞ is inf: names, as their keyboard forms are.
+TEST(theRootAndInfinityAreNames) {
+    auto lexed = lexOnly("\U0000221A \U0000221E\n");
+    CHECK_EQUAL(nameText(*lexed, 0), "sqrt");
+    CHECK_EQUAL(nameText(*lexed, 1), "inf");
+}
+
+// A superscript power is `^` and its exponent: x² is x^2, r⁻¹ is r^-1, 2ⁿ is 2^n, x²³ is x^23. The `^` takes no
+// text of its own, so a message about it points at the superscript.
+TEST(superscriptsArePowers) {
+    auto lexed = lexOnly("x\U000000B2 r\U0000207B\U000000B9 2\U0000207F x\U000000B2\U000000B3\n");
+    REQUIRE(kindsOf(lexed->tokens) ==
+            (std::vector{TokenKind::name, TokenKind::caret, TokenKind::integer, TokenKind::name, TokenKind::caret,
+                         TokenKind::minus, TokenKind::integer, TokenKind::integer, TokenKind::caret, TokenKind::name,
+                         TokenKind::name, TokenKind::caret, TokenKind::integer, TokenKind::endOfLine,
+                         TokenKind::endOfFile}));
+    CHECK_EQUAL(integerAt(*lexed, 2), 2);
+    CHECK_EQUAL(integerAt(*lexed, 6), 1);
+    CHECK_EQUAL(nameText(*lexed, 9), "n");
+    CHECK_EQUAL(integerAt(*lexed, 12), 23);
+    CHECK_EQUAL(lexed->tokens.lengths[lex::TokenIndex{.value = 1}], 0);
+    CHECK_EQUAL(lexed->tokens.lengths[lex::TokenIndex{.value = 12}], 4);
+    CHECK_EQUAL(lexed->tokens.tokens[lex::TokenIndex{.value = 6}].offset(), 8);
+    CHECK(lexed->collector.empty());
 }

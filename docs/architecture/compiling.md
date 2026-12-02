@@ -1,12 +1,12 @@
 # From a .car file to an .exe
 
-Covers: `src/lex/`, `src/parse/`, `src/program/`, `src/check/`, `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`
+Covers: `src/parse/`, `src/program/`, `src/check/`, `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`
 
 How `print(42)` becomes a Windows program, through every layer of `docs/LAYOUT.md`. Each layer is at its smallest so far (phase 2's `print-42` step); the later steps of `ROADMAP.md` widen them one by one. The foundations they stand on (names, positions, messages): `foundations.md`.
 
 | Layer | In | Out | So far |
 |---|---|---|---|
-| `lex/` | A file's text | Tokens, 8 bytes each | ASCII names, whole numbers, `(` `)`, line ends, `#` comments |
+| `lex/` | A file's text | Tokens, 8 bytes each | Everything the language has decided: names, keywords, blocks, numbers, operators, superscripts |
 | `parse/` | Tokens | A flat tree, children first | A line holds one expression: a name or number, then calls `(argument)` |
 | `check/` | The tree | `program/`'s data | `print` with one whole number |
 | `lower/` | `program/` | LLVM's code, the imports | `print` of an i64, the entry, three kernel32 calls |
@@ -16,10 +16,7 @@ How `print(42)` becomes a Windows program, through every layer of `docs/LAYOUT.m
 
 ## `lex/`
 
-- **A token** (`token.h`) is Carbon's 8 bytes, checked by a `static_assert`: 8 bits of kind, 1 bit "space before", 23 bits of payload (a name's `NameId`, a number's `IntegerId`), a 32-bit byte offset. Token lengths sit in a vector beside them, for the underline.
-- **Lines:** blank lines and comment lines give no tokens; every line ends with an end of line, the last one too, then the end of file. `\r\n` works.
-- **Mistakes** are an error token plus a message, and lexing goes on: `unexpected-character` (a whole UTF-8 character), `number-too-large` (past 2⁶⁴ − 1).
-- **Not yet** (the `lexer` step): indentation (leading spaces are skipped), Unicode names, decimals, operators.
+Text into tokens, every mistake a message and lexing going on: `lexer.md`.
 
 ## `parse/`
 

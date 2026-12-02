@@ -2,6 +2,7 @@
 
 #include "unicode/look_alikes.h"
 #include "unicode/name_class.h"
+#include "unicode/superscripts.h"
 
 using unicode::NameClass;
 using unicode::nameClass;
@@ -81,4 +82,16 @@ TEST(theEndsOfTheRangeAreSafe) {
     CHECK(nameClass(0x10FFFF) == NameClass::other);
     CHECK(nameClass(0x110000) == NameClass::other);
     CHECK(nameClass(0xFFFFFFFF) == NameClass::other);
+}
+
+// What a superscript stands for in a power (the user's rules, docs/design/names.md); nothing for the rest.
+TEST(superscriptsStandForTheirPlainCharacter) {
+    CHECK(unicode::superscriptBase(U'\U000000B2') == U'2');
+    CHECK(unicode::superscriptBase(U'\U00002070') == U'0');
+    CHECK(unicode::superscriptBase(U'\U0000207B') == U'-');
+    CHECK(unicode::superscriptBase(U'\U0000207F') == U'n');
+    CHECK(unicode::superscriptBase(U'\U00001D5D') == U'\U000003B2');
+    CHECK(unicode::superscriptBase(U'\U000000AA') == 0);
+    CHECK(unicode::superscriptBase(U'\U00002122') == 0);
+    CHECK(unicode::superscriptBase(U'n') == 0);
 }

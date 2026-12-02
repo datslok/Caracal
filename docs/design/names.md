@@ -25,6 +25,14 @@ Part of [Caracal's design](../DESIGN.md): how names are written and which maths 
 
   **Why:** in physics the case of a constant is its meaning (`g` and `G`), and `const` already marks it where it's defined while the compiler stops anyone changing it. Swift and Go work this way.
 
+## Keywords
+
+**Rule (the user's, Dec 2 2026): every word of a decided feature is a keyword from the start,** in Python's spelling where Python has one, so it can't be a name (`if := 3` is an error):
+
+`if elif else for in while break continue return and or not const mut struct interface private use import from try except raises test shared weak where end`
+
+**Why:** a program never breaks later because its variable became a keyword, and examples never pick these as names; `end` too, so `u[end]` can't mean a variable. A new feature's word joins the list with its decision. `true`, `false` and a "nothing" value wait for the booleans' decision.
+
 ## Maths symbols, typed either way
 
 **Rule (the user's): a small, fixed list of maths symbols means exactly the same as their typed spelling.**

@@ -1,0 +1,9 @@
+# A subscript or prime ends a name; most letters after one are a forgotten `*`.
+# message at 7: bad-name-end: a subscript ends a name, so `x₁y` isn't one; for a product, write `x₁ * y` (5)
+print(x₁y)
+# message at 7: bad-name-end: a subscript ends a name, so `T₀max` isn't one; for a product, write `T₀ * max` (7)
+print(T₀max)
+# message at 7: bad-name-end: a prime ends a name, so `x′y` isn't one; for a product, write `x′ * y` (5)
+print(x′y)
+# message at 7: bad-name-end: a prime comes after a subscript: write `x₀′`, not `x′₀` (7)
+print(x′₀)

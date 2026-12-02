@@ -1,0 +1,7 @@
+# Un-indenting must line up with a block still open.
+print(1)
+    # message at 5: expected-expression: expected an expression, such as a name or a number (0)
+    print(2)
+  # message at 1: unmatched-indent: indented 2 spaces, which lines up with no block around it; use 0 or 4 (2)
+  # message at 3: expected-expression: expected an expression, such as a name or a number (0)
+  print(3)

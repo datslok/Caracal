@@ -1,2 +1,0 @@
-# message at 9: expected-closing-bracket: expected `)` to close the call (0)
-print(42

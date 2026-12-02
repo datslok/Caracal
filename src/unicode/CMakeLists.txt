@@ -25,6 +25,7 @@ set(UCD_FILES
 add_custom_command(
     OUTPUT ${GENERATED}/name_class.h ${GENERATED}/name_class.cpp
         ${GENERATED}/normalization.h ${GENERATED}/normalization.cpp
+        ${GENERATED}/superscript_bases.h ${GENERATED}/superscript_bases.cpp
     COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/generate_unicode.py ${UCD} ${GENERATED}
     DEPENDS ${GENERATOR} ${UCD_FILES}
 )
@@ -32,7 +33,10 @@ add_custom_command(
 add_library(unicode STATIC
     ${GENERATED}/name_class.cpp
     ${GENERATED}/normalization.cpp
+    ${GENERATED}/superscript_bases.cpp
     nfc.cpp
     look_alikes.cpp
+    utf8.cpp
+    superscripts.cpp
 )
 target_include_directories(unicode PUBLIC ${CMAKE_BINARY_DIR}/generated)

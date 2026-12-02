@@ -26,5 +26,10 @@ add_executable(tests
     watchdog_test.cpp
     unicode_test.cpp
     nfc_test.cpp
+    utf8_test.cpp
 )
 target_link_libraries(tests PRIVATE test_framework driver unicode)
+
+# The lexer's speed, run by hand on a release build (docs/architecture/lexer.md); not a test.
+add_executable(lex_speed lex_speed.cpp)
+target_link_libraries(lex_speed PRIVATE lex)

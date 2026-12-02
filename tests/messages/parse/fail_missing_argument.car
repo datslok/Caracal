@@ -1,2 +1,3 @@
+# message at 6: unclosed-bracket: this `(` is never closed; close it, or indent the next line more (1)
 # message at 7: expected-expression: expected an expression, such as a name or a number (1)
 print(()

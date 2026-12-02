@@ -1,0 +1,3 @@
+# Only brackets join lines (the user's rule).
+# message at 11: backslash-continuation: only brackets join lines: wrap the expression in ( ) (1)
+print(42) \

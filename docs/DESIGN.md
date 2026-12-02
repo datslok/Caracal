@@ -48,7 +48,6 @@ To decide, roughly in this order:
 - Units of measure, for when they are built: new units, units in parameter types, angles
 - Calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
 - Ranges that leave out their start, as maths' open intervals: `1 >.. 5` for (1, 5], `1 >..< 5` for (1, 5); mostly for decimals (`x in 0 >.. 1`), since whole numbers can start one later. Raku has all four forms (`^..`, `..^`, `^..^`) *(from memory)*; `>..` might be misread as "greater than". Phase 3, with the number rules
-- Digit separators in numbers (`20_000`, used in the README's example)
 - A project's settings file: its name and format
 - Whether a call also writes `mut` (`move(mut ball)`), so a change shows at the call too, as Swift's `&` does *(from memory)*
 - A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))

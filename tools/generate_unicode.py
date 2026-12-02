@@ -221,6 +221,50 @@ def normalization_tables(data, sources):
     return normalization_header(sources), source
 
 
+def superscript_tables(bases, sources):
+    """(header, source) for the plain character each superscript stands for in a power, as pairs sorted by
+    superscript: a few hundred, found by binary search, read only for a superscript after a value."""
+    pairs = ",\n    ".join(f"{{.superscript = 0x{superscript:05X}, .base = 0x{base:05X}}}"
+                            for superscript, base in sorted(bases.items()))
+    header = f"""{generated_from(sources)}
+#pragma once
+
+#include <span>
+
+namespace unicode {{
+
+struct SuperscriptBase {{
+    char32_t superscript;
+    char32_t base;
+}};
+
+// Sorted by superscript.
+extern const std::span<const SuperscriptBase> superscriptBases;
+
+}} // namespace unicode
+"""
+    source = f"""{generated_from(sources)}
+#include "unicode/superscript_bases.h"
+
+#include <array>
+
+namespace unicode {{
+
+namespace {{
+
+constexpr std::array<SuperscriptBase, {len(bases)}> superscriptRows{{{{
+    {pairs},
+}}}};
+
+}} // namespace
+
+const std::span<const SuperscriptBase> superscriptBases{{superscriptRows}};
+
+}} // namespace unicode
+"""
+    return header, source
+
+
 def write(path, text):
     path.write_bytes(text.encode("utf-8"))
 
@@ -239,6 +283,9 @@ def generate(ucd_folder, output_folder):
     header, source = normalization_tables(normalization, "UnicodeData.txt and DerivedNormalizationProps.txt")
     write(output_folder / "normalization.h", header)
     write(output_folder / "normalization.cpp", source)
+    header, source = superscript_tables(unicode_data.superscript_bases(data), "UnicodeData.txt")
+    write(output_folder / "superscript_bases.h", header)
+    write(output_folder / "superscript_bases.cpp", source)
 
 
 def main(arguments):
