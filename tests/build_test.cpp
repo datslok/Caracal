@@ -86,6 +86,15 @@ TEST(theRuntimeMergesOnlyWhatIsCalled) {
     CHECK(lowered.module->getFunction("caracalFloorDivide") == nullptr);
 }
 
+// A warning leaves the program to build and run: `1.0 / 0.0` is inf, as by a variable (docs/design/numbers.md).
+TEST(aWarningStillBuildsTheProgram) {
+    const Built built = build("warningBuilds", "best := 1.0 / 0.0\nprint(best)\n");
+    CHECK(built.succeeded);
+    CHECK_EQUAL(built.messages,
+                Lines{"decimal-division-by-zero: dividing by a written 0.0 gives inf; write `inf` if you mean it"});
+    CHECK_EQUAL(runProgram(built.executable).output, "inf\n");
+}
+
 // The same source gives the same program, byte for byte (rule 9), even built at different times. lld takes the
 // time from SOURCE_DATE_EPOCH unless /Brepro says otherwise, so two values stand in for two moments without a clock.
 TEST(twoBuildsAreIdentical) {

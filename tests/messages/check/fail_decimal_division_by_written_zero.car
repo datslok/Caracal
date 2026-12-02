@@ -1,0 +1,21 @@
+# A decimal divided by a zero typed in place gives inf or nan, as by a variable, with a warning naming the clearer
+# spelling (docs/design/numbers.md).
+# message at 13: decimal-division-by-zero: dividing by a written 0.0 gives inf; write `inf` if you mean it (3)
+print(1.0 / 0.0)
+# message at 14: decimal-division-by-zero: dividing by a written 0.0 gives -inf; write `-inf` if you mean it (3)
+print(-1.0 / 0.0)
+# message at 13: decimal-division-by-zero: dividing by a written 0.0 gives nan; write `nan` if you mean it (3)
+print(0.0 / 0.0)
+# message at 14: decimal-division-by-zero: dividing by a written 0.0 gives inf; write `inf` if you mean it (3)
+print(5.0 // 0.0)
+# message at 13: decimal-division-by-zero: dividing by a written 0.0 gives nan; write `nan` if you mean it (3)
+print(5.0 % 0.0)
+# message at 11: decimal-division-by-zero: dividing by a written 0.0 gives inf; write `inf` if you mean it (3)
+print(1 / 0.0)
+x := 2.5
+# message at 11: decimal-division-by-zero: dividing by a written 0.0 gives inf, -inf or nan; write `inf` or `nan` if you mean one (3)
+print(x / 0.0)
+# message at 11: decimal-division-by-zero: dividing by a written 0 gives inf, -inf or nan; write `inf` or `nan` if you mean one (1)
+print(x / 0)
+z := 0.0
+print(x / z)

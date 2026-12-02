@@ -104,6 +104,12 @@ bool isEquality(lex::TokenKind op) {
     return op == lex::TokenKind::equalEqual || op == lex::TokenKind::notEqual;
 }
 
+// `/`, `//` and `%`, and their `=` forms.
+bool isDivision(lex::TokenKind op) {
+    const Op operation = arithmeticOp(op);
+    return operation == Op::divide || operation == Op::floorDivide || operation == Op::remainder;
+}
+
 bool isConstant(const Operand& operand) {
     return operand.kind == OperandKind::wholeNumber || operand.kind == OperandKind::decimalNumber;
 }
@@ -363,6 +369,9 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
         return folded;
     }
     const Type type = typeOf(left).value_or(typeOf(right).value_or(Type::i64));
+    if (type == Type::f64 && isDivision(op) && isConstant(right) && asDouble(right) == 0) {
+        warnWrittenZero(right, std::nullopt);
+    }
     for (const Operand* side : {&left, &right}) {
         if (!isConstant(*side) && !isNumber(side->type)) {
             context.report(diagnostics::Kind::mismatchedTypes, side->span,
@@ -392,12 +401,12 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
 // Two written numbers worked out while compiling, as exact as an i64 or an f64 allows.
 Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right) {
     const Op operation = arithmeticOp(op);
-    const bool dividing = operation == Op::divide || operation == Op::floorDivide || operation == Op::remainder;
-    if (dividing && asDouble(right) == 0) {
+    const bool whole = left.kind == OperandKind::wholeNumber && right.kind == OperandKind::wholeNumber;
+    const bool byZero = isDivision(op) && asDouble(right) == 0;
+    if (byZero && whole) {
         context.report(diagnostics::Kind::divisionByZero, right.span, "division by zero");
         return {.kind = OperandKind::error};
     }
-    const bool whole = left.kind == OperandKind::wholeNumber && right.kind == OperandKind::wholeNumber;
     if (whole && operation != Op::divide) {
         const std::int64_t a = left.whole;
         const std::int64_t b = right.whole;
@@ -453,7 +462,28 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
         result = runtime::caracalRemainder(a, b);
         break;
     }
+    if (byZero) {
+        warnWrittenZero(right, result);
+    }
     return {.kind = OperandKind::decimalNumber, .decimal = result};
+}
+
+/*
+ * A decimal divided by a zero typed in place: inf or nan, as by a variable, so the same sum gives the same answer
+ * however it is written, with a warning naming the clearer spelling (the user's choice, docs/design/numbers.md).
+ * The answer is named when both sides were written. A `const`, when it comes, must not warn: only a typed zero.
+ */
+void BodyChecker::warnWrittenZero(const Operand& divisor, std::optional<double> result) {
+    const std::string_view zero = context.textOf(divisor.span);
+    if (!result) {
+        context.report(
+            diagnostics::Kind::decimalDivisionByZero, divisor.span,
+            std::format("dividing by a written {} gives inf, -inf or nan; write `inf` or `nan` if you mean one", zero));
+        return;
+    }
+    const std::string_view word = std::isnan(*result) ? "nan" : *result > 0 ? "inf" : "-inf";
+    context.report(diagnostics::Kind::decimalDivisionByZero, divisor.span,
+                   std::format("dividing by a written {} gives {}; write `{}` if you mean it", zero, word, word));
 }
 
 Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
