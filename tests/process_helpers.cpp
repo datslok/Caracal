@@ -41,6 +41,24 @@ ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseco
             .timedOut = ending.timedOut};
 }
 
+ProgramRun runCaracal(const std::filesystem::path& folder, const std::wstring& words) {
+    const std::wstring cache = L"--set \"cache.folder=" + (folder / "cache").wstring() + L"\"";
+    HANDLE output = createdFile(folder / "caracal.output.txt");
+    HANDLE errors = createdFile(folder / "caracal.errors.txt");
+    const driver::ProgramEnding ending = driver::runProgram({.program = testsProgramFolder() / "caracal.exe",
+                                                             .arguments = words + L" " + cache,
+                                                             .workingFolder = folder,
+                                                             .timeoutMilliseconds = 60000,
+                                                             .output = output,
+                                                             .errors = errors});
+    CloseHandle(output);
+    CloseHandle(errors);
+    return {.output = bytesOf(folder / "caracal.output.txt"),
+            .errors = bytesOf(folder / "caracal.errors.txt"),
+            .exitCode = ending.exitCode,
+            .timedOut = ending.timedOut};
+}
+
 std::filesystem::path freshFolder(const std::string& name) {
     const std::filesystem::path folder = std::filesystem::temp_directory_path() / "caracal_tests" / name;
     std::filesystem::remove_all(folder);

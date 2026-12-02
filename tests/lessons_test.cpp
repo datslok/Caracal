@@ -1,0 +1,166 @@
+#include "test.h"
+
+#include "lesson_examples.h"
+#include "process_helpers.h"
+
+#include <algorithm>
+#include <filesystem>
+#include <format>
+#include <fstream>
+#include <string>
+#include <vector>
+
+// The lessons in docs/learn/ (docs/design/lessons.md): every example is run by the real caracal.exe, and what it
+// prints must match its lesson exactly. The reading of a lesson's blocks is tested here too, on small samples.
+
+TEST(aLessonsProgramAndItsOutputAreRead) {
+    const LessonExamples read = lessonExamples(R"(Some text.
+
+```car
+print(1)
+```
+
+```output
+1
+```
+)");
+    CHECK_EQUAL(read.problems, std::vector<std::string>{});
+    REQUIRE_EQUAL(read.examples.size(), 1);
+    CHECK_EQUAL(read.examples[0].line, 3);
+    CHECK_EQUAL(read.examples[0].fileName, "program.car");
+    CHECK_EQUAL(read.examples[0].program, "print(1)\n");
+    CHECK_EQUAL(read.examples[0].output, "1\n");
+    CHECK_EQUAL(read.examples[0].errors, "");
+    CHECK_EQUAL(read.examples[0].exitCode, 0);
+}
+
+TEST(anErrorBlockExpectsExitCode1) {
+    const LessonExamples read = lessonExamples(R"(```car file=fib.car
+print(fibb)
+```
+```error
+error: `fibb` isn't defined
+```
+)");
+    CHECK_EQUAL(read.problems, std::vector<std::string>{});
+    REQUIRE_EQUAL(read.examples.size(), 1);
+    CHECK_EQUAL(read.examples[0].fileName, "fib.car");
+    CHECK_EQUAL(read.examples[0].errors, "error: `fibb` isn't defined\n");
+    CHECK_EQUAL(read.examples[0].exitCode, 1);
+}
+
+TEST(aRunTimeErrorHasOutputThenErrorAndItsExitCode) {
+    const LessonExamples read = lessonExamples(R"(```car exit=101
+print(1)
+print(1 // 0)
+```
+```output
+1
+```
+```error
+error at run time
+```
+)");
+    CHECK_EQUAL(read.problems, std::vector<std::string>{});
+    REQUIRE_EQUAL(read.examples.size(), 1);
+    CHECK_EQUAL(read.examples[0].output, "1\n");
+    CHECK_EQUAL(read.examples[0].errors, "error at run time\n");
+    CHECK_EQUAL(read.examples[0].exitCode, 101);
+}
+
+TEST(otherBlocksAreLeftAlone) {
+    const LessonExamples read = lessonExamples(R"(```
+caracal run fib.car
+```
+```python
+print(1)
+```
+)");
+    CHECK_EQUAL(read.problems, std::vector<std::string>{});
+    CHECK_EQUAL(read.examples.size(), 0);
+}
+
+// A block the test can't place is a failure, so no example is skipped by a slip of the pen.
+TEST(aLessonsMistakesAreProblems) {
+    CHECK_EQUAL(lessonExamples(R"(```output
+1
+```
+)")
+                    .problems,
+                std::vector<std::string>{"line 1: an output block must come right after its car block"});
+    CHECK_EQUAL(lessonExamples(R"(```car
+print(1)
+```
+Text between.
+```output
+1
+```
+)")
+                    .problems,
+                std::vector<std::string>{"line 5: an output block must come right after its car block"});
+    CHECK_EQUAL(lessonExamples(R"(```car exit=many
+print(1)
+```
+)")
+                    .problems,
+                std::vector<std::string>{"line 1: `exit=many` isn't a note a car block takes (file=name.car, exit=N)"});
+    CHECK_EQUAL(lessonExamples(R"(```car
+print(1)
+)")
+                    .problems,
+                std::vector<std::string>{"line 1: the block is never closed"});
+}
+
+namespace {
+
+std::vector<std::filesystem::path> lessonFiles() {
+    std::vector<std::filesystem::path> lessons;
+    for (const auto& entry : std::filesystem::directory_iterator(repoFolder() / "docs" / "learn")) {
+        if (entry.path().extension() == ".md") {
+            lessons.push_back(entry.path());
+        }
+    }
+    // Sorted, so the run and its failures come in the same order every time (rule 9).
+    std::ranges::sort(lessons);
+    return lessons;
+}
+
+// One example, run as a user would; each difference is a failure at the lesson's own line.
+void checkExample(const std::filesystem::path& lesson, const LessonExample& example, int number) {
+    const std::filesystem::path folder = freshFolder(std::format("lesson_{}_{}", lesson.stem().string(), number));
+    std::ofstream(folder / example.fileName, std::ios::binary) << example.program;
+    const std::wstring words =
+        L"run " + std::filesystem::path(example.fileName).wstring() + L" --set color=never --set timeout=10";
+    const ProgramRun run = runCaracal(folder, words);
+    const std::string where = "docs/learn/" + lesson.filename().string();
+    if (run.output != example.output) {
+        test::recordFailure(where, example.line,
+                            std::format("the output differs:\n{}--- the lesson says:\n{}", run.output, example.output));
+    }
+    if (run.errors != example.errors) {
+        test::recordFailure(where, example.line,
+                            std::format("the errors differ:\n{}--- the lesson says:\n{}", run.errors, example.errors));
+    }
+    if (run.exitCode != example.exitCode) {
+        test::recordFailure(where, example.line,
+                            std::format("the exit code is {}, the lesson says {}", run.exitCode, example.exitCode));
+    }
+}
+
+} // namespace
+
+TEST(everyLessonExampleRunsAsItsLessonSays) {
+    const std::vector<std::filesystem::path> lessons = lessonFiles();
+    CHECK(!lessons.empty());
+    for (const std::filesystem::path& lesson : lessons) {
+        const LessonExamples read = lessonExamples(bytesOf(lesson));
+        const std::string where = "docs/learn/" + lesson.filename().string();
+        for (const std::string& problem : read.problems) {
+            test::recordFailure(where, 0, problem);
+        }
+        int number = 0;
+        for (const LessonExample& example : read.examples) {
+            checkExample(lesson, example, ++number);
+        }
+    }
+}

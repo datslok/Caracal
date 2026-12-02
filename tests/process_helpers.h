@@ -16,6 +16,10 @@ struct ProgramRun {
 // the timeout (rule 11: every run has a timeout, and none outlives the test).
 ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseconds = 10000);
 
+// The real caracal.exe run from the folder, as a user would, with these words after its name and a cache folder inside
+// the folder, never the user's cache.
+ProgramRun runCaracal(const std::filesystem::path& folder, const std::wstring& words);
+
 // A fresh, empty folder under the system's temporary folder, for one test's files.
 std::filesystem::path freshFolder(const std::string& name);
 

@@ -41,6 +41,8 @@ add_executable(tests
     utf8_test.cpp
     runtime_test.cpp
     print_decimal_test.cpp
+    lessons_test.cpp
+    lesson_examples.cpp
 )
 target_link_libraries(tests PRIVATE test_framework driver unicode runtime)
 # The end-to-end tests run caracal.exe itself (tests/run_command_test.cpp).

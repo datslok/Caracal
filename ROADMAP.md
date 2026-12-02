@@ -120,7 +120,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
   - [ ] Milestone: `examples/fib.car`, its typo test, compile time measured, the first lesson: `fib-milestone`
     - [x] Research ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md), [LESSONS.md](docs/research/LESSONS.md)); decisions: a table, a speed tool, short pages, output blocks: `fib-milestone`
     - [x] `--set timeReport=true`: each stage timed through the clock interface, a table on standard error: `fib-milestone`
-    - [ ] Lessons tested: each `car` block run, its `output` or `error` block compared exactly: `fib-milestone`
+    - [x] Lessons tested: each `car` block run, its `output` or `error` block compared exactly: `fib-milestone`
     - [ ] `examples/fib.car` and the lessons for phase 2, the typo shown in the errors lesson: `fib-milestone`
     - [ ] `compile_speed.exe`: the examples built ten times, the best run per stage, written in `compiling.md`: `fib-milestone`
     - [ ] Docs review closes the phase (`docs-review` skill): `docs-review-phase2`

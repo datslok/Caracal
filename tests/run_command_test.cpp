@@ -15,38 +15,9 @@
 // (never the user's) and its own folder to run from.
 namespace {
 
-struct CaracalRun {
-    std::string output;
-    std::string errors;
-    std::uint32_t exitCode = 0;
-};
-
 void write(const std::filesystem::path& path, const std::string& text) {
     std::ofstream file(path, std::ios::binary | std::ios::trunc);
     file << text;
-}
-
-HANDLE createdFile(const std::filesystem::path& path) {
-    return CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL,
-                       nullptr);
-}
-
-// Runs caracal.exe from the folder with these words after its own, and the test's cache folder.
-CaracalRun runCaracal(const std::filesystem::path& folder, const std::wstring& words) {
-    const std::wstring cache = L"--set \"cache.folder=" + (folder / "cache").wstring() + L"\"";
-    HANDLE output = createdFile(folder / "caracal.output.txt");
-    HANDLE errors = createdFile(folder / "caracal.errors.txt");
-    const driver::ProgramEnding ending = driver::runProgram({.program = testsProgramFolder() / "caracal.exe",
-                                                             .arguments = words + L" " + cache,
-                                                             .workingFolder = folder,
-                                                             .timeoutMilliseconds = 60000,
-                                                             .output = output,
-                                                             .errors = errors});
-    CloseHandle(output);
-    CloseHandle(errors);
-    return {.output = bytesOf(folder / "caracal.output.txt"),
-            .errors = bytesOf(folder / "caracal.errors.txt"),
-            .exitCode = ending.exitCode};
 }
 
 // A fresh folder holding fib.car with the given text.
@@ -90,7 +61,7 @@ const std::string typoProgram = "fib := 1\nprint(fibb)\n";
 
 TEST(aRunPrintsWhatTheProgramPrints) {
     const std::filesystem::path folder = folderWithFib("run_prints", "print(42)\n");
-    const CaracalRun run = runCaracal(folder, L"run fib.car");
+    const ProgramRun run = runCaracal(folder, L"run fib.car");
     CHECK_EQUAL(run.output, std::string("42\n"));
     CHECK_EQUAL(run.errors, std::string(""));
     CHECK_EQUAL(run.exitCode, 0);
@@ -98,14 +69,14 @@ TEST(aRunPrintsWhatTheProgramPrints) {
 
 TEST(aRunTimeErrorEndsTheRunWith101) {
     const std::filesystem::path folder = folderWithFib("run_runtime_error", runtimeErrorProgram);
-    const CaracalRun run = runCaracal(folder, L"run fib.car");
+    const ProgramRun run = runCaracal(folder, L"run fib.car");
     CHECK_EQUAL(run.exitCode, 101);
     CHECK(run.errors.contains("fib.car:2:"));
 }
 
 TEST(mistakesInTheCodeEndTheRunWith1AndTheirMessages) {
     const std::filesystem::path folder = folderWithFib("run_mistake", typoProgram);
-    const CaracalRun run = runCaracal(folder, L"run fib.car");
+    const ProgramRun run = runCaracal(folder, L"run fib.car");
     CHECK_EQUAL(run.exitCode, 1);
     CHECK_EQUAL(run.output, std::string(""));
     CHECK(run.errors.contains("fibb"));
@@ -137,7 +108,7 @@ TEST(aSecondRunFindsTheProgramInTheCache) {
 // caracal's own lines end as its programs' do, in \n alone, not C's \r\n for Windows' text.
 TEST(caracalsOwnLinesEndInNewlineAlone) {
     const std::filesystem::path folder = freshFolder("run_newlines");
-    const CaracalRun run = runCaracal(folder, L"--version");
+    const ProgramRun run = runCaracal(folder, L"--version");
     CHECK(run.output.ends_with("\n"));
     CHECK(!run.output.contains("\r"));
 }
@@ -152,7 +123,7 @@ TEST(anotherSettingIsAnotherProgram) {
 // At -O0 the loop stays a loop: it never ends on its own.
 TEST(theTimeoutEndsTheRunWith124) {
     const std::filesystem::path folder = folderWithFib("run_timeout", "n := 0\nwhile n >= 0:\n    n = n * 1\n");
-    const CaracalRun run = runCaracal(folder, L"run fib.car --set optimize=0 --set timeout=1");
+    const ProgramRun run = runCaracal(folder, L"run fib.car --set optimize=0 --set timeout=1");
     CHECK_EQUAL(run.exitCode, 124);
     CHECK_EQUAL(run.errors, std::string("caracal: fib.car was stopped after 1 second (--set timeout=1)\n"));
 }
@@ -161,21 +132,21 @@ TEST(theTimeoutEndsTheRunWith124) {
 TEST(aCrashIsNamedAndItsCodePassedOn) {
     const std::filesystem::path folder =
         folderWithFib("run_crash", "down(n: i64) -> i64 :=\n    return down(n + 1) + 1\nprint(down(0))\n");
-    const CaracalRun run = runCaracal(folder, L"run fib.car --set optimize=0");
+    const ProgramRun run = runCaracal(folder, L"run fib.car --set optimize=0");
     CHECK_EQUAL(run.exitCode, 0xC00000FDu);
     CHECK_EQUAL(run.errors, std::string("caracal: fib.car crashed: STATUS_STACK_OVERFLOW (0xC00000FD)\n"));
 }
 
 TEST(aMissingFileIsAMessage) {
     const std::filesystem::path folder = freshFolder("run_missing");
-    const CaracalRun run = runCaracal(folder, L"run missing.car");
+    const ProgramRun run = runCaracal(folder, L"run missing.car");
     CHECK_EQUAL(run.exitCode, 1);
     CHECK(run.errors.contains("missing.car"));
 }
 
 TEST(buildWritesTheProgramIntoTheCurrentFolder) {
     const std::filesystem::path folder = folderWithFib("build_here", "print(42)\n");
-    const CaracalRun build = runCaracal(folder, L"build fib.car");
+    const ProgramRun build = runCaracal(folder, L"build fib.car");
     CHECK_EQUAL(build.exitCode, 0);
     CHECK_EQUAL(build.output, std::string(""));
     CHECK_EQUAL(build.errors, std::string(""));
@@ -192,7 +163,7 @@ TEST(buildWritesWhereOutputSays) {
 
 TEST(buildWithMistakesWritesNothing) {
     const std::filesystem::path folder = folderWithFib("build_mistake", typoProgram);
-    const CaracalRun build = runCaracal(folder, L"build fib.car");
+    const ProgramRun build = runCaracal(folder, L"build fib.car");
     CHECK_EQUAL(build.exitCode, 1);
     CHECK(build.errors.contains("fibb"));
     CHECK(!std::filesystem::exists(folder / "fib.exe"));
@@ -222,7 +193,7 @@ using Stages = std::vector<std::string>;
 
 TEST(theTimeReportNamesEachStageInTheOrderTheyRan) {
     const std::filesystem::path folder = folderWithFib("time_report", "print(42)\n");
-    const CaracalRun run = runCaracal(folder, L"run fib.car --set timeReport=true");
+    const ProgramRun run = runCaracal(folder, L"run fib.car --set timeReport=true");
     CHECK_EQUAL(run.exitCode, 0);
     CHECK_EQUAL(run.output, std::string("42\n"));
     CHECK(run.errors.starts_with("compile time of fib.car:\n"));
@@ -233,7 +204,7 @@ TEST(theTimeReportNamesEachStageInTheOrderTheyRan) {
 TEST(theTimeReportOfAProgramFromTheCacheSaysSo) {
     const std::filesystem::path folder = folderWithFib("time_report_cached", "print(42)\n");
     runCaracal(folder, L"run fib.car");
-    const CaracalRun run = runCaracal(folder, L"run fib.car --set timeReport=true");
+    const ProgramRun run = runCaracal(folder, L"run fib.car --set timeReport=true");
     CHECK(run.errors.starts_with("compile time of fib.car: none, it came from the cache\n"));
     CHECK_EQUAL(reportedStages(run.errors), (Stages{"cache", "total"}));
 }
@@ -241,7 +212,7 @@ TEST(theTimeReportOfAProgramFromTheCacheSaysSo) {
 // Building stops after the checker finds a mistake, so the report ends there; the messages follow it.
 TEST(theTimeReportStopsWhereTheBuildStopped) {
     const std::filesystem::path folder = folderWithFib("time_report_mistake", typoProgram);
-    const CaracalRun run = runCaracal(folder, L"run fib.car --set timeReport=true --set color=never");
+    const ProgramRun run = runCaracal(folder, L"run fib.car --set timeReport=true --set color=never");
     CHECK_EQUAL(run.exitCode, 1);
     CHECK_EQUAL(reportedStages(run.errors), (Stages{"cache", "reading", "lexing", "parsing", "checking", "total"}));
     CHECK(run.errors.find("total") < run.errors.find("fibb"));
@@ -250,7 +221,7 @@ TEST(theTimeReportStopsWhereTheBuildStopped) {
 // The JSON form comes first, so the messages' summary stays the last line.
 TEST(theTimeReportInJsonComesBeforeTheMessages) {
     const std::filesystem::path folder = folderWithFib("time_report_json", typoProgram);
-    const CaracalRun run = runCaracal(folder, L"run fib.car --set timeReport=true --set messageFormat=json");
+    const ProgramRun run = runCaracal(folder, L"run fib.car --set timeReport=true --set messageFormat=json");
     CHECK(run.errors.starts_with(R"({"type":"compileTime","source":"fib.car","fromCache":false,"stages":[)"));
     CHECK(run.errors.contains("\n{\"type\":\"message\""));
 }

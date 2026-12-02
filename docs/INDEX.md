@@ -15,6 +15,11 @@
 | [design/plotting.md](design/plotting.md) | Plotting |
 | [design/errors.md](design/errors.md) | Errors |
 | [design/lessons.md](design/lessons.md) | Lessons: one short page a topic, output blocks checked by tests |
+| [learn/01-first-program.md](learn/01-first-program.md) | Lesson 1: running a program, `print`, sums, decimals |
+| [learn/02-variables.md](learn/02-variables.md) | Lesson 2: variables, `:=`, `=` and `+=`, whole numbers and decimals |
+| [learn/03-functions.md](learn/03-functions.md) | Lesson 3: functions, `return`, the Fibonacci numbers slow and fast |
+| [learn/04-if-and-loops.md](learn/04-if-and-loops.md) | Lesson 4: `if`, `elif`, `else`, `for`, `while`, `break`, `continue` |
+| [learn/05-errors.md](learn/05-errors.md) | Lesson 5: reading a message, a typo, a run-time error |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |
 | [research/FACT_CHECK.md](research/FACT_CHECK.md) | The design docs' claims about other languages, each checked with a source |
 | [research/COMPARE_SWIFT_RUST.md](research/COMPARE_SWIFT_RUST.md) | Swift and Rust: ownership done two ways, why Swift added views that outlive a call |
