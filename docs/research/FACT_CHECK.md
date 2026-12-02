@@ -127,3 +127,8 @@ Background only: no decision rests on these.
 | Clang's `-ferror-limit` counts only errors, warnings made errors by `-Werror` included | DIAGNOSTICS_FORMS.md, Clang |
 | Zig's build runner receives compile errors over a binary protocol, not JSON | DIAGNOSTICS_FORMS.md, others |
 | VS Code's and Windows Terminal's terminals run programs on ConPTY, so standard error looks like a console | DIAGNOSTICS_FORMS.md, colour on Windows |
+| Go's build cache is `%LocalAppData%\go-build` on Windows | RUN_COMMAND.md, where the `.exe` goes |
+| Go's build cache names entries by SHA-256 | RUN_COMMAND.md, the fingerprint |
+| libstdc++'s `file_clock` does not count Windows' FILETIME ticks (its own epoch) | architecture/command-line.md, the cache (the whole seconds were measured) |
+| rustc, Go and Zig write `\n` alone on Windows, not `\r\n` | architecture/command-line.md; main's binary mode |
+| Cargo replays a cached build's warnings | Open question: warnings on a cache hit |
