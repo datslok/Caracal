@@ -84,6 +84,12 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Message tests stop at their layer; the checker says what it can't read yet: `parser`
     - [x] [parser.md](docs/architecture/parser.md); 6.8 ns a token, a ninth of lexing: `parser`
   - [ ] The checker: functions in any order, types, `:=`, "did you mean": `checker`
+    - [x] Research: a name defined again, conditions, a script's variables, return types ([CHECKER.md](docs/research/CHECKER.md)): `checker`
+    - [ ] Decisions: hiding a name in a block, `if count:`, a script's variables in functions, block bodies' `-> T`: `checker`
+    - [ ] Scopes: `:=`, `=` and `+=`, blocks, "did you mean" by Rust's distance: `checker`
+    - [ ] Types: i64, f64, true-or-false; numbers take the type they meet; operators, comparisons, conditions: `checker`
+    - [ ] Functions: signatures first, calls, `return`, a missing return, recursion's `-> T`: `checker`
+    - [ ] `program/` holds functions, locals and statements; speed measured; `docs/architecture/checker.md`: `checker`
   - [ ] Lowering widened: functions, calls, `if`, loops, comparisons: `lower-slice`
   - [ ] Messages' JSON form, exact fixes, colour, the limit of 20: `diagnostics-forms`
 - [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)

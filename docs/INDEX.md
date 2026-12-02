@@ -25,6 +25,7 @@
 | [research/PARSER_AND_ERRORS.md](research/PARSER_AND_ERRORS.md) | The parser without recursion, precedence, recovery, checking the first slice, error messages and their tests |
 | [research/PRECEDENCE.md](research/PRECEDENCE.md) | Carbon's operator order cell by cell against Python's, for Caracal's precedence table |
 | [research/COLUMNS.md](research/COLUMNS.md) | What the column in `file:line:column` counts: bytes, characters, width or UTF-16, tool by tool |
+| [research/CHECKER.md](research/CHECKER.md) | The checker: a name defined again, non-boolean conditions, a script's variables in functions, return types worked out |
 | [research/BACKEND_WINDOWS.md](research/BACKEND_WINDOWS.md) | LLVM to a Windows .exe with no C library: objects, runtime helpers, lld, determinism, `caracal run`, printing numbers |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
