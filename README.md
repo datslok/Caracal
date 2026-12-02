@@ -1,6 +1,6 @@
 # Caracal
 
-**Fast and easy.** Caracal reads like Python, is written the way maths is written, and runs like C++.
+Caracal is a programming language. **Fast and easy:** it reads like Python, is written the way maths is written, and runs like C++.
 
 Python is the inspiration for how it reads: indentation, no ceremony, quick to pick up. Maths is the model for how it's written: `x := 5` is "x is defined as 5", `square(x: f64) := x^2` is f(x) ≔ x², `1 .. n` counts 1, 2, …, n, and `->` means "becomes this type", as in f: A → B.
 
