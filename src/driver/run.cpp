@@ -1,15 +1,32 @@
 #include "driver/run.h"
 
+#include "base/clock.h"
 #include "base/settings.h"
+#include "diagnostics/collector.h"
+#include "diagnostics/print.h"
+#include "driver/color.h"
 #include "driver/command_line.h"
+#include "driver/program_cache.h"
+#include "driver/start_program.h"
 #include "driver/version.h"
+#include "pipeline/build.h"
 #include "pipeline/settings.h"
+#include "source/source_files.h"
 
+#include <windows.h>
+
+#include <format>
+#include <optional>
 #include <vector>
 
 namespace driver {
 
 namespace {
+
+// The exit codes caracal gives itself (docs/design/building.md): 1 when it refuses (mistakes in the code, a bad
+// setting), 124 when the timeout stops the program (GNU timeout's). A program's own code is passed on.
+constexpr int refusedExitCode = 1;
+constexpr int timedOutExitCode = 124;
 
 std::string settingsListing(const base::SettingsWalk& walk) {
     std::string text;
@@ -17,6 +34,144 @@ std::string settingsListing(const base::SettingsWalk& walk) {
         text += line + "\n";
     }
     return text;
+}
+
+RunResult refused(std::string errors) {
+    return {.errors = std::move(errors), .exitCode = refusedExitCode};
+}
+
+std::filesystem::path pathFromText(std::string_view text) {
+    return std::filesystem::path(std::u8string(text.begin(), text.end()));
+}
+
+// The running compiler, by its file's size and time: a rebuilt caracal never reuses programs an older one built.
+std::string compilerStamp() {
+    std::wstring path(MAX_PATH, L'\0');
+    while (true) {
+        const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
+        if (length < path.size()) {
+            path.resize(length);
+            break;
+        }
+        path.resize(path.size() * 2);
+    }
+    WIN32_FILE_ATTRIBUTE_DATA data = {};
+    GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data);
+    return std::format("{} {} {} {}", data.nFileSizeHigh, data.nFileSizeLow, data.ftLastWriteTime.dwHighDateTime,
+                       data.ftLastWriteTime.dwLowDateTime);
+}
+
+// All that shapes a program besides its sources: Caracal's and LLVM's versions, the compiler itself, code
+// generation's settings (each group listed by its own visit, so a new setting joins without a line here), and the
+// name the program prints for its source.
+std::string shapingOf(const pipeline::Settings& settings, std::string_view shownSource) {
+    codegen::Options codegen = settings.codegen;
+    const base::SettingsWalk walk = [&](base::SettingsVisitor& visitor) { codegen::visit(codegen, visitor); };
+    return versionText() + "\ncompiler " + compilerStamp() + "\n" + settingsListing(walk) + "source " +
+           std::string(shownSource) + "\n";
+}
+
+// A built program, or the messages saying why there is none; warnings come with a program too.
+struct Built {
+    std::optional<std::filesystem::path> program;
+    std::string messages = "";
+};
+
+// Builds the source through the cache, or finds it there. The cache's lock is let go before returning, so the
+// program can be started (docs/architecture/command-line.md).
+Built buildCached(const std::filesystem::path& source, const pipeline::Settings& settings) {
+    const std::filesystem::path cacheFolder =
+        settings.cache.folder.empty() ? defaultCacheFolder() : pathFromText(settings.cache.folder);
+    ProgramCache cache(cacheFolder, base::systemClock());
+    cache.cleanIfDue(settings.cache.keepDays);
+    const std::filesystem::path programName = source.stem().wstring() + L".exe";
+    CacheEntry entry = cache.open({.shaping = shapingOf(settings, source.generic_string()),
+                                   .source = std::filesystem::absolute(source),
+                                   .programName = programName.string()});
+    if (entry.program()) {
+        return {.program = entry.program()};
+    }
+    source::SourceFiles files;
+    diagnostics::Collector collector;
+    const bool built = pipeline::buildProgram(source, entry.workFolder() / programName, entry.workFolder(), settings,
+                                              files, collector);
+    Built result;
+    if (!collector.empty()) {
+        const bool colored = standardErrorGetsColor(settings.diagnostics.color);
+        result.messages = diagnostics::printMessages(collector.sorted(), files, settings.diagnostics, colored);
+    }
+    if (built) {
+        std::vector<SourceRead> sources;
+        for (std::uint32_t index = 0; index < files.fileCount(); ++index) {
+            const source::FileId file{.value = index};
+            sources.push_back(
+                {.path = std::filesystem::absolute(pathFromText(files.name(file))), .text = files.text(file)});
+        }
+        result.program = entry.store(sources);
+    }
+    return result;
+}
+
+std::string secondsText(int seconds) {
+    return seconds == 1 ? "1 second" : std::format("{} seconds", seconds);
+}
+
+// How the program ended, as caracal run reports it: its own code passed on; caracal's line for a timeout or a crash.
+RunResult programEnding(const ProgramEnding& ending, std::string_view shownSource, int timeoutSeconds) {
+    if (!ending.startProblem.empty()) {
+        return refused("caracal: " + ending.startProblem + "\n");
+    }
+    if (ending.timedOut) {
+        return {.errors = std::format("caracal: {} was stopped after {} (--set timeout={})\n", shownSource,
+                                      secondsText(timeoutSeconds), timeoutSeconds),
+                .exitCode = timedOutExitCode};
+    }
+    RunResult result = {.exitCode = static_cast<int>(ending.exitCode)};
+    if (const std::optional<std::string_view> crash = crashName(ending.exitCode)) {
+        result.errors = std::format("caracal: {} crashed: {} (0x{:08X})\n", shownSource, *crash, ending.exitCode);
+    }
+    return result;
+}
+
+RunResult runCommand(const std::filesystem::path& source, const pipeline::Settings& settings) {
+    const Built built = buildCached(source, settings);
+    if (!built.program) {
+        return refused(built.messages);
+    }
+    // Messages so far (warnings) go out before the program's own output.
+    std::fputs(built.messages.c_str(), stderr);
+    std::fflush(stderr);
+    const ProgramEnding ending =
+        runProgram({.program = *built.program, .timeoutMilliseconds = settings.timeout * 1000});
+    return programEnding(ending, source.generic_string(), settings.timeout);
+}
+
+RunResult buildCommand(const std::filesystem::path& source, const pipeline::Settings& settings) {
+    const Built built = buildCached(source, settings);
+    if (!built.program) {
+        return refused(built.messages);
+    }
+    const std::filesystem::path output = settings.output.empty()
+                                             ? std::filesystem::path(source.stem().wstring() + L".exe")
+                                             : pathFromText(settings.output);
+    std::error_code error;
+    std::filesystem::copy_file(*built.program, output, std::filesystem::copy_options::overwrite_existing, error);
+    if (error) {
+        return refused(built.messages +
+                       std::format("caracal: can't write {}: {}\n", output.generic_string(), error.message()));
+    }
+    return {.errors = built.messages};
+}
+
+// run and build: a cache that can't be used (a full disk, no right to write) is a problem with caracal's
+// surroundings, said in one line, never a crash.
+RunResult sourceCommand(const CommandLine& line, const pipeline::Settings& settings) {
+    const std::filesystem::path source = pathFromText(line.source);
+    try {
+        return line.command == Command::Run ? runCommand(source, settings) : buildCommand(source, settings);
+    } catch (const std::filesystem::filesystem_error& problem) {
+        return refused(std::format("caracal: the cache can't be used: {}\n", problem.what()));
+    }
 }
 
 } // namespace
@@ -30,7 +185,7 @@ RunResult runCaracal(std::span<const std::string_view> arguments) {
     std::vector<std::string> settingProblems = base::applySettings(walk, line.assignments);
     problems.insert(problems.end(), settingProblems.begin(), settingProblems.end());
     if (!problems.empty()) {
-        RunResult result = {.exitCode = 1};
+        RunResult result = {.exitCode = refusedExitCode};
         for (const std::string& problem : problems) {
             result.errors += "caracal: " + problem + "\n";
         }
@@ -42,6 +197,9 @@ RunResult runCaracal(std::span<const std::string_view> arguments) {
         return {.output = versionText() + "\n"};
     case Command::Settings:
         return {.output = settingsListing(walk)};
+    case Command::Run:
+    case Command::Build:
+        return sourceCommand(line, settings);
     case Command::Help:
         break;
     }

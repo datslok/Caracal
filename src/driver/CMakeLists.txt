@@ -2,7 +2,9 @@
 add_library(driver STATIC
     color.cpp
     command_line.cpp
+    program_cache.cpp
     run.cpp
+    start_program.cpp
     version.cpp
 )
 target_link_libraries(driver PUBLIC pipeline PRIVATE LLVM)

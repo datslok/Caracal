@@ -1,6 +1,6 @@
 # Foundations: names, positions, messages
 
-Covers: `src/base/index.h`, `src/base/text_arena.h`, `src/base/text_arena.cpp`, `src/base/interner.h`, `src/base/interner.cpp`, `src/base/position.h`, `src/diagnostics/`, `src/source/`
+Covers: `src/base/index.h`, `src/base/text_arena.h`, `src/base/text_arena.cpp`, `src/base/interner.h`, `src/base/interner.cpp`, `src/base/position.h`, `src/base/clock.h`, `src/base/clock.cpp`, `src/diagnostics/`, `src/source/`
 
 What every layer of the compiler stands on (`docs/LAYOUT.md`, layers 0 to 2): small numbers instead of pointers, names stored once, a position as one number, and messages collected rather than thrown. Carbon's toolchain is the model (`docs/research/COMPILER_LAYOUT.md`).
 
@@ -10,6 +10,7 @@ What every layer of the compiler stands on (`docs/LAYOUT.md`, layers 0 to 2): sm
 - **`IndexVector<IndexType, Value>`:** a vector looked up only by its kind of index; `push` hands out 0, 1, 2 in order; `truncate` drops everything past a size, as the parser does with a line it couldn't read.
 - **`TextArena`:** text copied into 64 KiB blocks that never move, so a `string_view` into it stays valid; text bigger than a block gets a block of its own size.
 - **`Interner`:** `intern("velocity")` gives a `NameId`, the same one each time; `text(id)` gives the text back; `find("print")` gives the number only if the name has been seen, adding nothing. Names are numbered in the order first seen (rule 9). A hash map finds them; it is only looked up, never walked, so its order never reaches the output.
+- **`Clock`** (`clock.h`): the one way the compiler reads the time (rule 9); `systemClock()` is the real one, tests pass their own. So far only the cache's cleaning asks (`command-line.md`).
 - **`Position` and `Span`** (`position.h`): see below; here because `diagnostics/` sits below `source/`.
 
 ## Positions

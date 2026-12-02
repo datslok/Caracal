@@ -41,6 +41,11 @@ public:
     // Text that isn't a file on disk: tests, and later the REPL.
     std::optional<FileId> add(std::string name, std::string text, diagnostics::Collector& collector);
 
+    // Files are numbered from 0 in the order loaded.
+    std::uint32_t fileCount() const {
+        return static_cast<std::uint32_t>(files.size());
+    }
+
     std::string_view name(FileId file) const {
         return files[file].name;
     }

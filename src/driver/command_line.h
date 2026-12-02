@@ -10,22 +10,25 @@
 
 namespace driver {
 
-// What a run of caracal was asked to do. run, check and test join as they are built.
-enum class Command { Help, Version, Settings };
+// What a run of caracal was asked to do. check and test join as they are built.
+enum class Command { Help, Version, Settings, Run, Build };
 
-// A short flag standing for one --set (the user's choice, docs/design/building.md, "The command line").
+// A short flag standing for one --set (the user's choice, docs/design/building.md, "The command line"). An empty
+// value takes the next word as the value: -o game.exe means --set output=game.exe.
 struct Alias {
     std::string_view flag;
     std::string_view name;
     std::string_view value;
 };
 
-// caracal's aliases: data, one row each. None yet; -O comes with code generation.
-inline constexpr std::array<Alias, 0> aliases{};
+// caracal's aliases: data, one row each.
+inline constexpr std::array<Alias, 1> aliases = {Alias{.flag = "-o", .name = "output", .value = ""}};
 
 // The command asked for, the settings to set, and a message for each word that could not be read.
 struct CommandLine {
     Command command = Command::Help;
+    // The .car file run or built, as typed.
+    std::string source = "";
     std::vector<base::SettingAssignment> assignments;
     std::vector<std::string> problems;
 };

@@ -1,0 +1,199 @@
+#include "test.h"
+
+#include "driver/start_program.h"
+#include "process_helpers.h"
+
+#include <windows.h>
+
+#include <cstdint>
+#include <filesystem>
+#include <fstream>
+#include <string>
+#include <vector>
+
+// caracal run and build end to end: the real caracal.exe, started as a user would, each test with a cache of its own
+// (never the user's) and its own folder to run from.
+namespace {
+
+struct CaracalRun {
+    std::string output;
+    std::string errors;
+    std::uint32_t exitCode = 0;
+};
+
+void write(const std::filesystem::path& path, const std::string& text) {
+    std::ofstream file(path, std::ios::binary | std::ios::trunc);
+    file << text;
+}
+
+HANDLE createdFile(const std::filesystem::path& path) {
+    return CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL,
+                       nullptr);
+}
+
+// Runs caracal.exe from the folder with these words after its own, and the test's cache folder.
+CaracalRun runCaracal(const std::filesystem::path& folder, const std::wstring& words) {
+    const std::wstring cache = L"--set \"cache.folder=" + (folder / "cache").wstring() + L"\"";
+    HANDLE output = createdFile(folder / "caracal.output.txt");
+    HANDLE errors = createdFile(folder / "caracal.errors.txt");
+    const driver::ProgramEnding ending = driver::runProgram({.program = testsProgramFolder() / "caracal.exe",
+                                                             .arguments = words + L" " + cache,
+                                                             .workingFolder = folder,
+                                                             .timeoutMilliseconds = 60000,
+                                                             .output = output,
+                                                             .errors = errors});
+    CloseHandle(output);
+    CloseHandle(errors);
+    return {.output = bytesOf(folder / "caracal.output.txt"),
+            .errors = bytesOf(folder / "caracal.errors.txt"),
+            .exitCode = ending.exitCode};
+}
+
+// A fresh folder holding fib.car with the given text.
+std::filesystem::path folderWithFib(const std::string& name, const std::string& text) {
+    const std::filesystem::path folder = freshFolder(name);
+    write(folder / "fib.car", text);
+    return folder;
+}
+
+std::vector<std::filesystem::path> programsIn(const std::filesystem::path& cache) {
+    std::vector<std::filesystem::path> programs;
+    for (const auto& entry : std::filesystem::recursive_directory_iterator(cache / "o")) {
+        if (entry.path().extension() == ".exe") {
+            programs.push_back(entry.path());
+        }
+    }
+    return programs;
+}
+
+// A file's last-written time in Windows' 100 ns ticks (std::filesystem's are whole seconds here).
+std::int64_t writeTicks(const std::filesystem::path& path) {
+    WIN32_FILE_ATTRIBUTE_DATA data = {};
+    GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data);
+    return static_cast<std::int64_t>((static_cast<std::uint64_t>(data.ftLastWriteTime.dwHighDateTime) << 32) |
+                                     data.ftLastWriteTime.dwLowDateTime);
+}
+
+void setWriteTicks(const std::filesystem::path& path, std::int64_t ticks) {
+    HANDLE file = CreateFileW(path.c_str(), FILE_WRITE_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
+                              OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+    const FILETIME time = {.dwLowDateTime = static_cast<DWORD>(ticks),
+                           .dwHighDateTime = static_cast<DWORD>(static_cast<std::uint64_t>(ticks) >> 32)};
+    SetFileTime(file, nullptr, nullptr, &time);
+    CloseHandle(file);
+}
+
+const std::string runtimeErrorProgram = "zero := 0\nprint(1 // zero)\n";
+const std::string typoProgram = "fib := 1\nprint(fibb)\n";
+
+} // namespace
+
+TEST(aRunPrintsWhatTheProgramPrints) {
+    const std::filesystem::path folder = folderWithFib("run_prints", "print(42)\n");
+    const CaracalRun run = runCaracal(folder, L"run fib.car");
+    CHECK_EQUAL(run.output, std::string("42\n"));
+    CHECK_EQUAL(run.errors, std::string(""));
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+TEST(aRunTimeErrorEndsTheRunWith101) {
+    const std::filesystem::path folder = folderWithFib("run_runtime_error", runtimeErrorProgram);
+    const CaracalRun run = runCaracal(folder, L"run fib.car");
+    CHECK_EQUAL(run.exitCode, 101);
+    CHECK(run.errors.contains("fib.car:2:"));
+}
+
+TEST(mistakesInTheCodeEndTheRunWith1AndTheirMessages) {
+    const std::filesystem::path folder = folderWithFib("run_mistake", typoProgram);
+    const CaracalRun run = runCaracal(folder, L"run fib.car");
+    CHECK_EQUAL(run.exitCode, 1);
+    CHECK_EQUAL(run.output, std::string(""));
+    CHECK(run.errors.contains("fibb"));
+    CHECK(run.errors.contains(" --> fib.car:2:7"));
+    // A file is no terminal, so no colour.
+    CHECK(!run.errors.contains("\x1b["));
+    CHECK(!std::filesystem::exists(folder / "cache" / "o"));
+}
+
+TEST(messagesTakeTheirSettings) {
+    const std::filesystem::path folder = folderWithFib("run_message_settings", typoProgram);
+    CHECK(runCaracal(folder, L"run fib.car --set color=always").errors.contains("\x1b["));
+    CHECK(runCaracal(folder, L"run fib.car --set messageFormat=json").errors.starts_with("{\"type\":\"message\""));
+}
+
+// Seen through the shortcut: the source changed to print(8) but kept its size and time, which the cache trusts, so
+// a second run that found the program prints 7; a rebuild would print 8.
+TEST(aSecondRunFindsTheProgramInTheCache) {
+    const std::filesystem::path folder = folderWithFib("run_cached", "print(7)\n");
+    const std::int64_t anHourAgo = writeTicks(folder / "fib.car") - 3'600LL * 10'000'000;
+    setWriteTicks(folder / "fib.car", anHourAgo);
+    CHECK_EQUAL(runCaracal(folder, L"run fib.car").output, std::string("7\n"));
+    write(folder / "fib.car", "print(8)\n");
+    setWriteTicks(folder / "fib.car", anHourAgo);
+    CHECK_EQUAL(runCaracal(folder, L"run fib.car").output, std::string("7\n"));
+    CHECK_EQUAL(programsIn(folder / "cache").size(), 1);
+}
+
+// caracal's own lines end as its programs' do, in \n alone, not C's \r\n for Windows' text.
+TEST(caracalsOwnLinesEndInNewlineAlone) {
+    const std::filesystem::path folder = freshFolder("run_newlines");
+    const CaracalRun run = runCaracal(folder, L"--version");
+    CHECK(run.output.ends_with("\n"));
+    CHECK(!run.output.contains("\r"));
+}
+
+TEST(anotherSettingIsAnotherProgram) {
+    const std::filesystem::path folder = folderWithFib("run_settings_key", "print(7)\n");
+    runCaracal(folder, L"run fib.car");
+    runCaracal(folder, L"run fib.car --set optimize=0");
+    CHECK_EQUAL(programsIn(folder / "cache").size(), 2);
+}
+
+// At -O0 the loop stays a loop: it never ends on its own.
+TEST(theTimeoutEndsTheRunWith124) {
+    const std::filesystem::path folder = folderWithFib("run_timeout", "n := 0\nwhile n >= 0:\n    n = n * 1\n");
+    const CaracalRun run = runCaracal(folder, L"run fib.car --set optimize=0 --set timeout=1");
+    CHECK_EQUAL(run.exitCode, 124);
+    CHECK_EQUAL(run.errors, std::string("caracal: fib.car was stopped after 1 second (--set timeout=1)\n"));
+}
+
+// At -O0 each call keeps its frame, so the recursion runs out of stack.
+TEST(aCrashIsNamedAndItsCodePassedOn) {
+    const std::filesystem::path folder =
+        folderWithFib("run_crash", "down(n: i64) -> i64 :=\n    return down(n + 1) + 1\nprint(down(0))\n");
+    const CaracalRun run = runCaracal(folder, L"run fib.car --set optimize=0");
+    CHECK_EQUAL(run.exitCode, 0xC00000FDu);
+    CHECK_EQUAL(run.errors, std::string("caracal: fib.car crashed: STATUS_STACK_OVERFLOW (0xC00000FD)\n"));
+}
+
+TEST(aMissingFileIsAMessage) {
+    const std::filesystem::path folder = freshFolder("run_missing");
+    const CaracalRun run = runCaracal(folder, L"run missing.car");
+    CHECK_EQUAL(run.exitCode, 1);
+    CHECK(run.errors.contains("missing.car"));
+}
+
+TEST(buildWritesTheProgramIntoTheCurrentFolder) {
+    const std::filesystem::path folder = folderWithFib("build_here", "print(42)\n");
+    const CaracalRun build = runCaracal(folder, L"build fib.car");
+    CHECK_EQUAL(build.exitCode, 0);
+    CHECK_EQUAL(build.output, std::string(""));
+    CHECK_EQUAL(build.errors, std::string(""));
+    REQUIRE(std::filesystem::exists(folder / "fib.exe"));
+    CHECK_EQUAL(runProgram(folder / "fib.exe").output, std::string("42\n"));
+}
+
+TEST(buildWritesWhereOutputSays) {
+    const std::filesystem::path folder = folderWithFib("build_output", "print(42)\n");
+    CHECK_EQUAL(runCaracal(folder, L"build fib.car -o game.exe").exitCode, 0);
+    CHECK(std::filesystem::exists(folder / "game.exe"));
+    CHECK(!std::filesystem::exists(folder / "fib.exe"));
+}
+
+TEST(buildWithMistakesWritesNothing) {
+    const std::filesystem::path folder = folderWithFib("build_mistake", typoProgram);
+    const CaracalRun build = runCaracal(folder, L"build fib.car");
+    CHECK_EQUAL(build.exitCode, 1);
+    CHECK(build.errors.contains("fibb"));
+    CHECK(!std::filesystem::exists(folder / "fib.exe"));
+}

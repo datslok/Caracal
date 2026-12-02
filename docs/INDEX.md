@@ -30,6 +30,7 @@
 | [research/LOWERING.md](research/LOWERING.md) | Lowering: run-time errors elsewhere, overflow checks in LLVM, floored division, a `for` loop's last round |
 | [research/PRINT_DECIMALS.md](research/PRINT_DECIMALS.md) | Printing decimals: other languages' printed forms, runtime code without libc, Schubfach and its rivals, `floor` and `fmod` |
 | [research/DIAGNOSTICS_FORMS.md](research/DIAGNOSTICS_FORMS.md) | Printing messages: rustc's JSON, fixes and their sureness, SARIF, error limits, colour on Windows |
+| [research/RUN_COMMAND.md](research/RUN_COMMAND.md) | `caracal run` and `build`: where the .exe goes, the fingerprint, cleaning the cache, timeouts, Ctrl-C, exit codes |
 | [research/BACKEND_WINDOWS.md](research/BACKEND_WINDOWS.md) | LLVM to a Windows .exe with no C library: objects, runtime helpers, lld, determinism, `caracal run`, printing numbers |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |

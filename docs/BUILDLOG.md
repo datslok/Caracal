@@ -177,3 +177,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Screen widths: GCC's rules, character by character, a 14.2 KB trie from four files already in the pinned zip; Rust's emoji sequences wait for strings.
 - clang-format split two long test strings into neighbouring literals it can't settle; named strings joined with `+` instead.
 - Seen to fail: 43 plants across the help lines, the message tests, the printer, the widths, the JSON form and colour; two missed at first (marks placed by bytes, byte offsets counted from the line), each answered by a new test.
+
+### `run-command` (Dec 2 2026)
+
+- Research first (`docs/research/RUN_COMMAND.md`, an agent reading Zig's, Go's, Cargo's, Nim's and Odin's sources), then four decisions: the cache per user, not in the project (revisiting the morning's choice), cleaned by age, a timeout's 124, `build` into the current folder.
+- Go stopped deleting `go run`'s programs in 1.24; every tool that keeps them keeps them per user. Zig never cleans its cache: one user's reached 146 GB.
+- Measured: libstdc++'s `std::filesystem` reads and sets file times in whole seconds on Windows. Zig's guard kept the cache correct, but every quick edit-and-run would have read its source again, and a test couldn't tell the guard's two sides apart; the cache reads Windows' 100 ns times instead.
+- A plant showed the hash comparison on a hit was redundant: the fingerprint is worked out from the sources as they are, so without it a source changed back finds its earlier program.
+- `build` goes through the cache too, then copies: one code path for work folders, and a second build of an unchanged file is instant.
+- The tests' own `runProgram` now calls caracal's, so test programs run in a job object too, and one place starts programs.
+- caracal wrote `\r\n` through C's text mode while its programs write `\n`; `main` now writes bytes as they are.
+- Seen to fail: 34 plants across starting programs, the cache, the command line and `run` itself; misses were a guard covered twice by design, a key whose shaping the fingerprint already holds, and two cases of the list's rewrite on a hit, each answered by a new test.

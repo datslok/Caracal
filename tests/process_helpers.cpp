@@ -1,5 +1,7 @@
 #include "process_helpers.h"
 
+#include "driver/start_program.h"
+
 #include <windows.h>
 
 #include <fstream>
@@ -8,12 +10,9 @@
 
 namespace {
 
-// A file the started program inherits as one of its standard streams.
-HANDLE inheritableFile(const std::filesystem::path& path) {
-    SECURITY_ATTRIBUTES inheritable = {};
-    inheritable.nLength = sizeof(SECURITY_ATTRIBUTES);
-    inheritable.bInheritHandle = TRUE;
-    HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, &inheritable, CREATE_ALWAYS,
+// A file the started program writes one of its standard streams to.
+HANDLE createdFile(const std::filesystem::path& path) {
+    HANDLE file = CreateFileW(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
                               FILE_ATTRIBUTE_NORMAL, nullptr);
     if (file == INVALID_HANDLE_VALUE) {
         throw std::runtime_error("can't create " + path.string());
@@ -23,40 +22,23 @@ HANDLE inheritableFile(const std::filesystem::path& path) {
 
 } // namespace
 
+// Started as caracal starts programs (driver/start_program.h), in a job of its own, so none outlives the test.
 ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseconds) {
     const std::filesystem::path outputPath = std::filesystem::path(program).replace_extension(".output.txt");
     const std::filesystem::path errorsPath = std::filesystem::path(program).replace_extension(".errors.txt");
-    HANDLE output = inheritableFile(outputPath);
-    HANDLE errors = inheritableFile(errorsPath);
-    // Windows' own structs: zeroed, then the fields needed.
-    STARTUPINFOW startup = {};
-    startup.cb = sizeof(STARTUPINFOW);
-    startup.dwFlags = STARTF_USESTDHANDLES;
-    startup.hStdOutput = output;
-    startup.hStdError = errors;
-    PROCESS_INFORMATION process = {};
-    std::wstring commandLine = L"\"" + program.wstring() + L"\"";
-    const BOOL started = CreateProcessW(program.c_str(), commandLine.data(), nullptr, nullptr, TRUE, CREATE_NO_WINDOW,
-                                        nullptr, nullptr, &startup, &process);
+    HANDLE output = createdFile(outputPath);
+    HANDLE errors = createdFile(errorsPath);
+    const driver::ProgramEnding ending = driver::runProgram(
+        {.program = program, .timeoutMilliseconds = timeoutMilliseconds, .output = output, .errors = errors});
     CloseHandle(output);
     CloseHandle(errors);
-    if (!started) {
-        throw std::runtime_error("can't start " + program.string());
+    if (!ending.startProblem.empty()) {
+        throw std::runtime_error(ending.startProblem);
     }
-    ProgramRun run;
-    if (WaitForSingleObject(process.hProcess, static_cast<DWORD>(timeoutMilliseconds)) == WAIT_TIMEOUT) {
-        TerminateProcess(process.hProcess, 1);
-        WaitForSingleObject(process.hProcess, INFINITE);
-        run.timedOut = true;
-    }
-    DWORD exitCode = 0;
-    GetExitCodeProcess(process.hProcess, &exitCode);
-    run.exitCode = exitCode;
-    CloseHandle(process.hThread);
-    CloseHandle(process.hProcess);
-    run.output = bytesOf(outputPath);
-    run.errors = bytesOf(errorsPath);
-    return run;
+    return {.output = bytesOf(outputPath),
+            .errors = bytesOf(errorsPath),
+            .exitCode = ending.exitCode,
+            .timedOut = ending.timedOut};
 }
 
 std::filesystem::path freshFolder(const std::string& name) {
