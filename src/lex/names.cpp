@@ -63,10 +63,6 @@ struct NameScan {
     bool subscriptAfterPrime = false;
     std::uint32_t mostMarks = 0;
     bool asciiOnly = true;
-    // The three parts' text, for the fix offered when a subscript follows a prime (`x′₀` is written `x₀′`).
-    std::string body;
-    std::string subscripts;
-    std::string primes;
 };
 
 NameScan scanName(std::string_view text, std::uint32_t start) {
@@ -79,20 +75,16 @@ NameScan scanName(std::string_view text, std::uint32_t start) {
         if (character.nameClass == NameClass::other || character.nameClass == NameClass::superscript) {
             break;
         }
-        const std::string_view written = text.substr(at, character.length);
         if (isBody(character.nameClass)) {
             if (part != NameClass::start && scan.bodyAfterEnd == 0) {
                 scan.bodyAfterEnd = at;
                 scan.endBeforeBody = part;
             }
-            scan.body += written;
         } else if (character.nameClass == NameClass::subscript) {
             scan.subscriptAfterPrime = scan.subscriptAfterPrime || part == NameClass::prime;
             part = part == NameClass::prime ? part : NameClass::subscript;
-            scan.subscripts += written;
         } else {
             part = NameClass::prime;
-            scan.primes += written;
         }
         marksInARow = character.isMark ? marksInARow + 1 : 0;
         scan.mostMarks = std::max(scan.mostMarks, marksInARow);
@@ -101,6 +93,19 @@ NameScan scanName(std::string_view text, std::uint32_t start) {
     }
     scan.end = at;
     return scan;
+}
+
+// The fix for a subscript after a prime: the name's characters sorted into body, subscripts, primes (`x′₀` is
+// written `x₀′`). Only on that mistake's path, so no name pays for it.
+std::string reorderedName(std::string_view name) {
+    std::string parts[3];
+    for (std::uint32_t at = 0; at < name.size();) {
+        const NameCharacter character = nameCharacterAt(name, at);
+        const std::size_t part = isBody(character.nameClass) ? 0 : character.nameClass == NameClass::subscript ? 1 : 2;
+        parts[part] += name.substr(at, character.length);
+        at += character.length;
+    }
+    return parts[0] + parts[1] + parts[2];
 }
 
 } // namespace
@@ -133,8 +138,7 @@ void Lexer::lexName() {
                              first, rest));
     } else if (scan.subscriptAfterPrime) {
         addError(diagnostics::Kind::badNameEnd, start, length,
-                 std::format("a prime comes after a subscript: write `{}{}{}`, not `{}`", scan.body, scan.subscripts,
-                             scan.primes, written));
+                 std::format("a prime comes after a subscript: write `{}`, not `{}`", reorderedName(written), written));
     } else if (scan.mostMarks > mostMarksInARow) {
         addError(diagnostics::Kind::tooManyMarks, start, length,
                  std::format("{} marks in a row; a name allows at most {}", scan.mostMarks, mostMarksInARow));

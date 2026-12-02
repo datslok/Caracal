@@ -33,6 +33,7 @@
 | [architecture/command-line.md](architecture/command-line.md) | How caracal reads its command line: --set, aliases, the settings visitor |
 | [architecture/foundations.md](architecture/foundations.md) | How the compiler's foundations work: indices, interning, positions, source files, messages |
 | [architecture/compiling.md](architecture/compiling.md) | How a .car file becomes an .exe: the lexer, parser, checker, lowering, LLVM and lld |
+| [architecture/lexer.md](architecture/lexer.md) | The lexer: tokens, blocks and brackets, names, numbers, operators and superscripts, its speed |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/unicode.md](architecture/unicode.md) | How Unicode's tables are downloaded and generated: name classes, NFC, look-alikes |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders, Claude's runs |

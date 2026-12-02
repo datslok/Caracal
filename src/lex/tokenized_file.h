@@ -20,9 +20,9 @@ struct TokenizedFile {
 };
 
 /*
- * Text into tokens, every problem a message and an error token, never a stop. So far the first program's
- * handful: ASCII names, whole numbers, brackets, line ends and comments. The `lexer` step brings the rest
- * (ROADMAP.md). Blank lines give no tokens; the last line always ends with an end of line, then the end of file.
+ * Text into tokens, every problem a message and an error token, never a stop (docs/architecture/lexer.md). Blank
+ * lines give no tokens; the last line always ends with an end of line, then any blocks still open end, then the
+ * end of file.
  */
 TokenizedFile tokenize(const source::SourceFiles& files, source::FileId file, base::Interner& names,
                        diagnostics::Collector& collector);

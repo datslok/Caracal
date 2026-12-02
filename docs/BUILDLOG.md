@@ -110,3 +110,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `\u` escapes Claude wrote in C++ arrived as raw characters, making `e` + accent and `é` look the same in a test; tests use `\U0000XXXX` now, a rule in CLAUDE.md.
 - Seen to fail: 18 plants. 16 caught at once; lookups above U+FFFF were never tested until a plant there went unseen, and one plant (reading a three-field line as a property) changes nothing on real data, so no test can see it.
 - The first fetch test expected the wrong sort order (capitals sort first); the test was wrong, not the code.
+
+### `decide-lexer-names` and `lexer` (Dec 2 2026)
+
+- Nine decisions taken first, one at a time: one superscript letter is a power, `₊ ₋` end names, a subscript ends a name, at most 30 marks, no `_` start, the keyword list, only brackets join lines, and a bracket's lines indented more than its own (`docs/design/names.md`, `syntax.md`).
+- `x₁y`'s message always offers `x₁ * y`: the decision said "when both names exist", which only the checker knows; told to the user, left as is.
+- Names, blocks, numbers and symbols, each its own file in `src/lex/`, each tests first: 15, 17, 16 and 14 planted bugs, all caught; UTF-8 by hand, 7 plants. Two plants were caught by a crash (a test reading a value from a token that had become an error), not a clean failure.
+- The superscript table is generated from `UnicodeData.txt`; Python's own Unicode is older than 18.0 and refused a new letter, so letters are checked by the UCD's own categories.
+- Joining every line inside an open bracket (Python's way) hid every mistake after a missing `)`; the user's indentation rule brings them back, and moved two parser messages into the lexer.
+- A backslash on the file's last line would have looped forever (`find`'s not-found plus one is 0): seen before running, fixed, tested.
+- Speed: 59 MB/s, 58 ns a token on a release build. Copying a name's parts for one rare message cost 4%, now built only on that path.
+- Backslashes in inline shell scripts went wrong twice more; every edit script now goes in a file first.

@@ -67,13 +67,13 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Research: how NFC is built, [NFC.md](docs/research/NFC.md): `unicode-tables`
     - [x] `unicode/`: each character's name class (start, continue, subscript, superscript, prime): `unicode-tables`
     - [x] NFC, tested on Unicode's own test file; the look-alikes list: `unicode-tables`
-  - [ ] The lexer in full: names, indentation, numbers, maths symbols, superscripts, errors: `lexer`
+  - [x] The lexer in full: names, indentation, numbers, maths symbols, superscripts, errors: `lexer`
     - [x] Name decisions: superscript letters, subscript signs, `x₁y`, stacked marks, `_`: `decide-lexer-names`
     - [x] Names in full: Unicode, subscripts, primes, NFC, look-alikes, the name rules, keywords: `lexer`
     - [x] Indentation: block start and end, brackets join lines, tabs, lone CR: `lexer`
     - [x] Numbers in every decided shape, and their errors: `lexer`
     - [x] Symbols, their maths twins, superscript powers: `lexer`
-    - [ ] Speed measured; `docs/architecture/lexer.md`: `lexer`
+    - [x] Speed measured; `docs/architecture/lexer.md`: `lexer`
   - [ ] The parser in full: the slice's grammar, brackets when unclear, chains, recovery: `parser`
   - [ ] The checker: functions in any order, types, `:=`, "did you mean": `checker`
   - [ ] Lowering widened: functions, calls, `if`, loops, comparisons: `lower-slice`
