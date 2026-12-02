@@ -38,6 +38,7 @@
 | [architecture/compiling.md](architecture/compiling.md) | How a .car file becomes an .exe: the lexer, parser, checker, lowering, LLVM and lld |
 | [architecture/lexer.md](architecture/lexer.md) | The lexer: tokens, blocks and brackets, names, numbers, operators and superscripts, its speed |
 | [architecture/parser.md](architecture/parser.md) | The parser: the flat tree and its shapes, lines and blocks, the shunting yard and operator table, recovery, its speed |
+| [architecture/checker.md](architecture/checker.md) | The checker: the checked program's instructions, the passes, one binding per name, did you mean, types, returns, its speed |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/unicode.md](architecture/unicode.md) | How Unicode's tables are downloaded and generated: name classes, NFC, look-alikes |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders, Claude's runs |

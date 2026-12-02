@@ -131,3 +131,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Message files under `lex/` and `parse/` now stop at the parser, so a layer's file shows that layer's messages.
 - Seen to fail: 14 plants in the table, the blocks and recovery, all caught; one by a crash in a checker test rather than a clean failure.
 - Speed: parsing 6.8 ns a token, a ninth of lexing's 60.
+
+### `checker` (Dec 2 2026)
+
+- Four decisions first, one at a time, after research with sources (`docs/research/CHECKER.md`): a name defined once while it lives, conditions take true or false, functions see the script's `const`s only, a block's return type comes from its returns. Asked for simple examples, the user picked each recommendation.
+- `syntax.md` passed its 20 KB budget; its function sections moved whole into `functions.md`. The cheat sheet's budget went to 8 KB, the user's choice.
+- The checked program became WebAssembly-style: a flat run of instructions per body with block markers, so lowering can read it with a stack, as the parser and checker do.
+- `and`'s right side comes before the `and` node in the tree, but its skip must be emitted first: a pass over the node shapes finds where each right side begins.
+- A written number returned before the return type is known is emitted as a guess and patched later (`return 0` then `return n / 2` gives f64).
+- Message review caught two cascades (a parameter named after a function, a function whose only return was a mistake) and a doubled recursion message; each fixed, each with its test.
+- Seen to fail: 13 plants, all caught; one by an assertion stopping `tests.exe`, which the plant script first misread as "not caught" by looking only for `FAILED` lines.
+- Speed: checking 40 ns a token, about lexing's time (44 on the new speed file, which the checker accepts; the old one with `x²` measured 60). Not tuned yet.
