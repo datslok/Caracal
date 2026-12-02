@@ -16,6 +16,10 @@
 
 namespace lex {
 
+// Each kind's text in its own list, empty when the kind isn't there: symbols.cpp, keywords.cpp.
+std::string_view operatorSpelling(TokenKind kind);
+std::string_view keywordSpelling(TokenKind kind);
+
 class Lexer {
 public:
     Lexer(const source::SourceFiles& files, source::FileId file, base::Interner& names,

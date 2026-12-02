@@ -23,12 +23,17 @@ struct FrontEnd {
     program::Program program;
 };
 
-inline std::unique_ptr<FrontEnd> runFrontEnd(std::string text) {
+// The last layer to run: a layer's tests see only its own messages and those of the layers below it.
+enum class Through { parse, check };
+
+inline std::unique_ptr<FrontEnd> runFrontEnd(std::string text, Through through = Through::check) {
     auto front = std::make_unique<FrontEnd>();
     front->file = *front->files.add("test.car", std::move(text), front->collector);
     front->tokens = lex::tokenize(front->files, front->file, front->names, front->collector);
     front->tree = parse::parseFile(front->tokens, front->files, front->collector);
-    front->program = check::checkFile(front->tree, front->tokens, front->names, front->files, front->collector);
+    if (through == Through::check) {
+        front->program = check::checkFile(front->tree, front->tokens, front->names, front->files, front->collector);
+    }
     return front;
 }
 

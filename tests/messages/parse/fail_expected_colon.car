@@ -1,0 +1,11 @@
+# A forgotten `:` is reported and taken as written, so the block below is still read.
+# message at 9: expected-colon: expected `:` at the end of the `if` line (0)
+if x > 0
+    print(1)
+# message at 12: expected-colon: expected `:` at the end of the `while` line (0)
+while x < 9
+    x += 1
+# Anything else where the `:` goes stops the line.
+# message at 6: expected-colon: expected `:` at the end of the `if` line (1)
+if x y:
+    print(2)

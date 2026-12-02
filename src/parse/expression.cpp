@@ -1,0 +1,228 @@
+#include "parse/parser.h"
+
+#include <algorithm>
+#include <format>
+
+namespace parse {
+
+namespace {
+
+bool isOperator(const Pending& entry) {
+    return entry.kind == Pending::Kind::binary || entry.kind == Pending::Kind::prefix;
+}
+
+} // namespace
+
+/*
+ * One expression, by Dijkstra's shunting yard: operands go straight into the tree, operators and brackets wait on a
+ * stack until the operator after them shows which binds first (precedence.cpp). The tree comes out children first,
+ * as it is stored, with no recursion, so nesting has no depth limit. Stops before the first token that can't
+ * continue it, outside any bracket.
+ */
+bool Parser::parseExpression() {
+    pending.clear();
+    bool callJustOpened = false;
+    while (true) {
+        if (!parseOperand(callJustOpened)) {
+            return false;
+        }
+        // After an operand: a call, an operator, a closing bracket, a comma, or the end.
+        bool continues = false;
+        while (!continues) {
+            if (kind() == lex::TokenKind::leftParen) {
+                take(NodeKind::callStart);
+                pending.push_back({.kind = Pending::Kind::call, .token = lex::TokenIndex{.value = current - 1}});
+                callJustOpened = true;
+                continues = true;
+            } else if (const std::optional<Group> group = binaryGroup(kind())) {
+                if (!parseBinary(*group)) {
+                    return false;
+                }
+                continues = true;
+            } else if (kind() == lex::TokenKind::rightParen && insideBrackets()) {
+                if (!closeBracket()) {
+                    return false;
+                }
+            } else if (kind() == lex::TokenKind::comma && insideBrackets()) {
+                if (!nextArgument()) {
+                    return false;
+                }
+                continues = true;
+            } else if (insideBrackets()) {
+                failUnclosed();
+                return false;
+            } else {
+                addOperators();
+                return true;
+            }
+        }
+    }
+}
+
+// Signs and brackets before an operand, then the operand; or a call's `)` straight after its `(`.
+bool Parser::parseOperand(bool& callJustOpened) {
+    while (true) {
+        const bool justOpened = callJustOpened;
+        callJustOpened = false;
+        switch (kind()) {
+        case lex::TokenKind::name:
+            take(NodeKind::name);
+            return true;
+        case lex::TokenKind::integer:
+            take(NodeKind::integer);
+            return true;
+        case lex::TokenKind::decimal:
+            take(NodeKind::decimal);
+            return true;
+        case lex::TokenKind::leftParen:
+            pending.push_back({.kind = Pending::Kind::paren, .token = here()});
+            take(NodeKind::parenStart);
+            continue;
+        case lex::TokenKind::rightParen:
+            if (justOpened) {
+                return closeBracket();
+            }
+            break;
+        default:
+            break;
+        }
+        const std::optional<Group> prefix = prefixGroup(kind());
+        if (!prefix) {
+            fail(diagnostics::Kind::expectedExpression, "expected an expression, such as a name or a number");
+            return false;
+        }
+        if (!pending.empty() && isOperator(pending.back()) && !prefixMayFollow(pending.back().group, *prefix)) {
+            failBrackets(pending.back());
+            return false;
+        }
+        pending.push_back({.kind = Pending::Kind::prefix, .group = *prefix, .token = here()});
+        ++current;
+    }
+}
+
+// A binary operator: those waiting that bind tighter are finished first, then it waits in turn.
+bool Parser::parseBinary(Group group) {
+    bool chained = false;
+    while (!pending.empty() && isOperator(pending.back())) {
+        const Order which = order(pending.back().group, group);
+        if (which == Order::rightFirst) {
+            break;
+        }
+        if (which == Order::ambiguous) {
+            failBrackets(pending.back());
+            return false;
+        }
+        if (which == Order::chain) {
+            if (!comparisonsChain(tokens.tokens[pending.back().token].kind(), kind())) {
+                failChain(pending.back());
+                return false;
+            }
+            chained = true;
+        }
+        addTop();
+        if (chained) {
+            break;
+        }
+    }
+    pending.push_back({.kind = Pending::Kind::binary, .group = group, .token = here(), .chained = chained});
+    ++current;
+    return true;
+}
+
+bool Parser::closeBracket() {
+    addOperators();
+    add(pending.back().kind == Pending::Kind::call ? NodeKind::call : NodeKind::paren, here());
+    pending.pop_back();
+    ++current;
+    return true;
+}
+
+// A comma ends one argument of a call; in plain brackets it has no meaning yet.
+bool Parser::nextArgument() {
+    addOperators();
+    if (pending.back().kind != Pending::Kind::call) {
+        fail(diagnostics::Kind::expectedClosingBracket, "expected `)` to close the bracket");
+        return false;
+    }
+    ++current;
+    return true;
+}
+
+// Finishes the operator on top of the stack: its operands are already in the tree.
+void Parser::addTop() {
+    const Pending& top = pending.back();
+    NodeKind nodeKind = NodeKind::prefixOperator;
+    if (top.kind == Pending::Kind::binary) {
+        nodeKind = top.group != Group::compare ? NodeKind::infixOperator
+                   : top.chained               ? NodeKind::chainedComparison
+                                               : NodeKind::comparison;
+    }
+    add(nodeKind, top.token);
+    pending.pop_back();
+}
+
+// Finishes every operator down to the innermost open bracket, or all of them outside brackets.
+void Parser::addOperators() {
+    while (!pending.empty() && isOperator(pending.back())) {
+        addTop();
+    }
+}
+
+bool Parser::insideBrackets() const {
+    for (const Pending& entry : pending) {
+        if (!isOperator(entry)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void Parser::failUnclosed() {
+    const auto innermost = std::find_if(pending.rbegin(), pending.rend(), [](const Pending& entry) {
+        return !isOperator(entry);
+    });
+    fail(diagnostics::Kind::expectedClosingBracket, innermost->kind == Pending::Kind::call
+                                                        ? "expected `,` or `)` after the call's argument"
+                                                        : "expected `)` to close the bracket");
+}
+
+void Parser::failBrackets(const Pending& left) {
+    const std::string_view leftText = lex::spelling(tokens.tokens[left.token].kind());
+    const std::string_view rightText = lex::spelling(kind());
+    const bool prefixAfter = prefixGroup(kind()) && !binaryGroup(kind());
+    std::string message;
+    if (prefixAfter && left.kind == Pending::Kind::prefix) {
+        message = std::format("`{1}` after `{0}` needs brackets: `{0} ({1} a)`", leftText, rightText);
+    } else if (prefixAfter) {
+        message = std::format("`{1}` after `{0}` needs brackets: `a {0} ({1} b)`", leftText, rightText);
+    } else if (left.kind == Pending::Kind::prefix) {
+        message = std::format("`{0}` and `{1}` need brackets to show which comes first: `({0} a) {1} b` or "
+                              "`{0} (a {1} b)`",
+                              leftText, rightText);
+        if (kind() == lex::TokenKind::equalEqual) {
+            message += ", which is `a != b`";
+        }
+    } else {
+        message = std::format("`{0}` and `{1}` need brackets to show which comes first: `(a {0} b) {1} c` or "
+                              "`a {0} (b {1} c)`",
+                              leftText, rightText);
+    }
+    fail(diagnostics::Kind::bracketsNeeded, std::move(message));
+}
+
+void Parser::failChain(const Pending& left) {
+    const lex::TokenKind leftKind = tokens.tokens[left.token].kind();
+    const std::string_view leftText = lex::spelling(leftKind);
+    const std::string_view rightText = lex::spelling(kind());
+    const std::string fix = std::format("write `a {0} b and b {1} c`", leftText, rightText);
+    if (leftKind == lex::TokenKind::notEqual || kind() == lex::TokenKind::notEqual) {
+        fail(diagnostics::Kind::mixedChain, "`!=` doesn't chain: " + fix);
+    } else if (leftKind == lex::TokenKind::equalEqual || kind() == lex::TokenKind::equalEqual) {
+        fail(diagnostics::Kind::mixedChain, std::format("`{}` and `{}` can't chain: ", leftText, rightText) + fix);
+    } else {
+        fail(diagnostics::Kind::mixedChain,
+             std::format("`{}` and `{}` point opposite ways, so they can't chain: ", leftText, rightText) + fix);
+    }
+}
+
+} // namespace parse

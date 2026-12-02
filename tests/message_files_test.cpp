@@ -57,7 +57,9 @@ void checkMessageFile(const std::filesystem::path& path) {
     const std::filesystem::path relative = std::filesystem::relative(path, messageTestFolder());
     const std::string where = std::filesystem::relative(path, repoFolder()).generic_string();
     const std::string fileText = bytesOf(path);
-    auto front = runFrontEnd(withoutMessageComments(fileText));
+    // A layer's files see only the messages of that layer and those below it.
+    const Through through = relative.begin()->string() == "check" ? Through::check : Through::parse;
+    auto front = runFrontEnd(withoutMessageComments(fileText), through);
     const std::vector<PlacedMessage> messages = placedMessagesOf(*front);
     const bool namedToFail = relative.filename().string().starts_with("fail_");
     if (namedToFail && messages.empty()) {

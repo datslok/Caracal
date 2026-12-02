@@ -4,6 +4,7 @@
 #include <format>
 #include <limits>
 #include <optional>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -37,13 +38,49 @@ public:
         : tree(tree), tokens(tokens), names(names), files(files), collector(collector), print(names.find("print")) {}
 
     program::Program run() {
-        for (const parse::Node& node : tree) {
-            visit(node);
+        for (const parse::NodeRange& statement : parse::topLevelStatements(tree)) {
+            checkStatement(statement);
         }
         return std::move(result);
     }
 
 private:
+    // So far a line holding calls, names and whole numbers; anything else the parser reads gets one message until
+    // the `checker` step (ROADMAP.md). A line the parser couldn't read already has its message.
+    void checkStatement(const parse::NodeRange& statement) {
+        const parse::NodeKind root = nodeAt(statement.end - 1).kind;
+        if (root == parse::NodeKind::errorStatement || root == parse::NodeKind::invalidDefinition) {
+            return;
+        }
+        if (root != parse::NodeKind::expressionStatement || !onlyCalls(statement)) {
+            report(diagnostics::Kind::notBuiltYet, spanOf(nodeAt(statement.begin).token),
+                   "not built yet; so far Caracal runs only `print` of whole numbers");
+            return;
+        }
+        for (std::size_t index = statement.begin; index < statement.end; ++index) {
+            visit(nodeAt(index));
+        }
+    }
+
+    bool onlyCalls(const parse::NodeRange& statement) const {
+        for (std::size_t index = statement.begin; index + 1 < statement.end; ++index) {
+            switch (nodeAt(index).kind) {
+            case parse::NodeKind::name:
+            case parse::NodeKind::integer:
+            case parse::NodeKind::callStart:
+            case parse::NodeKind::call:
+                break;
+            default:
+                return false;
+            }
+        }
+        return true;
+    }
+
+    const parse::Node& nodeAt(std::size_t index) const {
+        return tree[parse::NodeIndex{.value = static_cast<std::uint32_t>(index)}];
+    }
+
     void visit(const parse::Node& node) {
         switch (node.kind) {
         case parse::NodeKind::name:
@@ -55,12 +92,11 @@ private:
             return;
         case parse::NodeKind::call:
             return call(node);
-        case parse::NodeKind::statement:
-            // A statement the parser couldn't read has no children; a good one has its expression.
-            if (!node.hasError) {
-                operands.pop_back();
-            }
+        case parse::NodeKind::expressionStatement:
+            operands.pop_back();
             return;
+        default:
+            throw std::logic_error(std::string("the checker can't visit a ") + parse::nameOf(node.kind));
         }
     }
 

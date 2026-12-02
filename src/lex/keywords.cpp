@@ -57,3 +57,16 @@ Keywords::Keywords(base::Interner& names) {
 }
 
 } // namespace lex
+
+namespace lex {
+
+std::string_view keywordSpelling(TokenKind kind) {
+    for (const Keyword& keyword : keywordList) {
+        if (keyword.kind == kind) {
+            return keyword.text;
+        }
+    }
+    return {};
+}
+
+} // namespace lex

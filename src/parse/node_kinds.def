@@ -1,0 +1,78 @@
+// Every kind of node in the syntax tree, in one list, with its shape: how many children it has. A node with a fixed
+// count has exactly that many subtrees just before it. A node whose children run back to a start node (`untilStart`)
+// has every subtree after that start, which comes first among its children; the start's own children, if any, come
+// before it. So the tree needs no child counts stored (docs/architecture/parser.md).
+//
+// CARACAL_NODE(name, children, start): `start` is the kind a back-to-start node runs back to, else `name` itself.
+
+// Leaves.
+CARACAL_NODE(name, 0, name)
+CARACAL_NODE(integer, 0, integer)
+CARACAL_NODE(decimal, 0, decimal)
+// A name being defined here: a variable, a loop variable, a parameter. Never looked up.
+CARACAL_NODE(bindingName, 0, bindingName)
+CARACAL_NODE(breakStatement, 0, breakStatement)
+CARACAL_NODE(continueStatement, 0, continueStatement)
+CARACAL_NODE(returnNothing, 0, returnNothing)
+// A line that couldn't be read, its nodes dropped; at its first token.
+CARACAL_NODE(errorStatement, 0, errorStatement)
+// A definition's line that couldn't be read, at the name it defines, so later uses of the name stay silent.
+CARACAL_NODE(invalidDefinition, 0, invalidDefinition)
+
+// Starts, which bracketing nodes run back to.
+CARACAL_NODE(parenStart, 0, parenStart)
+// The `(` of a call; its one child is the callee.
+CARACAL_NODE(callStart, 1, callStart)
+CARACAL_NODE(blockStart, 0, blockStart)
+CARACAL_NODE(ifStart, 0, ifStart)
+CARACAL_NODE(elifStart, 0, elifStart)
+CARACAL_NODE(elseStart, 0, elseStart)
+CARACAL_NODE(whileStart, 0, whileStart)
+CARACAL_NODE(forStart, 0, forStart)
+// At the function's name.
+CARACAL_NODE(functionStart, 0, functionStart)
+CARACAL_NODE(parametersStart, 0, parametersStart)
+
+// Expressions. An operator's token says which it is.
+CARACAL_NODE(paren, untilStart, parenStart)
+// At the `)`: the callee's call start, then the arguments.
+CARACAL_NODE(call, untilStart, callStart)
+CARACAL_NODE(prefixOperator, 1, prefixOperator)
+CARACAL_NODE(infixOperator, 2, infixOperator)
+CARACAL_NODE(comparison, 2, comparison)
+// A comparison continuing a chain: its left child is the comparison before it, whose right side it compares again.
+CARACAL_NODE(chainedComparison, 2, chainedComparison)
+
+// Statements.
+CARACAL_NODE(expressionStatement, 1, expressionStatement)
+// At the `:`: the type.
+CARACAL_NODE(typeAnnotation, 1, typeAnnotation)
+// At the `:=`: the binding name and the value.
+CARACAL_NODE(definition, 2, definition)
+// At the `=`: the binding name, the type annotation and the value.
+CARACAL_NODE(typedDefinition, 3, typedDefinition)
+// At the `=` or `+=`: the target and the value.
+CARACAL_NODE(assignment, 2, assignment)
+CARACAL_NODE(returnValue, 1, returnValue)
+// At the block's end: its statements.
+CARACAL_NODE(block, untilStart, blockStart)
+// The condition and the block.
+CARACAL_NODE(elifClause, untilStart, elifStart)
+// The block.
+CARACAL_NODE(elseClause, untilStart, elseStart)
+// The condition, the block, then any elif clauses and an else clause.
+CARACAL_NODE(ifStatement, untilStart, ifStart)
+// The condition and the block.
+CARACAL_NODE(whileStatement, untilStart, whileStart)
+// The loop variable's binding name, what it runs over, the block.
+CARACAL_NODE(forStatement, untilStart, forStart)
+// The binding name.
+CARACAL_NODE(parameter, 1, parameter)
+// The binding name and the type annotation.
+CARACAL_NODE(typedParameter, 2, typedParameter)
+// At the `)`: the parameters.
+CARACAL_NODE(parameters, untilStart, parametersStart)
+// At the `->`: the type.
+CARACAL_NODE(returnType, 1, returnType)
+// At the `:=`: the parameters, a return type if written, then the body: one expression or a block.
+CARACAL_NODE(function, untilStart, functionStart)

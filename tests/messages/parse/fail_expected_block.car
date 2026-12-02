@@ -1,0 +1,4 @@
+# A line ending in `:` needs an indented block below it.
+if x > 0:
+# message at 1: expected-block: expected an indented block below the line ending in `:` (5)
+print(1)

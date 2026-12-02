@@ -5,5 +5,6 @@ add_library(lex STATIC
     symbols.cpp
     indentation.cpp
     keywords.cpp
+    spelling.cpp
 )
 target_link_libraries(lex PUBLIC source unicode)

@@ -1,0 +1,4 @@
+# message at 11: expected-equal: expected `=` and a value after the type, as in `speed: f32 = 5.5` (0)
+speed: f32
+# message at 13: expected-equal: expected `:=` after the return type, then the function's body (1)
+f(x) -> f64 x

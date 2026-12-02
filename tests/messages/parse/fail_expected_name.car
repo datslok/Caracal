@@ -1,0 +1,5 @@
+# message at 5: expected-name: expected the loop's name after `for`, as in `for i in 1 .. n:` (1)
+for 1 in xs:
+    print(1)
+# message at 3: expected-name: expected a parameter's name, as in `x` or `x: f64` (1)
+f(1) := 2

@@ -1,0 +1,48 @@
+# The parser
+
+Covers: `src/parse/`, `tests/parse_test.cpp`, `tests/tree_text.h`, `tests/tree_text.cpp`, `tests/front_speed.cpp`, `tests/messages/parse/`
+
+Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it reads: `docs/design/syntax.md`; the research behind it: `docs/research/PARSER_AND_ERRORS.md` and `docs/research/PRECEDENCE.md`.
+
+## The tree
+
+- **One flat list of 8-byte nodes, children before their parent** (Carbon's postorder, `tree.h`): kind, an error bit, a token. `x := 1 + 2` is `bindingName x`, `integer 1`, `integer 2`, `infixOperator +`, `definition :=`.
+- **Shapes, not child counts** (`node_kinds.def`, one list): a node has a fixed number of children (`infixOperator` two) or runs back to a start node (`block` back to `blockStart`, `call` back to `callStart`, whose one child is the callee). `shapeOf` gives each kind's shape, so the tree stores no sizes; `topLevelStatements` and the tests' printer rebuild the nesting from it, throwing on a broken tree.
+- **Statements:** `expressionStatement`, `definition` (`x := v`), `typedDefinition` (`x: T = v`), `assignment` (`=`, `+=` and the rest, at the operator), `returnValue`, `returnNothing`, `breakStatement`, `continueStatement`, `ifStatement` with its `elifClause`s and `elseClause`, `whileStatement`, `forStatement`, `function`.
+- **A name being defined** (a variable, a loop variable, a parameter) is a `bindingName`, never a `name`, so the checker never looks it up.
+- **Functions:** `functionStart` at the name, `parameters` holding `parameter` or `typedParameter` nodes, an optional `returnType`, then the body: one expression or a `block`.
+
+## Files
+
+`parser.h` holds the class; `parse.cpp` the loop over lines, blocks and recovery; `statements.cpp` each kind of line; `expression.cpp` expressions; `precedence.cpp` the operator table.
+
+## Lines and blocks
+
+- **The loop reads a line at a time.** Its first token picks the kind: a keyword, or a name followed by `:=` (a definition), `:` (a typed one) or `(`, where a look past the matching `)` for `->` or `:=` tells a function from a call. The look costs one more pass over the brackets, once a line.
+- **Blocks are the lexer's `blockStart` and `blockEnd` tokens.** A header's block is pushed on a stack of open blocks with what it belongs to; its `blockEnd` adds the `block` node and the node closing its statement. No recursion, so nesting has no depth limit.
+- **An if chain** stays open under its blocks until a line that isn't `elif` or `else` at its level, or right after its `else`; then the `ifStatement` node is added.
+
+## Expressions
+
+- **Dijkstra's shunting yard** (`expression.cpp`): operands go straight into the tree; operators and brackets wait on a stack until the next operator shows which binds first. The output is postorder, as stored.
+- **The operator table** (`precedence.cpp`): `order(left, right)` answers left first, right first, ambiguous, or chain, Carbon's partial order. Its rows and exceptions are the user's table in `syntax.md`: `^` top-down, a sign below `^`, `%` apart from `+ - * / //`, nothing after `/` or `//`, `..` once, `and` apart from `or`, `not` only before `and` and `or`.
+- **Prefix operators** are checked against the operator before them (`prefixMayFollow`): `a == not b` and `not not a` need brackets.
+- **Chains:** a comparison meeting a comparison finishes it and marks itself `chainedComparison`, whose left child is the comparison before it; directions must match (`comparisonsChain`). `!=` never chains.
+- **Brackets** are kept as `paren` nodes, for the formatter later; a call's arguments are separated by commas.
+
+## Mistakes
+
+- **One message a line:** the first problem is reported, what was built of the line dropped, and one `errorStatement` left at its first token. On a definition's line it is an `invalidDefinition` at the name instead, so the checker can keep later uses of the name quiet.
+- **A broken line skips its block,** and a broken `if` its `elif` and `else` lines with theirs, so a lost header gives no ghost messages from lines that depended on it.
+- **A forgotten `:` at a header's end** is reported (`expected-colon`) and taken as written, so the block below is still read.
+- **No block below a header:** `expected-block` and an empty block marked with the error. **A block below no header:** `unexpected-indent` once, its lines read as if they weren't indented.
+- **Its messages:** `expected-expression`, `expected-closing-bracket`, `expected-end-of-line`, `brackets-needed` (both readings shown), `mixed-chain` (the fix with `and`), `expected-colon`, `expected-block`, `unexpected-indent`, `misplaced-clause`, `expected-name`, `expected-in`, `expected-equal`. An error token from the lexer adds no second message.
+- **Not yet:** a block's body on its header line and a comma after the last argument are refused until decided (`docs/DESIGN.md`, "Still open"); indexing, fields, lists, `->`, `in` as a test, `=>`, `const` and tuples come with their phases.
+
+## Speed
+
+`build/release/front_speed.exe` lexes and parses a generated file of everyday lines, 15.2 MB, 4.3 million tokens and 3.8 million nodes, five times each, and prints the best runs. Measured Dec 2 2026 on a release build: **parsing about 29 ms, 520 MB/s, 6.8 ns a token**, a ninth of lexing's time. The cost grows with the tokens, once, plus the look past a function's brackets.
+
+## Tests
+
+`tests/parse_test.cpp` runs the front end through the parser (`Through::parse`), parses calls, brackets and signs nested 100,000 deep and `if` blocks 2,000 deep, and compares the tree printed as nested brackets (`tests/tree_text.h`: `(definition x (+ 1 (* 2 3)))`) and the messages' kinds. Each message has a file in `tests/messages/parse/`; `slice_grammar.car` holds everything the slice reads and must give no message.

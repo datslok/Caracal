@@ -16,6 +16,7 @@ add_executable(tests
     source_test.cpp
     lex_test.cpp
     parse_test.cpp
+    tree_text.cpp
     check_test.cpp
     message_files.cpp
     message_files_test.cpp
@@ -30,6 +31,6 @@ add_executable(tests
 )
 target_link_libraries(tests PRIVATE test_framework driver unicode)
 
-# The lexer's speed, run by hand on a release build (docs/architecture/lexer.md); not a test.
-add_executable(lex_speed lex_speed.cpp)
-target_link_libraries(lex_speed PRIVATE lex)
+# The lexer's and parser's speed, run by hand on a release build (docs/architecture/parser.md); not a test.
+add_executable(front_speed front_speed.cpp)
+target_link_libraries(front_speed PRIVATE parse)
