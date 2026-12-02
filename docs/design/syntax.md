@@ -40,6 +40,7 @@ velocty = velocity + acceleration * dt   # error: velocty doesn't exist
 **Why:** in Python, `x = 5` both creates and changes, so a typo silently makes a new variable and the real one stays 0. Here it's one extra character for a whole class of bugs gone.
 
 - **A variable lives in the block it's made in.**
+- **Rule (the user's, Dec 2 2026): a name is defined once while it lives,** in its block or any block inside it: `total := total + i` in a loop, while `total` lives outside, is an error, "`total` is already defined on line 1", with the fix `total = total + i`. Blocks side by side may reuse a name (two loops' `for i`). **Why:** a name means one thing wherever it's read, and the loop above would silently print 0 in Rust, Go or Swift, the bug `:=` exists to stop; Zig and C# rule it out too ([research](../research/CHECKER.md)). Allowing it later breaks no program.
 - **But a name defined in every branch** of an `if`/`else` or `try`/`except`, with the same type, lives on after the block. Defined in only some branches, it's an error to use it afterwards.
 
   ```

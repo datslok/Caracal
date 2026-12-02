@@ -11,7 +11,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 
 | Python habit | Caracal | Decision |
 |---|---|---|
-| `x = 5` creates | `x := 5` creates, `x = 6` changes; `=` on an unknown name is an error | syntax.md |
+| `x = 5` creates | `x := 5` creates, once while it lives; `x = 6` changes; `=` on an unknown name is an error | syntax.md |
 | `def f(x):` | `f(x) := x^2`; longer: `f(x: f64) -> f64 :=` then an indented block | syntax.md |
 | `x ** 2` | `x^2` | syntax.md |
 | `range(n)` | `0 ..< n`; `1 .. n` includes n; spaces round `..` and `..<` | syntax.md |
