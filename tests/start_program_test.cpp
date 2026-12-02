@@ -90,6 +90,16 @@ TEST(aStartedProgramWritesWhereItIsTold) {
     CHECK_EQUAL(bytesOf(errorsPath), std::string("err \r\n"));
 }
 
+TEST(aProgramRunsInTheFolderItIsGiven) {
+    const std::filesystem::path folder = freshFolder("start_program_folder");
+    driver::ProgramEnding ending = driver::runProgram({.program = commandInterpreter(),
+                                                       .arguments = L"/c echo here> here.txt",
+                                                       .workingFolder = folder,
+                                                       .timeoutMilliseconds = 10000});
+    CHECK_EQUAL(ending.exitCode, 0);
+    CHECK_EQUAL(bytesOf(folder / "here.txt"), std::string("here\r\n"));
+}
+
 TEST(aProgramThatCannotStartSaysWhy) {
     const std::filesystem::path missing = freshFolder("start_program_missing") / "missing.exe";
     driver::ProgramEnding ending = driver::runProgram({.program = missing});

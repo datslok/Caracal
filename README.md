@@ -35,7 +35,7 @@ plot(t, θ)
 
 ## Where things stand
 
-The core language is decided (phase 0) and the tooling built (phase 1): `caracal --version` runs, with its tests. Caracal compiles nothing yet; phase 2's first program is `caracal run fib.car`.
+The core language is decided (phase 0) and the tooling built (phase 1). Phase 2's slice compiles: whole numbers and decimals, `:=`, `if`, loops, typed functions and `print`, into a Windows program with no C library, run by `caracal run`. Its milestone, `fib.car` with a typo's clear message, is next.
 
 - [docs/DESIGN.md](docs/DESIGN.md): every decision about the language so far, by topic, with examples and reasons
 - [ROADMAP.md](ROADMAP.md): what comes next
@@ -58,6 +58,16 @@ build/release/caracal.exe --version
 ```
 
 The first command configures once, downloading Unicode's data files (5.7 MB, once, so it needs the internet); the second builds `caracal.exe` and `tests.exe`. Building needs Python, which turns Unicode's files into tables. `cmake --preset debug` and `ninja -C build/debug` make a build for the debugger. More in [docs/architecture/build.md](docs/architecture/build.md).
+
+To run a program, or build one to keep:
+
+```
+build/release/caracal.exe run fib.car              # builds it, or finds it in the cache, and runs it
+build/release/caracal.exe build fib.car -o fib.exe # writes fib.exe; without -o, into the current folder
+build/release/caracal.exe settings                 # every setting, such as --set timeout=10
+```
+
+Built programs are kept in `%LOCALAPPDATA%\caracal`, and ones unused for 5 days are deleted by themselves. `caracal run`'s exit code is the program's, 101 after a run-time error, 1 when the code has mistakes, and 124 when `--set timeout` stopped it.
 
 - **Tests:** `powershell -File tools/visible_tests.ps1` builds, then runs every test and check in a window of its own. The tools' tests need Python.
 - **Git's hooks:** run `git config core.hooksPath tools/githooks` once per clone, so every commit is checked for personal details and broken docs.

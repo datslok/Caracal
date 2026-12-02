@@ -6,12 +6,28 @@ How `caracal` reads its command line and sets its settings: every setting by `--
 
 | Command | Does |
 |---|---|
+| `caracal run fib.car` | Builds the program through the cache, or finds it there, and runs it; its exit code is the program's (below) |
+| `caracal build fib.car` | The same build, then the program copied to `fib.exe` in the current folder, or to `--set output=path` (`-o path`) |
 | `caracal --version` | `caracal 0.1.0 (LLVM 23.1.3)`: Caracal's version from CMake's `project()`, LLVM's from the library itself |
 | `caracal --help`, or nothing | The commands, `--set` and each alias with the `--set` it means |
 | `caracal settings` | Every setting as `name = value  (what it takes)  what it does` |
 | `--set name=value` | Sets one setting, with any command; the value is everything after the first `=` |
 
-A problem prints as `caracal: ...` on the error stream, every one of them, not only the first; then the exit code is 1.
+A problem prints as `caracal: ...` on the error stream, every one of them, not only the first; then the exit code is 1. `main` writes bytes as they are, so caracal's lines end in `\n` alone, as its programs' do, not C's `\r\n` for Windows' text.
+
+## How `run` and `build` end
+
+| Exit code | When | Printed by caracal |
+|---|---|---|
+| 0, or the program's own | The program ended by itself | Nothing |
+| 1 | Mistakes in the code, a bad setting or file, a cache that can't be used | The messages, in the chosen form and colour |
+| 101 | A run-time error | Nothing; the program printed its own message |
+| 124 | `--set timeout=N` stopped the program and all it started | `caracal: fib.car was stopped after N seconds (--set timeout=N)` |
+| A crash's, whole | Windows ended the program (`0xC00000FD`) | `caracal: fib.car crashed: STATUS_STACK_OVERFLOW (0xC00000FD)` |
+
+- **A build** (`run.cpp`, `buildCached`): the cache is cleaned if due, then looked in by a key whose shaping is Caracal's and LLVM's versions, the running compiler's size and time (so a rebuilt caracal never reuses an older one's programs), code generation's settings as their own `visit` lists them (a new setting joins by itself), and the source's printed name. On a miss the program is built into the entry's work folder and stored with the sources' texts as the compiler read them.
+- **Messages:** printed with `printMessages`, coloured when `standardErrorGetsColor` says so. With a program they are warnings, written out before it starts, so they come before its output.
+- **The cache's lock** is let go before the program starts, so a second run of it isn't kept waiting.
 
 ## One description, many visitors
 
@@ -24,8 +40,8 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 ## The layers
 
 - **`base/`**: the visitor, applying and listing; it knows no setting.
-- **`pipeline/`**: `pipeline::Settings`, the one struct (`docs/LAYOUT.md`), with each layer's options as a group as the layers arrive. So far `runName` (text, at most 64 bytes): Claude's runs are named `claude`, so the Stop hook tells them from the user's (`docs/architecture/hooks.md`); and `optimize` (0 to 3, default 2), `codegen::Options`, flat rather than a group so it reads `--set optimize=0` (`docs/architecture/compiling.md`); and `messageFormat`, `color` and `maxErrors`, `diagnostics::Options`, flat too, as the messages name them (`docs/architecture/foundations.md`).
-- **`driver/`**: `parseCommandLine` reads the words into a command, assignments and problems; `aliases` is the table of short flags, each one row (empty until `-O` comes with code generation); `runCaracal` does a whole run and returns what to print and the exit code, so `main` only prints and tests run caracal whole.
+- **`pipeline/`**: `pipeline::Settings`, the one struct (`docs/LAYOUT.md`), with each layer's options as a group as the layers arrive. So far `runName` (text, at most 64 bytes): Claude's runs are named `claude`, so the Stop hook tells them from the user's (`docs/architecture/hooks.md`); `timeout` (seconds, 0 to a week, 0 for none), `output` (a path) and the group `cache` (`cache.folder`, empty for the folder per user; `cache.keepDays`, 1 to 3650, default 5), for `run` and `build`; and `optimize` (0 to 3, default 2), `codegen::Options`, flat rather than a group so it reads `--set optimize=0` (`docs/architecture/compiling.md`); and `messageFormat`, `color` and `maxErrors`, `diagnostics::Options`, flat too, as the messages name them (`docs/architecture/foundations.md`).
+- **`driver/`**: `parseCommandLine` reads the words into a command, its file (`run` and `build` take one), assignments and problems; `aliases` is the table of short flags, each one row: so far `-o`, whose empty value means it takes the next word (`-o game.exe` is `--set output=game.exe`); `runCaracal` does a whole run and returns what to print and the exit code, so `main` only prints and tests run caracal whole.
 
 `driver` links LLVM's shared library (`libLLVM-23.dll`): `caracal.exe` runs with `C:\msys64\ucrt64\bin` on `PATH` (`docs/architecture/build.md`).
 
@@ -36,7 +52,7 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 - **The order** (`colorChoice`, pure, so tests give it any environment): `--set color=always` or `never`; then `NO_COLOR`, then `FORCE_COLOR`, each only when set and not empty; `TERM=dumb` off; otherwise the terminal decides.
 - **Is it a terminal?** (`terminalKind`): Windows' console is a character device whose mode can be read; MSYS2's and Cygwin's terminal is a pipe named `\msys-…-pty…`, as Rust, Git and Go test it; anything else, a file or an agent's pipe, is not.
 - **The console's colour codes** are turned on with `ENABLE_VIRTUAL_TERMINAL_PROCESSING`; an old Windows refuses, and the messages stay plain unless colour was forced.
-- **Not yet called:** `standardErrorGetsColor` joins it all for `caracal run` and `build` (`run-command`), whose tests run it end to end.
+- **`standardErrorGetsColor`** joins it all for `caracal run` and `build`, whose tests run it end to end.
 
 ## Starting a program
 
@@ -70,6 +86,8 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 - **Cost:** a run looks at its sources' sizes and times, reads only the changed ones, and writes nothing on most hits; cleaning looks at the cache once a day.
 
 ## Tests
+
+`tests/run_command_test.cpp` runs the real `caracal.exe` from a folder of its own with a cache of its own, never the user's: what a program prints, each ending's exit code and line (a run-time error, mistakes, a timeout, a crash, a missing file), messages' colour and JSON form, a second run found in the cache, a setting making another program, `build` into the current folder and to `-o`, and `\n` line endings. `tests.exe` depends on `caracal.exe`, so building one builds both.
 
 `tests/program_cache_test.cpp` drives the cache with a fake clock and Windows' file times: found once built, changed sources, the size-and-time shortcut and Zig's guard on both sides, a source changed back, shaping, two folders sharing a program, a second run waiting on the lock, cleaning by age and at most daily, work folders.
 

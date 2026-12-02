@@ -12,9 +12,10 @@
 
 namespace {
 
-// An alias table standing in for caracal's own, which is empty until code generation brings -O.
-constexpr std::array<driver::Alias, 1> sampleAliases = {
-    driver::Alias{.flag = "-O2", .name = "codegen.optimise", .value = "2"}};
+// An alias table standing in for caracal's own: one with its value, one taking the next word as its value.
+constexpr std::array<driver::Alias, 2> sampleAliases = {
+    driver::Alias{.flag = "-O2", .name = "codegen.optimise", .value = "2"},
+    driver::Alias{.flag = "-o", .name = "output", .value = ""}};
 
 driver::CommandLine parse(std::vector<std::string_view> arguments) {
     return driver::parseCommandLine(arguments, sampleAliases);
@@ -64,11 +65,42 @@ TEST(anAliasIsItsSet) {
     CHECK_EQUAL(line.assignments[0].value, std::string("2"));
 }
 
+TEST(runAndBuildTakeTheirFile) {
+    driver::CommandLine run = parse({"run", "fib.car"});
+    CHECK(run.problems.empty());
+    CHECK(run.command == driver::Command::Run);
+    CHECK_EQUAL(run.source, std::string("fib.car"));
+    driver::CommandLine build = parse({"--set", "optimize=0", "build", "sims/fib.car"});
+    CHECK(build.problems.empty());
+    CHECK(build.command == driver::Command::Build);
+    CHECK_EQUAL(build.source, std::string("sims/fib.car"));
+}
+
+TEST(anAliasWithoutAValueTakesTheNextWord) {
+    driver::CommandLine line = parse({"build", "fib.car", "-o", "game.exe"});
+    CHECK(line.problems.empty());
+    REQUIRE_EQUAL(line.assignments.size(), 1);
+    CHECK_EQUAL(line.assignments[0].name, std::string("output"));
+    CHECK_EQUAL(line.assignments[0].value, std::string("game.exe"));
+    driver::CommandLine missing = parse({"build", "fib.car", "-o"});
+    REQUIRE_EQUAL(missing.problems.size(), 1);
+    CHECK_EQUAL(missing.problems[0], std::string("-o needs a value, as in -o game.exe"));
+}
+
+TEST(runAndBuildNeedOneFile) {
+    driver::CommandLine none = parse({"run"});
+    REQUIRE_EQUAL(none.problems.size(), 1);
+    CHECK_EQUAL(none.problems[0], std::string("run needs a .car file, as in caracal run fib.car"));
+    driver::CommandLine two = parse({"build", "a.car", "b.car"});
+    REQUIRE_EQUAL(two.problems.size(), 1);
+    CHECK_EQUAL(two.problems[0], std::string("one file at a time: a.car, then b.car"));
+}
+
 TEST(unknownOptionsAndCommandsAreProblems) {
-    driver::CommandLine line = parse({"--nope", "build", "-O9"});
+    driver::CommandLine line = parse({"--nope", "make", "-O9"});
     REQUIRE_EQUAL(line.problems.size(), 3);
     CHECK_EQUAL(line.problems[0], std::string("unknown option '--nope': caracal --help lists them"));
-    CHECK_EQUAL(line.problems[1], std::string("unknown command 'build': caracal --help lists them"));
+    CHECK_EQUAL(line.problems[1], std::string("unknown command 'make': caracal --help lists them"));
     CHECK_EQUAL(line.problems[2], std::string("unknown option '-O9': caracal --help lists them"));
 }
 
@@ -80,8 +112,9 @@ TEST(twoCommandsAreAProblem) {
 
 TEST(helpListsTheCommandsAndEachAlias) {
     std::string help = driver::helpText(sampleAliases);
-    for (std::string_view part : {"caracal --version", "caracal --help", "caracal settings", "--set name=value", "-O2",
-                                  "--set codegen.optimise=2"}) {
+    for (std::string_view part :
+         {"caracal run fib.car", "caracal build fib.car", "caracal --version", "caracal --help", "caracal settings",
+          "--set name=value", "-O2", "--set codegen.optimise=2", "-o <value>", "--set output=<value>"}) {
         CHECK(help.contains(part));
     }
 }
@@ -108,6 +141,15 @@ TEST(aRunListsTheSettings) {
     CHECK_EQUAL(result.exitCode, 0);
     const std::string takes = "runName =   (text, at most 64 bytes)  ";
     const std::string about = "A name for this run, seen in the process list; Claude's runs are named claude\n";
+    const std::string timeout = std::string("timeout = 0  (0 to 604800)  ") +
+                                "Seconds before caracal run stops the program, exit code 124; 0 waits for ever\n";
+    const std::string output = std::string("output =   (text, at most 32767 bytes)  ") +
+                               "Where caracal build writes the program; empty for fib.exe in the current folder\n";
+    const std::string cacheFolder = std::string("cache.folder =   (text, at most 32767 bytes)  ") +
+                                    "Where built programs are kept; empty for the folder per user, " +
+                                    "%LOCALAPPDATA%\\caracal\n";
+    const std::string keepDays =
+        "cache.keepDays = 5  (1 to 3650)  Programs unused this many days are deleted from the cache\n";
     const std::string optimize =
         "optimize = 2  (0 to 3)  How hard LLVM optimises the program: 0 compiles fastest, 3 tries hardest\n";
     const std::string processor =
@@ -119,7 +161,8 @@ TEST(aRunListsTheSettings) {
                               "Colour in messages: auto colours only a terminal, and NO_COLOR turns it off\n";
     const std::string maxErrors = std::string("maxErrors = 20  (0 to 1000000)  ") +
                                   "How many errors a run shows before it stops showing them; 0 shows every one\n";
-    CHECK_EQUAL(result.output, takes + about + optimize + processor + format + color + maxErrors);
+    CHECK_EQUAL(result.output, takes + about + timeout + output + cacheFolder + keepDays + optimize + processor +
+                                   format + color + maxErrors);
 }
 
 // The decided names (docs/design/errors.md): `--set maxErrors`, `--set color=never`, `--set messageFormat=json`.

@@ -10,10 +10,23 @@ namespace pipeline {
 
 // The compiler's one settings struct (CLAUDE.md rule 5): each layer's own options struct joins as a group as the
 // layers arrive (docs/LAYOUT.md).
+// Where caracal run and build keep what they build (docs/design/building.md, the user's choices).
+struct CacheSettings {
+    // Empty for the per-user folder, %LOCALAPPDATA%\caracal; tests give their own.
+    std::string folder;
+    // Programs unused this many days are deleted, Go's 5 by default.
+    int keepDays = 5;
+};
+
 struct Settings {
     // Claude's runs are named claude, so the Stop hook tells them from the user's (docs/design/building.md); in
     // phase 7 it can name the channel to a running program.
     std::string runName;
+    // Seconds before caracal run stops the program and all it started, exit code 124; 0 waits for ever.
+    int timeout = 0;
+    // Where caracal build writes the program; empty for the source's name in the current folder.
+    std::string output;
+    CacheSettings cache;
     codegen::Options codegen;
     diagnostics::Options diagnostics;
 };

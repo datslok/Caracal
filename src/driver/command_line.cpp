@@ -13,9 +13,15 @@ struct CommandWord {
     Command command;
 };
 
-constexpr std::array<CommandWord, 3> commandWords = {CommandWord{.word = "--help", .command = Command::Help},
+constexpr std::array<CommandWord, 5> commandWords = {CommandWord{.word = "--help", .command = Command::Help},
                                                      CommandWord{.word = "--version", .command = Command::Version},
-                                                     CommandWord{.word = "settings", .command = Command::Settings}};
+                                                     CommandWord{.word = "settings", .command = Command::Settings},
+                                                     CommandWord{.word = "run", .command = Command::Run},
+                                                     CommandWord{.word = "build", .command = Command::Build}};
+
+bool takesAFile(Command command) {
+    return command == Command::Run || command == Command::Build;
+}
 
 std::optional<Command> commandNamed(std::string_view word) {
     for (const CommandWord& entry : commandWords) {
@@ -60,7 +66,14 @@ CommandLine parseCommandLine(std::span<const std::string_view> arguments, std::s
                 readAssignment(arguments[++index], line);
             }
         } else if (const Alias* alias = aliasNamed(word, aliases)) {
-            line.assignments.push_back({.name = std::string(alias->name), .value = std::string(alias->value)});
+            if (!alias->value.empty()) {
+                line.assignments.push_back({.name = std::string(alias->name), .value = std::string(alias->value)});
+            } else if (index + 1 == arguments.size()) {
+                line.problems.push_back(std::format("{} needs a value, as in {} game.exe", word, word));
+            } else {
+                line.assignments.push_back(
+                    {.name = std::string(alias->name), .value = std::string(arguments[++index])});
+            }
         } else if (std::optional<Command> command = commandNamed(word)) {
             if (commandGiven) {
                 line.problems.push_back(std::format("one command at a time: {}, then {}", *commandGiven, word));
@@ -70,9 +83,17 @@ CommandLine parseCommandLine(std::span<const std::string_view> arguments, std::s
             }
         } else if (word.starts_with("-")) {
             line.problems.push_back(std::format("unknown option '{}': caracal --help lists them", word));
+        } else if (takesAFile(line.command) && line.source.empty()) {
+            line.source = word;
+        } else if (takesAFile(line.command)) {
+            line.problems.push_back(std::format("one file at a time: {}, then {}", line.source, word));
         } else {
             line.problems.push_back(std::format("unknown command '{}': caracal --help lists them", word));
         }
+    }
+    if (takesAFile(line.command) && line.source.empty() && commandGiven) {
+        line.problems.push_back(
+            std::format("{} needs a .car file, as in caracal {} fib.car", *commandGiven, *commandGiven));
     }
     return line;
 }
@@ -85,7 +106,9 @@ struct HelpRow {
     std::string_view meaning;
 };
 
-constexpr std::array<HelpRow, 3> commandRows = {
+constexpr std::array<HelpRow, 5> commandRows = {
+    HelpRow{.usage = "caracal run fib.car", .meaning = "Builds the program, kept in the cache, and runs it"},
+    HelpRow{.usage = "caracal build fib.car", .meaning = "Builds fib.exe into this folder"},
     HelpRow{.usage = "caracal --version", .meaning = "Caracal's version and LLVM's"},
     HelpRow{.usage = "caracal --help", .meaning = "This text"},
     HelpRow{.usage = "caracal settings", .meaning = "Every setting, its value and what it does"}};
@@ -103,7 +126,11 @@ std::string helpText(std::span<const Alias> aliases) {
     }
     text += "\n" + helpLine("--set name=value", "Sets one setting, for any command");
     for (const Alias& alias : aliases) {
-        text += helpLine(alias.flag, std::format("Means --set {}={}", alias.name, alias.value));
+        if (alias.value.empty()) {
+            text += helpLine(std::format("{} <value>", alias.flag), std::format("Means --set {}=<value>", alias.name));
+        } else {
+            text += helpLine(alias.flag, std::format("Means --set {}={}", alias.name, alias.value));
+        }
     }
     return text;
 }

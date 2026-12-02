@@ -13,6 +13,8 @@ struct ProgramStart {
     std::filesystem::path program;
     // The rest of its command line, already quoted as Windows reads it; empty for none.
     std::wstring arguments = L"";
+    // The folder it runs in; empty for caracal's own.
+    std::filesystem::path workingFolder = {};
     // After this long the program and all it started are stopped; 0 waits for ever.
     int timeoutMilliseconds = 0;
     // Where its standard output and standard error go, as Windows handles; null passes on caracal's own.

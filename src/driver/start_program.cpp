@@ -148,7 +148,8 @@ Started startSuspended(const ProgramStart& start) {
     }
     Started started;
     const BOOL ok = CreateProcessW(start.program.c_str(), commandLine.data(), nullptr, nullptr, !inherited.empty(),
-                                   CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT, nullptr, nullptr,
+                                   CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT, nullptr,
+                                   start.workingFolder.empty() ? nullptr : start.workingFolder.c_str(),
                                    &startup.StartupInfo, &started.process);
     const DWORD error = GetLastError();
     DeleteProcThreadAttributeList(attributes);

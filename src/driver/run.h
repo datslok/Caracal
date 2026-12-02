@@ -14,7 +14,9 @@ struct RunResult {
 };
 
 // One run of caracal with the words after its name: every problem reported, each as "caracal: ...", exit code 1;
-// else the command's answer, exit code 0.
+// else the command's answer. caracal run passes on its program's exit code (101 for a run-time error), or 124 when
+// its timeout stops it; the program writes to caracal's own streams, and the messages before it are written out
+// first, so the order on screen stays right.
 RunResult runCaracal(std::span<const std::string_view> arguments);
 
 } // namespace driver
