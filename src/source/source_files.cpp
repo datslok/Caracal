@@ -95,6 +95,22 @@ Location SourceFiles::locate(base::Position position) const {
             .column = charactersIn(before) + 1};
 }
 
+diagnostics::Place SourceFiles::place(base::Position position) const {
+    const Location location = locate(position);
+    const File& file = files[location.file];
+    const std::uint32_t byteInFile = position.value - file.start.value;
+    return {.fileName = file.name,
+            .line = location.line,
+            .column = location.column,
+            .byteInFile = byteInFile,
+            .byteInLine = byteInFile - file.lineStarts[location.line - 1],
+            .lineText = lineText(location.file, location.line)};
+}
+
+std::string_view SourceFiles::line(base::Position inFile, std::uint32_t line) const {
+    return lineText(fileAt(inFile), line);
+}
+
 std::string_view SourceFiles::lineText(FileId fileId, std::uint32_t line) const {
     const File& file = files[fileId];
     const std::uint32_t start = file.lineStarts[line - 1];

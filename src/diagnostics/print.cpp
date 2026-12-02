@@ -1,0 +1,211 @@
+#include "diagnostics/print.h"
+
+#include "diagnostics/kind.h"
+
+#include <algorithm>
+#include <cstddef>
+#include <format>
+#include <map>
+
+namespace diagnostics {
+
+namespace {
+
+// The lexer counts a tab as 4 spaces (docs/architecture/lexer.md), so a line is shown with it as 4.
+constexpr std::size_t tabWidth = 4;
+
+// How many places text takes on screen: a tab 4, every other character 1 for now; wide characters come with
+// Unicode's East Asian Width (ROADMAP, diagnostics-forms).
+std::size_t screenWidth(std::string_view text) {
+    std::size_t width = 0;
+    for (const char c : text) {
+        if (c == '\t') {
+            width += tabWidth;
+        } else if ((static_cast<unsigned char>(c) & 0xC0) != 0x80) {
+            ++width;
+        }
+    }
+    return width;
+}
+
+std::string shown(std::string_view line) {
+    std::string text;
+    for (const char c : line) {
+        if (c == '\t') {
+            text.append(tabWidth, ' ');
+        } else {
+            text += c;
+        }
+    }
+    return text;
+}
+
+std::string_view severityName(Severity severity) {
+    return severity == Severity::error ? "error" : "warning";
+}
+
+// The column of line numbers left of `|`, as wide as the largest number shown.
+struct Gutter {
+    std::size_t width = 1;
+
+    std::string bar() const {
+        return std::string(width + 1, ' ') + "|\n";
+    }
+
+    std::string numbered(std::uint32_t line, std::string_view text) const {
+        return std::format("{:>{}} | {}\n", line, width, shown(text));
+    }
+
+    std::string marks(std::size_t indent, std::string_view marks) const {
+        return std::string(width + 1, ' ') + "| " + std::string(indent, ' ') + std::string(marks) + "\n";
+    }
+};
+
+// Where a span ends: the place just after it, or, for one ending at a line's end, on that line.
+Place endOf(const Places& places, base::Span span) {
+    return places.place({.value = span.start.value + span.length});
+}
+
+std::uint32_t lastLineOf(const Places& places, base::Span span) {
+    const Place start = places.place(span.start);
+    const Place end = endOf(places, span);
+    return end.line > start.line && end.byteInLine == 0 ? end.line - 1 : end.line;
+}
+
+Gutter gutterFor(const Diagnostic& message, const Places& places) {
+    std::uint32_t largest = lastLineOf(places, *message.span);
+    for (const Help& help : message.help) {
+        if (help.fix) {
+            for (const Edit& edit : help.fix->edits) {
+                largest = std::max(largest, places.place(edit.span.start).line);
+            }
+        }
+    }
+    return {.width = std::to_string(largest).size()};
+}
+
+// The lines a span covers, each underlined over its part; nothing to underline gets one mark where it is.
+std::string snippet(const Places& places, base::Span span, const Gutter& gutter) {
+    const Place start = places.place(span.start);
+    const Place end = endOf(places, span);
+    const std::uint32_t lastLine = lastLineOf(places, span);
+    std::string text;
+    for (std::uint32_t line = start.line; line <= lastLine; ++line) {
+        const std::string_view lineText = line == start.line ? start.lineText : places.line(span.start, line);
+        const std::size_t from = line == start.line ? start.byteInLine : 0;
+        const std::size_t to =
+            line == end.line ? std::min<std::size_t>(end.byteInLine, lineText.size()) : lineText.size();
+        const std::size_t width = to > from ? screenWidth(lineText.substr(from, to - from)) : 0;
+        text += gutter.numbered(line, lineText);
+        text += gutter.marks(screenWidth(lineText.substr(0, from)), std::string(std::max<std::size_t>(width, 1), '^'));
+    }
+    return text;
+}
+
+// One line with its edits made, each marked where it lands: `~` under new text, `+` under an insertion.
+std::string fixedLine(std::uint32_t line, std::string_view lineText, std::vector<std::pair<Place, const Edit*>> edits,
+                      const Gutter& gutter) {
+    std::ranges::sort(edits, {}, [](const auto& edit) { return edit.first.byteInLine; });
+    std::string fixed;
+    std::string marks;
+    std::size_t cursor = 0;
+    for (const auto& [place, edit] : edits) {
+        fixed += lineText.substr(cursor, place.byteInLine - cursor);
+        marks.resize(screenWidth(fixed), ' ');
+        fixed += edit->text;
+        marks.append(screenWidth(edit->text), edit->span.length == 0 ? '+' : '~');
+        cursor = std::min<std::size_t>(place.byteInLine + edit->span.length, lineText.size());
+    }
+    fixed += lineText.substr(cursor);
+    return gutter.numbered(line, fixed) + gutter.marks(0, marks);
+}
+
+std::string fixLines(const Places& places, const Fix& fix, const Gutter& gutter) {
+    std::map<std::uint32_t, std::vector<std::pair<Place, const Edit*>>> byLine;
+    for (const Edit& edit : fix.edits) {
+        const Place place = places.place(edit.span.start);
+        byLine[place.line].emplace_back(place, &edit);
+    }
+    std::string text = gutter.bar();
+    for (const auto& [line, edits] : byLine) {
+        text += fixedLine(line, edits.front().first.lineText, edits, gutter);
+    }
+    return text;
+}
+
+std::string humanMessage(const Diagnostic& message, const Places& places) {
+    std::string text = std::format("{}: {}\n", severityName(severity(message.kind)), message.message);
+    if (!message.span) {
+        for (const Help& help : message.help) {
+            text += std::format("help: {}\n", help.text);
+        }
+        return text;
+    }
+    const Gutter gutter = gutterFor(message, places);
+    const Place start = places.place(message.span->start);
+    text += std::format("{}--> {}:{}:{}\n", std::string(gutter.width, ' '), start.fileName, start.line, start.column);
+    text += gutter.bar();
+    text += snippet(places, *message.span, gutter);
+    if (!message.help.empty()) {
+        text += gutter.bar();
+    }
+    for (const Help& help : message.help) {
+        text += std::format("help: {}\n", help.text);
+        if (help.fix) {
+            text += fixLines(places, *help.fix, gutter);
+        }
+    }
+    return text;
+}
+
+std::string oneLineMessage(const Diagnostic& message, const Places& places) {
+    const std::string_view severity = severityName(diagnostics::severity(message.kind));
+    if (!message.span) {
+        return std::format("{}: {}\n", severity, message.message);
+    }
+    const Place start = places.place(message.span->start);
+    return std::format("{}:{}:{}: {}: {}\n", start.fileName, start.line, start.column, severity, message.message);
+}
+
+std::string counted(std::size_t count, std::string_view what) {
+    return std::format("{} {}{}", count, what, count == 1 ? "" : "s");
+}
+
+std::string summary(std::size_t errors, std::size_t warnings) {
+    if (errors > 0 && warnings > 0) {
+        return std::format("found {} and {}\n", counted(errors, "error"), counted(warnings, "warning"));
+    }
+    return std::format("found {}\n", errors > 0 ? counted(errors, "error") : counted(warnings, "warning"));
+}
+
+} // namespace
+
+std::string printMessages(const std::vector<Diagnostic>& sorted, const Places& places, const Options& options, bool) {
+    if (sorted.empty()) {
+        return {};
+    }
+    const auto errors = static_cast<std::size_t>(std::ranges::count_if(
+        sorted, [](const Diagnostic& message) { return severity(message.kind) == Severity::error; }));
+    const std::size_t limit = options.maxErrors == 0 ? errors : static_cast<std::size_t>(options.maxErrors);
+    const bool human = options.format == MessageFormat::human;
+    std::string text;
+    std::size_t errorsShown = 0;
+    // Past the limit's last error, nothing more is shown, warnings included: the first errors are the ones to fix.
+    for (const Diagnostic& message : sorted) {
+        if (errorsShown == limit && errors > limit) {
+            break;
+        }
+        text += human ? humanMessage(message, places) + "\n" : oneLineMessage(message, places);
+        errorsShown += severity(message.kind) == Severity::error ? 1 : 0;
+    }
+    if (errors > limit) {
+        text += std::format("error: too many errors ({}); fix these and run again, or raise --set maxErrors\n", limit);
+        text += human ? "\n" : "";
+    }
+    if (human) {
+        text += summary(errors, sorted.size() - errors);
+    }
+    return text;
+}
+
+} // namespace diagnostics

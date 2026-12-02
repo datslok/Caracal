@@ -3,6 +3,7 @@
 #include "base/index.h"
 #include "base/position.h"
 #include "diagnostics/collector.h"
+#include "diagnostics/places.h"
 
 #include <cstdint>
 #include <filesystem>
@@ -28,7 +29,7 @@ struct Location {
  * Every loaded .car file. Each gets the next stretch of positions (base/position.h) and a table of where its lines
  * start, built once as it is added, so finding a line is a binary search and a column a walk along one line.
  */
-class SourceFiles {
+class SourceFiles : public diagnostics::Places {
 public:
     // Positions are 32 bits, so all files together hold at most 4 GiB; tests pass a smaller limit.
     explicit SourceFiles(std::uint32_t positionLimit = std::numeric_limits<std::uint32_t>::max())
@@ -57,6 +58,10 @@ public:
 
     // A line as written, without its line ending; lines count from 1.
     std::string_view lineText(FileId file, std::uint32_t line) const;
+
+    // For printing messages (diagnostics/places.h).
+    diagnostics::Place place(base::Position position) const override;
+    std::string_view line(base::Position inFile, std::uint32_t line) const override;
 
 private:
     struct File {
