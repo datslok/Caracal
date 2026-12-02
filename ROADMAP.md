@@ -97,7 +97,13 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Locals, functions and calls; `if`, `while`, `for`, `break`, `continue`; `and` and `or`: `lower-slice`
     - [x] Arithmetic and comparisons on i64 and f64; `//` and `%` round down: `lower-slice`
     - [x] Run-time errors: overflow and division by zero stop the program; `canLower` gone: `lower-slice`
-  - [ ] Decimals at run time: printing (Dragonbox or Schubfach, the form decided), `//` and `%`: `print-decimals`
+  - [x] Decimals at run time: printing them, `//` and `%` ([PRINT_DECIMALS.md](docs/research/PRINT_DECIMALS.md)): `print-decimals`
+    - [x] Decisions: the printed form, the runtime in C++, Schubfach, x86-64-v2, `1.0 / 0.0` warns: `print-decimals`
+    - [x] The runtime's C++ compiled to bitcode by clang, merged into programs that use it; the CPU a setting: `print-decimals`
+    - [x] `//` and `%` on decimals: our own `fmod`, `floor` inline, Python's signs: `print-decimals`
+    - [x] Schubfach: its table from our own script, tested against `std::to_chars` on millions of values: `print-decimals`
+    - [x] `print` of a decimal in the decided form; `inf` and `nan` as names: `print-decimals`
+    - [x] `1.0 / 0.0` warns and points to `inf`; `0.0 / 0.0` to `nan`: `print-decimals`
   - [ ] Messages' JSON form, help lines ("did you mean"), exact fixes, colour, the limit of 20: `diagnostics-forms`
 - [ ] A Windows `.exe` through LLVM, with no C library from day one (Zig: cheap early, painful later)
   - [ ] `caracal run` and `build`: the cache, the exit code, the timeout, the job object, identical builds: `run-command`

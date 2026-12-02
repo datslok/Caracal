@@ -28,6 +28,7 @@
 | [research/COLUMNS.md](research/COLUMNS.md) | What the column in `file:line:column` counts: bytes, characters, width or UTF-16, tool by tool |
 | [research/CHECKER.md](research/CHECKER.md) | The checker: a name defined again, non-boolean conditions, a script's variables in functions, return types worked out |
 | [research/LOWERING.md](research/LOWERING.md) | Lowering: run-time errors elsewhere, overflow checks in LLVM, floored division, a `for` loop's last round |
+| [research/PRINT_DECIMALS.md](research/PRINT_DECIMALS.md) | Printing decimals: other languages' printed forms, runtime code without libc, Schubfach and its rivals, `floor` and `fmod` |
 | [research/BACKEND_WINDOWS.md](research/BACKEND_WINDOWS.md) | LLVM to a Windows .exe with no C library: objects, runtime helpers, lld, determinism, `caracal run`, printing numbers |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
@@ -41,6 +42,7 @@
 | [architecture/parser.md](architecture/parser.md) | The parser: the flat tree and its shapes, lines and blocks, the shunting yard and operator table, recovery, its speed |
 | [architecture/checker.md](architecture/checker.md) | The checker: the checked program's instructions, the passes, one binding per name, did you mean, types, returns, its speed |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
+| [architecture/runtime.md](architecture/runtime.md) | The runtime: freestanding C++ built twice (clang's bitcode for programs, GCC for the compiler), merged on use |
 | [architecture/unicode.md](architecture/unicode.md) | How Unicode's tables are downloaded and generated: name classes, NFC, look-alikes |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders, Claude's runs |
 | [LAYOUT.md](LAYOUT.md) | The compiler's source folders and their layers, base to driver |

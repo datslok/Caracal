@@ -153,3 +153,16 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Every run test builds at `-O0` and `-O2` and compares them, so an optimiser-dependent bug shows.
 - Seen to fail: 14 plants in lowering and the runtime, all caught on the first full run.
 - Two files that already failed the format check on `main` (side-by-side literals clang-format can't settle) were fixed.
+
+### `print-decimals` (Dec 2 2026)
+
+- Research first (`docs/research/PRINT_DECIMALS.md`, two agents: eight languages' printed forms, run where installed; runtimes without libc), then eight decisions, one at a time: `.0` kept, Python's exponent limits with an easy override (the user's addition), the exponent short, `inf` and `nan`, the runtime in C++, Schubfach, x86-64-v2, and `1.0 / 0.0` giving inf with a warning.
+- The user asked what "shortest digits" means; "a way of rounding for print" was the key, with the stored value never changed.
+- The runtime is built twice from one source: clang's bitcode, merged with `LinkOnlyNeeded` and its processor level removed, and GCC's library, so the checker folds `%` with the program's own code.
+- clang's bitcode held this machine's paths in a debug record: made relative, and dropped on merging.
+- Schubfach's first try was wrong in two ways, both from following the paper too loosely or Java too closely: the exact 192-bit multiply let exact boundaries in (the proof needs the paper's own `r_o'`), and Java's two-digit minimum gave `49e-324` for `5e-323`. 153 of 300,000 random values differed from `std::to_chars` before; none after, nor in 70 million more run once.
+- The logarithm constants came out equal to Java's, worked out independently; one less than the chosen one also holds over every exponent, so the generator's test plants a wrong one by a thousandth.
+- `5.0 // 0.0` is inf and `5.0 % 0.0` nan (numpy's), following from the decimal-zero rule rather than CPython's error.
+- Program size: 2.5 KB for `print(42)`, 16 KB once a decimal is printed, the table most of it.
+- Seen to fail: 29 plants across the runtime, lowering, the checker and two tools, all caught; three missed at first showed weak tests (snapping, a filter naming the wrong test, folding cases where the old formula agreed), each strengthened.
+- Heredocs here turn `\n` in a script into a real line break: edit scripts go through the Write tool.

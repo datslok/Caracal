@@ -36,14 +36,14 @@ The syntax tree into the checked program, after the parser (`compiling.md`): wha
 ## Names
 
 - **One binding per name** (`scopes.h`): a name can't be defined again while it lives, so a table indexed by the name's number gives its one meaning, and a list of what each open block defined undoes it at the block's end. A lookup costs one index, however large the program.
-- **Bindings:** a local, a function, `print`, a type (`i64`, `f64`), a type for phase 3 (`f32`, `u8` and the rest give `not-built-yet`), a name left over from some branches of an `if` (`defined-in-some-branches` when used), or a broken definition, which every use accepts in silence.
+- **Bindings:** a local, a function, `print`, `inf` and `nan` (operands like a written decimal), a type (`i64`, `f64`), a type for phase 3 (`f32`, `u8` and the rest give `not-built-yet`), a name left over from some branches of an `if` (`defined-in-some-branches` when used), or a broken definition, which every use accepts in silence.
 - **Functions don't see the script's variables:** the script's names are found before any body, so a function using one hears why (`script-variable-in-function`).
 - **"Did you mean"** (`suggest.cpp`): Rust's way. A name differing only in ASCII capitals comes first. Otherwise, the closest within a third of the typed name's characters, counted by restricted Damerau-Levenshtein, where swapping neighbours is one edit. Ties go to the earliest candidate: the built-in names first, then the names in reach, in the order they were defined (rule 9). It runs only for an unknown name, over the names in reach.
 
 ## Types
 
 - **Types:** `i64`, `f64`, true-or-false (spelled `boolean` in the code until its spelling is decided), and nothing, for a call that gives no value.
-- **A written number stays a number until something uses it:** `2 * g` makes the `2` an f64 when `g` is one. With nothing to decide, a whole number is an i64 and a decimal an f64. Two written numbers are worked out while compiling, with i64 overflow and division by zero caught (`number-too-large`, `division-by-zero`). Decimals are worked out as f64, not exactly; exact numbers come with phase 3's number rules.
+- **A written number stays a number until something uses it:** `2 * g` makes the `2` an f64 when `g` is one. With nothing to decide, a whole number is an i64 and a decimal an f64. Two written numbers are worked out while compiling, with i64 overflow and a whole zero divisor caught (`number-too-large`, `division-by-zero`); a decimal divided by a zero typed in place gives inf or nan with Caracal's first warning, `decimal-division-by-zero`, naming the answer when both sides were written and pointing to `inf` or `nan` (`warnWrittenZero`). Decimals are worked out as f64, not exactly, `//` and `%` by the runtime's own C++ so the result is the program's to the bit (`runtime.md`); exact numbers come with phase 3's number rules.
 - **Typed values never mix:** an i64 and an f64 are an error until one is converted. `/` always gives an f64, from two i64s or two f64s; `//` and `%` round down, as in Python. Arithmetic that can fail while the program runs keeps its operator's position (`Instruction::at`) for the run-time error.
 - **A condition, and each side of `and`, `or` and `not`, takes true or false** (`not-true-or-false`, with the fix `count != 0`).
 
@@ -57,8 +57,8 @@ The syntax tree into the checked program, after the parser (`compiling.md`): wha
 ## Mistakes
 
 - **No cascades:** a failed part is an error operand that every later check accepts in silence, so `print(prnt(1))` gives one message. A local whose definition failed is broken, and its uses are silent too.
-- **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `mismatched-types`, `not-true-or-false`, `number-too-large`, `division-by-zero`, `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `not-built-yet`.
-- **Not built yet:** powers, parameters without a type, ranges outside `for`, printing true or false, printing a decimal and `//` or `%` on decimals (the `print-decimals` step), changing a `for` loop's variable (an open question), functions inside blocks, and types other than i64 and f64. Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
+- **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `mismatched-types`, `not-true-or-false`, `number-too-large`, `division-by-zero`, `decimal-division-by-zero` (a warning), `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `not-built-yet`.
+- **Not built yet:** powers, parameters without a type, ranges outside `for`, printing true or false, changing a `for` loop's variable (an open question), functions inside blocks, and types other than i64 and f64. Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
 
 ## Speed
 

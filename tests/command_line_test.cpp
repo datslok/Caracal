@@ -109,7 +109,10 @@ TEST(aRunListsTheSettings) {
     const std::string about = "A name for this run, seen in the process list; Claude's runs are named claude\n";
     const std::string optimize =
         "optimize = 2  (0 to 3)  How hard LLVM optimises the program: 0 compiles fastest, 3 tries hardest\n";
-    CHECK_EQUAL(result.output, takes + about + optimize);
+    const std::string processor =
+        std::string("processor = x86-64-v2  (x86-64-v2, x86-64-v3 or x86-64-v4)  ") +
+        "The oldest processors the program runs on: x86-64-v2 has every PC since about 2008\n";
+    CHECK_EQUAL(result.output, takes + about + optimize + processor);
 }
 
 // Claude's runs carry --set runName=claude, so the Stop hook can tell them from the user's (docs/design/building.md).

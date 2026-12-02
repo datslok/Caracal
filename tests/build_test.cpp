@@ -3,12 +3,17 @@
 #include "build_helpers.h"
 #include "compile_helpers.h"
 
+#include "lower/lower.h"
 #include "pipeline/build.h"
 
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <memory>
 #include <string>
+
+#include <llvm/IR/LLVMContext.h>
+#include <llvm/IR/Module.h>
 
 // The milestone of print-42: a .car file becomes an .exe that prints, with no C library.
 TEST(printFortyTwoRuns) {
@@ -47,6 +52,47 @@ TEST(optimizeChangesTheProgram) {
     REQUIRE_EQUAL(plain.messages, Lines{});
     REQUIRE_EQUAL(optimised.messages, Lines{});
     CHECK(bytesOf(plain.executable) != bytesOf(optimised.executable));
+}
+
+// The processor setting reaches LLVM: rounding down a decimal is SSE4.1's roundsd on x86-64-v2, AVX's vroundsd on
+// x86-64-v3, so the machine code differs (docs/design/building.md).
+TEST(theProcessorSettingReachesLLVM) {
+    const std::string source = "a := 7.5\nb := 2.0\nif a // b == 3.0:\n    print(1)\n";
+    // Unoptimised, as -O2 works the sum out while compiling and leaves no instruction to differ.
+    pipeline::Settings settings;
+    settings.codegen.optimize = 0;
+    const Built usual = buildWith("processorUsual", source, settings);
+    settings.codegen.processor = codegen::Processor::x86_64_v3;
+    const Built newer = buildWith("processorNewer", source, settings);
+    REQUIRE_EQUAL(usual.messages, Lines{});
+    REQUIRE_EQUAL(newer.messages, Lines{});
+    CHECK(bytesOf(usual.executable) != bytesOf(newer.executable));
+    CHECK_EQUAL(runProgram(newer.executable).output, "1\n");
+}
+
+// The runtime's C++ comes in only as far as the program calls it, internal, and without clang's processor level, so
+// the program's own setting applies to it too (docs/architecture/runtime.md).
+TEST(theRuntimeMergesOnlyWhatIsCalled) {
+    const std::unique_ptr<FrontEnd> front = runFrontEnd("a := 7.5\nb := 2.0\nif a % b == 1.5:\n    print(1)\n");
+    REQUIRE_EQUAL(front->collector.sorted().size(), std::size_t{0});
+    llvm::LLVMContext context;
+    const lower::LoweredProgram lowered = lower::lowerProgram(front->program, front->files, context);
+    const llvm::Function* remainder = lowered.module->getFunction("caracalRemainder");
+    REQUIRE(remainder != nullptr);
+    CHECK(!remainder->isDeclaration());
+    CHECK(remainder->hasInternalLinkage());
+    CHECK(!remainder->hasFnAttribute("target-cpu"));
+    CHECK(!remainder->hasFnAttribute("target-features"));
+    CHECK(lowered.module->getFunction("caracalFloorDivide") == nullptr);
+}
+
+// A warning leaves the program to build and run: `1.0 / 0.0` is inf, as by a variable (docs/design/numbers.md).
+TEST(aWarningStillBuildsTheProgram) {
+    const Built built = build("warningBuilds", "best := 1.0 / 0.0\nprint(best)\n");
+    CHECK(built.succeeded);
+    CHECK_EQUAL(built.messages,
+                Lines{"decimal-division-by-zero: dividing by a written 0.0 gives inf; write `inf` if you mean it"});
+    CHECK_EQUAL(runProgram(built.executable).output, "inf\n");
 }
 
 // The same source gives the same program, byte for byte (rule 9), even built at different times. lld takes the

@@ -67,6 +67,7 @@ LoweredProgram lowerProgram(const program::Program& program, const source::Sourc
     for (std::uint32_t index = 0; index < program.functions.size(); ++index) {
         BodyLowerer(parts, program::FunctionId{.value = index}).lower();
     }
+    runtime.mergeLibrary();
     if (usesDecimals(program)) {
         defineFloatingPointMarker(module);
     }

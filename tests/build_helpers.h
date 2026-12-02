@@ -1,5 +1,6 @@
 #pragma once
 
+#include "pipeline/settings.h"
 #include "process_helpers.h"
 
 #include <filesystem>
@@ -16,6 +17,7 @@ struct Built {
 
 // Writes the source to a fresh folder and builds it there; the test's own file, so nothing comes from the repo.
 Built build(const std::string& testName, const std::string& source, int optimize = 2);
+Built buildWith(const std::string& testName, const std::string& source, const pipeline::Settings& settings);
 
 // Builds the source at -O0 and at -O2 and runs both: the run, after checking that the two printed the same, wrote the
 // same errors and ended alike, since the optimiser must never change what a program does. The errors show the source

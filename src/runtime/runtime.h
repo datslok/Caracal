@@ -1,0 +1,42 @@
+#pragma once
+
+/*
+ * The code Caracal's programs carry beyond their own lines (docs/architecture/runtime.md): freestanding C++ with no
+ * C library and no includes. Clang compiles it to LLVM bitcode that lowering merges into each program using it; GCC
+ * compiles the same files into the compiler, so folding written numbers gives exactly what the program would.
+ * Each function a program calls is extern "C", so lowering finds it by its plain name.
+ */
+
+namespace runtime {
+
+// A printed decimal's longest text, "-2.2250738585072014e-308" (24 bytes), with room to spare.
+inline constexpr int decimalTextBytes = 32;
+
+// value = digits 10^exponent, with no trailing zeros in the digits.
+struct ShortestDecimal {
+    unsigned long long digits;
+    int exponent;
+};
+
+// The shortest digits that read back to a positive, finite value; the closest of them when several are as short
+// (Schubfach's method, docs/architecture/runtime.md).
+ShortestDecimal shortestDecimal(double positive);
+
+extern "C" {
+
+// The decimal as `print` shows it (docs/design/numbers.md): `3.0`, `0.1`, `1e16`, `1e-5`, `inf`, `nan`; written to
+// the text, at most decimalTextBytes, and its length returned.
+int caracalFormatDecimal(double value, char* text);
+
+// Python's `//` on decimals: a // b rounded down, so (a // b) * b + a % b is a, as near as decimals allow. A zero
+// divisor follows IEEE: floor(a / 0.0), so inf, -inf or nan (docs/design/numbers.md).
+double caracalFloorDivide(double dividend, double divisor);
+
+// Python's `%` on decimals: the remainder takes the divisor's sign; by a zero divisor, nan.
+double caracalRemainder(double dividend, double divisor);
+
+// C's fmod, exact: the remainder of dividend / divisor taking the dividend's sign.
+double caracalFmod(double dividend, double divisor);
+}
+
+} // namespace runtime

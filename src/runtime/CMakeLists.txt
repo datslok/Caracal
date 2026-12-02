@@ -1,0 +1,66 @@
+# The runtime: code Caracal's programs carry (docs/architecture/runtime.md). One list of sources, two builds.
+set(RUNTIME_SOURCES
+    print_decimal.cpp
+    remainder.cpp
+)
+set(RUNTIME_HEADERS
+    ${CMAKE_CURRENT_SOURCE_DIR}/runtime.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/decimal_bits.h
+)
+
+# The table of powers of ten for printing decimals, worked out exactly by a script (docs/architecture/runtime.md).
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+set(RUNTIME_GENERATED ${CMAKE_BINARY_DIR}/generated/runtime)
+add_custom_command(
+    OUTPUT ${RUNTIME_GENERATED}/powers_of_ten.h
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/generate_powers_of_ten.py
+        ${RUNTIME_GENERATED}/powers_of_ten.h
+    DEPENDS ${CMAKE_SOURCE_DIR}/tools/generate_powers_of_ten.py
+)
+list(APPEND RUNTIME_HEADERS ${RUNTIME_GENERATED}/powers_of_ten.h)
+
+# By GCC, for the compiler's own use (folding written numbers) and the tests.
+add_library(runtime STATIC ${RUNTIME_SOURCES} ${RUNTIME_GENERATED}/powers_of_ten.h)
+target_include_directories(runtime PUBLIC ${CMAKE_BINARY_DIR}/generated)
+
+# By clang, LLVM's own (the user's go, CLAUDE.md rule 12), to bitcode that lowering merges into programs. It must be
+# the clang of the LLVM Caracal links, or the bitcode may not read back.
+find_program(RUNTIME_CLANG clang++ HINTS ${LLVM_TOOLS_BINARY_DIR} NO_DEFAULT_PATH REQUIRED)
+find_program(RUNTIME_LLVM_LINK llvm-link HINTS ${LLVM_TOOLS_BINARY_DIR} NO_DEFAULT_PATH REQUIRED)
+execute_process(COMMAND ${RUNTIME_CLANG} --version OUTPUT_VARIABLE RUNTIME_CLANG_VERSION COMMAND_ERROR_IS_FATAL ANY)
+if(NOT RUNTIME_CLANG_VERSION MATCHES "clang version ${LLVM_PACKAGE_VERSION}[ \n]")
+    message(FATAL_ERROR "clang must be LLVM ${LLVM_PACKAGE_VERSION}'s, found: ${RUNTIME_CLANG_VERSION}")
+endif()
+
+# Freestanding for 64-bit Windows; the processor level is the program's own, set when it is compiled (the bitcode's
+# is removed on merging). No -ffast-math: decimals stay exact (CLAUDE.md rule 3).
+# Paths relative to the repo, so no folder of this machine is in the compiler (rule 7) and every build is alike.
+set(RUNTIME_CLANG_FLAGS
+    --target=x86_64-pc-windows-msvc -std=c++23 -O2 -march=x86-64-v2 -ffreestanding -fno-exceptions -fno-rtti
+    -fno-ident -ffile-prefix-map=${CMAKE_SOURCE_DIR}/= -fdebug-compilation-dir=. -Wall -Wextra -Werror
+    -I${CMAKE_SOURCE_DIR}/src -I${CMAKE_BINARY_DIR}/generated
+)
+set(RUNTIME_BITCODE_FILES)
+foreach(source ${RUNTIME_SOURCES})
+    get_filename_component(name ${source} NAME_WE)
+    set(bitcode ${RUNTIME_GENERATED}/${name}.bc)
+    add_custom_command(
+        OUTPUT ${bitcode}
+        COMMAND ${RUNTIME_CLANG} ${RUNTIME_CLANG_FLAGS} -emit-llvm -c ${CMAKE_CURRENT_SOURCE_DIR}/${source} -o ${bitcode}
+        DEPENDS ${source} ${RUNTIME_HEADERS}
+        COMMENT "Compiling the runtime's ${source} to bitcode"
+    )
+    list(APPEND RUNTIME_BITCODE_FILES ${bitcode})
+endforeach()
+add_custom_command(
+    OUTPUT ${RUNTIME_GENERATED}/runtime.bc
+    COMMAND ${RUNTIME_LLVM_LINK} ${RUNTIME_BITCODE_FILES} -o ${RUNTIME_GENERATED}/runtime.bc
+    DEPENDS ${RUNTIME_BITCODE_FILES}
+)
+add_custom_command(
+    OUTPUT ${RUNTIME_GENERATED}/bitcode.cpp
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py ${RUNTIME_GENERATED}/runtime.bc
+        ${RUNTIME_GENERATED}/bitcode.cpp runtime/bitcode.h bitcode
+    DEPENDS ${RUNTIME_GENERATED}/runtime.bc ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py
+)
+add_library(runtime_bitcode STATIC ${RUNTIME_GENERATED}/bitcode.cpp)

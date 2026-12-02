@@ -94,7 +94,11 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::call:
         return call(instruction);
     case Op::print:
-        parts.runtime.printInteger(builder, valueOf(instruction.first));
+        if (operandType(instruction) == Type::f64) {
+            parts.runtime.printDecimal(builder, valueOf(instruction.first));
+        } else {
+            parts.runtime.printInteger(builder, valueOf(instruction.first));
+        }
         return nullptr;
     case Op::ifStart:
         startIf(valueOf(instruction.first));
@@ -153,9 +157,10 @@ llvm::Value* BodyLowerer::arithmetic(const program::Instruction& instruction) {
         return builder.CreateFSub(left, right);
     case Op::multiply:
         return builder.CreateFMul(left, right);
+    case Op::floorDivide:
+        return parts.runtime.floorDivideDecimal(builder, left, right);
     default:
-        // The checker stops `//` and `%` on decimals until they are built (ROADMAP.md, `print-decimals`).
-        throw std::logic_error("lowering met `//` or `%` on decimals");
+        return parts.runtime.remainderDecimal(builder, left, right);
     }
 }
 

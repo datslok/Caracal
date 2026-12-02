@@ -1,5 +1,7 @@
 #include "check/checker.h"
 
+#include "runtime/runtime.h"
+
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -102,6 +104,12 @@ bool isEquality(lex::TokenKind op) {
     return op == lex::TokenKind::equalEqual || op == lex::TokenKind::notEqual;
 }
 
+// `/`, `//` and `%`, and their `=` forms.
+bool isDivision(lex::TokenKind op) {
+    const Op operation = arithmeticOp(op);
+    return operation == Op::divide || operation == Op::floorDivide || operation == Op::remainder;
+}
+
 bool isConstant(const Operand& operand) {
     return operand.kind == OperandKind::wholeNumber || operand.kind == OperandKind::decimalNumber;
 }
@@ -148,6 +156,10 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return {.kind = OperandKind::function, .span = span, .id = binding.id};
     case BindingKind::print:
         return {.kind = OperandKind::print, .span = span};
+    case BindingKind::infinity:
+        return {.kind = OperandKind::decimalNumber, .span = span, .decimal = std::numeric_limits<double>::infinity()};
+    case BindingKind::notANumber:
+        return {.kind = OperandKind::decimalNumber, .span = span, .decimal = std::numeric_limits<double>::quiet_NaN()};
     case BindingKind::type:
         return {.kind = OperandKind::type, .span = span, .type = static_cast<Type>(binding.id)};
     case BindingKind::typeNotBuilt:
@@ -357,6 +369,9 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
         return folded;
     }
     const Type type = typeOf(left).value_or(typeOf(right).value_or(Type::i64));
+    if (type == Type::f64 && isDivision(op) && isConstant(right) && asDouble(right) == 0) {
+        warnWrittenZero(right, std::nullopt);
+    }
     for (const Operand* side : {&left, &right}) {
         if (!isConstant(*side) && !isNumber(side->type)) {
             context.report(diagnostics::Kind::mismatchedTypes, side->span,
@@ -371,11 +386,6 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
         return broken;
     }
     const Op operation = arithmeticOp(op);
-    if (type == Type::f64 && (operation == Op::floorDivide || operation == Op::remainder)) {
-        context.report(diagnostics::Kind::notBuiltYet, opSpan,
-                       std::format("`{}` on decimals isn't built yet", operatorText(op)));
-        return broken;
-    }
     const program::InstructionId leftValue = materialize(left, type);
     const program::InstructionId rightValue = materialize(right, type);
     // `/` is always real division (docs/design/numbers.md): whole numbers give a decimal.
@@ -391,12 +401,12 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
 // Two written numbers worked out while compiling, as exact as an i64 or an f64 allows.
 Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right) {
     const Op operation = arithmeticOp(op);
-    const bool dividing = operation == Op::divide || operation == Op::floorDivide || operation == Op::remainder;
-    if (dividing && asDouble(right) == 0) {
+    const bool whole = left.kind == OperandKind::wholeNumber && right.kind == OperandKind::wholeNumber;
+    const bool byZero = isDivision(op) && asDouble(right) == 0;
+    if (byZero && whole) {
         context.report(diagnostics::Kind::divisionByZero, right.span, "division by zero");
         return {.kind = OperandKind::error};
     }
-    const bool whole = left.kind == OperandKind::wholeNumber && right.kind == OperandKind::wholeNumber;
     if (whole && operation != Op::divide) {
         const std::int64_t a = left.whole;
         const std::int64_t b = right.whole;
@@ -446,13 +456,34 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
         result = a / b;
         break;
     case Op::floorDivide:
-        result = std::floor(a / b);
+        result = runtime::caracalFloorDivide(a, b);
         break;
     default:
-        result = a - b * std::floor(a / b);
+        result = runtime::caracalRemainder(a, b);
         break;
     }
+    if (byZero) {
+        warnWrittenZero(right, result);
+    }
     return {.kind = OperandKind::decimalNumber, .decimal = result};
+}
+
+/*
+ * A decimal divided by a zero typed in place: inf or nan, as by a variable, so the same sum gives the same answer
+ * however it is written, with a warning naming the clearer spelling (the user's choice, docs/design/numbers.md).
+ * The answer is named when both sides were written. A `const`, when it comes, must not warn: only a typed zero.
+ */
+void BodyChecker::warnWrittenZero(const Operand& divisor, std::optional<double> result) {
+    const std::string_view zero = context.textOf(divisor.span);
+    if (!result) {
+        context.report(
+            diagnostics::Kind::decimalDivisionByZero, divisor.span,
+            std::format("dividing by a written {} gives inf, -inf or nan; write `inf` or `nan` if you mean one", zero));
+        return;
+    }
+    const std::string_view word = std::isnan(*result) ? "nan" : *result > 0 ? "inf" : "-inf";
+    context.report(diagnostics::Kind::decimalDivisionByZero, divisor.span,
+                   std::format("dividing by a written {} gives {}; write `{}` if you mean it", zero, word, word));
 }
 
 Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
@@ -622,11 +653,6 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
     if (fits(argument, Type::boolean)) {
         context.report(diagnostics::Kind::notBuiltYet, argument.span,
                        "printing true or false isn't built yet; it waits for their spelling");
-        return {.kind = OperandKind::error};
-    }
-    if (fits(argument, Type::f64) && !fits(argument, Type::i64)) {
-        context.report(diagnostics::Kind::notBuiltYet, argument.span,
-                       "printing a decimal isn't built yet; it waits for the `print-decimals` step");
         return {.kind = OperandKind::error};
     }
     const program::InstructionId value = materialize(argument, defaultType(argument));

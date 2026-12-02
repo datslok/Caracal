@@ -55,6 +55,79 @@ print(a % c)
     CHECK_EQUAL(run.output, "-4\n1\n-4\n-1\n3\n1\n3\n-1\n3\n0\n0\n");
 }
 
+// The printed form (the user's choices, docs/design/numbers.md): the shortest digits, `.0` kept, Python's limits for
+// an exponent written short, `inf` and `nan` as words, which are also names.
+TEST(decimalsPrintInTheirDecidedForm) {
+    const std::string computed = R"(print(2.5)
+print(6 / 2)
+print(0.1 + 0.2)
+a := 0.1
+b := 0.2
+print(a + b)
+big := 1e15
+print(big)
+print(big * 10.0)
+print(6.674e-11)
+print(-0.0)
+)";
+    const std::string words = R"(z := 0.0
+print(1.0 / z)
+print(-1.0 / z)
+print(z / z)
+print(inf)
+print(nan)
+print(1 / 3)
+)";
+    const ProgramRun run = buildAndRun("printDecimals", computed + words + "print(-\U0000221E)\n");
+    const std::string digits = "2.5\n3.0\n0.30000000000000004\n0.30000000000000004\n1000000000000000.0\n1e16\n";
+    const std::string small = "6.674e-11\n-0.0\n";
+    const std::string printedWords = "inf\n-inf\nnan\ninf\nnan\n0.3333333333333333\n-inf\n";
+    CHECK_EQUAL(run.output, digits + small + printedWords);
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// `inf` and `nan` are names for decimals, taking the type they meet as a written decimal does.
+TEST(infAndNanAreDecimals) {
+    const ProgramRun run = buildAndRun("infAndNan", R"(x := inf
+if x > 1e308:
+    print(1)
+y := nan
+if y != y and not (y < 0.0):
+    print(2)
+if -inf < 0:
+    print(3)
+small: f64 = -inf
+if small + 1.0 == small:
+    print(4)
+)");
+    CHECK_EQUAL(run.output, "1\n2\n3\n4\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Python's `//` and `%` on decimals, from the runtime's C++ (docs/architecture/runtime.md); a decimal zero divisor
+// gives inf or nan. Checked by comparing, until decimals print.
+TEST(decimalFloorDivisionAndRemainderRoundDown) {
+    const ProgramRun run = buildAndRun("decimalFloorDivision", R"(a := -7.5
+b := 2.0
+if a // b == -4.0:
+    print(1)
+if a % b == 0.5:
+    print(2)
+if 7.5 // -2.0 == -4.0 and 7.5 % -2.0 == -0.5:
+    print(3)
+z := 0.0
+if a // z == a / z:
+    print(4)
+r := a % z
+if r != r:
+    print(5)
+if 1.0 // 0.1 == 9.0 and 1.0 % 0.1 == 0.09999999999999995:
+    print(6)
+)");
+    CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 TEST(theSmallestWholeNumberRemainderByMinusOneIsZero) {
     const ProgramRun run = buildAndRun("smallestRemainder", R"(smallest := -9223372036854775807 - 1
 minusOne := -1

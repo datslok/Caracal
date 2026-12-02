@@ -209,6 +209,7 @@ private:
     Operand infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right);
+    void warnWrittenZero(const Operand& divisor, std::optional<double> result);
     Operand comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand range(lex::TokenKind op, const Operand& left, const Operand& right);
