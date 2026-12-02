@@ -1,0 +1,10 @@
+# Comparisons chain only when they all point the same way.
+# message at 7: mixed-chain: `<` and `>` point opposite ways, so they can't chain: write `a < b and b > c` (1)
+a < b > c
+# message at 8: mixed-chain: `==` and `<` can't chain: write `a == b and b < c` (1)
+a == b < c
+# message at 8: mixed-chain: `!=` doesn't chain: write `a != b and b != c` (2)
+a != b != c
+# These are fine.
+0 < x <= 1
+a == b == c

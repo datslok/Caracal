@@ -1,13 +1,13 @@
 # From a .car file to an .exe
 
-Covers: `src/parse/`, `src/program/`, `src/check/`, `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`
+Covers: `src/program/`, `src/check/`, `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`
 
 How `print(42)` becomes a Windows program, through every layer of `docs/LAYOUT.md`. Each layer is at its smallest so far (phase 2's `print-42` step); the later steps of `ROADMAP.md` widen them one by one. The foundations they stand on (names, positions, messages): `foundations.md`.
 
 | Layer | In | Out | So far |
 |---|---|---|---|
 | `lex/` | A file's text | Tokens, 8 bytes each | Everything the language has decided: names, keywords, blocks, numbers, operators, superscripts |
-| `parse/` | Tokens | A flat tree, children first | A line holds one expression: a name or number, then calls `(argument)` |
+| `parse/` | Tokens | A flat tree, children first | The slice's grammar: expressions by the operator table, definitions, `if`, loops, functions |
 | `check/` | The tree | `program/`'s data | `print` with one whole number |
 | `lower/` | `program/` | LLVM's code, the imports | `print` of an i64, the entry, three kernel32 calls |
 | `codegen/` | LLVM's code | An `.exe` | Optimising, an object file, import libraries, lld |
@@ -20,15 +20,14 @@ Text into tokens, every mistake a message and lexing going on: `lexer.md`.
 
 ## `parse/`
 
-- **The tree** (`tree.h`): one vector of 8-byte nodes in postorder. `print(42)` is `name callStart integer call statement`.
-- **A loop and a stack of states,** never recursion, so `f(f(f(…)))` nested 100,000 deep parses.
-- **A line it can't read** gives one message (`expected-expression`, `expected-closing-bracket`, `expected-end-of-line`), the rest of the line is skipped, and what was built of it is dropped: the statement node is marked with the error and has no children, so the tree keeps its shape. An error token from the lexer adds no second message.
+Tokens into a flat tree, with loops instead of recursion, a line's mistake one message and its block skipped: `parser.md`.
 
 ## `check/` and `program/`
 
+- **So far it reads a line of calls, names and whole numbers;** any other statement the parser reads gets `not-built-yet` until the `checker` step. It finds each top-level statement's nodes with `parse::topLevelStatements`.
 - **The checker** reads the tree front to back with a stack of operands: an integer, nothing (a call with no value), the function `print`, an error.
 - **No cascades:** an error operand is accepted in silence by every later check, so `print(prnt(1))` gives one message.
-- **Its messages:** `unknown-name`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `number-too-large` (past the largest i64).
+- **Its messages:** `not-built-yet`, `unknown-name`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `number-too-large` (past the largest i64).
 - **`program/`** is plain data: values (an i64 constant so far) and the script's top-level statements, in the order they run.
 
 ## `lower/`

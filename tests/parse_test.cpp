@@ -1,68 +1,391 @@
 #include "test.h"
 
 #include "compile_helpers.h"
+#include "tree_text.h"
 
 #include <string>
 #include <vector>
 
 namespace {
 
-// The tree as text, a node per word, an error marked with "!".
-std::string treeOf(const FrontEnd& front) {
-    std::string text;
-    for (const parse::Node& node : front.tree) {
-        const char* names[] = {"name", "integer", "callStart", "call", "statement"};
-        text +=
-            (text.empty() ? "" : " ") + std::string(names[static_cast<int>(node.kind)]) + (node.hasError ? "!" : "");
+struct Parsed {
+    std::string tree;
+    // Each message's stable name, in the order of the source.
+    std::vector<std::string> messages;
+};
+
+Parsed parsed(std::string text) {
+    auto front = runFrontEnd(std::move(text), Through::parse);
+    Parsed result{.tree = treeText(front->tree, front->tokens, front->files), .messages = {}};
+    for (const diagnostics::Diagnostic& message : front->collector.sorted()) {
+        result.messages.emplace_back(diagnostics::stableName(message.kind));
     }
-    return text;
+    return result;
 }
+
+// One line holding an expression, printed without its statement around it.
+std::string expression(const std::string& text) {
+    const Parsed result = parsed(text + "\n");
+    const std::string prefix = "(expressionStatement ";
+    if (!result.messages.empty() || !result.tree.starts_with(prefix)) {
+        return "not one expression: " + result.tree;
+    }
+    return result.tree.substr(prefix.size(), result.tree.size() - prefix.size() - 1);
+}
+
+// The one message an expression gives, its line becoming an error statement.
+std::string refused(const std::string& text) {
+    const Parsed result = parsed(text + "\n");
+    if (result.tree != "errorStatement!" || result.messages.size() != 1) {
+        return "not one refused line: " + result.tree;
+    }
+    return result.messages.front();
+}
+
+using Messages = std::vector<std::string>;
 
 } // namespace
 
-TEST(aCallIsItsCalleeThenItsArgumentThenItself) {
-    auto front = runFrontEnd("print(42)\n");
-    CHECK_EQUAL(treeOf(*front), "name callStart integer call statement");
-    CHECK(front->collector.empty());
+// Calls
+
+TEST(aCallIsItsCalleeThenItsArguments) {
+    CHECK_EQUAL(expression("print(42)"), "(call print 42)");
+    CHECK_EQUAL(expression("f(1, 2, x)"), "(call f 1 2 x)");
+    CHECK_EQUAL(expression("f()"), "(call f)");
 }
 
-TEST(callsNest) {
-    auto front = runFrontEnd("f(g(1))\n");
-    CHECK_EQUAL(treeOf(*front), "name callStart name callStart integer call call statement");
+TEST(callsNestAndChain) {
+    CHECK_EQUAL(expression("f(g(1))"), "(call f (call g 1))");
+    CHECK_EQUAL(expression("f(1)(2)"), "(call (call f 1) 2)");
+    CHECK_EQUAL(expression("f(a + 1, -b)"), "(call f (+ a 1) (- b))");
 }
 
-TEST(aCallMayHaveNoArgument) {
-    auto front = runFrontEnd("f()\n");
-    CHECK_EQUAL(treeOf(*front), "name callStart call statement");
+// Maths order
+
+TEST(timesComesBeforePlus) {
+    CHECK_EQUAL(expression("a + b * c"), "(+ a (* b c))");
+    CHECK_EQUAL(expression("a * b + c"), "(+ (* a b) c)");
 }
 
-TEST(callsChain) {
-    auto front = runFrontEnd("f(1)(2)\n");
-    CHECK_EQUAL(treeOf(*front), "name callStart integer call callStart integer call statement");
+TEST(plusAndMinusGoLeftToRight) {
+    CHECK_EQUAL(expression("a - b - c"), "(- (- a b) c)");
+    CHECK_EQUAL(expression("a - b + c"), "(+ (- a b) c)");
+}
+
+TEST(timesThenDivideIsFine) {
+    CHECK_EQUAL(expression("a * b / c"), "(/ (* a b) c)");
+    CHECK_EQUAL(expression("a * b // c"), "(// (* a b) c)");
+    CHECK_EQUAL(expression("a / b + c"), "(+ (/ a b) c)");
+}
+
+TEST(aSignComesAfterAPowerAsInMaths) {
+    CHECK_EQUAL(expression("-x^2"), "(- (^ x 2))");
+    CHECK_EQUAL(expression("-a * b"), "(* (- a) b)");
+    CHECK_EQUAL(expression("-a % b"), "(% (- a) b)");
+    CHECK_EQUAL(expression("+x"), "(+ x)");
+}
+
+TEST(aTowerOfPowersReadsTopDown) {
+    CHECK_EQUAL(expression("2^3^2"), "(^ 2 (^ 3 2))");
+    CHECK_EQUAL(expression("x^-1"), "(^ x (- 1))");
+    CHECK_EQUAL(expression("2^-x^2"), "(^ 2 (- (^ x 2)))");
+}
+
+TEST(superscriptsArePowers) {
+    CHECK_EQUAL(expression("x\U000000B2 + 1"), "(+ (^ x \U000000B2) 1)");
+    CHECK_EQUAL(expression("r\U0000207B\U000000B9"), "(^ r (- \U000000B9))");
+}
+
+TEST(bracketsAreKept) {
+    CHECK_EQUAL(expression("(a + b) * c"), "(* (paren (+ a b)) c)");
+    CHECK_EQUAL(expression("((1))"), "(paren (paren 1))");
+}
+
+TEST(decimalsAreOperands) {
+    CHECK_EQUAL(expression("0.5 * m * v^2"), "(* (* 0.5 m) (^ v 2))");
+}
+
+TEST(rangesTakeWholeSums) {
+    CHECK_EQUAL(expression("1 .. n - 1"), "(.. 1 (- n 1))");
+    CHECK_EQUAL(expression("0 ..< n"), "(..< 0 n)");
+}
+
+// Comparisons and logic
+
+TEST(comparisonsComeAfterArithmetic) {
+    CHECK_EQUAL(expression("a < b + 1"), "(< a (+ b 1))");
+    CHECK_EQUAL(expression("n * 2 >= m"), "(>= (* n 2) m)");
+}
+
+TEST(comparisonsPointingOneWayChain) {
+    CHECK_EQUAL(expression("0 < x <= 1"), "(chain<= (< 0 x) 1)");
+    CHECK_EQUAL(expression("0 < x \U00002264 1"), "(chain<= (< 0 x) 1)");
+    CHECK_EQUAL(expression("a > b >= c"), "(chain>= (> a b) c)");
+    CHECK_EQUAL(expression("a == b == c"), "(chain== (== a b) c)");
+    CHECK_EQUAL(expression("a < b < c < d"), "(chain< (chain< (< a b) c) d)");
+    CHECK_EQUAL(expression("a < b + 1 < c"), "(chain< (< a (+ b 1)) c)");
+}
+
+TEST(notAndAndOrComeLast) {
+    CHECK_EQUAL(expression("not a and b"), "(and (not a) b)");
+    CHECK_EQUAL(expression("a < b and c"), "(and (< a b) c)");
+    CHECK_EQUAL(expression("a and b and c"), "(and (and a b) c)");
+    CHECK_EQUAL(expression("a or b or c"), "(or (or a b) c)");
+    CHECK_EQUAL(expression("(a and b) or c"), "(or (paren (and a b)) c)");
+    CHECK_EQUAL(expression("not (a == b)"), "(not (paren (== a b)))");
+    CHECK_EQUAL(expression("a and not b"), "(and a (not b))");
+}
+
+// Brackets when the order is unclear (docs/design/syntax.md); messages: tests/messages/parse/fail_brackets_needed.car
+
+TEST(remainderMixedWithArithmeticNeedsBrackets) {
+    CHECK_EQUAL(refused("i + 1 % n"), "brackets-needed");
+    CHECK_EQUAL(refused("a % b + c"), "brackets-needed");
+    CHECK_EQUAL(refused("a % b * c"), "brackets-needed");
+    CHECK_EQUAL(refused("a * b % c"), "brackets-needed");
+    CHECK_EQUAL(refused("a % b % c"), "brackets-needed");
+    CHECK_EQUAL(expression("(i + 1) % n"), "(% (paren (+ i 1)) n)");
+}
+
+TEST(anythingAfterADivisionNeedsBrackets) {
+    CHECK_EQUAL(refused("x / 2 * pi"), "brackets-needed");
+    CHECK_EQUAL(refused("a / b / c"), "brackets-needed");
+    CHECK_EQUAL(refused("a // b * c"), "brackets-needed");
+    CHECK_EQUAL(refused("a / b // c"), "brackets-needed");
+    CHECK_EQUAL(refused("a + b / c * d"), "brackets-needed");
+}
+
+TEST(andWithOrNeedsBrackets) {
+    CHECK_EQUAL(refused("a and b or c"), "brackets-needed");
+    CHECK_EQUAL(refused("a or b and c"), "brackets-needed");
+}
+
+TEST(notBeforeAComparisonNeedsBrackets) {
+    CHECK_EQUAL(refused("not a == b"), "brackets-needed");
+    CHECK_EQUAL(refused("not a < b"), "brackets-needed");
+    CHECK_EQUAL(refused("not a + b"), "brackets-needed");
+    CHECK_EQUAL(refused("not not a"), "brackets-needed");
+    CHECK_EQUAL(refused("a == not b"), "brackets-needed");
+    CHECK_EQUAL(refused("a + not b"), "brackets-needed");
+}
+
+TEST(aRangeIsMadeOnce) {
+    CHECK_EQUAL(refused("1 .. 2 .. 3"), "brackets-needed");
+    CHECK_EQUAL(refused("1 .. 2 ..< 3"), "brackets-needed");
+}
+
+// Messages: tests/messages/parse/fail_mixed_chain.car
+TEST(comparisonsPointingDifferentWaysDontChain) {
+    CHECK_EQUAL(refused("a < b > c"), "mixed-chain");
+    CHECK_EQUAL(refused("a <= b >= c"), "mixed-chain");
+    CHECK_EQUAL(refused("a == b < c"), "mixed-chain");
+    CHECK_EQUAL(refused("a != b != c"), "mixed-chain");
+    CHECK_EQUAL(refused("a < b != c"), "mixed-chain");
+}
+
+// Statements
+
+TEST(definitionsAndChanges) {
+    CHECK_EQUAL(parsed("x := 1 + 2\n").tree, "(definition x (+ 1 2))");
+    CHECK_EQUAL(parsed("speed: f32 = 5.5\n").tree, "(typedDefinition speed (typeAnnotation f32) 5.5)");
+    CHECK_EQUAL(parsed("x = 3\n").tree, "(= x 3)");
+    CHECK_EQUAL(parsed("x += a * b\n").tree, "(+= x (* a b))");
+    CHECK_EQUAL(parsed("x %= 7\n").tree, "(%= x 7)");
+}
+
+TEST(returnBreakAndContinue) {
+    CHECK_EQUAL(parsed("return\n").tree, "returnNothing");
+    CHECK_EQUAL(parsed("return a + 1\n").tree, "(returnValue (+ a 1))");
+    CHECK_EQUAL(parsed("break\ncontinue\n").tree, "breakStatement continueStatement");
 }
 
 TEST(eachLineIsAStatement) {
-    auto front = runFrontEnd("x\n42\n");
-    CHECK_EQUAL(treeOf(*front), "name statement integer statement");
+    CHECK_EQUAL(parsed("x\n42\n").tree, "(expressionStatement x) (expressionStatement 42)");
+}
+
+// Blocks
+
+TEST(anIfHoldsItsConditionAndBlock) {
+    CHECK_EQUAL(parsed("if x > 0:\n    f()\n    g()\n").tree,
+                "(ifStatement (> x 0) (block (expressionStatement (call f)) (expressionStatement (call g))))");
+}
+
+TEST(elifAndElseJoinTheirIf) {
+    const std::string text = "if a:\n    f()\nelif b:\n    g()\nelse:\n    h()\nk()\n";
+    const std::string ifPart = "(ifStatement a (block (expressionStatement (call f)))";
+    const std::string elifPart = " (elifClause b (block (expressionStatement (call g))))";
+    const std::string elsePart = " (elseClause (block (expressionStatement (call h)))))";
+    CHECK_EQUAL(parsed(text).tree, ifPart + elifPart + elsePart + " (expressionStatement (call k))");
+}
+
+TEST(anIfEndsWhereItsBlockEnds) {
+    CHECK_EQUAL(parsed("if a:\n    f()\ng()\n").tree,
+                "(ifStatement a (block (expressionStatement (call f)))) (expressionStatement (call g))");
+}
+
+TEST(blocksNest) {
+    const std::string text = "if a:\n    if b:\n        f()\ng()\n";
+    CHECK_EQUAL(parsed(text).tree, "(ifStatement a (block (ifStatement b (block (expressionStatement (call f))))))" +
+                                       std::string(" (expressionStatement (call g))"));
+}
+
+TEST(anElseAfterANestedIfBelongsToItsOwnLevel) {
+    const std::string text = "if a:\n    if b:\n        f()\nelse:\n    g()\n";
+    const std::string inner = "(ifStatement b (block (expressionStatement (call f))))";
+    CHECK_EQUAL(parsed(text).tree,
+                "(ifStatement a (block " + inner + ") (elseClause (block (expressionStatement (call g)))))");
+}
+
+TEST(whileAndForLoops) {
+    CHECK_EQUAL(parsed("while i < n:\n    i += 1\n").tree, "(whileStatement (< i n) (block (+= i 1)))");
+    CHECK_EQUAL(parsed("for i in 1 .. n:\n    print(i)\n").tree,
+                "(forStatement i (.. 1 n) (block (expressionStatement (call print i))))");
+}
+
+// Functions
+
+TEST(aOneLineFunction) {
+    CHECK_EQUAL(parsed("square(x: f64) := x^2\n").tree,
+                "(function square (parameters (typedParameter x (typeAnnotation f64))) (^ x 2))");
+    CHECK_EQUAL(parsed("double(x) := 2 * x\n").tree, "(function double (parameters (parameter x)) (* 2 x))");
+}
+
+TEST(aFunctionWithABlockAndReturnType) {
+    const std::string text =
+        "fib(n: i64) -> i64 :=\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n";
+    const std::string header = "(function fib (parameters (typedParameter n (typeAnnotation i64))) (returnType i64)";
+    const std::string body = " (block (ifStatement (< n 2) (block (returnValue n))) (returnValue (+ (call fib (- n 1)) "
+                             "(call fib (- n 2))))))";
+    CHECK_EQUAL(parsed(text).tree, header + body);
+}
+
+TEST(aFunctionWithNoParameters) {
+    CHECK_EQUAL(parsed("main() :=\n    print(1)\n").tree,
+                "(function main (parameters) (block (expressionStatement (call print 1))))");
+    CHECK_EQUAL(parsed("area(w, h) := w * h\n").tree,
+                "(function area (parameters (parameter w) (parameter h)) (* w h))");
+}
+
+TEST(aCallLineIsNotADefinition) {
+    CHECK_EQUAL(parsed("f(x)\n").tree, "(expressionStatement (call f x))");
+    CHECK_EQUAL(parsed("f(x) + 1\n").tree, "(expressionStatement (+ (call f x) 1))");
 }
 
 // Deep nesting runs on the parser's own stack, not the compiler's.
 TEST(deepNestingDoesNotOverflow) {
     const int depth = 100000;
-    std::string text;
+    std::string calls;
+    std::string brackets;
+    std::string signs;
     for (int level = 0; level < depth; ++level) {
-        text += "f(";
+        calls += "f(";
+        brackets += "(";
+        signs += "-";
     }
-    text += "1" + std::string(depth, ')') + "\n";
-    auto front = runFrontEnd(text);
+    auto front = runFrontEnd(calls + "1" + std::string(depth, ')') + "\n", Through::parse);
     CHECK_EQUAL(front->tree.size(), 3 * depth + 2);
+    front = runFrontEnd(brackets + "1" + std::string(depth, ')') + "\n", Through::parse);
+    CHECK_EQUAL(front->tree.size(), 2 * depth + 2);
+    front = runFrontEnd(signs + "1\n", Through::parse);
+    CHECK_EQUAL(front->tree.size(), depth + 2);
+    CHECK(front->collector.empty());
 }
 
-// A line that couldn't be read is an empty statement; the next line parses as usual. Its messages:
-// tests/messages/parse/fail_parsing_goes_on_at_the_next_line.car.
+TEST(deeplyNestedBlocksParse) {
+    const int depth = 2000;
+    std::string text;
+    for (int level = 0; level < depth; ++level) {
+        text += std::string(level, ' ') + "if a:\n";
+    }
+    text += std::string(depth, ' ') + "f()\n";
+    auto front = runFrontEnd(text, Through::parse);
+    CHECK(front->collector.empty());
+    // Each level: if start, the name, the block start, the block, the if; then the call's three nodes and its
+    // statement.
+    CHECK_EQUAL(front->tree.size(), 5 * depth + 4);
+}
+
+// Recovery: tests/messages/parse/ holds the messages.
+
 TEST(parsingGoesOnAtTheNextLine) {
-    auto front = runFrontEnd("print(42 7)\nprint(1)\n)\nprint(2)\n");
-    const std::string firstTwoLines = "statement! name callStart integer call statement";
-    const std::string lastTwoLines = "statement! name callStart integer call statement";
-    CHECK_EQUAL(treeOf(*front), firstTwoLines + " " + lastTwoLines);
+    const Parsed result = parsed("print(42 7)\nprint(1)\n)\nprint(2)\n");
+    CHECK_EQUAL(result.tree, "errorStatement! (expressionStatement (call print 1)) errorStatement! " +
+                                 std::string("(expressionStatement (call print 2))"));
+    CHECK_EQUAL(result.messages, (Messages{"expected-closing-bracket", "expected-expression"}));
+}
+
+TEST(aBrokenLineInABlockKeepsTheBlock) {
+    const Parsed result = parsed("if a:\n    1 +\n    f()\n");
+    CHECK_EQUAL(result.tree, "(ifStatement a (block errorStatement! (expressionStatement (call f))))");
+    CHECK_EQUAL(result.messages, (Messages{"expected-expression"}));
+}
+
+TEST(aBrokenHeaderSkipsItsBlockAndItsOtherClauses) {
+    const Parsed result = parsed("if a +:\n    x y\nelif b:\n    x y\nelse:\n    x y\nh()\n");
+    CHECK_EQUAL(result.tree, "errorStatement! (expressionStatement (call h))");
+    CHECK_EQUAL(result.messages, (Messages{"expected-expression"}));
+}
+
+TEST(aBrokenElifKeepsItsIf) {
+    const Parsed result = parsed("if a:\n    f()\nelif +:\n    x y\nelse:\n    g()\n");
+    const std::string elsePart = "(elseClause (block (expressionStatement (call g))))";
+    CHECK_EQUAL(result.tree, "(ifStatement a (block (expressionStatement (call f))) errorStatement! " + elsePart + ")");
+    CHECK_EQUAL(result.messages, (Messages{"expected-expression"}));
+}
+
+TEST(aForgottenColonIsReportedAndTakenAsWritten) {
+    const Parsed result = parsed("if a\n    f()\nwhile b\n    g()\n");
+    CHECK_EQUAL(result.tree, "(ifStatement a (block (expressionStatement (call f)))) " +
+                                 std::string("(whileStatement b (block (expressionStatement (call g))))"));
+    CHECK_EQUAL(result.messages, (Messages{"expected-colon", "expected-colon"}));
+}
+
+TEST(aHeaderWithNoBlockGetsAnEmptyOne) {
+    const Parsed result = parsed("if a:\nf()\n");
+    CHECK_EQUAL(result.tree, "(ifStatement a (block!)) (expressionStatement (call f))");
+    CHECK_EQUAL(result.messages, (Messages{"expected-block"}));
+}
+
+TEST(aBodyOnTheHeaderLineIsRefusedForNow) {
+    const Parsed result = parsed("if a: f()\ng()\n");
+    CHECK_EQUAL(result.tree, "errorStatement! (expressionStatement (call g))");
+    CHECK_EQUAL(result.messages, (Messages{"expected-end-of-line"}));
+}
+
+TEST(anUnexpectedIndentIsReportedAndItsLinesRead) {
+    const Parsed result = parsed("f()\n    g()\n    1 +\nh()\n");
+    CHECK_EQUAL(result.tree, "(expressionStatement (call f)) (expressionStatement (call g)) errorStatement! " +
+                                 std::string("(expressionStatement (call h))"));
+    CHECK_EQUAL(result.messages, (Messages{"unexpected-indent", "expected-expression"}));
+}
+
+TEST(anElifOrElseWithNoIfIsRefused) {
+    const Parsed result = parsed("elif a:\n    x y\nelse:\n    x y\nf()\n");
+    CHECK_EQUAL(result.tree, "errorStatement! errorStatement! (expressionStatement (call f))");
+    CHECK_EQUAL(result.messages, (Messages{"misplaced-clause", "misplaced-clause"}));
+}
+
+TEST(aBrokenDefinitionStillNamesWhatItDefines) {
+    CHECK_EQUAL(parsed("x := 1 +\n").tree, "invalidDefinition!");
+    CHECK_EQUAL(parsed("speed: f32\n").messages, (Messages{"expected-equal"}));
+    CHECK_EQUAL(parsed("f(1) := 2\n").tree, "invalidDefinition!");
+    CHECK_EQUAL(parsed("f(1) := 2\n").messages, (Messages{"expected-name"}));
+    CHECK_EQUAL(parsed("f(x) :=\n    1 +\n").tree, "(function f (parameters (parameter x)) (block errorStatement!))");
+}
+
+TEST(aBrokenFunctionHeaderSkipsItsBody) {
+    const Parsed result = parsed("f(x y) :=\n    x y\ng()\n");
+    CHECK_EQUAL(result.tree, "invalidDefinition! (expressionStatement (call g))");
+    CHECK_EQUAL(result.messages.size(), 1);
+}
+
+TEST(aForNeedsANameAndIn) {
+    CHECK_EQUAL(parsed("for 1 in x:\n    f()\n").messages, (Messages{"expected-name"}));
+    CHECK_EQUAL(parsed("for i x:\n    f()\n").messages, (Messages{"expected-in"}));
+}
+
+TEST(aLexerErrorGivesNoSecondMessage) {
+    const Parsed result = parsed("print($)\nx := 1 + $\n");
+    CHECK_EQUAL(result.tree, "errorStatement! invalidDefinition!");
+    CHECK_EQUAL(result.messages, (Messages{"unexpected-character", "unexpected-character"}));
 }

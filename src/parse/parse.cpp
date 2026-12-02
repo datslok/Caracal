@@ -1,154 +1,197 @@
-#include "parse/parse.h"
-
-#include <cstddef>
-#include <string>
-#include <vector>
+#include "parse/parser.h"
 
 namespace parse {
 
-namespace {
-
-enum class State {
-    // An expression: a name or number, then its calls.
-    expression,
-    // After an expression: a `(` starts a call.
-    calls,
-    // After a call's argument: its `)`.
-    callEnd,
-    // The line's end.
-    statementEnd,
-};
-
-class Parser {
-public:
-    Parser(const lex::TokenizedFile& tokens, const source::SourceFiles& files, diagnostics::Collector& collector)
-        : tokens(tokens), files(files), collector(collector) {}
-
-    Tree run() {
-        while (kind() != lex::TokenKind::endOfFile) {
-            parseStatement();
+Tree Parser::run() {
+    while (true) {
+        closeFinishedIfChain();
+        if (kind() == lex::TokenKind::endOfFile) {
+            break;
         }
-        return std::move(tree);
-    }
-
-private:
-    void parseStatement() {
-        statementStart = tree.size();
-        failed = false;
-        states = {State::statementEnd, State::expression};
-        while (!states.empty()) {
-            const State state = states.back();
-            states.pop_back();
-            step(state);
-        }
-    }
-
-    void step(State state) {
-        switch (state) {
-        case State::expression:
-            return expression();
-        case State::calls:
-            return calls();
-        case State::callEnd:
-            return callEnd();
-        case State::statementEnd:
-            return statementEnd();
-        }
-    }
-
-    void expression() {
-        if (kind() == lex::TokenKind::name) {
-            add(NodeKind::name);
-        } else if (kind() == lex::TokenKind::integer) {
-            add(NodeKind::integer);
+        if (kind() == lex::TokenKind::blockEnd) {
+            closeBlock();
+        } else if (kind() == lex::TokenKind::blockStart) {
+            startStrayBlock();
         } else {
-            fail(diagnostics::Kind::expectedExpression, "expected an expression, such as a name or a number");
+            parseLine();
+        }
+    }
+    return std::move(tree);
+}
+
+// An if chain ends at the first line that isn't one of its clauses, or right after its else.
+void Parser::closeFinishedIfChain() {
+    if (opens.empty() || opens.back().kind != Opened::ifChain) {
+        return;
+    }
+    const bool clauseFollows = kind() == lex::TokenKind::elifKeyword || kind() == lex::TokenKind::elseKeyword;
+    if (clauseFollows && !opens.back().closed) {
+        return;
+    }
+    add(NodeKind::ifStatement, opens.back().token);
+    opens.pop_back();
+}
+
+void Parser::closeBlock() {
+    const OpenBlock opened = opens.back();
+    opens.pop_back();
+    if (opened.kind != Opened::strayBlock) {
+        add(NodeKind::block, here());
+    }
+    ++current;
+    finishOpened(opened);
+}
+
+// The node that closes what a block belonged to, once the block is done.
+void Parser::finishOpened(const OpenBlock& opened) {
+    switch (opened.kind) {
+    case Opened::elifBlock:
+        add(NodeKind::elifClause, opened.token);
+        return;
+    case Opened::elseBlock:
+        add(NodeKind::elseClause, opened.token);
+        opens.back().closed = true;
+        return;
+    case Opened::whileBlock:
+        add(NodeKind::whileStatement, opened.token);
+        return;
+    case Opened::forBlock:
+        add(NodeKind::forStatement, opened.token);
+        return;
+    case Opened::functionBlock:
+        add(NodeKind::function, opened.token);
+        return;
+    case Opened::ifChain:
+    case Opened::ifBlock:
+    case Opened::strayBlock:
+        return;
+    }
+}
+
+// Lines indented with no header above them: one message, then they are read as if they weren't, so their own
+// mistakes are still found.
+void Parser::startStrayBlock() {
+    ++current;
+    report(diagnostics::Kind::unexpectedIndent, here(),
+           "this line is indented, but no `if`, `for`, `while` or function line above it starts a block");
+    opens.push_back({.kind = Opened::strayBlock, .token = here()});
+}
+
+void Parser::parseLine() {
+    const bool isClause = kind() == lex::TokenKind::elifKeyword || kind() == lex::TokenKind::elseKeyword;
+    if (skippingClauses && isClause) {
+        skipLine();
+        return;
+    }
+    skippingClauses = false;
+    const std::size_t lineStart = tree.size();
+    const std::size_t opensAtLineStart = opens.size();
+    const lex::TokenIndex firstToken = here();
+    failed = false;
+    definesName = false;
+    if (!parseStatement()) {
+        recover(lineStart, opensAtLineStart, firstToken);
+    }
+}
+
+// A line that couldn't be read: what was built of it is dropped, leaving one error node, and the rest of the line
+// and any block it starts are skipped, so the next line starts clean (docs/research/PARSER_AND_ERRORS.md).
+void Parser::recover(std::size_t lineStart, std::size_t opensAtLineStart, lex::TokenIndex firstToken) {
+    tree.truncate(lineStart);
+    opens.resize(opensAtLineStart);
+    add(definesName ? NodeKind::invalidDefinition : NodeKind::errorStatement, firstToken, true);
+    skippingClauses = tokens.tokens[firstToken].kind() == lex::TokenKind::ifKeyword;
+    skipLine();
+}
+
+void Parser::skipLine() {
+    while (kind() != lex::TokenKind::endOfLine && kind() != lex::TokenKind::endOfFile) {
+        ++current;
+    }
+    if (kind() == lex::TokenKind::endOfLine) {
+        ++current;
+    }
+    if (kind() == lex::TokenKind::blockStart) {
+        skipBlock();
+    }
+}
+
+void Parser::skipBlock() {
+    int depth = 0;
+    do {
+        if (kind() == lex::TokenKind::blockStart) {
+            ++depth;
+        } else if (kind() == lex::TokenKind::blockEnd) {
+            --depth;
+        } else if (kind() == lex::TokenKind::endOfFile) {
             return;
         }
         ++current;
-        states.push_back(State::calls);
-    }
+    } while (depth > 0);
+}
 
-    void calls() {
-        if (kind() != lex::TokenKind::leftParen) {
-            return;
-        }
-        add(NodeKind::callStart);
+// After a header's `:`: the end of the line, then the indented block. With no block, an empty one is reported and
+// the header's statement finished, so the lines below are read at their own level.
+bool Parser::openBlock(Opened opened, lex::TokenIndex token) {
+    if (kind() != lex::TokenKind::endOfLine) {
+        fail(diagnostics::Kind::expectedEndOfLine,
+             "expected the end of the line after `:`; the block goes on the lines below, indented");
+        return false;
+    }
+    ++current;
+    if (kind() == lex::TokenKind::blockStart) {
+        take(NodeKind::blockStart);
+        opens.push_back({.kind = opened, .token = token});
+        return true;
+    }
+    report(diagnostics::Kind::expectedBlock, here(), "expected an indented block below the line ending in `:`");
+    add(NodeKind::blockStart, here(), true);
+    add(NodeKind::block, here(), true);
+    finishOpened({.kind = opened, .token = token});
+    return true;
+}
+
+// A header's `:`; one forgotten at the end of the line is reported and taken as written, as Rust does a `;`.
+bool Parser::endHeader(lex::TokenIndex keyword) {
+    const std::string message =
+        "expected `:` at the end of the `" + std::string(lex::spelling(tokens.tokens[keyword].kind())) + "` line";
+    if (kind() == lex::TokenKind::colon) {
         ++current;
-        if (kind() == lex::TokenKind::rightParen) {
-            add(NodeKind::call);
-            ++current;
-            states.push_back(State::calls);
-            return;
-        }
-        states.push_back(State::calls);
-        states.push_back(State::callEnd);
-        states.push_back(State::expression);
+        return true;
     }
-
-    void callEnd() {
-        if (kind() != lex::TokenKind::rightParen) {
-            fail(diagnostics::Kind::expectedClosingBracket, "expected `)` to close the call");
-            return;
-        }
-        add(NodeKind::call);
-        ++current;
+    if (kind() == lex::TokenKind::endOfLine) {
+        report(diagnostics::Kind::expectedColon, here(), message);
+        return true;
     }
+    fail(diagnostics::Kind::expectedColon, message);
+    return false;
+}
 
-    void statementEnd() {
-        if (kind() != lex::TokenKind::endOfLine && !failed) {
-            fail(diagnostics::Kind::expectedEndOfLine, "expected the end of the line; one statement goes on a line");
-        }
-        // Recovery: skip what's left of the line (Rust's recover_stmt, made simple by lines).
-        while (kind() != lex::TokenKind::endOfLine && kind() != lex::TokenKind::endOfFile) {
-            ++current;
-        }
-        if (failed) {
-            tree.truncate(statementStart);
-        }
-        tree.push({.kind = NodeKind::statement, .hasError = failed, .token = lex::TokenIndex{.value = current}});
-        if (kind() == lex::TokenKind::endOfLine) {
-            ++current;
-        }
+bool Parser::endLine() {
+    if (kind() != lex::TokenKind::endOfLine) {
+        fail(diagnostics::Kind::expectedEndOfLine, "expected the end of the line; one statement goes on a line");
+        return false;
     }
+    ++current;
+    return true;
+}
 
-    // One message per line: the first problem is reported, the rest of the line skipped. An error token already
-    // has its message from the lexer, so it adds none.
-    void fail(diagnostics::Kind messageKind, std::string message) {
-        if (!failed && kind() != lex::TokenKind::error) {
-            const lex::TokenIndex at{.value = current};
-            const lex::Token& token = tokens.tokens[at];
-            collector.report(
-                {.kind = messageKind,
-                 .span = base::Span{.start = files.position(tokens.file, token.offset()), .length = tokens.lengths[at]},
-                 .message = std::move(message)});
-        }
-        failed = true;
-        // Only the line's end is left to do, which skips the rest of the line.
-        if (states.size() > 1) {
-            states.resize(1);
-        }
+// One message per line: the first problem is reported, the rest of the line skipped. An error token already has its
+// message from the lexer, so it adds none.
+void Parser::fail(diagnostics::Kind messageKind, std::string message) {
+    if (!failed && kind() != lex::TokenKind::error) {
+        report(messageKind, here(), std::move(message));
     }
+    failed = true;
+}
 
-    lex::TokenKind kind() const {
-        return tokens.tokens[lex::TokenIndex{.value = current}].kind();
-    }
-
-    void add(NodeKind nodeKind) {
-        tree.push({.kind = nodeKind, .token = lex::TokenIndex{.value = current}});
-    }
-
-    const lex::TokenizedFile& tokens;
-    const source::SourceFiles& files;
-    diagnostics::Collector& collector;
-    Tree tree;
-    std::vector<State> states;
-    std::uint32_t current = 0;
-    std::size_t statementStart = 0;
-    bool failed = false;
-};
-
-} // namespace
+void Parser::report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message) {
+    const lex::Token& token = tokens.tokens[at];
+    collector.report(
+        {.kind = messageKind,
+         .span = base::Span{.start = files.position(tokens.file, token.offset()), .length = tokens.lengths[at]},
+         .message = std::move(message)});
+}
 
 Tree parseFile(const lex::TokenizedFile& tokens, const source::SourceFiles& files, diagnostics::Collector& collector) {
     return Parser(tokens, files, collector).run();

@@ -1,5 +1,5 @@
 # A line that couldn't be read is one message; the next line parses as usual.
-# message at 10: expected-closing-bracket: expected `)` to close the call (1)
+# message at 10: expected-closing-bracket: expected `,` or `)` after the call's argument (1)
 print(42 7)
 print(1)
 # message at 1: expected-expression: expected an expression, such as a name or a number (1)

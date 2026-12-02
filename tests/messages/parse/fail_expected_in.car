@@ -1,0 +1,3 @@
+# message at 7: expected-in: expected `in` after the loop's name, as in `for i in 1 .. n:` (1)
+for i 1 .. n:
+    print(i)

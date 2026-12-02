@@ -1,0 +1,10 @@
+# A broken `if` line skips its block and its other clauses, so their lines give no second message.
+# message at 7: expected-expression: expected an expression, such as a name or a number (1)
+if x +:
+    print(1 2)
+elif y:
+    print(3 4)
+else:
+    print(5 6)
+# message at 9: expected-closing-bracket: expected `,` or `)` after the call's argument (1)
+print(7 8)

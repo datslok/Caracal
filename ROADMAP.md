@@ -75,7 +75,14 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Symbols, their maths twins, superscript powers: `lexer`
     - [x] Speed measured; `docs/architecture/lexer.md`: `lexer`
     - [x] `%` and `%=`, Python's remainder (the user's choice): `remainder-operator`
-  - [ ] The parser in full: the slice's grammar, brackets when unclear, chains, recovery: `parser`
+  - [x] The parser in full: the slice's grammar, brackets when unclear, chains, recovery: `parser`
+    - [x] The operator table: `%`, `not`, towers, after `/` (the user's choices, [PRECEDENCE.md](docs/research/PRECEDENCE.md)): `parser`
+    - [x] Expressions by the table: signs, powers, chains, brackets, calls with commas: `parser`
+    - [x] Statements: `:=`, `x: T = v`, `=` and `+=`, `return`, `break`, `continue`: `parser`
+    - [x] Blocks: `if`, `elif`, `else`, `while`, `for … in`, functions with typed parameters: `parser`
+    - [x] Recovery: a broken line skips its block, a forgotten `:`, no ghost messages: `parser`
+    - [x] Message tests stop at their layer; the checker says what it can't read yet: `parser`
+    - [x] [parser.md](docs/architecture/parser.md); 6.8 ns a token, a ninth of lexing: `parser`
   - [ ] The checker: functions in any order, types, `:=`, "did you mean": `checker`
   - [ ] Lowering widened: functions, calls, `if`, loops, comparisons: `lower-slice`
   - [ ] Messages' JSON form, exact fixes, colour, the limit of 20: `diagnostics-forms`

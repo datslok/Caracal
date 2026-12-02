@@ -193,3 +193,16 @@ void Lexer::lexSuperscripts() {
 }
 
 } // namespace lex
+
+namespace lex {
+
+std::string_view operatorSpelling(TokenKind kind) {
+    for (const Operator& candidate : operators) {
+        if (candidate.kind == kind) {
+            return candidate.text;
+        }
+    }
+    return {};
+}
+
+} // namespace lex

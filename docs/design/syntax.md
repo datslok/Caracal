@@ -212,7 +212,28 @@ if a and b or c:       # error: add brackets: (a and b) or c, or a and (b or c)
 if (a and b) or c:     # fine
 ```
 
-- **Well-known:** maths order, comparisons below arithmetic, `not`, `and`, `or` below those; the exact table is written with the parser.
+- **Well-known:** maths order, comparisons below arithmetic, `not`, `and`, `or` below those; the exact table is written with the parser ([precedence research](../research/PRECEDENCE.md)).
+- **Rule (the user's, Dec 2 2026): `%` mixed with `+ - * / //` needs brackets,** as in Carbon. `i + 1 % n` is an error offering `(i + 1) % n` or `i + (1 % n)`; `a % b * c` too. A sign on its left is fine: `-7 % 3` is `(-7) % 3`, 2. **Why:** Python reads `i + 1 % n` as `i + (1 % n)`, while the writer usually meant to wrap around, `(i + 1) % n`: a quiet bug.
+- **Rule (the user's, Dec 2 2026): `not` before a comparison needs brackets,** as in Carbon. `not a == b` is an error offering `not (a == b)` or `a != b`; `not (x in seen)` likewise. `not a and b` stays `(not a) and b`. **Why:** Python reads it as `not (a == b)`, but `(not a) == b` is an equally natural reading, and `a != b` says it plainly.
+- **Rule (the user's, Dec 2 2026): a tower of powers reads top-down, as in maths:** `2^3^2` is `2^(3^2)` = 512; `(2^3)^2` needs its brackets (or is `2^6`). **Why:** maths' own convention, since `(a^b)^c` is simply `a^(bc)`; Python, Julia and Fortran agree *(from memory)*. MATLAB and Excel read left to right *(from memory)*, a quirk rather than a second convention.
+- **Rule (the user's, Dec 2 2026): a `*`, `/` or `//` after a `/` or `//` needs brackets:** `x / 2 * pi` and `a / b / c` are errors offering both readings; `a * b / c` is fine, as both readings give the same value. **Why:** every programming language reads `x / 2 * pi` as `(x / 2) * pi`, but physics reads `a/bc` as a/(bc), and ISO's guide for formulas asks for brackets after a solidus *(from memory)*; a formula misread in a simulation gives a wrong number with no warning.
+
+The whole table, tightest first; operators on one row mix freely, left to right unless it says otherwise:
+
+| Operators | Mixing |
+|---|---|
+| Calls `f(x)`, indexing `u[i]`, fields `p.x` | Left to right |
+| `^` | Top-down: `2^3^2` is `2^(3^2)`; the power may carry a sign, `x^-1` |
+| Sign `-x`, `+x` | Below `^`: `-x^2` is `-(x^2)` |
+| `*`, `/`, `//` | Nothing after a `/` or `//` without brackets |
+| `%` | Brackets with any of `+ - * / //`; `a % b % c` too |
+| `+`, `-` | Left to right |
+| `..`, `..<` | Once: `1 .. n - 1` is `1 .. (n - 1)`; `a .. b .. c` is an error |
+| `<`, `<=`, `>`, `>=`, `==`, `!=` | Chains one way only (below); `!=` never chains |
+| `not` | Brackets before a comparison; `not not a` needs them too |
+| `and`; `or` | Each with itself; `and` with `or` needs brackets |
+
+`->`, `in` as a test, `@`, `=>` and `a if c else b` join the table in the phases that build them.
 - **Why (the user's):** as in maths, an expression with two possible readings is always written so only one is left. Python's single ladder answers every mix, but nobody remembers the rare ones, and a misread line in a simulation gives a plausible wrong number with no warning.
 
 ## Comparisons chain one way

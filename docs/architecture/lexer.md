@@ -1,6 +1,6 @@
 # The lexer
 
-Covers: `src/lex/`, `tests/lex_test.cpp`, `tests/lex_speed.cpp`, `tests/messages/lex/`
+Covers: `src/lex/`, `tests/lex_test.cpp`, `tests/messages/lex/`
 
 Text into tokens: the first layer of `compiling.md`'s table. What it reads is decided in `docs/design/names.md`, `docs/design/numbers.md` and `docs/design/syntax.md`; the research behind it in `docs/research/LEXER.md`.
 
@@ -33,10 +33,10 @@ Text into tokens: the first layer of `compiling.md`'s table. What it reads is de
 
 ## Speed
 
-`build/release/lex_speed.exe` lexes a generated file of everyday lines (names, numbers, operators, a block, a comment, a Greek name, `x²`), 15.3 MB and 4.5 million tokens, five times, and prints the best run. Measured Dec 2 2026 on a release build: **about 260 ms, 59 MB/s, 58 ns a token**, so a million lines lex in well under a second. The cost grows with the file's length, once; names outside ASCII alone touch the Unicode tables and NFC.
+`build/release/front_speed.exe` (`parser.md`) lexes a generated file of everyday lines (names, numbers, operators, calls, a block, a comment, a Greek name, `x²`), 15.2 MB and 4.3 million tokens, five times, and prints the best run. Measured Dec 2 2026 on a release build: **about 260 ms, 59 MB/s, 60 ns a token**, so a million lines lex in well under a second. The cost grows with the file's length, once; names outside ASCII alone touch the Unicode tables and NFC.
 
 ## Tests
 
 `tests/lex_test.cpp` runs the lexer alone (`lexOnly`) on text and checks kinds, values, lengths and messages; each kind of message also has a `tests/messages/lex/` file, except `invalid-utf8` and `lone-cr`, whose bytes an editor would mangle (`docs/architecture/testing.md`).
 
-- **Not yet:** the bit operators, undecided, are unexpected characters. The parser reads neither blocks nor operators yet (the `parser` step).
+- **Not yet:** the bit operators, undecided, are unexpected characters.

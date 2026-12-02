@@ -1,0 +1,25 @@
+# Mixes whose order readers disagree on need brackets (docs/design/syntax.md).
+# message at 7: brackets-needed: `+` and `%` need brackets to show which comes first: `(a + b) % c` or `a + (b % c)` (1)
+i + 1 % n
+# message at 7: brackets-needed: `%` and `*` need brackets to show which comes first: `(a % b) * c` or `a % (b * c)` (1)
+a % b * c
+# message at 7: brackets-needed: `/` and `*` need brackets to show which comes first: `(a / b) * c` or `a / (b * c)` (1)
+x / 2 * pi
+# message at 7: brackets-needed: `/` and `/` need brackets to show which comes first: `(a / b) / c` or `a / (b / c)` (1)
+a / b / c
+# message at 9: brackets-needed: `and` and `or` need brackets to show which comes first: `(a and b) or c` or `a and (b or c)` (2)
+a and b or c
+# message at 7: brackets-needed: `not` and `==` need brackets to show which comes first: `(not a) == b` or `not (a == b)`, which is `a != b` (2)
+not a == b
+# message at 5: brackets-needed: `not` after `not` needs brackets: `not (not a)` (3)
+not not a
+# message at 6: brackets-needed: `not` after `==` needs brackets: `a == (not b)` (3)
+a == not b
+# message at 8: brackets-needed: `..` and `..` need brackets to show which comes first: `(a .. b) .. c` or `a .. (b .. c)` (2)
+1 .. 2 .. 3
+# These are fine.
+(i + 1) % n
+x / (2 * pi)
+a * b / c
+(a and b) or c
+not (a == b)

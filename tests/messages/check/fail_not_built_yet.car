@@ -1,0 +1,6 @@
+# The checker reads only `print` of whole numbers so far; everything else the parser reads waits for it.
+# message at 1: not-built-yet: not built yet; so far Caracal runs only `print` of whole numbers (1)
+x := 1
+# message at 1: not-built-yet: not built yet; so far Caracal runs only `print` of whole numbers (5)
+print(1 + 2)
+print(42)

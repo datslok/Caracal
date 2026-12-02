@@ -1,0 +1,138 @@
+#pragma once
+
+// The parser's insides, shared by its source files, one idea each: parse.cpp the loop over lines, blocks and
+// recovery; statements.cpp each kind of line; expression.cpp expressions; precedence.cpp the operator table.
+// Everything else uses parse/parse.h.
+
+#include "parse/parse.h"
+#include "parse/precedence.h"
+
+#include <cstddef>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace parse {
+
+// An operator or bracket waiting in an expression while what follows it is read (expression.cpp).
+struct Pending {
+    enum class Kind : std::uint8_t { binary, prefix, paren, call };
+    Kind kind;
+    Group group = Group::power;
+    lex::TokenIndex token;
+    // A comparison continuing a chain.
+    bool chained = false;
+};
+
+// What an indented block belongs to, kept on a stack while its lines are read.
+enum class Opened : std::uint8_t {
+    // An `if` whose clauses may still follow; under the block of its latest clause.
+    ifChain,
+    ifBlock,
+    elifBlock,
+    elseBlock,
+    whileBlock,
+    forBlock,
+    functionBlock,
+    // A block no line opened: reported, its lines read as if not indented.
+    strayBlock,
+};
+
+struct OpenBlock {
+    Opened kind;
+    // The token the closing node is at: `if`, `while`, `for`, a function's `:=`.
+    lex::TokenIndex token;
+    // For an if chain: its else has been read, so nothing more may join it.
+    bool closed = false;
+};
+
+class Parser {
+public:
+    Parser(const lex::TokenizedFile& tokens, const source::SourceFiles& files, diagnostics::Collector& collector)
+        : tokens(tokens), files(files), collector(collector) {}
+
+    Tree run();
+
+private:
+    // parse.cpp
+    void closeFinishedIfChain();
+    void closeBlock();
+    void finishOpened(const OpenBlock& opened);
+    void startStrayBlock();
+    void parseLine();
+    void recover(std::size_t lineStart, std::size_t opensAtLineStart, lex::TokenIndex firstToken);
+    void skipLine();
+    void skipBlock();
+    bool openBlock(Opened kind, lex::TokenIndex token);
+    bool endHeader(lex::TokenIndex keyword);
+    bool endLine();
+    void fail(diagnostics::Kind messageKind, std::string message);
+    void report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message);
+
+    // statements.cpp
+    bool parseStatement();
+    bool parseIf();
+    bool parseClause();
+    bool parseWhile();
+    bool parseFor();
+    bool parseReturn();
+    bool parseBare(NodeKind kind);
+    bool parseDefinition();
+    bool parseTypedDefinition();
+    bool parseFunction();
+    bool parseParameter();
+    bool parseExpressionLine();
+    bool startsFunction() const;
+
+    // expression.cpp
+    bool parseExpression();
+    bool parseOperand(bool& callJustOpened);
+    bool parseBinary(Group group);
+    bool closeBracket();
+    bool nextArgument();
+    void addTop();
+    void addOperators();
+    bool insideBrackets() const;
+    void failUnclosed();
+    void failBrackets(const Pending& left);
+    void failChain(const Pending& left);
+
+    lex::TokenKind kind() const {
+        return tokens.tokens[here()].kind();
+    }
+
+    lex::TokenKind kindAt(std::uint32_t index) const {
+        return tokens.tokens[lex::TokenIndex{.value = index}].kind();
+    }
+
+    lex::TokenIndex here() const {
+        return lex::TokenIndex{.value = current};
+    }
+
+    void add(NodeKind nodeKind, lex::TokenIndex token, bool hasError = false) {
+        tree.push({.kind = nodeKind, .hasError = hasError, .token = token});
+    }
+
+    // Adds a node at the current token and moves past it.
+    void take(NodeKind nodeKind) {
+        add(nodeKind, here());
+        ++current;
+    }
+
+    const lex::TokenizedFile& tokens;
+    const source::SourceFiles& files;
+    diagnostics::Collector& collector;
+    Tree tree;
+    std::vector<OpenBlock> opens;
+    // The expression's stack, kept between expressions so it is allocated once.
+    std::vector<Pending> pending;
+    std::uint32_t current = 0;
+    // A failed line has reported its one message.
+    bool failed = false;
+    // The line defines this name, so a failure leaves an invalid definition rather than an error statement.
+    bool definesName = false;
+    // An `if` line failed: its `elif` and `else` lines are skipped in silence, with their blocks.
+    bool skippingClauses = false;
+};
+
+} // namespace parse

@@ -3,6 +3,7 @@
 #include "base/index.h"
 
 #include <cstdint>
+#include <string_view>
 
 namespace lex {
 
@@ -88,6 +89,9 @@ enum class TokenKind : std::uint8_t {
     whereKeyword,
     endKeyword,
 };
+
+// How a symbol or keyword is written (`+`, `and`), for messages; empty for names, numbers and the rest.
+std::string_view spelling(TokenKind kind);
 
 using TokenIndex = base::Index<struct TokenTag>;
 using IntegerId = base::Index<struct IntegerTag>;

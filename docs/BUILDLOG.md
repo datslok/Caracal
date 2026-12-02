@@ -121,3 +121,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A backslash on the file's last line would have looped forever (`find`'s not-found plus one is 0): seen before running, fixed, tested.
 - Speed: 59 MB/s, 58 ns a token on a release build. Copying a name's parts for one rare message cost 4%, now built only on that path.
 - Backslashes in inline shell scripts went wrong twice more; every edit script now goes in a file first.
+
+### `parser` (Dec 2 2026)
+
+- Four cells of the operator table decided first, one at a time, after reading Carbon's cell by cell (`docs/research/PRECEDENCE.md`): `%` apart from `+ - * / //`, `not` before a comparison, towers top-down (the user asked how maths does it, which turned the recommendation round), nothing after `/` without brackets.
+- Carbon's state stack was planned; the shunting yard did the same job in one loop, its output already postorder, so expressions use it. Statements use a stack of open blocks.
+- Node shapes in one `.def` list let tests print the tree as nested brackets and check it is well formed; the same shapes find the checker's top-level statements.
+- The checker reads only what it did before; everything else is `not-built-yet` until the `checker` step, rather than misread.
+- Message files under `lex/` and `parse/` now stop at the parser, so a layer's file shows that layer's messages.
+- Seen to fail: 14 plants in the table, the blocks and recovery, all caught; one by a crash in a checker test rather than a clean failure.
+- Speed: parsing 6.8 ns a token, a ninth of lexing's 60.

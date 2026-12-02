@@ -1,0 +1,8 @@
+# `elif` and `else` belong to an `if` just above them.
+# message at 1: misplaced-clause: `else` needs an `if` line just above its block, at the same indent (4)
+else:
+    print(1)
+print(2)
+# message at 1: misplaced-clause: `elif` needs an `if` line just above its block, at the same indent (4)
+elif x:
+    print(3)
