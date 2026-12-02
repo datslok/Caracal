@@ -1,8 +1,15 @@
 #include "lower/runtime.h"
 
+#include "runtime/bitcode.h"
+
+#include <llvm/Bitcode/BitcodeReader.h>
 #include <llvm/IR/BasicBlock.h>
 #include <llvm/IR/Constants.h>
+#include <llvm/IR/DebugInfo.h>
 #include <llvm/IR/GlobalVariable.h>
+#include <llvm/Linker/Linker.h>
+
+#include <stdexcept>
 
 namespace lower {
 
@@ -88,6 +95,65 @@ llvm::Function* Runtime::defineWriteInteger() {
 
 void Runtime::printInteger(llvm::IRBuilder<>& builder, llvm::Value* number) {
     builder.CreateCall(writeInteger(), {windows.streamNumber(builder, Stream::output), number, builder.getTrue()});
+}
+
+llvm::Function* Runtime::libraryFunction(const char* name, llvm::FunctionType* type) {
+    usesLibrary = true;
+    return llvm::cast<llvm::Function>(module.getOrInsertFunction(name, type).getCallee());
+}
+
+llvm::Value* Runtime::floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right) {
+    llvm::Type* f64 = builder.getDoubleTy();
+    return builder.CreateCall(libraryFunction("caracalFloorDivide", llvm::FunctionType::get(f64, {f64, f64}, false)),
+                              {left, right});
+}
+
+llvm::Value* Runtime::remainderDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right) {
+    llvm::Type* f64 = builder.getDoubleTy();
+    return builder.CreateCall(libraryFunction("caracalRemainder", llvm::FunctionType::get(f64, {f64, f64}, false)),
+                              {left, right});
+}
+
+/*
+ * The bitcode clang made when Caracal was built (src/runtime/CMakeLists.txt), read back and linked in, only what the
+ * program calls. Its functions become internal, so LLVM may inline them and drops what goes unused, and lose clang's
+ * processor level, so the program's own setting applies (docs/architecture/runtime.md).
+ */
+void Runtime::mergeLibrary() {
+    if (!usesLibrary) {
+        return;
+    }
+    const std::span<const unsigned char> bytes = ::runtime::bitcode();
+    const llvm::MemoryBufferRef buffer(llvm::StringRef(reinterpret_cast<const char*>(bytes.data()), bytes.size()),
+                                       "runtime");
+    llvm::Expected<std::unique_ptr<llvm::Module>> library = llvm::parseBitcodeFile(buffer, module.getContext());
+    if (!library) {
+        throw std::logic_error("the runtime's bitcode doesn't read: " + llvm::toString(library.takeError()));
+    }
+    llvm::StripDebugInfo(**library);
+    (*library)->setTargetTriple(module.getTargetTriple());
+    (*library)->setDataLayout(module.getDataLayout());
+    std::vector<std::string> defined;
+    for (const llvm::GlobalValue& global : (*library)->global_values()) {
+        if (!global.isDeclaration()) {
+            defined.push_back(global.getName().str());
+        }
+    }
+    if (llvm::Linker::linkModules(module, std::move(*library), llvm::Linker::LinkOnlyNeeded)) {
+        throw std::logic_error("the runtime's bitcode doesn't link");
+    }
+    for (const std::string& name : defined) {
+        llvm::GlobalValue* global = module.getNamedValue(name);
+        if (!global || global->isDeclaration()) {
+            continue;
+        }
+        global->setLinkage(llvm::GlobalValue::InternalLinkage);
+        if (auto* function = llvm::dyn_cast<llvm::Function>(global)) {
+            function->removeFnAttr("target-cpu");
+            function->removeFnAttr("target-features");
+            function->removeFnAttr("tune-cpu");
+        }
+    }
 }
 
 llvm::Constant* Runtime::text(std::string_view bytes) {

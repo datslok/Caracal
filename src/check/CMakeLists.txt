@@ -7,4 +7,4 @@ add_library(check STATIC
     suggest.cpp
     tree_shape.cpp
 )
-target_link_libraries(check PUBLIC parse program PRIVATE unicode)
+target_link_libraries(check PUBLIC parse program PRIVATE unicode runtime)

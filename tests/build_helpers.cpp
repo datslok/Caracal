@@ -25,11 +25,15 @@ std::string withoutFolder(std::string text, const std::filesystem::path& source)
 } // namespace
 
 Built build(const std::string& testName, const std::string& source, int optimize) {
+    pipeline::Settings settings;
+    settings.codegen.optimize = optimize;
+    return buildWith(testName, source, settings);
+}
+
+Built buildWith(const std::string& testName, const std::string& source, const pipeline::Settings& settings) {
     const std::filesystem::path folder = freshFolder(testName);
     Built built = {.source = folder / "program.car", .executable = folder / "program.exe"};
     std::ofstream(built.source, std::ios::binary) << source;
-    pipeline::Settings settings;
-    settings.codegen.optimize = optimize;
     source::SourceFiles files;
     diagnostics::Collector collector;
     built.succeeded = pipeline::buildProgram(built.source, built.executable, folder, settings, files, collector);

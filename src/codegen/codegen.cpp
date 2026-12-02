@@ -28,9 +28,6 @@ namespace {
 // (docs/research/BACKEND_WINDOWS.md).
 constexpr const char* windowsTriple = "x86_64-pc-windows-msvc";
 
-// Every x86-64 processor; newer instructions (x86-64-v3) wait for measuring.
-constexpr const char* processor = "x86-64";
-
 void initialiseX86() {
     static std::once_flag once;
     std::call_once(once, [] {
@@ -68,7 +65,7 @@ llvm::OptimizationLevel passLevel(int optimize) {
     }
 }
 
-std::unique_ptr<llvm::TargetMachine> windowsMachine(int optimize) {
+std::unique_ptr<llvm::TargetMachine> windowsMachine(const Options& options) {
     initialiseX86();
     const llvm::Triple triple(windowsTriple);
     std::string error;
@@ -76,8 +73,9 @@ std::unique_ptr<llvm::TargetMachine> windowsMachine(int optimize) {
     if (!target) {
         throw std::logic_error("LLVM has no x86 target: " + error);
     }
-    return std::unique_ptr<llvm::TargetMachine>(target->createTargetMachine(
-        triple, processor, "", llvm::TargetOptions(), std::nullopt, std::nullopt, codeGenLevel(optimize)));
+    return std::unique_ptr<llvm::TargetMachine>(
+        target->createTargetMachine(triple, processorNames[static_cast<std::size_t>(options.processor)], "",
+                                    llvm::TargetOptions(), std::nullopt, std::nullopt, codeGenLevel(options.optimize)));
 }
 
 void optimise(llvm::Module& module, llvm::TargetMachine& machine, int optimize) {
@@ -104,7 +102,7 @@ diagnostics::Diagnostic cannotWrite(const std::filesystem::path& path, std::stri
 
 bool writeObject(llvm::Module& module, const Options& options, const std::filesystem::path& path,
                  diagnostics::Collector& collector) {
-    std::unique_ptr<llvm::TargetMachine> machine = windowsMachine(options.optimize);
+    std::unique_ptr<llvm::TargetMachine> machine = windowsMachine(options);
     module.setTargetTriple(machine->getTargetTriple());
     module.setDataLayout(machine->createDataLayout());
     std::string problems;

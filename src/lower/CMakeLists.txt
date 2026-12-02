@@ -4,5 +4,5 @@ add_library(lower STATIC
     runtime.cpp
     windows_calls.cpp
 )
-target_link_libraries(lower PUBLIC program source LLVM)
+target_link_libraries(lower PUBLIC program source LLVM PRIVATE runtime_bitcode)
 target_include_directories(lower SYSTEM PUBLIC ${LLVM_INCLUDE_DIRS})

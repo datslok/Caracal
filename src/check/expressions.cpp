@@ -1,5 +1,7 @@
 #include "check/checker.h"
 
+#include "runtime/runtime.h"
+
 #include <algorithm>
 #include <cmath>
 #include <format>
@@ -371,11 +373,6 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
         return broken;
     }
     const Op operation = arithmeticOp(op);
-    if (type == Type::f64 && (operation == Op::floorDivide || operation == Op::remainder)) {
-        context.report(diagnostics::Kind::notBuiltYet, opSpan,
-                       std::format("`{}` on decimals isn't built yet", operatorText(op)));
-        return broken;
-    }
     const program::InstructionId leftValue = materialize(left, type);
     const program::InstructionId rightValue = materialize(right, type);
     // `/` is always real division (docs/design/numbers.md): whole numbers give a decimal.
@@ -446,10 +443,10 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
         result = a / b;
         break;
     case Op::floorDivide:
-        result = std::floor(a / b);
+        result = runtime::caracalFloorDivide(a, b);
         break;
     default:
-        result = a - b * std::floor(a / b);
+        result = runtime::caracalRemainder(a, b);
         break;
     }
     return {.kind = OperandKind::decimalNumber, .decimal = result};

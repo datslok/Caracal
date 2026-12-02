@@ -32,8 +32,9 @@ add_executable(tests
     unicode_test.cpp
     nfc_test.cpp
     utf8_test.cpp
+    runtime_test.cpp
 )
-target_link_libraries(tests PRIVATE test_framework driver unicode)
+target_link_libraries(tests PRIVATE test_framework driver unicode runtime)
 
 # The lexer's and parser's speed, run by hand on a release build (docs/architecture/parser.md); not a test.
 add_executable(front_speed front_speed.cpp)

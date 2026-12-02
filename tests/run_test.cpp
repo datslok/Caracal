@@ -55,6 +55,30 @@ print(a % c)
     CHECK_EQUAL(run.output, "-4\n1\n-4\n-1\n3\n1\n3\n-1\n3\n0\n0\n");
 }
 
+// Python's `//` and `%` on decimals, from the runtime's C++ (docs/architecture/runtime.md); a decimal zero divisor
+// gives inf or nan. Checked by comparing, until decimals print.
+TEST(decimalFloorDivisionAndRemainderRoundDown) {
+    const ProgramRun run = buildAndRun("decimalFloorDivision", R"(a := -7.5
+b := 2.0
+if a // b == -4.0:
+    print(1)
+if a % b == 0.5:
+    print(2)
+if 7.5 // -2.0 == -4.0 and 7.5 % -2.0 == -0.5:
+    print(3)
+z := 0.0
+if a // z == a / z:
+    print(4)
+r := a % z
+if r != r:
+    print(5)
+if 1.0 // 0.1 == 9.0 and 1.0 % 0.1 == 0.09999999999999995:
+    print(6)
+)");
+    CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 TEST(theSmallestWholeNumberRemainderByMinusOneIsZero) {
     const ProgramRun run = buildAndRun("smallestRemainder", R"(smallest := -9223372036854775807 - 1
 minusOne := -1
