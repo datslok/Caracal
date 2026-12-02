@@ -74,6 +74,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
     - [x] Numbers in every decided shape, and their errors: `lexer`
     - [x] Symbols, their maths twins, superscript powers: `lexer`
     - [x] Speed measured; `docs/architecture/lexer.md`: `lexer`
+    - [x] `%` and `%=`, Python's remainder (the user's choice): `remainder-operator`
   - [ ] The parser in full: the slice's grammar, brackets when unclear, chains, recovery: `parser`
   - [ ] The checker: functions in any order, types, `:=`, "did you mean": `checker`
   - [ ] Lowering widened: functions, calls, `if`, loops, comparisons: `lower-slice`

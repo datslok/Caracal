@@ -49,6 +49,8 @@ enum class TokenKind : std::uint8_t {
     greater,
     lessEqual,
     greaterEqual,
+    percent,
+    percentEqual,
     endOfLine,
     // Indenting further starts a block, indenting less ends one, as Python's INDENT and DEDENT.
     blockStart,

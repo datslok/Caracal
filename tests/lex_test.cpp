@@ -400,17 +400,18 @@ TEST(aWholeNumberPastTwoToTheSixtyFourIsTooLargeInEveryBase) {
 
 // Longest first: `//=` is one token, not `/` `/` `=`.
 TEST(everyOperatorIsItsOwnToken) {
-    auto lexed = lexOnly(": := = += -= *= /= //= ^= @= -> => .. ..< . , + - * / // ^ @ == != < > <= >=\n");
-    CHECK(
-        kindsOf(lexed->tokens) ==
-        (std::vector{TokenKind::colon,        TokenKind::colonEqual, TokenKind::equal,      TokenKind::plusEqual,
-                     TokenKind::minusEqual,   TokenKind::starEqual,  TokenKind::slashEqual, TokenKind::slashSlashEqual,
-                     TokenKind::caretEqual,   TokenKind::atEqual,    TokenKind::arrow,      TokenKind::fatArrow,
-                     TokenKind::dotDot,       TokenKind::dotDotLess, TokenKind::dot,        TokenKind::comma,
-                     TokenKind::plus,         TokenKind::minus,      TokenKind::star,       TokenKind::slash,
-                     TokenKind::slashSlash,   TokenKind::caret,      TokenKind::at,         TokenKind::equalEqual,
-                     TokenKind::notEqual,     TokenKind::less,       TokenKind::greater,    TokenKind::lessEqual,
-                     TokenKind::greaterEqual, TokenKind::endOfLine,  TokenKind::endOfFile}));
+    auto lexed = lexOnly(": := = += -= *= /= //= ^= @= -> => .. ..< . , + - * / // ^ @ == != < > <= >= % %=\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{
+              TokenKind::colon,        TokenKind::colonEqual, TokenKind::equal,        TokenKind::plusEqual,
+              TokenKind::minusEqual,   TokenKind::starEqual,  TokenKind::slashEqual,   TokenKind::slashSlashEqual,
+              TokenKind::caretEqual,   TokenKind::atEqual,    TokenKind::arrow,        TokenKind::fatArrow,
+              TokenKind::dotDot,       TokenKind::dotDotLess, TokenKind::dot,          TokenKind::comma,
+              TokenKind::plus,         TokenKind::minus,      TokenKind::star,         TokenKind::slash,
+              TokenKind::slashSlash,   TokenKind::caret,      TokenKind::at,           TokenKind::equalEqual,
+              TokenKind::notEqual,     TokenKind::less,       TokenKind::greater,      TokenKind::lessEqual,
+              TokenKind::greaterEqual, TokenKind::percent,    TokenKind::percentEqual, TokenKind::endOfLine,
+              TokenKind::endOfFile}));
     CHECK(lexed->collector.empty());
 }
 
