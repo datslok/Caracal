@@ -24,7 +24,7 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 ## The layers
 
 - **`base/`**: the visitor, applying and listing; it knows no setting.
-- **`pipeline/`**: `pipeline::Settings`, the one struct (`docs/LAYOUT.md`), with each layer's options as a group as the layers arrive. So far `runName` (text, at most 64 bytes): Claude's runs are named `claude`, so the Stop hook tells them from the user's (`docs/architecture/hooks.md`); and `optimize` (0 to 3, default 2), `codegen::Options`, flat rather than a group so it reads `--set optimize=0` (`docs/architecture/compiling.md`).
+- **`pipeline/`**: `pipeline::Settings`, the one struct (`docs/LAYOUT.md`), with each layer's options as a group as the layers arrive. So far `runName` (text, at most 64 bytes): Claude's runs are named `claude`, so the Stop hook tells them from the user's (`docs/architecture/hooks.md`); and `optimize` (0 to 3, default 2), `codegen::Options`, flat rather than a group so it reads `--set optimize=0` (`docs/architecture/compiling.md`); and `messageFormat`, `color` and `maxErrors`, `diagnostics::Options`, flat too, as the messages name them (`docs/architecture/foundations.md`).
 - **`driver/`**: `parseCommandLine` reads the words into a command, assignments and problems; `aliases` is the table of short flags, each one row (empty until `-O` comes with code generation); `runCaracal` does a whole run and returns what to print and the exit code, so `main` only prints and tests run caracal whole.
 
 `driver` links LLVM's shared library (`libLLVM-23.dll`): `caracal.exe` runs with `C:\msys64\ucrt64\bin` on `PATH` (`docs/architecture/build.md`).
