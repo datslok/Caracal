@@ -1,0 +1,2 @@
+# message at 1: unknown-name: `prnt` isn't defined (4)
+prnt(42)

@@ -58,32 +58,11 @@ TEST(deepNestingDoesNotOverflow) {
     CHECK_EQUAL(front->tree.size(), 3 * depth + 2);
 }
 
-TEST(aMissingClosingBracketIsAMessage) {
-    CHECK_EQUAL(messagesFor("print(42\n"), (Lines{"1:9 expected-closing-bracket: expected `)` to close the call (0)"}));
-}
-
-TEST(aMissingArgumentIsAMessage) {
-    CHECK_EQUAL(messagesFor("print(()\n"),
-                (Lines{"1:7 expected-expression: expected an expression, such as a name or a number (1)"}));
-}
-
-TEST(twoThingsOnALineIsAMessage) {
-    CHECK_EQUAL(messagesFor("print 42\n"),
-                (Lines{"1:7 expected-end-of-line: expected the end of the line; one statement goes on a line (2)"}));
-}
-
-// A line that couldn't be read is one message and an empty statement; the next line parses as usual.
+// A line that couldn't be read is an empty statement; the next line parses as usual. Its messages:
+// tests/messages/parse/fail_parsing_goes_on_at_the_next_line.car.
 TEST(parsingGoesOnAtTheNextLine) {
     auto front = runFrontEnd("print(42 7)\nprint(1)\n)\nprint(2)\n");
     const std::string firstTwoLines = "statement! name callStart integer call statement";
     const std::string lastTwoLines = "statement! name callStart integer call statement";
     CHECK_EQUAL(treeOf(*front), firstTwoLines + " " + lastTwoLines);
-    CHECK_EQUAL(messagesOf(*front),
-                (Lines{"1:10 expected-closing-bracket: expected `)` to close the call (1)",
-                       "3:1 expected-expression: expected an expression, such as a name or a number (1)"}));
-}
-
-// The lexer already reported the bad character; the parser adds nothing about it.
-TEST(anErrorTokenGivesNoSecondMessage) {
-    CHECK_EQUAL(messagesFor("print($)\n"), (Lines{"1:7 unexpected-character: unexpected character `$` (1)"}));
 }

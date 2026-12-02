@@ -61,7 +61,7 @@ Milestone: `caracal run fib.car` prints Fibonacci numbers; a typo gives a clear 
   - [x] Foundations: `base/` (interning, index vectors), `source/` (files, line and column), `diagnostics/`: `foundations`
   - [x] `print(42)` end to end, each layer at its smallest, linked by lld with no C library: `print-42`
     - [x] A timeout inside `tests.exe`: a watchdog per test and through its exit, `--timeout`: `print-42`
-  - [ ] Message tests: expected messages beside their lines in `.car` tests, the update tool: `message-tests`
+  - [x] Message tests: expected messages above their lines in `.car` tests, the update tool: `message-tests`
   - [ ] Unicode tables generated: names, subscripts, primes, NFC, look-alikes: `unicode-tables`
   - [ ] The lexer in full: names, indentation, numbers, maths symbols, superscripts, errors: `lexer`
   - [ ] The parser in full: the slice's grammar, brackets when unclear, chains, recovery: `parser`

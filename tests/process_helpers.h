@@ -16,3 +16,6 @@ ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseco
 
 // A fresh, empty folder under the system's temporary folder, for one test's files.
 std::filesystem::path freshFolder(const std::string& name);
+
+// The folder tests.exe runs from, build/<preset>/.
+std::filesystem::path testsProgramFolder();

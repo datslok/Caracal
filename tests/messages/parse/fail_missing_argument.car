@@ -1,0 +1,2 @@
+# message at 7: expected-expression: expected an expression, such as a name or a number (1)
+print(()

@@ -1,0 +1,3 @@
+# A character of several bytes is one message, underlined whole.
+# message at 2: unexpected-character: unexpected character `€` (3)
+x€

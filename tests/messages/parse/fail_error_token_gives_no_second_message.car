@@ -1,0 +1,3 @@
+# The lexer already reported the bad character; the parser adds nothing about it.
+# message at 7: unexpected-character: unexpected character `$` (1)
+print($)

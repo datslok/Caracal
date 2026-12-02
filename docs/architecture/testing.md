@@ -1,6 +1,6 @@
 # Testing
 
-Covers: `tests/`, `tools/visible_tests.ps1`
+Covers: `tests/`, `tools/visible_tests.ps1`, `tools/update_messages.py`, `tools/test_update_messages.py`
 
 Our own small test framework, ported from Ocelot's: one program, `tests.exe`, holding every C++ test, with a progress bar on its window. Why our own and not a library: rule 12 allows no outside code but LLVM, and the framework is two short files.
 
@@ -21,6 +21,23 @@ TEST(aFailureShowsWhereWhatAndBothValues) {
 - **An exception** thrown out of a test is a failure, not a crash. A `REQUIRE` that stops a test with no failure recorded is a failure of its own, so a broken recorder can never pass the run.
 
 Each test is written first and seen to fail, then a planted bug in the code it guards must be caught (CLAUDE.md rule 3); the steps are the `add-test` skill's.
+
+## Message tests
+
+Each error message is tested by a small `.car` file in `tests/messages/<layer>/`, its expected messages written as comments on the line above the line they are about (Carbon's way; the user's choice, `docs/design/building.md`):
+
+```
+# message at 1: unknown-name: `prnt` isn't defined (4)
+prnt(42)
+```
+
+- **The comment:** `# message at` the column, the message's stable name, its text and, in brackets, how many bytes it underlines. Other comments are the test's own and stay as written.
+- **`fail_` in the name** means the file must give messages; any other file must give none.
+- **One test runs them all** (`everyMessageTestFileMatchesTheCompiler`): each file without its message comments goes through the front end, the messages are put back as comments, and the result must equal the file. No message may be missing or extra.
+- **Every kind of message has a file** (`everyKindOfMessageHasAMessageTest`), except the four about files on disk and linking, which can't come from code; their C++ tests are named in that test.
+- **When wording changes,** `python -I tools/update_messages.py [--build debug|release]` builds `tests.exe`, runs the file test, which writes each differing file to `build/<preset>/messages/`, and copies those over the tests. `git diff` then shows each new message beside its code, for a person to check.
+- **Where the files are:** found from `tests.exe`'s own place, `build/<preset>/`, two folders down from the repo, so no folder of this machine is built into it (rule 7).
+- **Cost:** the run grows with the number of files, the update with the files that changed.
 
 ## Running
 

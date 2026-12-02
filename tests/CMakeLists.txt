@@ -17,6 +17,8 @@ add_executable(tests
     lex_test.cpp
     parse_test.cpp
     check_test.cpp
+    message_files.cpp
+    message_files_test.cpp
     build_test.cpp
     process_helpers.cpp
     command_line_test.cpp
