@@ -45,4 +45,4 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 
 ## Tests
 
-`tests/parse_test.cpp` runs the front end through the parser (`Through::parse`) and compares the tree printed as nested brackets (`tests/tree_text.h`: `(definition x (+ 1 (* 2 3)))`) and the messages' kinds. Each message has a file in `tests/messages/parse/`; `slice_grammar.car` holds everything the slice reads and must give no message.
+`tests/parse_test.cpp` runs the front end through the parser (`Through::parse`), parses calls, brackets and signs nested 100,000 deep and `if` blocks 2,000 deep, and compares the tree printed as nested brackets (`tests/tree_text.h`: `(definition x (+ 1 (* 2 3)))`) and the messages' kinds. Each message has a file in `tests/messages/parse/`; `slice_grammar.car` holds everything the slice reads and must give no message.
