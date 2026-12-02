@@ -74,7 +74,7 @@ LLVM's `sdiv` rounds toward zero, and `srem` takes the sign of the left side. Fo
 
 - **`/` by zero:** IEEE 754 gives `inf` (or `-inf`), and `0.0 / 0.0` gives `nan` *(from memory)*. Go leaves it "not specified beyond the IEEE 754 standard" ([Spec](https://go.dev/ref/spec#Floating-point_operators)). **Python is the odd one:** `1.0 / 0.0`, `//` and `%` all raise `ZeroDivisionError` ([floatobject.c](https://github.com/python/cpython/blob/main/Objects/floatobject.c)).
 - **Python's float `%` and `//`:** `mod = fmod(a, b)`; if it is non-zero and its sign differs from `b`'s, add `b` and take one off the quotient; a zero remainder gets `b`'s sign; the quotient `(a - mod) / b` is then snapped to the nearest whole number, as it "may not be an exact integral value".
-- **`frem` is `fmod`:** LLVM's `frem` gives "the same output as a libm `fmod`", and "is implemented as a call to libm's `fmod` for some targets" ([LangRef](https://llvm.org/docs/LangRef.html#frem-instruction)). x86-64 is one of them *(from memory)*, and so is `llvm.floor` without SSE4.1 *(from memory)*: with no C library, Caracal's runtime must supply `fmod` and `floor`, or the link fails.
+- **`frem` is `fmod`:** LLVM's `frem` gives "the same output as a libm `fmod`", and "is implemented as a call to libm's `fmod` for some targets" ([LangRef](https://llvm.org/docs/LangRef.html#frem-instruction)). x86-64 is one of them, even with SSE4.1, and so is `llvm.floor` without SSE4.1 (measured, [PRINT_DECIMALS.md](PRINT_DECIMALS.md)): with no C library, Caracal's runtime must supply `fmod` and `floor`, or the link fails.
 
 ## 4. A `for` loop's last round
 

@@ -90,6 +90,7 @@ Written from memory on Dec 1 2026, marked *(from memory)* where they're used.
 | Programs and shells often use exit code 2 for wrong arguments (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
 | Go keeps its own address-to-line table in every program; Rust reads the PDB through DbgHelp on Windows (Dec 2 2026) | errors.md, the call stack's own step; LOWERING.md |
 | Linux exit codes are 0 to 255; a Windows process ended by an unhandled exception exits with its code (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
+| x86-64-v2's extras (SSE4.1, SSE4.2, POPCNT) are in PCs from about 2008 on (Dec 2 2026) | building.md, x86-64-v2 by default; PRINT_DECIMALS.md, decision D |
 
 ### In the other research files
 
@@ -115,5 +116,9 @@ Background only: no decision rests on these.
 | Rust's run-time message is `attempt to divide by zero`; Zig's is `division by zero`, on stderr | LOWERING.md, panics |
 | Swift traps on overflow in every build but `-Ounchecked` | LOWERING.md, panics |
 | Zig's `for (a..b)` has only the exclusive form | LOWERING.md, a `for` loop's last round |
-| On x86-64, LLVM's `frem` and `floor` become calls to the C library's `fmod` and `floor` | LOWERING.md, decimals' `//` and `%` |
 | Clang at -O0 keeps locals on the stack | LOWERING.md, locals |
+| Julia prints 1e6 as `1.0e6` | PRINT_DECIMALS.md, where exponent form starts |
+| Go's runtime and Odin's are written in their own language | PRINT_DECIMALS.md, shipping runtime code |
+| Swift's `SwiftDtoa.cpp` is linked as an ordinary library, not as bitcode | PRINT_DECIMALS.md, shipping runtime code |
+| Dragonbox's code is larger and heavily templated | PRINT_DECIMALS.md, which method |
+| musl's `fmod` works bit by bit on the significands | PRINT_DECIMALS.md, `floor` and `fmod` |
