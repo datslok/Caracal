@@ -39,6 +39,7 @@ Background only: no decision rests on these.
 | Claim | Where it's used |
 |---|---|
 | Julia's GC is generational and non-moving | COMPARE_JULIA_NIM.md, Julia's memory |
+| `llvm.experimental.stackmap` acts as a barrier to optimisation at each call site (Dec 3 2026) | CALL_STACK.md, call-site labels |
 | Nobody in the Julia project claims its GC for frame-timed games | COMPARE_JULIA_NIM.md, Julia's lessons |
 | Nim has no official REPL; INim (third party) and the experimental `nim secret` | COMPARE_JULIA_NIM.md, Nim's REPL |
 | Every Mojo number type is a `SIMD` vector of width 1 | COMPARE_MOJO_CODON.md, arrays |
