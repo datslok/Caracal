@@ -111,14 +111,14 @@ Milestone: a projectile simulation printing a table.
             - [x] Every `f32` checked against `std::to_chars`, a slow suite: `f32-printing`
             - [x] A written `f32` read straight to the nearest `f32`, not rounded twice through `f64`: `f32-reading`
     - [x] Decimals of written numbers worked out in the type they meet, as at run time; f32 `//` and `%` fixed: `decimals-in-their-type`
-    - [ ] Whole numbers of any two types compare by their true values
+    - [x] Whole numbers of any two types compare by their true values
         - [x] Researched ([COMPARISONS.md](docs/research/COMPARISONS.md)): `research-true-value-compare`
         - [x] Decided: a written number out of the typed side's range, compared, with a warning: `decide-out-of-range-compare`
         - [x] Whole against whole, any two types; a written number out of range warns: `whole-compare-any-types`
-        - [ ] Whole against decimal, Python's exact way without big numbers, a runtime function: `whole-compare-decimal`
+        - [x] Whole against decimal, Python's exact way without big numbers, a runtime function: `whole-compare-decimal`
             - [x] Decided: written numbers against the other kind by true value, while compiling: `whole-compare-decimal`
             - [x] The runtime's exact compare, tested; lowering of typed pairs: `whole-compare-decimal`
-            - [ ] The checker's written numbers made exact, then every test run: `whole-compare-decimal`
+            - [x] The checker's written numbers made exact, then every test run: `whole-compare-decimal`
     - [ ] `->` converts between number types
     - [ ] Powers, `^`
     - [ ] `const`, worked out while compiling

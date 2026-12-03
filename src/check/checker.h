@@ -228,8 +228,8 @@ private:
     program::Type comparedType(const Operand& side, const Operand& other) const;
     // A comparison against a written number, made exact: `typed operation bound`, or its answer for every value.
     struct ExactComparison {
-        std::optional<bool> answer;
-        std::string why;
+        std::optional<bool> answer = {};
+        std::string why = {};
         program::Op operation = program::Op::equal;
         Operand bound = {};
     };
