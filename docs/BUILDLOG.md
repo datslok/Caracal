@@ -72,3 +72,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Program size: `print(42)` now 7,168 bytes, as every program carries the printer; `fib.exe` 6,656 → 7,680.
 - Compile time, best of ten: `fib_fast.car` 17.6 → 18.7 ms.
 - Seen once in four full debug runs, then not again: `runsAtOnceAllGetTheWholeLibrary` failed; it passed three times alone.
+
+### `fold-cycles` (Dec 3 2026)
+
+- A cycle of up to 32 calls seen three times in a row prints once, then `… the 2 calls above repeat 130,397 more times …` (an endless `isEven`/`isOdd`, 8 MB).
+- Bounded memory: a ring of the next 128 frames; the copies after the first are counted against a saved copy as the walk goes, so a cycle of any count needs no more.
+- A walk that ended isn't asked for more: a broken one, stopped because it didn't move outward, would carry on from where it stopped.
+- The fifty-lines-at-each-end test alternated two functions, now a cycle; it uses a table of 152 distinct functions instead.
+- Plants caught: folding off (four tests), folding at two copies (two tests).
+- `runsAtOnceAllGetTheWholeLibrary` failed again, in a release run: twice in about seven full runs.

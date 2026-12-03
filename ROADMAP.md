@@ -87,12 +87,12 @@ Milestone: a projectile simulation printing a table.
     - [x] The stack captured at an error and printed from the table: inlined calls, repeats folded, the limit: `stack-print`
     - [x] Compile time and program size measured before and after, in BUILDLOG.md: `stack-measure`
 - [x] The runtime's rarely run pieces as machine code made when Caracal is built ([RUNTIME_OBJECTS.md](docs/research/RUNTIME_OBJECTS.md)): `runtime-library`
-- [ ] Running out of stack (endless recursion) stops with a message, not Windows' bare `0xC00000FD` ([STACK_OVERFLOW.md](docs/research/STACK_OVERFLOW.md))
+- [x] Running out of stack (endless recursion) stops with a message, not Windows' bare `0xC00000FD` ([STACK_OVERFLOW.md](docs/research/STACK_OVERFLOW.md))
     - [x] Researched; decided: the run-time error and its stack, an 8 MB stack, cycles folded: `research-stack-overflow`
     - [x] An 8 MB stack, the `stackMegabytes` setting, written into the program's header: `stack-size`
     - [x] A handler set up at start prints the error and stack from a reserved patch, exits 101: `overflow-handler`
     - [x] A test overflows with half the patch, so the printer's growth fails a test first: `overflow-handler`
-    - [ ] Repeating cycles of calls fold into one count, in every run-time error's stack: `fold-cycles`
+    - [x] Repeating cycles of calls fold into one count, in every run-time error's stack: `fold-cycles`
 - [ ] Number rules, `->`, every type's overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
