@@ -73,7 +73,7 @@ Why these two: **Julia** is the closest thing to Caracal's "quick prototyping wi
 
 ### What it gets right
 
-- **Ownership-like memory without Rust's difficulty.** The compiler finds a value's last use and moves instead of copying ("`lastReadOf(x)`"); `sink` parameters take ownership, `lent` ones borrow, and "the pointer does not outlive its origin" ([Nim destructors](https://nim-lang.org/docs/destructors.html)). This is close to Caracal's "moves on last use, borrows only for a call" ([building.md](../design/building.md)).
+- **Ownership-like memory without Rust's difficulty.** The compiler finds a value's last use and moves instead of copying ("`lastReadOf(x)`"); `sink` parameters take ownership, `lent` ones borrow, and "the pointer does not outlive its origin" ([Nim destructors](https://nim-lang.org/docs/destructors.html)). This is close to Caracal's "moves on last use, borrows only for a call" ([memory.md](../design/memory.md)).
 - **Deterministic memory.** ARC frees at scope end, is "suitable for hard realtime programming", and makes threads simpler than the old per-thread GC ([ARC/ORC intro, 2020](https://nim-lang.org/blog/2020/10/15/introduction-to-arc-orc-in-nim.html)).
 - **Exceptions are tracked.** Nim works out which exceptions a function can raise, and `{.raises: [].}` makes the compiler prove none can ([Nim manual: exception tracking](https://nim-lang.org/docs/manual.html)).
 - **Fast, small, dependency-free programs** from going through C.
