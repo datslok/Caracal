@@ -14,6 +14,7 @@ show()
 
 - **Starts with the basics:** lines, scatter plots, histograms, heatmaps, saving as images. A rarer kind of plot is added when it's needed.
 - **Fast and live:** millions of points, and drawing while a simulation runs.
+- **Animations** (the user's ask, Dec 3 2026): a physics simulation is seen moving live, its plot redrawn as each step runs, not only a picture at the end. Phase 8's milestone, the pendulum plotted while it swings, is this.
 - **Everywhere Caracal runs,** ClowderOS included, with no Python installed.
 
 **Why:** quick prototyping rarely needs unusual plots (the user's experience), and a bridge would need Python installed, pass big data across slowly, and mix two languages' errors.
