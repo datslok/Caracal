@@ -89,6 +89,7 @@ help: fib(n: i64) -> i64 :=
   ```
 
   Names are written with `=`, like named arguments; `(low, high)` from two local variables is an unnamed pair, so a function's inside names never leak out. Types are never required. **Why:** `(a, b)` is maths' ordered pair and Python's tuple, it costs nothing (the values come straight back), and names make a result explain itself without declaring a struct, as in Swift.
+- **Rule (the user's, Dec 3 2026): a tuple's names are part of its type,** in their order. With `point := (x = 1.0, y = 2.0)`, `moved: (y: f64, x: f64) = point` is an error, "x and y are swapped"; an unnamed tuple fits a named one in order, `p: (x: f64, y: f64) = (1.0, 2.0)`, the names just being given; unpacking goes by position, `a, b := point`. **Why:** in maths (x, y) and (y, x) are different points, and swapped coordinates are a classic silent bug in physics code; names that are only labels would let `moved.y` quietly be x. Swift, Nim and Julia make names part of the type ([research](../research/NUMBER_RULES.md)).
 - **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0 .. 10)`. They use `=>`, "maps to" (x ↦ x²); `->` belongs to types.
 
 ## `mut` on parameters
