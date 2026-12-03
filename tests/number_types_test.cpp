@@ -1,0 +1,151 @@
+#include "test.h"
+
+#include "build_helpers.h"
+
+#include <string>
+
+// Every number type built and run, each at -O0 and -O2 (build_helpers.h): its sums, its overflow checks naming the
+// type, unsigned comparisons and printing (docs/design/numbers.md).
+
+namespace {
+
+constexpr unsigned long runtimeErrorExitCode = 101;
+
+std::string runtimeError(const std::string& message, int line, int column) {
+    return "error at run time: " + message + "\n --> program.car:" + std::to_string(line) + ":" +
+           std::to_string(column) + "\n";
+}
+
+} // namespace
+
+TEST(everyWholeTypeAddsAndPrints) {
+    const ProgramRun run = buildAndRun("wholeTypes", R"(a: i8 = -100
+b: i16 = 30000
+c: i32 = -2000000000
+d: u8 = 250
+e: u16 = 65000
+f: u32 = 4000000000
+print(a - 28)
+print(b + 2767)
+print(c - 147483648)
+print(d + 5)
+print(e + 535)
+print(f + 294967295)
+)");
+    CHECK_EQUAL(run.output, "-128\n32767\n-2147483648\n255\n65535\n4294967295\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+TEST(aU64PrintsPastTheLargestI64) {
+    const ProgramRun run = buildAndRun("u64Print", R"(big: u64 = 9223372036854775807
+big += 1
+print(big)
+print(big / 2)
+)");
+    CHECK_EQUAL(run.output, "9223372036854775808\n4.611686018427388e18\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+TEST(aU8OverflowNamesItsType) {
+    const ProgramRun run = buildAndRun("u8Overflow", R"(x: u8 = 255
+x += 1
+)");
+    CHECK_EQUAL(run.errors, runtimeError("255 + 1 doesn't fit in u8", 2, 3));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(anUnsignedNumberCantGoBelowZero) {
+    const ProgramRun run = buildAndRun("u32Below", R"(x: u32 = 3
+x -= 5
+)");
+    CHECK_EQUAL(run.errors, runtimeError("3 - 5 doesn't fit in u32", 2, 3));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(aU64OverflowPrintsItsNumbersUnsigned) {
+    const ProgramRun run = buildAndRun("u64Overflow", R"(x: u64 = 9223372036854775807
+y := x * 2 + 1
+print(y)
+print(y + 1)
+)");
+    CHECK_EQUAL(run.output, "18446744073709551615\n");
+    CHECK_EQUAL(run.errors, runtimeError("18446744073709551615 + 1 doesn't fit in u64", 4, 9));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(anI16MultiplicationOverflows) {
+    const ProgramRun run = buildAndRun("i16Overflow", R"(grow(n: i16) -> i16 := n * 2
+print(grow(16383))
+print(grow(16384))
+)");
+    CHECK_EQUAL(run.output, "32766\n");
+    CHECK_EQUAL(run.errors, textLines({"error at run time: 16384 * 2 doesn't fit in i16",
+                                       " --> program.car:1:26 in grow", "called from program.car:3:7"}));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(negatingTheSmallestI8Overflows) {
+    const ProgramRun run = buildAndRun("i8Negate", R"(x: i8 = -128
+print(-x)
+)");
+    CHECK_EQUAL(run.errors, runtimeError("-(-128) doesn't fit in i8", 2, 7));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(smallSignedTypesFloorDivide) {
+    const ProgramRun run = buildAndRun("i16Floor", R"(a: i16 = -7
+print(a // 2)
+print(a % 2)
+smallest: i16 = -32768
+print(smallest % -1)
+print(smallest // -1)
+)");
+    CHECK_EQUAL(run.output, "-4\n1\n0\n");
+    CHECK_EQUAL(run.errors, runtimeError("-32768 // -1 doesn't fit in i16", 6, 16));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+TEST(unsignedTypesFloorDivide) {
+    const ProgramRun run = buildAndRun("u32Floor", R"(a: u32 = 4000000007
+print(a // 2)
+print(a % 4)
+zero: u32 = 0
+print(a % zero)
+)");
+    CHECK_EQUAL(run.output, "2000000003\n3\n");
+    CHECK_EQUAL(run.errors, runtimeError("division by zero", 5, 9));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+// 200 as a signed byte is -56, so a signed comparison would put it below 100.
+TEST(unsignedNumbersCompareUnsigned) {
+    const ProgramRun run = buildAndRun("u8Compare", R"(a: u8 = 200
+b: u8 = 100
+if a > b:
+    print(1)
+if b < a:
+    print(2)
+)");
+    CHECK_EQUAL(run.output, "1\n2\n");
+}
+
+TEST(wholeDivisionGivesAnF64) {
+    const ProgramRun run = buildAndRun("i32Divide", R"(a: i32 = 7
+print(a / 2)
+)");
+    CHECK_EQUAL(run.output, "3.5\n");
+}
+
+// An f32 holds whole numbers exactly only up to 2^24, so 16777216 + 1 rounds back: in f64 it wouldn't.
+TEST(f32SumsRoundAsF32) {
+    const ProgramRun run = buildAndRun("f32Sum", R"(x: f32 = 16777216
+y := x + 1.0
+if y == x:
+    print(1)
+third: f32 = 1 / 3
+if third * 3.0 == 1.0:
+    print(2)
+)");
+    CHECK_EQUAL(run.output, "1\n2\n");
+}

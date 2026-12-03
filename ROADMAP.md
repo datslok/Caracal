@@ -99,16 +99,16 @@ Milestone: a projectile simulation printing a table.
     - [x] Decided: `wrap`, conversions, comparisons, powers, `by`, `<..`, recursion, tuples, `_`, arguments: `decide-*`
     - [ ] Every number type, `i8` to `u64` and `f32`, each with its overflow checks ([NUMBER_TYPES.md](docs/research/NUMBER_TYPES.md))
         - [x] Decided: `-x` on an unsigned number is an error while compiling: `decide-unsigned-negation`
-        - [ ] The types in locals, parameters and returns; a written number fits the type it meets or is an error
+        - [x] The types in locals, parameters and returns; a written number fits the type it meets or is an error: `number-types`
         - [ ] Written whole numbers exact in 128 bits while compiling, so `u64`'s largest can be written
-        - [ ] Overflow checks per type, signed and unsigned; the run-time message names the type
-        - [ ] `//` and `%` on unsigned types; `-x` on them refused
-        - [ ] Printing: `u64` unsigned, `f32` by its own shortest digits (Schubfach at f32's size)
+        - [x] Overflow checks per type, signed and unsigned; the run-time message names the type: `number-types`
+        - [x] `//` and `%` on unsigned types; `-x` on them refused; `u64` prints unsigned: `number-types`
+        - [ ] Printing an `f32` by its own shortest digits (Schubfach at f32's size); refused until then
     - [ ] Whole numbers of any two types compare by their true values
     - [ ] `->` converts between number types
     - [ ] Powers, `^`
     - [ ] `const`, worked out while compiling
-    - [ ] Ranges as values, outside `for`; `<..` and `<..<`, each form tested everywhere
+    - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
     - [ ] Untyped parameters, a function made once per type it's called with; recursion typed by a `return` above
     - [ ] Tuples, unpacking and `_`
     - [ ] Named arguments and default values

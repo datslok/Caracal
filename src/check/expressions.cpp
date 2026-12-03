@@ -11,12 +11,12 @@ namespace check {
 
 namespace {
 
+using program::isDecimal;
+using program::isNumber;
+using program::isUnsigned;
+using program::isWhole;
 using program::Op;
 using program::Type;
-
-bool isNumber(Type type) {
-    return type == Type::i64 || type == Type::f64;
-}
 
 std::string_view operatorText(lex::TokenKind op) {
     switch (op) {
@@ -162,8 +162,6 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return {.kind = OperandKind::decimalNumber, .span = span, .decimal = std::numeric_limits<double>::quiet_NaN()};
     case BindingKind::type:
         return {.kind = OperandKind::type, .span = span, .type = static_cast<Type>(binding.id)};
-    case BindingKind::typeNotBuilt:
-        return {.kind = OperandKind::typeNotBuilt, .span = span};
     case BindingKind::partial: {
         const Partial& partial = context.scopes.partial(binding.id);
         const std::uint32_t line = context.lineOf(partial.ifAt);
@@ -197,10 +195,6 @@ Operand BodyChecker::annotation(const Operand& type) {
     switch (type.kind) {
     case OperandKind::type:
         return {.kind = OperandKind::annotation, .span = type.span, .type = type.type};
-    case OperandKind::typeNotBuilt:
-        context.report(diagnostics::Kind::notBuiltYet, type.span,
-                       std::format("`{}` isn't built yet; so far there are i64 and f64", context.textOf(type.span)));
-        break;
     case OperandKind::error:
         break;
     default:
@@ -227,7 +221,6 @@ bool BodyChecker::isValue(const Operand& operand) {
                        {{.text = "call it with `()`"}});
         return false;
     case OperandKind::type:
-    case OperandKind::typeNotBuilt:
         context.report(diagnostics::Kind::notAValue, operand.span,
                        std::format("`{}` is a type, not a value", context.textOf(operand.span)));
         return false;
@@ -251,7 +244,7 @@ bool BodyChecker::fits(const Operand& operand, Type type) const {
     case OperandKind::wholeNumber:
         return isNumber(type);
     case OperandKind::decimalNumber:
-        return type == Type::f64;
+        return isDecimal(type);
     default:
         return operand.type == type;
     }
@@ -279,14 +272,29 @@ Type BodyChecker::defaultType(const Operand& operand) const {
     }
 }
 
+// A written number as a value of the type it met, which it fits by kind; a whole number out of the type's range is
+// reported here, the one place every written number passes (docs/design/numbers.md).
 program::InstructionId BodyChecker::constant(const Operand& operand, Type type) {
     program::Program& program = context.program;
-    if (type == Type::i64) {
+    if (isWhole(type)) {
+        reportIfOutside(operand, type);
         const program::IntegerId id = program.integers.push(operand.whole);
-        return emit({.op = Op::integer, .type = Type::i64, .first = id.value});
+        return emit({.op = Op::integer, .type = type, .first = id.value});
     }
     const program::DecimalId id = program.decimals.push(asDouble(operand));
-    return emit({.op = Op::decimal, .type = Type::f64, .first = id.value});
+    return emit({.op = Op::decimal, .type = type, .first = id.value});
+}
+
+void BodyChecker::reportIfOutside(const Operand& operand, Type type) {
+    if (operand.whole < program::smallestOf(type)) {
+        context.report(diagnostics::Kind::numberTooLarge, operand.span,
+                       std::format("`{}` is too small for {}; the smallest is {}", context.textOf(operand.span),
+                                   describe(type), program::smallestOf(type)));
+    } else if (operand.whole > 0 && static_cast<std::uint64_t>(operand.whole) > program::largestOf(type)) {
+        context.report(diagnostics::Kind::numberTooLarge, operand.span,
+                       std::format("`{}` is too large for {}; the largest is {}", context.textOf(operand.span),
+                                   describe(type), program::largestOf(type)));
+    }
 }
 
 // The operand as a value of the given type, which it fits.
@@ -332,6 +340,13 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
     if (operand.kind == OperandKind::decimalNumber) {
         return {.kind = OperandKind::decimalNumber, .span = span, .decimal = -operand.decimal};
     }
+    // Its answer fits only when it is 0, so it is a mistake in the code (the user's choice, docs/design/numbers.md).
+    if (isUnsigned(operand.type)) {
+        context.report(diagnostics::Kind::mismatchedTypes, span,
+                       std::format("{} can't be negative; convert first: `-({} -> i64)`", describe(operand.type),
+                                   context.textOf(operand.span)));
+        return {.kind = OperandKind::error, .span = span};
+    }
     const program::InstructionId value = materialize(operand, operand.type);
     return valueOperand(
         emit({.op = Op::negate, .type = operand.type, .first = value.value, .at = context.nodeSpan(node).start}),
@@ -371,7 +386,7 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
         return folded;
     }
     const Type type = typeOf(left).value_or(typeOf(right).value_or(Type::i64));
-    if (type == Type::f64 && isDivision(op) && isConstant(right) && asDouble(right) == 0) {
+    if (isDecimal(type) && isDivision(op) && isConstant(right) && asDouble(right) == 0) {
         warnWrittenZero(right, std::nullopt, span);
     }
     for (const Operand* side : {&left, &right}) {
@@ -390,8 +405,8 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
     const Op operation = arithmeticOp(op);
     const program::InstructionId leftValue = materialize(left, type);
     const program::InstructionId rightValue = materialize(right, type);
-    // `/` is always real division (docs/design/numbers.md): whole numbers give a decimal.
-    const Type result = operation == Op::divide ? Type::f64 : type;
+    // `/` is always real division (docs/design/numbers.md): whole numbers give an f64.
+    const Type result = operation == Op::divide && isWhole(type) ? Type::f64 : type;
     return valueOperand(emit({.op = operation,
                               .type = result,
                               .first = leftValue.value,
@@ -552,6 +567,12 @@ Operand BodyChecker::range(lex::TokenKind op, const Operand& left, const Operand
         return broken;
     }
     for (const Operand* side : {&left, &right}) {
+        if (side->kind != OperandKind::wholeNumber && isWhole(side->type) && side->type != Type::i64) {
+            context.report(
+                diagnostics::Kind::notBuiltYet, side->span,
+                std::format("a range over {} isn't built yet; so far ranges run over i64", describe(side->type)));
+            return broken;
+        }
         if (!fits(*side, Type::i64)) {
             context.report(diagnostics::Kind::mismatchedTypes, side->span,
                            std::format("a range runs over whole numbers, but this is {}", describeOperand(*side)));
@@ -660,6 +681,10 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
     if (fits(argument, Type::boolean)) {
         context.report(diagnostics::Kind::notBuiltYet, argument.span,
                        "printing true or false isn't built yet; it waits for their spelling");
+        return {.kind = OperandKind::error};
+    }
+    if (typeOf(argument) == Type::f32) {
+        context.report(diagnostics::Kind::notBuiltYet, argument.span, "printing an f32 isn't built yet");
         return {.kind = OperandKind::error};
     }
     const program::InstructionId value = materialize(argument, defaultType(argument));

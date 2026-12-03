@@ -9,6 +9,9 @@
 
 namespace lower {
 
+using program::isDecimal;
+using program::isUnsigned;
+using program::isWhole;
 using program::Op;
 using program::Type;
 
@@ -16,14 +19,13 @@ llvm::Type* typeOf(Type type, llvm::LLVMContext& context) {
     switch (type) {
     case Type::nothing:
         return llvm::Type::getVoidTy(context);
-    case Type::i64:
-        return llvm::Type::getInt64Ty(context);
+    case Type::f32:
+        return llvm::Type::getFloatTy(context);
     case Type::f64:
         return llvm::Type::getDoubleTy(context);
-    case Type::boolean:
-        return llvm::Type::getInt1Ty(context);
+    default:
+        return llvm::Type::getIntNTy(context, program::bitsOf(type));
     }
-    throw std::logic_error("lowering met a type it doesn't know");
 }
 
 BodyLowerer::BodyLowerer(const ProgramParts& parts, program::FunctionId function)
@@ -61,9 +63,10 @@ void BodyLowerer::lower() {
 llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instruction) {
     switch (instruction.op) {
     case Op::integer:
-        return builder.getInt64(parts.program.integers[program::IntegerId{.value = instruction.first}]);
+        return llvm::ConstantInt::get(typeOf(instruction.type, target->getContext()),
+                                      parts.program.integers[program::IntegerId{.value = instruction.first}], true);
     case Op::decimal:
-        return llvm::ConstantFP::get(builder.getDoubleTy(),
+        return llvm::ConstantFP::get(typeOf(instruction.type, target->getContext()),
                                      parts.program.decimals[program::DecimalId{.value = instruction.first}]);
     case Op::readLocal:
         return builder.CreateLoad(typeOf(instruction.type, target->getContext()), slotOf(instruction.first));
@@ -100,7 +103,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         if (operandType(instruction) == Type::f64) {
             parts.runtime.printDecimal(builder, valueOf(instruction.first));
         } else {
-            parts.runtime.printInteger(builder, valueOf(instruction.first));
+            parts.runtime.printInteger(builder, widened(valueOf(instruction.first), operandType(instruction)),
+                                       !isUnsigned(operandType(instruction)));
         }
         return nullptr;
     case Op::ifStart:
@@ -151,7 +155,7 @@ llvm::Value* BodyLowerer::arithmetic(const program::Instruction& instruction) {
     if (instruction.op == Op::divide) {
         return divide(instruction, left, right);
     }
-    if (instruction.type == Type::i64) {
+    if (isWhole(instruction.type)) {
         return wholeArithmetic(instruction, left, right);
     }
     switch (instruction.op) {
@@ -170,28 +174,47 @@ llvm::Value* BodyLowerer::arithmetic(const program::Instruction& instruction) {
 
 llvm::Value* BodyLowerer::wholeArithmetic(const program::Instruction& instruction, llvm::Value* left,
                                           llvm::Value* right) {
+    const Type type = instruction.type;
+    const bool isSigned = !isUnsigned(type);
     switch (instruction.op) {
     case Op::add:
-        return checked(llvm::Intrinsic::sadd_with_overflow, left, right, "+", instruction.at);
+        return checked(isSigned ? llvm::Intrinsic::sadd_with_overflow : llvm::Intrinsic::uadd_with_overflow, left,
+                       right, type, "+", instruction.at);
     case Op::subtract:
-        return checked(llvm::Intrinsic::ssub_with_overflow, left, right, "-", instruction.at);
+        return checked(isSigned ? llvm::Intrinsic::ssub_with_overflow : llvm::Intrinsic::usub_with_overflow, left,
+                       right, type, "-", instruction.at);
     case Op::multiply:
-        return checked(llvm::Intrinsic::smul_with_overflow, left, right, "*", instruction.at);
+        return checked(isSigned ? llvm::Intrinsic::smul_with_overflow : llvm::Intrinsic::umul_with_overflow, left,
+                       right, type, "*", instruction.at);
     case Op::floorDivide:
-        return floorDivide(left, right, instruction.at);
+        if (isSigned) {
+            return floorDivide(left, right, type, instruction.at);
+        }
+        failIfZero(right, instruction.at);
+        return builder.CreateUDiv(left, right);
     default:
-        return remainder(left, right, instruction.at);
+        if (isSigned) {
+            return remainder(left, right, instruction.at);
+        }
+        failIfZero(right, instruction.at);
+        return builder.CreateURem(left, right);
     }
 }
 
-// The result, or a run-time error naming both numbers when it doesn't fit (docs/design/numbers.md).
-llvm::Value* BodyLowerer::checked(llvm::Intrinsic::ID operation, llvm::Value* left, llvm::Value* right,
+// The result, or a run-time error naming both numbers and the type when it doesn't fit (docs/design/numbers.md).
+llvm::Value* BodyLowerer::checked(llvm::Intrinsic::ID operation, llvm::Value* left, llvm::Value* right, Type type,
                                   std::string_view operatorText, base::Position at) {
     llvm::Value* both = builder.CreateBinaryIntrinsic(operation, left, right);
     llvm::BasicBlock* fine = startFailure(builder.CreateExtractValue(both, 1));
-    parts.runtime.overflow(builder, left, operatorText, right, place(at));
+    parts.runtime.overflow(builder, widened(left, type), operatorText, widened(right, type), type, place(at));
     enter(fine);
     return builder.CreateExtractValue(both, 0);
+}
+
+// A whole number as an i64 for the runtime's printing: signed types keep their sign, unsigned ones their bits.
+llvm::Value* BodyLowerer::widened(llvm::Value* value, Type type) {
+    return isUnsigned(type) ? builder.CreateZExt(value, builder.getInt64Ty())
+                            : builder.CreateSExt(value, builder.getInt64Ty());
 }
 
 llvm::BasicBlock* BodyLowerer::startFailure(llvm::Value* failed) {
@@ -203,7 +226,7 @@ llvm::BasicBlock* BodyLowerer::startFailure(llvm::Value* failed) {
 }
 
 void BodyLowerer::failIfZero(llvm::Value* divisor, base::Position at) {
-    llvm::BasicBlock* fine = startFailure(builder.CreateICmpEQ(divisor, builder.getInt64(0)));
+    llvm::BasicBlock* fine = startFailure(builder.CreateICmpEQ(divisor, llvm::ConstantInt::get(divisor->getType(), 0)));
     parts.runtime.divisionByZero(builder, place(at));
     enter(fine);
 }
@@ -211,38 +234,49 @@ void BodyLowerer::failIfZero(llvm::Value* divisor, base::Position at) {
 /*
  * Python's `//`: LLVM's division rounds towards zero, so a quotient whose remainder isn't 0 and has the other sign
  * from the divisor is one too high (CPython's and Julia's way, docs/research/LOWERING.md). LLVM's division is
- * undefined for a zero divisor and for the smallest i64 by -1, so both are checked first.
+ * undefined for a zero divisor and for the type's smallest by -1, so both are checked first.
  */
-llvm::Value* BodyLowerer::floorDivide(llvm::Value* left, llvm::Value* right, base::Position at) {
+llvm::Value* BodyLowerer::floorDivide(llvm::Value* left, llvm::Value* right, Type type, base::Position at) {
     failIfZero(right, at);
-    llvm::Value* smallest = builder.getInt64(std::numeric_limits<std::int64_t>::min());
+    llvm::Type* wholeType = left->getType();
+    llvm::Value* zero = llvm::ConstantInt::get(wholeType, 0);
+    llvm::Value* minusOne = llvm::ConstantInt::getSigned(wholeType, -1);
+    llvm::Value* smallest = llvm::ConstantInt::getSigned(wholeType, program::smallestOf(type));
     llvm::Value* tooLarge =
-        builder.CreateAnd(builder.CreateICmpEQ(left, smallest), builder.CreateICmpEQ(right, builder.getInt64(-1)));
+        builder.CreateAnd(builder.CreateICmpEQ(left, smallest), builder.CreateICmpEQ(right, minusOne));
     llvm::BasicBlock* fine = startFailure(tooLarge);
-    parts.runtime.overflow(builder, left, "//", right, place(at));
+    parts.runtime.overflow(builder, widened(left, type), "//", widened(right, type), type, place(at));
     enter(fine);
     llvm::Value* quotient = builder.CreateSDiv(left, right);
     llvm::Value* rest = builder.CreateSRem(left, right);
-    llvm::Value* signsDiffer = builder.CreateICmpSLT(builder.CreateXor(rest, right), builder.getInt64(0));
-    llvm::Value* adjust = builder.CreateAnd(builder.CreateICmpNE(rest, builder.getInt64(0)), signsDiffer);
-    return builder.CreateSub(quotient, builder.CreateZExt(adjust, builder.getInt64Ty()));
+    llvm::Value* signsDiffer = builder.CreateICmpSLT(builder.CreateXor(rest, right), zero);
+    llvm::Value* adjust = builder.CreateAnd(builder.CreateICmpNE(rest, zero), signsDiffer);
+    return builder.CreateSub(quotient, builder.CreateZExt(adjust, wholeType));
 }
 
-// Python's `%`, taking the divisor's sign. By -1 the remainder is 0, even for the smallest i64, where LLVM's own
+// Python's `%`, taking the divisor's sign. By -1 the remainder is 0, even for the type's smallest, where LLVM's own
 // would be undefined: dividing by 1 instead gives that 0 (the user's choice, docs/design/numbers.md).
 llvm::Value* BodyLowerer::remainder(llvm::Value* left, llvm::Value* right, base::Position at) {
     failIfZero(right, at);
-    llvm::Value* minusOne = builder.CreateICmpEQ(right, builder.getInt64(-1));
-    llvm::Value* rest = builder.CreateSRem(left, builder.CreateSelect(minusOne, builder.getInt64(1), right));
-    llvm::Value* signsDiffer = builder.CreateICmpSLT(builder.CreateXor(rest, right), builder.getInt64(0));
-    llvm::Value* adjust = builder.CreateAnd(builder.CreateICmpNE(rest, builder.getInt64(0)), signsDiffer);
+    llvm::Type* wholeType = left->getType();
+    llvm::Value* zero = llvm::ConstantInt::get(wholeType, 0);
+    llvm::Value* minusOne = builder.CreateICmpEQ(right, llvm::ConstantInt::getSigned(wholeType, -1));
+    llvm::Value* rest =
+        builder.CreateSRem(left, builder.CreateSelect(minusOne, llvm::ConstantInt::get(wholeType, 1), right));
+    llvm::Value* signsDiffer = builder.CreateICmpSLT(builder.CreateXor(rest, right), zero);
+    llvm::Value* adjust = builder.CreateAnd(builder.CreateICmpNE(rest, zero), signsDiffer);
     return builder.CreateSelect(adjust, builder.CreateAdd(rest, right), rest);
 }
 
 // Real division. Whole numbers become decimals, a whole zero divisor stopping the program; a decimal zero gives inf
 // or nan, as IEEE says (the user's choice, docs/design/numbers.md).
 llvm::Value* BodyLowerer::divide(const program::Instruction& instruction, llvm::Value* left, llvm::Value* right) {
-    if (operandType(instruction) == Type::i64) {
+    const Type type = operandType(instruction);
+    if (isUnsigned(type)) {
+        failIfZero(right, instruction.at);
+        left = builder.CreateUIToFP(left, builder.getDoubleTy());
+        right = builder.CreateUIToFP(right, builder.getDoubleTy());
+    } else if (isWhole(type)) {
         failIfZero(right, instruction.at);
         left = builder.CreateSIToFP(left, builder.getDoubleTy());
         right = builder.CreateSIToFP(right, builder.getDoubleTy());
@@ -253,12 +287,13 @@ llvm::Value* BodyLowerer::divide(const program::Instruction& instruction, llvm::
 llvm::Value* BodyLowerer::negate(const program::Instruction& instruction) {
     locate(instruction.at);
     llvm::Value* value = valueOf(instruction.first);
-    if (instruction.type == Type::f64) {
+    if (isDecimal(instruction.type)) {
         return builder.CreateFNeg(value);
     }
-    llvm::Value* both = builder.CreateBinaryIntrinsic(llvm::Intrinsic::ssub_with_overflow, builder.getInt64(0), value);
+    llvm::Value* both = builder.CreateBinaryIntrinsic(llvm::Intrinsic::ssub_with_overflow,
+                                                      llvm::ConstantInt::get(value->getType(), 0), value);
     llvm::BasicBlock* fine = startFailure(builder.CreateExtractValue(both, 1));
-    parts.runtime.negationOverflow(builder, value, place(instruction.at));
+    parts.runtime.negationOverflow(builder, widened(value, instruction.type), instruction.type, place(instruction.at));
     enter(fine);
     return builder.CreateExtractValue(both, 0);
 }
@@ -268,7 +303,8 @@ llvm::Value* BodyLowerer::negate(const program::Instruction& instruction) {
 llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
     llvm::Value* left = valueOf(instruction.first);
     llvm::Value* right = valueOf(instruction.second);
-    const bool decimal = operandType(instruction) == Type::f64;
+    const bool decimal = isDecimal(operandType(instruction));
+    const bool isSigned = !isUnsigned(operandType(instruction));
     using Predicate = llvm::CmpInst::Predicate;
     Predicate predicate = Predicate::BAD_ICMP_PREDICATE;
     switch (instruction.op) {
@@ -279,16 +315,16 @@ llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
         predicate = decimal ? Predicate::FCMP_UNE : Predicate::ICMP_NE;
         break;
     case Op::less:
-        predicate = decimal ? Predicate::FCMP_OLT : Predicate::ICMP_SLT;
+        predicate = decimal ? Predicate::FCMP_OLT : (isSigned ? Predicate::ICMP_SLT : Predicate::ICMP_ULT);
         break;
     case Op::lessEqual:
-        predicate = decimal ? Predicate::FCMP_OLE : Predicate::ICMP_SLE;
+        predicate = decimal ? Predicate::FCMP_OLE : (isSigned ? Predicate::ICMP_SLE : Predicate::ICMP_ULE);
         break;
     case Op::greater:
-        predicate = decimal ? Predicate::FCMP_OGT : Predicate::ICMP_SGT;
+        predicate = decimal ? Predicate::FCMP_OGT : (isSigned ? Predicate::ICMP_SGT : Predicate::ICMP_UGT);
         break;
     default:
-        predicate = decimal ? Predicate::FCMP_OGE : Predicate::ICMP_SGE;
+        predicate = decimal ? Predicate::FCMP_OGE : (isSigned ? Predicate::ICMP_SGE : Predicate::ICMP_UGE);
         break;
     }
     return decimal ? builder.CreateFCmp(predicate, left, right) : builder.CreateICmp(predicate, left, right);

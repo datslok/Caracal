@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lower/windows_calls.h"
+#include "program/program.h"
 
 #include <llvm/IR/Function.h>
 #include <llvm/IR/IRBuilder.h>
@@ -24,8 +25,8 @@ class Runtime {
 public:
     Runtime(llvm::Module& module, WindowsCalls& windows) : module(module), windows(windows) {}
 
-    // Prints an i64 and a line's end.
-    void printInteger(llvm::IRBuilder<>& builder, llvm::Value* number);
+    // Prints a whole number, widened to an i64, and a line's end; unsigned, its bits read as a u64.
+    void printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned);
 
     // Prints an f64 as docs/design/numbers.md decides (`3.0`, `1e16`, `inf`) and a line's end.
     void printDecimal(llvm::IRBuilder<>& builder, llvm::Value* number);
@@ -39,10 +40,10 @@ public:
     void mergeLibrary();
 
     // Stop the program: "error at run time: …", the place (`file:line:column`) and the call stack, exit code 101.
-    // Each ends the block it is called in.
+    // Each ends the block it is called in. Numbers come widened to an i64, as printInteger takes them.
     void overflow(llvm::IRBuilder<>& builder, llvm::Value* left, std::string_view operatorText, llvm::Value* right,
-                  std::string_view place);
-    void negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, std::string_view place);
+                  program::Type type, std::string_view place);
+    void negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type type, std::string_view place);
     void divisionByZero(llvm::IRBuilder<>& builder, std::string_view place);
 
     // At the program's start: keeps the bytes of stack back and sets up the handler that, when the stack runs out,

@@ -1,0 +1,19 @@
+# Every number type in locals, parameters and returns; a written number takes the type it meets.
+small: i8 = -128
+middle: i16 = 32767
+wide: i32 = -2147483648
+byte: u8 = 255
+word: u16 = 65535
+count: u32 = 4294967295
+huge: u64 = 9223372036854775807
+half: f32 = 0.5
+byte -= 1
+next := byte + 1
+third := half / 3
+ratio := word / 2
+smaller := small // 3 + (small % 3)
+inc(x: u8) -> u8 := x + 1
+scale(x: f32) -> f32 := x * 2.5
+print(inc(byte))
+if next < 200:
+    print(next)

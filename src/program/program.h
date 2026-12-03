@@ -5,6 +5,7 @@
 #include "base/position.h"
 
 #include <cstdint>
+#include <string_view>
 #include <vector>
 
 namespace program {
@@ -18,11 +19,81 @@ namespace program {
 enum class Type : std::uint8_t {
     // What a call that gives no value gives, such as print(1).
     nothing,
+    i8,
+    i16,
+    i32,
     i64,
+    u8,
+    u16,
+    u32,
+    u64,
+    f32,
     f64,
     // True or false: what comparisons give and conditions take. Its spelling waits for the booleans' decision.
     boolean,
 };
+
+constexpr bool isSigned(Type type) {
+    return type >= Type::i8 && type <= Type::i64;
+}
+
+constexpr bool isUnsigned(Type type) {
+    return type >= Type::u8 && type <= Type::u64;
+}
+
+constexpr bool isWhole(Type type) {
+    return isSigned(type) || isUnsigned(type);
+}
+
+constexpr bool isDecimal(Type type) {
+    return type == Type::f32 || type == Type::f64;
+}
+
+constexpr bool isNumber(Type type) {
+    return isWhole(type) || isDecimal(type);
+}
+
+// A number type's size in bits; 1 for true or false.
+constexpr unsigned bitsOf(Type type) {
+    switch (type) {
+    case Type::i8:
+    case Type::u8:
+        return 8;
+    case Type::i16:
+    case Type::u16:
+        return 16;
+    case Type::i32:
+    case Type::u32:
+    case Type::f32:
+        return 32;
+    case Type::boolean:
+        return 1;
+    case Type::nothing:
+        return 0;
+    default:
+        return 64;
+    }
+}
+
+// Its name as Caracal writes it: `u8`, `f32`. Nothing and true or false have no spelling yet.
+constexpr std::string_view nameOf(Type type) {
+    constexpr std::string_view numberNames[] = {"i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f32", "f64"};
+    if (!isNumber(type)) {
+        return "";
+    }
+    return numberNames[static_cast<int>(type) - static_cast<int>(Type::i8)];
+}
+
+// The smallest and largest whole numbers a whole type holds; u64's largest doesn't fit an int64, so the largest is
+// unsigned.
+constexpr std::int64_t smallestOf(Type type) {
+    return isUnsigned(type) ? 0 : -(std::int64_t{1} << (bitsOf(type) - 1));
+}
+
+constexpr std::uint64_t largestOf(Type type) {
+    const unsigned valueBits = isUnsigned(type) ? bitsOf(type) : bitsOf(type) - 1;
+    return valueBits == 64 ? ~std::uint64_t{0} : (std::uint64_t{1} << valueBits) - 1;
+}
 
 using InstructionId = base::Index<struct InstructionTag>;
 using LocalId = base::Index<struct LocalTag>;
@@ -31,7 +102,8 @@ using IntegerId = base::Index<struct IntegerTag>;
 using DecimalId = base::Index<struct DecimalTag>;
 
 enum class Op : std::uint8_t {
-    // Values. `first` is the IntegerId or DecimalId.
+    // Values. `first` is the IntegerId or DecimalId; a whole number's bits are cut to the instruction's type, so a u64
+    // above the largest int64 is kept as its bits.
     integer,
     decimal,
     // `first` is the local.
@@ -43,7 +115,7 @@ enum class Op : std::uint8_t {
     add,
     subtract,
     multiply,
-    // Real division: an f64, from two i64s or two f64s (docs/design/numbers.md).
+    // Real division: an f64 from two whole numbers of one type, or the decimals' own type (docs/design/numbers.md).
     divide,
     // Rounds down, as Python's `//`.
     floorDivide,

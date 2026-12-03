@@ -1,0 +1,28 @@
+byte: u8 = 3
+wide: i32 = 1
+long := 2
+half: f32 = 0.5
+whole: f64 = 1.0
+# message at 11: number-too-large: `300` is too large for a u8; the largest is 255 (3)
+too: u8 = 300
+# message at 13: number-too-large: `-1` is too small for a u8; the smallest is 0 (2)
+under: u8 = -1
+# message at 13: number-too-large: `-129` is too small for an i8; the smallest is -128 (4)
+small: i8 = -129
+# message at 11: number-too-large: `200 + 100` is too large for a u8; the largest is 255 (9)
+sum: u8 = 200 + 100
+# message at 17: number-too-large: `256` is too large for a u8; the largest is 255 (3)
+grown := byte + 256
+# message at 9: mismatched-types: a u8 can't be negative; convert first: `-(byte -> i64)` (5)
+gone := -byte
+# message at 15: mismatched-types: `+` can't mix an i32 and an i64 (1)
+mixed := wide + long
+# message at 15: mismatched-types: `*` can't mix an f32 and an f64 (1)
+blend := half * whole
+# message at 12: mismatched-types: `cut` is an i32, but this is a decimal (3)
+cut: i32 = 2.5
+# message at 7: not-built-yet: printing an f32 isn't built yet (4)
+print(half)
+# message at 16: not-built-yet: a range over a u8 isn't built yet; so far ranges run over i64 (4)
+for i in 0 ..< byte:
+    print(i)

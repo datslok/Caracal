@@ -17,10 +17,15 @@ namespace lower {
 
 namespace {
 
-// An i64 needs at most 19 digits, a minus sign and the line's end.
+// A u64 needs at most 20 digits, an i64 19 and a minus sign, and the line's end.
 constexpr std::uint64_t integerBufferBytes = 24;
 
 constexpr std::string_view errorStart = "error at run time: ";
+
+// The end of an overflow's message: " doesn't fit in u8" and the line's end.
+std::string doesNotFit(program::Type type) {
+    return " doesn't fit in " + std::string(program::nameOf(type)) + "\n";
+}
 
 // Windows' EXCEPTION_STACK_OVERFLOW, and what a vectored handler returns to pass an exception on.
 constexpr std::uint32_t stackOverflowCode = 0xC00000FD;
@@ -37,10 +42,10 @@ llvm::Function* Runtime::writeInteger() {
 }
 
 /*
- * caracal.writeInteger(stream, number, lineEnd): digits written from the buffer's end backwards, the remainder by 10
- * each time, then a minus sign if negative, then one write. The magnitude is divided unsigned, so the most negative
- * i64, whose negation doesn't fit, still prints. The line's end, when asked for, is the buffer's last byte; without
- * it the digits take that byte.
+ * caracal.writeInteger(stream, number, lineEnd, isSigned): digits written from the buffer's end backwards, the
+ * remainder by 10 each time, then a minus sign if negative, then one write. The magnitude is divided unsigned, so the
+ * most negative i64, whose negation doesn't fit, still prints, and so does a u64, read as never negative. The line's
+ * end, when asked for, is the buffer's last byte; without it the digits take that byte.
  */
 llvm::Function* Runtime::defineWriteInteger() {
     llvm::LLVMContext& context = module.getContext();
@@ -48,7 +53,8 @@ llvm::Function* Runtime::defineWriteInteger() {
     llvm::Type* i8 = llvm::Type::getInt8Ty(context);
     llvm::Type* i32 = llvm::Type::getInt32Ty(context);
     auto* function = llvm::Function::Create(
-        llvm::FunctionType::get(llvm::Type::getVoidTy(context), {i32, i64, llvm::Type::getInt1Ty(context)}, false),
+        llvm::FunctionType::get(llvm::Type::getVoidTy(context),
+                                {i32, i64, llvm::Type::getInt1Ty(context), llvm::Type::getInt1Ty(context)}, false),
         llvm::Function::InternalLinkage, "caracal.writeInteger", module);
     llvm::Value* stream = function->getArg(0);
     llvm::Value* number = function->getArg(1);
@@ -62,7 +68,8 @@ llvm::Function* Runtime::defineWriteInteger() {
 
     llvm::Value* buffer = builder.CreateAlloca(llvm::ArrayType::get(i8, integerBufferBytes));
     auto byteAt = [&](llvm::Value* index) { return builder.CreateGEP(i8, buffer, index); };
-    llvm::Value* isNegative = builder.CreateICmpSLT(number, builder.getInt64(0));
+    llvm::Value* isNegative =
+        builder.CreateAnd(function->getArg(3), builder.CreateICmpSLT(number, builder.getInt64(0)));
     llvm::Value* magnitude = builder.CreateSelect(isNegative, builder.CreateNeg(number), number);
     llvm::Value* last = builder.getInt64(integerBufferBytes - 1);
     builder.CreateStore(builder.getInt8('\n'), byteAt(last));
@@ -132,8 +139,9 @@ void Runtime::printDecimal(llvm::IRBuilder<>& builder, llvm::Value* number) {
     builder.CreateCall(writeDecimal(), {windows.streamNumber(builder, Stream::output), number});
 }
 
-void Runtime::printInteger(llvm::IRBuilder<>& builder, llvm::Value* number) {
-    builder.CreateCall(writeInteger(), {windows.streamNumber(builder, Stream::output), number, builder.getTrue()});
+void Runtime::printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned) {
+    builder.CreateCall(writeInteger(), {windows.streamNumber(builder, Stream::output), number, builder.getTrue(),
+                                        builder.getInt1(isSigned)});
 }
 
 llvm::Function* Runtime::libraryFunction(const char* name, llvm::FunctionType* type) {
@@ -296,7 +304,8 @@ llvm::Function* Runtime::defineStackOverflowHandler() {
     builder.SetInsertPoint(overflowed);
     writeText(builder, std::string(errorStart) + "stack overflow: calls nested too deep for the ");
     llvm::Value* megabytes = builder.CreateUDiv(windows.stackBytes(builder), builder.getInt64(bytesPerMegabyte));
-    builder.CreateCall(writeInteger(), {windows.streamNumber(builder, Stream::error), megabytes, builder.getFalse()});
+    builder.CreateCall(writeInteger(), {windows.streamNumber(builder, Stream::error), megabytes, builder.getFalse(),
+                                        builder.getTrue()});
     writeText(builder, " MB stack\n");
     llvm::Value* faultContext =
         builder.CreateLoad(pointer, builder.CreateConstGEP1_64(builder.getInt8Ty(), pointers, sizeof(void*)));
@@ -332,44 +341,58 @@ void Runtime::callError(llvm::IRBuilder<>& builder, llvm::Function* function, st
     builder.CreateUnreachable();
 }
 
-// caracal.overflow(left, operator, operatorLength, right, place, placeLength): "… left + right doesn't fit in i64".
+/*
+ * caracal.overflow(left, operator, operatorLength, right, isSigned, ending, endingLength, place, placeLength):
+ * "… left + right doesn't fit in u8". One function for every type, the type's words handed in, so a program has one
+ * however many types it uses.
+ */
 void Runtime::overflow(llvm::IRBuilder<>& builder, llvm::Value* left, std::string_view operatorText, llvm::Value* right,
-                       std::string_view place) {
+                       program::Type type, std::string_view place) {
     if (!overflowError) {
         llvm::Type* i64 = builder.getInt64Ty();
         llvm::Type* i32 = builder.getInt32Ty();
         llvm::Type* pointer = builder.getPtrTy();
-        overflowError = errorFunction("caracal.overflow", {i64, pointer, i32, i64, pointer, i32});
+        overflowError = errorFunction("caracal.overflow",
+                                      {i64, pointer, i32, i64, builder.getInt1Ty(), pointer, i32, pointer, i32});
         llvm::IRBuilder<> body(&overflowError->getEntryBlock());
         llvm::Value* stream = windows.streamNumber(body, Stream::error);
+        llvm::Value* isSigned = overflowError->getArg(4);
         writeText(body, errorStart);
-        body.CreateCall(writeInteger(), {stream, overflowError->getArg(0), body.getFalse()});
+        body.CreateCall(writeInteger(), {stream, overflowError->getArg(0), body.getFalse(), isSigned});
         writeText(body, overflowError->getArg(1), overflowError->getArg(2));
-        body.CreateCall(writeInteger(), {stream, overflowError->getArg(3), body.getFalse()});
-        writeText(body, " doesn't fit in i64\n");
-        printStack(body, overflowError->getArg(4), overflowError->getArg(5));
+        body.CreateCall(writeInteger(), {stream, overflowError->getArg(3), body.getFalse(), isSigned});
+        writeText(body, overflowError->getArg(5), overflowError->getArg(6));
+        printStack(body, overflowError->getArg(7), overflowError->getArg(8));
         stop(body);
     }
     const std::string spaced = " " + std::string(operatorText) + " ";
-    llvm::Value* operatorBytes = text(spaced);
+    const std::string ending = doesNotFit(type);
     callError(builder, overflowError,
-              {left, operatorBytes, builder.getInt32(static_cast<std::uint32_t>(spaced.size())), right}, place);
+              {left, text(spaced), builder.getInt32(static_cast<std::uint32_t>(spaced.size())), right,
+               builder.getInt1(!program::isUnsigned(type)), text(ending),
+               builder.getInt32(static_cast<std::uint32_t>(ending.size()))},
+              place);
 }
 
-// caracal.negationOverflow(number, place, placeLength): "… -(number) doesn't fit in i64".
-void Runtime::negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, std::string_view place) {
+// caracal.negationOverflow(number, ending, endingLength, place, placeLength): "… -(number) doesn't fit in i8". Only
+// signed types reach it: negating an unsigned one is refused while checking.
+void Runtime::negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type type,
+                               std::string_view place) {
     if (!negationError) {
-        negationError =
-            errorFunction("caracal.negationOverflow", {builder.getInt64Ty(), builder.getPtrTy(), builder.getInt32Ty()});
+        llvm::Type* pointer = builder.getPtrTy();
+        llvm::Type* i32 = builder.getInt32Ty();
+        negationError = errorFunction("caracal.negationOverflow", {builder.getInt64Ty(), pointer, i32, pointer, i32});
         llvm::IRBuilder<> body(&negationError->getEntryBlock());
         writeText(body, std::string(errorStart) + "-(");
-        body.CreateCall(writeInteger(),
-                        {windows.streamNumber(body, Stream::error), negationError->getArg(0), body.getFalse()});
-        writeText(body, ") doesn't fit in i64\n");
-        printStack(body, negationError->getArg(1), negationError->getArg(2));
+        body.CreateCall(writeInteger(), {windows.streamNumber(body, Stream::error), negationError->getArg(0),
+                                         body.getFalse(), body.getTrue()});
+        writeText(body, negationError->getArg(1), negationError->getArg(2));
+        printStack(body, negationError->getArg(3), negationError->getArg(4));
         stop(body);
     }
-    callError(builder, negationError, {number}, place);
+    const std::string ending = ")" + doesNotFit(type);
+    callError(builder, negationError,
+              {number, text(ending), builder.getInt32(static_cast<std::uint32_t>(ending.size()))}, place);
 }
 
 // caracal.divisionByZero(place, placeLength).

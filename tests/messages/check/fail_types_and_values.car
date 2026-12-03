@@ -1,7 +1,5 @@
 # message at 4: unknown-name: `wobble` isn't defined (6)
 a: wobble = 1
-# message at 4: not-built-yet: `i32` isn't built yet; so far there are i64 and f64 (3)
-b: i32 = 1
 # message at 6: not-a-value: `i64` is a type, not a value (3)
 c := i64
 # message at 4: not-a-type: expected a type, such as i64 or f64 (1)
