@@ -14,7 +14,14 @@ namespace codegen {
  * change. No C library, and /Brepro so the same program gives the same bytes (rule 9). False, with a message, when
  * the link fails.
  */
-bool link(const std::vector<std::filesystem::path>& inputs, const std::filesystem::path& executable,
-          std::string_view entry, diagnostics::Collector& collector);
+struct LinkJob {
+    std::vector<std::filesystem::path> inputs;
+    std::filesystem::path executable;
+    std::string_view entry;
+    // Written into the program's header as its stack's reserve (docs/design/building.md).
+    int stackMegabytes;
+};
+
+bool link(const LinkJob& job, diagnostics::Collector& collector);
 
 } // namespace codegen

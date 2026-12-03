@@ -18,6 +18,9 @@ struct Options {
     // (docs/design/building.md); 0 compiles fastest.
     int optimize = 2;
     Processor processor = Processor::x86_64_v2;
+    // The program's stack, the same on every system (the user's choice, docs/design/building.md): reserved, not used,
+    // so memory is taken only as a recursion reaches it.
+    int stackMegabytes = 8;
 };
 
 void visit(Options& options, base::SettingsVisitor& visitor);
