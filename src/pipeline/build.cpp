@@ -45,7 +45,7 @@ bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem
     llvm::LLVMContext context;
     lower::LoweredProgram lowered = [&] {
         const auto lowering = times.time("lowering");
-        return lower::lowerProgram(checked, files, context);
+        return lower::lowerProgram(checked, files, names, context);
     }();
     return codegen::buildExecutable(lowered, settings.codegen, executable, workFolder, times, collector);
 }

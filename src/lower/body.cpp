@@ -28,10 +28,13 @@ llvm::Type* typeOf(Type type, llvm::LLVMContext& context) {
 
 BodyLowerer::BodyLowerer(const ProgramParts& parts, program::FunctionId function)
     : parts(parts), function(parts.program.functions[function]), target(parts.functions[function.value]),
+      subprogram(parts.debug.describe(*target, this->function,
+                                      function == parts.program.script ? "" : parts.names.text(this->function.name))),
       builder(target->getContext()), values(this->function.instructionCount, nullptr) {}
 
 void BodyLowerer::lower() {
     enter(newBlock("entry"));
+    locate(function.at);
     // Every slot in the first block, so each is a fixed place in the frame (as windows_calls.cpp explains).
     slots.assign(function.localCount, nullptr);
     for (std::uint32_t index = 0; index < function.localCount; ++index) {
@@ -142,6 +145,7 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
 }
 
 llvm::Value* BodyLowerer::arithmetic(const program::Instruction& instruction) {
+    locate(instruction.at);
     llvm::Value* left = valueOf(instruction.first);
     llvm::Value* right = valueOf(instruction.second);
     if (instruction.op == Op::divide) {
@@ -247,6 +251,7 @@ llvm::Value* BodyLowerer::divide(const program::Instruction& instruction, llvm::
 }
 
 llvm::Value* BodyLowerer::negate(const program::Instruction& instruction) {
+    locate(instruction.at);
     llvm::Value* value = valueOf(instruction.first);
     if (instruction.type == Type::f64) {
         return builder.CreateFNeg(value);
@@ -290,6 +295,7 @@ llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
 }
 
 llvm::Value* BodyLowerer::call(const program::Instruction& instruction) {
+    locate(instruction.at);
     const program::Function& called = parts.program.functions[program::FunctionId{.value = instruction.first}];
     std::vector<llvm::Value*> arguments;
     for (std::uint32_t index = 0; index < called.parameterCount; ++index) {
@@ -444,6 +450,11 @@ Type BodyLowerer::operandType(const program::Instruction& instruction) const {
 std::string BodyLowerer::place(base::Position at) const {
     const source::Location location = parts.files.locate(at);
     return std::format(" --> {}:{}:{}\n", parts.files.name(location.file), location.line, location.column);
+}
+
+// Only calls and arithmetic carry a position; the code between keeps the last one, which no stack line points at.
+void BodyLowerer::locate(base::Position at) {
+    builder.SetCurrentDebugLocation(parts.debug.at(at, subprogram));
 }
 
 } // namespace lower

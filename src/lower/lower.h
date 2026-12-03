@@ -1,5 +1,6 @@
 #pragma once
 
+#include "base/interner.h"
 #include "program/program.h"
 #include "source/source_files.h"
 
@@ -28,8 +29,8 @@ struct LoweredProgram {
 };
 
 // The checked program into LLVM's code for 64-bit Windows, with no C library (docs/design/building.md). The files
-// give run-time errors their places.
+// give run-time errors their places; with the names, they give LLVM's debug data each function and call.
 LoweredProgram lowerProgram(const program::Program& program, const source::SourceFiles& files,
-                            llvm::LLVMContext& context);
+                            const base::Interner& names, llvm::LLVMContext& context);
 
 } // namespace lower

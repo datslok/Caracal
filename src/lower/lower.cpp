@@ -1,6 +1,7 @@
 #include "lower/lower.h"
 
 #include "lower/body.h"
+#include "lower/debug_locations.h"
 #include "lower/runtime.h"
 #include "lower/windows_calls.h"
 
@@ -56,17 +57,20 @@ void defineFloatingPointMarker(llvm::Module& module) {
 } // namespace
 
 LoweredProgram lowerProgram(const program::Program& program, const source::SourceFiles& files,
-                            llvm::LLVMContext& context) {
+                            const base::Interner& names, llvm::LLVMContext& context) {
     LoweredProgram lowered = {.module = std::make_unique<llvm::Module>("program", context), .imports = {}};
     llvm::Module& module = *lowered.module;
     WindowsCalls windows(module, lowered.imports);
     Runtime runtime(module, windows);
+    DebugLocations debug(module, files);
 
     const std::vector<llvm::Function*> functions = declareFunctions(program, module);
-    const ProgramParts parts = {.program = program, .files = files, .functions = functions, .runtime = runtime};
+    const ProgramParts parts = {
+        .program = program, .names = names, .files = files, .functions = functions, .runtime = runtime, .debug = debug};
     for (std::uint32_t index = 0; index < program.functions.size(); ++index) {
         BodyLowerer(parts, program::FunctionId{.value = index}).lower();
     }
+    debug.finish();
     runtime.mergeLibrary();
     if (usesDecimals(program)) {
         defineFloatingPointMarker(module);

@@ -60,7 +60,8 @@ std::vector<parse::NodeRange> collectFunctions(Context& context) {
                            std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)));
         }
         context.functions.push_back(std::move(info));
-        context.program.functions.push({.name = context.functions.back().name});
+        context.program.functions.push(
+            {.name = context.functions.back().name, .at = context.functions.back().nameSpan.start});
     }
     // A top-level line that couldn't be read: its name is accepted in silence everywhere.
     for (const std::uint32_t node : brokenDefinitions) {
@@ -228,7 +229,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
         body.checkNodes({.begin = context.functions[id].bodyBegin, .end = context.functions[id].nodes.end - 1});
         body.finish();
     }
-    context.program.script = context.program.functions.push({});
+    context.program.script = context.program.functions.push({.name = {}, .at = files.position(tokens.file, 0)});
     BodyChecker script(context, context.program.script, nullptr);
     for (const parse::NodeRange& statement : scriptStatements) {
         script.checkNodes(statement);

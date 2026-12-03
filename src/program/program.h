@@ -97,7 +97,8 @@ struct Instruction {
     std::uint32_t first = 0;
     std::uint32_t second = 0;
     std::uint32_t third = 0;
-    // Where a run-time error points, on arithmetic that can fail: its operator.
+    // Where a run-time error points, on arithmetic that can fail: its operator. On a call, the called name, where a
+    // run-time error's call stack points (docs/design/errors.md).
     base::Position at = {};
 };
 
@@ -111,6 +112,8 @@ struct Local {
 
 struct Function {
     base::NameId name;
+    // Where it is defined: its name; for the script, its file's first byte.
+    base::Position at = {};
     Type returnType = Type::nothing;
     // Its parameters are its first locals, in order.
     std::uint32_t parameterCount = 0;
