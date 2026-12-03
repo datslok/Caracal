@@ -103,6 +103,12 @@ extern "C" {
 void caracalPrintStack(const StackTable* table, unsigned long long imageBase, const StackWalking* walking,
                        WriteError write, const char* place, unsigned int placeLength);
 
+// The stack from a context Windows saved where the program broke, as a stack overflow's handler gets it: its first
+// address is the faulting instruction, its frame the error's place, " --> file:line:column in name". The context is
+// only read.
+void caracalPrintStackFrom(const StackTable* table, unsigned long long imageBase, const StackWalking* walking,
+                           WriteError write, const void* faultContext);
+
 // The innermost frame of the code at the image-relative address, or noFrame. For a return address, look up the
 // address before it: the call, not what follows it (docs/research/CALL_STACK.md).
 unsigned int caracalStackFrame(const StackTable* table, unsigned int address);

@@ -80,5 +80,4 @@ Background only: no decision rests on these.
 | Julia caches compiled packages per user, in `~/.julia/compiled` (Dec 3 2026) | RUNTIME_OBJECTS.md, how others ship it |
 | Odin keeps no cache of the runtime between builds (Dec 3 2026, unconfirmed) | RUNTIME_OBJECTS.md, how others ship it |
 | Linux's main stack is usually 8 MiB, `ulimit -s` (Dec 3 2026) | STACK_OVERFLOW.md, mechanics |
-| A Windows x64 program without a C library must provide `__chkstk` itself (Dec 3 2026) | STACK_OVERFLOW.md, mechanics |
 | .NET ends with `0xC00000FD`; Swift and Odin print nothing of their own on overflow; Python 3.14 checks C recursion by the stack pointer (Dec 3 2026, unconfirmed) | STACK_OVERFLOW.md, how others do it |

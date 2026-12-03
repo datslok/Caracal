@@ -15,13 +15,20 @@ void writeWord(unsigned char* bytes, unsigned long long value) {
 }
 
 // The return addresses on the stack, innermost first, walked by Windows' unwind tables from a captured context. The
-// function that captured it must still be running, or the frames the walk reads are gone.
+// function that captured it must still be running, or the frames the walk reads are gone. A context saved at a fault
+// first gives the faulting instruction's own address.
 class ReturnAddresses {
 public:
-    ReturnAddresses(const StackWalking& walking, unsigned char* context) : walking(walking), context(context) {}
+    ReturnAddresses(const StackWalking& walking, unsigned char* context, bool startsAtFault)
+        : walking(walking), context(context), faultPending(startsAtFault) {}
 
     // The next return address, or 0 at the stack's end.
     unsigned long long next() {
+        atFault = faultPending;
+        if (faultPending) {
+            faultPending = false;
+            return readWord(context + contextInstructionPointer);
+        }
         const unsigned long long address = readWord(context + contextInstructionPointer);
         const unsigned long long stack = readWord(context + contextStackPointer);
         if (address == 0) {
@@ -44,9 +51,16 @@ public:
         return readWord(context + contextInstructionPointer);
     }
 
+    // Whether the last address was the faulting instruction, not a return address.
+    bool wasFault() const {
+        return atFault;
+    }
+
 private:
     const StackWalking& walking;
     unsigned char* context;
+    bool faultPending;
+    bool atFault = false;
 };
 
 // The stack's lines, innermost first: the frame of each return address in the table, then the frames of the calls
@@ -54,8 +68,8 @@ private:
 class StackLines {
 public:
     StackLines(const StackTable* table, unsigned long long imageBase, const StackWalking& walking,
-               unsigned char* context)
-        : table(table), imageBase(imageBase), addresses(walking, context) {}
+               unsigned char* context, bool startsAtFault)
+        : table(table), imageBase(imageBase), addresses(walking, context, startsAtFault) {}
 
     // The next line's frame, or noFrame at the stack's end.
     unsigned int next() {
@@ -69,8 +83,9 @@ public:
             if (address <= imageBase || offset > 0xFFFFFFFFull) {
                 continue;
             }
-            // The address before the return address: the call, not what follows it.
-            const unsigned int frame = caracalStackFrame(table, static_cast<unsigned int>(offset - 1));
+            // The address before a return address: the call, not what follows it.
+            const auto looked = static_cast<unsigned int>(addresses.wasFault() ? offset : offset - 1);
+            const unsigned int frame = caracalStackFrame(table, looked);
             if (frame != noFrame) {
                 caller = stackFrames(table)[frame].caller;
                 return frame;
@@ -102,8 +117,9 @@ bool samePlace(const StackTable* table, unsigned int first, unsigned int second)
 // The stack's lines with repeats folded; the first line, the error's own, is never folded.
 class Groups {
 public:
-    Groups(const StackTable* table, unsigned long long imageBase, const StackWalking& walking, unsigned char* context)
-        : table(table), lines(table, imageBase, walking, context), pending(lines.next()) {}
+    Groups(const StackTable* table, unsigned long long imageBase, const StackWalking& walking, unsigned char* context,
+           bool startsAtFault)
+        : table(table), lines(table, imageBase, walking, context, startsAtFault), pending(lines.next()) {}
 
     bool next(Group& group) {
         if (pending == noFrame) {
@@ -182,31 +198,62 @@ private:
     WriteError write;
 };
 
-} // namespace
+// Where a walk starts: a context and whether it was saved at a fault. Each walk works on its own copy.
+struct WalkStart {
+    const unsigned char* context;
+    bool atFault;
+};
 
-// Two walks: the first counts the lines, so the second knows which are the outermost. Each walk captures the context
-// here, in the function that stays running while it walks.
-extern "C" void caracalPrintStack(const StackTable* table, unsigned long long imageBase, const StackWalking* walking,
-                                  WriteError write, const char* place, unsigned int placeLength) {
+class Walk {
+public:
+    Walk(const StackTable* table, unsigned long long imageBase, const StackWalking& walking, WalkStart start)
+        : groups(table, imageBase, walking, copied(start.context), start.atFault) {}
+
+    bool next(Group& group) {
+        return groups.next(group);
+    }
+
+private:
+    // Word by word through a volatile pointer: clang would turn a plain copy this size into a call to memcpy, which
+    // programs have only when their own code needs it.
+    unsigned char* copied(const unsigned char* from) {
+        volatile unsigned long long* to = reinterpret_cast<volatile unsigned long long*>(context);
+        for (unsigned int word = 0; word < contextBytes / sizeof(unsigned long long); ++word) {
+            to[word] = readWord(from + word * sizeof(unsigned long long));
+        }
+        return context;
+    }
+
     alignas(contextAlignment) unsigned char context[contextBytes];
+    Groups groups;
+};
+
+// Two walks: the first counts the lines, so the second knows which are the outermost. Without a place, the first
+// line's own frame is the place.
+void printStack(const StackTable* table, unsigned long long imageBase, const StackWalking& walking, WriteError write,
+                WalkStart start, const char* place, unsigned int placeLength) {
     Group group;
-    walking->captureContext(context);
     unsigned long long total = 0;
-    for (Groups counting(table, imageBase, *walking, context); counting.next(group);) {
+    for (Walk counting(table, imageBase, walking, start); counting.next(group);) {
         ++total;
     }
 
     ErrorText out(write);
     out.literal(" --> ");
-    out.text(place, placeLength);
-    walking->captureContext(context);
-    Groups groups(table, imageBase, *walking, context);
-    if (groups.next(group)) {
-        out.functionName(table, group.frame);
+    Walk walk(table, imageBase, walking, start);
+    if (walk.next(group)) {
+        if (place != nullptr) {
+            out.text(place, placeLength);
+            out.functionName(table, group.frame);
+        } else {
+            out.frame(table, group.frame);
+        }
+    } else if (place != nullptr) {
+        out.text(place, placeLength);
     }
     out.literal("\n");
     unsigned long long hidden = 0;
-    for (unsigned long long index = 1; groups.next(group); ++index) {
+    for (unsigned long long index = 1; walk.next(group); ++index) {
         if (index >= stackLinesEachEnd && index + stackLinesEachEnd < total) {
             hidden += group.calls;
             continue;
@@ -230,6 +277,22 @@ extern "C" void caracalPrintStack(const StackTable* table, unsigned long long im
         }
         out.literal("\n");
     }
+}
+
+} // namespace
+
+// The context is captured here, in the function that stays running while the walks read the frames above it.
+extern "C" void caracalPrintStack(const StackTable* table, unsigned long long imageBase, const StackWalking* walking,
+                                  WriteError write, const char* place, unsigned int placeLength) {
+    alignas(contextAlignment) unsigned char context[contextBytes];
+    walking->captureContext(context);
+    printStack(table, imageBase, *walking, write, {.context = context, .atFault = false}, place, placeLength);
+}
+
+extern "C" void caracalPrintStackFrom(const StackTable* table, unsigned long long imageBase,
+                                      const StackWalking* walking, WriteError write, const void* faultContext) {
+    printStack(table, imageBase, *walking, write,
+               {.context = static_cast<const unsigned char*>(faultContext), .atFault = true}, nullptr, 0);
 }
 
 } // namespace runtime

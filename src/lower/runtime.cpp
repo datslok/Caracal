@@ -22,6 +22,11 @@ constexpr std::uint64_t integerBufferBytes = 24;
 
 constexpr std::string_view errorStart = "error at run time: ";
 
+// Windows' EXCEPTION_STACK_OVERFLOW, and what a vectored handler returns to pass an exception on.
+constexpr std::uint32_t stackOverflowCode = 0xC00000FD;
+constexpr std::int32_t continueSearch = 0;
+constexpr std::uint64_t bytesPerMegabyte = 1024 * 1024;
+
 } // namespace
 
 llvm::Function* Runtime::writeInteger() {
@@ -229,28 +234,82 @@ llvm::Function* Runtime::errorWriter() {
     return errorTextWriter;
 }
 
+// Machine code in the runtime's library, which lld links: declared, never merged.
+llvm::Function* Runtime::machineCodeFunction(const char* name, llvm::FunctionType* type) {
+    auto* function = llvm::cast<llvm::Function>(module.getOrInsertFunction(name, type).getCallee());
+    function->setDSOLocal(true);
+    return function;
+}
+
 // The table is defined by its own object, written after codegen (src/codegen/stack_table.h); __ImageBase by lld.
-void Runtime::printStack(llvm::IRBuilder<>& builder, llvm::Value* place, llvm::Value* placeLength) {
+std::vector<llvm::Value*> Runtime::stackPrinting(llvm::IRBuilder<>& builder) {
     llvm::LLVMContext& context = module.getContext();
-    llvm::Type* pointer = llvm::PointerType::getUnqual(context);
-    llvm::Type* i64 = llvm::Type::getInt64Ty(context);
     auto external = [&](llvm::StringRef name) {
         auto* global = llvm::cast<llvm::GlobalVariable>(module.getOrInsertGlobal(name, llvm::Type::getInt8Ty(context)));
         global->setDSOLocal(true);
         return global;
     };
-    // Machine code in the runtime's library, which lld links (docs/architecture/runtime.md): declared, never merged.
-    auto* print = llvm::cast<llvm::Function>(
-        module
-            .getOrInsertFunction(
-                "caracalPrintStack",
-                llvm::FunctionType::get(llvm::Type::getVoidTy(context),
-                                        {pointer, i64, pointer, pointer, pointer, builder.getInt32Ty()}, false))
-            .getCallee());
-    print->setDSOLocal(true);
-    builder.CreateCall(print,
-                       {external(::runtime::stackTableName), builder.CreatePtrToInt(external("__ImageBase"), i64),
-                        windows.stackWalking(builder), errorWriter(), place, placeLength});
+    return {external(::runtime::stackTableName), builder.CreatePtrToInt(external("__ImageBase"), builder.getInt64Ty()),
+            windows.stackWalking(builder), errorWriter()};
+}
+
+void Runtime::printStack(llvm::IRBuilder<>& builder, llvm::Value* place, llvm::Value* placeLength) {
+    llvm::Type* pointer = builder.getPtrTy();
+    llvm::Function* print = machineCodeFunction(
+        "caracalPrintStack",
+        llvm::FunctionType::get(builder.getVoidTy(),
+                                {pointer, builder.getInt64Ty(), pointer, pointer, pointer, builder.getInt32Ty()},
+                                false));
+    std::vector<llvm::Value*> arguments = stackPrinting(builder);
+    arguments.push_back(place);
+    arguments.push_back(placeLength);
+    builder.CreateCall(print, arguments);
+}
+
+void Runtime::setUpStackOverflow(llvm::IRBuilder<>& start, std::uint32_t roomBytes) {
+    windows.keepStackForOverflow(start, roomBytes);
+    windows.addExceptionHandler(start, defineStackOverflowHandler());
+}
+
+// Windows passes EXCEPTION_POINTERS: the exception's record, whose first field is its code, then the context saved
+// where it happened. The size printed is the stack the thread really has.
+llvm::Function* Runtime::defineStackOverflowHandler() {
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* pointer = llvm::PointerType::getUnqual(context);
+    llvm::Type* i32 = llvm::Type::getInt32Ty(context);
+    auto* handler = llvm::Function::Create(llvm::FunctionType::get(i32, {pointer}, false),
+                                           llvm::Function::InternalLinkage, "caracal.stackOverflow", module);
+    handler->addFnAttr(llvm::Attribute::Cold);
+    handler->addFnAttr(llvm::Attribute::NoInline);
+    llvm::BasicBlock* entry = llvm::BasicBlock::Create(context, "entry", handler);
+    llvm::BasicBlock* overflowed = llvm::BasicBlock::Create(context, "overflowed", handler);
+    llvm::BasicBlock* other = llvm::BasicBlock::Create(context, "other", handler);
+
+    llvm::IRBuilder<> builder(entry);
+    llvm::Value* pointers = handler->getArg(0);
+    llvm::Value* code = builder.CreateLoad(i32, builder.CreateLoad(pointer, pointers));
+    builder.CreateCondBr(builder.CreateICmpEQ(code, builder.getInt32(stackOverflowCode)), overflowed, other);
+
+    builder.SetInsertPoint(other);
+    builder.CreateRet(builder.getInt32(static_cast<std::uint32_t>(continueSearch)));
+
+    builder.SetInsertPoint(overflowed);
+    writeText(builder, std::string(errorStart) + "stack overflow: calls nested too deep for the ");
+    llvm::Value* megabytes = builder.CreateUDiv(windows.stackBytes(builder), builder.getInt64(bytesPerMegabyte));
+    builder.CreateCall(writeInteger(), {windows.streamNumber(builder, Stream::error), megabytes, builder.getFalse()});
+    writeText(builder, " MB stack\n");
+    llvm::Value* faultContext =
+        builder.CreateLoad(pointer, builder.CreateConstGEP1_64(builder.getInt8Ty(), pointers, sizeof(void*)));
+    llvm::Function* print =
+        machineCodeFunction("caracalPrintStackFrom",
+                            llvm::FunctionType::get(builder.getVoidTy(),
+                                                    {pointer, builder.getInt64Ty(), pointer, pointer, pointer}, false));
+    std::vector<llvm::Value*> arguments = stackPrinting(builder);
+    arguments.push_back(faultContext);
+    builder.CreateCall(print, arguments);
+    writeText(builder, "help: a function that calls itself needs a case that stops it, like `if n < 2: return n`\n");
+    stop(builder);
+    return handler;
 }
 
 // Cold, so LLVM moves the code that calls it out of the way; it never returns, so nothing after the call is kept.

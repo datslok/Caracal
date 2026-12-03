@@ -157,6 +157,8 @@ TEST(aRunListsTheSettings) {
     const std::string processor =
         std::string("processor = x86-64-v2  (x86-64-v2, x86-64-v3 or x86-64-v4)  ") +
         "The oldest processors the program runs on: x86-64-v2 has every PC since about 2008\n";
+    const std::string overflowRoom = std::string("stackOverflowRoomKilobytes = 32  (8 to 1024)  ") +
+                                     "Stack in KB kept back for printing a stack overflow's error\n";
     const std::string stack = std::string("stackMegabytes = 8  (1 to 1024)  ") +
                               "The program's stack in MB, the same on every system; memory is used only as it fills\n";
     const std::string format = std::string("messageFormat = human  (human, short or json)  ") +
@@ -165,8 +167,8 @@ TEST(aRunListsTheSettings) {
                               "Colour in messages: auto colours only a terminal, and NO_COLOR turns it off\n";
     const std::string maxErrors = std::string("maxErrors = 20  (0 to 1000000)  ") +
                                   "How many errors a run shows before it stops showing them; 0 shows every one\n";
-    CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + cacheFolder + keepDays + optimize +
-                                   processor + stack + format + color + maxErrors);
+    CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + cacheFolder + keepDays + overflowRoom +
+                                   optimize + processor + stack + format + color + maxErrors);
 }
 
 // The decided names (docs/design/errors.md): `--set maxErrors`, `--set color=never`, `--set messageFormat=json`.

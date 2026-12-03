@@ -18,9 +18,10 @@ constexpr unsigned long long imageBase = 0x140000000;
 // An address outside the program, as Windows' own frames are.
 constexpr unsigned long long outsideTheProgram = 0x7FF800000000;
 
-// The made-up stack: the capturing function's own address first, then the return addresses, innermost first.
+// The made-up stack: the capturing function's own address first, then the return addresses, innermost first. The
+// stack pointer says how far a walk has come, 16 bytes a frame from stackStart, as a real context carries its place.
 std::vector<unsigned long long> stack;
-std::size_t nextAddress = 0;
+constexpr unsigned long long stackStart = 0x1000;
 std::string written;
 char functionEntry = 0;
 
@@ -30,9 +31,8 @@ void setInstructionPointer(void* context, unsigned long long address) {
 }
 
 void captureContext(void* context) {
-    nextAddress = 1;
     setInstructionPointer(context, stack.empty() ? 0 : stack[0]);
-    const unsigned long long stackPointer = 0x1000;
+    const unsigned long long stackPointer = stackStart;
     __builtin_memcpy(static_cast<unsigned char*>(context) + runtime::contextStackPointer, &stackPointer,
                      sizeof(stackPointer));
 }
@@ -44,10 +44,11 @@ void* lookupFunctionEntry(unsigned long long, unsigned long long* base, void*) {
 
 void* virtualUnwind(unsigned int, unsigned long long, unsigned long long, void*, void* context, void**,
                     unsigned long long*, void*) {
-    setInstructionPointer(context, nextAddress < stack.size() ? stack[nextAddress++] : 0);
     unsigned long long stackPointer = 0;
     unsigned char* bytes = static_cast<unsigned char*>(context) + runtime::contextStackPointer;
     __builtin_memcpy(&stackPointer, bytes, sizeof(stackPointer));
+    const std::size_t next = (stackPointer - stackStart) / 16 + 1;
+    setInstructionPointer(context, next < stack.size() ? stack[next] : 0);
     stackPointer += 16;
     __builtin_memcpy(bytes, &stackPointer, sizeof(stackPointer));
     return nullptr;
@@ -151,4 +152,42 @@ TEST(aLongStackShowsFiftyLinesAtEachEnd) {
 
 TEST(aStackOutsideTheTableShowsOnlyThePlace) {
     CHECK_EQUAL(printed({returnInto(9), outsideTheProgram}, "game.car:1:1"), std::string(" --> game.car:1:1\n"));
+}
+
+namespace {
+
+// A stack overflow's walk starts from the context Windows saved where it broke, whose first address is the faulting
+// instruction itself, not a return address.
+std::string printedFromFault(std::vector<unsigned long long> addresses) {
+    stack = std::move(addresses);
+    written.clear();
+    alignas(runtime::contextAlignment) unsigned char context[runtime::contextBytes] = {};
+    captureContext(context);
+    runtime::caracalPrintStackFrom(reinterpret_cast<const runtime::StackTable*>(table.data()), imageBase, &walking,
+                                   writeError, context);
+    return written;
+}
+
+} // namespace
+
+// The fault at grow's first byte: as a return address it would look up the byte before, outside grow.
+TEST(anOverflowsStackStartsAtTheFaultingInstruction) {
+    const std::string text = printedFromFault({imageBase + 0x1000, returnInto(1), returnInto(2)});
+    CHECK_EQUAL(text, textLines({" --> game.car:12:7 in grow", "called from game.car:30:5 in update",
+                                 "called from game.car:41:1"}));
+}
+
+TEST(anOverflowsDeepRecursionFolds) {
+    std::vector<unsigned long long> addresses = {imageBase + 0x4000 + 0x20};
+    addresses.insert(addresses.end(), 174'758, returnInto(3));
+    addresses.push_back(returnInto(2));
+    const std::string text = printedFromFault(addresses);
+    CHECK_EQUAL(text, textLines({" --> game.car:5:12 in fib", "called from game.car:5:12 in fib, 174,758 times",
+                                 "called from game.car:41:1"}));
+}
+
+// A fault in Windows' own code, outside the table: the place is the first frame the table knows.
+TEST(anOverflowOutsideTheProgramStartsAtItsFirstKnownFrame) {
+    const std::string text = printedFromFault({outsideTheProgram, returnInto(0), returnInto(2)});
+    CHECK_EQUAL(text, textLines({" --> game.car:12:7 in grow", "called from game.car:41:1"}));
 }

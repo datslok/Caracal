@@ -70,6 +70,39 @@ llvm::Value* WindowsCalls::stackWalking(llvm::IRBuilder<>& builder) {
     return slot;
 }
 
+void WindowsCalls::keepStackForOverflow(llvm::IRBuilder<>& builder, std::uint32_t bytes) {
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* dword = llvm::Type::getInt32Ty(context);
+    llvm::Function* guarantee = declare("SetThreadStackGuarantee",
+                                        llvm::FunctionType::get(dword, {llvm::PointerType::getUnqual(context)}, false));
+    llvm::Value* size = frameSlot(builder, dword);
+    builder.CreateStore(builder.getInt32(bytes), size);
+    builder.CreateCall(guarantee, {size});
+}
+
+void WindowsCalls::addExceptionHandler(llvm::IRBuilder<>& builder, llvm::Function* handler) {
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* pointer = llvm::PointerType::getUnqual(context);
+    llvm::Type* ulong = llvm::Type::getInt32Ty(context);
+    llvm::Function* add =
+        declare("AddVectoredExceptionHandler", llvm::FunctionType::get(pointer, {ulong, pointer}, false));
+    // First: 1 puts it before any other handler.
+    builder.CreateCall(add, {builder.getInt32(1), handler});
+}
+
+llvm::Value* WindowsCalls::stackBytes(llvm::IRBuilder<>& builder) {
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* pointer = llvm::PointerType::getUnqual(context);
+    llvm::Type* i64 = llvm::Type::getInt64Ty(context);
+    llvm::Function* limits =
+        declare("GetCurrentThreadStackLimits",
+                llvm::FunctionType::get(llvm::Type::getVoidTy(context), {pointer, pointer}, false));
+    llvm::Value* low = frameSlot(builder, i64);
+    llvm::Value* high = frameSlot(builder, i64);
+    builder.CreateCall(limits, {low, high});
+    return builder.CreateSub(builder.CreateLoad(i64, high), builder.CreateLoad(i64, low));
+}
+
 void WindowsCalls::exitProcess(llvm::IRBuilder<>& builder, llvm::Value* code) {
     llvm::LLVMContext& context = module.getContext();
     llvm::Function* exit = declare("ExitProcess", llvm::FunctionType::get(llvm::Type::getVoidTy(context),

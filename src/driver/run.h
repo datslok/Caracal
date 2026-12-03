@@ -1,5 +1,7 @@
 #pragma once
 
+#include "driver/start_program.h"
+
 #include <span>
 #include <string>
 #include <string_view>
@@ -18,5 +20,9 @@ struct RunResult {
 // its timeout stops it; the program writes to caracal's own streams, and the messages before it are written out
 // first, so the order on screen stays right.
 RunResult runCaracal(std::span<const std::string_view> arguments);
+
+// How a program caracal ran ended, as caracal reports it: its own code passed on; caracal's line for a timeout or a
+// crash, such as `caracal: fib.car crashed: STATUS_ACCESS_VIOLATION (0xC0000005)`.
+RunResult programEnding(const ProgramEnding& ending, std::string_view shownSource, int timeoutSeconds);
 
 } // namespace driver

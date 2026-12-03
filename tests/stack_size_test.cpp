@@ -3,6 +3,7 @@
 #include "build_helpers.h"
 #include "compile_helpers.h"
 
+#include "lower/runtime.h"
 #include "pipeline/settings.h"
 
 #include <llvm/Object/COFF.h>
@@ -49,8 +50,8 @@ TEST(theStackSettingSetsTheReserve) {
     CHECK_EQUAL(stackReserve(built.executable), 16 * megabyte);
 }
 
-// A recursion too deep for Windows' own 1 MB runs in Caracal's 8 MB; with the setting at 1 it overflows, which shows
-// the depth really needs the room.
+// A recursion too deep for Windows' own 1 MB runs in Caracal's 8 MB; with the setting at 1 it runs out of stack,
+// which shows the depth really needs the room.
 TEST(aRecursionTooDeepForOneMegabyteRuns) {
     const Built roomy = build("stackRoomy", deepRecursion);
     REQUIRE_EQUAL(roomy.messages, Lines{});
@@ -62,5 +63,8 @@ TEST(aRecursionTooDeepForOneMegabyteRuns) {
     settings.codegen.stackMegabytes = 1;
     const Built cramped = buildWith("stackCramped", deepRecursion, settings);
     REQUIRE_EQUAL(cramped.messages, Lines{});
-    CHECK_EQUAL(runProgram(cramped.executable).exitCode, 0xC00000FDu);
+    const ProgramRun crampedRun = runProgram(cramped.executable);
+    CHECK_EQUAL(crampedRun.exitCode, static_cast<unsigned long>(lower::runtimeErrorExitCode));
+    CHECK(
+        crampedRun.errors.starts_with("error at run time: stack overflow: calls nested too deep for the 1 MB stack\n"));
 }

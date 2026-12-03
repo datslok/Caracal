@@ -57,7 +57,7 @@ void defineFloatingPointMarker(llvm::Module& module) {
 } // namespace
 
 LoweredProgram lowerProgram(const program::Program& program, const source::SourceFiles& files,
-                            const base::Interner& names, llvm::LLVMContext& context) {
+                            const base::Interner& names, const Options& options, llvm::LLVMContext& context) {
     LoweredProgram lowered = {.module = std::make_unique<llvm::Module>("program", context), .imports = {}};
     llvm::Module& module = *lowered.module;
     WindowsCalls windows(module, lowered.imports);
@@ -79,6 +79,7 @@ LoweredProgram lowerProgram(const program::Program& program, const source::Sourc
     auto* start = llvm::Function::Create(llvm::FunctionType::get(llvm::Type::getVoidTy(context), false),
                                          llvm::Function::ExternalLinkage, entryName, module);
     llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", start));
+    runtime.setUpStackOverflow(builder, static_cast<std::uint32_t>(options.stackOverflowRoomKilobytes) * 1024);
     builder.CreateCall(functions[program.script.value]);
     windows.exitProcess(builder, builder.getInt32(0));
     return lowered;

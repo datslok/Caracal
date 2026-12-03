@@ -27,6 +27,7 @@ void visit(Settings& settings, base::SettingsVisitor& visitor) {
                       {.min = 1, .max = maxKeepDays});
     });
     // Flat, not a group: `--set optimize=0` (docs/design/building.md).
+    lower::visit(settings.lower, visitor);
     codegen::visit(settings.codegen, visitor);
     diagnostics::visit(settings.diagnostics, visitor);
 }
