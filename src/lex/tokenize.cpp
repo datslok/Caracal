@@ -17,9 +17,9 @@ bool isAsciiLetter(char character) {
 
 } // namespace
 
-Lexer::Lexer(const source::SourceFiles& files, source::FileId file, base::Interner& names,
+Lexer::Lexer(const source::SourceFiles& files, source::FileId file, base::Interner& names, const Options& options,
              diagnostics::Collector& collector)
-    : files(files), text(files.text(file)), names(names), collector(collector), keywords(names) {
+    : files(files), text(files.text(file)), names(names), options(options), collector(collector), keywords(names) {
     result.file = file;
 }
 
@@ -213,8 +213,8 @@ unicode::DecodedCharacter Lexer::characterAt(std::uint32_t at) const {
 }
 
 TokenizedFile tokenize(const source::SourceFiles& files, source::FileId file, base::Interner& names,
-                       diagnostics::Collector& collector) {
-    return Lexer(files, file, names, collector).run();
+                       const Options& options, diagnostics::Collector& collector) {
+    return Lexer(files, file, names, options, collector).run();
 }
 
 } // namespace lex

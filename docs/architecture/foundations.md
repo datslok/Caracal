@@ -1,6 +1,6 @@
 # Foundations: names, positions, messages
 
-Covers: `src/base/index.h`, `src/base/text_arena.h`, `src/base/text_arena.cpp`, `src/base/interner.h`, `src/base/interner.cpp`, `src/base/position.h`, `src/base/clock.h`, `src/base/clock.cpp`, `src/base/stage_times.h`, `src/base/stage_times.cpp`, `tests/hand_clock.h`, `src/diagnostics/`, `src/source/`
+Covers: `src/base/big_integer.h`, `src/base/big_integer.cpp`, `src/base/index.h`, `src/base/text_arena.h`, `src/base/text_arena.cpp`, `src/base/interner.h`, `src/base/interner.cpp`, `src/base/position.h`, `src/base/clock.h`, `src/base/clock.cpp`, `src/base/stage_times.h`, `src/base/stage_times.cpp`, `tests/hand_clock.h`, `src/diagnostics/`, `src/source/`
 
 What every layer of the compiler stands on (`docs/LAYOUT.md`, layers 0 to 2): small numbers instead of pointers, names stored once, a position as one number, and messages collected rather than thrown. Carbon's toolchain is the model (`docs/research/COMPILER_LAYOUT.md`).
 
@@ -12,6 +12,7 @@ What every layer of the compiler stands on (`docs/LAYOUT.md`, layers 0 to 2): sm
 - **`Interner`:** `intern("velocity")` gives a `NameId`, the same one each time; `text(id)` gives the text back; `find("print")` gives the number only if the name has been seen, adding nothing. Names are numbered in the order first seen (rule 9). A hash map finds them; it is only looked up, never walked, so its order never reaches the output.
 - **`Clock`** (`clock.h`): the one way the compiler reads the time (rule 9): `now()` the wall clock, for the cache's cleaning (`command-line.md`); `stopwatch()` a steady reading that never jumps, for durations. `systemClock()` is the real one; tests pass `tests/hand_clock.h`'s, which moves only when told.
 - **`StageTimes`** (`stage_times.h`): how long each stage of a build took, for `--set timeReport=true` (`docs/design/building.md`). `times.time("lexing")` gives a scope that adds its time on leaving; a stage timed twice (the cache, looked in and then written) adds to its first line, so the order is the order stages first ran. Made without a clock it is off, and a scope costs one check.
+- **`BigInteger`** (`big_integer.h`): a whole number of any size, exact, for written numbers while compiling (`docs/design/numbers.md`). A value that fits an int64 is held as one, so ordinary numbers cost nothing more; a larger one as 32-bit pieces, lowest first. `+ - *`, Python's `floorDivide` and `floorRemainder`, comparison, `bitLength`, `lowBits` (the value mod 2⁶⁴, how a 64-bit type holds it), `toDouble` (the nearest, ties to even: the top 64 bits with one standing for all below, rounded once) and `toString`. Division goes a bit at a time, plain rather than fast, as the setting `wholeNumberBits` bounds sizes.
 - **`Position` and `Span`** (`position.h`): see below; here because `diagnostics/` sits below `source/`.
 
 ## Positions

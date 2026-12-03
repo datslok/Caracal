@@ -1,8 +1,10 @@
 #pragma once
 
+#include "base/big_integer.h"
 #include "base/index.h"
 #include "base/interner.h"
 #include "diagnostics/collector.h"
+#include "lex/options.h"
 #include "lex/token.h"
 #include "source/source_files.h"
 
@@ -16,7 +18,7 @@ struct TokenizedFile {
     base::IndexVector<TokenIndex, Token> tokens;
     // Each token's length in bytes, for the span a message underlines.
     base::IndexVector<TokenIndex, std::uint32_t> lengths;
-    base::IndexVector<IntegerId, std::uint64_t> integers;
+    base::IndexVector<IntegerId, base::BigInteger> integers;
 };
 
 /*
@@ -25,6 +27,6 @@ struct TokenizedFile {
  * end of file.
  */
 TokenizedFile tokenize(const source::SourceFiles& files, source::FileId file, base::Interner& names,
-                       diagnostics::Collector& collector);
+                       const Options& options, diagnostics::Collector& collector);
 
 } // namespace lex

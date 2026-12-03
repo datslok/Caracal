@@ -59,13 +59,13 @@ int main() {
         diagnostics::Collector collector;
         const source::FileId file = *files.add("speed.car", text, collector);
         const Clock::time_point lexStart = Clock::now();
-        const lex::TokenizedFile lexed = lex::tokenize(files, file, names, collector);
+        const lex::TokenizedFile lexed = lex::tokenize(files, file, names, {}, collector);
         bestLexing = std::min(bestLexing, secondsSince(lexStart));
         const Clock::time_point parseStart = Clock::now();
         const parse::Tree tree = parse::parseFile(lexed, files, collector);
         bestParsing = std::min(bestParsing, secondsSince(parseStart));
         const Clock::time_point checkStart = Clock::now();
-        const program::Program checked = check::checkFile(tree, lexed, names, files, collector);
+        const program::Program checked = check::checkFile(tree, lexed, names, {}, files, collector);
         bestChecking = std::min(bestChecking, secondsSince(checkStart));
         tokens = lexed.tokens.size();
         nodes = tree.size();

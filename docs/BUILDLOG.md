@@ -96,3 +96,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Unsigned types: LLVM's `uadd`/`usub`/`umul` checks, `udiv`/`urem` for `//` and `%`, unsigned comparisons, `uitofp` for `/`; the integer printer takes a signed flag, so a `u64` past the largest i64 prints right.
 - `f32` printing and ranges over other whole types say `not-built-yet`, each on the roadmap, rather than give a wrong answer.
 - Plants caught: signed comparisons for unsigned types, a signed add for `u8`, printing a `u64` as signed: four tests between them.
+
+### `exact-written-numbers` (Dec 3 2026)
+
+- Written whole numbers are exact at any size while compiling (the user's choice over Rust's 128 bits): `base::BigInteger`, an int64 while it fits, 32-bit pieces past it. Our own, as the checker has no LLVM to borrow `APInt` from.
+- The lexer keeps each whole number exact and no longer judges its fit; `constant()` compares it exactly with the type's range, so `u64`'s largest and `-9223372036854775808` can be written, and `9223372036854775807 + 1 - 1` works.
+- The ceiling, `wholeNumberBits` (`lex::Options`, the user's choice: 4096 by default, 64 to 65536), bounds both a written number and each step of working one out; the message's help doubles it.
+- A whole number written for a decimal is the nearest one, ties to even; past `f32`'s or `f64`'s largest it is `number-doesnt-fit`.
+- `-9223372036854775807 - 2` now says "too small for an i64"; before, it said "too large".
+- Plants caught, 14 in all: the int64 edge both ways, Python's floor step, the sticky bit in rounding, a dropped borrow, a negative's order, the digit limit, `lowBits`' sign, the step limit, u64's largest read signed, the decimal checks, the lexer's limit, the help's number.

@@ -115,18 +115,23 @@ bool isConstant(const Operand& operand) {
 }
 
 double asDouble(const Operand& operand) {
-    return operand.kind == OperandKind::wholeNumber ? static_cast<double>(operand.whole) : operand.decimal;
+    return operand.kind == OperandKind::wholeNumber ? operand.whole.toDouble() : operand.decimal;
 }
 
-// Python's `//` and `%` on whole numbers: rounding down, the remainder taking the divisor's sign.
-std::int64_t floorDivide(std::int64_t a, std::int64_t b) {
-    const std::int64_t quotient = a / b;
-    return (a % b != 0 && ((a < 0) != (b < 0))) ? quotient - 1 : quotient;
-}
-
-std::int64_t floorRemainder(std::int64_t a, std::int64_t b) {
-    const std::int64_t remainder = a % b;
-    return (remainder != 0 && ((remainder < 0) != (b < 0))) ? remainder + b : remainder;
+// Two written whole numbers worked out exactly; `/` is never one of them, as it gives a decimal.
+base::BigInteger foldWhole(Op operation, const base::BigInteger& a, const base::BigInteger& b) {
+    switch (operation) {
+    case Op::add:
+        return a + b;
+    case Op::subtract:
+        return a - b;
+    case Op::multiply:
+        return a * b;
+    case Op::floorDivide:
+        return floorDivide(a, b);
+    default:
+        return floorRemainder(a, b);
+    }
 }
 
 } // namespace
@@ -278,19 +283,26 @@ program::InstructionId BodyChecker::constant(const Operand& operand, Type type) 
     program::Program& program = context.program;
     if (isWhole(type)) {
         reportIfOutside(operand, type);
-        const program::IntegerId id = program.integers.push(operand.whole);
+        // An unsigned value past an int64's largest is held as its bits, as the machine holds it.
+        const program::IntegerId id = program.integers.push(static_cast<std::int64_t>(operand.whole.lowBits()));
         return emit({.op = Op::integer, .type = type, .first = id.value});
     }
-    const program::DecimalId id = program.decimals.push(asDouble(operand));
+    const double value = asDouble(operand);
+    if (operand.kind == OperandKind::wholeNumber && std::isinf(type == Type::f32 ? static_cast<float>(value) : value)) {
+        context.report(diagnostics::Kind::numberDoesntFit, operand.span,
+                       std::format("`{}` is too large for {}; the largest is about {}", context.textOf(operand.span),
+                                   describe(type), type == Type::f32 ? "3.4e38" : "1.8e308"));
+    }
+    const program::DecimalId id = program.decimals.push(value);
     return emit({.op = Op::decimal, .type = type, .first = id.value});
 }
 
 void BodyChecker::reportIfOutside(const Operand& operand, Type type) {
-    if (operand.whole < program::smallestOf(type)) {
+    if (operand.whole < base::BigInteger(program::smallestOf(type))) {
         context.report(diagnostics::Kind::numberDoesntFit, operand.span,
                        std::format("`{}` is too small for {}; the smallest is {}", context.textOf(operand.span),
                                    describe(type), program::smallestOf(type)));
-    } else if (operand.whole > 0 && static_cast<std::uint64_t>(operand.whole) > program::largestOf(type)) {
+    } else if (operand.whole > base::BigInteger::fromUnsigned(program::largestOf(type))) {
         context.report(diagnostics::Kind::numberDoesntFit, operand.span,
                        std::format("`{}` is too large for {}; the largest is {}", context.textOf(operand.span),
                                    describe(type), program::largestOf(type)));
@@ -415,7 +427,8 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
                         result, span);
 }
 
-// Two written numbers worked out while compiling, as exact as an i64 or an f64 allows.
+// Two written numbers worked out while compiling: whole ones exactly, to the setting wholeNumberBits, as only the
+// final value must fit its type (docs/design/numbers.md); decimals as an f64.
 Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right) {
     const Op operation = arithmeticOp(op);
     const bool whole = left.kind == OperandKind::wholeNumber && right.kind == OperandKind::wholeNumber;
@@ -425,36 +438,15 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
         return {.kind = OperandKind::error};
     }
     if (whole && operation != Op::divide) {
-        const std::int64_t a = left.whole;
-        const std::int64_t b = right.whole;
-        std::int64_t result = 0;
-        bool overflow = false;
-        switch (operation) {
-        case Op::add:
-            overflow = __builtin_add_overflow(a, b, &result);
-            break;
-        case Op::subtract:
-            overflow = __builtin_sub_overflow(a, b, &result);
-            break;
-        case Op::multiply:
-            overflow = __builtin_mul_overflow(a, b, &result);
-            break;
-        case Op::floorDivide:
-            overflow = a == std::numeric_limits<std::int64_t>::min() && b == -1;
-            result = overflow ? 0 : floorDivide(a, b);
-            break;
-        default:
-            result = b == -1 ? 0 : floorRemainder(a, b);
-            break;
-        }
-        if (overflow) {
+        base::BigInteger result = foldWhole(operation, left.whole, right.whole);
+        if (result.bitLength() > static_cast<std::uint32_t>(context.options.wholeNumberBits)) {
             const base::Span span = joined(left.span, right.span);
-            context.report(
-                diagnostics::Kind::numberDoesntFit, span,
-                std::format("`{}` is too large for an i64; the largest is 9223372036854775807", context.textOf(span)));
+            context.report(diagnostics::Kind::numberDoesntFit, span,
+                           lex::tooLargeToWorkOut(context.textOf(span), context.options),
+                           lex::largerLimitHelp(context.options));
             return {.kind = OperandKind::error};
         }
-        return {.kind = OperandKind::wholeNumber, .whole = result};
+        return {.kind = OperandKind::wholeNumber, .whole = std::move(result)};
     }
     const double a = asDouble(left);
     const double b = asDouble(right);

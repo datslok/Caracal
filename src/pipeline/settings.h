@@ -3,6 +3,7 @@
 #include "base/settings.h"
 #include "codegen/options.h"
 #include "diagnostics/options.h"
+#include "lex/options.h"
 #include "lower/options.h"
 
 #include <string>
@@ -30,6 +31,7 @@ struct Settings {
     // Prints how long each stage of compiling took, on standard error (docs/design/building.md).
     bool timeReport = false;
     CacheSettings cache;
+    lex::Options lex;
     lower::Options lower;
     codegen::Options codegen;
     diagnostics::Options diagnostics;
