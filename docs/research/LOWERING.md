@@ -30,8 +30,8 @@ A code like `0xC000001D` can't exist on Linux, where exit codes are 0 to 255 *(f
 
 ### The call stack
 
-- **Capturing it is easy:** `RtlCaptureStackBackTrace` in ntdll fills an array with return addresses ([docs](https://learn.microsoft.com/en-us/windows/win32/api/winnt/nf-winnt-rtlcapturestackbacktrace)); on x64 Windows every function already has unwind tables, which the ABI requires *(from memory)*.
-- **Naming the lines is the work:** an address becomes `update game.car:12` only with a table from the compiler (Go's way) or by reading the PDB (DbgHelp, Rust's way on Windows *(from memory)*). Without one, it prints bare addresses.
+- **Capturing it is easy:** `RtlCaptureStackBackTrace` in ntdll fills an array with return addresses ([docs](https://learn.microsoft.com/en-us/windows/win32/api/winnt/nf-winnt-rtlcapturestackbacktrace)); on x64 Windows every function that uses stack space or calls another must have unwind tables, and LLVM writes them for our `nounwind` functions only with `uwtable` ([CALL_STACK.md](CALL_STACK.md)).
+- **Naming the lines is the work:** an address becomes `update game.car:12` only with a table from the compiler (Go's way) or by reading the PDB (DbgHelp, Rust's way on Windows; [CALL_STACK.md](CALL_STACK.md)). Without one, it prints bare addresses.
 - **The panic's own place needs neither:** the compiler knows each check's file, line and column, and passes them as constants.
 
 ## 2. Overflow checks in LLVM
