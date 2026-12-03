@@ -10,12 +10,9 @@ A claim without a date was written on Dec 1 2026.
 |---|---|
 | Swift uses `weak` for back-links in reference-counted loops | memory.md, cycles in `shared` |
 | Handmade Hero made hot reloading famous in C | building.md, hot reloading |
-| Rust checks overflow only in debug builds and wraps in release; Swift always stops | numbers.md, overflow |
-| Overflow checks cost Rust and Swift about 0–5%, more in tight integer loops | numbers.md, overflow |
-| C# writes "from the end" as `^1`; Swift and Kotlin have both `..` / `...` and `..<` | syntax.md, ranges and `end` |
+| C# writes "from the end" as `^1` | syntax.md, ranges and `end` |
 | Fortran optimises well because arguments that change never overlap; numpy checks overlap and copies | functions.md, `mut` overlap |
 | Swift enforces exclusive access to a changed value; Swift marks a changed argument with `&` at the call | functions.md, DESIGN.md "Still open" |
-| Raku writes ranges open at either end as `^..`, `..^` and `^..^` | DESIGN.md "Still open", ranges that leave out their start |
 | Windows leaves a process's parent number pointing at a parent that has exited, and reuses process numbers | building.md, Claude's runs carry a name tag |
 | Clang's fix-its and Rust's machine-applicable suggestions give exact edits; both have a JSON message form (Dec 2 2026) | errors.md, the compiler's messages |
 | Python's style guide (PEP 8) prefers brackets to a backslash for joining lines (Dec 2 2026) | syntax.md, only brackets join lines |
@@ -25,7 +22,6 @@ A claim without a date was written on Dec 1 2026.
 | Python reads `a + b % c`, `not a == b` and `a ** b` as PRECEDENCE.md's Python column says (Dec 2 2026) | PRECEDENCE.md, Python's column |
 | Python treats 0, empty and `None` as false in a condition (Dec 2 2026) | CHECKER.md, conditions; syntax.md, a condition is true or false |
 | Zig refuses a whole number as a condition (Dec 2 2026) | CHECKER.md, conditions |
-| Julia works out a function's return type from its body (Dec 2 2026) | CHECKER.md, return types; functions.md |
 | IEEE 754 gives `inf` or `-inf` for a decimal divided by zero, and `nan` for `0.0 / 0.0` (Dec 2 2026) | numbers.md, dividing by zero; LOWERING.md |
 | Programs and shells often use exit code 2 for wrong arguments (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
 | C++ lets a function with a deduced return type call itself once a `return` above has settled the type (Dec 2 2026) | DESIGN.md "Still open", a recursive function with no types |
