@@ -59,5 +59,6 @@ To decide, roughly in this order:
 - Changing a `for` loop's variable inside the loop (`for i in 0 ..< n:` then `i = 2`): Python allows it, for the next round only; until decided it is `not-built-yet`
 - A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects
 - Smaller ones kept in their topic files: `true`, `false` and a "nothing" value ([names](design/names.md)); the GPU call's spelling ([building](design/building.md))
+- Smaller ones from the number rules ([research](research/NUMBER_RULES.md)), for when they're built: unpacking a tuple by name (Julia's `(; high, low) = r`); Python's `/` and `*` marking parameters only unnamed or only named; whether a function passed as a value keeps its defaults (C++ and Swift drop them); a decimal range by its number of points (numpy's `linspace`)
 - Whether a call also writes `mut` (`move(mut ball)`), so a change shows at the call too, as Swift's `&` does *(from memory)*
 - A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([memory](design/memory.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))
