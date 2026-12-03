@@ -54,6 +54,15 @@ except FileNotFound:
   **Why:** one shape with the compiler's ` --> ` line, every line read the same way by people, editors and agents, half the lines of Rust's numbered two-line frames ([research](../research/CALL_STACK.md)). Inlined calls show as calls of their own, as in Go, Rust, Zig and Swift.
 - **Rule (the user's, Dec 3 2026): a line in the script's own lines, outside any function, ends at its place,** with no "in …": `called from game.car:41:1`. **Why:** the line keeps the shape editors and agents read, adds no word to learn and can't clash with a function the user names `main`; the stack's last line is almost always the script, where the program started. `in main` (C, Go, Rust) would name a function that doesn't exist; `in the script` adds words; Python writes `in <module>` *(from memory)*.
 - **Rule (the user's, Dec 3 2026): calls from one place repeated in a row fold into one line,** `called from game.car:5:12 in fib, 9,997 times`, **then at most the innermost 50 and outermost 50 lines are shown,** with `… 9,900 calls left out …` between, the limit one named constant. **Why:** deep recursion reads in three lines saying what happened, and any stack prints at a fixed size with both ends, where it broke and how it started. Python folds repeats after three, "[Previous line repeated N more times]" ([traceback.py](https://github.com/python/cpython/blob/main/Lib/traceback.py)); Go keeps 50 and 50 ([research](../research/CALL_STACK.md)).
+- **Rule (the user's, Dec 3 2026): a repeating cycle of calls folds too,** printed once, then one line counting it, before the 50-and-50 limit applies; cycles up to a fixed length, one named constant (32 to start), longer ones print as before:
+
+  ```
+  called from parity.car:2:12 in isEven
+  called from parity.car:4:12 in isOdd
+  … the 2 calls above repeat 87,378 more times …
+  ```
+
+  **Why:** mutual recursion (parsers, games' state machines) reads in three lines instead of a hundred alternating ones, every line still in the form editors jump to, the count in the same `…` style as calls left out; it helps every run-time error's stack. The printer looks back over a fixed window of recent frames, about 4 KB, which fits the stack overflow's reserved patch. .NET and Julia fold cycles; Python and Go don't ([research](../research/STACK_OVERFLOW.md)).
 - **Running out of stack is a run-time error with its call stack** (the user's choice, Dec 3 2026): the OS's guard page notices it, so a call costs nothing more; a handler installed at start prints the error and the stack from where it broke, in a patch of stack reserved for it (Windows' stack guarantee; on Linux, the signal stack it needs anyway), then exits with 101. It reads (the user's choice, Dec 3 2026), the size the program's own stack:
 
   ```
