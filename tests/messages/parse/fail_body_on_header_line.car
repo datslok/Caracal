@@ -1,4 +1,0 @@
-# A block's body goes on its own lines, for now (docs/DESIGN.md, "Still open").
-# message at 11: expected-end-of-line: expected the end of the line after `:`; the block goes on the lines below, indented (1)
-if x < 0: x = 0
-print(1)

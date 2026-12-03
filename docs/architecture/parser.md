@@ -10,7 +10,7 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 - **Shapes, not child counts** (`node_kinds.def`, one list): a node has a fixed number of children (`infixOperator` two) or runs back to a start node (`block` back to `blockStart`, `call` back to `callStart`, whose one child is the callee). `shapeOf` gives each kind's shape, so the tree stores no sizes; `topLevelStatements` and the tests' printer rebuild the nesting from it, throwing on a broken tree.
 - **Statements:** `expressionStatement`, `definition` (`x := v`), `typedDefinition` (`x: T = v`), `assignment` (`=`, `+=` and the rest, at the operator), `returnValue`, `returnNothing`, `breakStatement`, `continueStatement`, `ifStatement` with its `elifClause`s and `elseClause`, `whileStatement`, `forStatement`, `function`.
 - **A name being defined** (a variable, a loop variable, a parameter) is a `bindingName`, never a `name`, so the checker never looks it up.
-- **Functions:** `functionStart` at the name, `parameters` holding `parameter` or `typedParameter` nodes, an optional `returnType`, then the body: one expression or a `block`.
+- **Functions:** `functionStart` at the name, `parameters` holding `parameter` or `typedParameter` nodes, an optional `returnType`, then the body: one expression, or a `block` (an instruction on the `:=` line, such as `step() := total += 1`, is a block of that one line, so the function gives nothing).
 
 ## Files
 
@@ -20,6 +20,7 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 
 - **The loop reads a line at a time.** Its first token picks the kind: a keyword, or a name followed by `:=` (a definition), `:` (a typed one) or `(`, where a look past the matching `)` for `->` or `:=` tells a function from a call. The look costs one more pass over the brackets, once a line.
 - **Blocks are the lexer's `blockStart` and `blockEnd` tokens.** A header's block is pushed on a stack of open blocks with what it belongs to; its `blockEnd` adds the `block` node and the node closing its statement. No recursion, so nesting has no depth limit.
+- **A short body on its header's line** (`if n < 2: return n`) is read as a block of that one line: `blockStart` and `block` at its first token, then the header's closing node at once, so the checker and lowering see an ordinary block. Another header there is refused (`header-after-colon`), as is a block below it as well (`body-and-block`, its lines then read as an unexpected indent's are). A function's line goes this way when the rest of it holds `=`, `+=` or the like, found by one more pass over that line.
 - **An if chain** stays open under its blocks until a line that isn't `elif` or `else` at its level, or right after its `else`; then the `ifStatement` node is added.
 
 ## Expressions
@@ -36,8 +37,8 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 - **A broken line skips its block,** and a broken `if` its `elif` and `else` lines with theirs, so a lost header gives no ghost messages from lines that depended on it.
 - **A forgotten `:` at a header's end** is reported (`expected-colon`) and taken as written, so the block below is still read; its fix, `sure`, puts the `:` right after the line's last token, before any comment.
 - **No block below a header:** `expected-block` and an empty block marked with the error. **A block below no header:** `unexpected-indent` once, its lines read as if they weren't indented.
-- **Its messages:** `expected-expression`, `expected-closing-bracket`, `expected-end-of-line`, `brackets-needed` (both readings shown), `mixed-chain` (the fix with `and`), `expected-colon`, `expected-block`, `unexpected-indent`, `misplaced-clause`, `expected-name`, `expected-in`, `expected-equal`. An error token from the lexer adds no second message.
-- **Not yet:** a block's body on its header line and a comma after the last argument are refused until decided (`docs/DESIGN.md`, "Still open"); indexing, fields, lists, `->`, `in` as a test, `=>`, `const` and tuples come with their phases.
+- **Its messages:** `expected-expression`, `expected-closing-bracket`, `expected-end-of-line`, `brackets-needed` (both readings shown), `mixed-chain` (the fix with `and`), `expected-colon`, `expected-block`, `header-after-colon`, `body-and-block`, `unexpected-indent`, `misplaced-clause`, `expected-name`, `expected-in`, `expected-equal`. An error token from the lexer adds no second message.
+- **Not yet:** a comma after the last argument is refused until decided (`docs/DESIGN.md`, "Still open"); indexing, fields, lists, `->`, `in` as a test, `=>`, `const` and tuples come with their phases.
 
 ## Speed
 

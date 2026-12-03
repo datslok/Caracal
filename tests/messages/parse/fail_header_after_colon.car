@@ -1,0 +1,8 @@
+# A body on its header's line is one simple line, never another header: an `else` below couldn't tell which `if` it joins.
+# message at 7: header-after-colon: `if` can't share a line with the `:` before it; start it on the line below, indented (2)
+if a: if b: f()
+else: g()
+# message at 11: header-after-colon: `while` can't share a line with the `:=` before it; start it on the line below, indented (5)
+step() := while c: f()
+# message at 7: header-after-colon: a function can't share a line with the `:` before it; start it on the line below, indented (1)
+if a: k() := 1

@@ -33,6 +33,7 @@ Verdicts: **holds**; **partly** (the main point stands, a detail was off); **wro
 | Go and Odin make a folder one module, its files seeing each other without imports | partly | Both call it a *package* (Go's "module" is a bigger unit). Odin's package is a folder; Go's spec only says a compiler "may require" one folder (the `go` tool does). Imports of other packages are still per file | [Go spec](https://go.dev/ref/spec); [Odin overview](https://odin-lang.org/docs/overview/) |
 | Python's style guide discourages `from x import *` | holds | PEP 8: "Wildcard imports should be avoided", with one exception: republishing an internal module as a public API | [PEP 8](https://peps.python.org/pep-0008/) |
 | Zig has `test "name"` blocks that `zig test` finds and normal builds leave out | holds | The name is optional | [Zig documentation](https://ziglang.org/documentation/master/) |
+| Python allows one simple statement after a header's `:`, not a compound one, and not with an indented block below as well (checked Dec 3 2026) | holds | `suite: stmt_list NEWLINE \| NEWLINE INDENT statement+ DEDENT`, so one form or the other; `stmt_list` joins simple statements with `;`. `if test1: if test2: print(x)` is "illegal, mostly because it wouldn't be clear to which if clause a following else clause would belong". An `else:` on the next line is fine. Nim's grammar allows the same | [Python: compound statements](https://docs.python.org/3/reference/compound_stmts.html); [Nim manual, grammar](https://nim-lang.org/docs/manual.html) |
 
 ## Types and generics
 

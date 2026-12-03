@@ -58,12 +58,13 @@ private:
     void closeFinishedIfChain();
     void closeBlock();
     void finishOpened(const OpenBlock& opened);
-    void startStrayBlock();
+    void startStrayBlock(diagnostics::Kind messageKind, std::string message);
     void parseLine();
     void recover(std::size_t lineStart, std::size_t opensAtLineStart, lex::TokenIndex firstToken);
     void skipLine();
     void skipBlock();
     bool openBlock(Opened kind, lex::TokenIndex token);
+    bool parseLineBody(Opened kind, lex::TokenIndex token);
     bool endHeader(lex::TokenIndex keyword);
     bool endLine();
     void fail(diagnostics::Kind messageKind, std::string message, std::vector<diagnostics::Help> help = {});
@@ -84,6 +85,8 @@ private:
     bool parseParameter();
     bool parseExpressionLine();
     bool startsFunction() const;
+    bool startsHeader() const;
+    bool changesSomething() const;
 
     // expression.cpp
     bool parseExpression();

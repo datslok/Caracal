@@ -1,0 +1,5 @@
+# A body goes after the `:` or in a block below, not both.
+if a: f()
+    # message at 5: body-and-block: this block is below a line that already has its body after `:`; a body goes after it or in a block below, not both (1)
+    g()
+h()

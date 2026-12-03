@@ -1,0 +1,12 @@
+# A short body may share its header's line, after `:` or a function's `:=`.
+fib(n: i64) -> i64 :=
+    if n < 2: return n
+    return fib(n - 1) + fib(n - 2)
+
+step() := total += 1
+
+for i in 0 ..< 10:
+    if i == 3: continue
+    elif i > 7: break
+    else: print(i)
+while total > 4: total -= 3

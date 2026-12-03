@@ -6,3 +6,9 @@ x := greet(1)
 print(greet(2))
 # message at 7: no-value: this call gives no value (8)
 print(print(1))
+# A one-line function that changes something gives nothing.
+# message at 17: parameter-cant-change: `n` is a parameter, which can't change (1)
+# help: copy it into a variable first, such as `remaining := n`
+bump(n: i64) := n += 1
+# message at 6: no-value: this call gives no value (7)
+y := bump(1)

@@ -355,3 +355,21 @@ half := 0 / n
     CHECK_EQUAL(run.errors, runtimeError("division by zero", 2, 11));
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
 }
+
+// A short body on its header's line runs as a block of that one line (docs/design/syntax.md).
+TEST(oneLineBodiesRun) {
+    const ProgramRun run = buildAndRun("oneLineBodies", R"(fib(n: i64) -> i64 :=
+    if n < 2: return n
+    return fib(n - 1) + fib(n - 2)
+total := 0
+add(amount: i64) := print(amount)
+for i in 0 ..< 5: total += fib(i)
+while total > 4: total -= 3
+if total == 1: print(10)
+elif total == 4: print(40)
+else: print(0)
+add(total)
+)");
+    CHECK_EQUAL(run.output, "40\n4\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
