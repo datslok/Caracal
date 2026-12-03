@@ -52,7 +52,7 @@ To decide, roughly in this order:
 - A comma after the last argument (`f(a, b,)`, Python allows it, handy when a call spans lines); until decided an error
 - Units of measure, for when they are built: new units, units in parameter types, angles
 - Calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
-- Ranges that leave out their start, as maths' open intervals: `1 >.. 5` for (1, 5], `1 >..< 5` for (1, 5); mostly for decimals (`x in 0 >.. 1`), since whole numbers can start one later. Raku has all four forms (`^..`, `..^`, `^..^`) *(from memory)*; `>..` might be misread as "greater than". Phase 3, with the number rules
+- Ranges that leave out their start, as maths' open intervals: `1 >.. 5` for (1, 5], `1 >..< 5` for (1, 5); mostly for decimals (`x in 0 >.. 1`), since whole numbers can start one later. Only Raku (`^..`, `..^`, `^..^`) and Groovy have them, Groovy with bugs ([research](research/NUMBER_RULES.md)); `>..` might be misread as "greater than". Phase 3, with the number rules
 - A project's settings file: its name and format
 - Formatting a printed number: choosing other than the default exponent form ([numbers](design/numbers.md)), digits after the dot, padding for tables; "easy" (the user's ask, Dec 2 2026)
 - A recursive function with no types at all (`fib(n) :=` calling itself), which the rule "a function that calls itself writes its return type" forbids today: C++'s rule, where a `return` above the self-call settles the type *(from memory)*, was recommended (Dec 2 2026); phase 3, with untyped parameters

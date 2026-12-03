@@ -26,6 +26,7 @@
 | [research/FACT_CHECK.md](research/FACT_CHECK.md) | The design docs' claims about other languages, each checked with a source |
 | [research/RUNTIME_OBJECTS.md](research/RUNTIME_OBJECTS.md) | The runtime as machine code made once: how Rust, Go, Zig, Swift, Odin, Julia and Roc ship theirs; what lld takes |
 | [research/STACK_OVERFLOW.md](research/STACK_OVERFLOW.md) | Running out of stack: how Rust, Go, .NET, Python, Julia, Zig and Nim notice and report it; Windows and Linux mechanics; measured |
+| [research/NUMBER_RULES.md](research/NUMBER_RULES.md) | Number rules: overflow and its cost, wrapping, conversions, powers, `const`, ranges, untyped parameters, tuples, named arguments |
 | [research/TO_CHECK.md](research/TO_CHECK.md) | Claims made from memory, still waiting for a source |
 | [research/COMPARE_SWIFT_RUST.md](research/COMPARE_SWIFT_RUST.md) | Swift and Rust: ownership done two ways, why Swift added views that outlive a call |
 | [research/COMPARE_MOJO_CODON.md](research/COMPARE_MOJO_CODON.md) | Mojo and Codon: Python's feel compiled, and the decisions they reversed |

@@ -63,6 +63,16 @@ Verdicts: **holds**; **partly** (the main point stands, a detail was off); **wro
 | Swift and Go name constants like variables | holds | Swift: "everything else is lowerCamelCase". Go: `maxLength`, not `MAX_LENGTH` | [Swift API guidelines](https://www.swift.org/documentation/api-design-guidelines/); [Go code review comments](https://go.dev/wiki/CodeReviewComments) |
 | Eye-tracking: underscores read faster (Sharif & Maletic 2010); camelCase more accurate for trained programmers (Binkley et al. 2009) | **wrong** | Binkley et al. 2009 was a timed online test, not eye-tracking: camelCase was more accurate for *everyone* (51.5% higher odds of a right answer) but 13.5% slower. Sharif & Maletic 2010 tracked eyes: no difference in accuracy, underscores read faster (4.5 s against 5.4 s). Together: experienced readers barely care; beginners do better with camelCase | [Binkley et al., Empirical Software Engineering 2013](https://www.cs.kent.edu/~jmaletic/cs69995-PC/papers/EMSE12.pdf) (both studies) |
 
+## Checked Dec 3 2026, with the number rules
+
+| Claim | Verdict | What's true | Source |
+|---|---|---|---|
+| Rust checks overflow only in debug builds and wraps in release; Swift always stops | holds | Cargo's release profile sets `overflow-checks = false`; Swift traps under `-O` too, only `-Ounchecked` drops it | [Cargo profiles](https://doc.rust-lang.org/cargo/reference/profiles.html); [Swift: advanced operators](https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/AdvancedOperators.md) |
+| Overflow checks cost about 0–5%, more in tight integer loops | partly | 8.7% on SPEC CINT 2006 after LLVM patches, most programs near 0, up to 40% where a hot loop stops vectorizing; a bare jump to a trap about 1% on bzip2 ([NUMBER_RULES.md](NUMBER_RULES.md)) | [Regehr](https://blog.regehr.org/archives/1384); [Dan Luu](http://danluu.com/integer-overflow/) |
+| Swift and Kotlin have both a range with its end and one without | holds | Swift `...` and `..<`; Kotlin `..` and `..<` | [Swift: control flow](https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/ControlFlow.md); [Kotlin: ranges](https://kotlinlang.org/docs/ranges.html) |
+| Raku writes ranges open at either end as `^..`, `..^` and `^..^` | holds | A caret marks the end left out; `^10` is `0..^10`. Groovy 4 has `<..` and `<..<` too | [Raku: Range](https://docs.raku.org/type/Range) |
+| C++'s `auto`, Nim and Julia work out a function's return type from its body | holds | C++ from its `return`s ([dcl.spec.auto]); Nim's `auto` return type; Julia by type inference to a fixed point | [C++ draft](https://eel.is/c++draft/dcl.spec.auto.general); [Nim manual](https://nim-lang.org/docs/manual.html); [JuliaHub](https://juliahub.com/blog/inference-convergence-algorithm-in-julia) |
+
 ## Still to check
 
 The claims not yet checked are listed in [TO_CHECK.md](TO_CHECK.md).
