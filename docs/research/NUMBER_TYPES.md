@@ -37,3 +37,21 @@ Decided: exact at any size, as Go, Swift and Zig ([numbers.md](../design/numbers
 - **Where Julia's f32 switches to an exponent:** not found in its docs; `print` for `Float32` goes through Ryu's `writeshortest`, with the type mark ([Julia's Ryu.jl](https://sources.debian.org/src/julia/1.5.3%2Bdfsg-3/base/ryu/Ryu.jl)).
 - **What others print for `0.1` as an f32:** `0.1` in Rust, Swift, Julia (`0.1f0`) and Java, all shortest-digits *(from memory)*; C's `printf("%g")` widens to double first and shows `0.100000001`.
 - **So for Caracal:** the existing double printer's steps, at f32's size, with its own table of powers of ten from the same generator; the layout rules (`.0`, exponent limits, `inf`, `nan`) shared. Decided: a printed f32 reads `0.1`, no type mark (the user's choice, Dec 3 2026, [numbers.md](../design/numbers.md)).
+
+## 4. Decimals worked out from written numbers while compiling
+
+`dt: f32 = 1 / 120`, `print(0.1 + 0.2)`: a formula of written numbers only, which the compiler can work out before the program runs. Two families. Checked Dec 3 2026.
+
+| Language | How it works out `0.1 + 0.2` | Source |
+|---|---|---|
+| **Go** | Exact: "numeric constants represent exact values of arbitrary precision". `fmt.Println(0.1 + 0.2)` prints `0.3`, while `x := 0.1; y := 0.2; x + y` prints `0.30000000000000004`. `go/constant` keeps a fraction of two big integers while each stays under 4096 bits (`maxExp = 4 << 10`), then switches to a big float | [spec](https://go.dev/ref/spec#Constants), [go/constant](https://go.dev/src/go/constant/value.go), [Go blog](https://go.dev/blog/constants), [the 0.3 question](https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/42153747/why-does-0-1-0-2-get-0-3-in-google-go) |
+| **Mojo** | Exact: `FloatLiteral` is "infinite precision", a fraction of two unlimited integers (or nan, inf, -0.0), folded while compiling, becomes `Float64` at run time (Lattner's "Fixing simple literals", Mar 2025, seen only in a mirror) | [FloatLiteral](https://docs.modular.com/mojo/std/builtin/float_literal/FloatLiteral), [literals](https://docs.modular.com/mojo/reference/mojo-literals), [proposal mirror](https://github-users.yhajoa.workers.dev/avioligo/modular/blob/main/mojo/proposals/fixing-simple-literals.md) |
+| **Carbon** | Literals are an unlimited integer or a fraction (proposal p0144) | [p0144](https://docs.carbon-lang.dev/proposals/p0144.html) |
+| **Zig** | Neither: `comptime_float` is an `f128`, so close but rounded at every step; its forum argues whether that was right | [ziggit](https://ziggit.dev/t/fp-lilteral-constant-precision/10655), [issue 35693](https://codeberg.org/ziglang/zig/issues/35693) |
+| **Odin** | Untyped constants become a type only "without precision loss"; their size while compiling not stated | [overview](https://odin-lang.org/docs/overview/), [untyped types](https://www.gingerbill.org/article/2021/03/07/untyped-types/) |
+| **Swift, Rust, C++, Python, Julia** | In the type: each written number takes its type first, then each step rounds as the program would; `0.1 + 0.2` is `0.30000000000000004` | *(from memory)* |
+
+- **The cost of exact:** a formula's answer depends on whether its numbers are written in place or held in variables. Go's tracker shows `i + 0.2 == 0.1 + 0.2` false with `i := 0.1` ([issue 2789](https://code.google.com/p/go/issues/detail?id=2789)); Russ Cox called it a question for the spec.
+- **The cost of in the type:** a formula of several steps rounds at each (`1 / 3 * 3` in f32), at most a few last-place units, exactly as at run time.
+- **Neither can stay exact through `sqrt`, `sin` or π:** a fraction can't hold them, so even Go and Mojo round there.
+- **Caracal now:** a mix, each step in f64 then rounded to an f32 at the end, so `1 / 120` as an f32 is rounded twice ([BUILDLOG](../BUILDLOG.md), `f32-reading`).

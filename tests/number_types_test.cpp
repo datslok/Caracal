@@ -192,3 +192,37 @@ print(z)
     CHECK_EQUAL(run.output, "1.0000001\n-1.0000001\n1.1529216e18\n1.1529216e18\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+/*
+ * Decimals of written numbers are worked out in the type they meet, step by step, as the program would (the user's
+ * rule, docs/design/numbers.md): 0.1 * 0.1 is one f32 multiplication, not an f64 one rounded to f32 (0.01).
+ */
+TEST(writtenDecimalsAreWorkedOutInTheirType) {
+    const ProgramRun run = buildAndRun("f32Folding", R"(x: f32 = 0.1 * 0.1
+print(x)
+a: f32 = 0.1
+print(a * 0.1)
+y: f32 = 0.1 + 2.3
+print(y)
+print(0.1 + 0.2)
+)");
+    CHECK_EQUAL(run.output, "0.010000001\n0.010000001\n2.3999999\n0.30000000000000004\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// `//` and `%` on f32s, at run time and worked out while compiling, as Python's on decimals.
+TEST(f32sFloorDivideAndTakeRemainders) {
+    const ProgramRun run = buildAndRun("f32FloorDivide", R"(a: f32 = 7.5
+b: f32 = 2.0
+print(a // b)
+print(a % b)
+print(-a // b)
+print(-a % b)
+c: f32 = -7.5 // 2.0
+print(c)
+d: f32 = -7.5 % 2.0
+print(d)
+)");
+    CHECK_EQUAL(run.output, "3.0\n1.5\n-4.0\n0.5\n-4.0\n0.5\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
