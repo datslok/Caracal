@@ -15,7 +15,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `def f(x):` | `f(x) := x^2`; longer: `f(x: f64) -> f64 :=` then an indented block | functions.md |
 | functions read module globals | functions see the script's `const`s and functions, not its variables | syntax.md |
 | `x ** 2`, `2 ** -1` | `x^2`; a whole number to a negative power is an error: `2.0^-1` | syntax.md, numbers.md |
-| `range(n)` | `0 ..< n`; `1 .. n` includes n; spaces round `..` and `..<` | syntax.md |
+| `range(n)`, `range(0, 10, 2)` | `0 ..< n`; `1 .. n` includes n; `0 .. 10 by 2`; spaces round `..` and `..<` | syntax.md |
 | `u[-1]`, `u[1:-1]` | `u[end]`, `u[1 .. end - 1]`; `end` is the last position; negatives are errors | syntax.md |
 | `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | memory.md |
 | `b = a` shares a list | `b = a` moves it (if `a` is unused after) or is an error: `b = a.copy()` | memory.md |
@@ -38,7 +38,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls":` | tests.md |
 
-**Keywords:** Python's spellings plus `const mut struct interface private use raises test shared weak where end`, all reserved now (names.md).
+**Keywords:** Python's spellings plus `const mut struct interface private use raises test shared weak where end by`, all reserved now (names.md).
 
 **Same as Python:** indentation (spaces only; tabs are errors; only brackets join lines, no `\` at a line's end), `#` comments, `//` floor division, `%` remainder, `/` real division (also on integers), `if`/`for`/`while`, `try:`/`except`, tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
 
