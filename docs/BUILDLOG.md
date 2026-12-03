@@ -105,3 +105,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A whole number written for a decimal is the nearest one, ties to even; past `f32`'s or `f64`'s largest it is `number-doesnt-fit`.
 - `-9223372036854775807 - 2` now says "too small for an i64"; before, it said "too large".
 - Plants caught, 14 in all: the int64 edge both ways, Python's floor step, the sticky bit in rounding, a dropped borrow, a negative's order, the digit limit, `lowBits`' sign, the step limit, u64's largest read signed, the decimal checks, the lexer's limit, the help's number.
+
+### `mistake-hooks` (Dec 3 2026)
+
+- Two lines of MISTAKES.md reached 3; the commands hook now prevents both, as the user approved.
+- A heredoc whose body holds a backslash is blocked, with "write the script with Write, or use Edit": the Bash tool had turned an escaped line break into a real one three times. Any backslash, not just that one, as a rule that's easy to follow beats a list of escapes. Its first catch was Claude's own command, in this branch.
+- A branch made earlier in the same command (`git switch -c x && git commit`) is the commit's branch for the main-branch and roadmap checks, but only through a chain of `&&`: after `;` the commit runs even when making the branch failed, on `main`. Each command now remembers whether `&&` joined it.
+- Found on the way: the Stop hook's process listing decoded output with the Windows code page; one unreadable byte left its output `None` and crashed the hook, which lets Claude stop. It now decodes as UTF-8, replacing what it can't read. Seen once in four runs of the tests.
+- Plants caught: the heredoc check turned off (three tests), `;` read as `&&` (two tests).
