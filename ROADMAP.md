@@ -87,6 +87,7 @@ Milestone: a projectile simulation printing a table.
     - [x] The stack captured at an error and printed from the table: inlined calls, repeats folded, the limit: `stack-print`
     - [x] Compile time and program size measured before and after, in BUILDLOG.md: `stack-measure`
 - [x] The runtime's rarely run pieces as machine code made when Caracal is built ([RUNTIME_OBJECTS.md](docs/research/RUNTIME_OBJECTS.md)): `runtime-library`
+    - [x] Runs at once: a whole library already in the cache is never replaced: `library-race`
 - [x] Running out of stack (endless recursion) stops with a message, not Windows' bare `0xC00000FD` ([STACK_OVERFLOW.md](docs/research/STACK_OVERFLOW.md))
     - [x] Researched; decided: the run-time error and its stack, an 8 MB stack, cycles folded: `research-stack-overflow`
     - [x] An 8 MB stack, the `stackMegabytes` setting, written into the program's header: `stack-size`

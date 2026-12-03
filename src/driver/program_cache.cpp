@@ -296,8 +296,9 @@ CacheEntry ProgramCache::open(const CacheKey& key) {
 std::filesystem::path ProgramCache::library(std::string_view shaping, std::string_view fileName,
                                             std::span<const unsigned char> bytes) {
     const std::filesystem::path path = folder / "l" / hashOf(shaping) / pathFromText(fileName);
-    // A file of another size was cut short: written again below.
-    if (const std::optional<FileStamp> stamp = stampOf(path); stamp && stamp->size == bytes.size()) {
+    // A file of another size was cut short: written again below, the one case that replaces a file.
+    const std::optional<FileStamp> found = stampOf(path);
+    if (found && found->size == bytes.size()) {
         const Time now = clock.now();
         if (now - timeOf(path) > markUsedEvery) {
             setTime(path, now);
@@ -316,9 +317,11 @@ std::filesystem::path ProgramCache::library(std::string_view shaping, std::strin
         }
     }
     setTime(written, clock.now());
-    // Another run may have put the whole library there meanwhile, and may be linking with it, so the rename fails:
-    // that one is used.
-    if (!MoveFileExW(written.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+    // Another run may have put the whole library there meanwhile and be linking with it: replacing it would leave the
+    // file unopenable for a moment, so the rename fails instead and that one is used. Only a cut-short file is
+    // replaced, which nothing uses.
+    const DWORD replace = found ? MOVEFILE_REPLACE_EXISTING : 0;
+    if (!MoveFileExW(written.c_str(), path.c_str(), replace)) {
         const DWORD failure = GetLastError();
         std::error_code ignored;
         std::filesystem::remove(written, ignored);
