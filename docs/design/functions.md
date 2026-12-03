@@ -76,6 +76,7 @@ help: fib(n: i64) -> i64 :=
   ```
 
 - **Rule (the user's, Dec 3 2026): a default is worked out at each call that leaves it out,** as if the caller had written it: with `shoot(angle: f64 = randomAngle())`, three `shoot()` calls go three random ways. **Why:** a default means what it reads, with nothing shared between calls; Python works it out once, at definition, so all three would share one angle, and `def add(item, items=[])` famously piles items into one list across calls. Swift, Kotlin, Nim, Julia and C++ work it out per call; "once" is still a `const` used as the default ([research](../research/NUMBER_RULES.md)).
+- **Rule (the user's, Dec 3 2026): a default may use any parameter to its left:** `rectangle(width: f64, height: f64 = width)`, so `rectangle(3.0)` is a 3 × 3 square. **Why:** it says what maths says, "h = w unless given", worked out at the call when `width` is known, at no cost; only the left, so the order is always clear, as in Julia. Forbidding it, as C++ and C# do, is never better: it forces a magic "not given" value checked by hand.
 
 - **Rule (the user's): several values come back as a tuple, whose parts may have names:**
 
