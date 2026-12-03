@@ -15,7 +15,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `def f(x):` | `f(x) := x^2`; longer: `f(x: f64) -> f64 :=` then an indented block | functions.md |
 | functions read module globals | functions see the script's `const`s and functions, not its variables | syntax.md |
 | `x ** 2`, `2 ** -1` | `x^2`; a whole number to a negative power is an error: `2.0^-1` | syntax.md, numbers.md |
-| `range(n)`, `range(0, 10, 2)` | `0 ..< n`; `1 .. n` includes n; `0 .. 10 by 2`; spaces round `..` and `..<` | syntax.md |
+| `range(n)`, `range(0, 10, 2)` | `0 ..< n`; `1 .. n` includes n; `0 <.. 1` leaves 0 out; `0 .. 10 by 2`; spaces round `..` and `..<` | syntax.md |
 | `u[-1]`, `u[1:-1]` | `u[end]`, `u[1 .. end - 1]`; `end` is the last position; negatives are errors | syntax.md |
 | `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | memory.md |
 | `b = a` shares a list | `b = a` moves it (if `a` is unused after) or is an error: `b = a.copy()` | memory.md |
