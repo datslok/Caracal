@@ -123,8 +123,8 @@ enum class Op : std::uint8_t {
     remainder,
     // `first`, of the instruction's type.
     negate,
-    // Comparisons of `first` and `second`, both of one type, or whole numbers of any two, compared by their true
-    // values (docs/design/numbers.md); the instruction's type is boolean.
+    // Comparisons of `first` and `second`, both of one type, or whole numbers of any two, or a whole number and a
+    // decimal, compared by their true values (docs/design/numbers.md); the instruction's type is boolean.
     equal,
     notEqual,
     less,
@@ -160,6 +160,22 @@ enum class Op : std::uint8_t {
     // `first` is the value, unless the instruction's type is nothing.
     returnValue,
 };
+
+// A comparison with its sides swapped: `a < b` is `b > a`.
+constexpr Op mirrored(Op comparison) {
+    switch (comparison) {
+    case Op::less:
+        return Op::greater;
+    case Op::lessEqual:
+        return Op::greaterEqual;
+    case Op::greater:
+        return Op::less;
+    case Op::greaterEqual:
+        return Op::lessEqual;
+    default:
+        return comparison;
+    }
+}
 
 struct Instruction {
     Op op;

@@ -556,8 +556,10 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
     }
     const Type leftType = comparedType(left, right);
     const Type rightType = comparedType(right, left);
-    // Whole numbers of any two types compare by their true values (the user's rule, docs/design/numbers.md).
-    const bool mixable = leftType == rightType || (isWhole(leftType) && isWhole(rightType));
+    // Numbers of any two types compare by their true values (the user's rule, docs/design/numbers.md), except two
+    // decimals of different sizes, which stay apart as in sums.
+    const bool mixable = leftType == rightType ||
+                         (isNumber(leftType) && isNumber(rightType) && !(isDecimal(leftType) && isDecimal(rightType)));
     if (!mixable || !fits(left, leftType) || !fits(right, rightType)) {
         context.report(
             diagnostics::Kind::mismatchedTypes, opSpan,
@@ -566,12 +568,14 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
     }
     program::InstructionId result;
     program::InstructionId rightValue;
-    if (const std::optional<bool> answer = alwaysSameAnswer(op, left, right)) {
-        // The written side fits no type here, so only the other is made: its value may go on in a chain.
-        const Operand& typed = isConstant(left) ? right : left;
+    if (isConstant(left) != isConstant(right)) {
+        // Read as `typed op written`: a written number on the left turns `<` into `>`. The typed side's value may go
+        // on in a chain; a written one goes on as itself.
+        const bool writtenLeft = isConstant(left);
+        const Operand& typed = writtenLeft ? right : left;
+        const Op operation = writtenLeft ? program::mirrored(comparisonOp(op)) : comparisonOp(op);
         rightValue = materialize(typed, typed.type);
-        const program::IntegerId id = context.program.integers.push(*answer ? 1 : 0);
-        result = emit({.op = Op::integer, .type = Type::boolean, .first = id.value});
+        result = againstWritten(operation, typed.type, rightValue, writtenLeft ? left : right);
     } else {
         const program::InstructionId leftValue = materialize(left, leftType);
         rightValue = materialize(right, rightType);
@@ -592,49 +596,117 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
     return compared;
 }
 
-// The type a side of a comparison is compared in: its own, or for a written number the other side's; two written
-// numbers compare as i64 or f64.
+// The type a side of a comparison is compared in: its own, or for a written number the other side's, but an f64 for
+// a written decimal against a whole number; two written numbers compare as i64 or f64.
 Type BodyChecker::comparedType(const Operand& side, const Operand& other) const {
     if (const std::optional<Type> own = typeOf(side)) {
         return *own;
     }
     if (const std::optional<Type> others = typeOf(other)) {
-        return *others;
+        return side.kind == OperandKind::decimalNumber && isWhole(*others) ? Type::f64 : *others;
     }
     const bool anyDecimal = side.kind == OperandKind::decimalNumber || other.kind == OperandKind::decimalNumber;
     return anyDecimal ? Type::f64 : Type::i64;
 }
 
 /*
- * A written whole number outside the other side's type: the answer is the same for every value, so it is known
- * now, with a warning, as the likely slip (the user's choice, docs/design/numbers.md). Empty for any other
- * comparison.
+ * `typed op written`, by the written number's true value, worked out while compiling so it costs nothing at run time
+ * (the user's choice, docs/design/numbers.md): the comparison remade against a number of the typed side's own type,
+ * or, when every value gives the same answer, that answer, with a warning as the likely slip.
  */
-std::optional<bool> BodyChecker::alwaysSameAnswer(lex::TokenKind op, const Operand& left, const Operand& right) {
-    const bool writtenLeft = left.kind == OperandKind::wholeNumber;
-    const Operand& written = writtenLeft ? left : right;
-    const Operand& typed = writtenLeft ? right : left;
-    if (written.kind != OperandKind::wholeNumber || !typeOf(typed) || !isWhole(typed.type)) {
-        return std::nullopt;
+program::InstructionId BodyChecker::againstWritten(Op operation, Type type, program::InstructionId typedValue,
+                                                   const Operand& written) {
+    const ExactComparison exact =
+        isWhole(type) ? wholeAgainstWritten(operation, type, written) : decimalAgainstWritten(operation, type, written);
+    if (exact.answer) {
+        context.report(diagnostics::Kind::alwaysTrueOrFalse, written.span,
+                       std::format("always {}: {}", *exact.answer ? "true" : "false", exact.why));
+        const program::IntegerId id = context.program.integers.push(*exact.answer ? 1 : 0);
+        return emit({.op = Op::integer, .type = Type::boolean, .first = id.value});
     }
-    const bool above = written.whole > base::BigInteger::fromUnsigned(program::largestOf(typed.type));
-    const bool below = written.whole < base::BigInteger(program::smallestOf(typed.type));
+    const program::InstructionId bound = constant(exact.bound, type);
+    return emit({.op = exact.operation, .type = Type::boolean, .first = typedValue.value, .second = bound.value});
+}
+
+/*
+ * A whole number against a written one: a decimal becomes the whole number on the right side of it (`n < 999.5` is
+ * `n < 1000`, `n <= 999.5` is `n <= 999`); one past the type's range answers alike for every value.
+ */
+BodyChecker::ExactComparison BodyChecker::wholeAgainstWritten(Op operation, Type type, const Operand& written) {
+    const bool equality = operation == Op::equal || operation == Op::notEqual;
+    Operand bound = written;
+    if (written.kind == OperandKind::decimalNumber) {
+        const double decimal = written.decimal;
+        if (std::isnan(decimal)) {
+            return {.answer = operation == Op::notEqual, .why = "nan is never equal, less or greater"};
+        }
+        if (equality && std::isfinite(decimal) && decimal != std::floor(decimal)) {
+            return {.answer = operation == Op::notEqual,
+                    .why =
+                        std::format("{} holds whole numbers, never {}", describe(type), context.textOf(written.span))};
+        }
+        const bool roundUp = operation == Op::less || operation == Op::greaterEqual;
+        bound = {.kind = OperandKind::wholeNumber,
+                 .span = written.span,
+                 .whole = wholeBound(roundUp ? std::ceil(decimal) : std::floor(decimal))};
+    }
+    const bool above = bound.whole > base::BigInteger::fromUnsigned(program::largestOf(type));
+    const bool below = bound.whole < base::BigInteger(program::smallestOf(type));
     if (!above && !below) {
-        return std::nullopt;
+        return {.operation = operation, .bound = bound};
     }
-    // Read as `typed op written`: a written number on the left turns `<` into `>`.
-    const Op operation = comparisonOp(op);
     bool answer = operation == Op::notEqual;
     if (operation == Op::less || operation == Op::lessEqual) {
-        answer = writtenLeft ? below : above;
+        answer = above;
     } else if (operation == Op::greater || operation == Op::greaterEqual) {
-        answer = writtenLeft ? above : below;
+        answer = below;
     }
-    const std::string limit = above ? std::format("at most {}", program::largestOf(typed.type))
-                                    : std::format("at least {}", program::smallestOf(typed.type));
-    context.report(diagnostics::Kind::alwaysTrueOrFalse, written.span,
-                   std::format("always {}: {} is {}", answer ? "true" : "false", describe(typed.type), limit));
-    return answer;
+    const std::string limit = above ? std::format("at most {}", program::largestOf(type))
+                                    : std::format("at least {}", program::smallestOf(type));
+    return {.answer = answer, .why = std::format("{} is {}", describe(type), limit)};
+}
+
+/*
+ * A decimal against a written whole number it can't hold exactly: the number lies between two neighbours the type
+ * holds, so `x < n` is `x <= below` and `x > n` is `x >= above`, and `==` is never true. Rounding it first, as C does,
+ * would make `x == 2^53 + 1` true for x = 2^53.
+ */
+BodyChecker::ExactComparison BodyChecker::decimalAgainstWritten(Op operation, Type type, const Operand& written) {
+    const std::uint32_t digitBits = type == Type::f32 ? 24 : 53;
+    const std::uint32_t bitLength = written.whole.bitLength();
+    if (written.kind != OperandKind::wholeNumber || bitLength <= digitBits) {
+        return {.operation = operation, .bound = written};
+    }
+    base::BigInteger step = 1;
+    for (std::uint32_t bit = digitBits; bit < bitLength; ++bit) {
+        step = step * 2;
+    }
+    const base::BigInteger below = floorDivide(written.whole, step) * step;
+    if (below == written.whole) {
+        return {.operation = operation, .bound = written};
+    }
+    if (operation == Op::equal || operation == Op::notEqual) {
+        return {.answer = operation == Op::notEqual,
+                .why = std::format("{} can't be exactly {}", describe(type), context.textOf(written.span))};
+    }
+    const bool lower = operation == Op::less || operation == Op::lessEqual;
+    return {.operation = lower ? Op::lessEqual : Op::greaterEqual,
+            .bound = {.kind = OperandKind::wholeNumber, .span = written.span, .whole = lower ? below : below + step}};
+}
+
+// A whole decimal as a whole number; past a u64's range either way, 2^64 with its sign, beyond every whole type.
+base::BigInteger BodyChecker::wholeBound(double whole) {
+    const base::BigInteger past = base::BigInteger::fromUnsigned(std::numeric_limits<std::uint64_t>::max()) + 1;
+    if (whole >= 0x1p64) {
+        return past;
+    }
+    if (whole < -0x1p63) {
+        return -past;
+    }
+    if (whole >= 0) {
+        return base::BigInteger::fromUnsigned(static_cast<std::uint64_t>(whole));
+    }
+    return base::BigInteger(static_cast<std::int64_t>(whole));
 }
 
 // `a < b < c` is `a < b and b < c`, `b` worked out once: its left side is the shortCircuit already started.

@@ -1,5 +1,7 @@
 #include "lower/body.h"
 
+#include "runtime/runtime.h"
+
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/Instructions.h>
 
@@ -305,6 +307,9 @@ llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
     llvm::Value* right = valueOf(instruction.second);
     const Type leftType = operandType(instruction);
     const Type rightType = typeOfValue(instruction.second);
+    if (isDecimal(leftType) != isDecimal(rightType)) {
+        return wholeAgainstDecimal(instruction.op, left, right, leftType, rightType);
+    }
     const bool decimal = isDecimal(leftType);
     bool isSigned = !isUnsigned(leftType);
     if (leftType != rightType) {
@@ -313,9 +318,14 @@ llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
         right = widened.right;
         isSigned = widened.isSigned;
     }
+    const llvm::CmpInst::Predicate predicate = predicateOf(instruction.op, decimal, isSigned);
+    return decimal ? builder.CreateFCmp(predicate, left, right) : builder.CreateICmp(predicate, left, right);
+}
+
+llvm::CmpInst::Predicate BodyLowerer::predicateOf(Op comparison, bool decimal, bool isSigned) {
     using Predicate = llvm::CmpInst::Predicate;
     Predicate predicate = Predicate::BAD_ICMP_PREDICATE;
-    switch (instruction.op) {
+    switch (comparison) {
     case Op::equal:
         predicate = decimal ? Predicate::FCMP_OEQ : Predicate::ICMP_EQ;
         break;
@@ -335,7 +345,45 @@ llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
         predicate = decimal ? Predicate::FCMP_OGE : (isSigned ? Predicate::ICMP_SGE : Predicate::ICMP_UGE);
         break;
     }
-    return decimal ? builder.CreateFCmp(predicate, left, right) : builder.CreateICmp(predicate, left, right);
+    return predicate;
+}
+
+/*
+ * A whole number against a decimal by their true values (docs/design/numbers.md). Up to 32 bits the whole number is
+ * exact as an f64, as is an f32, so they compare as decimals; 64 bits take the runtime's exact check, whose answer
+ * (less, equal, greater or unordered for nan) one test turns into true or false.
+ */
+llvm::Value* BodyLowerer::wholeAgainstDecimal(Op comparison, llvm::Value* left, llvm::Value* right, Type leftType,
+                                              Type rightType) {
+    const bool wholeLeft = isWhole(leftType);
+    const Op wholeFirst = wholeLeft ? comparison : program::mirrored(comparison);
+    llvm::Value* whole = wholeLeft ? left : right;
+    const Type wholeType = wholeLeft ? leftType : rightType;
+    llvm::Value* decimal = builder.CreateFPExt(wholeLeft ? right : left, builder.getDoubleTy());
+    if (program::bitsOf(wholeType) <= 32) {
+        llvm::Value* converted = isUnsigned(wholeType) ? builder.CreateUIToFP(whole, builder.getDoubleTy())
+                                                       : builder.CreateSIToFP(whole, builder.getDoubleTy());
+        return builder.CreateFCmp(predicateOf(wholeFirst, true, true), converted, decimal);
+    }
+    llvm::Value* order = parts.runtime.compareWholeDecimal(builder, whole, decimal, isUnsigned(wholeType));
+    using Predicate = llvm::CmpInst::Predicate;
+    switch (wholeFirst) {
+    case Op::equal:
+        return builder.CreateICmpEQ(order, builder.getInt32(runtime::orderEqual));
+    case Op::notEqual:
+        return builder.CreateICmpNE(order, builder.getInt32(runtime::orderEqual));
+    case Op::less:
+        return builder.CreateICmpEQ(order, builder.getInt32(runtime::orderLess));
+    case Op::lessEqual:
+        // Less or equal: the two orders at or below equal's.
+        return builder.CreateICmp(Predicate::ICMP_SLE, order, builder.getInt32(runtime::orderEqual));
+    case Op::greater:
+        return builder.CreateICmpEQ(order, builder.getInt32(runtime::orderGreater));
+    default:
+        // Equal or greater, neither less nor unordered.
+        return builder.CreateAnd(builder.CreateICmpNE(order, builder.getInt32(runtime::orderLess)),
+                                 builder.CreateICmpNE(order, builder.getInt32(runtime::orderUnordered)));
+    }
 }
 
 /*

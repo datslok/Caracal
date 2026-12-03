@@ -45,6 +45,18 @@ double caracalFmod(double dividend, double divisor);
 // `//` and `%` on f32s, as the f64 ones.
 float caracalFloorDivideF32(float dividend, float divisor);
 float caracalRemainderF32(float dividend, float divisor);
+
+// A whole number against a decimal by their true values, never rounding the whole number first, as Python compares
+// them (docs/design/numbers.md): one of the orders below, unordered when the decimal is nan.
+int caracalCompareWholeDecimal(long long whole, double decimal);
+int caracalCompareUnsignedDecimal(unsigned long long whole, double decimal);
 }
+
+// The answers of the comparisons above: the whole number is less than, equal to or greater than the decimal. Lowering
+// turns them into true or false, so each comparison is one test of the answer.
+inline constexpr int orderLess = -1;
+inline constexpr int orderEqual = 0;
+inline constexpr int orderGreater = 1;
+inline constexpr int orderUnordered = 2;
 
 } // namespace runtime

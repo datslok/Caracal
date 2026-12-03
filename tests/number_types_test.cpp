@@ -287,3 +287,85 @@ if 300 <= lives: print(92)
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// A whole number against a decimal by their true values, as Python compares them (docs/design/numbers.md): past 2^53
+// converting first would make 2^53 + 1 equal 2^53, and a u64's largest equal 2^64. Up to 32 bits a whole number
+// converts exactly; 64 bits take the runtime's check. nan answers false, but true for `!=`.
+TEST(aWholeNumberComparesWithADecimalByTrueValue) {
+    const ProgramRun run = buildAndRun("wholeDecimalCompare", R"(steps: i64 = 1000
+t: f64 = 999.5
+if t < steps: print(1)
+if steps > t: print(2)
+big: i64 = 9007199254740993
+edge: f64 = 9007199254740992.0
+if big != edge: print(3)
+if big > edge: print(4)
+if big == edge: print(90)
+huge: u64 = 18446744073709551615
+top: f64 = 18446744073709551616.0
+if huge < top: print(5)
+if top <= huge: print(91)
+byte: u8 = 200
+half: f32 = 200.5
+if byte < half: print(6)
+small: i32 = -7
+if small < half: print(7)
+odd: f64 = nan
+if steps != odd: print(8)
+if steps < odd: print(92)
+if steps == odd: print(93)
+if odd >= steps: print(94)
+neg: i64 = -9007199254740993
+low: f64 = -9007199254740992.0
+if neg < low: print(9)
+if low <= big: print(10)
+wide: i64 = 16777217
+single: f32 = 16777216.0
+if wide > single: print(11)
+if t < steps < top: print(12)
+)");
+    CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A written number against the other kind compares by its true value too, worked out while compiling (the user's
+// choice, docs/design/numbers.md): `steps < 999.5` is `steps <= 999`; a written whole number an f64 can't hold
+// exactly isn't rounded first. One that can't ever match warns.
+TEST(aWrittenNumberComparesWithTheOtherKindByTrueValue) {
+    const std::string always = "always-true-or-false: always ";
+    const std::string fraction = "an i64 holds whole numbers, never 999.5";
+    const std::string inexact = "an f64 can't be exactly 9007199254740993";
+    const ProgramRun run =
+        buildAndRun("writtenWholeDecimalCompare", R"(steps: i64 = 1000
+if steps < 1000.5: print(1)
+if steps > 999.5: print(2)
+if steps <= 1000.0: print(3)
+if steps >= 1000.0: print(4)
+if 999.5 < steps: print(5)
+if steps == 1000.0: print(6)
+if steps != 999.5: print(7)
+if steps < 999.5: print(90)
+if steps == 999.5: print(91)
+lives: u8 = 3
+if lives < 1e300: print(8)
+if lives > -0.5: print(9)
+if steps < inf: print(10)
+if steps != nan: print(11)
+x: f64 = 9007199254740992.0
+if x < 9007199254740993: print(12)
+if x == 9007199254740993: print(92)
+if x != 9007199254740993: print(13)
+if 9007199254740993 > x: print(14)
+if x >= 9007199254740993: print(93)
+y: f32 = 16777216.0
+if y < 16777217: print(15)
+if steps < 1000.5 < 2000: print(16)
+if -0.5 < steps: print(17)
+)",
+                    {always + "true: " + fraction, always + "false: " + fraction, always + "true: a u8 is at most 255",
+                     always + "true: a u8 is at least 0", always + "true: an i64 is at most 9223372036854775807",
+                     always + "true: nan is never equal, less or greater", always + "false: " + inexact,
+                     always + "true: " + inexact});
+    CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}

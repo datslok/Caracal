@@ -35,6 +35,10 @@ public:
     llvm::Value* floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);
     llvm::Value* remainderDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);
 
+    // A 64-bit whole number against an f64 by their true values: an i32 holding one of runtime.h's orders.
+    llvm::Value* compareWholeDecimal(llvm::IRBuilder<>& builder, llvm::Value* whole, llvm::Value* decimal,
+                                     bool isUnsigned);
+
     // Merges in the runtime's C++ functions the program calls, once every body is lowered. Only those and what they
     // use come in, so a program pays for what it calls.
     void mergeLibrary();

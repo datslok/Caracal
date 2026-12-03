@@ -121,3 +121,72 @@ TEST(fmodMatchesTheCLibraryToTheBit) {
         }
     }
 }
+
+namespace {
+
+// x86's long double holds 64 bits of digits, so every i64, u64 and f64 converts to it exactly: a slow, sure judge.
+static_assert(std::numeric_limits<long double>::digits >= 64);
+
+int exactOrder(long double whole, double decimal) {
+    if (std::isnan(decimal)) {
+        return runtime::orderUnordered;
+    }
+    const long double wide = decimal;
+    return whole < wide ? runtime::orderLess : whole > wide ? runtime::orderGreater : runtime::orderEqual;
+}
+
+// Whole numbers where an f64 stops holding every one, at an i64's and a u64's ends, and decimals beside them.
+constexpr std::int64_t exactLimit = std::int64_t{1} << 53;
+
+} // namespace
+
+// A whole number against a decimal by their true values, as Python compares them (docs/research/COMPARISONS.md):
+// past 2^53 converting first would round, so 2^53 + 1 would equal 2^53 as a decimal.
+TEST(aWholeNumberComparesWithADecimalExactly) {
+    using runtime::caracalCompareUnsignedDecimal;
+    using runtime::caracalCompareWholeDecimal;
+    CHECK_EQUAL(caracalCompareWholeDecimal(exactLimit + 1, 0x1p53), runtime::orderGreater);
+    CHECK_EQUAL(caracalCompareWholeDecimal(-exactLimit - 1, -0x1p53), runtime::orderLess);
+    CHECK_EQUAL(caracalCompareWholeDecimal(exactLimit, 0x1p53), runtime::orderEqual);
+    CHECK_EQUAL(caracalCompareWholeDecimal(1000, 999.5), runtime::orderGreater);
+    CHECK_EQUAL(caracalCompareWholeDecimal(-1000, -999.5), runtime::orderLess);
+    CHECK_EQUAL(caracalCompareWholeDecimal(std::numeric_limits<std::int64_t>::max(), 0x1p63), runtime::orderLess);
+    CHECK_EQUAL(caracalCompareWholeDecimal(std::numeric_limits<std::int64_t>::min(), -0x1p63), runtime::orderEqual);
+    CHECK_EQUAL(caracalCompareWholeDecimal(exactLimit + 1, infinity), runtime::orderLess);
+    CHECK_EQUAL(caracalCompareWholeDecimal(exactLimit + 1, -infinity), runtime::orderGreater);
+    CHECK_EQUAL(caracalCompareWholeDecimal(exactLimit + 1, notANumber), runtime::orderUnordered);
+    CHECK_EQUAL(caracalCompareWholeDecimal(3, notANumber), runtime::orderUnordered);
+    CHECK_EQUAL(caracalCompareWholeDecimal(0, -0.0), runtime::orderEqual);
+    CHECK_EQUAL(caracalCompareUnsignedDecimal(std::numeric_limits<std::uint64_t>::max(), 0x1p64), runtime::orderLess);
+    CHECK_EQUAL(caracalCompareUnsignedDecimal(std::uint64_t{1} << 63, 0x1p63), runtime::orderEqual);
+    CHECK_EQUAL(caracalCompareUnsignedDecimal((std::uint64_t{1} << 63) + 1, 0x1p63), runtime::orderGreater);
+    CHECK_EQUAL(caracalCompareUnsignedDecimal(exactLimit + 1, -1.0), runtime::orderGreater);
+    CHECK_EQUAL(caracalCompareUnsignedDecimal(0, -0.5), runtime::orderGreater);
+}
+
+// Random whole numbers near the edges, against decimals near them and random bit patterns (every exponent, inf, nan),
+// checked against long double's exact answer.
+TEST(wholeAgainstDecimalMatchesTheExactAnswer) {
+    std::mt19937_64 random(20261203);
+    int mismatches = 0;
+    for (int round = 0; round < 200'000 && mismatches < 5; ++round) {
+        const std::uint64_t bits = random();
+        const int shift = static_cast<int>(random() % 64);
+        const std::int64_t whole = static_cast<std::int64_t>(bits) >> shift;
+        const std::uint64_t unsignedWhole = bits >> shift;
+        double decimal = std::bit_cast<double>(random());
+        if (round % 2 == 0) {
+            const double near = round % 4 == 0 ? static_cast<double>(whole) : static_cast<double>(unsignedWhole);
+            decimal = std::nextafter(near, (random() & 1) ? infinity : -infinity);
+            decimal = (random() & 1) ? decimal : near;
+        }
+        const int actual = runtime::caracalCompareWholeDecimal(whole, decimal);
+        const int actualUnsigned = runtime::caracalCompareUnsignedDecimal(unsignedWhole, decimal);
+        if (actual != exactOrder(whole, decimal) || actualUnsigned != exactOrder(unsignedWhole, decimal)) {
+            ++mismatches;
+            CHECK_EQUAL(std::format("{} {} {:a}: {} {}", whole, unsignedWhole, decimal, actual, actualUnsigned),
+                        std::format("{} {} {:a}: {} {}", whole, unsignedWhole, decimal, exactOrder(whole, decimal),
+                                    exactOrder(unsignedWhole, decimal)));
+        }
+    }
+}
