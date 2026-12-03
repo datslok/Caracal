@@ -45,6 +45,10 @@ public:
     void negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, std::string_view place);
     void divisionByZero(llvm::IRBuilder<>& builder, std::string_view place);
 
+    // At the program's start: keeps the bytes of stack back and sets up the handler that, when the stack runs out,
+    // prints the run-time error and the call stack from where it broke in them (docs/design/errors.md).
+    void setUpStackOverflow(llvm::IRBuilder<>& start, std::uint32_t roomBytes);
+
 private:
     // A function of the runtime's C++, declared here and defined when the library is merged.
     llvm::Function* libraryFunction(const char* name, llvm::FunctionType* type);
@@ -60,6 +64,13 @@ private:
     void stop(llvm::IRBuilder<>& builder);
     // " --> " and the place, then the call stack, by the runtime's C++ from the program's stack table.
     void printStack(llvm::IRBuilder<>& builder, llvm::Value* place, llvm::Value* placeLength);
+    // What the printer needs in either case: the table, the image's base, Windows' walking calls and the writer.
+    std::vector<llvm::Value*> stackPrinting(llvm::IRBuilder<>& builder);
+    // A function of the runtime's machine code, declared here and linked by lld (docs/architecture/runtime.md).
+    llvm::Function* machineCodeFunction(const char* name, llvm::FunctionType* type);
+    // caracal.stackOverflow(exceptionPointers): Windows' vectored handler, the error for a stack overflow, any other
+    // exception passed on.
+    llvm::Function* defineStackOverflowHandler();
     // caracal.writeError(bytes, length): to standard error, for the runtime's C++ to call.
     llvm::Function* errorWriter();
     void callError(llvm::IRBuilder<>& builder, llvm::Function* function, std::vector<llvm::Value*> arguments,

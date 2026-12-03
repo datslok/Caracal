@@ -29,6 +29,7 @@ add_executable(tests
     message_files_test.cpp
     build_test.cpp
     stack_size_test.cpp
+    stack_overflow_test.cpp
     build_helpers.cpp
     run_test.cpp
     run_command_test.cpp

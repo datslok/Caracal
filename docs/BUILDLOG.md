@@ -61,3 +61,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The compiler's identity (`compilerShaping`) moved out of `run.cpp` into `driver/libraries.cpp`, shared by the programs' and the libraries' keys.
 - Seen at `-O2`: a tail call (`return f(n - 1)`) becomes a loop, so its repeats leave no lines in the stack; at `-O0` they show. Not new with this step.
 - Plants caught: no unwind tables (three functions named), a cut-short library counted (one test), a library never found, libraries never cleaned, a found one not marked used, the shaping left out of its path, the libraries not handed to lld (three debug-location tests, `undefined symbol: caracalPrintStack`).
+
+### `stack-size` and `overflow-handler` (Dec 3 2026)
+
+- Every program's stack is 8 MB, `/stack:` in lld from `stackMegabytes`; a 60,000-deep recursion that overflowed Windows' 1 MB now runs.
+- Running out of stack prints the run-time error and its stack and exits with 101 (the user's choices, errors.md); `caracal run` no longer meets `0xC00000FD` from its programs.
+- A throwaway C program first (STACK_OVERFLOW.md): without a stack guarantee the handler walked all 21,000 frames, then crashed; with 16 KB it ended as asked.
+- Patch size: about 21 KB planted in the printer (seven 3 KB frames) failed the half-patch test while the full 32 KB still printed; a single 12 KB frame failed to link instead (`__chkstk`), and an unused array was optimised away.
+- Plants caught: no handler (three tests), the size printed fixed at 8, the crash line's wording, the printer grown past half the patch.
+- Program size: `print(42)` now 7,168 bytes, as every program carries the printer; `fib.exe` 6,656 → 7,680.
+- Compile time, best of ten: `fib_fast.car` 17.6 → 18.7 ms.
+- Seen once in four full debug runs, then not again: `runsAtOnceAllGetTheWholeLibrary` failed; it passed three times alone.

@@ -17,6 +17,8 @@ namespace {
 // Windows its threads are gone by then, and waiting for them hangs the exit (as in caracal's main).
 const llvm::llvm_shutdown_obj stopLlvm;
 
+} // namespace
+
 std::string withoutFolder(std::string text, const std::filesystem::path& source) {
     const std::string folder = source.parent_path().generic_string() + "/";
     for (std::size_t at = text.find(folder); at != std::string::npos; at = text.find(folder)) {
@@ -24,8 +26,6 @@ std::string withoutFolder(std::string text, const std::filesystem::path& source)
     }
     return text;
 }
-
-} // namespace
 
 const std::vector<std::filesystem::path>& testLibraries() {
     static const std::vector<std::filesystem::path> libraries = [] {

@@ -76,7 +76,8 @@ TEST(theRuntimeMergesOnlyWhatIsCalled) {
     const std::unique_ptr<FrontEnd> front = runFrontEnd("a := 7.5\nb := 2.0\nif a % b == 1.5:\n    print(1)\n");
     REQUIRE_EQUAL(front->collector.sorted().size(), std::size_t{0});
     llvm::LLVMContext context;
-    const lower::LoweredProgram lowered = lower::lowerProgram(front->program, front->files, front->names, context);
+    const lower::LoweredProgram lowered =
+        lower::lowerProgram(front->program, front->files, front->names, lower::Options{}, context);
     const llvm::Function* remainder = lowered.module->getFunction("caracalRemainder");
     REQUIRE(remainder != nullptr);
     CHECK(!remainder->isDeclaration());

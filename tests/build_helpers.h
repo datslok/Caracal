@@ -23,6 +23,9 @@ const std::vector<std::filesystem::path>& testLibraries();
 Built build(const std::string& testName, const std::string& source, int optimize = 2);
 Built buildWith(const std::string& testName, const std::string& source, const pipeline::Settings& settings);
 
+// The text with the source's folder taken out wherever it names it: `program.car`, as a run from its folder shows it.
+std::string withoutFolder(std::string text, const std::filesystem::path& source);
+
 // Builds the source at -O0 and at -O2 and runs both: the run, after checking that the two printed the same, wrote the
 // same errors and ended alike, since the optimiser must never change what a program does. The errors show the source
 // as `program.car`, without its folder.

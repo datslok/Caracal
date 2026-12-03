@@ -1,5 +1,6 @@
 #include "test.h"
 
+#include "driver/run.h"
 #include "driver/start_program.h"
 #include "process_helpers.h"
 
@@ -141,13 +142,22 @@ TEST(theTimeoutEndsTheRunWith124) {
     CHECK_EQUAL(run.errors, std::string("caracal: fib.car was stopped after 1 second (--set timeout=1)\n"));
 }
 
-// At -O0 each call keeps its frame, so the recursion runs out of stack.
-TEST(aCrashIsNamedAndItsCodePassedOn) {
+// Running out of stack is the program's own run-time error, which caracal passes on: the file named as typed, 101.
+TEST(aStackOverflowUnderRunIsTheProgramsError) {
     const std::filesystem::path folder =
         folderWithFib("run_crash", "down(n: i64) -> i64 :=\n    return down(n + 1) + 1\nprint(down(0))\n");
     const ProgramRun run = runCaracal(folder, L"run fib.car --set optimize=0");
-    CHECK_EQUAL(run.exitCode, 0xC00000FDu);
-    CHECK_EQUAL(run.errors, std::string("caracal: fib.car crashed: STATUS_STACK_OVERFLOW (0xC00000FD)\n"));
+    CHECK_EQUAL(run.exitCode, 101u);
+    CHECK(run.errors.starts_with(
+        "error at run time: stack overflow: calls nested too deep for the 8 MB stack\n" " --> fib.car:"));
+    CHECK(run.errors.contains(" times\ncalled from fib.car:3:7\nhelp: "));
+}
+
+// A crash is no longer something a Caracal program does, so its line is checked from a made-up ending.
+TEST(aCrashIsNamedAndItsCodePassedOn) {
+    const driver::RunResult result = driver::programEnding({.exitCode = 0xC0000005u}, "fib.car", 0);
+    CHECK_EQUAL(result.exitCode, static_cast<int>(0xC0000005u));
+    CHECK_EQUAL(result.errors, std::string("caracal: fib.car crashed: STATUS_ACCESS_VIOLATION (0xC0000005)\n"));
 }
 
 TEST(aMissingFileIsAMessage) {

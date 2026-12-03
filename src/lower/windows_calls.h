@@ -6,6 +6,7 @@
 #include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/Module.h>
 
+#include <cstdint>
 #include <vector>
 
 namespace lower {
@@ -33,6 +34,13 @@ public:
     // Windows' calls for walking the stack, as the runtime's StackWalking (src/runtime/stack_table.h) in the frame:
     // RtlCaptureContext, RtlLookupFunctionEntry and RtlVirtualUnwind, which the runtime calls through it.
     llvm::Value* stackWalking(llvm::IRBuilder<>& builder);
+
+    // Keeps this many bytes of the thread's stack back for its stack overflow handler: SetThreadStackGuarantee.
+    void keepStackForOverflow(llvm::IRBuilder<>& builder, std::uint32_t bytes);
+    // Calls the handler first for every exception on any thread: AddVectoredExceptionHandler.
+    void addExceptionHandler(llvm::IRBuilder<>& builder, llvm::Function* handler);
+    // The running thread's stack in bytes, its highest address less its lowest: GetCurrentThreadStackLimits.
+    llvm::Value* stackBytes(llvm::IRBuilder<>& builder);
 
 private:
     llvm::Function* declare(const char* name, llvm::FunctionType* type);

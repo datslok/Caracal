@@ -118,23 +118,6 @@ std::string secondsText(int seconds) {
     return seconds == 1 ? "1 second" : std::format("{} seconds", seconds);
 }
 
-// How the program ended, as caracal run reports it: its own code passed on; caracal's line for a timeout or a crash.
-RunResult programEnding(const ProgramEnding& ending, std::string_view shownSource, int timeoutSeconds) {
-    if (!ending.startProblem.empty()) {
-        return refused("caracal: " + ending.startProblem + "\n");
-    }
-    if (ending.timedOut) {
-        return {.errors = std::format("caracal: {} was stopped after {} (--set timeout={})\n", shownSource,
-                                      secondsText(timeoutSeconds), timeoutSeconds),
-                .exitCode = timedOutExitCode};
-    }
-    RunResult result = {.exitCode = static_cast<int>(ending.exitCode)};
-    if (const std::optional<std::string_view> crash = crashName(ending.exitCode)) {
-        result.errors = std::format("caracal: {} crashed: {} (0x{:08X})\n", shownSource, *crash, ending.exitCode);
-    }
-    return result;
-}
-
 RunResult runCommand(const std::filesystem::path& source, const pipeline::Settings& settings) {
     const Built built = buildCached(source, settings);
     if (!built.program) {
@@ -189,6 +172,23 @@ RunResult sourceCommand(const CommandLine& line, const pipeline::Settings& setti
 }
 
 } // namespace
+
+// How the program ended, as caracal run reports it: its own code passed on; caracal's line for a timeout or a crash.
+RunResult programEnding(const ProgramEnding& ending, std::string_view shownSource, int timeoutSeconds) {
+    if (!ending.startProblem.empty()) {
+        return refused("caracal: " + ending.startProblem + "\n");
+    }
+    if (ending.timedOut) {
+        return {.errors = std::format("caracal: {} was stopped after {} (--set timeout={})\n", shownSource,
+                                      secondsText(timeoutSeconds), timeoutSeconds),
+                .exitCode = timedOutExitCode};
+    }
+    RunResult result = {.exitCode = static_cast<int>(ending.exitCode)};
+    if (const std::optional<std::string_view> crash = crashName(ending.exitCode)) {
+        result.errors = std::format("caracal: {} crashed: {} (0x{:08X})\n", shownSource, *crash, ending.exitCode);
+    }
+    return result;
+}
 
 RunResult runCaracal(std::span<const std::string_view> arguments) {
     CommandLine line = parseCommandLine(arguments, aliases);

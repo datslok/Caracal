@@ -24,7 +24,7 @@ Research for phase 3's step "running out of stack stops with a message" (ROADMAP
 - **Windows has no alternate stack:** a vectored handler runs on the overflowed thread, in what's left ([vectored exception handling](https://learn.microsoft.com/en-us/windows/win32/debug/vectored-exception-handling)). `SetThreadStackGuarantee` sets how much is "available during any stack overflow exceptions"; it can only grow; the docs give no default for x64 ([docs](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-setthreadstackguarantee)).
 - **The guard page isn't put back after an overflow:** a second one ends the process without warning unless `_resetstkoflw` runs, a C library function ([docs](https://learn.microsoft.com/en-us/cpp/c-runtime-library/reference/resetstkoflw)). A program that stops at once never needs it.
 - **Linux:** an overflow is a SIGSEGV, and its handler can run only on a `sigaltstack` with `SA_ONSTACK` ([sigaltstack(2)](https://man7.org/linux/man-pages/man2/sigaltstack.2.html)).
-- **Large frames** must touch the guard page in order: LLVM probes frames above `"stack-probe-size"` (4,096 by default), on Windows x64 by calling `__chkstk` ([LangRef](https://llvm.org/docs/LangRef.html)), which a program without a C library provides itself *(from memory)*.
+- **Large frames** must touch the guard page in order: LLVM probes frames above `"stack-probe-size"` (4,096 by default), on Windows x64 by calling `__chkstk` ([LangRef](https://llvm.org/docs/LangRef.html)), which a program without a C library provides itself: a runtime object with a frame over 4 KB failed to link, `undefined symbol: __chkstk` (seen Dec 3 2026).
 
 ## 3. Measured locally (Dec 3 2026)
 
