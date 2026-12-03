@@ -8,6 +8,9 @@ Counts before Dec 3 2026 weren't kept: those mistakes start at 1, noted "earlier
 |---|---|---|---|
 | The branch hook checks a command before it runs, so `git checkout -b x && … git commit` in one command is refused as a commit on `main` | 2 | Dec 3 2026 | Make the branch in a command of its own first |
 | A find-and-replace written from a guess of a file's text, not the text read, found nothing | 1 | Dec 3 2026 | Read the lines before replacing them |
+| C++ edited by a Python script skips the format hook, so the format check fails afterwards | 1 | Dec 3 2026 | Edit C++ with Edit, or run clang-format after a script |
+| `tests.exe <word>` matches test names, not file names: `tests.exe lex` found nothing | 1 | Dec 3 2026 | Name a word from the tests' names |
+| A commit changing code without touching ROADMAP.md is refused by the roadmap hook | 1 | Dec 3 2026 | Tick or add the step's line before committing code |
 | The Bash tool turns `\n` inside heredoc'd Python into real newlines, breaking C++ string escapes written that way | 1 (earlier) | earlier | Use Edit for C++ string escapes |
 | clang-format splits adjacent string literals mid-word | 1 (earlier) | earlier | `textLines({...})` in tests |
 | clang-format reflows test lines, so a later Python find-and-replace on them fails | 1 (earlier) | earlier | Use Edit on formatted C++ |
