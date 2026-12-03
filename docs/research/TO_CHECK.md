@@ -73,3 +73,5 @@ Background only: no decision rests on these.
 | libstdc++'s `file_clock` does not count Windows' FILETIME ticks (its own epoch) | architecture/command-line.md, the cache (the whole seconds were measured) |
 | rustc, Go and Zig write `\n` alone on Windows, not `\r\n` | architecture/command-line.md; main's binary mode |
 | Cargo replays a cached build's warnings | Open question: warnings on a cache hit |
+| Go's `-trimpath` and Rust's path remapping name sources relative to the project | design/errors.md, a source file's name |
+| Python's traceback names the top level `in <module>` | design/errors.md, the script's lines in a stack |
