@@ -103,6 +103,7 @@ Milestone: a projectile simulation printing a table.
         - [ ] Written whole numbers exact in 128 bits while compiling, so `u64`'s largest can be written
         - [x] Overflow checks per type, signed and unsigned; the run-time message names the type: `number-types`
         - [x] `//` and `%` on unsigned types; `-x` on them refused; `u64` prints unsigned: `number-types`
+        - [x] The message kind `number-too-large` renamed `number-doesnt-fit`, as it covers too small too: `rename-number-doesnt-fit`
         - [ ] Printing an `f32` by its own shortest digits (Schubfach at f32's size); refused until then
     - [ ] Whole numbers of any two types compare by their true values
     - [ ] `->` converts between number types

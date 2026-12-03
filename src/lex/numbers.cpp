@@ -224,7 +224,7 @@ std::uint32_t Lexer::numberEnd(std::uint32_t at) const {
 void Lexer::lexWholeValue(std::string_view digits, unsigned radix, std::uint32_t start, std::uint32_t length) {
     const std::optional<std::uint64_t> value = valueOf(digits, radix);
     if (!value) {
-        addError(diagnostics::Kind::numberTooLarge, start, length,
+        addError(diagnostics::Kind::numberDoesntFit, start, length,
                  std::format("`{}` is too large for an i64; the largest is 9223372036854775807",
                              text.substr(start, length)));
         return;

@@ -395,7 +395,7 @@ TEST(aWholeNumberPastTwoToTheSixtyFourIsTooLargeInEveryBase) {
     CHECK(kindsOf(lexed->tokens) ==
           (std::vector{TokenKind::error, TokenKind::error, TokenKind::endOfLine, TokenKind::endOfFile}));
     REQUIRE_EQUAL(lexed->collector.sorted().size(), 2);
-    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::numberTooLarge);
+    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::numberDoesntFit);
 }
 
 // Longest first: `//=` is one token, not `/` `/` `=`.

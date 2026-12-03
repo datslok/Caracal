@@ -1,2 +1,2 @@
-# message at 7: number-too-large: `9223372036854775808` is too large for an i64; the largest is 9223372036854775807 (19)
+# message at 7: number-doesnt-fit: `9223372036854775808` is too large for an i64; the largest is 9223372036854775807 (19)
 print(9223372036854775808)

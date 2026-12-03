@@ -287,11 +287,11 @@ program::InstructionId BodyChecker::constant(const Operand& operand, Type type) 
 
 void BodyChecker::reportIfOutside(const Operand& operand, Type type) {
     if (operand.whole < program::smallestOf(type)) {
-        context.report(diagnostics::Kind::numberTooLarge, operand.span,
+        context.report(diagnostics::Kind::numberDoesntFit, operand.span,
                        std::format("`{}` is too small for {}; the smallest is {}", context.textOf(operand.span),
                                    describe(type), program::smallestOf(type)));
     } else if (operand.whole > 0 && static_cast<std::uint64_t>(operand.whole) > program::largestOf(type)) {
-        context.report(diagnostics::Kind::numberTooLarge, operand.span,
+        context.report(diagnostics::Kind::numberDoesntFit, operand.span,
                        std::format("`{}` is too large for {}; the largest is {}", context.textOf(operand.span),
                                    describe(type), program::largestOf(type)));
     }
@@ -450,7 +450,7 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
         if (overflow) {
             const base::Span span = joined(left.span, right.span);
             context.report(
-                diagnostics::Kind::numberTooLarge, span,
+                diagnostics::Kind::numberDoesntFit, span,
                 std::format("`{}` is too large for an i64; the largest is 9223372036854775807", context.textOf(span)));
             return {.kind = OperandKind::error};
         }
