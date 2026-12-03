@@ -228,7 +228,11 @@ bool buildExecutable(lower::LoweredProgram& program, const Options& options, con
     std::vector<std::filesystem::path> inputs = {object, tableObject};
     inputs.insert(inputs.end(), libraries.begin(), libraries.end());
     inputs.insert(inputs.end(), importLibraries->begin(), importLibraries->end());
-    return link(inputs, executable, lower::entryName, collector);
+    return link({.inputs = inputs,
+                 .executable = executable,
+                 .entry = lower::entryName,
+                 .stackMegabytes = options.stackMegabytes},
+                collector);
 }
 
 } // namespace codegen

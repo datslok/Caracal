@@ -3,6 +3,7 @@
 #include <lld/Common/Driver.h>
 #include <llvm/Support/raw_ostream.h>
 
+#include <cstdint>
 #include <format>
 #include <stdexcept>
 #include <string>
@@ -35,8 +36,7 @@ std::string withoutLinkerName(std::string text) {
 
 } // namespace
 
-bool link(const std::vector<std::filesystem::path>& inputs, const std::filesystem::path& executable,
-          std::string_view entry, diagnostics::Collector& collector) {
+bool link(const LinkJob& job, diagnostics::Collector& collector) {
     // lld may not run again after it crashed (canRunAgain): a compiler bug, never the user's.
     static bool linkerUsable = true;
     if (!linkerUsable) {
@@ -45,16 +45,18 @@ bool link(const std::vector<std::filesystem::path>& inputs, const std::filesyste
     std::vector<std::string> arguments = {
         "lld-link",
         "/nologo",
-        "/out:" + executable.string(),
-        "/entry:" + std::string(entry),
+        "/out:" + job.executable.string(),
+        "/entry:" + std::string(job.entry),
         "/subsystem:console",
         "/machine:x64",
         // No C runtime: nothing of it may slip in.
         "/nodefaultlib",
         // The PE header's time stamp becomes a hash of the file, so builds are identical (rule 9).
         "/Brepro",
+        // Reserved, not committed: Windows takes memory only as the stack grows into it.
+        "/stack:" + std::to_string(static_cast<std::uint64_t>(job.stackMegabytes) * 1024 * 1024),
     };
-    for (const std::filesystem::path& input : inputs) {
+    for (const std::filesystem::path& input : job.inputs) {
         arguments.push_back(input.string());
     }
     std::vector<const char*> pointers;
@@ -69,7 +71,7 @@ bool link(const std::vector<std::filesystem::path>& inputs, const std::filesyste
     if (result.retCode != 0) {
         collector.report({.kind = diagnostics::Kind::linkFailed,
                           .span = std::nullopt,
-                          .message = std::format("linking `{}` failed: {}", executable.generic_string(),
+                          .message = std::format("linking `{}` failed: {}", job.executable.generic_string(),
                                                  withoutLinkerName(output))});
         return false;
     }

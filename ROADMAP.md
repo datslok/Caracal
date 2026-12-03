@@ -89,7 +89,7 @@ Milestone: a projectile simulation printing a table.
 - [x] The runtime's rarely run pieces as machine code made when Caracal is built ([RUNTIME_OBJECTS.md](docs/research/RUNTIME_OBJECTS.md)): `runtime-library`
 - [ ] Running out of stack (endless recursion) stops with a message, not Windows' bare `0xC00000FD` ([STACK_OVERFLOW.md](docs/research/STACK_OVERFLOW.md))
     - [x] Researched; decided: the run-time error and its stack, an 8 MB stack, cycles folded: `research-stack-overflow`
-    - [ ] An 8 MB stack, the `stack` setting, written into the program's header: `stack-size`
+    - [x] An 8 MB stack, the `stackMegabytes` setting, written into the program's header: `stack-size`
     - [ ] A handler set up at start prints the error and stack from a reserved patch, exits 101: `overflow-handler`
     - [ ] A test measures the printer's stack use on a deep overflow against the patch: `overflow-handler`
     - [ ] Repeating cycles of calls fold into one count, in every run-time error's stack: `fold-cycles`
