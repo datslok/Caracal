@@ -15,7 +15,22 @@ Research for building every number type, `i8` to `u64` and `f32` (ROADMAP.md, ph
 
 Decided: a compile error, as Rust and Swift do ([numbers.md](../design/numbers.md)).
 
-## 2. Printing an f32
+## 2. How large a written whole number gets while compiling
+
+`x: u64 = 18446744073709551615`, and sums of written numbers whose middle steps pass the type's range.
+
+| Language | Size while compiling | Source |
+|---|---|---|
+| **Go** | "Numeric constants represent exact values of arbitrary precision and do not overflow"; a compiler must "represent integer constants with at least 256 bits". The gc compiler stops at 512 bits *(from memory)* | [spec, Constants](https://go.dev/ref/spec#Constants) |
+| **Swift** | "Integer literals in Swift source code can express an arbitrarily large value" (`Builtin.IntLiteral`, since Swift 5.0) | [SE-0368](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0368-staticbigint.md) |
+| **Zig** | `comptime_int`, "the type of integer literals"; "Integer literals have no size limitation" | [Zig docs](https://ziglang.org/documentation/master/) |
+| **Rust** | Read as a `u128`: "If the value does not fit in `u128`, it is a compiler error"; out of its type's range, the `overflowing_literals` lint, deny by default | [Reference, literals](https://doc.rust-lang.org/reference/expressions/literal-expr.html) |
+| **Odin** | Untyped constants convert to a type "without precision loss"; their own size not stated | [Odin overview](https://odin-lang.org/docs/overview/) |
+| **Nim** | An unsuffixed literal is `int` or `int64`; a `uint64` past that needs `'u64` | [Nim manual](https://nim-lang.org/docs/manual.html) |
+
+Decided: exact at any size, as Go, Swift and Zig ([numbers.md](../design/numbers.md)).
+
+## 3. Printing an f32
 
 - **Shortest digits for f32 too:** Schubfach works for any binary format; the float case needs the same steps with 64-bit products where the double needs 128; Java's `Float.toString` uses it, beside `DoubleToDecimal` ([PRINT_DECIMALS.md](PRINT_DECIMALS.md)) *(from memory; checked when built)*. Ryu has a float version, `f2s`, beside `d2s` ([ulfjack/ryu](https://github.com/ulfjack/ryu)) *(from memory)*.
 - **What others print for `0.1` as an f32:** `0.1` in Rust, Swift, Julia (`0.1f0`) and Java, all shortest-digits *(from memory)*; C's `printf("%g")` widens to double first and shows `0.100000001`.
