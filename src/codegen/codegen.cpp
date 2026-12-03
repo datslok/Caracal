@@ -94,6 +94,18 @@ void optimise(llvm::Module& module, llvm::TargetMachine& machine, int optimize) 
     passes.run(module, modules);
 }
 
+// Every function gets an unwind entry, so a run-time error can walk the stack through it: LLVM writes none for a
+// function that can't throw unless asked, and the module's flag asks for the functions LLVM makes itself
+// (docs/research/CALL_STACK.md).
+void requireUnwindTables(llvm::Module& module) {
+    module.setUwtable(llvm::UWTableKind::Async);
+    for (llvm::Function& function : module) {
+        if (!function.isDeclaration()) {
+            function.setUWTableKind(llvm::UWTableKind::Async);
+        }
+    }
+}
+
 diagnostics::Diagnostic cannotWrite(const std::filesystem::path& path, std::string_view why) {
     return {.kind = diagnostics::Kind::cannotWriteFile,
             .span = std::nullopt,
@@ -110,6 +122,7 @@ bool writeObject(llvm::Module& module, const Options& options, const std::filesy
     if (llvm::verifyModule(module, &problemStream)) {
         throw std::logic_error("lowering made broken LLVM code: " + problems);
     }
+    requireUnwindTables(module);
     optimise(module, *machine, options.optimize);
 
     std::error_code error;
