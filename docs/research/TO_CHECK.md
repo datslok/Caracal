@@ -75,3 +75,7 @@ Background only: no decision rests on these.
 | Cargo replays a cached build's warnings | Open question: warnings on a cache hit |
 | Go's `-trimpath` and Rust's path remapping name sources relative to the project | design/errors.md, a source file's name |
 | Python's traceback names the top level `in <module>` | design/errors.md, the script's lines in a stack |
+| Go's build cache is `%LocalAppData%\go-build` on Windows (Dec 3 2026) | RUNTIME_OBJECTS.md, how others ship it |
+| Zig's global cache is `%LocalAppData%\zig` (Dec 3 2026) | RUNTIME_OBJECTS.md, how others ship it |
+| Julia caches compiled packages per user, in `~/.julia/compiled` (Dec 3 2026) | RUNTIME_OBJECTS.md, how others ship it |
+| Odin keeps no cache of the runtime between builds (Dec 3 2026, unconfirmed) | RUNTIME_OBJECTS.md, how others ship it |
