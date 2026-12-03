@@ -133,6 +133,7 @@ Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 
 - [ ] Calling C researched and decided first: Vulkan through NVIDIA's driver, for ClowderOS's apps and compositor
 - [ ] Files, text, dictionaries; Linux system calls; ClowderOS
+- [ ] The call stack's walker on Linux and ClowderOS: `.eh_frame` read by us, or frame pointers; researched first
 
 ## Later and optional
 
