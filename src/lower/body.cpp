@@ -312,7 +312,11 @@ llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
     }
     const bool decimal = isDecimal(leftType);
     bool isSigned = !isUnsigned(leftType);
-    if (leftType != rightType) {
+    if (decimal && leftType != rightType) {
+        // An f32 against an f64: every f32 is exactly an f64, so widening keeps the true value.
+        left = builder.CreateFPExt(left, builder.getDoubleTy());
+        right = builder.CreateFPExt(right, builder.getDoubleTy());
+    } else if (leftType != rightType) {
         const Widened widened = widenedToHoldBoth(left, right, leftType, rightType);
         left = widened.left;
         right = widened.right;
@@ -349,7 +353,7 @@ llvm::CmpInst::Predicate BodyLowerer::predicateOf(Op comparison, bool decimal, b
 }
 
 /*
- * A whole number against a decimal by their true values (docs/design/numbers.md). Up to 32 bits the whole number is
+ * A whole number against a decimal by their true values (docs/design/comparisons.md). Up to 32 bits the whole number is
  * exact as an f64, as is an f32, so they compare as decimals; 64 bits take the runtime's exact check, whose answer
  * (less, equal, greater or unordered for nan) one test turns into true or false.
  */
@@ -388,7 +392,7 @@ llvm::Value* BodyLowerer::wholeAgainstDecimal(Op comparison, llvm::Value* left, 
 
 /*
  * Two whole numbers of different types, widened exactly to one type holding every value of both, so they compare by
- * their true values (docs/design/numbers.md): the wider of two signed or two unsigned types; for mixed signs, the
+ * their true values (docs/design/comparisons.md): the wider of two signed or two unsigned types; for mixed signs, the
  * signed one if it is wider, or else a signed type twice the unsigned one's size (i128 for a u64), which LLVM
  * compares in two instructions, as Swift's check of the signed side's sign would (docs/research/COMPARISONS.md).
  */

@@ -47,7 +47,7 @@ float caracalFloorDivideF32(float dividend, float divisor);
 float caracalRemainderF32(float dividend, float divisor);
 
 // A whole number against a decimal by their true values, never rounding the whole number first, as Python compares
-// them (docs/design/numbers.md): one of the orders below, unordered when the decimal is nan.
+// them (docs/design/comparisons.md): one of the orders below, unordered when the decimal is nan.
 int caracalCompareWholeDecimal(long long whole, double decimal);
 int caracalCompareUnsignedDecimal(unsigned long long whole, double decimal);
 }

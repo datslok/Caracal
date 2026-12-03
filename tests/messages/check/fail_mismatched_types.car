@@ -9,11 +9,13 @@ count += g
 # message at 14: mismatched-types: `wrong` is an i64, but this is a decimal (3)
 wrong: i64 = 1.5
 single: f32 = 1.5
-# message at 15: mismatched-types: `<` can't mix an f32 and an f64 (1)
-odd := single < g
+# message at 19: mismatched-types: `+` can't mix an f32 and an f64 (1)
+doubled := single + g
 # message at 8: unknown-name: `small` isn't defined (5)
 print(-small)
 small := count < 4
+# message at 14: mismatched-types: `==` can't mix true or false and an f64 (2)
+odd := small == g
 # message at 7: mismatched-types: `+` takes numbers, but this is true or false (5)
 print(small + 1)
 # message at 11: not-true-or-false: `count` is an i64, not true or false (5)

@@ -120,6 +120,7 @@ Milestone: a projectile simulation printing a table.
             - [x] The runtime's exact compare, tested; lowering of typed pairs: `whole-compare-decimal`
             - [x] The checker's written numbers made exact, then every test run: `whole-compare-decimal`
         - [x] A written number in range warns too if every value answers alike (`lives >= 0`): `warn-always-true-in-range`
+        - [x] An `f32` against an `f64` by true value, the f32 widened: `compare-f32-f64`
     - [ ] `->` converts between number types
     - [ ] Powers, `^`
     - [ ] `const`, worked out while compiling

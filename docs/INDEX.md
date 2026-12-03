@@ -9,6 +9,7 @@
 | [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped and `mut` parameters |
 | [design/names.md](design/names.md) | Names and maths symbols |
 | [design/numbers.md](design/numbers.md) | Numbers and units of measure |
+| [design/comparisons.md](design/comparisons.md) | Comparisons between numbers of different types |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
 | [design/structs.md](design/structs.md) | Structs, methods and interfaces |
 | [design/modules.md](design/modules.md) | Modules and imports |

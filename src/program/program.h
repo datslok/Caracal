@@ -124,7 +124,7 @@ enum class Op : std::uint8_t {
     // `first`, of the instruction's type.
     negate,
     // Comparisons of `first` and `second`, both of one type, or whole numbers of any two, or a whole number and a
-    // decimal, compared by their true values (docs/design/numbers.md); the instruction's type is boolean.
+    // decimal, compared by their true values (docs/design/comparisons.md); the instruction's type is boolean.
     equal,
     notEqual,
     less,

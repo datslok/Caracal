@@ -556,10 +556,8 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
     }
     const Type leftType = comparedType(left, right);
     const Type rightType = comparedType(right, left);
-    // Numbers of any two types compare by their true values (the user's rule, docs/design/numbers.md), except two
-    // decimals of different sizes, which stay apart as in sums.
-    const bool mixable = leftType == rightType ||
-                         (isNumber(leftType) && isNumber(rightType) && !(isDecimal(leftType) && isDecimal(rightType)));
+    // Numbers of any two types compare by their true values (the user's rule, docs/design/comparisons.md).
+    const bool mixable = leftType == rightType || (isNumber(leftType) && isNumber(rightType));
     if (!mixable || !fits(left, leftType) || !fits(right, rightType)) {
         context.report(
             diagnostics::Kind::mismatchedTypes, opSpan,
@@ -611,7 +609,7 @@ Type BodyChecker::comparedType(const Operand& side, const Operand& other) const 
 
 /*
  * `typed op written`, by the written number's true value, worked out while compiling so it costs nothing at run time
- * (the user's choice, docs/design/numbers.md): the comparison remade against a number of the typed side's own type,
+ * (the user's choice, docs/design/comparisons.md): the comparison remade against a number of the typed side's own type,
  * or, when every value gives the same answer, that answer, with a warning as the likely slip.
  */
 program::InstructionId BodyChecker::againstWritten(Op operation, Type type, program::InstructionId typedValue,
@@ -666,7 +664,7 @@ BodyChecker::ExactComparison BodyChecker::wholeAgainstWritten(Op operation, Type
         return {.answer = operation == Op::notEqual, .why = because(bound.whole > largest ? largest : smallest)};
     }
     // Every value passes if the hardest does (the largest for `<`, the smallest for `>`), and every value fails if
-    // the easiest does; that end of the type is the reason given (the user's choice, docs/design/numbers.md).
+    // the easiest does; that end of the type is the reason given (the user's choice, docs/design/comparisons.md).
     const bool upward = operation == Op::less || operation == Op::lessEqual;
     const base::BigInteger& hardest = upward ? largest : smallest;
     const base::BigInteger& easiest = upward ? smallest : largest;

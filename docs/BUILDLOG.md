@@ -11,6 +11,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `compare-f32-f64` (Dec 4 2026)
+
+- An `f32` and an `f64` compare by true value (the user's choice A): the `f32` widened by one `fpext`, exact. Sums of the two stay an error.
+- Checked first: Julia and numpy widen the same way, so `0.1 == 0.1f0` is false there too ([COMPARISONS.md](research/COMPARISONS.md)).
+- The "can't mix" message test used `f32 < f64` as its example; it now uses `f32 + f64` and a true-or-false value `==` an f64.
+- Plant caught: comparing in `f32` instead (the f64 rounded down), which made the two 0.1s equal.
+
 ### `warn-always-true-in-range` (Dec 4 2026)
 
 - A written number inside the range warns too when every value gives the same answer (the user's choice A): `lives >= 0`, `lives <= 255` on a `u8`; after research showing Rust warns by default, GCC in `-Wextra`, Clang off for noise in macros ([COMPARISONS.md](research/COMPARISONS.md)).

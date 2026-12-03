@@ -1,6 +1,6 @@
 # Comparing numbers of two types by their true values
 
-How to build the decided rule (docs/design/numbers.md): whole numbers of any two types, and a whole number against a decimal, compare by their true values. Researched Dec 3 2026.
+How to build the decided rule ([comparisons.md](../design/comparisons.md)): whole numbers of any two types, and a whole number against a decimal, compare by their true values. Researched Dec 3 2026.
 
 ## Whole against whole: Swift
 
@@ -24,7 +24,7 @@ CPython's `float_richcompare` ([floatobject.c](https://github.com/python/cpython
 - An int of at most 48 bits: converted to a double, exactly, and compared plainly. (48, not 53: the code doesn't say why; any width up to 53 is exact.)
 - Larger: compared by bit length first (`frexp` gives the float's); at the same length, a float with a fraction never equals the int, and its whole part is compared with the int as two ints.
 
-So Python compares by exact value: the claim in numbers.md holds.
+So Python compares by exact value: the claim in comparisons.md holds.
 
 **For Caracal** (no big ints at run time): with `n` an `i64` and `x` an `f64`:
 
@@ -41,6 +41,15 @@ Written once as a C++ function in the runtime, compiled to bitcode, LLVM inlines
 - **Swift:** a literal takes the other side's type, so `300` against a `UInt8` is a compile error *(from memory)*.
 - **Clang and GCC:** allowed, with a warning that the comparison is always true or false (`-Wtautological-constant-out-of-range-compare`, `-Wtype-limits`) *(from memory)*.
 - **Python:** no sized ints, so the question doesn't arise.
+
+## An f32 against an f64
+
+Every `f32` is exactly an `f64`, so widening it compares by true value at the cost of one instruction. The surprise is `==`: the `f32` nearest 0.1 is 0.10000000149011612 as an `f64`, not the `f64` nearest 0.1.
+
+- **Julia:** promotes the `Float32` to `Float64`; `0.1 == 0.1f0` is false ([Simon Byrne, JuliaCon 2018](https://simonbyrne.github.io/talks/juliacon2018), [Julia discourse](https://discourse.julialang.org/t/converting-float32-values-back-to-float64-without-introducing-nonzero-digits-at-the-end/113810)).
+- **numpy:** upcasts to float64; `np.float32(0.1) == 0.1` is false ([numpy-discussion](https://mail.python.org/pipermail/numpy-discussion/2012-November/064463.html), [Stack Overflow](https://kiwix.lema.org/stackoverflow.com_en_all_2023-11/questions/44900912/numpy-s-float32-and-float-comparisons)).
+- **C, C++:** the `float` becomes a `double` *(from memory)*, the same answer.
+- **Rust, Swift:** an error until one side converts *(from memory)*.
 
 ## Written numbers inside the range, always true or false
 

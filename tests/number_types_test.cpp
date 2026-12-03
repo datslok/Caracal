@@ -5,7 +5,7 @@
 #include <string>
 
 // Every number type built and run, each at -O0 and -O2 (build_helpers.h): its sums, its overflow checks naming the
-// type, unsigned comparisons and printing (docs/design/numbers.md).
+// type, unsigned comparisons and printing (docs/design/numbers.md, docs/design/comparisons.md).
 
 namespace {
 
@@ -227,8 +227,8 @@ print(d)
     CHECK_EQUAL(run.exitCode, 0);
 }
 
-// Whole numbers of any two types compare by their true values (docs/design/numbers.md): C's rule would make -1 equal
-// a u64's largest as bits, and put -1 above 255 when a u8 meets an i8. The false comparisons print nothing.
+// Whole numbers of any two types compare by their true values (docs/design/comparisons.md): C's rule would make -1
+// equal a u64's largest as bits, and put -1 above 255 when a u8 meets an i8. The false comparisons print nothing.
 TEST(wholeNumbersOfAnyTwoTypesCompareByTrueValue) {
     const ProgramRun run = buildAndRun("mixedCompare", R"(big: u64 = 18446744073709551615
 neg: i64 = -1
@@ -288,8 +288,37 @@ if 300 <= lives: print(92)
     CHECK_EQUAL(run.exitCode, 0);
 }
 
+// An f32 and an f64 compare by true value, the f32 widened exactly (the user's choice, docs/design/comparisons.md): the
+// f32 nearest 0.1 is not the f64 nearest 0.1, as in Julia and numpy; nan answers false but for `!=`; in a chain, each
+// pair is compared in its own types.
+TEST(anF32ComparesWithAnF64ByTrueValue) {
+    const ProgramRun run = buildAndRun("f32AgainstF64", R"(speed: f32 = 2.5
+limit: f64 = 3.0
+if speed < limit: print(1)
+if limit > speed: print(2)
+a: f32 = 0.1
+b: f64 = 0.1
+if a != b: print(3)
+if a > b: print(4)
+if a == b: print(90)
+c: f32 = 0.5
+d: f64 = 0.5
+if c == d: print(5)
+if d <= c: print(6)
+odd: f64 = nan
+if speed != odd: print(7)
+if speed < odd: print(91)
+if odd >= speed: print(92)
+huge: f32 = 3.0e38
+if huge < 1.0e300: print(8)
+if c < limit < huge: print(9)
+)");
+    CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n8\n9\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 // A written number inside the range warns too when every value gives the same answer, at either end (the user's
-// choice, docs/design/numbers.md), and the answer is still right; one step inside either end stays quiet.
+// choice, docs/design/comparisons.md), and the answer is still right; one step inside either end stays quiet.
 TEST(aWrittenNumberAtTheEdgeOfTheRangeWarns) {
     const std::string always = "always-true-or-false: always ";
     const ProgramRun run =
@@ -314,8 +343,8 @@ if lives < 255: print(8)
     CHECK_EQUAL(run.exitCode, 0);
 }
 
-// A whole number against a decimal by their true values, as Python compares them (docs/design/numbers.md): past 2^53
-// converting first would make 2^53 + 1 equal 2^53, and a u64's largest equal 2^64. Up to 32 bits a whole number
+// A whole number against a decimal by their true values, as Python compares them (docs/design/comparisons.md): past
+// 2^53 converting first would make 2^53 + 1 equal 2^53, and a u64's largest equal 2^64. Up to 32 bits a whole number
 // converts exactly; 64 bits take the runtime's check. nan answers false, but true for `!=`.
 TEST(aWholeNumberComparesWithADecimalByTrueValue) {
     const ProgramRun run = buildAndRun("wholeDecimalCompare", R"(steps: i64 = 1000
@@ -355,7 +384,7 @@ if t < steps < top: print(12)
 }
 
 // A written number against the other kind compares by its true value too, worked out while compiling (the user's
-// choice, docs/design/numbers.md): `steps < 999.5` is `steps <= 999`; a written whole number an f64 can't hold
+// choice, docs/design/comparisons.md): `steps < 999.5` is `steps <= 999`; a written whole number an f64 can't hold
 // exactly isn't rounded first. One that can't ever match warns.
 TEST(aWrittenNumberComparesWithTheOtherKindByTrueValue) {
     const std::string always = "always-true-or-false: always ";
