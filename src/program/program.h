@@ -123,7 +123,8 @@ enum class Op : std::uint8_t {
     remainder,
     // `first`, of the instruction's type.
     negate,
-    // Comparisons of `first` and `second`, both of one type; the instruction's type is boolean.
+    // Comparisons of `first` and `second`, both of one type, or whole numbers of any two, compared by their true
+    // values (docs/design/numbers.md); the instruction's type is boolean.
     equal,
     notEqual,
     less,

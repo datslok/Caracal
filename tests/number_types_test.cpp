@@ -226,3 +226,64 @@ print(d)
     CHECK_EQUAL(run.output, "3.0\n1.5\n-4.0\n0.5\n-4.0\n0.5\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// Whole numbers of any two types compare by their true values (docs/design/numbers.md): C's rule would make -1 equal
+// a u64's largest as bits, and put -1 above 255 when a u8 meets an i8. The false comparisons print nothing.
+TEST(wholeNumbersOfAnyTwoTypesCompareByTrueValue) {
+    const ProgramRun run = buildAndRun("mixedCompare", R"(big: u64 = 18446744073709551615
+neg: i64 = -1
+if neg < big: print(1)
+if big > neg: print(2)
+if neg != big: print(3)
+if big >= neg: print(4)
+if neg <= big: print(5)
+if neg == big: print(90)
+if big < neg: print(91)
+byte: u8 = 255
+tiny: i8 = -1
+if tiny < byte: print(6)
+if byte > tiny: print(7)
+if tiny == byte: print(92)
+count: u32 = 4000000000
+if neg < count: print(8)
+five: u64 = 5
+also: i64 = 5
+if five == also: print(9)
+if also >= five: print(10)
+small: i8 = -100
+if small < also: print(11)
+same: u32 = 255
+if byte == same: print(12)
+word: u32 = 1
+minus: i32 = -1
+if minus < word: print(13)
+if minus > word: print(93)
+if neg < byte < big: print(14)
+)");
+    CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A written number out of the typed side's range is compared by its true value, with a warning; one beyond 64 bits
+// too, and one in the middle of a chain, which compares with the next as written numbers do.
+TEST(aWrittenNumberOutOfRangeComparesByTrueValue) {
+    const std::string trueAbove = "always-true-or-false: always true: a u8 is at most 255";
+    const std::string trueBelow = "always-true-or-false: always true: a u8 is at least 0";
+    const std::string falseAbove = "always-true-or-false: always false: a u8 is at most 255";
+    const std::string falseBelow = "always-true-or-false: always false: a u8 is at least 0";
+    const ProgramRun run = buildAndRun(
+        "outOfRangeCompare", R"(lives: u8 = 3
+if lives < 300: print(1)
+if 300 > lives: print(2)
+if lives != -1: print(3)
+if lives < 100000000000000000000: print(4)
+if lives < 300 < 400: print(5)
+if -1 < lives: print(6)
+if lives == -1: print(90)
+if lives > 300: print(91)
+if 300 <= lives: print(92)
+)",
+        {trueAbove, trueAbove, trueBelow, trueAbove, trueAbove, trueBelow, falseBelow, falseAbove, falseAbove});
+    CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}

@@ -303,8 +303,16 @@ llvm::Value* BodyLowerer::negate(const program::Instruction& instruction) {
 llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
     llvm::Value* left = valueOf(instruction.first);
     llvm::Value* right = valueOf(instruction.second);
-    const bool decimal = isDecimal(operandType(instruction));
-    const bool isSigned = !isUnsigned(operandType(instruction));
+    const Type leftType = operandType(instruction);
+    const Type rightType = typeOfValue(instruction.second);
+    const bool decimal = isDecimal(leftType);
+    bool isSigned = !isUnsigned(leftType);
+    if (leftType != rightType) {
+        const Widened widened = widenedToHoldBoth(left, right, leftType, rightType);
+        left = widened.left;
+        right = widened.right;
+        isSigned = widened.isSigned;
+    }
     using Predicate = llvm::CmpInst::Predicate;
     Predicate predicate = Predicate::BAD_ICMP_PREDICATE;
     switch (instruction.op) {
@@ -328,6 +336,28 @@ llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
         break;
     }
     return decimal ? builder.CreateFCmp(predicate, left, right) : builder.CreateICmp(predicate, left, right);
+}
+
+/*
+ * Two whole numbers of different types, widened exactly to one type holding every value of both, so they compare by
+ * their true values (docs/design/numbers.md): the wider of two signed or two unsigned types; for mixed signs, the
+ * signed one if it is wider, or else a signed type twice the unsigned one's size (i128 for a u64), which LLVM
+ * compares in two instructions, as Swift's check of the signed side's sign would (docs/research/COMPARISONS.md).
+ */
+BodyLowerer::Widened BodyLowerer::widenedToHoldBoth(llvm::Value* left, llvm::Value* right, Type leftType,
+                                                    Type rightType) {
+    const bool leftSigned = !isUnsigned(leftType);
+    const bool rightSigned = !isUnsigned(rightType);
+    unsigned bits = std::max(program::bitsOf(leftType), program::bitsOf(rightType));
+    if (leftSigned != rightSigned) {
+        const unsigned signedBits = program::bitsOf(leftSigned ? leftType : rightType);
+        const unsigned unsignedBits = program::bitsOf(leftSigned ? rightType : leftType);
+        bits = signedBits > unsignedBits ? signedBits : 2 * unsignedBits;
+    }
+    llvm::Type* shared = builder.getIntNTy(bits);
+    return {.left = builder.CreateIntCast(left, shared, leftSigned),
+            .right = builder.CreateIntCast(right, shared, rightSigned),
+            .isSigned = leftSigned || rightSigned};
 }
 
 llvm::Value* BodyLowerer::call(const program::Instruction& instruction) {
@@ -478,9 +508,14 @@ llvm::Value* BodyLowerer::slotOf(std::uint32_t local) const {
     return slots[local - function.firstLocal];
 }
 
-// The type of an instruction's first operand, which comparisons and division share with their second.
+// The type of an instruction's first operand, which division shares with its second, and comparisons unless both are
+// whole numbers.
 Type BodyLowerer::operandType(const program::Instruction& instruction) const {
-    return parts.program.instructions[program::InstructionId{.value = instruction.first}].type;
+    return typeOfValue(instruction.first);
+}
+
+Type BodyLowerer::typeOfValue(std::uint32_t instruction) const {
+    return parts.program.instructions[program::InstructionId{.value = instruction}].type;
 }
 
 std::string BodyLowerer::place(base::Position at) const {

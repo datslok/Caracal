@@ -56,11 +56,12 @@ Built buildWith(const std::string& testName, const std::string& source, const pi
     return built;
 }
 
-ProgramRun buildAndRun(const std::string& testName, const std::string& source) {
+ProgramRun buildAndRun(const std::string& testName, const std::string& source,
+                       const std::vector<std::string>& expectedMessages) {
     const Built plain = build(testName + "Plain", source, 0);
     const Built optimised = build(testName, source, 2);
-    CHECK_EQUAL(plain.messages, std::vector<std::string>{});
-    CHECK_EQUAL(optimised.messages, std::vector<std::string>{});
+    CHECK_EQUAL(plain.messages, expectedMessages);
+    CHECK_EQUAL(optimised.messages, expectedMessages);
     if (!plain.succeeded || !optimised.succeeded) {
         return {.output = "(not built)"};
     }

@@ -1,0 +1,18 @@
+# A written number outside the typed side's range is compared by its true value, with a warning that the answer is
+# always the same (docs/design/numbers.md).
+lives: u8 = 3
+small: i8 = -5
+# message at 12: always-true-or-false: always true: a u8 is at most 255 (3)
+if lives < 300:
+    print(1)
+# message at 13: always-true-or-false: always false: a u8 is at least 0 (2)
+if lives == -1:
+    print(2)
+# message at 4: always-true-or-false: always true: a u8 is at most 255 (3)
+if 300 > lives:
+    print(3)
+# message at 12: always-true-or-false: always false: an i8 is at least -128 (4)
+if small < -200:
+    print(4)
+if lives < 255:
+    print(5)
