@@ -41,3 +41,12 @@ Written once as a C++ function in the runtime, compiled to bitcode, LLVM inlines
 - **Swift:** a literal takes the other side's type, so `300` against a `UInt8` is a compile error *(from memory)*.
 - **Clang and GCC:** allowed, with a warning that the comparison is always true or false (`-Wtautological-constant-out-of-range-compare`, `-Wtype-limits`) *(from memory)*.
 - **Python:** no sized ints, so the question doesn't arise.
+
+## Written numbers inside the range, always true or false
+
+`lives: u8` then `lives >= 0` or `lives <= 255`: the number fits, but every value gives the same answer. The classic slip is a countdown `while i >= 0` on an unsigned `i`, which never ends on its own.
+
+- **Rust:** the `unused_comparisons` lint, on by default, "comparison is useless due to type limits"; its documented example is a `u8` compared `>= 0`, and its tests flag `u > 255` on a `u8` and `128 > bar()` for an `i8` ([rustc_lint docs](https://doc.rust-lang.org/stable/nightly-rustc/rustc_lint/types/static.UNUSED_COMPARISONS.html), [tests](https://sources.debian.org/src/rustc/1.88.0%2Bdfsg1-1/tests/ui/lint/lint-type-limits.stderr)).
+- **GCC:** `-Wtype-limits`, in `-Wextra`: "comparison of unsigned expression >= 0 is always true", and "always true due to limited range of data type" for small types ([GCC's tests](https://gnu.googlesource.com/gcc/+/refs/heads/master/gcc/testsuite/gcc.dg/Wtype-limits-Wextra.c)). Complaints come from macros, where one line serves many types.
+- **Clang:** `-Wtautological-unsigned-zero-compare`, off by default and not in `-Wall` or `-Wextra`; Linux and Chromium found it noisy in range checks of enums and macros ([Clang's tests](https://llvm.googlesource.com/clang/+/refs/heads/master/test/Sema/tautological-unsigned-zero-compare.c), [cfe-commits](https://lists.llvm.org/pipermail/cfe-commits/Week-of-Mon-20180101/214075.html)).
+- **For Caracal:** the noise comes from one line serving many types; Caracal's functions made once per type warn only when the line is always so for every type, which answers it.

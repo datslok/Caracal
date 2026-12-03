@@ -119,6 +119,7 @@ Milestone: a projectile simulation printing a table.
             - [x] Decided: written numbers against the other kind by true value, while compiling: `whole-compare-decimal`
             - [x] The runtime's exact compare, tested; lowering of typed pairs: `whole-compare-decimal`
             - [x] The checker's written numbers made exact, then every test run: `whole-compare-decimal`
+        - [x] A written number in range warns too if every value answers alike (`lives >= 0`): `warn-always-true-in-range`
     - [ ] `->` converts between number types
     - [ ] Powers, `^`
     - [ ] `const`, worked out while compiling
