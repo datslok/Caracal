@@ -173,3 +173,22 @@ print(big)
     CHECK_EQUAL(run.output, "0.1\n0.3\n1.2345679e8\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+/*
+ * A written number meeting an f32 is rounded once, to the nearest f32. Each of these lies just past the halfway
+ * point between two f32s, 1 + 2^-24 and 2^60 + 2^36, so it rounds up; read through an f64 first, it lands on that
+ * point and rounds to the even f32 below (docs/design/numbers.md).
+ */
+TEST(aWrittenF32IsRoundedOnce) {
+    const ProgramRun run = buildAndRun("f32Reading", R"(x: f32 = 1.00000005960464477539062501
+print(x)
+w: f32 = -1.00000005960464477539062501
+print(w)
+y: f32 = 1152921573326323713
+print(y)
+z: f32 = 1_152_921_504_606_846_976 + 68_719_476_737
+print(z)
+)");
+    CHECK_EQUAL(run.output, "1.0000001\n-1.0000001\n1.1529216e18\n1.1529216e18\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}

@@ -84,6 +84,10 @@ struct Context {
 // Spans from the first's start to the last's end.
 base::Span joined(base::Span first, base::Span last);
 
+// A written number's nearest f32 from its digits ("0.1", "-12", underscores taken out), rounded once: through an
+// f64 first, a number just past the halfway point between two f32s can land on it and round the wrong way.
+float nearestF32(std::string_view digits);
+
 // "an i64", "an f64", "true or false": how a message names a type.
 std::string describe(program::Type type);
 
@@ -136,6 +140,9 @@ struct Operand {
     // A written whole number's exact value, or one worked out from them (docs/design/numbers.md).
     base::BigInteger whole = 0;
     double decimal = 0;
+    // A written decimal's nearest f32, read from its text once; none for one worked out from others, which is
+    // rounded from its f64 (docs/design/numbers.md).
+    std::optional<float> nearestF32 = std::nullopt;
     // A comparison's right side, for a chain going on from it: its value and type.
     bool chains = false;
     std::uint32_t chainRight = 0;
