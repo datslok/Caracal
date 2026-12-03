@@ -7,6 +7,7 @@ Counts before Dec 3 2026 weren't kept: those mistakes start at 1, noted "earlier
 | Mistake | Count | Last | What prevents it |
 |---|---|---|---|
 | The branch hook checks a command before it runs, so `git checkout -b x && … git commit` in one command is refused as a commit on `main` | 2 | Dec 3 2026 | Make the branch in a command of its own first |
+| A find-and-replace written from a guess of a file's text, not the text read, found nothing | 1 | Dec 3 2026 | Read the lines before replacing them |
 | The Bash tool turns `\n` inside heredoc'd Python into real newlines, breaking C++ string escapes written that way | 1 (earlier) | earlier | Use Edit for C++ string escapes |
 | clang-format splits adjacent string literals mid-word | 1 (earlier) | earlier | `textLines({...})` in tests |
 | clang-format reflows test lines, so a later Python find-and-replace on them fails | 1 (earlier) | earlier | Use Edit on formatted C++ |
