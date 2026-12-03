@@ -630,7 +630,8 @@ program::InstructionId BodyChecker::againstWritten(Op operation, Type type, prog
 
 /*
  * A whole number against a written one: a decimal becomes the whole number on the right side of it (`n < 999.5` is
- * `n < 1000`, `n <= 999.5` is `n <= 999`); one past the type's range answers alike for every value.
+ * `n < 1000`, `n <= 999.5` is `n <= 999`); one past the type's range, or at its end (`lives >= 0`), answers alike for
+ * every value.
  */
 BodyChecker::ExactComparison BodyChecker::wholeAgainstWritten(Op operation, Type type, const Operand& written) {
     const bool equality = operation == Op::equal || operation == Op::notEqual;
@@ -650,20 +651,46 @@ BodyChecker::ExactComparison BodyChecker::wholeAgainstWritten(Op operation, Type
                  .span = written.span,
                  .whole = wholeBound(roundUp ? std::ceil(decimal) : std::floor(decimal))};
     }
-    const bool above = bound.whole > base::BigInteger::fromUnsigned(program::largestOf(type));
-    const bool below = bound.whole < base::BigInteger(program::smallestOf(type));
-    if (!above && !below) {
-        return {.operation = operation, .bound = bound};
+    const base::BigInteger largest = base::BigInteger::fromUnsigned(program::largestOf(type));
+    const base::BigInteger smallest = base::BigInteger(program::smallestOf(type));
+    const auto because = [&](const base::BigInteger& end) {
+        const std::string limit = end == largest ? std::format("at most {}", program::largestOf(type))
+                                                 : std::format("at least {}", program::smallestOf(type));
+        return std::format("{} is {}", describe(type), limit);
+    };
+    if (equality) {
+        const bool outside = bound.whole > largest || bound.whole < smallest;
+        if (!outside) {
+            return {.operation = operation, .bound = bound};
+        }
+        return {.answer = operation == Op::notEqual, .why = because(bound.whole > largest ? largest : smallest)};
     }
-    bool answer = operation == Op::notEqual;
-    if (operation == Op::less || operation == Op::lessEqual) {
-        answer = above;
-    } else if (operation == Op::greater || operation == Op::greaterEqual) {
-        answer = below;
+    // Every value passes if the hardest does (the largest for `<`, the smallest for `>`), and every value fails if
+    // the easiest does; that end of the type is the reason given (the user's choice, docs/design/numbers.md).
+    const bool upward = operation == Op::less || operation == Op::lessEqual;
+    const base::BigInteger& hardest = upward ? largest : smallest;
+    const base::BigInteger& easiest = upward ? smallest : largest;
+    if (holds(operation, hardest, bound.whole)) {
+        return {.answer = true, .why = because(hardest)};
     }
-    const std::string limit = above ? std::format("at most {}", program::largestOf(type))
-                                    : std::format("at least {}", program::smallestOf(type));
-    return {.answer = answer, .why = std::format("{} is {}", describe(type), limit)};
+    if (!holds(operation, easiest, bound.whole)) {
+        return {.answer = false, .why = because(easiest)};
+    }
+    return {.operation = operation, .bound = bound};
+}
+
+// `left operation right` for an ordering comparison, on exact whole numbers.
+bool BodyChecker::holds(Op operation, const base::BigInteger& left, const base::BigInteger& right) {
+    switch (operation) {
+    case Op::less:
+        return left < right;
+    case Op::lessEqual:
+        return left <= right;
+    case Op::greater:
+        return left > right;
+    default:
+        return left >= right;
+    }
 }
 
 /*

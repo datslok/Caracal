@@ -238,6 +238,7 @@ private:
     ExactComparison wholeAgainstWritten(program::Op operation, program::Type type, const Operand& written);
     ExactComparison decimalAgainstWritten(program::Op operation, program::Type type, const Operand& written);
     static base::BigInteger wholeBound(double whole);
+    static bool holds(program::Op operation, const base::BigInteger& left, const base::BigInteger& right);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand range(lex::TokenKind op, const Operand& left, const Operand& right);
     void startShortCircuit(std::uint32_t logicNode);

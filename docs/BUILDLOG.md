@@ -11,6 +11,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `warn-always-true-in-range` (Dec 4 2026)
+
+- A written number inside the range warns too when every value gives the same answer (the user's choice A): `lives >= 0`, `lives <= 255` on a `u8`; after research showing Rust warns by default, GCC in `-Wextra`, Clang off for noise in macros ([COMPARISONS.md](research/COMPARISONS.md)).
+- One rule in place of "out of range": `v op bound` is always true if the type's hardest end passes, always false if its easiest end fails; that end is the reason the message gives. Equality still warns only out of range.
+- No example or lesson warned; nothing in them compared at a type's end.
+- Decimals never warn so: `x <= inf` is false for `nan`.
+- Plants caught: `<` taken as `<=` (two tests); the hardest and easiest ends swapped (twenty tests; loops never ended, so the run hit its timeout).
+
 ### `whole-compare-decimal` (Dec 3 2026)
 
 - A whole number against a decimal compares by true value, as Python: `2^53 + 1 > 2^53` holds, where converting first (C's way) makes them equal, and a `u64`'s largest is below `2^64`. An f32 and an f64 still don't mix in a comparison.

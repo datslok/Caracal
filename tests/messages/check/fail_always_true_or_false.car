@@ -16,3 +16,31 @@ if small < -200:
     print(4)
 if lives < 255:
     print(5)
+# A written number inside the range warns too when every value answers alike, at either end of the type.
+# message at 13: always-true-or-false: always true: a u8 is at least 0 (1)
+if lives >= 0:
+    print(6)
+# message at 13: always-true-or-false: always true: a u8 is at most 255 (3)
+if lives <= 255:
+    print(7)
+# message at 12: always-true-or-false: always false: a u8 is at most 255 (3)
+if lives > 255:
+    print(8)
+# message at 12: always-true-or-false: always false: a u8 is at least 0 (1)
+if lives < 0:
+    print(9)
+# message at 4: always-true-or-false: always true: a u8 is at least 0 (1)
+if 0 <= lives:
+    print(10)
+# message at 12: always-true-or-false: always false: an i8 is at most 127 (3)
+if small > 127:
+    print(11)
+# message at 13: always-true-or-false: always true: a u8 is at least 0 (4)
+if lives >= -0.5:
+    print(12)
+if lives >= 1:
+    print(13)
+if lives <= 254:
+    print(14)
+if lives > 0:
+    print(15)

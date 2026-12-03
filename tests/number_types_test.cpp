@@ -288,6 +288,32 @@ if 300 <= lives: print(92)
     CHECK_EQUAL(run.exitCode, 0);
 }
 
+// A written number inside the range warns too when every value gives the same answer, at either end (the user's
+// choice, docs/design/numbers.md), and the answer is still right; one step inside either end stays quiet.
+TEST(aWrittenNumberAtTheEdgeOfTheRangeWarns) {
+    const std::string always = "always-true-or-false: always ";
+    const ProgramRun run =
+        buildAndRun("edgeOfRangeCompare", R"(lives: u8 = 0
+top: u8 = 255
+if lives >= 0: print(1)
+if top <= 255: print(2)
+if 0 <= lives: print(3)
+small: i64 = -9223372036854775808
+if small >= -9223372036854775808: print(4)
+if top > 255: print(90)
+if lives < 0: print(91)
+if top >= 1: print(5)
+if top > 0: print(6)
+if lives <= 254: print(7)
+if lives < 255: print(8)
+)",
+                    {always + "true: a u8 is at least 0", always + "true: a u8 is at most 255",
+                     always + "true: a u8 is at least 0", always + "true: an i64 is at least -9223372036854775808",
+                     always + "false: a u8 is at most 255", always + "false: a u8 is at least 0"});
+    CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n8\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 // A whole number against a decimal by their true values, as Python compares them (docs/design/numbers.md): past 2^53
 // converting first would make 2^53 + 1 equal 2^53, and a u64's largest equal 2^64. Up to 32 bits a whole number
 // converts exactly; 64 bits take the runtime's check. nan answers false, but true for `!=`.
