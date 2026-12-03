@@ -113,9 +113,9 @@ TEST(aMessageGoesOnTheLineAboveItsLine) {
 
 TEST(theCommentGivesColumnKindTextAndLength) {
     const PlacedMessage message = {
-        .line = 1, .column = 7, .kind = "number-too-large", .text = "too large", .length = 20};
+        .line = 1, .column = 7, .kind = "number-doesnt-fit", .text = "too large", .length = 20};
     CHECK_EQUAL(withMessageComments("print(1)\n", {message}),
-                "# message at 7: number-too-large: too large (20)\nprint(1)\n");
+                "# message at 7: number-doesnt-fit: too large (20)\nprint(1)\n");
 }
 
 TEST(messagesOnOneLineKeepTheirOrder) {
@@ -168,8 +168,8 @@ TEST(takingCommentsOutTakesHelpAndFixLinesToo) {
 }
 
 TEST(theKindsOfAFilesMessagesAreFound) {
-    const std::string file = unknownPrntComment + "# message at 7: number-too-large: too large (20)\nx\n";
-    CHECK_EQUAL(messageKindsIn(file), (std::vector<std::string>{"unknown-name", "number-too-large"}));
+    const std::string file = unknownPrntComment + "# message at 7: number-doesnt-fit: too large (20)\nx\n";
+    CHECK_EQUAL(messageKindsIn(file), (std::vector<std::string>{"unknown-name", "number-doesnt-fit"}));
 }
 
 // Every .car file under tests/messages gives exactly the messages written in it, no more and no fewer.

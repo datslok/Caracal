@@ -1,6 +1,6 @@
-# message at 7: number-too-large: `9223372036854775807 + 1` is too large for an i64; the largest is 9223372036854775807 (23)
+# message at 7: number-doesnt-fit: `9223372036854775807 + 1` is too large for an i64; the largest is 9223372036854775807 (23)
 print(9223372036854775807 + 1)
-# message at 7: number-too-large: `-9223372036854775807 - 2` is too large for an i64; the largest is 9223372036854775807 (24)
+# message at 7: number-doesnt-fit: `-9223372036854775807 - 2` is too large for an i64; the largest is 9223372036854775807 (24)
 print(-9223372036854775807 - 2)
 # message at 12: division-by-zero: division by zero (1)
 print(7 // 0)
