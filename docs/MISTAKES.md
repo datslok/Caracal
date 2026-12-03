@@ -1,0 +1,13 @@
+# Mistakes
+
+Everything that goes wrong in Claude's work on Caracal: a shell that crashes, a command eaten or blocked, a bug made, a tool misread. **Rule (the user's, Dec 3 2026):** each goes here when it happens; one already here gets its count raised and its date updated. At 3, Claude proposes a rule, a skill or a hook that prevents it, and the line says which one was made.
+
+Counts before Dec 3 2026 weren't kept: those mistakes start at 1, noted "earlier".
+
+| Mistake | Count | Last | What prevents it |
+|---|---|---|---|
+| The branch hook checks a command before it runs, so `git checkout -b x && … git commit` in one command is refused as a commit on `main` | 2 | Dec 3 2026 | Make the branch in a command of its own first |
+| The Bash tool turns `\n` inside heredoc'd Python into real newlines, breaking C++ string escapes written that way | 1 (earlier) | earlier | Use Edit for C++ string escapes |
+| clang-format splits adjacent string literals mid-word | 1 (earlier) | earlier | `textLines({...})` in tests |
+| clang-format reflows test lines, so a later Python find-and-replace on them fails | 1 (earlier) | earlier | Use Edit on formatted C++ |
+| PowerShell 5.1's `Set-Content -Encoding utf8` adds a byte-order mark | 1 (earlier) | earlier | Strip the mark, or write through another tool |
