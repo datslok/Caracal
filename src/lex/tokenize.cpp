@@ -165,9 +165,15 @@ void Lexer::lexInvalidUtf8() {
     addError(diagnostics::Kind::invalidUtf8, start, offset - start, "this text isn't UTF-8; save the file as UTF-8");
 }
 
+// A `;` gets a help line: Python joins instructions with it, Caracal doesn't (docs/design/syntax.md).
 void Lexer::lexUnexpected(std::uint32_t length) {
-    addError(diagnostics::Kind::unexpectedCharacter, offset, length,
-             std::format("unexpected character `{}`", text.substr(offset, length)));
+    const std::string_view written = text.substr(offset, length);
+    std::vector<diagnostics::Help> help;
+    if (written == ";") {
+        help.push_back({.text = "one instruction goes on a line; start the next on a line of its own"});
+    }
+    addError(diagnostics::Kind::unexpectedCharacter, offset, length, std::format("unexpected character `{}`", written),
+             std::move(help));
     offset += length;
 }
 
