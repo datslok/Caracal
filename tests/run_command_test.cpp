@@ -86,6 +86,19 @@ TEST(mistakesInTheCodeEndTheRunWith1AndTheirMessages) {
     CHECK(!std::filesystem::exists(folder / "cache" / "o"));
 }
 
+// A file is named relative to the folder caracal runs in, however it was typed, so no folder outside it shows in
+// messages or travels inside a program (docs/design/errors.md).
+TEST(aSourceIsNamedRelativeToTheFolderCaracalRunsIn) {
+    const std::filesystem::path folder = folderWithFib("run_relative_names", typoProgram);
+    std::filesystem::create_directories(folder / "games");
+    write(folder / "games" / "fib.car", typoProgram);
+    const std::wstring here = (folder / "fib.car").wstring();
+    const std::wstring below = (folder / "games" / "fib.car").wstring();
+    CHECK(runCaracal(folder, L"run \"" + here + L"\"").errors.contains(" --> fib.car:2:7"));
+    CHECK(runCaracal(folder, L"run \"" + below + L"\"").errors.contains(" --> games/fib.car:2:7"));
+    CHECK(runCaracal(folder / "games", L"run ../fib.car").errors.contains(" --> ../fib.car:2:7"));
+}
+
 TEST(messagesTakeTheirSettings) {
     const std::filesystem::path folder = folderWithFib("run_message_settings", typoProgram);
     CHECK(runCaracal(folder, L"run fib.car --set color=always").errors.contains("\x1b["));
