@@ -11,6 +11,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `whole-compare-any-types` (Dec 3 2026)
+
+- Lowering widens both sides exactly to one type holding every value of both; mixed signs with the unsigned side at least as wide go to a signed type twice its size (`i128` for a `u64`), one rule for every pair instead of Swift's three cases, as LLVM compares an `i128` in two instructions.
+- A written number outside the typed side's range becomes a known true or false with the `always-true-or-false` warning; the written side is never made, so one beyond 64 bits works too.
+- A written number in the middle of a chain stays written, so `lives < 300 < 400` compares 300 with 400 as written numbers, not as a `u8`.
+- `buildAndRun` takes the messages a build should give, so a program that warns on purpose can run in a test.
+- Plants caught: mixed signs widened to the wider size only (`-1` equalled the largest `u64`); a written number on the left of `<` read the wrong way, only once `-1 < lives` was added to the tests.
+
 ### `one-line-bodies` (Dec 3 2026)
 
 - Python's rule, checked against its grammar (`suite: stmt_list NEWLINE | NEWLINE INDENT statement+ DEDENT`), now in FACT_CHECK.md; no `;` joins two instructions (the user's choice).

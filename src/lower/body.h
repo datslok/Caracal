@@ -75,6 +75,12 @@ private:
     llvm::Value* divide(const program::Instruction& instruction, llvm::Value* left, llvm::Value* right);
     llvm::Value* negate(const program::Instruction& instruction);
     llvm::Value* compare(const program::Instruction& instruction);
+    struct Widened {
+        llvm::Value* left;
+        llvm::Value* right;
+        bool isSigned;
+    };
+    Widened widenedToHoldBoth(llvm::Value* left, llvm::Value* right, program::Type leftType, program::Type rightType);
     llvm::Value* call(const program::Instruction& instruction);
     void failIfZero(llvm::Value* divisor, base::Position at);
     // Starts the block the error's code goes in when the condition holds, and returns where to go on otherwise.
@@ -99,6 +105,7 @@ private:
     llvm::Value* valueOf(std::uint32_t instruction) const;
     llvm::Value* slotOf(std::uint32_t local) const;
     program::Type operandType(const program::Instruction& instruction) const;
+    program::Type typeOfValue(std::uint32_t instruction) const;
     // "file:line:column", for a run-time error at the position.
     std::string place(base::Position at) const;
     // The code made from here on is at the position, in LLVM's debug data: what the call stack is named from.

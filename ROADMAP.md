@@ -114,13 +114,13 @@ Milestone: a projectile simulation printing a table.
     - [ ] Whole numbers of any two types compare by their true values
         - [x] Researched ([COMPARISONS.md](docs/research/COMPARISONS.md)): `research-true-value-compare`
         - [x] Decided: a written number out of the typed side's range, compared, with a warning: `decide-out-of-range-compare`
-        - [ ] Whole against whole, any two types, by Swift's cases, lowered
+        - [x] Whole against whole, any two types; a written number out of range warns: `whole-compare-any-types`
         - [ ] Whole against decimal, Python's exact way without big numbers, a runtime function
     - [ ] `->` converts between number types
     - [ ] Powers, `^`
     - [ ] `const`, worked out while compiling
     - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
-    - [ ] Untyped parameters, a function made once per type it's called with; recursion typed by a `return` above
+    - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
     - [ ] Tuples, unpacking and `_`
     - [ ] Named arguments and default values
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far

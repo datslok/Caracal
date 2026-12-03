@@ -28,5 +28,6 @@ std::string withoutFolder(std::string text, const std::filesystem::path& source)
 
 // Builds the source at -O0 and at -O2 and runs both: the run, after checking that the two printed the same, wrote the
 // same errors and ended alike, since the optimiser must never change what a program does. The errors show the source
-// as `program.car`, without its folder.
-ProgramRun buildAndRun(const std::string& testName, const std::string& source);
+// as `program.car`, without its folder. Building gives exactly the expected messages: warnings, as errors stop it.
+ProgramRun buildAndRun(const std::string& testName, const std::string& source,
+                       const std::vector<std::string>& expectedMessages = {});

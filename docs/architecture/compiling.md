@@ -9,7 +9,7 @@ How a `.car` file becomes a Windows program, through every layer of `docs/LAYOUT
 | `lex/` | A file's text | Tokens, 8 bytes each | Everything the language has decided: names, keywords, blocks, numbers, operators, superscripts |
 | `parse/` | Tokens | A flat tree, children first | The slice's grammar: expressions by the operator table, definitions, `if`, loops, functions |
 | `check/` | The tree | `program/`'s data | The slice: scopes, every number type, conditions, functions in any order |
-| `lower/` | `program/` | LLVM's code, the imports | Everything the checker accepts: locals, functions, blocks, loops, every number type (unsigned ones compared and divided unsigned), run-time errors |
+| `lower/` | `program/` | LLVM's code, the imports | Everything the checker accepts: locals, functions, blocks, loops, every number type (unsigned ones compared and divided unsigned; whole numbers of two types compared in one holding both), run-time errors |
 | `codegen/` | LLVM's code | An `.exe` | Optimising, an object file, import libraries, lld |
 
 `pipeline::buildProgram` runs them in order. Lexing, parsing and checking each go on after a mistake, so one run reports every mistake they find; no program is built while there are errors.

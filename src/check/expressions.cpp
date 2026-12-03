@@ -547,11 +547,6 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
     if (!isValue(left) || !isValue(right)) {
         return broken;
     }
-    Type type = typeOf(left).value_or(typeOf(right).value_or(Type::i64));
-    if (isConstant(left) && isConstant(right)) {
-        const bool anyDecimal = left.kind == OperandKind::decimalNumber || right.kind == OperandKind::decimalNumber;
-        type = anyDecimal ? Type::f64 : Type::i64;
-    }
     for (const Operand* side : {&left, &right}) {
         if (!isEquality(op) && !isConstant(*side) && !isNumber(side->type)) {
             context.report(diagnostics::Kind::mismatchedTypes, side->span,
@@ -559,21 +554,87 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
             return broken;
         }
     }
-    if (!fits(left, type) || !fits(right, type)) {
+    const Type leftType = comparedType(left, right);
+    const Type rightType = comparedType(right, left);
+    // Whole numbers of any two types compare by their true values (the user's rule, docs/design/numbers.md).
+    const bool mixable = leftType == rightType || (isWhole(leftType) && isWhole(rightType));
+    if (!mixable || !fits(left, leftType) || !fits(right, rightType)) {
         context.report(
             diagnostics::Kind::mismatchedTypes, opSpan,
             std::format("`{}` can't mix {} and {}", operatorText(op), describeOperand(left), describeOperand(right)));
         return broken;
     }
-    const program::InstructionId leftValue = materialize(left, type);
-    const program::InstructionId rightValue = materialize(right, type);
-    const program::InstructionId result =
-        emit({.op = comparisonOp(op), .type = Type::boolean, .first = leftValue.value, .second = rightValue.value});
+    program::InstructionId result;
+    program::InstructionId rightValue;
+    if (const std::optional<bool> answer = alwaysSameAnswer(op, left, right)) {
+        // The written side fits no type here, so only the other is made: its value may go on in a chain.
+        const Operand& typed = isConstant(left) ? right : left;
+        rightValue = materialize(typed, typed.type);
+        const program::IntegerId id = context.program.integers.push(*answer ? 1 : 0);
+        result = emit({.op = Op::integer, .type = Type::boolean, .first = id.value});
+    } else {
+        const program::InstructionId leftValue = materialize(left, leftType);
+        rightValue = materialize(right, rightType);
+        result =
+            emit({.op = comparisonOp(op), .type = Type::boolean, .first = leftValue.value, .second = rightValue.value});
+    }
     Operand compared = valueOperand(result, Type::boolean, span);
     compared.chains = true;
     compared.chainRight = rightValue.value;
-    compared.chainType = type;
+    compared.chainType = rightType;
+    if (isConstant(right)) {
+        compared.chainKind = right.kind;
+        compared.chainSpan = right.span;
+        compared.whole = right.whole;
+        compared.decimal = right.decimal;
+        compared.decimalF32 = right.decimalF32;
+    }
     return compared;
+}
+
+// The type a side of a comparison is compared in: its own, or for a written number the other side's; two written
+// numbers compare as i64 or f64.
+Type BodyChecker::comparedType(const Operand& side, const Operand& other) const {
+    if (const std::optional<Type> own = typeOf(side)) {
+        return *own;
+    }
+    if (const std::optional<Type> others = typeOf(other)) {
+        return *others;
+    }
+    const bool anyDecimal = side.kind == OperandKind::decimalNumber || other.kind == OperandKind::decimalNumber;
+    return anyDecimal ? Type::f64 : Type::i64;
+}
+
+/*
+ * A written whole number outside the other side's type: the answer is the same for every value, so it is known
+ * now, with a warning, as the likely slip (the user's choice, docs/design/numbers.md). Empty for any other
+ * comparison.
+ */
+std::optional<bool> BodyChecker::alwaysSameAnswer(lex::TokenKind op, const Operand& left, const Operand& right) {
+    const bool writtenLeft = left.kind == OperandKind::wholeNumber;
+    const Operand& written = writtenLeft ? left : right;
+    const Operand& typed = writtenLeft ? right : left;
+    if (written.kind != OperandKind::wholeNumber || !typeOf(typed) || !isWhole(typed.type)) {
+        return std::nullopt;
+    }
+    const bool above = written.whole > base::BigInteger::fromUnsigned(program::largestOf(typed.type));
+    const bool below = written.whole < base::BigInteger(program::smallestOf(typed.type));
+    if (!above && !below) {
+        return std::nullopt;
+    }
+    // Read as `typed op written`: a written number on the left turns `<` into `>`.
+    const Op operation = comparisonOp(op);
+    bool answer = operation == Op::notEqual;
+    if (operation == Op::less || operation == Op::lessEqual) {
+        answer = writtenLeft ? below : above;
+    } else if (operation == Op::greater || operation == Op::greaterEqual) {
+        answer = writtenLeft ? above : below;
+    }
+    const std::string limit = above ? std::format("at most {}", program::largestOf(typed.type))
+                                    : std::format("at least {}", program::smallestOf(typed.type));
+    context.report(diagnostics::Kind::alwaysTrueOrFalse, written.span,
+                   std::format("always {}: {} is {}", answer ? "true" : "false", describe(typed.type), limit));
+    return answer;
 }
 
 // `a < b < c` is `a < b and b < c`, `b` worked out once: its left side is the shortCircuit already started.
@@ -582,13 +643,25 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
     if (left.kind != OperandKind::shortCircuit) {
         return {.kind = OperandKind::error, .span = joined(left.span, right.span)};
     }
-    const Operand middle = valueOperand({.value = left.chainRight}, left.chainType, left.span);
+    Operand middle = valueOperand({.value = left.chainRight}, left.chainType, left.span);
+    if (left.chainKind != OperandKind::value) {
+        middle = {.kind = left.chainKind,
+                  .span = left.chainSpan,
+                  .whole = left.whole,
+                  .decimal = left.decimal,
+                  .decimalF32 = left.decimalF32};
+    }
     Operand compared = comparison(op, opSpan, middle, right);
     Operand result = endShortCircuit(left, compared);
     if (compared.kind == OperandKind::value) {
         result.chains = true;
         result.chainRight = compared.chainRight;
         result.chainType = compared.chainType;
+        result.chainKind = compared.chainKind;
+        result.chainSpan = compared.chainSpan;
+        result.whole = compared.whole;
+        result.decimal = compared.decimal;
+        result.decimalF32 = compared.decimalF32;
     }
     return result;
 }

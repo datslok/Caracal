@@ -143,10 +143,13 @@ struct Operand {
     // ones step by step in that type, as the program would (the user's rule, docs/design/numbers.md).
     double decimal = 0;
     float decimalF32 = 0;
-    // A comparison's right side, for a chain going on from it: its value and type.
+    // A comparison's right side, for a chain going on from it: its value and type. A written number stays one, so
+    // it meets the next side as written numbers do: its kind and span here, its value in `whole` and the decimals.
     bool chains = false;
     std::uint32_t chainRight = 0;
     program::Type chainType = program::Type::nothing;
+    OperandKind chainKind = OperandKind::value;
+    base::Span chainSpan = {};
 };
 
 /*
@@ -222,6 +225,8 @@ private:
     Operand foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right);
     void warnWrittenZero(const Operand& divisor, std::optional<double> result, base::Span division);
     Operand comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    program::Type comparedType(const Operand& side, const Operand& other) const;
+    std::optional<bool> alwaysSameAnswer(lex::TokenKind op, const Operand& left, const Operand& right);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand range(lex::TokenKind op, const Operand& left, const Operand& right);
     void startShortCircuit(std::uint32_t logicNode);
