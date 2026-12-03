@@ -72,6 +72,7 @@ Verdicts: **holds**; **partly** (the main point stands, a detail was off); **wro
 | Swift and Kotlin have both a range with its end and one without | holds | Swift `...` and `..<`; Kotlin `..` and `..<` | [Swift: control flow](https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/LanguageGuide/ControlFlow.md); [Kotlin: ranges](https://kotlinlang.org/docs/ranges.html) |
 | Raku writes ranges open at either end as `^..`, `..^` and `^..^` | holds | A caret marks the end left out; `^10` is `0..^10`. Groovy 4 has `<..` and `<..<` too | [Raku: Range](https://docs.raku.org/type/Range) |
 | C++'s `auto`, Nim and Julia work out a function's return type from its body | holds | C++ from its `return`s ([dcl.spec.auto]); Nim's `auto` return type; Julia by type inference to a fixed point | [C++ draft](https://eel.is/c++draft/dcl.spec.auto.general); [Nim manual](https://nim-lang.org/docs/manual.html); [JuliaHub](https://juliahub.com/blog/inference-convergence-algorithm-in-julia) |
+| Java's `Float.toString` uses Schubfach; Ryu has a float version, `f2s` (Dec 3 2026) | holds | Since JDK 19, `FloatToDecimal` beside `DoubleToDecimal`, by Giulietti, checked against all 2³² floats; Ryu's `f2s.c`, copied into GCC's libstdc++ | [the patch](https://mail.openjdk.org/pipermail/core-libs-dev/2019-February/058581.html); [JDK 19 heads-up](https://inside.java/2022/09/23/quality-heads-up/); [f2s.c in GCC](https://gnu.googlesource.com/gcc/+/trunk/libstdc++-v3/src/c++17/ryu/f2s.c) |
 
 ## Still to check
 

@@ -80,6 +80,6 @@ Background only: no decision rests on these.
 | .NET ends with `0xC00000FD`; Swift and Odin print nothing of their own on overflow; Python 3.14 checks C recursion by the stack pointer (Dec 3 2026, unconfirmed) | STACK_OVERFLOW.md, how others do it |
 | Zig: whether plain `-x` on a `u8` is a compile error (Dec 3 2026, unconfirmed) | NUMBER_TYPES.md, negating an unsigned number |
 | C and Go wrap `-x` on an unsigned value silently (Dec 3 2026) | NUMBER_TYPES.md, negating an unsigned number |
-| Schubfach's float case needs 64-bit products; Java's `Float.toString` uses it; Ryu has `f2s` (Dec 3 2026) | NUMBER_TYPES.md, printing an f32 |
+| Schubfach's float case needs only 64-bit products, as Java's `FloatToDecimal` multiplies (Dec 3 2026) | NUMBER_TYPES.md, printing an f32; runtime.md, an f32 takes the same steps |
 | Rust, Swift, Julia (`0.1f0`) and Java print an f32 0.1 as shortest digits; C's `%g` shows `0.100000001` (Dec 3 2026) | NUMBER_TYPES.md, printing an f32 |
 | Go's gc compiler limits integer constants to 512 bits (Dec 3 2026) | NUMBER_TYPES.md, how large a written whole number gets; numbers.md, `wholeNumberBits` |
