@@ -3,9 +3,11 @@
 #include "runtime/runtime.h"
 
 #include <algorithm>
+#include <charconv>
 #include <cmath>
 #include <format>
 #include <limits>
+#include <optional>
 
 namespace check {
 
@@ -114,6 +116,14 @@ bool isConstant(const Operand& operand) {
     return operand.kind == OperandKind::wholeNumber || operand.kind == OperandKind::decimalNumber;
 }
 
+// Too large for an f32 or too small: inf or zero, with the number's sign. The library leaves the value unread then.
+float outsideF32(std::string_view digits) {
+    double value = 0;
+    std::from_chars(digits.data(), digits.data() + digits.size(), value);
+    const float size = std::abs(value) > 1 ? std::numeric_limits<float>::infinity() : 0.0f;
+    return digits.starts_with('-') ? -size : size;
+}
+
 double asDouble(const Operand& operand) {
     return operand.kind == OperandKind::wholeNumber ? operand.whole.toDouble() : operand.decimal;
 }
@@ -135,6 +145,12 @@ base::BigInteger foldWhole(Op operation, const base::BigInteger& a, const base::
 }
 
 } // namespace
+
+float nearestF32(std::string_view digits) {
+    float value = 0;
+    const std::from_chars_result read = std::from_chars(digits.data(), digits.data() + digits.size(), value);
+    return read.ec == std::errc::result_out_of_range ? outsideF32(digits) : value;
+}
 
 program::InstructionId BodyChecker::emit(program::Instruction instruction) {
     return context.program.instructions.push(instruction);
@@ -287,7 +303,16 @@ program::InstructionId BodyChecker::constant(const Operand& operand, Type type) 
         const program::IntegerId id = program.integers.push(static_cast<std::int64_t>(operand.whole.lowBits()));
         return emit({.op = Op::integer, .type = type, .first = id.value});
     }
-    const double value = asDouble(operand);
+    double value = asDouble(operand);
+    if (type == Type::f32) {
+        // Rounded once from the exact number where it is known (the user's rule: a written number is exact until it
+        // meets a type, docs/design/numbers.md); an f32 is exact as an f64, so lowering keeps it as it is.
+        if (operand.kind == OperandKind::wholeNumber) {
+            value = nearestF32(operand.whole.toString());
+        } else if (operand.nearestF32) {
+            value = *operand.nearestF32;
+        }
+    }
     if (operand.kind == OperandKind::wholeNumber && std::isinf(type == Type::f32 ? static_cast<float>(value) : value)) {
         context.report(diagnostics::Kind::numberDoesntFit, operand.span,
                        std::format("`{}` is too large for {}; the largest is about {}", context.textOf(operand.span),
@@ -350,7 +375,11 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
         return {.kind = OperandKind::wholeNumber, .span = span, .whole = -operand.whole};
     }
     if (operand.kind == OperandKind::decimalNumber) {
-        return {.kind = OperandKind::decimalNumber, .span = span, .decimal = -operand.decimal};
+        // Negating is exact, in an f32 as in an f64.
+        const std::optional<float> nearestF32 =
+            operand.nearestF32 ? std::optional<float>(-*operand.nearestF32) : std::nullopt;
+        return {
+            .kind = OperandKind::decimalNumber, .span = span, .decimal = -operand.decimal, .nearestF32 = nearestF32};
     }
     // Its answer fits only when it is 0, so it is a mistake in the code (the user's choice, docs/design/numbers.md).
     if (isUnsigned(operand.type)) {

@@ -23,13 +23,19 @@ bool isLogic(const Context& context, std::uint32_t node) {
            (token == lex::TokenKind::andKeyword || token == lex::TokenKind::orKeyword);
 }
 
-// A decimal's text, kept by the lexer until now: the nearest f64, underscores left out.
-double decimalValue(std::string_view text) {
+// A decimal's text, kept by the lexer until now, with its underscores left out.
+std::string decimalDigits(std::string_view text) {
     std::string digits;
     std::ranges::copy_if(text, std::back_inserter(digits), [](char letter) { return letter != '_'; });
+    return digits;
+}
+
+// A written decimal: its nearest f64, and its nearest f32 in case it meets one.
+Operand decimalOperand(std::string_view text, base::Span span) {
+    const std::string digits = decimalDigits(text);
     double value = 0;
     std::from_chars(digits.data(), digits.data() + digits.size(), value);
-    return value;
+    return {.kind = OperandKind::decimalNumber, .span = span, .decimal = value, .nearestF32 = nearestF32(digits)};
 }
 
 } // namespace
@@ -110,8 +116,7 @@ void BodyChecker::visit(std::uint32_t node) {
         return;
     }
     case parse::NodeKind::decimal:
-        operands.push_back(
-            {.kind = OperandKind::decimalNumber, .span = span, .decimal = decimalValue(context.textOf(span))});
+        operands.push_back(decimalOperand(context.textOf(span), span));
         return;
     case parse::NodeKind::bindingName:
         operands.push_back({.kind = OperandKind::binding, .span = span, .id = context.nameAt(node).value});

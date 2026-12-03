@@ -122,3 +122,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Lowering: `caracal.writeF32` beside `caracal.writeDecimal`, each made once, the first time a program prints its type.
 - Plants caught: the f64's 16-digit limit for an f32 (two tests, one end to end); the f64's hidden bit at powers of two (25 mismatches in the edges test).
 - A first edges test looked below 1e-45, at zero, and hung; see MISTAKES.md.
+
+### `f32-reading` (Dec 3 2026)
+
+- A number meeting an `f32` is rounded once, as numbers.md's "exact until it meets a type" asks: a written decimal from its text (`std::from_chars` into a float, read beside its f64), a whole number from its exact digits. Before, both went through the nearest f64 first.
+- Rounding twice was really wrong, not only in theory: `1.00000005960464477539062501` and `2^60 + 2^36 + 1` lie just past an f32 halfway point, land on it as f64s, then round to the even f32 below: `1.0` for `1.0000001`. The test saw all four of its cases fail before the fix.
+- Decimals worked out from others while compiling (`1 / 120`) are still f64 sums rounded to f32: exact fractions are their own step on the roadmap.
+- Plant caught: negating a written decimal without negating its f32.

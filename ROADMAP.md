@@ -98,18 +98,19 @@ Milestone: a projectile simulation printing a table.
 - [ ] Number rules, `->`, every type's overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
     - [x] Researched ([NUMBER_RULES.md](docs/research/NUMBER_RULES.md)): `research-number-rules`
     - [x] Decided: `wrap`, conversions, comparisons, powers, `by`, `<..`, recursion, tuples, `_`, arguments: `decide-*`
-    - [ ] Every number type, `i8` to `u64` and `f32`, each with its overflow checks ([NUMBER_TYPES.md](docs/research/NUMBER_TYPES.md))
+    - [x] Every number type, `i8` to `u64` and `f32`, each with its overflow checks ([NUMBER_TYPES.md](docs/research/NUMBER_TYPES.md))
         - [x] Decided: `-x` on an unsigned number is an error while compiling: `decide-unsigned-negation`
         - [x] The types in locals, parameters and returns; a written number fits the type it meets or is an error: `number-types`
         - [x] Written whole numbers exact at any size while compiling, to `wholeNumberBits`; only the final value fits: `exact-written-numbers`
         - [x] Overflow checks per type, signed and unsigned; the run-time message names the type: `number-types`
         - [x] `//` and `%` on unsigned types; `-x` on them refused; `u64` prints unsigned: `number-types`
         - [x] The message kind `number-too-large` renamed `number-doesnt-fit`, as it covers too small too: `rename-number-doesnt-fit`
-        - [ ] Printing an `f32` by its own shortest digits (Schubfach at f32's size); refused until then: `f32-printing`
+        - [x] Printing an `f32` by its own shortest digits (Schubfach at f32's size): `f32-printing`
             - [x] Decided: no type mark (`0.1`, not `0.1f0`); an exponent from 10⁸ up: `f32-printing`
             - [x] The shortest digits and layout for `f32`, one table; `print` of an `f32` lowered: `f32-printing`
             - [x] Every `f32` checked against `std::to_chars`, a slow suite: `f32-printing`
-            - [ ] A written `f32` read straight to the nearest `f32`, not rounded twice through `f64`: `f32-reading`
+            - [x] A written `f32` read straight to the nearest `f32`, not rounded twice through `f64`: `f32-reading`
+    - [ ] Written decimals in a sum exact while compiling, rounded once to the type they meet: `dt: f32 = 1 / 120`
     - [ ] Whole numbers of any two types compare by their true values
     - [ ] `->` converts between number types
     - [ ] Powers, `^`
