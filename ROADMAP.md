@@ -78,7 +78,12 @@ Milestone: a projectile simulation printing a table.
 - [x] Lesson 4 split into choices and loops, three programs at most a page (the user's choice): `split-loops-lesson`
 - [x] A body on its header's line: `if n < 2: return n`, `f() := x -= 1`, no `;` ([syntax.md](docs/design/syntax.md)): `one-line-bodies`
 - [x] A `;` gets a help line, "one instruction goes on a line": `semicolon-help`
-- [ ] A run-time error's call stack: researched (Go's table, Rust's debug files), then built: `call-stack`
+- [ ] A run-time error's call stack, a table of our own ([CALL_STACK.md](docs/research/CALL_STACK.md)): `call-stack`
+    - [x] Researched; decided: our own table, one line a call, repeats folded, 50 and 50: `research-call-stack`, `decide-call-stack`
+    - [ ] Every function gets `uwtable`; the stack is captured when an error stops the program: `stack-capture`
+    - [ ] Lowering writes LLVM's line tables; the compiler reads them back and writes the table in: `stack-table`
+    - [ ] The lookup and the print: inlined calls, repeats folded, the limit; tested at -O0 and -O2: `stack-print`
+    - [ ] Compile time and program size measured before and after, in BUILDLOG.md: `stack-measure`
 - [ ] Number rules, `->`, every type's overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
