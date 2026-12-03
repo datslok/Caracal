@@ -107,7 +107,7 @@ Milestone: a projectile simulation printing a table.
     - [ ] Named arguments and default values
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
-- [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`; researched first
+- [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`; researched first
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
 
 ## Phase 4: Ownership and structs
