@@ -6,6 +6,7 @@
 #include "lower/runtime.h"
 #include "pipeline/settings.h"
 
+#include <algorithm>
 #include <string>
 
 // Running out of stack is a run-time error with its call stack, printed by a handler set up at the program's start in
@@ -19,8 +20,9 @@ const std::string endless = textLines({"f(n: i64) -> i64 :=", "    return n - f(
 
 const std::string help = "help: a function that calls itself needs a case that stops it, like `if n < 2: return n`\n";
 
-ProgramRun overflowing(const std::string& testName, const pipeline::Settings& settings) {
-    const Built built = buildWith(testName, endless, settings);
+ProgramRun overflowing(const std::string& testName, const pipeline::Settings& settings,
+                       const std::string& source = endless) {
+    const Built built = buildWith(testName, source, settings);
     REQUIRE_EQUAL(built.messages, Lines{});
     ProgramRun run = runProgram(built.executable);
     run.errors = withoutFolder(run.errors, built.source);
@@ -61,4 +63,19 @@ TEST(theOverflowPrinterFitsInHalfItsPatch) {
     const ProgramRun run = overflowing("overflowHalfRoom", settings);
     CHECK_EQUAL(run.exitCode, static_cast<unsigned long>(lower::runtimeErrorExitCode));
     checkStack(run.errors, "error at run time: stack overflow: calls nested too deep for the 8 MB stack\n --> ");
+}
+
+// Two functions calling each other: their cycle prints once, then its count, whether or not LLVM inlined one into
+// the other, as inlined calls are lines of their own.
+TEST(anOverflowsCycleOfTwoFunctionsFolds) {
+    const std::string parity =
+        textLines({"isEven(n: i64) -> i64 :=", "    return n - isOdd(n + 1)",
+                   "isOdd(n: i64) -> i64 :=", "    return n - isEven(n + 1)", "print(isEven(0))"});
+    const ProgramRun run = overflowing("overflowCycle", pipeline::Settings{}, parity);
+    CHECK_EQUAL(run.exitCode, static_cast<unsigned long>(lower::runtimeErrorExitCode));
+    CHECK(run.errors.contains("called from program.car:2:16 in isEven\n"));
+    CHECK(run.errors.contains("called from program.car:4:16 in isOdd\n"));
+    CHECK(run.errors.contains("\n\U00002026 the 2 calls above repeat "));
+    CHECK(run.errors.ends_with("called from program.car:5:7\n" + help));
+    CHECK(static_cast<int>(std::count(run.errors.begin(), run.errors.end(), '\n')) <= 8);
 }

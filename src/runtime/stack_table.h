@@ -72,6 +72,10 @@ inline const char* stackTexts(const StackTable* table) {
 // (docs/design/errors.md).
 inline constexpr unsigned int stackLinesEachEnd = 50;
 
+// The longest cycle of calls folded into one count, `even` calling `odd` calling `even` being 2
+// (docs/design/errors.md); longer ones print line by line.
+inline constexpr unsigned int maxCycleCalls = 32;
+
 // Windows' calls for walking a stack, passed in by the program, so every call into Windows stays in one place
 // (src/lower/windows_calls.cpp) and tests can pass their own: RtlCaptureContext, RtlLookupFunctionEntry and
 // RtlVirtualUnwind, from kernel32 (docs/research/CALL_STACK.md).
