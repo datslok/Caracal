@@ -1,0 +1,75 @@
+# Build log: phase 1, tooling
+
+Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, what was measured, and what was tried and dropped.
+
+### `personal-check` (Dec 1 2026)
+
+- Ocelot's `tools/personal_check.py`, its 17 tests and its two git hooks copied as they are; only the private list's name changed, to `~/.caracal-private.txt` (outside the repo, written with the user's go).
+- Seen to fail: 13 planted bugs, one per behaviour, each caught (Windows and Linux home folders, the three exempt kinds of address, the private list ignored or case-sensitive, its comments kept, a missing list, frozen line numbers, removed lines checked, message comments checked, a find that never fails).
+- Two plants first did not apply: their search text carried backslashes the shell rewrote, so nothing changed. The plant script reports a plant that does not apply rather than counting it; replanted without backslashes, it was caught.
+- The first scan of all 28 files and every commit message found one address: a public mailing list's, in a Nim research link. Left as it is and noted in `docs/architecture/personal-check.md`.
+
+### `docs-check` (Dec 1 2026)
+
+- Ocelot's `tools/docs_check.py` and its tests ported, with Caracal's differences, each a test seen to fail first (9 failed against Ocelot's script): the design docs' 20 KB budgets, the index read as links, a path holding a letter (`//` is floor division), dates on the user's decisions not history, spans with spaces (Caracal code) not names, and the folders the check reads (`src/`, `tests/`) namable before the first code.
+- Left out as Ocelot's own: the OS-header check and the README against the browser's options. The clock check stays for rule 9, with no file allowed to read the OS's clock until the clock interface exists.
+- Seen to fail: 21 planted bugs, one per check and change. One was missed at first: allowing `../` still failed the include, as an unknown folder, so the test never read the reason; it now checks it (a gap inherited from Ocelot).
+- The first real run found two CLAUDE.md lines past 400 characters (split, nothing lost), rule 10 naming `src/` before it exists (reworded), and `docs/LAYOUT.md` missing (now a placeholder until the first code). Its own architecture file then named `src/` and `tests/`, which led to the planned folders above.
+- The shell turned `\\n` into line breaks in edit scripts run inline; edit scripts go in a file first.
+
+
+### `claude-hooks` (Dec 1 2026)
+
+- Ocelot's `tools/hooks/claude_hooks.py` and its tests ported: forbidden flags in commands and build files, the branch flow, the roadmap line, slow runs and the docs reminders. Messages name Caracal's rules (3, 6, 2), tested.
+- Left out for later: formatting waits for `.clang-format` (step 6), the leftover-programs Stop hook for the first program Claude runs (now under step 5). The slow-runs list starts empty.
+- Rule 3 now names the forbidden flags, which FROM_SIBLINGS adopted but `CLAUDE.md` never said.
+- Seen to fail: 38 planted bugs, one per behaviour, all caught; the docs check in git's `pre-commit` refused a commit with a planted broken path.
+
+### `llvm-dev` (Dec 1 2026)
+
+- Installed MSYS2's `mingw-w64-ucrt-x86_64-llvm` and `llvm-tools` 23.1.3 (84 MB download, 617 MB on disk), with the user's go. The package list was not refreshed (`pacman -S --needed`, no `-y`), so the shared `llvm-libs`, Clang and lld stayed at 23.1.3 and ClowderOS's build is unchanged.
+- Checked: a 15-line C++ program built with GCC (`llvm-config --cxxflags --ldflags --libs core --system-libs`) builds `answer() { return 42; }` in LLVM's IR, verifies and prints it.
+- GCC failed from Claude's Git Bash: "Cannot create temporary file in C:\WINDOWS\", with TMP set or `-pipe` alike, before compiling anything. The same build passed in the user's MSYS2 terminal and from Claude's PowerShell, so the compiler is built from PowerShell, as in ClowderOS.
+
+### `code-style` (Dec 1 2026)
+
+- Moved ahead of step 5 with the layer table, so the first C++ is formatted from its first line. Ocelot's `.clang-format`, `tools/format_check.py` and its tests, and the hook formatting each C++ file Claude writes, ported; no folder of others' code to skip (rule 12), and Ocelot's literal check left out as its own.
+- Seen to fail: 15 planted bugs across the check and the hook. One was missed, a gap inherited from Ocelot: nothing tested that clang-format is "not found" when neither on `PATH` nor in MSYS2's folder. A test for it now catches the plant.
+
+### `cmake-presets` (Dec 1 2026)
+
+- `CMakeLists.txt` and `CMakePresets.json` after Ocelot's, without its C and SDL: debug `-O0 -g`, release `-O2 -g` with no `-DNDEBUG`, LLVM found with `find_package`. No target yet; `caracal.exe` comes with `--version`.
+- Seen to fail: asking for LLVM "23" was refused although 23.1.3 is installed, as LLVM's package matches major and minor; it asks for 23.1 now.
+- A run with MSYS2's `usr\bin` first on `PATH` called its script named `cmd` instead of Windows' `cmd.exe`, and Windows asked the user which app should open it. Only `ucrt64\bin` goes on `PATH` now (`docs/architecture/build.md`).
+
+### `test-framework` (Dec 1 2026)
+
+- Ocelot's framework ported (`tests/test.h`, `test.cpp`, `progress.cpp`) with its 22 tests; left out: reference pictures, `--set`, `readSourceFile` (it would build this machine's repo folder into `tests.exe`).
+- Seen to fail: the build failed with the tests but no framework; then 23 planted bugs. Three were missed, two of them gaps inherited from Ocelot: with failure recording broken, the framework's own test of it went unrecorded too, and the run passed; and a nested run leaving the outer test recording into the wrong place was never checked. A `REQUIRE` that stops a test with nothing recorded is now a failure, and a nested-run test was added; both plants are caught. The third, the bar's second clamp, cannot fail while the share is clamped first (that plant is caught).
+- The first run, started through PowerShell's `Start-Process`, wrote `test_times.txt` into the repo root; `tests.exe` is run by its path.
+
+### `settings-version` (Dec 1 2026)
+
+- The user chose `--set name=value` for every setting with aliases as data, over a flag per setting. Ocelot's settings visitor ported to `base/` without sliders and live changes; `pipeline::Settings` is the one struct, empty until code generation; `driver/` reads the command line and runs caracal whole, so tests do too. `caracal --version` prints `caracal 0.1.0 (LLVM 23.1.3)`, asking LLVM itself.
+- Whole numbers are refused past what their type holds, where Ocelot's visitor clamped them; an unsigned value is compared by value, not wrapped into `int64` first.
+- Seen to fail: the build without the code, then 30 planted bugs, 29 caught. The miss was a redundant check (`from_chars` refuses empty text itself), removed.
+- The format hook mangled the help text, written as adjacent literals: clang-format split it into three-letter pieces and changed it again on a second run. The help is now a table of rows (`docs/architecture/format-check.md`); its three plants were redone and caught.
+
+
+### `visible-tests` (Dec 1 2026)
+
+- Ocelot's `visible_tests.ps1` ported with two changes: the Python tests are found (`tools/**/test_*.py`), not listed, so a new one cannot be forgotten; and only MSYS2's `ucrt64\bin` goes on `PATH`, never its `usr\bin`.
+- With `ucrt64\bin` first, `python` found MSYS2's 3.14 instead of the user's, which git's hooks run; the script skips MSYS2's.
+- PowerShell 5.1's `*>>` wrote the log in UTF-16 while other lines went in as UTF-8, and turned Python's error stream into error records ("RemoteException" for blank lines); the log is written line by line as UTF-8 now.
+- Seen to fail: a planted failing C++ test and an unlisted failing Python test file each failed the run; both removed, the run passed.
+
+### `leftover-hook` (Dec 1 2026)
+
+- The user chose a name tag over finding Claude's runs by their parent process: Claude's caracal runs carry `--set runName=claude`, the commands hook blocks a run without it, the Stop hook blocks while a tagged copy runs. `runName` is the first setting in `pipeline::Settings`.
+- Seen to fail: 11 hook tests and 1 C++ test before the code; then 3 planted bugs (the tag without a word end, `Start-Process` ignored, every copy counted as Claude's), all caught. The live hook blocked an untagged `caracal.exe --version`.
+- An expected string written as adjacent literals hit clang-format's unstable layout again; it is two named strings joined with `+`, and the `add-test` skill says so.
+
+### `readme-build` and `add-test-skill` (Dec 1 2026)
+
+- README's build section followed step by step on a fresh clone: configured, built and printed `caracal 0.1.0 (LLVM 23.1.3)` in 7 s.
+- The `add-test` skill ported from ClowderOS, for Caracal's C++ and Python tests and planting by script.

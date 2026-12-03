@@ -1,6 +1,6 @@
 # The runtime
 
-Covers: `src/runtime/`, `tests/runtime_test.cpp`, `tests/print_decimal_test.cpp`, `tools/embed_bytes.py`, `tools/test_embed_bytes.py`, `tools/generate_powers_of_ten.py`, `tools/test_generate_powers_of_ten.py`
+Covers: `src/runtime/`, `tests/runtime_test.cpp`, `tests/print_decimal_test.cpp`, `tests/stack_table_test.cpp`, `tools/embed_bytes.py`, `tools/test_embed_bytes.py`, `tools/generate_powers_of_ten.py`, `tools/test_generate_powers_of_ten.py`
 
 The code Caracal's programs carry beyond their own lines. Its small pieces (printing a whole number, run-time errors) are LLVM code written through `IRBuilder` in `src/lower/runtime.cpp`; its larger pieces are plain C++ in `src/runtime/` (the user's choice, Dec 2 2026, [building.md](../design/building.md)).
 
@@ -29,6 +29,7 @@ The code Caracal's programs carry beyond their own lines. Its small pieces (prin
 | `decimal_bits.h` | An f64's bits: the exponent field, the digits, the sign |
 | `remainder.cpp` | `fmod`, exact, on whole numbers; Python's `//` and `%` on decimals (CPython's `float_divmod`) |
 | `print_decimal.cpp` | Schubfach's shortest digits, then the printed form; `caracalFormatDecimal` |
+| `stack_table.h`, `stack_table.cpp` | The call-stack table's layout, shared with the compiler that writes it (`compiling.md`): a header of counts, then functions (image-relative start, size, their rows), rows (offset, frame), frames (name, file, line, column, the frame of the call that inlined it), texts; all 32-bit fields. `caracalStackFrame` finds an address's innermost frame: functions one by one, as the linker places them, then the rows by halving. Used only when a program stops with an error |
 | `bitcode.h` | The compiler's side: the embedded bitcode, read by `src/lower/runtime.cpp` |
 
 ## Printing a decimal

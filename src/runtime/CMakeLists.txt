@@ -2,10 +2,12 @@
 set(RUNTIME_SOURCES
     print_decimal.cpp
     remainder.cpp
+    stack_table.cpp
 )
 set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/runtime.h
     ${CMAKE_CURRENT_SOURCE_DIR}/decimal_bits.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/stack_table.h
 )
 
 # The table of powers of ten for printing decimals, worked out exactly by a script (docs/architecture/runtime.md).

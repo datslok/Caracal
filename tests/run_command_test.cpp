@@ -210,8 +210,8 @@ TEST(theTimeReportNamesEachStageInTheOrderTheyRan) {
     CHECK_EQUAL(run.exitCode, 0);
     CHECK_EQUAL(run.output, std::string("42\n"));
     CHECK(run.errors.starts_with("compile time of fib.car:\n"));
-    CHECK_EQUAL(reportedStages(run.errors),
-                (Stages{"cache", "reading", "lexing", "parsing", "checking", "lowering", "LLVM", "linking", "total"}));
+    CHECK_EQUAL(reportedStages(run.errors), (Stages{"cache", "reading", "lexing", "parsing", "checking", "lowering",
+                                                    "LLVM", "stack table", "linking", "total"}));
 }
 
 TEST(theTimeReportOfAProgramFromTheCacheSaysSo) {

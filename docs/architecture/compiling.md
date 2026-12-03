@@ -1,6 +1,6 @@
 # From a .car file to an .exe
 
-Covers: `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`, `tests/run_test.cpp`, `tests/build_helpers.h`, `tests/build_helpers.cpp`, `tests/compile_speed.cpp`, `tests/unwind_test.cpp`, `tests/debug_locations_test.cpp`, `examples/`
+Covers: `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`, `tests/run_test.cpp`, `tests/build_helpers.h`, `tests/build_helpers.cpp`, `tests/compile_speed.cpp`, `tests/unwind_test.cpp`, `tests/debug_locations_test.cpp`, `tests/stack_table_test.cpp`, `tests/machine_code.h`, `tests/machine_code.cpp`, `examples/`
 
 How a `.car` file becomes a Windows program, through every layer of `docs/LAYOUT.md`. Each layer holds phase 2's slice so far; the later steps of `ROADMAP.md` widen them one by one. The foundations they stand on (names, positions, messages): `foundations.md`.
 
@@ -43,8 +43,9 @@ Names and types, and the checked program as plain data: `checker.md`.
 ## `codegen/`
 
 - **The target** is `x86_64-pc-windows-msvc` at the `processor` level, `x86-64-v2` by default, `x86-64-v3` or `x86-64-v4` for newer ones (`--set processor=`, `runtime.md`).
-- **`optimize`** (`codegen::Options`, `--set optimize=0` to `3`, default 2): LLVM's new pass manager at that level, then machine code into `<name>.obj` in the work folder. The LLVM code is verified first; broken code is a compiler bug, thrown.
+- **`optimize`** (`codegen::Options`, `--set optimize=0` to `3`, default 2): LLVM's new pass manager at that level, then machine code into memory, written out as `<name>.obj` in the work folder. The LLVM code is verified first; broken code is a compiler bug, thrown.
 - **Every function gets `uwtable`,** and the module the flag for functions LLVM makes itself, before optimising: Windows walks a stack by each function's unwind entry, and LLVM writes none for a function that can't throw unless asked. Only a leaf, calling nothing and never moving the stack pointer, may go without ([CALL_STACK.md](../research/CALL_STACK.md)).
+- **The call-stack table** (`stack_table.cpp`, timed as the stage "stack table"): after optimising, every function with a place in the debug data becomes external, so another object can point at it. The object's DWARF is read back from memory (`DWARFContext`): each function's code from its entry, matched to its symbol; a row wherever a line-table row or an inlined call's range starts, merged when the frame stays the same; each row's chain of inlined frames from `getInliningInfoForAddress`, frames and texts kept once each. The table (layout in `src/runtime/stack_table.h`, `runtime.md`) is a module of its own: one constant, `caracalStackTable`, in the section `.cstack`, each function's start `trunc(@f - @__ImageBase)`, written as `stack_table.obj` and linked with the program. It grows with the program's code.
 - **Import libraries** are written by LLVM from the import list (`writeImportLibrary`), one per system library: no Windows SDK.
 - **`link.cpp` is the one place lld is called,** as a library: `/entry:caracalStart /subsystem:console /machine:x64 /nodefaultlib /Brepro`. A failed link is a `link-failed` message holding lld's own words. lld that crashed can't run again, so a second link after that throws.
 - **The result** for `print(42)` imports only kernel32 and is identical build after build (lld's /Brepro hashes the file for its time stamp).

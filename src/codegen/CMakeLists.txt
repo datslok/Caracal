@@ -3,5 +3,6 @@ add_library(codegen STATIC
     codegen.cpp
     link.cpp
     options.cpp
+    stack_table.cpp
 )
-target_link_libraries(codegen PUBLIC lower diagnostics PRIVATE lldCOFF lldCommon)
+target_link_libraries(codegen PUBLIC lower diagnostics PRIVATE runtime lldCOFF lldCommon)
