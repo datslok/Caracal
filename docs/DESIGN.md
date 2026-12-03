@@ -56,7 +56,6 @@ To decide, roughly in this order:
 - Calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
 - A project's settings file: its name and format
 - Formatting a printed number: choosing other than the default exponent form ([numbers](design/numbers.md)), digits after the dot, padding for tables; "easy" (the user's ask, Dec 2 2026)
-- A recursive function with no types at all (`fib(n) :=` calling itself), which the rule "a function that calls itself writes its return type" forbids today: C++'s rule, where a `return` above the self-call settles the type *(from memory)*, was recommended (Dec 2 2026); phase 3, with untyped parameters
 - Changing a `for` loop's variable inside the loop (`for i in 0 ..< n:` then `i = 2`): Python allows it, for the next round only; until decided it is `not-built-yet`
 - A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects
 - Smaller ones kept in their topic files: `true`, `false` and a "nothing" value ([names](design/names.md)); the lone `_` with unpacking (names); the GPU call's spelling ([building](design/building.md))

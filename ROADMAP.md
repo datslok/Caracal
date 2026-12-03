@@ -97,13 +97,13 @@ Milestone: a projectile simulation printing a table.
 - [ ] Number rules, `->`, every type's overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
     - [x] Researched ([NUMBER_RULES.md](docs/research/NUMBER_RULES.md)): `research-number-rules`
     - [ ] Decided, one at a time: wrapping's spelling, `-> u8` that doesn't fit, whole powers, open ranges, `_`
-        - [x] `wrap`, `->` that doesn't fit, whole to decimal, comparing types, whole powers, `by` (a keyword), `<..` and `<..<`: `decide-*`
+        - [x] `wrap`, `->` that doesn't fit, whole to decimal, comparing types, whole powers, `by` (a keyword), `<..` and `<..<`, untyped recursion: `decide-*`
     - [ ] Every number type, `i8` to `u64` and `f32`, each with its overflow checks
     - [ ] `->` converts between number types
     - [ ] Powers, `^`
     - [ ] `const`, worked out while compiling
     - [ ] Ranges as values, outside `for`; `<..` and `<..<`, each form tested everywhere
-    - [ ] Untyped parameters, a function made once per type it's called with
+    - [ ] Untyped parameters, a function made once per type it's called with; recursion typed by a `return` above
     - [ ] Tuples, unpacking and `_`
     - [ ] Named arguments and default values
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
