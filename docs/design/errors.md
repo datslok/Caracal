@@ -57,9 +57,9 @@ except FileNotFound:
 - **Running out of stack is a run-time error with its call stack** (the user's choice, Dec 3 2026): the OS's guard page notices it, so a call costs nothing more; a handler installed at start prints the error and the stack from where it broke, in a patch of stack reserved for it (Windows' stack guarantee; on Linux, the signal stack it needs anyway), then exits with 101. It reads (the user's choice, Dec 3 2026), the size the program's own stack:
 
   ```
-  error at run time: stack overflow: calls nested too deep for the 1 MB stack
+  error at run time: stack overflow: calls nested too deep for the 8 MB stack
    --> deep.car:2:12 in down
-  called from deep.car:2:12 in down, 21,302 times
+  called from deep.car:2:12 in down, 174,758 times
   called from deep.car:4:7
   help: a function that calls itself needs a case that stops it, like `if n < 2: return n`
   ```
