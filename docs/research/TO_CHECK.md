@@ -82,3 +82,4 @@ Background only: no decision rests on these.
 | C and Go wrap `-x` on an unsigned value silently (Dec 3 2026) | NUMBER_TYPES.md, negating an unsigned number |
 | Schubfach's float case needs 64-bit products; Java's `Float.toString` uses it; Ryu has `f2s` (Dec 3 2026) | NUMBER_TYPES.md, printing an f32 |
 | Rust, Swift, Julia (`0.1f0`) and Java print an f32 0.1 as shortest digits; C's `%g` shows `0.100000001` (Dec 3 2026) | NUMBER_TYPES.md, printing an f32 |
+| Go's gc compiler limits integer constants to 512 bits (Dec 3 2026) | NUMBER_TYPES.md, how large a written whole number gets; numbers.md, `wholeNumberBits` |
