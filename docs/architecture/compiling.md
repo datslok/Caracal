@@ -1,6 +1,6 @@
 # From a .car file to an .exe
 
-Covers: `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`, `tests/run_test.cpp`, `tests/build_helpers.h`, `tests/build_helpers.cpp`, `tests/compile_speed.cpp`, `examples/`
+Covers: `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`, `tests/run_test.cpp`, `tests/build_helpers.h`, `tests/build_helpers.cpp`, `tests/compile_speed.cpp`, `tests/unwind_test.cpp`, `examples/`
 
 How a `.car` file becomes a Windows program, through every layer of `docs/LAYOUT.md`. Each layer holds phase 2's slice so far; the later steps of `ROADMAP.md` widen them one by one. The foundations they stand on (names, positions, messages): `foundations.md`.
 
@@ -43,6 +43,7 @@ Names and types, and the checked program as plain data: `checker.md`.
 
 - **The target** is `x86_64-pc-windows-msvc` at the `processor` level, `x86-64-v2` by default, `x86-64-v3` or `x86-64-v4` for newer ones (`--set processor=`, `runtime.md`).
 - **`optimize`** (`codegen::Options`, `--set optimize=0` to `3`, default 2): LLVM's new pass manager at that level, then machine code into `<name>.obj` in the work folder. The LLVM code is verified first; broken code is a compiler bug, thrown.
+- **Every function gets `uwtable`,** and the module the flag for functions LLVM makes itself, before optimising: Windows walks a stack by each function's unwind entry, and LLVM writes none for a function that can't throw unless asked. Only a leaf, calling nothing and never moving the stack pointer, may go without ([CALL_STACK.md](../research/CALL_STACK.md)).
 - **Import libraries** are written by LLVM from the import list (`writeImportLibrary`), one per system library: no Windows SDK.
 - **`link.cpp` is the one place lld is called,** as a library: `/entry:caracalStart /subsystem:console /machine:x64 /nodefaultlib /Brepro`. A failed link is a `link-failed` message holding lld's own words. lld that crashed can't run again, so a second link after that throws.
 - **The result** for `print(42)` imports only kernel32 and is identical build after build (lld's /Brepro hashes the file for its time stamp).
@@ -59,4 +60,4 @@ Caracal's own stages are a small part of a build; LLVM and lld take nearly all o
 
 ## Tests
 
-`tests/lex_test.cpp`, `parse_test.cpp`, `check_test.cpp` run the front end on text (`tests/compile_helpers.h`) and check each message's line, column, kind, text and underline length. `tests/build_test.cpp` builds programs into a fresh temporary folder (`tests/build_helpers.h`), runs them with a timeout (`tests/process_helpers.h`) and checks what they print, that two builds are identical, and that only kernel32 is imported. `tests/run_test.cpp` runs each program built at `-O0` and `-O2`, which must agree, and checks its output, its standard error kept apart, and its exit code: arithmetic, blocks, loops, functions, `and` and `or`, decimals, and each run-time error.
+`tests/lex_test.cpp`, `parse_test.cpp`, `check_test.cpp` run the front end on text (`tests/compile_helpers.h`) and check each message's line, column, kind, text and underline length. `tests/build_test.cpp` builds programs into a fresh temporary folder (`tests/build_helpers.h`), runs them with a timeout (`tests/process_helpers.h`) and checks what they print, that two builds are identical, and that only kernel32 is imported. `tests/unwind_test.cpp` reads a built program's object at `-O0` and `-O2` and checks every function has an unwind entry or is a leaf, told by LLVM's disassembler. `tests/run_test.cpp` runs each program built at `-O0` and `-O2`, which must agree, and checks its output, its standard error kept apart, and its exit code: arithmetic, blocks, loops, functions, `and` and `or`, decimals, and each run-time error.

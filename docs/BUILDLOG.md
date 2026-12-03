@@ -218,3 +218,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A body on its header's line is parsed as a block of that one line, so the checker and lowering needed no change; a one-line function holding `=` or `+=` takes the same path and gives nothing.
 - Its `if` chain closes before a block wrongly below a one-line body; the first try left that block's lines inside the `if`, which `aBodyOnTheHeaderLineMayNotHaveABlockBelowToo` caught.
 - Plants caught: no header check for `if` (two tests), none for a function's line (only once `if a: k() := 1` was added to the tests), no `+=` look on a function's line (two), the header's own definition flag lost after a broken body (one), the closing node skipped (a crash).
+
+### `stack-capture` (Dec 3 2026)
+
+- Without `uwtable`, three of the runtime's functions had no unwind entry, so a walk through them would have stopped; Caracal's own functions had entries only because LLVM hadn't proved them unable to throw.
+- With it, one function still had none at `-O2`: `caracalFormatDecimal` optimised to a lone `ret`, a leaf, which Windows' rule allows. The test tells leaves apart with LLVM's x86 disassembler, already in the LLVM library linked.
+- Plants caught: no `uwtable` at all, the module flag alone (three functions each), and three weakenings of the leaf check, by a test of hand-written machine code; the build test alone couldn't catch those, as nothing reaches the check once the fix is in.

@@ -39,6 +39,7 @@ add_executable(tests
     unicode_test.cpp
     nfc_test.cpp
     utf8_test.cpp
+    unwind_test.cpp
     runtime_test.cpp
     print_decimal_test.cpp
     lessons_test.cpp
