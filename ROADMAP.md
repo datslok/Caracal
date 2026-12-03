@@ -113,7 +113,7 @@ Milestone: a projectile simulation printing a table.
     - [x] Decimals of written numbers worked out in the type they meet, as at run time; f32 `//` and `%` fixed: `decimals-in-their-type`
     - [ ] Whole numbers of any two types compare by their true values
         - [x] Researched ([COMPARISONS.md](docs/research/COMPARISONS.md)): `research-true-value-compare`
-        - [ ] Decided: a written number outside the typed side's range (`lives < 300` with `lives: u8`)
+        - [x] Decided: a written number out of the typed side's range, compared, with a warning: `decide-out-of-range-compare`
         - [ ] Whole against whole, any two types, by Swift's cases, lowered
         - [ ] Whole against decimal, Python's exact way without big numbers, a runtime function
     - [ ] `->` converts between number types
