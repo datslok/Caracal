@@ -12,7 +12,7 @@ The code Caracal's programs carry beyond their own lines. Its small pieces (prin
 ## Three builds of one source
 
 - **By GCC, into the compiler:** the `runtime` library, used by the tests and by the checker when it folds written numbers, so `7.5 % 2.0` worked out while compiling is the bit the program would compute.
-- **By clang, into programs as bitcode** (`print_decimal.cpp`, `remainder.cpp`, worth inlining): `src/runtime/CMakeLists.txt` compiles each file to bitcode with MSYS2's clang, which must be the version of the LLVM Caracal links (checked when configuring), joins them with `llvm-link`, and `tools/embed_bytes.py` turns the result into a byte array in the `runtime_bitcode` library. Paths in it are made relative, so no folder of this machine is in the compiler.
+- **By clang, into programs as bitcode** (`compare.cpp`, `print_decimal.cpp`, `remainder.cpp`, worth inlining): `src/runtime/CMakeLists.txt` compiles each file to bitcode with MSYS2's clang, which must be the version of the LLVM Caracal links (checked when configuring), joins them with `llvm-link`, and `tools/embed_bytes.py` turns the result into a byte array in the `runtime_bitcode` library. Paths in it are made relative, so no folder of this machine is in the compiler.
 - **By clang, into programs as machine code** (`stack_print.cpp`, `stack_table.cpp`, large and run only after an error; the user's choice, Dec 3 2026, [building.md](../design/building.md)): one object a file, with `-fasynchronous-unwind-tables`, which clang leaves out here unless asked, so Windows can walk through the printer; `llvm-lib` packs them into `runtime.lib` (deterministic by itself, objects named without a folder), embedded by `embed_bytes.py` in the `runtime_machine_code` library. LLVM never optimises them again: as bitcode, the printer cost every build that may stop with an error about 25 ms ([research](../research/RUNTIME_OBJECTS.md)).
 
 ## Into a program
@@ -30,6 +30,7 @@ The code Caracal's programs carry beyond their own lines. Its small pieces (prin
 |---|---|
 | `runtime.h` | The functions programs and the checker call |
 | `decimal_bits.h` | An f64's bits: the exponent field, the digits, the sign |
+| `compare.cpp` | A 64-bit whole number against a decimal by true value, CPython's `float_richcompare` without big numbers: exact as f64s up to 2^53, past it by the sign or by whole parts then the fraction; `caracalCompareWholeDecimal`, `caracalCompareUnsignedDecimal` answer less, equal, greater or unordered (`nan`) |
 | `remainder.cpp` | `fmod`, exact, on whole numbers; Python's `//` and `%` on decimals (CPython's `float_divmod`); the f32 forms through the f64 ones |
 | `print_decimal.cpp` | Schubfach's shortest digits, then the printed form; `caracalFormatDecimal`, `caracalFormatF32` |
 | `stack_table.h`, `stack_table.cpp` | The call-stack table's layout, shared with the compiler that writes it (`compiling.md`): a header of counts, then functions (image-relative start, size, their rows), rows (offset, frame), frames (name, file, line, column, the frame of the call that inlined it), texts; all 32-bit fields. `caracalStackFrame` finds an address's innermost frame: functions one by one, as the linker places them, then the rows by halving. Used only when a program stops with an error |

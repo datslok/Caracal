@@ -11,6 +11,15 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `whole-compare-decimal` (Dec 3 2026)
+
+- A whole number against a decimal compares by true value, as Python: `2^53 + 1 > 2^53` holds, where converting first (C's way) makes them equal, and a `u64`'s largest is below `2^64`. An f32 and an f64 still don't mix in a comparison.
+- At run time: up to 32 bits both sides are exact f64s, one `fcmp`; 64 bits call `caracalCompareWholeDecimal` (CPython's `float_richcompare` without big numbers, in the runtime's bitcode, so it inlines), which answers less, equal, greater or unordered.
+- Written numbers cost nothing at run time (the user's choice A): the checker remakes `steps < 999.5` as `steps < 1000` and `x < 2^53 + 1` as `x <= 2^53`; `steps == 2.5`, `x == 2^53 + 1` and `nan` warn as always true or false. It replaces `alwaysSameAnswer`, which handled only whole numbers out of range.
+- A written number now always goes on the right, so `0 < x` is checked as `x > 0`; one test's listing changed with it.
+- A written decimal's true value is its nearest f64, not its full text: `steps == 2.00000000000000000001` reads as `steps == 2.0`.
+- Plants caught: lowering not mirroring the operator with the decimal on the left; `>` rounding the bound up instead of down; the bound above `2^53 + 1` taken as the one below.
+
 ### `whole-compare-any-types` (Dec 3 2026)
 
 - Lowering widens both sides exactly to one type holding every value of both; mixed signs with the unsigned side at least as wide go to a signed type twice its size (`i128` for a `u64`), one rule for every pair instead of Swift's three cases, as LLVM compares an `i128` in two instructions.

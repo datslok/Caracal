@@ -8,8 +8,9 @@ count = 2.5
 count += g
 # message at 14: mismatched-types: `wrong` is an i64, but this is a decimal (3)
 wrong: i64 = 1.5
-# message at 14: mismatched-types: `<` can't mix an i64 and an f64 (1)
-odd := count < g
+single: f32 = 1.5
+# message at 15: mismatched-types: `<` can't mix an f32 and an f64 (1)
+odd := single < g
 # message at 8: unknown-name: `small` isn't defined (5)
 print(-small)
 small := count < 4

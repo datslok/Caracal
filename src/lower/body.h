@@ -75,6 +75,9 @@ private:
     llvm::Value* divide(const program::Instruction& instruction, llvm::Value* left, llvm::Value* right);
     llvm::Value* negate(const program::Instruction& instruction);
     llvm::Value* compare(const program::Instruction& instruction);
+    static llvm::CmpInst::Predicate predicateOf(program::Op comparison, bool decimal, bool isSigned);
+    llvm::Value* wholeAgainstDecimal(program::Op comparison, llvm::Value* left, llvm::Value* right,
+                                     program::Type leftType, program::Type rightType);
     struct Widened {
         llvm::Value* left;
         llvm::Value* right;

@@ -169,6 +169,14 @@ llvm::Value* Runtime::remainderDecimal(llvm::IRBuilder<>& builder, llvm::Value* 
     return decimalCall(builder, "caracalRemainder", left, right);
 }
 
+llvm::Value* Runtime::compareWholeDecimal(llvm::IRBuilder<>& builder, llvm::Value* whole, llvm::Value* decimal,
+                                          bool isUnsigned) {
+    const char* name = isUnsigned ? "caracalCompareUnsignedDecimal" : "caracalCompareWholeDecimal";
+    llvm::FunctionType* type =
+        llvm::FunctionType::get(builder.getInt32Ty(), {builder.getInt64Ty(), builder.getDoubleTy()}, false);
+    return builder.CreateCall(libraryFunction(name, type), {whole, decimal});
+}
+
 /*
  * The bitcode clang made when Caracal was built (src/runtime/CMakeLists.txt), read back and linked in, only what the
  * program calls. Its functions become internal, so LLVM may inline them and drops what goes unused, and lose clang's

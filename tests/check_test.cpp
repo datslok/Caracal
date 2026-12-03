@@ -104,11 +104,11 @@ TEST(writtenNumbersAreWorkedOutWhileCompiling) {
                        "4: integer i64 -4", "5: writeLocal L2 %4"}));
 }
 
-// `0 < x <= 10` is `0 < x and x <= 10`, with `x` read once.
+// `0 < x <= 10` is `x > 0 and x <= 10` (a written number goes on the right), with `x` read once.
 TEST(aChainComparesItsMiddleOnce) {
     CHECK_EQUAL(checked("x := 5\nok := 0 < x <= 10\n"),
-                (Lines{"0: integer i64 5", "1: writeLocal L0 %0", "2: integer i64 0", "3: readLocal i64 L0",
-                       "4: less boolean %2 %3", "5: andStart %4", "6: integer i64 10", "7: lessEqual boolean %3 %6",
+                (Lines{"0: integer i64 5", "1: writeLocal L0 %0", "2: readLocal i64 L0", "3: integer i64 0",
+                       "4: greater boolean %2 %3", "5: andStart %4", "6: integer i64 10", "7: lessEqual boolean %2 %6",
                        "8: shortCircuitEnd boolean %7", "9: writeLocal L1 %8"}));
 }
 

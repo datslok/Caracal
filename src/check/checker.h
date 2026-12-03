@@ -226,7 +226,18 @@ private:
     void warnWrittenZero(const Operand& divisor, std::optional<double> result, base::Span division);
     Operand comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     program::Type comparedType(const Operand& side, const Operand& other) const;
-    std::optional<bool> alwaysSameAnswer(lex::TokenKind op, const Operand& left, const Operand& right);
+    // A comparison against a written number, made exact: `typed operation bound`, or its answer for every value.
+    struct ExactComparison {
+        std::optional<bool> answer = {};
+        std::string why = {};
+        program::Op operation = program::Op::equal;
+        Operand bound = {};
+    };
+    program::InstructionId againstWritten(program::Op operation, program::Type type, program::InstructionId typedValue,
+                                          const Operand& written);
+    ExactComparison wholeAgainstWritten(program::Op operation, program::Type type, const Operand& written);
+    ExactComparison decimalAgainstWritten(program::Op operation, program::Type type, const Operand& written);
+    static base::BigInteger wholeBound(double whole);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand range(lex::TokenKind op, const Operand& left, const Operand& right);
     void startShortCircuit(std::uint32_t logicNode);

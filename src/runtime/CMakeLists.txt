@@ -2,6 +2,7 @@
 # as bitcode; large, rarely run ones as machine code made once, which LLVM never optimises again (the user's choice,
 # docs/design/building.md). GCC builds all of them into the compiler too.
 set(RUNTIME_BITCODE_SOURCES
+    compare.cpp
     print_decimal.cpp
     remainder.cpp
 )
