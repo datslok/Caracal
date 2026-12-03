@@ -700,7 +700,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());
     const Type returns = *called.returnType;
     const program::InstructionId result =
-        emit({.op = Op::call, .type = returns, .first = callee.id, .second = firstArgument});
+        emit({.op = Op::call, .type = returns, .first = callee.id, .second = firstArgument, .at = callee.span.start});
     if (returns == Type::nothing) {
         return {.kind = OperandKind::nothing};
     }

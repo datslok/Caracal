@@ -1,5 +1,6 @@
 #pragma once
 
+#include "lower/debug_locations.h"
 #include "lower/runtime.h"
 #include "program/program.h"
 #include "source/source_files.h"
@@ -17,13 +18,15 @@ namespace lower {
 // The LLVM type a value of the type is.
 llvm::Type* typeOf(program::Type type, llvm::LLVMContext& context);
 
-// What every body's lowering shares: the checked program, the files for run-time errors' places, each function's
-// LLVM function, and the runtime.
+// What every body's lowering shares: the checked program and its names, the files for run-time errors' places, each
+// function's LLVM function, the runtime, and the debug data's places.
 struct ProgramParts {
     const program::Program& program;
+    const base::Interner& names;
     const source::SourceFiles& files;
     const std::vector<llvm::Function*>& functions;
     Runtime& runtime;
+    DebugLocations& debug;
 };
 
 /*
@@ -97,10 +100,13 @@ private:
     program::Type operandType(const program::Instruction& instruction) const;
     // " --> file:line:column" and the line's end, for a run-time error at the position.
     std::string place(base::Position at) const;
+    // The code made from here on is at the position, in LLVM's debug data: what the call stack is named from.
+    void locate(base::Position at);
 
     const ProgramParts& parts;
     const program::Function& function;
     llvm::Function* target;
+    llvm::DISubprogram* subprogram;
     llvm::IRBuilder<> builder;
     std::vector<llvm::Value*> values;
     std::vector<llvm::Value*> slots;

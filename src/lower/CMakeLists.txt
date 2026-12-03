@@ -1,5 +1,6 @@
 add_library(lower STATIC
     body.cpp
+    debug_locations.cpp
     lower.cpp
     runtime.cpp
     windows_calls.cpp

@@ -1,6 +1,6 @@
 # From a .car file to an .exe
 
-Covers: `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`, `tests/run_test.cpp`, `tests/build_helpers.h`, `tests/build_helpers.cpp`, `tests/compile_speed.cpp`, `tests/unwind_test.cpp`, `examples/`
+Covers: `src/lower/`, `src/codegen/`, `src/pipeline/build.h`, `src/pipeline/build.cpp`, `tests/run_test.cpp`, `tests/build_helpers.h`, `tests/build_helpers.cpp`, `tests/compile_speed.cpp`, `tests/unwind_test.cpp`, `tests/debug_locations_test.cpp`, `examples/`
 
 How a `.car` file becomes a Windows program, through every layer of `docs/LAYOUT.md`. Each layer holds phase 2's slice so far; the later steps of `ROADMAP.md` widen them one by one. The foundations they stand on (names, positions, messages): `foundations.md`.
 
@@ -37,6 +37,7 @@ Names and types, and the checked program as plain data: `checker.md`.
 - **Decimals** follow IEEE: `/` by zero gives `inf` or `nan`; `==` is LLVM's ordered `oeq`, `!=` the unordered `une`, so `nan != nan`. A program using decimals defines `_fltused`, the symbol LLVM's code names for the C runtime.
 - **The runtime** (`runtime.cpp`) is LLVM code of our own, each piece defined when a program first uses it: `caracal.writeInteger` (digits written backwards into a 24-byte buffer by remainders of 10, the magnitude divided unsigned so the most negative i64 prints too, then one write), and one function per run-time error (overflow, negation, division by zero), cold and never returning: the message on standard error, ` --> file:line:column`, then exit code 101 (`runtimeErrorExitCode`; `docs/design/errors.md`). Texts are kept once each. Its larger pieces are C++ merged in from bitcode (`runtime.md`): decimal `//` and `%`, and printing a decimal, through `caracal.writeDecimal`, which lays the text out with `caracalFormatDecimal` into a buffer set aside at its start, adds the line's end and writes once.
 - **Every call into Windows is in `windows_calls.cpp`** (the user's choice, `docs/design/building.md`): `GetStdHandle`, `WriteFile`, `ExitProcess` from kernel32, each declared `dllimport` when first used and listed as an import, in that order (rule 9).
+- **Places for the call stack** (`debug_locations.cpp`): each function and call gets its source position in LLVM's debug data, which LLVM writes as DWARF into the object (no `"CodeView"` flag) and lld leaves out of the program. Full debug level, not line tables only, which drops a function's own entry, and so its name, when nothing was inlined into it; there are no variables or types to describe. Only calls and arithmetic carry a position; the code between keeps the last one. Files are named as the messages name them, with no folder entry; the script's name is empty until `stack-print` decides what it is shown as (`docs/research/CALL_STACK.md`).
 - **Plain bytes** for now; `WriteConsoleW` for a console comes with text.
 
 ## `codegen/`
