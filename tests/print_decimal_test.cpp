@@ -17,7 +17,8 @@
 namespace {
 
 // The shortest digits as C++'s library finds them: its scientific form read back into digits and an exponent.
-runtime::ShortestDecimal libraryShortest(double value) {
+template <typename Decimal>
+runtime::ShortestDecimal libraryShortest(Decimal value) {
     char text[64];
     const std::to_chars_result written = std::to_chars(text, text + sizeof text, value, std::chars_format::scientific);
     const std::string scientific(text, written.ptr);
@@ -38,9 +39,10 @@ std::string described(runtime::ShortestDecimal decimal) {
 }
 
 // Counts the values whose digits differ from the library's, reporting the first few.
+template <typename Decimal>
 class Comparison {
 public:
-    void check(double value) {
+    void check(Decimal value) {
         const runtime::ShortestDecimal ours = runtime::shortestDecimal(value);
         const runtime::ShortestDecimal expected = libraryShortest(value);
         if (ours.digits == expected.digits && ours.exponent == expected.exponent) {
@@ -61,12 +63,18 @@ std::string printed(double value) {
     return std::string(text, static_cast<std::size_t>(length));
 }
 
+std::string printed(float value) {
+    char text[runtime::decimalTextBytes];
+    const int length = runtime::caracalFormatF32(value, text);
+    return std::string(text, static_cast<std::size_t>(length));
+}
+
 } // namespace
 
 // Random bit patterns reach every exponent; the shortest digits are unique, so the two must agree to the digit.
 TEST(shortestDigitsMatchTheLibraryOnRandomDecimals) {
     std::mt19937_64 random(20261202);
-    Comparison comparison;
+    Comparison<double> comparison;
     for (int round = 0; round < 300'000; ++round) {
         const double value = std::abs(std::bit_cast<double>(random()));
         if (std::isfinite(value) && value != 0) {
@@ -79,7 +87,7 @@ TEST(shortestDigitsMatchTheLibraryOnRandomDecimals) {
 // The awkward places: the smallest subnormals, where the method's interval is widest; each power of two, where the
 // gap below is half the gap above; whole numbers; the neighbours of each power of ten.
 TEST(shortestDigitsMatchTheLibraryAtTheEdges) {
-    Comparison comparison;
+    Comparison<double> comparison;
     for (std::uint64_t bits = 1; bits <= 20'000; ++bits) {
         comparison.check(std::bit_cast<double>(bits));
     }
@@ -154,4 +162,76 @@ TEST(zerosInfinitiesAndNotANumberHaveTheirWords) {
 TEST(theLongestDecimalFitsItsBuffer) {
     CHECK_EQUAL(printed(-2.2250738585072014e-308), "-2.2250738585072014e-308");
     CHECK(printed(-0.00012345678901234567).size() < runtime::decimalTextBytes);
+}
+
+// An f32 by its own shortest digits (docs/design/numbers.md, "Printing a decimal"); every f32 is checked by the slow
+// suite every_f32.
+TEST(f32ShortestDigitsMatchTheLibraryOnRandomDecimals) {
+    std::mt19937 random(20261203);
+    Comparison<float> comparison;
+    for (int round = 0; round < 300'000; ++round) {
+        const float value = std::abs(std::bit_cast<float>(static_cast<std::uint32_t>(random())));
+        if (std::isfinite(value) && value != 0) {
+            comparison.check(value);
+        }
+    }
+    CHECK_EQUAL(comparison.mismatches, 0);
+}
+
+TEST(f32ShortestDigitsMatchTheLibraryAtTheEdges) {
+    Comparison<float> comparison;
+    for (std::uint32_t bits = 1; bits <= 20'000; ++bits) {
+        comparison.check(std::bit_cast<float>(bits));
+    }
+    for (std::uint32_t exponent = 1; exponent < 0xFF; ++exponent) {
+        const float power = std::bit_cast<float>(exponent << 23);
+        comparison.check(power);
+        comparison.check(std::nextafter(power, 0.0f));
+        comparison.check(std::nextafter(power, std::numeric_limits<float>::infinity()));
+    }
+    for (int whole = 1; whole <= 20'000; ++whole) {
+        comparison.check(static_cast<float>(whole));
+    }
+    // From 1e-44: 1e-45 is the smallest f32, its neighbour below zero, which has no shortest digits.
+    for (int exponent = -44; exponent <= 38; ++exponent) {
+        const std::string written = std::format("1e{}", exponent);
+        float power = 0;
+        std::from_chars(written.data(), written.data() + written.size(), power);
+        comparison.check(power);
+        comparison.check(std::nextafter(power, 0.0f));
+        comparison.check(std::nextafter(power, std::numeric_limits<float>::infinity()));
+    }
+    comparison.check(std::numeric_limits<float>::max());
+    comparison.check(std::numeric_limits<float>::min());
+    CHECK_EQUAL(comparison.mismatches, 0);
+}
+
+TEST(f32PrintsLikeAnyDecimal) {
+    CHECK_EQUAL(printed(0.1f), "0.1");
+    CHECK_EQUAL(printed(1.0f / 3.0f), "0.33333334");
+    CHECK_EQUAL(printed(-9.81f), "-9.81");
+    CHECK_EQUAL(printed(1.0f), "1.0");
+    CHECK_EQUAL(printed(0.0001f), "0.0001");
+    CHECK_EQUAL(printed(1e-5f), "1e-5");
+}
+
+// Plain up to 8 digits before the point, where an f32's whole numbers stop being exact (the user's choice).
+TEST(f32TakesAnExponentFromTenToTheEight) {
+    CHECK_EQUAL(printed(16777216.0f), "16777216.0");
+    CHECK_EQUAL(printed(16777217.0f), "16777216.0");
+    CHECK_EQUAL(printed(99999990.0f), "99999990.0");
+    CHECK_EQUAL(printed(1e8f), "1e8");
+    CHECK_EQUAL(printed(123456789.0f), "1.2345679e8");
+    CHECK_EQUAL(printed(3e15f), "3e15");
+    CHECK_EQUAL(printed(std::numeric_limits<float>::max()), "3.4028235e38");
+    CHECK_EQUAL(printed(std::numeric_limits<float>::min()), "1.1754944e-38");
+    CHECK_EQUAL(printed(std::numeric_limits<float>::denorm_min()), "1e-45");
+}
+
+TEST(f32ZerosInfinitiesAndNotANumberHaveTheirWords) {
+    CHECK_EQUAL(printed(0.0f), "0.0");
+    CHECK_EQUAL(printed(-0.0f), "-0.0");
+    CHECK_EQUAL(printed(std::numeric_limits<float>::infinity()), "inf");
+    CHECK_EQUAL(printed(-std::numeric_limits<float>::infinity()), "-inf");
+    CHECK_EQUAL(printed(std::numeric_limits<float>::quiet_NaN()), "nan");
 }

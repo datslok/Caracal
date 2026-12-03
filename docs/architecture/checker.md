@@ -36,7 +36,7 @@ The syntax tree into the checked program, after the parser (`compiling.md`): wha
 ## Names
 
 - **One binding per name** (`scopes.h`): a name can't be defined again while it lives, so a table indexed by the name's number gives its one meaning, and a list of what each open block defined undoes it at the block's end. A lookup costs one index, however large the program.
-- **Bindings:** a local, a function, `print`, `inf` and `nan` (operands like a written decimal), a type (`i64`, `f64`), a type for phase 3 (`f32`, `u8` and the rest give `not-built-yet`), a name left over from some branches of an `if` (`defined-in-some-branches` when used), or a broken definition, which every use accepts in silence.
+- **Bindings:** a local, a function, `print`, `inf` and `nan` (operands like a written decimal), a type (`i64`, `f64`, `f32`, `u8` and the rest), a name left over from some branches of an `if` (`defined-in-some-branches` when used), or a broken definition, which every use accepts in silence.
 - **Functions don't see the script's variables:** the script's names are found before any body, so a function using one hears why (`script-variable-in-function`).
 - **"Did you mean"** (`suggest.cpp`): Rust's way. A name differing only in ASCII capitals comes first. Otherwise, the closest within a third of the typed name's characters, counted by restricted Damerau-Levenshtein, where swapping neighbours is one edit. Ties go to the earliest candidate: the built-in names first, then the names in reach, in the order they were defined (rule 9). It runs only for an unknown name, over the names in reach. The suggestion is a help line with a `maybe` fix; so is "to change it, write `x = v`" for a variable defined again, and a decimal divided by a written zero gets a `sure` one, the same value spelled `inf`, `-inf` or `nan`.
 
@@ -58,7 +58,7 @@ The syntax tree into the checked program, after the parser (`compiling.md`): wha
 
 - **No cascades:** a failed part is an error operand that every later check accepts in silence, so `print(prnt(1))` gives one message. A local whose definition failed is broken, and its uses are silent too.
 - **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `mismatched-types`, `not-true-or-false`, `number-doesnt-fit`, `division-by-zero`, `decimal-division-by-zero` (a warning), `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `not-built-yet`.
-- **Not built yet:** powers, parameters without a type, ranges outside `for`, printing true or false, changing a `for` loop's variable (an open question), functions inside blocks, printing an f32, and ranges over whole types other than i64. Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
+- **Not built yet:** powers, parameters without a type, ranges outside `for`, printing true or false, changing a `for` loop's variable (an open question), functions inside blocks, and ranges over whole types other than i64. Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
 
 ## Speed
 

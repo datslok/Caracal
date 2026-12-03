@@ -113,3 +113,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A branch made earlier in the same command (`git switch -c x && git commit`) is the commit's branch for the main-branch and roadmap checks, but only through a chain of `&&`: after `;` the commit runs even when making the branch failed, on `main`. Each command now remembers whether `&&` joined it.
 - Found on the way: the Stop hook's process listing decoded output with the Windows code page; one unreadable byte left its output `None` and crashed the hook, which lets Claude stop. It now decodes as UTF-8, replacing what it can't read. Seen once in four runs of the tests.
 - Plants caught: the heredoc check turned off (three tests), `;` read as `&&` (two tests).
+
+### `f32-printing` (Dec 3 2026)
+
+- An `f32` prints its own shortest digits, no type mark, an exponent from 10^8 up (the user's choices A and D). `print(x)` of an `f32` was refused before.
+- One copy of Schubfach's steps for both types: each type's sizes in a `BinaryFormat`, the f64's table and 128-bit multiply for both. Planned as a second, smaller copy with a 64-bit multiply, as Java's; one copy is less code, and every f32 proves it right.
+- `every_f32`, a slow suite run by hand: all 2,139,095,039 positive finite f32s against `std::to_chars`, 0 mismatches, 21 s on every core. Its planted bug (the f64's hidden bit in the power-of-two step) gave 25 mismatches and exit code 1.
+- Lowering: `caracal.writeF32` beside `caracal.writeDecimal`, each made once, the first time a program prints its type.
+- Plants caught: the f64's 16-digit limit for an f32 (two tests, one end to end); the f64's hidden bit at powers of two (25 mismatches in the edges test).
+- A first edges test looked below 1e-45, at zero, and hung; see MISTAKES.md.

@@ -161,3 +161,15 @@ if third * 3.0 == 1.0:
 )");
     CHECK_EQUAL(run.output, "1\n2\n");
 }
+
+// An f32 prints its own shortest digits, no type mark, an exponent from 10^8 up (docs/design/numbers.md).
+TEST(anF32PrintsItsOwnShortestDigits) {
+    const ProgramRun run = buildAndRun("f32Print", R"(x: f32 = 0.1
+print(x)
+print(x * 3)
+big: f32 = 123456789.0
+print(big)
+)");
+    CHECK_EQUAL(run.output, "0.1\n0.3\n1.2345679e8\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}

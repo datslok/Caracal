@@ -61,6 +61,10 @@ add_dependencies(tests caracal)
 add_executable(front_speed front_speed.cpp)
 target_link_libraries(front_speed PRIVATE check)
 
+# Every f32's shortest digits against std::to_chars, run by hand (docs/architecture/testing.md); a slow suite.
+add_executable(every_f32 every_f32.cpp)
+target_link_libraries(every_f32 PRIVATE runtime)
+
 # Compile time stage by stage, best of ten builds of each example, run by hand on a release build at each phase's
 # end (docs/architecture/compiling.md); not a test.
 add_executable(compile_speed compile_speed.cpp process_helpers.cpp)

@@ -28,8 +28,8 @@ public:
     // Prints a whole number, widened to an i64, and a line's end; unsigned, its bits read as a u64.
     void printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned);
 
-    // Prints an f64 as docs/design/numbers.md decides (`3.0`, `1e16`, `inf`) and a line's end.
-    void printDecimal(llvm::IRBuilder<>& builder, llvm::Value* number);
+    // Prints an f64 or f32 as docs/design/numbers.md decides (`3.0`, `1e16`, `inf`) and a line's end.
+    void printDecimal(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type type);
 
     // Python's `//` and `%` on decimals, from the runtime's C++ (docs/architecture/runtime.md).
     llvm::Value* floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);
@@ -54,7 +54,7 @@ private:
     // A function of the runtime's C++, declared here and defined when the library is merged.
     llvm::Function* libraryFunction(const char* name, llvm::FunctionType* type);
     llvm::Function* writeInteger();
-    llvm::Function* writeDecimal();
+    llvm::Function* writeDecimal(program::Type type);
     llvm::Function* defineWriteInteger();
     // A run-time error's function: cold, never returning, defined by its body.
     llvm::Function* errorFunction(const char* name, llvm::ArrayRef<llvm::Type*> parameters);
@@ -82,6 +82,7 @@ private:
     bool usesLibrary = false;
     llvm::Function* integerWriter = nullptr;
     llvm::Function* decimalWriter = nullptr;
+    llvm::Function* f32Writer = nullptr;
     llvm::Function* overflowError = nullptr;
     llvm::Function* negationError = nullptr;
     llvm::Function* divisionError = nullptr;

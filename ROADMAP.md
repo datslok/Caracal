@@ -105,7 +105,11 @@ Milestone: a projectile simulation printing a table.
         - [x] Overflow checks per type, signed and unsigned; the run-time message names the type: `number-types`
         - [x] `//` and `%` on unsigned types; `-x` on them refused; `u64` prints unsigned: `number-types`
         - [x] The message kind `number-too-large` renamed `number-doesnt-fit`, as it covers too small too: `rename-number-doesnt-fit`
-        - [ ] Printing an `f32` by its own shortest digits (Schubfach at f32's size); refused until then
+        - [ ] Printing an `f32` by its own shortest digits (Schubfach at f32's size); refused until then: `f32-printing`
+            - [x] Decided: no type mark (`0.1`, not `0.1f0`); an exponent from 10⁸ up: `f32-printing`
+            - [x] The shortest digits and layout for `f32`, one table; `print` of an `f32` lowered: `f32-printing`
+            - [x] Every `f32` checked against `std::to_chars`, a slow suite: `f32-printing`
+            - [ ] A written `f32` read straight to the nearest `f32`, not rounded twice through `f64`: `f32-reading`
     - [ ] Whole numbers of any two types compare by their true values
     - [ ] `->` converts between number types
     - [ ] Powers, `^`

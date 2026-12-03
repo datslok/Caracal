@@ -675,10 +675,6 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
                        "printing true or false isn't built yet; it waits for their spelling");
         return {.kind = OperandKind::error};
     }
-    if (typeOf(argument) == Type::f32) {
-        context.report(diagnostics::Kind::notBuiltYet, argument.span, "printing an f32 isn't built yet");
-        return {.kind = OperandKind::error};
-    }
     const program::InstructionId value = materialize(argument, defaultType(argument));
     emit({.op = Op::print, .first = value.value});
     return {.kind = OperandKind::nothing};
