@@ -19,15 +19,23 @@ resetWorld() :=
 
 **Rule (the user's, Dec 2 2026): functions may be used above where they are defined,** so a file reads top-down, `main` first and the details below. The compiler reads every function's first line, then the bodies (as Rust, Zig and Swift do); the cost is one quick pass at compile time, none at run time. Local variables stay top to bottom: `x := …` comes before `x` is used.
 
-**Rule (the user's, Dec 2 2026): a function that calls itself writes its return type.** Without it, the error gives the exact fix:
+**Rule (the user's, Dec 3 2026, replacing Dec 2's "a function that calls itself writes its return type"): a `return` above a function's call to itself settles its type,** so recursion needs no types written, the base case first, as maths defines F₀, F₁, then Fₙ:
 
 ```
-error: `fib` calls itself, so write its return type after `->`
+fib(n) :=
+    if n < 2: return n                 # settles it: fib gives what n is
+    return fib(n - 1) + fib(n - 2)     # fib(10) is an i64, fib(10.0) an f64
+```
+
+A call to itself before any `return` (a one-liner calling itself among them), or a loop of functions calling each other with none settled, is an error giving the exact fix:
+
+```
+error: `fib` calls itself before any `return` says what it gives, so write its return type after `->`
  --> fib.car:1:1
 help: fib(n: i64) -> i64 :=
 ```
 
-**Why:** one simple rule, where working it out from the other branches breaks for functions that call each other and gives confusing messages when branches disagree; recursive functions are rarely one-liners, so the type helps the reader too.
+**Why:** the common shape just works, in one pass, predictably: C++'s rule, "once a non-discarded return statement has been seen in a function … the return type deduced from that statement can be used in the rest of the function", with this very example in its standard ([research](../research/NUMBER_RULES.md)). Always writing `-> T` left a hole in untyped functions right where maths code lives; Julia's guessing until the types settle compiles slower, explains failures badly, and ends in a catch-all type Caracal hasn't got.
 
 - **A one-line body is a value or one instruction:** `square(x) := x * x` gives a value; `fall(ball: mut, dt) := ball.velocity.y -= 9.81 * dt` does something and gives nothing ([syntax](syntax.md), the user's choice, Dec 2 2026).
 - **`-> f64` is the return type.** One-liners usually leave it out; the compiler infers it.
