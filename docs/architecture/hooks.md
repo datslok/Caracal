@@ -22,16 +22,18 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 
 | Check | Event | Does |
 |---|---|---|
-| `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, breaks of the branch flow, and a commit on a feature branch changing code but not `ROADMAP.md`; asks before slow runs; reminds of the docs before a commit |
+| `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, a heredoc with a backslash, breaks of the branch flow, and a commit on a feature branch changing code but not `ROADMAP.md`; asks before slow runs; reminds of the docs before a commit |
 | `build-files` | PreToolUse, Edit and Write | Blocks a forbidden flag written into a build file |
 | `format` | PostToolUse, Edit and Write | Formats the C++ file just written with `.clang-format` |
 | `runs` | Stop | Keeps Claude's turn going while one of its runs of caracal goes |
 
-**Claude's runs** (rule 11; the user's choice, `docs/design/building.md`): every caracal Claude runs carries `--set runName=claude`. The `commands` check blocks a run without it, whether caracal is the command's program (by any path, or PowerShell's `&`) or the program `Start-Process` starts; naming caracal otherwise (building it, `Get-Process caracal`, a commit message) passes. On each Stop, the `runs` check lists `caracal.exe` processes, `tasklist` first as it is quick and almost always finds none, then their command lines through PowerShell, and blocks while one carries the tag, naming its process ids. The user's copies never carry it, so they are never counted. A program from `caracal build` run directly is not seen: only `caracal.exe` processes are listed.
+**Claude's runs** (rule 11; the user's choice, `docs/design/building.md`): every caracal Claude runs carries `--set runName=claude`. The `commands` check blocks a run without it, whether caracal is the command's program (by any path, or PowerShell's `&`) or the program `Start-Process` starts; naming caracal otherwise (building it, `Get-Process caracal`, a commit message) passes. On each Stop, the `runs` check lists `caracal.exe` processes, `tasklist` first as it is quick and almost always finds none, then their command lines through PowerShell, both decoded as UTF-8 replacing what can't be read (an unreadable byte once left the output empty and crashed the hook), and blocks while one carries the tag, naming its process ids. The user's copies never carry it, so they are never counted. A program from `caracal build` run directly is not seen: only `caracal.exe` processes are listed.
 
 **Forbidden flags** (rule 3): `-DNDEBUG` removes the asserts, `-ffast-math` changes floating-point results, `-Ofast` turns `-ffast-math` on. A command is blocked only when it builds (its program is CMake, Ninja, Make or a compiler) or sets a `FLAGS` variable, so searching for or writing about the flags passes. Build files are `CMakeLists.txt`, `CMakePresets.json` and `.cmake` files; a flag in a CMake comment passes.
 
-**The branch flow** (rule 6): on `main`, every commit is blocked except the one finishing a merge (`MERGE_HEAD` exists), docs-only ones too. A merge into `main` needs `--no-ff`; `--abort`, `--continue` and `--quit` pass. The branch is read before the command runs, so `git switch -c x && git commit` in one command counts as a commit on `main`: switch in a command of its own.
+**The branch flow** (rule 6): on `main`, every commit is blocked except the one finishing a merge (`MERGE_HEAD` exists), docs-only ones too. A merge into `main` needs `--no-ff`; `--abort`, `--continue` and `--quit` pass. The branch is read before the command runs, so a branch made in the same command (`git checkout -b`, `git switch -c`, their capital and long forms) counts for the commands after it only through a chain of `&&`: after `;`, a line break or `||`, the commit runs even when making the branch failed, so it counts as on `main`. The refusal says so.
+
+**Heredocs** (`docs/MISTAKES.md`): a heredoc whose body holds a backslash is blocked. The Bash tool turned an escaped line break in one into a real one three times; the refusal says to write the script with Write, or change the file with Edit.
 
 **The roadmap line** (rule 2, and Docs in `CLAUDE.md`): on a feature branch, a commit changing code (`src/`, `tests/`, `tools/`, the root build files) must change `ROADMAP.md` too, ticking or rewriting its step's line, or listing the piece it finishes. Docs-only commits and merge commits pass. It cannot see a split only announced in chat, which rule 2 covers: the pieces go on the roadmap before their code.
 
@@ -48,7 +50,7 @@ Two reminders, never blocks: a number retuned on purpose vanishes too, and most 
 
 ## Reading a command line
 
-A check sees each program a line runs, never text that only names one. Heredoc bodies are dropped. Quoted text is masked while the line is split at `;`, `|`, `&&`, `||` and line breaks, so a `;` in a commit message starts no command. Each command's program is its first word after PowerShell's `&` and bash's `VAR=value`, by bare name (`C:\x\Ninja.EXE` is `ninja`). Its words have quoted text emptied, for the program and target checks; its text keeps the quotes, where a flag may hide (`CMAKE_CXX_FLAGS="-O2 -DNDEBUG"`).
+A check sees each program a line runs, never text that only names one. Heredoc bodies are dropped. Quoted text is masked while the line is split at `;`, `|`, `&&`, `||` and line breaks, so a `;` in a commit message starts no command. Each command remembers whether `&&` joined it to the one before. Each command's program is its first word after PowerShell's `&` and bash's `VAR=value`, by bare name (`C:\x\Ninja.EXE` is `ninja`). Its words have quoted text emptied, for the program and target checks; its text keeps the quotes, where a flag may hide (`CMAKE_CXX_FLAGS="-O2 -DNDEBUG"`).
 
 ## Cost
 

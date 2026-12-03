@@ -7,14 +7,15 @@ Counts before Dec 3 2026 weren't kept: those mistakes start at 1, noted "earlier
 | Mistake | Count | Last | What prevents it |
 |---|---|---|---|
 | A decision offered an option worse in every case ("Pro: none that A lacks") instead of leaving it out in a line, against rule 1; the user caught it | 2 | Dec 3 2026 | Before sending options, check each has a pro the others lack |
-| The branch hook checks a command before it runs, so `git checkout -b x && … git commit` in one command is refused as a commit on `main` | 3 | Dec 3 2026 | Make the branch in a command of its own first; at 3, a fix proposed to the user |
+| The branch hook checks a command before it runs, so `git checkout -b x && … git commit` in one command is refused as a commit on `main` | 3 | Dec 3 2026 | Hook (`mistake-hooks`): a branch made earlier in the command, joined by `&&`, counts; otherwise the refusal says to join with `&&` |
 | A source's link written from memory (a made-up address for Schubfach's paper), caught before committing | 1 | Dec 3 2026 | Cite only links a search or an existing doc gave |
 | New sections appended to a research file without checking its budget; the docs check refused the commit | 1 | Dec 3 2026 | Check the file's size first; a new topic gets its own file |
 | A find-and-replace written from a guess of a file's text, not the text read, found nothing | 1 | Dec 3 2026 | Read the lines before replacing them |
 | C++ edited by a Python script skips the format hook, so the format check fails afterwards | 1 | Dec 3 2026 | Edit C++ with Edit, or run clang-format after a script |
 | `tests.exe <word>` matches test names, not file names: `tests.exe lex`, then `tests.exe big`, found nothing | 2 | Dec 3 2026 | Name a word from the tests' names |
 | A commit changing code without touching ROADMAP.md is refused by the roadmap hook, also when the edit is in the same command, since hooks check before it runs | 2 | Dec 3 2026 | Tick or add the step's line in a command before the commit |
-| The Bash tool turns `\n` inside heredoc'd Python into real newlines, breaking C++ string escapes written that way; the third time, the user caught it | 3 | Dec 3 2026 | Use Edit for C++ string escapes; at 3, a hook proposed to the user |
+| The Bash tool turns `\n` inside heredoc'd Python into real newlines, breaking C++ string escapes written that way; the third time, the user caught it; twice more the new hook caught it | 5 | Dec 3 2026 | Hook (`mistake-hooks`): a heredoc whose body holds a backslash is blocked; use Write or Edit |
+| The Stop hook decoded PowerShell's output with the Windows code page; one unreadable byte crashed it, which lets Claude stop; a flaky test showed it | 1 | Dec 3 2026 | Decode a program's output as UTF-8 with `errors="replace"`, as `git()` does |
 | clang-format splits adjacent string literals mid-word | 1 (earlier) | earlier | `textLines({...})` in tests |
 | clang-format reflows test lines, so a later Python find-and-replace on them fails | 1 (earlier) | earlier | Use Edit on formatted C++ |
 | PowerShell 5.1's `Set-Content -Encoding utf8` adds a byte-order mark | 1 (earlier) | earlier | Strip the mark, or write through another tool |
