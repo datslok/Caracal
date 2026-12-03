@@ -25,6 +25,7 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 | 124 | `--set timeout=N` stopped the program and all it started | `caracal: fib.car was stopped after N seconds (--set timeout=N)` |
 | A crash's, whole | Windows ended the program (`0xC00000FD`) | `caracal: fib.car crashed: STATUS_STACK_OVERFLOW (0xC00000FD)` |
 
+- **The source's printed name** (`run.cpp`, `shownSource`): the typed path made relative to the folder `caracal` runs in, lexically, or as typed on another drive (`docs/design/errors.md`); messages and the program's call stack use it.
 - **A build** (`run.cpp`, `buildCached`): the cache is cleaned if due, then looked in by a key whose shaping is Caracal's and LLVM's versions, the running compiler's size and time (so a rebuilt caracal never reuses an older one's programs), code generation's settings as their own `visit` lists them (a new setting joins by itself), and the source's printed name. On a miss the program is built into the entry's work folder and stored with the sources' texts as the compiler read them.
 - **Messages:** printed with `printMessages`, coloured when `standardErrorGetsColor` says so. With a program they are warnings, written out before it starts, so they come before its output.
 - **The cache's lock** is let go before the program starts, so a second run of it isn't kept waiting.

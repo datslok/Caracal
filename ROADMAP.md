@@ -82,6 +82,7 @@ Milestone: a projectile simulation printing a table.
     - [x] Researched; decided: our own table, one line a call, repeats folded, 50 and 50: `research-call-stack`, `decide-call-stack`
     - [x] Every function gets `uwtable`, so Windows can walk the stack through it; only leaves go without: `stack-capture`
     - [x] Lowering gives LLVM each function's and call's place, as DWARF in the object; lld drops it: `debug-locations`
+    - [x] A source file named relative to the folder `caracal` runs in, in messages and the stack: `relative-names`
     - [ ] The compiler reads those back after codegen and writes our own table into the program: `stack-table`
     - [ ] The stack captured at an error, looked up and printed: inlined calls, repeats folded, the limit: `stack-print`
     - [ ] Compile time and program size measured before and after, in BUILDLOG.md: `stack-measure`

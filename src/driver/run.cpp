@@ -180,10 +180,22 @@ RunResult buildCommand(const std::filesystem::path& source, const pipeline::Sett
     return {.errors = built.messages};
 }
 
+// The source named relative to the folder caracal runs in, as messages and the call stack show it; on another drive,
+// where no relative path exists, as typed (docs/design/errors.md). Lexical, so links aren't followed.
+std::filesystem::path shownSource(const std::filesystem::path& typed) {
+    std::error_code error;
+    const std::filesystem::path here = std::filesystem::current_path(error);
+    if (error) {
+        return typed;
+    }
+    const std::filesystem::path relative = std::filesystem::absolute(typed, error).lexically_proximate(here);
+    return error || relative.empty() ? typed : relative;
+}
+
 // run and build: a cache that can't be used (a full disk, no right to write) is a problem with caracal's
 // surroundings, said in one line, never a crash.
 RunResult sourceCommand(const CommandLine& line, const pipeline::Settings& settings) {
-    const std::filesystem::path source = pathFromText(line.source);
+    const std::filesystem::path source = shownSource(pathFromText(line.source));
     try {
         return line.command == Command::Run ? runCommand(source, settings) : buildCommand(source, settings);
     } catch (const std::filesystem::filesystem_error& problem) {
