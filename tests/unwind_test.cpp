@@ -1,30 +1,19 @@
 #include "test.h"
 
 #include "build_helpers.h"
+#include "machine_code.h"
 
-#include <llvm-c/Target.h>
 #include <llvm/BinaryFormat/COFF.h>
-#include <llvm/MC/MCAsmInfo.h>
-#include <llvm/MC/MCContext.h>
-#include <llvm/MC/MCDisassembler/MCDisassembler.h>
-#include <llvm/MC/MCInst.h>
-#include <llvm/MC/MCInstrInfo.h>
-#include <llvm/MC/MCRegisterInfo.h>
-#include <llvm/MC/MCSubtargetInfo.h>
-#include <llvm/MC/MCTargetOptions.h>
-#include <llvm/MC/TargetRegistry.h>
 #include <llvm/Object/COFF.h>
 #include <llvm/Object/ObjectFile.h>
 #include <llvm/Support/Endian.h>
 #include <llvm/Support/MemoryBuffer.h>
-#include <llvm/Support/raw_ostream.h>
-#include <llvm/TargetParser/Triple.h>
 
 #include <algorithm>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
-#include <stdexcept>
+#include <optional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -62,69 +51,32 @@ std::vector<Place> unwindStarts(const llvm::object::COFFObjectFile& object) {
     return starts;
 }
 
-// LLVM's x86 disassembler, telling a leaf from a function that needs an unwind entry.
-class LeafCheck {
-public:
-    LeafCheck() {
-        LLVMInitializeX86TargetInfo();
-        LLVMInitializeX86TargetMC();
-        LLVMInitializeX86Disassembler();
-        std::string error;
-        const llvm::Target* target = llvm::TargetRegistry::lookupTarget(triple, error);
-        if (!target) {
-            throw std::logic_error("no x86 target: " + error);
+// Calls nothing and never changes the stack pointer; returning, which pops the return address, aside.
+bool isLeaf(const Disassembler& disassembler, llvm::ArrayRef<std::uint8_t> code) {
+    const unsigned stackPointer = disassembler.stackPointer();
+    std::uint64_t offset = 0;
+    while (offset < code.size()) {
+        const std::optional<Disassembler::Decoded> decoded = disassembler.decode(code, offset);
+        if (!decoded) {
+            return false;
         }
-        registers.reset(target->createMCRegInfo(triple));
-        assembly.reset(target->createMCAsmInfo(*registers, triple, llvm::MCTargetOptions()));
-        subtarget.reset(target->createMCSubtargetInfo(triple, "", ""));
-        instructions.reset(target->createMCInstrInfo());
-        context = std::make_unique<llvm::MCContext>(triple, *assembly, *registers, *subtarget);
-        disassembler.reset(target->createMCDisassembler(*subtarget, *context));
-        for (unsigned reg = 1; reg < registers->getNumRegs(); ++reg) {
-            if (llvm::StringRef(registers->getName(reg)) == "RSP") {
-                stackPointer = reg;
+        offset += decoded->size;
+        const llvm::MCInstrDesc& description = *decoded->description;
+        if (description.isReturn()) {
+            continue;
+        }
+        if (description.isCall() || description.hasImplicitDefOfPhysReg(stackPointer, &disassembler.registers())) {
+            return false;
+        }
+        for (unsigned operand = 0; operand < description.getNumDefs(); ++operand) {
+            const llvm::MCOperand& defined = decoded->instruction.getOperand(operand);
+            if (defined.isReg() && disassembler.registers().isSubRegisterEq(stackPointer, defined.getReg())) {
+                return false;
             }
         }
     }
-
-    // Calls nothing and never changes the stack pointer; returning, which pops the return address, aside.
-    bool isLeaf(llvm::ArrayRef<std::uint8_t> code) const {
-        std::uint64_t offset = 0;
-        while (offset < code.size()) {
-            llvm::MCInst instruction;
-            std::uint64_t size = 0;
-            if (disassembler->getInstruction(instruction, size, code.slice(offset), offset, llvm::nulls()) !=
-                llvm::MCDisassembler::Success) {
-                return false;
-            }
-            offset += size;
-            const llvm::MCInstrDesc& description = instructions->get(instruction.getOpcode());
-            if (description.isReturn()) {
-                continue;
-            }
-            if (description.isCall() || description.hasImplicitDefOfPhysReg(stackPointer, registers.get())) {
-                return false;
-            }
-            for (unsigned operand = 0; operand < description.getNumDefs(); ++operand) {
-                const llvm::MCOperand& defined = instruction.getOperand(operand);
-                if (defined.isReg() && registers->isSubRegisterEq(stackPointer, defined.getReg())) {
-                    return false;
-                }
-            }
-        }
-        return true;
-    }
-
-private:
-    const llvm::Triple triple{"x86_64-pc-windows-msvc"};
-    std::unique_ptr<llvm::MCRegisterInfo> registers;
-    std::unique_ptr<llvm::MCAsmInfo> assembly;
-    std::unique_ptr<llvm::MCSubtargetInfo> subtarget;
-    std::unique_ptr<llvm::MCInstrInfo> instructions;
-    std::unique_ptr<llvm::MCContext> context;
-    std::unique_ptr<llvm::MCDisassembler> disassembler;
-    unsigned stackPointer = 0;
-};
+    return true;
+}
 
 struct Function {
     std::string name;
@@ -172,11 +124,11 @@ std::vector<std::string> functionsWithoutUnwinding(const std::filesystem::path& 
     if (functions.empty()) {
         return {"(no functions found)"};
     }
-    const LeafCheck leaves;
+    const Disassembler disassembler;
     std::vector<std::string> missing;
     for (std::size_t index = 0; index < functions.size(); ++index) {
         const bool hasEntry = std::ranges::find(starts, functions[index].start) != starts.end();
-        if (!hasEntry && !leaves.isLeaf(codeOf(*object, functions, index))) {
+        if (!hasEntry && !isLeaf(disassembler, codeOf(*object, functions, index))) {
             missing.push_back(functions[index].name);
         }
     }
@@ -210,13 +162,13 @@ TEST(everyFunctionHasAnUnwindEntry) {
 
 // The leaf rule above, on machine code written by hand: only the first is a leaf.
 TEST(theLeafCheckKnowsALeaf) {
-    const LeafCheck leaves;
+    const Disassembler disassembler;
     const std::vector<std::uint8_t> returnOnly = {0xC3};
     const std::vector<std::uint8_t> movesTheStack = {0x48, 0x83, 0xEC, 0x08, 0x48, 0x83, 0xC4, 0x08, 0xC3};
     const std::vector<std::uint8_t> pushesAndPops = {0x53, 0x5B, 0xC3};
     const std::vector<std::uint8_t> calls = {0xE8, 0x00, 0x00, 0x00, 0x00, 0xC3};
-    CHECK(leaves.isLeaf(returnOnly));
-    CHECK(!leaves.isLeaf(movesTheStack));
-    CHECK(!leaves.isLeaf(pushesAndPops));
-    CHECK(!leaves.isLeaf(calls));
+    CHECK(isLeaf(disassembler, returnOnly));
+    CHECK(!isLeaf(disassembler, movesTheStack));
+    CHECK(!isLeaf(disassembler, pushesAndPops));
+    CHECK(!isLeaf(disassembler, calls));
 }

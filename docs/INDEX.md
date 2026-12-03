@@ -60,4 +60,6 @@
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders, Claude's runs |
 | [LAYOUT.md](LAYOUT.md) | The compiler's source folders and their layers, base to driver |
 | [BUILDLOG.md](BUILDLOG.md) | Each step's story: why, what was tried, what the plants caught |
+| [buildlog/phase-1.md](buildlog/phase-1.md) | The build log's part for phase 1, tooling |
+| [buildlog/phase-2.md](buildlog/phase-2.md) | The build log's part for phase 2, the first program |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

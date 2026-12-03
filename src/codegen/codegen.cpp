@@ -1,13 +1,16 @@
 #include "codegen/codegen.h"
 
 #include "codegen/link.h"
+#include "codegen/stack_table.h"
 
 #include <llvm-c/Target.h>
 #include <llvm/IR/LegacyPassManager.h>
 #include <llvm/IR/Verifier.h>
 #include <llvm/MC/TargetRegistry.h>
 #include <llvm/Object/COFFImportFile.h>
+#include <llvm/Object/ObjectFile.h>
 #include <llvm/Passes/PassBuilder.h>
+#include <llvm/Support/MemoryBuffer.h>
 #include <llvm/Support/raw_ostream.h>
 #include <llvm/Target/TargetMachine.h>
 #include <llvm/TargetParser/Triple.h>
@@ -112,31 +115,53 @@ diagnostics::Diagnostic cannotWrite(const std::filesystem::path& path, std::stri
             .message = std::format("can't write `{}`: {}", path.generic_string(), why)};
 }
 
-bool writeObject(llvm::Module& module, const Options& options, const std::filesystem::path& path,
-                 diagnostics::Collector& collector) {
-    std::unique_ptr<llvm::TargetMachine> machine = windowsMachine(options);
-    module.setTargetTriple(machine->getTargetTriple());
-    module.setDataLayout(machine->createDataLayout());
+// LLVM's optimiser, then the functions made visible to the stack table's object.
+void prepare(llvm::Module& module, llvm::TargetMachine& machine, int optimize) {
+    module.setTargetTriple(machine.getTargetTriple());
+    module.setDataLayout(machine.createDataLayout());
     std::string problems;
     llvm::raw_string_ostream problemStream(problems);
     if (llvm::verifyModule(module, &problemStream)) {
         throw std::logic_error("lowering made broken LLVM code: " + problems);
     }
     requireUnwindTables(module);
-    optimise(module, *machine, options.optimize);
+    optimise(module, machine, optimize);
+    exposeFunctionsToTheStackTable(module);
+}
 
+// The module's object file, in memory: written out for lld and read back for the stack table.
+llvm::SmallVector<char, 0> emitObject(llvm::Module& module, llvm::TargetMachine& machine) {
+    llvm::SmallVector<char, 0> bytes;
+    llvm::raw_svector_ostream stream(bytes);
+    llvm::legacy::PassManager emit;
+    if (machine.addPassesToEmitFile(emit, stream, nullptr, llvm::CodeGenFileType::ObjectFile)) {
+        throw std::logic_error("LLVM can't write x86 object files");
+    }
+    emit.run(module);
+    return bytes;
+}
+
+bool writeFile(const std::filesystem::path& path, llvm::ArrayRef<char> bytes, diagnostics::Collector& collector) {
     std::error_code error;
     llvm::raw_fd_ostream file(path.string(), error);
     if (error) {
         collector.report(cannotWrite(path, error.message()));
         return false;
     }
-    llvm::legacy::PassManager emit;
-    if (machine->addPassesToEmitFile(emit, file, nullptr, llvm::CodeGenFileType::ObjectFile)) {
-        throw std::logic_error("LLVM can't write x86 object files");
-    }
-    emit.run(module);
+    file.write(bytes.data(), bytes.size());
     return true;
+}
+
+// The call-stack table, from the program's object, as an object of its own (codegen/stack_table.h).
+llvm::SmallVector<char, 0> emitStackTable(llvm::ArrayRef<char> programObject, llvm::LLVMContext& context,
+                                          llvm::TargetMachine& machine) {
+    const llvm::MemoryBufferRef buffer(llvm::StringRef(programObject.data(), programObject.size()), "program");
+    std::unique_ptr<llvm::object::ObjectFile> object =
+        llvm::cantFail(llvm::object::ObjectFile::createObjectFile(buffer));
+    std::unique_ptr<llvm::Module> table = stackTableModule(*object, context);
+    table->setTargetTriple(machine.getTargetTriple());
+    table->setDataLayout(machine.createDataLayout());
+    return emitObject(*table, machine);
 }
 
 // The import libraries the program needs, one per system library, written by LLVM from the names alone: no
@@ -177,9 +202,20 @@ bool buildExecutable(lower::LoweredProgram& program, const Options& options, con
                      const std::filesystem::path& workFolder, base::StageTimes& times,
                      diagnostics::Collector& collector) {
     const std::filesystem::path object = workFolder / executable.filename().replace_extension(".obj");
+    const std::filesystem::path tableObject = workFolder / "stack_table.obj";
+    std::unique_ptr<llvm::TargetMachine> machine = windowsMachine(options);
+    llvm::SmallVector<char, 0> objectBytes;
     {
         const auto llvmStage = times.time("LLVM");
-        if (!writeObject(*program.module, options, object, collector)) {
+        prepare(*program.module, *machine, options.optimize);
+        objectBytes = emitObject(*program.module, *machine);
+        if (!writeFile(object, objectBytes, collector)) {
+            return false;
+        }
+    }
+    {
+        const auto tableStage = times.time("stack table");
+        if (!writeFile(tableObject, emitStackTable(objectBytes, program.module->getContext(), *machine), collector)) {
             return false;
         }
     }
@@ -189,7 +225,7 @@ bool buildExecutable(lower::LoweredProgram& program, const Options& options, con
     if (!libraries) {
         return false;
     }
-    std::vector<std::filesystem::path> inputs = {object};
+    std::vector<std::filesystem::path> inputs = {object, tableObject};
     inputs.insert(inputs.end(), libraries->begin(), libraries->end());
     return link(inputs, executable, lower::entryName, collector);
 }
