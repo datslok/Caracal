@@ -32,7 +32,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - At run time: up to 32 bits both sides are exact f64s, one `fcmp`; 64 bits call `caracalCompareWholeDecimal` (CPython's `float_richcompare` without big numbers, in the runtime's bitcode, so it inlines), which answers less, equal, greater or unordered.
 - Written numbers cost nothing at run time (the user's choice A): the checker remakes `steps < 999.5` as `steps < 1000` and `x < 2^53 + 1` as `x <= 2^53`; `steps == 2.5`, `x == 2^53 + 1` and `nan` warn as always true or false. It replaces `alwaysSameAnswer`, which handled only whole numbers out of range.
 - A written number now always goes on the right, so `0 < x` is checked as `x > 0`; one test's listing changed with it.
-- A written decimal's true value is its nearest f64, not its full text: `steps == 2.00000000000000000001` reads as `steps == 2.0`.
+- A written decimal's true value is its nearest f64, not its full text: `steps == 2.00000000000000000001` reads as `steps == 2.0`, kept so (the user's choice, Dec 4 2026, comparisons.md).
 - Plants caught: lowering not mirroring the operator with the decimal on the left; `>` rounding the bound up instead of down; the bound above `2^53 + 1` taken as the one below.
 
 ### `whole-compare-any-types` (Dec 3 2026)
