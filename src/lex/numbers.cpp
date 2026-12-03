@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <format>
-#include <limits>
 #include <optional>
 
 namespace lex {
@@ -69,22 +68,6 @@ std::string withoutUnderscores(std::string_view digits) {
         }
     }
     return kept;
-}
-
-// The digits' value, or nothing past 2^64 - 1.
-std::optional<std::uint64_t> valueOf(std::string_view digits, unsigned radix) {
-    std::uint64_t value = 0;
-    for (const char character : digits) {
-        if (character == '_') {
-            continue;
-        }
-        const auto digit = static_cast<std::uint64_t>(digitValue(character));
-        if (value > (std::numeric_limits<std::uint64_t>::max() - digit) / radix) {
-            return std::nullopt;
-        }
-        value = value * radix + digit;
-    }
-    return value;
 }
 
 // What a number's text turned out to be: a whole number with its value, a decimal, or a mistake with its message.
@@ -220,16 +203,17 @@ std::uint32_t Lexer::numberEnd(std::uint32_t at) const {
     return at;
 }
 
-// A whole number's value, or the message past 2^64 - 1; also for a superscript power's digits (symbols.cpp).
+// A whole number's exact value, or the message past the setting wholeNumberBits; also for a superscript power's digits
+// (symbols.cpp). Whether it fits a type is the checker's to say, once it meets one.
 void Lexer::lexWholeValue(std::string_view digits, unsigned radix, std::uint32_t start, std::uint32_t length) {
-    const std::optional<std::uint64_t> value = valueOf(digits, radix);
+    std::optional<base::BigInteger> value =
+        base::BigInteger::fromDigits(digits, radix, static_cast<std::uint32_t>(options.wholeNumberBits));
     if (!value) {
         addError(diagnostics::Kind::numberDoesntFit, start, length,
-                 std::format("`{}` is too large for an i64; the largest is 9223372036854775807",
-                             text.substr(start, length)));
+                 tooLargeToWorkOut(text.substr(start, length), options), largerLimitHelp(options));
         return;
     }
-    add(TokenKind::integer, result.integers.push(*value).value, start, length);
+    add(TokenKind::integer, result.integers.push(std::move(*value)).value, start, length);
 }
 
 bool Lexer::continuesName(std::uint32_t at) const {

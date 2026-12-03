@@ -30,7 +30,7 @@ bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem
     base::Interner names;
     const lex::TokenizedFile tokens = [&] {
         const auto lexing = times.time("lexing");
-        return lex::tokenize(files, *file, names, collector);
+        return lex::tokenize(files, *file, names, settings.lex, collector);
     }();
     const parse::Tree tree = [&] {
         const auto parsing = times.time("parsing");
@@ -38,7 +38,7 @@ bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem
     }();
     const program::Program checked = [&] {
         const auto checking = times.time("checking");
-        return check::checkFile(tree, tokens, names, files, collector);
+        return check::checkFile(tree, tokens, names, settings.lex, files, collector);
     }();
     if (collector.errorCount() > 0) {
         return false;

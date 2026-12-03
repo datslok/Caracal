@@ -205,10 +205,12 @@ std::vector<std::uint32_t> checkingOrder(Context& context) {
 } // namespace
 
 program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& tokens, const base::Interner& names,
-                           const source::SourceFiles& files, diagnostics::Collector& collector) {
+                           const lex::Options& options, const source::SourceFiles& files,
+                           diagnostics::Collector& collector) {
     Context context = {.tree = tree,
                        .tokens = tokens,
                        .names = names,
+                       .options = options,
                        .files = files,
                        .collector = collector,
                        .program = {},

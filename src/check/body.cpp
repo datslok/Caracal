@@ -103,14 +103,10 @@ void BodyChecker::visit(std::uint32_t node) {
         return;
     case parse::NodeKind::integer: {
         const lex::Token& token = context.tokens.tokens[context.node(node).token];
-        const std::uint64_t value = context.tokens.integers[lex::IntegerId{.value = token.payload()}];
-        if (value > static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max())) {
-            context.report(diagnostics::Kind::numberDoesntFit, span,
-                           std::format("`{}` is too large for an i64; the largest is 9223372036854775807", value));
-            operands.push_back({.kind = OperandKind::error, .span = span});
-            return;
-        }
-        operands.push_back({.kind = OperandKind::wholeNumber, .span = span, .whole = static_cast<std::int64_t>(value)});
+        // Whether it fits is settled once it meets a type (constant, expressions.cpp).
+        operands.push_back({.kind = OperandKind::wholeNumber,
+                            .span = span,
+                            .whole = context.tokens.integers[lex::IntegerId{.value = token.payload()}]});
         return;
     }
     case parse::NodeKind::decimal:

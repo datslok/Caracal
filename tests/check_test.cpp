@@ -8,6 +8,13 @@
 
 namespace {
 
+// The one message a text gives, or an empty one when it gives none or several.
+diagnostics::Diagnostic onlyMessage(const std::string& text, const lex::Options& options = {}) {
+    auto front = runFrontEnd(text, Through::check, options);
+    REQUIRE_EQUAL(front->collector.sorted().size(), 1);
+    return front->collector.sorted()[0];
+}
+
 std::vector<std::string> checked(const std::string& text, std::string_view function = "script") {
     auto front = runFrontEnd(text);
     CHECK(front->collector.empty());
@@ -30,6 +37,44 @@ TEST(theLargestI64Fits) {
 }
 
 // A bare name or number on its own line is checked like any expression; nothing is emitted.
+// Written whole numbers are exact at any size; only the final value must fit (docs/design/numbers.md).
+TEST(everyU64Fits) {
+    CHECK_EQUAL(checked("x: u64 = 18446744073709551615\n"),
+                (Lines{"0: integer u64 18446744073709551615", "1: writeLocal L0 %0"}));
+}
+
+TEST(aStepPastAnI64IsFineWhenTheAnswerFits) {
+    CHECK_EQUAL(
+        checked("print(9223372036854775807 + 1 - 1)\nprint(-9223372036854775808)\nprint(18446744073709551616 // 4)\n"),
+        (Lines{"0: integer i64 9223372036854775807", "1: print %0", "2: integer i64 -9223372036854775808",
+               "3: print %2", "4: integer i64 4611686018427387904", "5: print %4"}));
+}
+
+TEST(aWrittenWholeNumberPastAnI64BecomesTheNearestDecimal) {
+    CHECK_EQUAL(checked("x: f64 = 36893488147419103231\n"),
+                (Lines{"0: decimal f64 36893488147419103232", "1: writeLocal L0 %0"}));
+}
+
+TEST(aWholeNumberPastADecimalsLargestDoesntFit) {
+    const std::string tooLargeForF32 = "x: f32 = 1" + std::string(39, '0') + "\n";
+    CHECK_EQUAL(onlyMessage(tooLargeForF32).message,
+                "`1" + std::string(39, '0') + "` is too large for an f32; the largest is about 3.4e38");
+    const std::string tooLargeForF64 = "x: f64 = 1" + std::string(309, '0') + "\n";
+    CHECK_EQUAL(onlyMessage(tooLargeForF64).message,
+                "`1" + std::string(309, '0') + "` is too large for an f64; the largest is about 1.8e308");
+    CHECK_EQUAL(checked("x: f32 = 1" + std::string(38, '0') + "\n").size(), 2);
+}
+
+TEST(aStepPastTheLimitIsRefused) {
+    const diagnostics::Diagnostic message =
+        onlyMessage("x: u64 = 18446744073709551615 * 2 // 4\n", {.wholeNumberBits = 64});
+    CHECK(message.kind == diagnostics::Kind::numberDoesntFit);
+    CHECK_EQUAL(message.message,
+                "`18446744073709551615 * 2` is too large to work out while compiling; the limit is 64 bits");
+    REQUIRE_EQUAL(message.help.size(), 1);
+    CHECK_EQUAL(message.help[0].text, "a larger limit: `--set wholeNumberBits=128`");
+}
+
 TEST(aBareNumberLineIsFine) {
     CHECK_EQUAL(checked("42\nprint\n"), Lines{});
 }

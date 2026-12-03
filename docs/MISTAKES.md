@@ -12,9 +12,9 @@ Counts before Dec 3 2026 weren't kept: those mistakes start at 1, noted "earlier
 | New sections appended to a research file without checking its budget; the docs check refused the commit | 1 | Dec 3 2026 | Check the file's size first; a new topic gets its own file |
 | A find-and-replace written from a guess of a file's text, not the text read, found nothing | 1 | Dec 3 2026 | Read the lines before replacing them |
 | C++ edited by a Python script skips the format hook, so the format check fails afterwards | 1 | Dec 3 2026 | Edit C++ with Edit, or run clang-format after a script |
-| `tests.exe <word>` matches test names, not file names: `tests.exe lex` found nothing | 1 | Dec 3 2026 | Name a word from the tests' names |
+| `tests.exe <word>` matches test names, not file names: `tests.exe lex`, then `tests.exe big`, found nothing | 2 | Dec 3 2026 | Name a word from the tests' names |
 | A commit changing code without touching ROADMAP.md is refused by the roadmap hook, also when the edit is in the same command, since hooks check before it runs | 2 | Dec 3 2026 | Tick or add the step's line in a command before the commit |
-| The Bash tool turns `\n` inside heredoc'd Python into real newlines, breaking C++ string escapes written that way | 2 | Dec 3 2026 | Use Edit for C++ string escapes |
+| The Bash tool turns `\n` inside heredoc'd Python into real newlines, breaking C++ string escapes written that way; the third time, the user caught it | 3 | Dec 3 2026 | Use Edit for C++ string escapes; at 3, a hook proposed to the user |
 | clang-format splits adjacent string literals mid-word | 1 (earlier) | earlier | `textLines({...})` in tests |
 | clang-format reflows test lines, so a later Python find-and-replace on them fails | 1 (earlier) | earlier | Use Edit on formatted C++ |
 | PowerShell 5.1's `Set-Content -Encoding utf8` adds a byte-order mark | 1 (earlier) | earlier | Strip the mark, or write through another tool |

@@ -22,7 +22,7 @@ std::string_view keywordSpelling(TokenKind kind);
 
 class Lexer {
 public:
-    Lexer(const source::SourceFiles& files, source::FileId file, base::Interner& names,
+    Lexer(const source::SourceFiles& files, source::FileId file, base::Interner& names, const Options& options,
           diagnostics::Collector& collector);
 
     TokenizedFile run();
@@ -80,6 +80,7 @@ private:
     const source::SourceFiles& files;
     std::string_view text;
     base::Interner& names;
+    const Options& options;
     diagnostics::Collector& collector;
     Keywords keywords;
     TokenizedFile result;

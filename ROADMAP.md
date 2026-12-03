@@ -100,7 +100,7 @@ Milestone: a projectile simulation printing a table.
     - [ ] Every number type, `i8` to `u64` and `f32`, each with its overflow checks ([NUMBER_TYPES.md](docs/research/NUMBER_TYPES.md))
         - [x] Decided: `-x` on an unsigned number is an error while compiling: `decide-unsigned-negation`
         - [x] The types in locals, parameters and returns; a written number fits the type it meets or is an error: `number-types`
-        - [ ] Written whole numbers exact at any size while compiling; only the final value must fit (the user's choice)
+        - [x] Written whole numbers exact at any size while compiling, to `wholeNumberBits`; only the final value fits: `exact-written-numbers`
         - [x] Overflow checks per type, signed and unsigned; the run-time message names the type: `number-types`
         - [x] `//` and `%` on unsigned types; `-x` on them refused; `u64` prints unsigned: `number-types`
         - [x] The message kind `number-too-large` renamed `number-doesnt-fit`, as it covers too small too: `rename-number-doesnt-fit`

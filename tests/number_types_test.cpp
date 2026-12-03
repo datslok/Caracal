@@ -47,6 +47,18 @@ print(big / 2)
     CHECK_EQUAL(run.exitCode, 0);
 }
 
+// Written whole numbers are exact at any size while compiling; only the final value must fit (docs/design/numbers.md).
+TEST(eachTypesWholeRangeCanBeWritten) {
+    const ProgramRun run = buildAndRun("wholeRange", R"(biggest: u64 = 18446744073709551615
+lowest: i64 = -9223372036854775808
+print(biggest)
+print(lowest)
+print(9223372036854775807 + 1 - 1)
+)");
+    CHECK_EQUAL(run.output, "18446744073709551615\n-9223372036854775808\n9223372036854775807\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 TEST(aU8OverflowNamesItsType) {
     const ProgramRun run = buildAndRun("u8Overflow", R"(x: u8 = 255
 x += 1

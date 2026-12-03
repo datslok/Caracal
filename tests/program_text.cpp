@@ -80,6 +80,14 @@ const char* opName(Op op) {
 }
 
 // " u8", " boolean", or nothing for a type that gives no value.
+// An unsigned type's value is held as its bits in an int64.
+std::string integerText(std::int64_t value, program::Type type) {
+    if (program::isUnsigned(type)) {
+        return std::format(" {}", static_cast<std::uint64_t>(value));
+    }
+    return std::format(" {}", value);
+}
+
 std::string typeName(program::Type type) {
     switch (type) {
     case program::Type::nothing:
@@ -119,7 +127,7 @@ std::vector<std::string> programText(const program::Program& program, const base
         std::string line = std::format("{}: {}{}", index - first, opName(instruction.op), typeName(instruction.type));
         switch (instruction.op) {
         case Op::integer:
-            line += std::format(" {}", program.integers[program::IntegerId{.value = instruction.first}]);
+            line += integerText(program.integers[program::IntegerId{.value = instruction.first}], instruction.type);
             break;
         case Op::decimal:
             line += std::format(" {}", program.decimals[program::DecimalId{.value = instruction.first}]);

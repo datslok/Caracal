@@ -2,6 +2,7 @@
 
 #include "base/interner.h"
 #include "diagnostics/collector.h"
+#include "lex/options.h"
 #include "lex/tokenized_file.h"
 #include "parse/parse.h"
 #include "program/program.h"
@@ -15,6 +16,7 @@ namespace check {
  * every later check accepts in silence, so one mistake gives one message (docs/research/PARSER_AND_ERRORS.md).
  */
 program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& tokens, const base::Interner& names,
-                           const source::SourceFiles& files, diagnostics::Collector& collector);
+                           const lex::Options& options, const source::SourceFiles& files,
+                           diagnostics::Collector& collector);
 
 } // namespace check

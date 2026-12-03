@@ -26,10 +26,10 @@ struct Lexed {
     lex::TokenizedFile tokens;
 };
 
-std::unique_ptr<Lexed> lexOnly(std::string text) {
+std::unique_ptr<Lexed> lexOnly(std::string text, const lex::Options& options = {}) {
     auto lexed = std::make_unique<Lexed>();
     const source::FileId file = *lexed->files.add("test.car", std::move(text), lexed->collector);
-    lexed->tokens = lex::tokenize(lexed->files, file, lexed->names, lexed->collector);
+    lexed->tokens = lex::tokenize(lexed->files, file, lexed->names, options, lexed->collector);
     return lexed;
 }
 
@@ -89,7 +89,22 @@ TEST(theSameNameIsTheSameNumber) {
 
 TEST(theLargestWholeNumberLexes) {
     auto front = runFrontEnd("18446744073709551615\n");
-    CHECK_EQUAL(front->tokens.integers[lex::IntegerId{.value = 0}], 18446744073709551615u);
+    CHECK_EQUAL(front->tokens.integers[lex::IntegerId{.value = 0}].toString(), "18446744073709551615");
+}
+
+// Exact at any size (docs/design/numbers.md), up to the setting wholeNumberBits.
+TEST(aWholeNumberPastTheLimitIsRefused) {
+    auto large = lexOnly("x := 340282366920938463463374607431768211456\n");
+    CHECK_EQUAL(large->tokens.integers[lex::IntegerId{.value = 0}].toString(),
+                "340282366920938463463374607431768211456");
+    auto lexed = lexOnly("x := 18446744073709551616\n", {.wholeNumberBits = 64});
+    REQUIRE_EQUAL(lexed->collector.sorted().size(), 1);
+    const diagnostics::Diagnostic message = lexed->collector.sorted()[0];
+    CHECK(message.kind == diagnostics::Kind::numberDoesntFit);
+    CHECK_EQUAL(message.message,
+                "`18446744073709551616` is too large to work out while compiling; the limit is 64 bits");
+    REQUIRE_EQUAL(message.help.size(), 1);
+    CHECK_EQUAL(message.help[0].text, "a larger limit: `--set wholeNumberBits=128`");
 }
 
 namespace {
@@ -350,7 +365,7 @@ TEST(aBracketOpenAtTheEndOfTheFileIsNeverClosed) {
 namespace {
 
 std::uint64_t integerAt(const Lexed& lexed, std::uint32_t index) {
-    return lexed.tokens.integers[lex::IntegerId{.value = tokenAt(lexed, index).payload()}];
+    return lexed.tokens.integers[lex::IntegerId{.value = tokenAt(lexed, index).payload()}].lowBits();
 }
 
 } // namespace
@@ -390,12 +405,18 @@ TEST(aDotBeforeALetterOrADotEndsTheNumber) {
     CHECK_EQUAL(range->tokens.lengths[lex::TokenIndex{.value = 0}], 1);
 }
 
-TEST(aWholeNumberPastTwoToTheSixtyFourIsTooLargeInEveryBase) {
-    auto lexed = lexOnly("0x1_0000_0000_0000_0000 0b1" + std::string(64, '0') + "\n");
-    CHECK(kindsOf(lexed->tokens) ==
+// 2^64 in hex and binary: exact by default, past a limit of 64 bits in every base.
+TEST(theLimitHoldsInEveryBase) {
+    const std::string twoToThe64 = "0x1_0000_0000_0000_0000 0b1" + std::string(64, '0') + "\n";
+    auto exact = lexOnly(twoToThe64);
+    CHECK(kindsOf(exact->tokens) ==
+          (std::vector{TokenKind::integer, TokenKind::integer, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK(exact->collector.empty());
+    auto limited = lexOnly(twoToThe64, {.wholeNumberBits = 64});
+    CHECK(kindsOf(limited->tokens) ==
           (std::vector{TokenKind::error, TokenKind::error, TokenKind::endOfLine, TokenKind::endOfFile}));
-    REQUIRE_EQUAL(lexed->collector.sorted().size(), 2);
-    CHECK(lexed->collector.sorted()[0].kind == diagnostics::Kind::numberDoesntFit);
+    REQUIRE_EQUAL(limited->collector.sorted().size(), 2);
+    CHECK(limited->collector.sorted()[0].kind == diagnostics::Kind::numberDoesntFit);
 }
 
 // Longest first: `//=` is one token, not `/` `/` `=`.

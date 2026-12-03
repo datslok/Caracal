@@ -152,6 +152,9 @@ TEST(aRunListsTheSettings) {
                                     "%LOCALAPPDATA%\\caracal\n";
     const std::string keepDays =
         "cache.keepDays = 5  (1 to 3650)  Programs unused this many days are deleted from the cache\n";
+    const std::string wholeNumberBits =
+        std::string("wholeNumberBits = 4096  (64 to 65536)  ") +
+        "Bits a written whole number, or a step in working one out, may take while compiling\n";
     const std::string optimize =
         "optimize = 2  (0 to 3)  How hard LLVM optimises the program: 0 compiles fastest, 3 tries hardest\n";
     const std::string processor =
@@ -167,8 +170,9 @@ TEST(aRunListsTheSettings) {
                               "Colour in messages: auto colours only a terminal, and NO_COLOR turns it off\n";
     const std::string maxErrors = std::string("maxErrors = 20  (0 to 1000000)  ") +
                                   "How many errors a run shows before it stops showing them; 0 shows every one\n";
-    CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + cacheFolder + keepDays + overflowRoom +
-                                   optimize + processor + stack + format + color + maxErrors);
+    CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + cacheFolder + keepDays +
+                                   wholeNumberBits + overflowRoom + optimize + processor + stack + format + color +
+                                   maxErrors);
 }
 
 // The decided names (docs/design/errors.md): `--set maxErrors`, `--set color=never`, `--set messageFormat=json`.

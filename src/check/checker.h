@@ -2,6 +2,7 @@
 
 // The checker's insides, shared by its files (docs/architecture/checker.md); check.h is its one entry.
 
+#include "base/big_integer.h"
 #include "base/interner.h"
 #include "check/scopes.h"
 #include "check/tree_shape.h"
@@ -44,6 +45,8 @@ struct Context {
     const parse::Tree& tree;
     const lex::TokenizedFile& tokens;
     const base::Interner& names;
+    // How large a written whole number, or a step in working one out, may grow.
+    const lex::Options& options;
     const source::SourceFiles& files;
     diagnostics::Collector& collector;
     program::Program program;
@@ -130,7 +133,8 @@ struct Operand {
     // A range's end value.
     std::uint32_t second = 0;
     bool inclusive = false;
-    std::int64_t whole = 0;
+    // A written whole number's exact value, or one worked out from them (docs/design/numbers.md).
+    base::BigInteger whole = 0;
     double decimal = 0;
     // A comparison's right side, for a chain going on from it: its value and type.
     bool chains = false;
