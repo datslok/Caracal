@@ -6,6 +6,7 @@ Counts before Dec 3 2026 weren't kept: those mistakes start at 1, noted "earlier
 
 | Mistake | Count | Last | What prevents it |
 |---|---|---|---|
+| A decision offered an option worse in every case ("Pro: none that A lacks") instead of leaving it out in a line, against rule 1; the user caught it | 2 | Dec 3 2026 | Before sending options, check each has a pro the others lack |
 | The branch hook checks a command before it runs, so `git checkout -b x && … git commit` in one command is refused as a commit on `main` | 2 | Dec 3 2026 | Make the branch in a command of its own first |
 | A find-and-replace written from a guess of a file's text, not the text read, found nothing | 1 | Dec 3 2026 | Read the lines before replacing them |
 | C++ edited by a Python script skips the format hook, so the format check fails afterwards | 1 | Dec 3 2026 | Edit C++ with Edit, or run clang-format after a script |
