@@ -193,7 +193,37 @@ bool Parser::startsFunction() const {
     }
 }
 
-// `name(parameters) -> Type :=` then one expression on the line, or a block below it.
+// A line that may not be a body on its header's line: another header.
+bool Parser::startsHeader() const {
+    switch (kind()) {
+    case lex::TokenKind::ifKeyword:
+    case lex::TokenKind::elifKeyword:
+    case lex::TokenKind::elseKeyword:
+    case lex::TokenKind::whileKeyword:
+    case lex::TokenKind::forKeyword:
+        return true;
+    case lex::TokenKind::name:
+        return kindAt(current + 1) == lex::TokenKind::leftParen && startsFunction();
+    default:
+        return false;
+    }
+}
+
+// Whether the rest of the line changes something, with `=` or `+=` and the like, rather than giving a value.
+bool Parser::changesSomething() const {
+    for (std::uint32_t index = current;; ++index) {
+        const lex::TokenKind token = kindAt(index);
+        if (token == lex::TokenKind::endOfLine || token == lex::TokenKind::endOfFile) {
+            return false;
+        }
+        if (isAssignment(token)) {
+            return true;
+        }
+    }
+}
+
+// `name(parameters) -> Type :=` then a value on the line, an instruction on the line (a block of that one line,
+// giving nothing), or a block below it.
 bool Parser::parseFunction() {
     definesName = true;
     take(NodeKind::functionStart);
@@ -224,7 +254,7 @@ bool Parser::parseFunction() {
     }
     const lex::TokenIndex define = here();
     ++current;
-    if (kind() == lex::TokenKind::endOfLine) {
+    if (kind() == lex::TokenKind::endOfLine || startsHeader() || changesSomething()) {
         return openBlock(Opened::functionBlock, define);
     }
     if (!parseExpression()) {

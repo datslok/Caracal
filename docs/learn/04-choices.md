@@ -25,6 +25,22 @@ The lines indented under `if` run only when its condition is true. `elif` ("else
 
 Only the first true condition counts: 23 is less than 25, so `2` is printed, and `else` is never reached.
 
+## A short body on the same line
+
+When what runs is one short line, it may follow the `:` straight away:
+
+```car
+score := 7
+if score > 5: print(1)
+else: print(0)
+```
+
+```output
+1
+```
+
+Only one line fits there, and never another `if`, `while` or `for`: those start on the line below, indented.
+
 ## Try it
 
 - Change `temperature` so the program prints `3`, then `1`.

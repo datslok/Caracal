@@ -242,7 +242,56 @@ TEST(whileAndForLoops) {
                 "(forStatement i (.. 1 n) (block (expressionStatement (call print i))))");
 }
 
+// A body on its header's line is a block of that one line (docs/design/syntax.md).
+TEST(aShortBodyMayShareItsHeadersLine) {
+    CHECK_EQUAL(parsed("if a: f()\ng()\n").tree,
+                "(ifStatement a (block (expressionStatement (call f)))) (expressionStatement (call g))");
+    CHECK_EQUAL(parsed("while i < n: i += 1\n").tree, "(whileStatement (< i n) (block (+= i 1)))");
+    CHECK_EQUAL(parsed("for i in 1 .. n: x := i\n").tree, "(forStatement i (.. 1 n) (block (definition x i)))");
+}
+
+TEST(clausesMayFollowAOneLineIf) {
+    const std::string text = "if a: return 1\nelif b: break\nelse:\n    continue\n";
+    CHECK_EQUAL(parsed(text).tree, "(ifStatement a (block (returnValue 1)) (elifClause b (block breakStatement)) " +
+                                       std::string("(elseClause (block continueStatement)))"));
+    CHECK_EQUAL(parsed("if a:\n    f()\nelse: return\n").tree,
+                "(ifStatement a (block (expressionStatement (call f))) (elseClause (block returnNothing)))");
+}
+
+TEST(aOneLineBodyInsideABlock) {
+    CHECK_EQUAL(parsed("f(n) :=\n    if n < 2: return n\n    return n\n").tree,
+                "(function f (parameters (parameter n)) (block (ifStatement (< n 2) (block (returnValue n))) " +
+                    std::string("(returnValue n)))"));
+}
+
+TEST(aHeaderMayNotFollowAHeadersColon) {
+    const Parsed result = parsed("if a: if b: f()\ng()\nh() := while c: f()\nif a: k() := 1\n");
+    CHECK_EQUAL(result.tree, "errorStatement! (expressionStatement (call g)) invalidDefinition! errorStatement!");
+    CHECK_EQUAL(result.messages, (Messages{"header-after-colon", "header-after-colon", "header-after-colon"}));
+}
+
+TEST(aBodyOnTheHeaderLineMayNotHaveABlockBelowToo) {
+    const Parsed result = parsed("if a: f()\n    g()\nh()\n");
+    CHECK_EQUAL(result.tree, "(ifStatement a (block (expressionStatement (call f)))) " +
+                                 std::string("(expressionStatement (call g)) (expressionStatement (call h))"));
+    CHECK_EQUAL(result.messages, (Messages{"body-and-block"}));
+}
+
+TEST(aBrokenBodyOnTheHeaderLineBreaksTheLine) {
+    const Parsed result = parsed("if a: x := \ng()\n");
+    CHECK_EQUAL(result.tree, "errorStatement! (expressionStatement (call g))");
+    CHECK_EQUAL(result.messages, (Messages{"expected-expression"}));
+}
+
+TEST(semicolonsDontJoinStatements) {
+    CHECK_EQUAL(parsed("if a: f(); g()\n").tree, "errorStatement!");
+}
+
 // Functions
+
+TEST(aOneLineFunctionMayChangeSomething) {
+    CHECK_EQUAL(parsed("step() := total += 1\n").tree, "(function step (parameters) (block (+= total 1)))");
+}
 
 TEST(aOneLineFunction) {
     CHECK_EQUAL(parsed("square(x: f64) := x^2\n").tree,
@@ -344,12 +393,6 @@ TEST(aHeaderWithNoBlockGetsAnEmptyOne) {
     const Parsed result = parsed("if a:\nf()\n");
     CHECK_EQUAL(result.tree, "(ifStatement a (block!)) (expressionStatement (call f))");
     CHECK_EQUAL(result.messages, (Messages{"expected-block"}));
-}
-
-TEST(aBodyOnTheHeaderLineIsRefusedForNow) {
-    const Parsed result = parsed("if a: f()\ng()\n");
-    CHECK_EQUAL(result.tree, "errorStatement! (expressionStatement (call g))");
-    CHECK_EQUAL(result.messages, (Messages{"expected-end-of-line"}));
 }
 
 TEST(anUnexpectedIndentIsReportedAndItsLinesRead) {

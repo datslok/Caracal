@@ -11,7 +11,9 @@ Tree Parser::run() {
         if (kind() == lex::TokenKind::blockEnd) {
             closeBlock();
         } else if (kind() == lex::TokenKind::blockStart) {
-            startStrayBlock();
+            startStrayBlock(
+                diagnostics::Kind::unexpectedIndent,
+                "this line is indented, but no `if`, `for`, `while` or function line above it starts a block");
         } else {
             parseLine();
         }
@@ -70,10 +72,9 @@ void Parser::finishOpened(const OpenBlock& opened) {
 
 // Lines indented with no header above them: one message, then they are read as if they weren't, so their own
 // mistakes are still found.
-void Parser::startStrayBlock() {
+void Parser::startStrayBlock(diagnostics::Kind messageKind, std::string message) {
     ++current;
-    report(diagnostics::Kind::unexpectedIndent, here(),
-           "this line is indented, but no `if`, `for`, `while` or function line above it starts a block");
+    report(messageKind, here(), std::move(message));
     opens.push_back({.kind = Opened::strayBlock, .token = here()});
 }
 
@@ -130,13 +131,12 @@ void Parser::skipBlock() {
     } while (depth > 0);
 }
 
-// After a header's `:`: the end of the line, then the indented block. With no block, an empty one is reported and
-// the header's statement finished, so the lines below are read at their own level.
+// After a header's `:` or a function's `:=`: a body on the same line, or the end of the line and an indented block.
+// With neither, an empty block is reported and the header's statement finished, so the lines below are read at their
+// own level.
 bool Parser::openBlock(Opened opened, lex::TokenIndex token) {
     if (kind() != lex::TokenKind::endOfLine) {
-        fail(diagnostics::Kind::expectedEndOfLine,
-             "expected the end of the line after `:`; the block goes on the lines below, indented");
-        return false;
+        return parseLineBody(opened, token);
     }
     ++current;
     if (kind() == lex::TokenKind::blockStart) {
@@ -148,6 +148,38 @@ bool Parser::openBlock(Opened opened, lex::TokenIndex token) {
     add(NodeKind::blockStart, here(), true);
     add(NodeKind::block, here(), true);
     finishOpened({.kind = opened, .token = token});
+    return true;
+}
+
+// A short body on its header's line, read as a block of that one line (docs/design/syntax.md). Never another header,
+// as an `else` below couldn't tell which `if` it joins, and never with an indented block below as well.
+bool Parser::parseLineBody(Opened opened, lex::TokenIndex token) {
+    const std::string colon(lex::spelling(kindAt(current - 1)));
+    if (startsHeader()) {
+        const std::string header =
+            kind() == lex::TokenKind::name ? "a function" : "`" + std::string(lex::spelling(kind())) + "`";
+        fail(diagnostics::Kind::headerAfterColon,
+             header + " can't share a line with the `" + colon + "` before it; start it on the line below, indented");
+        return false;
+    }
+    // The body's own definition doesn't make the header's line one, should the body fail.
+    const bool headerDefinesName = definesName;
+    const lex::TokenIndex first = here();
+    add(NodeKind::blockStart, first);
+    const bool parsed = parseStatement();
+    definesName = headerDefinesName;
+    if (!parsed) {
+        return false;
+    }
+    add(NodeKind::block, first);
+    finishOpened({.kind = opened, .token = token});
+    if (kind() == lex::TokenKind::blockStart) {
+        // The block's lines are read on their own, outside the if chain, as any unexpected indent's are.
+        closeFinishedIfChain();
+        startStrayBlock(diagnostics::Kind::bodyAndBlock,
+                        "this block is below a line that already has its body after `" + colon +
+                            "`; a body goes after it or in a block below, not both");
+    }
     return true;
 }
 

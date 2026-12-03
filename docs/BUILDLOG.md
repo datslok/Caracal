@@ -211,3 +211,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Speed measured at phase 2's end, moved out of the architecture docs, on a release build: lexing about 172 ms (79 MB/s, 44 ns a token), parsing about 28 ms (491 MB/s, 7.1 ns a token), checking about 158 ms (86 MB/s, 40 ns a token), each for `front_speed.exe`'s 13.6 MB, 3.9 million tokens.
 - Compile time, `compile_speed.exe`, best of ten (fib.car, fib_fast.car): front end 0.16 and 0.14 ms; LLVM at `-O2` 7.11 and 7.52 ms; linking 7.34 and 7.11 ms; total 14.79 and 15.26 ms. Caracal's own stages are about 1% of a build; LLVM and lld share the rest about evenly. Phase 3's review compares with these.
 - Also moved: Schubfach's exact multiply printed a value near 1.85e17 one digit short; its test against `std::to_chars` takes about a quarter of a second, and a run once outside the tests of 50 million random bit patterns and 20 million everyday sizes (10^-5 to 10^18) found no difference; Unicode's NFC test file takes about 1.1 s in a debug build; a lesson example costs about 0.1 s to build and run.
+
+### `one-line-bodies` (Dec 3 2026)
+
+- Python's rule, checked against its grammar (`suite: stmt_list NEWLINE | NEWLINE INDENT statement+ DEDENT`), now in FACT_CHECK.md; no `;` joins two instructions (the user's choice).
+- A body on its header's line is parsed as a block of that one line, so the checker and lowering needed no change; a one-line function holding `=` or `+=` takes the same path and gives nothing.
+- Its `if` chain closes before a block wrongly below a one-line body; the first try left that block's lines inside the `if`, which `aBodyOnTheHeaderLineMayNotHaveABlockBelowToo` caught.
+- Plants caught: no header check for `if` (two tests), none for a function's line (only once `if a: k() := 1` was added to the tests), no `+=` look on a function's line (two), the header's own definition flag lost after a broken body (one), the closing node skipped (a crash).
