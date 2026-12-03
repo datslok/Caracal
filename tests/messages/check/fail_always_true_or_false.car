@@ -1,5 +1,5 @@
 # A written number outside the typed side's range is compared by its true value, with a warning that the answer is
-# always the same (docs/design/numbers.md).
+# always the same (docs/design/comparisons.md).
 lives: u8 = 3
 small: i8 = -5
 # message at 12: always-true-or-false: always true: a u8 is at most 255 (3)

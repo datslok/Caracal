@@ -31,7 +31,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `int(x)`, `float(x)` | `x -> f32`; decimal to whole only by `floor`, `round`, `trunc` | numbers.md |
 | ints grow without limit | a whole number that overflows stops the program; `wrap(a * b + c)` wraps instead | numbers.md |
 | `1.0 / 0.0` raises; `float("inf")`, `math.nan` | gives `inf` (`0.0 / 0.0` is `nan`; a written `0.0` warns); `inf`, `∞` and `nan` are built-in names; dividing by a whole `0` stops the program | numbers.md |
-| `f32 * f64` mixes | an error until one side converts | numbers.md |
+| `f32 * f64` mixes | an error until one side converts; comparing them is fine, by true value | numbers.md, comparisons.md |
 | untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | functions.md |
 | raising quietly | `try` before a failing call; public failing functions say `raises` (warnings in projects) | errors.md |
 | changing an argument | only if the parameter says `mut`; loop with `for p in mut ps:`; a `mut` argument can't also be passed through another parameter | functions.md |
