@@ -22,8 +22,6 @@ enum class BindingKind : std::uint8_t {
     notANumber,
     // `id` is the program::Type.
     type,
-    // A number type that comes in phase 3, such as f32.
-    typeNotBuilt,
     // Defined in only some branches of an `if`, or with different types: `id` indexes Scopes::partials.
     partial,
     // Its definition's line couldn't be read and was reported: every use is accepted in silence.

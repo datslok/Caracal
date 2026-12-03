@@ -79,18 +79,16 @@ const char* opName(Op op) {
     return "?";
 }
 
-const char* typeName(program::Type type) {
+// " u8", " boolean", or nothing for a type that gives no value.
+std::string typeName(program::Type type) {
     switch (type) {
     case program::Type::nothing:
         return "";
-    case program::Type::i64:
-        return " i64";
-    case program::Type::f64:
-        return " f64";
     case program::Type::boolean:
         return " boolean";
+    default:
+        return " " + std::string(program::nameOf(type));
     }
-    return " ?";
 }
 
 const program::Function& named(const program::Program& program, const base::Interner& names,

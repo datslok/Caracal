@@ -87,3 +87,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `runsAtOnceAllGetTheWholeLibrary` failed twice in about seven full runs, then 2 in 25 alone: a run read the library as empty.
 - Why: a run that found the library whole read it while another, which had found it missing a moment before, renamed its own copy over it with `MOVEFILE_REPLACE_EXISTING`; during the replace the file can't be opened. Two `caracal` runs on a fresh cache could fail a link the same way.
 - Fix: the rename replaces only a file that was there cut short; otherwise it fails when another run got there first, and that file is used. 0 failures in 50 runs.
+
+### `number-types` (Dec 3 2026)
+
+- `i8` to `u64` and `f32` in locals, parameters and returns; `program::Type` holds them, with `bitsOf`, `nameOf`, `smallestOf` and `largestOf` beside it, so each type's facts live in one place.
+- A written number's range is checked in `constant()`, the one place every written number passes on its way to a type, so `b: u8 = 300` and `byte + 256` give one message each. `-1` for a `u8` says "too small" under the same `number-too-large` kind.
+- One overflow function in the runtime for every type, its type's words handed in, rather than one function per type: a program's error code doesn't grow with the types it uses.
+- Unsigned types: LLVM's `uadd`/`usub`/`umul` checks, `udiv`/`urem` for `//` and `%`, unsigned comparisons, `uitofp` for `/`; the integer printer takes a signed flag, so a `u64` past the largest i64 prints right.
+- `f32` printing and ranges over other whole types say `not-built-yet`, each on the roadmap, rather than give a wrong answer.
+- Plants caught: signed comparisons for unsigned types, a signed add for `u8`, printing a `u64` as signed: four tests between them.

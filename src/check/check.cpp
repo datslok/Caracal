@@ -86,10 +86,6 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
     switch (binding.kind) {
     case BindingKind::type:
         return static_cast<Type>(binding.id);
-    case BindingKind::typeNotBuilt:
-        context.report(diagnostics::Kind::notBuiltYet, span,
-                       std::format("`{}` isn't built yet; so far there are i64 and f64", context.names.text(name)));
-        return std::nullopt;
     case BindingKind::none:
         context.reportUnknown(name, span);
         return std::nullopt;

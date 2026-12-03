@@ -29,10 +29,8 @@ void Context::reportUnknown(base::NameId name, base::Span span) {
     std::vector<std::string_view> candidates;
     std::vector<std::string> where;
     for (const BuiltIn& builtIn : builtIns()) {
-        if (builtIn.kind != BindingKind::typeNotBuilt) {
-            candidates.push_back(builtIn.text);
-            where.emplace_back("It's built in");
-        }
+        candidates.push_back(builtIn.text);
+        where.emplace_back("It's built in");
     }
     for (const base::NameId inReach : scopes.namesInReach()) {
         const Binding& binding = scopes.find(inReach);
@@ -58,32 +56,27 @@ std::string describe(program::Type type) {
     switch (type) {
     case program::Type::nothing:
         return "nothing";
-    case program::Type::i64:
-        return "an i64";
-    case program::Type::f64:
-        return "an f64";
     case program::Type::boolean:
         return "true or false";
+    default:
+        break;
     }
-    return "?";
+    // "a u8" but "an i8" and "an f32": the article goes by the sound of the first letter.
+    const std::string_view name = program::nameOf(type);
+    return std::string(name.front() == 'u' ? "a " : "an ") + std::string(name);
 }
 
 std::vector<BuiltIn> builtIns() {
-    return {
+    std::vector<BuiltIn> words = {
         {.text = "print", .kind = BindingKind::print},
         {.text = "inf", .kind = BindingKind::infinity},
         {.text = "nan", .kind = BindingKind::notANumber},
-        {.text = "i64", .kind = BindingKind::type, .type = program::Type::i64},
-        {.text = "f64", .kind = BindingKind::type, .type = program::Type::f64},
-        {.text = "i8", .kind = BindingKind::typeNotBuilt},
-        {.text = "i16", .kind = BindingKind::typeNotBuilt},
-        {.text = "i32", .kind = BindingKind::typeNotBuilt},
-        {.text = "u8", .kind = BindingKind::typeNotBuilt},
-        {.text = "u16", .kind = BindingKind::typeNotBuilt},
-        {.text = "u32", .kind = BindingKind::typeNotBuilt},
-        {.text = "u64", .kind = BindingKind::typeNotBuilt},
-        {.text = "f32", .kind = BindingKind::typeNotBuilt},
     };
+    for (auto type = static_cast<int>(program::Type::i8); type <= static_cast<int>(program::Type::f64); ++type) {
+        const auto numberType = static_cast<program::Type>(type);
+        words.push_back({.text = program::nameOf(numberType), .kind = BindingKind::type, .type = numberType});
+    }
+    return words;
 }
 
 } // namespace check

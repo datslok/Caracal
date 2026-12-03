@@ -43,9 +43,9 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, l
 bool usesDecimals(const program::Program& program) {
     return std::ranges::any_of(
                program.instructions,
-               [](const program::Instruction& instruction) { return instruction.type == program::Type::f64; }) ||
+               [](const program::Instruction& instruction) { return program::isDecimal(instruction.type); }) ||
            std::ranges::any_of(program.locals,
-                               [](const program::Local& local) { return local.type == program::Type::f64; });
+                               [](const program::Local& local) { return program::isDecimal(local.type); });
 }
 
 void defineFloatingPointMarker(llvm::Module& module) {

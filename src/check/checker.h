@@ -106,7 +106,6 @@ enum class OperandKind : std::uint8_t {
     function,
     print,
     type,
-    typeNotBuilt,
     // `a .. b`, for a `for` loop.
     range,
     // A name being defined.
@@ -204,6 +203,7 @@ private:
     program::Type defaultType(const Operand& operand) const;
     program::InstructionId emit(program::Instruction instruction);
     program::InstructionId constant(const Operand& operand, program::Type type);
+    void reportIfOutside(const Operand& operand, program::Type type);
     Operand valueOperand(program::InstructionId id, program::Type type, base::Span span) const;
     Operand prefix(std::uint32_t node, const Operand& operand);
     Operand infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);

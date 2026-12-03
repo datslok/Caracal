@@ -67,9 +67,10 @@ private:
     llvm::Value* lowerInstruction(const program::Instruction& instruction);
     llvm::Value* arithmetic(const program::Instruction& instruction);
     llvm::Value* wholeArithmetic(const program::Instruction& instruction, llvm::Value* left, llvm::Value* right);
-    llvm::Value* checked(llvm::Intrinsic::ID operation, llvm::Value* left, llvm::Value* right,
+    llvm::Value* checked(llvm::Intrinsic::ID operation, llvm::Value* left, llvm::Value* right, program::Type type,
                          std::string_view operatorText, base::Position at);
-    llvm::Value* floorDivide(llvm::Value* left, llvm::Value* right, base::Position at);
+    llvm::Value* widened(llvm::Value* value, program::Type type);
+    llvm::Value* floorDivide(llvm::Value* left, llvm::Value* right, program::Type type, base::Position at);
     llvm::Value* remainder(llvm::Value* left, llvm::Value* right, base::Position at);
     llvm::Value* divide(const program::Instruction& instruction, llvm::Value* left, llvm::Value* right);
     llvm::Value* negate(const program::Instruction& instruction);
