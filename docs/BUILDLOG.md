@@ -81,3 +81,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The fifty-lines-at-each-end test alternated two functions, now a cycle; it uses a table of 152 distinct functions instead.
 - Plants caught: folding off (four tests), folding at two copies (two tests).
 - `runsAtOnceAllGetTheWholeLibrary` failed again, in a release run: twice in about seven full runs.
+
+### `library-race` (Dec 3 2026)
+
+- `runsAtOnceAllGetTheWholeLibrary` failed twice in about seven full runs, then 2 in 25 alone: a run read the library as empty.
+- Why: a run that found the library whole read it while another, which had found it missing a moment before, renamed its own copy over it with `MOVEFILE_REPLACE_EXISTING`; during the replace the file can't be opened. Two `caracal` runs on a fresh cache could fail a link the same way.
+- Fix: the rename replaces only a file that was there cut short; otherwise it fails when another run got there first, and that file is used. 0 failures in 50 runs.
