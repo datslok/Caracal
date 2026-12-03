@@ -75,6 +75,8 @@ help: fib(n: i64) -> i64 :=
   simulate(1000, damping = 0.3)
   ```
 
+- **Rule (the user's, Dec 3 2026): a default is worked out at each call that leaves it out,** as if the caller had written it: with `shoot(angle: f64 = randomAngle())`, three `shoot()` calls go three random ways. **Why:** a default means what it reads, with nothing shared between calls; Python works it out once, at definition, so all three would share one angle, and `def add(item, items=[])` famously piles items into one list across calls. Swift, Kotlin, Nim, Julia and C++ work it out per call; "once" is still a `const` used as the default ([research](../research/NUMBER_RULES.md)).
+
 - **Rule (the user's): several values come back as a tuple, whose parts may have names:**
 
   ```
