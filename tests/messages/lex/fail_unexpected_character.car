@@ -3,3 +3,6 @@
 print(4$2)
 # message at 9: unexpected-character: unexpected character `?` (1)
 print(4 ? 2)
+# message at 9: unexpected-character: unexpected character `;` (1)
+# help: one instruction goes on a line; start the next on a line of its own
+print(1); print(2)
