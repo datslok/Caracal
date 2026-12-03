@@ -83,3 +83,5 @@ Background only: no decision rests on these.
 | Schubfach's float case needs only 64-bit products, as Java's `FloatToDecimal` multiplies (Dec 3 2026) | NUMBER_TYPES.md, printing an f32; runtime.md, an f32 takes the same steps |
 | Rust, Swift, Julia (`0.1f0`) and Java print an f32 0.1 as shortest digits; C's `%g` shows `0.100000001` (Dec 3 2026) | NUMBER_TYPES.md, printing an f32 |
 | Go's gc compiler limits integer constants to 512 bits (Dec 3 2026) | NUMBER_TYPES.md, how large a written whole number gets; numbers.md, `wholeNumberBits` |
+| Swift, Rust, C++, Python and Julia work out `0.1 + 0.2` step by step in the type, giving `0.30000000000000004` (Dec 3 2026) | NUMBER_TYPES.md, decimals worked out while compiling |
+| Figueroa: rounding a `+ - * /` result to 53 bits, then to 24, equals rounding it to 24 once, since 53 ≥ 2·24 + 2 (Dec 3 2026) | src/runtime/remainder.cpp, the f32 forms; BUILDLOG, `decimals-in-their-type` |
