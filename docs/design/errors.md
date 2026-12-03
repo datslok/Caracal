@@ -41,6 +41,18 @@ except FileNotFound:
 - **Rule (the user's, Dec 2 2026): a run-time error goes to standard error,** as in Rust, Go, Zig and Python, with any `print` output still held back written out first, so the order on screen stays right. **Why:** `caracal run sim.car > results.txt` keeps the file to the program's own output while the error still shows; on standard output it would hide in the file and break whatever reads it next.
 - **Rule (the user's, Dec 2 2026): a run-time error ends the program with exit code 101,** Rust's, the same on every system, one named constant. **Why:** the code says whose fault it was: 101 is a bug, fix the code; 1 or a program's own code is an expected failure (a missing file, bad input), fix the situation. Scripts, agents and `caracal test` can tell them apart without reading text; 1 would make them look alike, 2 often means wrong arguments *(from memory)*, and a trap's code can't print a message.
 - **The call stack comes in its own step, right after phase 2** (the user's choice, Dec 2 2026): until then a run-time error prints its message and `file:line:column`, which needs no debug data. **Why:** the line where it broke is usually what's needed; the stack needs research of its own (Go's table built into every program against Rust reading Windows' debug files, [checked](../research/CALL_STACK.md)) and shouldn't be squeezed into the loops-and-functions step ([research](../research/LOWERING.md)).
+- **Rule (the user's, Dec 3 2026): a program names its call stack from a table of its own,** as Go does: the compiler writes a compact table of functions, lines and inlined calls into every program, made from LLVM's line tables after code generation, and a small runtime function looks the return addresses up when an error stops it. **Why:** it works however the program is run, directly, copied to another machine or as a ClowderOS app, and the lookup is small code of our own; DWARF read by the program (Zig's way) needs a bigger, intricate reader in every program, and `caracal` naming the addresses works only under `caracal run`. Nim's record pushed on every call costs time on every call; Windows' DbgHelp (Rust's way) isn't safe from two threads and needs the debug file beside the program. Debuggers' DWARF or PDB is a step of its own ([research](../research/CALL_STACK.md)).
+- **Rule (the user's, Dec 3 2026): the stack is one line a call, innermost first, under the error's place,** each in the form editors jump to, with the column, so two calls on one line are told apart:
+
+  ```
+  error at run time: 255 + 1 doesn't fit in u8
+   --> game.car:12:7 in grow
+  called from game.car:30:5 in update
+  called from game.car:41:1 in main
+  ```
+
+  **Why:** one shape with the compiler's ` --> ` line, every line read the same way by people, editors and agents, half the lines of Rust's numbered two-line frames ([research](../research/CALL_STACK.md)). Inlined calls show as calls of their own, as in Go, Rust, Zig and Swift.
+- **Rule (the user's, Dec 3 2026): calls from one place repeated in a row fold into one line,** `called from game.car:5:12 in fib, 9,997 times`, **then at most the innermost 50 and outermost 50 lines are shown,** with `… 9,900 calls left out …` between, the limit one named constant. **Why:** deep recursion reads in three lines saying what happened, and any stack prints at a fixed size with both ends, where it broke and how it started. Python folds repeats after three, "[Previous line repeated N more times]" ([traceback.py](https://github.com/python/cpython/blob/main/Lib/traceback.py)); Go keeps 50 and 50 ([research](../research/CALL_STACK.md)).
 
 ## The compiler's messages
 
