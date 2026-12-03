@@ -78,14 +78,14 @@ Milestone: a projectile simulation printing a table.
 - [x] Lesson 4 split into choices and loops, three programs at most a page (the user's choice): `split-loops-lesson`
 - [x] A body on its header's line: `if n < 2: return n`, `f() := x -= 1`, no `;` ([syntax.md](docs/design/syntax.md)): `one-line-bodies`
 - [x] A `;` gets a help line, "one instruction goes on a line": `semicolon-help`
-- [ ] A run-time error's call stack, a table of our own ([CALL_STACK.md](docs/research/CALL_STACK.md)): `call-stack`
+- [x] A run-time error's call stack, a table of our own ([CALL_STACK.md](docs/research/CALL_STACK.md)): `call-stack`
     - [x] Researched; decided: our own table, one line a call, repeats folded, 50 and 50: `research-call-stack`, `decide-call-stack`
     - [x] Every function gets `uwtable`, so Windows can walk the stack through it; only leaves go without: `stack-capture`
     - [x] Lowering gives LLVM each function's and call's place, as DWARF in the object; lld drops it: `debug-locations`
     - [x] A source file named relative to the folder `caracal` runs in, in messages and the stack: `relative-names`
     - [x] The compiler reads those back after codegen and writes our own table, and its lookup, in: `stack-table`
     - [x] The stack captured at an error and printed from the table: inlined calls, repeats folded, the limit: `stack-print`
-    - [ ] Compile time and program size measured before and after, in BUILDLOG.md: `stack-measure`
+    - [x] Compile time and program size measured before and after, in BUILDLOG.md: `stack-measure`
 - [ ] Running out of stack (endless recursion) stops with a message, not Windows' bare `0xC00000FD`: researched first
 - [ ] Number rules, `->`, every type's overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far

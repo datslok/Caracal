@@ -42,3 +42,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Only one existing test changed: errors in the script's own lines print as before, since the script has no name and nothing in the table calls it.
 - clang-format split side-by-side string literals mid-word (`"game." "car"`) and didn't settle; expected texts are now `textLines({...})`, one line an argument.
 - Plants caught: no folding (two tests), the limit's `>=` as `>` (the 152-line test), the return address looked up without the minus one (the 1,000-deep recursion, run for real).
+
+### `stack-measure` (Dec 3 2026)
+
+- Compile time, `compile_speed.exe` best of ten, release build, before (bb764ec) and after the call stack, each run twice in turn: `fib.car` 17.0 → 46.0 ms, `fib_fast.car` 16.7 → 45.4 ms. Lowering 0.05 → 2.0 ms, LLVM 7.9 → 33.1 ms, the stack table 0.8 ms; reading, the front end and linking unchanged.
+- Why: a program that may stop with an error now pulls in the runtime's stack printer, and LLVM optimises that bitcode again on every build, though clang already did. At `-O0` LLVM's share grows only 3.5 → 5.4 ms. Lowering's 2 ms is reading and linking the bitcode, as a program printing a decimal already paid before (2.5 ms).
+- `print(42)` can't fail, uses no runtime and costs the same as before.
+- Program size: `fib.exe` 3,072 → 7,680 bytes, `fib_fast.exe` the same; machine code 754 → 4,260 bytes (mostly the walker, folding and printing), the `.cstack` table 436 and 312 bytes, `.pdata` 60 → 84.
+- Measured first while another build used every core: 133 ms, thrown away; timings want a quiet machine.
