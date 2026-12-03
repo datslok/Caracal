@@ -58,6 +58,6 @@ To decide, roughly in this order:
 - Formatting a printed number: choosing other than the default exponent form ([numbers](design/numbers.md)), digits after the dot, padding for tables; "easy" (the user's ask, Dec 2 2026)
 - Changing a `for` loop's variable inside the loop (`for i in 0 ..< n:` then `i = 2`): Python allows it, for the next round only; until decided it is `not-built-yet`
 - A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects
-- Smaller ones kept in their topic files: `true`, `false` and a "nothing" value ([names](design/names.md)); the lone `_` with unpacking (names); the GPU call's spelling ([building](design/building.md))
+- Smaller ones kept in their topic files: `true`, `false` and a "nothing" value ([names](design/names.md)); the GPU call's spelling ([building](design/building.md))
 - Whether a call also writes `mut` (`move(mut ball)`), so a change shows at the call too, as Swift's `&` does *(from memory)*
 - A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([memory](design/memory.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))
