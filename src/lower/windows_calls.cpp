@@ -38,13 +38,36 @@ void WindowsCalls::write(llvm::IRBuilder<>& builder, llvm::Value* stream, llvm::
         declare("WriteFile", llvm::FunctionType::get(dword, {pointer, pointer, dword, pointer, pointer}, false));
 
     llvm::Value* handle = builder.CreateCall(getStdHandle, {stream});
-    // In the function's first block, so it is a fixed slot of the frame: memory set aside anywhere else is
-    // variable-sized to LLVM, and on Windows that calls __chkstk.
-    llvm::BasicBlock& entry = builder.GetInsertBlock()->getParent()->getEntryBlock();
-    llvm::IRBuilder<> entryBuilder(&entry, entry.begin());
-    llvm::Value* written = entryBuilder.CreateAlloca(dword);
+    llvm::Value* written = frameSlot(builder, dword);
     builder.CreateCall(writeFile, {handle, bytes, length, written,
                                    llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(context))});
+}
+
+// Memory set aside anywhere but the first block is variable-sized to LLVM, and on Windows that calls __chkstk.
+llvm::Value* WindowsCalls::frameSlot(llvm::IRBuilder<>& builder, llvm::Type* type) {
+    llvm::BasicBlock& entry = builder.GetInsertBlock()->getParent()->getEntryBlock();
+    llvm::IRBuilder<> entryBuilder(&entry, entry.begin());
+    return entryBuilder.CreateAlloca(type);
+}
+
+llvm::Value* WindowsCalls::stackWalking(llvm::IRBuilder<>& builder) {
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* pointer = llvm::PointerType::getUnqual(context);
+    llvm::Type* i64 = llvm::Type::getInt64Ty(context);
+    llvm::Type* i32 = llvm::Type::getInt32Ty(context);
+    llvm::Function* captureContext =
+        declare("RtlCaptureContext", llvm::FunctionType::get(llvm::Type::getVoidTy(context), {pointer}, false));
+    llvm::Function* lookupFunctionEntry =
+        declare("RtlLookupFunctionEntry", llvm::FunctionType::get(pointer, {i64, pointer, pointer}, false));
+    llvm::Function* virtualUnwind =
+        declare("RtlVirtualUnwind",
+                llvm::FunctionType::get(pointer, {i32, i64, i64, pointer, pointer, pointer, pointer, pointer}, false));
+    llvm::StructType* walking = llvm::StructType::get(context, {pointer, pointer, pointer});
+    llvm::Value* slot = frameSlot(builder, walking);
+    builder.CreateStore(captureContext, builder.CreateStructGEP(walking, slot, 0));
+    builder.CreateStore(lookupFunctionEntry, builder.CreateStructGEP(walking, slot, 1));
+    builder.CreateStore(virtualUnwind, builder.CreateStructGEP(walking, slot, 2));
+    return slot;
 }
 
 void WindowsCalls::exitProcess(llvm::IRBuilder<>& builder, llvm::Value* code) {

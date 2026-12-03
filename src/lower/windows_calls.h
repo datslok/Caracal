@@ -30,8 +30,14 @@ public:
     // Ends the process with the exit code, every thread with it.
     void exitProcess(llvm::IRBuilder<>& builder, llvm::Value* code);
 
+    // Windows' calls for walking the stack, as the runtime's StackWalking (src/runtime/stack_table.h) in the frame:
+    // RtlCaptureContext, RtlLookupFunctionEntry and RtlVirtualUnwind, which the runtime calls through it.
+    llvm::Value* stackWalking(llvm::IRBuilder<>& builder);
+
 private:
     llvm::Function* declare(const char* name, llvm::FunctionType* type);
+    // Memory in the function's first block, so it is a fixed slot of the frame.
+    llvm::Value* frameSlot(llvm::IRBuilder<>& builder, llvm::Type* type);
 
     llvm::Module& module;
     std::vector<Import>& imports;

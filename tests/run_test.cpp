@@ -310,7 +310,35 @@ print(grow(3074457345618258602))
 print(grow(3074457345618258603))
 )");
     CHECK_EQUAL(run.output, "9223372036854775806\n");
-    CHECK_EQUAL(run.errors, runtimeError("3074457345618258603 * 3 doesn't fit in i64", 2, 14));
+    CHECK_EQUAL(run.errors, textLines({"error at run time: 3074457345618258603 * 3 doesn't fit in i64",
+                                       " --> program.car:2:14 in grow", "called from program.car:4:7"}));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+// The call stack, one line a call, innermost first (docs/design/errors.md); at -O2 grow and update are inlined into
+// the script's lines, and buildAndRun checks the stack reads the same as at -O0.
+TEST(aRunTimeErrorShowsItsCallStack) {
+    const ProgramRun run = buildAndRun("callStack", R"(grow(x: i64) -> i64 := x * 1000000000000
+update(x: i64) -> i64 := grow(x) + 1
+print(update(10000000))
+)");
+    CHECK_EQUAL(run.errors, textLines({"error at run time: 10000000 * 1000000000000 doesn't fit in i64",
+                                       " --> program.car:1:26 in grow", "called from program.car:2:26 in update",
+                                       "called from program.car:3:7"}));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+// Deep recursion folds into one line; at -O2 the calls stay calls, as the checked + keeps the recursion from
+// becoming a loop.
+TEST(deepRecursionFoldsIntoOneLine) {
+    const ProgramRun run = buildAndRun("deepRecursion", R"(down(n: i64) -> i64 :=
+    if n == 0: return 1 // n
+    return down(n - 1) + 1
+print(down(1000))
+)");
+    CHECK_EQUAL(run.errors,
+                textLines({"error at run time: division by zero", " --> program.car:2:25 in down",
+                           "called from program.car:3:12 in down, 1,000 times", "called from program.car:4:7"}));
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
 }
 

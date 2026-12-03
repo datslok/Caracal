@@ -1,0 +1,235 @@
+#include "runtime/stack_table.h"
+
+namespace runtime {
+
+namespace {
+
+unsigned long long readWord(const unsigned char* bytes) {
+    unsigned long long value;
+    __builtin_memcpy(&value, bytes, sizeof(value));
+    return value;
+}
+
+void writeWord(unsigned char* bytes, unsigned long long value) {
+    __builtin_memcpy(bytes, &value, sizeof(value));
+}
+
+// The return addresses on the stack, innermost first, walked by Windows' unwind tables from a captured context. The
+// function that captured it must still be running, or the frames the walk reads are gone.
+class ReturnAddresses {
+public:
+    ReturnAddresses(const StackWalking& walking, unsigned char* context) : walking(walking), context(context) {}
+
+    // The next return address, or 0 at the stack's end.
+    unsigned long long next() {
+        const unsigned long long address = readWord(context + contextInstructionPointer);
+        const unsigned long long stack = readWord(context + contextStackPointer);
+        if (address == 0) {
+            return 0;
+        }
+        unsigned long long imageBase = 0;
+        if (void* entry = walking.lookupFunctionEntry(address, &imageBase, nullptr)) {
+            void* handlerData = nullptr;
+            unsigned long long frame = 0;
+            walking.virtualUnwind(0, imageBase, address, entry, context, &handlerData, &frame, nullptr);
+        } else {
+            // A leaf, which has no entry: its return address is at the stack's top.
+            writeWord(context + contextInstructionPointer, *reinterpret_cast<const unsigned long long*>(stack));
+            writeWord(context + contextStackPointer, stack + sizeof(unsigned long long));
+        }
+        // A walk that doesn't move outward is broken: stop rather than loop.
+        if (readWord(context + contextStackPointer) <= stack) {
+            return 0;
+        }
+        return readWord(context + contextInstructionPointer);
+    }
+
+private:
+    const StackWalking& walking;
+    unsigned char* context;
+};
+
+// The stack's lines, innermost first: the frame of each return address in the table, then the frames of the calls
+// that inlined its code.
+class StackLines {
+public:
+    StackLines(const StackTable* table, unsigned long long imageBase, const StackWalking& walking,
+               unsigned char* context)
+        : table(table), imageBase(imageBase), addresses(walking, context) {}
+
+    // The next line's frame, or noFrame at the stack's end.
+    unsigned int next() {
+        if (caller != noFrame) {
+            const unsigned int frame = caller;
+            caller = stackFrames(table)[frame].caller;
+            return frame;
+        }
+        for (unsigned long long address = addresses.next(); address != 0; address = addresses.next()) {
+            const unsigned long long offset = address - imageBase;
+            if (address <= imageBase || offset > 0xFFFFFFFFull) {
+                continue;
+            }
+            // The address before the return address: the call, not what follows it.
+            const unsigned int frame = caracalStackFrame(table, static_cast<unsigned int>(offset - 1));
+            if (frame != noFrame) {
+                caller = stackFrames(table)[frame].caller;
+                return frame;
+            }
+        }
+        return noFrame;
+    }
+
+private:
+    const StackTable* table;
+    unsigned long long imageBase;
+    ReturnAddresses addresses;
+    unsigned int caller = noFrame;
+};
+
+// One printed line: a frame and how many lines in a row it stands for.
+struct Group {
+    unsigned int frame;
+    unsigned long long calls;
+};
+
+// Texts are kept once each in the table, so equal offsets are equal texts.
+bool samePlace(const StackTable* table, unsigned int first, unsigned int second) {
+    const StackFrame& a = stackFrames(table)[first];
+    const StackFrame& b = stackFrames(table)[second];
+    return a.name == b.name && a.file == b.file && a.line == b.line && a.column == b.column;
+}
+
+// The stack's lines with repeats folded; the first line, the error's own, is never folded.
+class Groups {
+public:
+    Groups(const StackTable* table, unsigned long long imageBase, const StackWalking& walking, unsigned char* context)
+        : table(table), lines(table, imageBase, walking, context), pending(lines.next()) {}
+
+    bool next(Group& group) {
+        if (pending == noFrame) {
+            return false;
+        }
+        group = {.frame = pending, .calls = 1};
+        pending = lines.next();
+        if (!first) {
+            while (pending != noFrame && samePlace(table, group.frame, pending)) {
+                ++group.calls;
+                pending = lines.next();
+            }
+        }
+        first = false;
+        return true;
+    }
+
+private:
+    const StackTable* table;
+    StackLines lines;
+    unsigned int pending;
+    bool first = true;
+};
+
+class ErrorText {
+public:
+    explicit ErrorText(WriteError write) : write(write) {}
+
+    template <unsigned int length>
+    void literal(const char (&bytes)[length]) {
+        write(bytes, length - 1);
+    }
+
+    void text(const char* bytes, unsigned int length) {
+        if (length > 0) {
+            write(bytes, length);
+        }
+    }
+
+    // Digits in groups of three, as "9,997".
+    void number(unsigned long long value, bool grouped) {
+        char digits[32];
+        unsigned int start = sizeof(digits);
+        unsigned int count = 0;
+        do {
+            if (grouped && count > 0 && count % 3 == 0) {
+                digits[--start] = ',';
+            }
+            digits[--start] = static_cast<char>('0' + value % 10);
+            value /= 10;
+            ++count;
+        } while (value != 0);
+        write(digits + start, sizeof(digits) - start);
+    }
+
+    // "file:line:column", then " in " and the function's name; the script's lines have no name.
+    void frame(const StackTable* table, unsigned int index) {
+        const StackFrame& frame = stackFrames(table)[index];
+        text(stackTexts(table) + frame.file, frame.fileLength);
+        literal(":");
+        number(frame.line, false);
+        literal(":");
+        number(frame.column, false);
+        functionName(table, index);
+    }
+
+    void functionName(const StackTable* table, unsigned int index) {
+        const StackFrame& frame = stackFrames(table)[index];
+        if (frame.nameLength > 0) {
+            literal(" in ");
+            text(stackTexts(table) + frame.name, frame.nameLength);
+        }
+    }
+
+private:
+    WriteError write;
+};
+
+} // namespace
+
+// Two walks: the first counts the lines, so the second knows which are the outermost. Each walk captures the context
+// here, in the function that stays running while it walks.
+extern "C" void caracalPrintStack(const StackTable* table, unsigned long long imageBase, const StackWalking* walking,
+                                  WriteError write, const char* place, unsigned int placeLength) {
+    alignas(contextAlignment) unsigned char context[contextBytes];
+    Group group;
+    walking->captureContext(context);
+    unsigned long long total = 0;
+    for (Groups counting(table, imageBase, *walking, context); counting.next(group);) {
+        ++total;
+    }
+
+    ErrorText out(write);
+    out.literal(" --> ");
+    out.text(place, placeLength);
+    walking->captureContext(context);
+    Groups groups(table, imageBase, *walking, context);
+    if (groups.next(group)) {
+        out.functionName(table, group.frame);
+    }
+    out.literal("\n");
+    unsigned long long hidden = 0;
+    for (unsigned long long index = 1; groups.next(group); ++index) {
+        if (index >= stackLinesEachEnd && index + stackLinesEachEnd < total) {
+            hidden += group.calls;
+            continue;
+        }
+        if (hidden > 0) {
+            out.literal("\U00002026 ");
+            out.number(hidden, true);
+            if (hidden == 1) {
+                out.literal(" call left out \U00002026\n");
+            } else {
+                out.literal(" calls left out \U00002026\n");
+            }
+            hidden = 0;
+        }
+        out.literal("called from ");
+        out.frame(table, group.frame);
+        if (group.calls > 1) {
+            out.literal(", ");
+            out.number(group.calls, true);
+            out.literal(" times");
+        }
+        out.literal("\n");
+    }
+}
+
+} // namespace runtime

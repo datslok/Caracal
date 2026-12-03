@@ -38,8 +38,8 @@ public:
     // use come in, so a program pays for what it calls.
     void mergeLibrary();
 
-    // Stop the program: "error at run time: …", the place (` --> file:line:column`), exit code 101. Each ends the
-    // block it is called in.
+    // Stop the program: "error at run time: …", the place (`file:line:column`) and the call stack, exit code 101.
+    // Each ends the block it is called in.
     void overflow(llvm::IRBuilder<>& builder, llvm::Value* left, std::string_view operatorText, llvm::Value* right,
                   std::string_view place);
     void negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, std::string_view place);
@@ -58,6 +58,10 @@ private:
     void writeText(llvm::IRBuilder<>& builder, std::string_view bytes);
     void writeText(llvm::IRBuilder<>& builder, llvm::Value* bytes, llvm::Value* length);
     void stop(llvm::IRBuilder<>& builder);
+    // " --> " and the place, then the call stack, by the runtime's C++ from the program's stack table.
+    void printStack(llvm::IRBuilder<>& builder, llvm::Value* place, llvm::Value* placeLength);
+    // caracal.writeError(bytes, length): to standard error, for the runtime's C++ to call.
+    llvm::Function* errorWriter();
     void callError(llvm::IRBuilder<>& builder, llvm::Function* function, std::vector<llvm::Value*> arguments,
                    std::string_view place);
 
@@ -69,6 +73,7 @@ private:
     llvm::Function* overflowError = nullptr;
     llvm::Function* negationError = nullptr;
     llvm::Function* divisionError = nullptr;
+    llvm::Function* errorTextWriter = nullptr;
     // Ordered by text, but only looked up: the program's layout follows the order of first use (rule 9).
     std::map<std::string, llvm::GlobalVariable*, std::less<>> texts;
 };

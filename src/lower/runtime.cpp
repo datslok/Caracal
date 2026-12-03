@@ -2,6 +2,7 @@
 
 #include "runtime/bitcode.h"
 #include "runtime/runtime.h"
+#include "runtime/stack_table.h"
 
 #include <llvm/Bitcode/BitcodeReader.h>
 #include <llvm/IR/BasicBlock.h>
@@ -213,6 +214,40 @@ void Runtime::stop(llvm::IRBuilder<>& builder) {
     windows.exitProcess(builder, builder.getInt32(runtimeErrorExitCode));
 }
 
+llvm::Function* Runtime::errorWriter() {
+    if (errorTextWriter) {
+        return errorTextWriter;
+    }
+    llvm::LLVMContext& context = module.getContext();
+    errorTextWriter = llvm::Function::Create(
+        llvm::FunctionType::get(llvm::Type::getVoidTy(context),
+                                {llvm::PointerType::getUnqual(context), llvm::Type::getInt32Ty(context)}, false),
+        llvm::Function::InternalLinkage, "caracal.writeError", module);
+    llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", errorTextWriter));
+    writeText(builder, errorTextWriter->getArg(0), errorTextWriter->getArg(1));
+    builder.CreateRetVoid();
+    return errorTextWriter;
+}
+
+// The table is defined by its own object, written after codegen (src/codegen/stack_table.h); __ImageBase by lld.
+void Runtime::printStack(llvm::IRBuilder<>& builder, llvm::Value* place, llvm::Value* placeLength) {
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* pointer = llvm::PointerType::getUnqual(context);
+    llvm::Type* i64 = llvm::Type::getInt64Ty(context);
+    auto external = [&](llvm::StringRef name) {
+        auto* global = llvm::cast<llvm::GlobalVariable>(module.getOrInsertGlobal(name, llvm::Type::getInt8Ty(context)));
+        global->setDSOLocal(true);
+        return global;
+    };
+    llvm::Function* print = libraryFunction(
+        "caracalPrintStack",
+        llvm::FunctionType::get(llvm::Type::getVoidTy(context),
+                                {pointer, i64, pointer, pointer, pointer, builder.getInt32Ty()}, false));
+    builder.CreateCall(print,
+                       {external(::runtime::stackTableName), builder.CreatePtrToInt(external("__ImageBase"), i64),
+                        windows.stackWalking(builder), errorWriter(), place, placeLength});
+}
+
 // Cold, so LLVM moves the code that calls it out of the way; it never returns, so nothing after the call is kept.
 llvm::Function* Runtime::errorFunction(const char* name, llvm::ArrayRef<llvm::Type*> parameters) {
     llvm::LLVMContext& context = module.getContext();
@@ -248,7 +283,7 @@ void Runtime::overflow(llvm::IRBuilder<>& builder, llvm::Value* left, std::strin
         writeText(body, overflowError->getArg(1), overflowError->getArg(2));
         body.CreateCall(writeInteger(), {stream, overflowError->getArg(3), body.getFalse()});
         writeText(body, " doesn't fit in i64\n");
-        writeText(body, overflowError->getArg(4), overflowError->getArg(5));
+        printStack(body, overflowError->getArg(4), overflowError->getArg(5));
         stop(body);
     }
     const std::string spaced = " " + std::string(operatorText) + " ";
@@ -267,7 +302,7 @@ void Runtime::negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, 
         body.CreateCall(writeInteger(),
                         {windows.streamNumber(body, Stream::error), negationError->getArg(0), body.getFalse()});
         writeText(body, ") doesn't fit in i64\n");
-        writeText(body, negationError->getArg(1), negationError->getArg(2));
+        printStack(body, negationError->getArg(1), negationError->getArg(2));
         stop(body);
     }
     callError(builder, negationError, {number}, place);
@@ -279,7 +314,7 @@ void Runtime::divisionByZero(llvm::IRBuilder<>& builder, std::string_view place)
         divisionError = errorFunction("caracal.divisionByZero", {builder.getPtrTy(), builder.getInt32Ty()});
         llvm::IRBuilder<> body(&divisionError->getEntryBlock());
         writeText(body, std::string(errorStart) + "division by zero\n");
-        writeText(body, divisionError->getArg(0), divisionError->getArg(1));
+        printStack(body, divisionError->getArg(0), divisionError->getArg(1));
         stop(body);
     }
     callError(builder, divisionError, {}, place);

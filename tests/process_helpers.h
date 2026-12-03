@@ -1,11 +1,23 @@
 #pragma once
 
 #include <filesystem>
+#include <initializer_list>
 #include <string>
 #include <string_view>
 #include <vector>
 
 // What a program printed and how it ended.
+// Lines each ending with a line's end, as a program writes them: an expected output or error, one line an argument,
+// so no string literals sit side by side for clang-format to split.
+inline std::string textLines(std::initializer_list<std::string_view> lines) {
+    std::string text;
+    for (const std::string_view line : lines) {
+        text.append(line);
+        text.push_back('\n');
+    }
+    return text;
+}
+
 struct ProgramRun {
     std::string output;
     // Standard error, kept apart from the output, where a run-time error goes (docs/design/errors.md).

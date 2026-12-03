@@ -84,7 +84,7 @@ Milestone: a projectile simulation printing a table.
     - [x] Lowering gives LLVM each function's and call's place, as DWARF in the object; lld drops it: `debug-locations`
     - [x] A source file named relative to the folder `caracal` runs in, in messages and the stack: `relative-names`
     - [x] The compiler reads those back after codegen and writes our own table, and its lookup, in: `stack-table`
-    - [ ] The stack captured at an error and printed from the table: inlined calls, repeats folded, the limit: `stack-print`
+    - [x] The stack captured at an error and printed from the table: inlined calls, repeats folded, the limit: `stack-print`
     - [ ] Compile time and program size measured before and after, in BUILDLOG.md: `stack-measure`
 - [ ] Running out of stack (endless recursion) stops with a message, not Windows' bare `0xC00000FD`: researched first
 - [ ] Number rules, `->`, every type's overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments

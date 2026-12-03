@@ -98,7 +98,7 @@ private:
     llvm::Value* valueOf(std::uint32_t instruction) const;
     llvm::Value* slotOf(std::uint32_t local) const;
     program::Type operandType(const program::Instruction& instruction) const;
-    // " --> file:line:column" and the line's end, for a run-time error at the position.
+    // "file:line:column", for a run-time error at the position.
     std::string place(base::Position at) const;
     // The code made from here on is at the position, in LLVM's debug data: what the call stack is named from.
     void locate(base::Position at);
