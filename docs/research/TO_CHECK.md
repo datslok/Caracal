@@ -78,3 +78,7 @@ Background only: no decision rests on these.
 | Odin keeps no cache of the runtime between builds (Dec 3 2026, unconfirmed) | RUNTIME_OBJECTS.md, how others ship it |
 | Linux's main stack is usually 8 MiB, `ulimit -s` (Dec 3 2026) | STACK_OVERFLOW.md, mechanics |
 | .NET ends with `0xC00000FD`; Swift and Odin print nothing of their own on overflow; Python 3.14 checks C recursion by the stack pointer (Dec 3 2026, unconfirmed) | STACK_OVERFLOW.md, how others do it |
+| Zig: whether plain `-x` on a `u8` is a compile error (Dec 3 2026, unconfirmed) | NUMBER_TYPES.md, negating an unsigned number |
+| C and Go wrap `-x` on an unsigned value silently (Dec 3 2026) | NUMBER_TYPES.md, negating an unsigned number |
+| Schubfach's float case needs 64-bit products; Java's `Float.toString` uses it; Ryu has `f2s` (Dec 3 2026) | NUMBER_TYPES.md, printing an f32 |
+| Rust, Swift, Julia (`0.1f0`) and Java print an f32 0.1 as shortest digits; C's `%g` shows `0.100000001` (Dec 3 2026) | NUMBER_TYPES.md, printing an f32 |
