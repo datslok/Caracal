@@ -28,7 +28,8 @@ It has three jobs, and every decision is weighed against all three:
 
 | Topic | What it decides |
 |---|---|
-| [How it's built](design/building.md) | Ownership memory, LLVM, the compiler in C++23, the command line, apps on ClowderOS, CPU and GPU |
+| [Memory](design/memory.md) | Ownership: values by default, moves, `.copy()`, borrows for a call, `shared`, `weak`, arenas |
+| [How it's built](design/building.md) | LLVM, the compiler in C++23, the command line, apps on ClowderOS, CPU and GPU |
 | [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, ranges, brackets |
 | [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters, `mut` parameters |
 | [Names and maths symbols](design/names.md) | How names are written (Greek, subscripts, primes), maths symbols and superscripts |
@@ -59,4 +60,4 @@ To decide, roughly in this order:
 - A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects
 - Smaller ones kept in their topic files: the spelling of wrapping arithmetic ([numbers](design/numbers.md)); `true`, `false` and a "nothing" value ([names](design/names.md)); the lone `_` with unpacking (names); the GPU call's spelling ([building](design/building.md))
 - Whether a call also writes `mut` (`move(mut ball)`), so a change shows at the call too, as Swift's `&` does *(from memory)*
-- A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([building](design/building.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))
+- A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([memory](design/memory.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))

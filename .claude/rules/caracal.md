@@ -17,8 +17,8 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `x ** 2` | `x^2` | syntax.md |
 | `range(n)` | `0 ..< n`; `1 .. n` includes n; spaces round `..` and `..<` | syntax.md |
 | `u[-1]`, `u[1:-1]` | `u[end]`, `u[1 .. end - 1]`; `end` is the last position; negatives are errors | syntax.md |
-| `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | building.md |
-| `b = a` shares a list | `b = a` moves it (if `a` is unused after) or is an error: `b = a.copy()` | building.md |
+| `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | memory.md |
+| `b = a` shares a list | `b = a` moves it (if `a` is unused after) or is an error: `b = a.copy()` | memory.md |
 | `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` means "is of type" (and ends a block's first line) | syntax.md |
 | `a < b > c` chains any way | chains only one way: `0 < x ≤ 1`, `a == b == c`; mixed directions are errors | syntax.md |
 | `a and b or c`, `i + 1 % n`, `x / 2 * pi`, `not a == b` | maths order as usual; brackets needed: `and` with `or`; `%` with `+ - * / //`; after `/`, `//` (`a * b / c` is fine); `not` before a comparison (`a != b`) | syntax.md |

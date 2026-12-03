@@ -8,7 +8,7 @@ A claim without a date was written on Dec 1 2026.
 
 | Claim | Where it's used |
 |---|---|
-| Swift uses `weak` for back-links in reference-counted loops | building.md, cycles in `shared` |
+| Swift uses `weak` for back-links in reference-counted loops | memory.md, cycles in `shared` |
 | Handmade Hero made hot reloading famous in C | building.md, hot reloading |
 | Rust checks overflow only in debug builds and wraps in release; Swift always stops | numbers.md, overflow |
 | Overflow checks cost Rust and Swift about 0–5%, more in tight integer loops | numbers.md, overflow |

@@ -2,49 +2,6 @@
 
 Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, made on Dec 1 2026 unless a section says otherwise.
 
-## Ownership
-
-Every value has exactly one owner, and it's freed when its owner goes away. You never write `free`, and nothing runs in the background to clean up.
-
-- **Values by default.** `b = a` on a `Vec3` copies 12 bytes. A list of particles sits packed in memory like a C++ `std::vector`.
-- **The compiler moves instead of copying** when a value is used for the last time, so passing a big list around costs nothing. A move hands over the list's small label ("my numbers are over there, this many"); the numbers stay put, and the old name is gone.
-- **Rule (the user's, Dec 1 2026): a big value is copied only with `.copy()`.** "Big" means it holds a list, dictionary, set or text, or is a struct with one inside (even empty); everything else (numbers, `Vec3`, a `Mat4`, structs made only of those) is small and `b = a` copies it silently. On a big value, `b = a` is a move if `a` is never used again, and an error otherwise:
-
-  ```
-  a := List of a million particles
-  b = a
-  print(a)     # error: write b = a.copy() if you want a copy
-  ```
-
-  **Why:** a small value is its numbers in one place, one quick copy; a big one has its contents elsewhere, possibly millions, so a silent copy is a hidden cost, and in a 120 Hz loop a hard one to find. The fix is one word, and the error names it. Mojo made the same change ([Mojo](../research/COMPARE_MOJO_CODON.md)).
-- **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it. That one rule removes most of Rust's difficulty: there are no lifetime annotations.
-- **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
-
-  ```
-  u := [10, 20, 30, 40, 50]
-  part := u[1 .. 3]      # looks at 20, 30, 40
-  part[0] = 99           # u is now [10, 99, 30, 40, 50]
-  u.append(60)           # fine: part isn't used any more
-  ```
-
-  A window has `u`'s permissions: read-only if `u` is a `const` or a parameter without `mut`. A separate piece is asked for on purpose: `u[1 .. 3].copy()`.
-
-  **Why:** a window into a million numbers costs the same as one into three, as in numpy. Swift and Mojo both began with borrows only for a call and had to add views that last longer, for slices, string views and loops over their own containers; Hylo's views last until their last use, as here, with no annotations ([Swift and Rust](../research/COMPARE_SWIFT_RUST.md), [Mojo](../research/COMPARE_MOJO_CODON.md)). The compiler checks the one new rule and explains a break.
-- **Two escape hatches:** a `shared` type with reference counting, for graphs and caches; and arenas, for "everything made this frame is freed at frame end".
-- **Rule (the user's, Dec 1 2026): a link back in a `shared` loop is marked `weak`.** A weak link doesn't count, so a parent and child holding each other are still freed:
-
-  ```
-  Node := struct
-      children: List[shared Node]
-      parent: weak Node            # the way back doesn't keep the parent alive
-  ```
-
-  The compiler warns when a `shared` type could form a loop with no weak link (dismissable for a plain tree, which it can't prove never loops), and test builds name anything never freed. Big lists of entities are better as indices ("entity 7"), as in Mewton's ECS.
-
-  **Why:** without it, two objects holding each other are never freed, a slow leak. A cycle collector (Python, Nim's ORC) would bring back pauses at moments you don't choose ([Julia and Nim](../research/COMPARE_JULIA_NIM.md)); forbidding loops outright would forbid every tree of `shared` nodes, since the compiler sees types, not what the program does. Swift uses `weak` the same way *(from memory)*.
-
-**Why:** a garbage collector pauses at moments you don't choose, and in a 120 Hz tick that's a stutter. Manual freeing is fast but brings use-after-free bugs. Ownership is as fast as manual freeing, and the compiler catches the bugs.
-
 ## LLVM
 
 The compiler has two halves. The **front end** reads Caracal, checks types and ownership, and is where everything that makes Caracal *Caracal* lives. The **back end** turns the result into machine code. LLVM is the back end.

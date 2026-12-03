@@ -89,7 +89,7 @@ firstColumn := grid[.., 0]
 everyOther := x[.. by 2]
 ```
 
-A slice is a window into the array, not a copy ([ownership](building.md)).
+A slice is a window into the array, not a copy ([ownership](memory.md)).
 
 **Rule (the user's, Dec 1 2026): `..` includes its end; `..<` stops before it.** As in maths, `1 .. n` is 1, 2, …, n (Python's `range(1, n + 1)`); `0 ..< n` is Python's `range(n)`. This replaces the earlier rule that `..` left its end out.
 

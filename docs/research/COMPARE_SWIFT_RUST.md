@@ -1,6 +1,6 @@
 # Swift and Rust: ownership done two ways
 
-Researched Dec 1 2026. Two languages that manage memory by ownership, with no garbage collector: Swift gently, Rust strictly. For each: memory, speed, syntax, errors, generics, arrays, the REPL, and what went wrong by its own users' and designers' account. The key question is Caracal's rule that **borrowing lasts only for a call** ([building.md](../design/building.md)): Swift began with that rule and is now leaving it. Why, and does Caracal hit the same wall?
+Researched Dec 1 2026. Two languages that manage memory by ownership, with no garbage collector: Swift gently, Rust strictly. For each: memory, speed, syntax, errors, generics, arrays, the REPL, and what went wrong by its own users' and designers' account. The key question is Caracal's rule that **borrowing lasts only for a call** ([memory.md](../design/memory.md)): Swift began with that rule and is now leaving it. Why, and does Caracal hit the same wall?
 
 Sources are listed at the end; facts without one are marked *(from memory)*.
 
@@ -99,7 +99,7 @@ For simulations the first row is the sharpest: physicists write `interior := u[1
 - **Hylo's way plus returned views, inferred.** As above, and a function may return a view of its one borrowed parameter (Swift's default for getters, Rust's elision rule); if there are two candidates, it's an error asking for a rewrite, never an annotation.
 - **Full stored views with annotations,** as Swift's `@lifetime` or Rust. Most expressive; brings back what Caracal set out to remove.
 
-**My recommendation:** Hylo's way, keeping returned views inferred as a later step. It covers slices, loops, and in-place indexing with no new syntax beyond `yield`, and keeps "no lifetime annotations" true. The building.md sentence would become "a borrow can't outlive the function it's made in".
+**My recommendation:** Hylo's way, keeping returned views inferred as a later step. It covers slices, loops, and in-place indexing with no new syntax beyond `yield`, and keeps "no lifetime annotations" true. The memory.md sentence would become "a borrow can't outlive the function it's made in".
 
 ---
 
