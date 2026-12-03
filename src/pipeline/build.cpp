@@ -16,8 +16,9 @@
 namespace pipeline {
 
 bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem::path& executable,
-                  const std::filesystem::path& workFolder, const Settings& settings, base::StageTimes& times,
-                  source::SourceFiles& files, diagnostics::Collector& collector) {
+                  const std::filesystem::path& workFolder, const std::vector<std::filesystem::path>& libraries,
+                  const Settings& settings, base::StageTimes& times, source::SourceFiles& files,
+                  diagnostics::Collector& collector) {
     const std::optional<source::FileId> file = [&] {
         const auto reading = times.time("reading");
         return files.load(sourceFile, collector);
@@ -47,7 +48,7 @@ bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem
         const auto lowering = times.time("lowering");
         return lower::lowerProgram(checked, files, names, context);
     }();
-    return codegen::buildExecutable(lowered, settings.codegen, executable, workFolder, times, collector);
+    return codegen::buildExecutable(lowered, settings.codegen, executable, workFolder, libraries, times, collector);
 }
 
 } // namespace pipeline

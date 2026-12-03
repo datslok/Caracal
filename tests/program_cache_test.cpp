@@ -13,6 +13,7 @@
 #include <fstream>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace {
 
@@ -304,4 +305,90 @@ TEST(theCacheIsPerUserByDefault) {
     const std::filesystem::path folder = driver::defaultCacheFolder();
     CHECK(folder.filename() == "caracal");
     CHECK(folder.parent_path() == std::filesystem::path(_wgetenv(L"LOCALAPPDATA")));
+}
+
+namespace {
+
+const std::string libraryBytes = "a library's machine code";
+
+std::filesystem::path libraryIn(driver::ProgramCache& cache, const std::string& shaping = "caracal 1") {
+    return cache.library(shaping, "runtime.lib",
+                         {reinterpret_cast<const unsigned char*>(libraryBytes.data()), libraryBytes.size()});
+}
+
+} // namespace
+
+// Compiled libraries (docs/design/building.md): written the first time, then found and never written again.
+TEST(aLibraryIsWrittenOnceThenFound) {
+    const std::filesystem::path folder = freshFolder("cache_library");
+    const HandClock clock;
+    driver::ProgramCache cache(folder / "cache", clock);
+    const std::filesystem::path library = libraryIn(cache);
+    CHECK(library.filename() == "runtime.lib");
+    CHECK_EQUAL(bytesOf(library), libraryBytes);
+    rewriteKeepingTime(library, std::string(libraryBytes.size(), 'x'));
+    CHECK(libraryIn(cache) == library);
+    CHECK_EQUAL(bytesOf(library), std::string(libraryBytes.size(), 'x'));
+}
+
+TEST(anotherShapingIsAnotherLibrary) {
+    const std::filesystem::path folder = freshFolder("cache_library_shaping");
+    const HandClock clock;
+    driver::ProgramCache cache(folder / "cache", clock);
+    const std::filesystem::path first = libraryIn(cache, "caracal 1");
+    const std::filesystem::path second = libraryIn(cache, "caracal 2");
+    CHECK(first != second);
+    CHECK_EQUAL(bytesOf(first), libraryBytes);
+    CHECK_EQUAL(bytesOf(second), libraryBytes);
+}
+
+// A run killed while writing, or a full disk, may leave part of a library: it never counts as written.
+TEST(aCutShortLibraryIsWrittenAgain) {
+    const std::filesystem::path folder = freshFolder("cache_library_short");
+    const HandClock clock;
+    driver::ProgramCache cache(folder / "cache", clock);
+    const std::filesystem::path library = libraryIn(cache);
+    write(library, libraryBytes.substr(0, 5));
+    CHECK(libraryIn(cache) == library);
+    CHECK_EQUAL(bytesOf(library), libraryBytes);
+}
+
+// Each run writes under a name of its own and renames, so runs at once never see each other's half-written file.
+TEST(runsAtOnceAllGetTheWholeLibrary) {
+    const std::filesystem::path folder = freshFolder("cache_library_runs");
+    const HandClock clock;
+    driver::ProgramCache cache(folder / "cache", clock);
+    std::vector<std::filesystem::path> found(8);
+    std::vector<std::string> contents(8);
+    std::vector<std::thread> runs;
+    for (std::size_t run = 0; run < found.size(); ++run) {
+        runs.emplace_back([&, run] {
+            found[run] = libraryIn(cache);
+            contents[run] = bytesOf(found[run]);
+        });
+    }
+    for (std::thread& run : runs) {
+        run.join();
+    }
+    for (std::size_t run = 0; run < found.size(); ++run) {
+        CHECK(found[run] == found[0]);
+        CHECK_EQUAL(contents[run], libraryBytes);
+    }
+    CHECK(std::filesystem::is_empty(folder / "cache" / "tmp"));
+}
+
+TEST(librariesUnusedForKeepDaysAreDeleted) {
+    const std::filesystem::path folder = freshFolder("cache_library_clean");
+    HandClock clock;
+    driver::ProgramCache cache(folder / "cache", clock);
+    const std::filesystem::path library = libraryIn(cache);
+    clock.time += 24h * 3;
+    libraryIn(cache);
+    clock.time += 24h * 3;
+    cache.cleanIfDue(5);
+    CHECK(std::filesystem::exists(library));
+    clock.time += 24h * 6;
+    cache.cleanIfDue(5);
+    CHECK(!std::filesystem::exists(library));
+    CHECK_EQUAL(bytesOf(libraryIn(cache)), libraryBytes);
 }

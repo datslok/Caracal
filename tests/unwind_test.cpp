@@ -4,6 +4,7 @@
 #include "machine_code.h"
 
 #include <llvm/BinaryFormat/COFF.h>
+#include <llvm/Object/Archive.h>
 #include <llvm/Object/COFF.h>
 #include <llvm/Object/ObjectFile.h>
 #include <llvm/Support/Endian.h>
@@ -111,16 +112,9 @@ llvm::ArrayRef<std::uint8_t> codeOf(const llvm::object::COFFObjectFile& object, 
 }
 
 // The names of the object's functions that have no unwind entry but need one.
-std::vector<std::string> functionsWithoutUnwinding(const std::filesystem::path& objectPath) {
-    auto buffer = llvm::MemoryBuffer::getFile(objectPath.string());
-    if (!buffer) {
-        return {"(no object file)"};
-    }
-    std::unique_ptr<llvm::object::ObjectFile> file =
-        llvm::cantFail(llvm::object::ObjectFile::createObjectFile((*buffer)->getMemBufferRef()));
-    const auto* object = llvm::cast<llvm::object::COFFObjectFile>(file.get());
-    const std::vector<Place> starts = unwindStarts(*object);
-    const std::vector<Function> functions = functionsOf(*object);
+std::vector<std::string> functionsWithoutUnwinding(const llvm::object::COFFObjectFile& object) {
+    const std::vector<Place> starts = unwindStarts(object);
+    const std::vector<Function> functions = functionsOf(object);
     if (functions.empty()) {
         return {"(no functions found)"};
     }
@@ -128,11 +122,21 @@ std::vector<std::string> functionsWithoutUnwinding(const std::filesystem::path& 
     std::vector<std::string> missing;
     for (std::size_t index = 0; index < functions.size(); ++index) {
         const bool hasEntry = std::ranges::find(starts, functions[index].start) != starts.end();
-        if (!hasEntry && !isLeaf(disassembler, codeOf(*object, functions, index))) {
+        if (!hasEntry && !isLeaf(disassembler, codeOf(object, functions, index))) {
             missing.push_back(functions[index].name);
         }
     }
     return missing;
+}
+
+std::vector<std::string> functionsWithoutUnwinding(const std::filesystem::path& objectPath) {
+    auto buffer = llvm::MemoryBuffer::getFile(objectPath.string());
+    if (!buffer) {
+        return {"(no object file)"};
+    }
+    std::unique_ptr<llvm::object::ObjectFile> file =
+        llvm::cantFail(llvm::object::ObjectFile::createObjectFile((*buffer)->getMemBufferRef()));
+    return functionsWithoutUnwinding(*llvm::cast<llvm::object::COFFObjectFile>(file.get()));
 }
 
 // Functions calling each other, one calling itself, a leaf and a run-time error, so none is inlined away entirely at
@@ -158,6 +162,26 @@ TEST(everyFunctionHasAnUnwindEntry) {
         CHECK_EQUAL(functionsWithoutUnwinding(built.executable.parent_path() / "program.obj"),
                     std::vector<std::string>{});
     }
+}
+
+// The runtime's machine code, made by clang when Caracal was built: clang leaves unwind entries out unless asked
+// (docs/research/RUNTIME_OBJECTS.md), and a walk can't pass a function without one.
+TEST(theRuntimeLibrarysFunctionsHaveUnwindEntries) {
+    auto buffer = llvm::MemoryBuffer::getFile(testLibraries().at(0).string());
+    REQUIRE(static_cast<bool>(buffer));
+    std::unique_ptr<llvm::object::Archive> archive =
+        llvm::cantFail(llvm::object::Archive::create((*buffer)->getMemBufferRef()));
+    int members = 0;
+    llvm::Error error = llvm::Error::success();
+    for (const llvm::object::Archive::Child& child : archive->children(error)) {
+        std::unique_ptr<llvm::object::Binary> member = llvm::cantFail(child.getAsBinary());
+        const auto* object = llvm::dyn_cast<llvm::object::COFFObjectFile>(member.get());
+        REQUIRE(object != nullptr);
+        CHECK_EQUAL(functionsWithoutUnwinding(*object), std::vector<std::string>{});
+        ++members;
+    }
+    llvm::cantFail(std::move(error));
+    CHECK_EQUAL(members, 2);
 }
 
 // The leaf rule above, on machine code written by hand: only the first is a leaf.

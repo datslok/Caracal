@@ -15,6 +15,10 @@ struct Built {
     std::vector<std::string> messages = {};
 };
 
+// The compiled libraries every test build links, in a library cache of the tests' own, fresh each run of tests.exe,
+// never the user's.
+const std::vector<std::filesystem::path>& testLibraries();
+
 // Writes the source to a fresh folder and builds it there; the test's own file, so nothing comes from the repo.
 Built build(const std::string& testName, const std::string& source, int optimize = 2);
 Built buildWith(const std::string& testName, const std::string& source, const pipeline::Settings& settings);

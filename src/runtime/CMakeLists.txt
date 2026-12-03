@@ -1,10 +1,15 @@
-# The runtime: code Caracal's programs carry (docs/architecture/runtime.md). One list of sources, two builds.
-set(RUNTIME_SOURCES
+# The runtime: code Caracal's programs carry (docs/architecture/runtime.md). Pieces worth inlining go into programs
+# as bitcode; large, rarely run ones as machine code made once, which LLVM never optimises again (the user's choice,
+# docs/design/building.md). GCC builds all of them into the compiler too.
+set(RUNTIME_BITCODE_SOURCES
     print_decimal.cpp
     remainder.cpp
+)
+set(RUNTIME_MACHINE_CODE_SOURCES
     stack_print.cpp
     stack_table.cpp
 )
+set(RUNTIME_SOURCES ${RUNTIME_BITCODE_SOURCES} ${RUNTIME_MACHINE_CODE_SOURCES})
 set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/runtime.h
     ${CMAKE_CURRENT_SOURCE_DIR}/decimal_bits.h
@@ -30,6 +35,7 @@ target_include_directories(runtime PUBLIC ${CMAKE_BINARY_DIR}/generated)
 # the clang of the LLVM Caracal links, or the bitcode may not read back.
 find_program(RUNTIME_CLANG clang++ HINTS ${LLVM_TOOLS_BINARY_DIR} NO_DEFAULT_PATH REQUIRED)
 find_program(RUNTIME_LLVM_LINK llvm-link HINTS ${LLVM_TOOLS_BINARY_DIR} NO_DEFAULT_PATH REQUIRED)
+find_program(RUNTIME_LLVM_LIB llvm-lib HINTS ${LLVM_TOOLS_BINARY_DIR} NO_DEFAULT_PATH REQUIRED)
 execute_process(COMMAND ${RUNTIME_CLANG} --version OUTPUT_VARIABLE RUNTIME_CLANG_VERSION COMMAND_ERROR_IS_FATAL ANY)
 if(NOT RUNTIME_CLANG_VERSION MATCHES "clang version ${LLVM_PACKAGE_VERSION}[ \n]")
     message(FATAL_ERROR "clang must be LLVM ${LLVM_PACKAGE_VERSION}'s, found: ${RUNTIME_CLANG_VERSION}")
@@ -44,7 +50,7 @@ set(RUNTIME_CLANG_FLAGS
     -I${CMAKE_SOURCE_DIR}/src -I${CMAKE_BINARY_DIR}/generated
 )
 set(RUNTIME_BITCODE_FILES)
-foreach(source ${RUNTIME_SOURCES})
+foreach(source ${RUNTIME_BITCODE_SOURCES})
     get_filename_component(name ${source} NAME_WE)
     set(bitcode ${RUNTIME_GENERATED}/${name}.bc)
     add_custom_command(
@@ -67,3 +73,34 @@ add_custom_command(
     DEPENDS ${RUNTIME_GENERATED}/runtime.bc ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py
 )
 add_library(runtime_bitcode STATIC ${RUNTIME_GENERATED}/bitcode.cpp)
+
+# The machine code: one object a source, so lld takes in only those a program calls, in a static library made by
+# llvm-lib, deterministic by itself (docs/research/RUNTIME_OBJECTS.md). Unwind tables, which clang leaves out here
+# unless asked, let Windows walk the stack through the printer itself. Objects named without a folder, so none of
+# this machine's is in the library.
+set(RUNTIME_OBJECT_FILES)
+foreach(source ${RUNTIME_MACHINE_CODE_SOURCES})
+    get_filename_component(name ${source} NAME_WE)
+    add_custom_command(
+        OUTPUT ${RUNTIME_GENERATED}/${name}.obj
+        COMMAND ${RUNTIME_CLANG} ${RUNTIME_CLANG_FLAGS} -fasynchronous-unwind-tables -c
+            ${CMAKE_CURRENT_SOURCE_DIR}/${source} -o ${RUNTIME_GENERATED}/${name}.obj
+        DEPENDS ${source} ${RUNTIME_HEADERS}
+        COMMENT "Compiling the runtime's ${source} to machine code"
+    )
+    list(APPEND RUNTIME_OBJECT_FILES ${name}.obj)
+endforeach()
+list(TRANSFORM RUNTIME_OBJECT_FILES PREPEND ${RUNTIME_GENERATED}/ OUTPUT_VARIABLE RUNTIME_OBJECT_PATHS)
+add_custom_command(
+    OUTPUT ${RUNTIME_GENERATED}/runtime.lib
+    COMMAND ${RUNTIME_LLVM_LIB} /nologo /out:runtime.lib ${RUNTIME_OBJECT_FILES}
+    WORKING_DIRECTORY ${RUNTIME_GENERATED}
+    DEPENDS ${RUNTIME_OBJECT_PATHS}
+)
+add_custom_command(
+    OUTPUT ${RUNTIME_GENERATED}/machine_code.cpp
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py ${RUNTIME_GENERATED}/runtime.lib
+        ${RUNTIME_GENERATED}/machine_code.cpp runtime/machine_code.h machineCodeLibrary
+    DEPENDS ${RUNTIME_GENERATED}/runtime.lib ${CMAKE_SOURCE_DIR}/tools/embed_bytes.py
+)
+add_library(runtime_machine_code STATIC ${RUNTIME_GENERATED}/machine_code.cpp)

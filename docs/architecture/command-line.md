@@ -75,7 +75,8 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 | `h/<key>.txt` | A key's list: a line per source read, `size time hash path` |
 | `h/<key>.lock` | The key's lock, held while a run looks and builds |
 | `o/<fingerprint>/` | One program and what its build left beside it |
-| `tmp/<process>-<count>/` | A run's work folder while it builds |
+| `l/<shaping's hash>/` | Compiled libraries, written once a shaping (`docs/design/building.md`): so far the runtime's `runtime.lib` |
+| `tmp/<process>-<count>/` | A run's work folder while it builds, or a library being written |
 | `cleaned` | When the last cleaning ran, by the clock |
 
 - **The key** hashes the shaping (all that makes the program besides its sources: compiler, LLVM, settings, the source's printed name) and the source's absolute path; it names the list.
@@ -83,7 +84,8 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 - **Looking (`open`):** takes the key's lock (`LockFileEx`; a second run of one program waits, then finds it), then checks each listed source. A source is read and hashed only when its size or time differ from the list's, or its time was untrusted. The fingerprint comes from the sources as they are now, so a source changed back finds its earlier program. A hit with changed times rewrites the list, so the next run reads nothing.
 - **Zig's guard:** the lock file is written as the run starts, and its time is the build's. A source whose time is not older is recorded as 0, never trusted, so a change within the same tick can't hide. Times are read through Windows, to 100 ns: libstdc++'s `std::filesystem` gives whole seconds on Windows (measured), which would make every quick edit-and-run read its source again.
 - **Storing (`store`):** the sources' texts as the compiler read them are hashed, never the files again, so a file changed after the build is never recorded as built. The work folder is renamed to its fingerprint; when one is there already, it is used and the work folder goes. An entry dropped without storing takes its work folder with it.
-- **Used and cleaned** (`markUsedEvery`, `cleanEvery`, `workFolderLeftAfter`): a hit marks its program and list used, at most once an hour; `cleanIfDue` runs at most once a day, deleting programs and lists unused for `keepDays` days and work folders a day old. A program still running can't be deleted and stays for next time.
+- **Libraries (`library`):** on a miss, `run.cpp` asks `compiledLibraries` (`libraries.cpp`) for the libraries a build links, shaped by the compiler alone (`compilerShaping`: Caracal's and LLVM's versions, the running compiler's size and time), as the runtime's C++ ignores the settings. One there at its full size is used; otherwise it is written into the cache's tmp folder and renamed into place (`MoveFileExW`, replacing a cut-short one), so no run sees half a file; a rename refused while another run links with it uses that one.
+- **Used and cleaned** (`markUsedEvery`, `cleanEvery`, `workFolderLeftAfter`): a hit marks its program and list used, and a library found its file, at most once an hour; `cleanIfDue` runs at most once a day, deleting programs, lists and libraries unused for `keepDays` days and work folders a day old. A program still running can't be deleted and stays for next time.
 - **Cost:** a run looks at its sources' sizes and times, reads only the changed ones, and writes nothing on most hits; cleaning looks at the cache once a day.
 
 ## The time report
@@ -94,7 +96,7 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 
 `tests/run_command_test.cpp` runs the real `caracal.exe` from a folder of its own with a cache of its own, never the user's: what a program prints, each ending's exit code and line (a run-time error, mistakes, a timeout, a crash, a missing file), messages' colour and JSON form, a second run found in the cache, a setting making another program, `build` into the current folder and to `-o`, `\n` line endings, and the time report's stages, its cache line, its stop at a mistake and its JSON's place. `tests.exe` depends on `caracal.exe`, so building one builds both.
 
-`tests/program_cache_test.cpp` drives the cache with a hand clock and Windows' file times: found once built, changed sources, the size-and-time shortcut and Zig's guard on both sides, a source changed back, shaping, two folders sharing a program, a second run waiting on the lock, cleaning by age and at most daily, work folders.
+`tests/program_cache_test.cpp` drives the cache with a hand clock and Windows' file times: found once built, changed sources, the size-and-time shortcut and Zig's guard on both sides, a source changed back, shaping, two folders sharing a program, a second run waiting on the lock, cleaning by age and at most daily, work folders; libraries written once, by shaping, a cut-short one written again, eight runs at once each getting the whole file, and their cleaning.
 
 `tests/start_program_test.cpp` runs Windows' `cmd.exe`, which exits with any code and starts programs of its own: whole exit codes, a timeout and a program left running each ending its grandchild, streams to files, a missing program, crash names and the console handler's answers.
 

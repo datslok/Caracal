@@ -7,6 +7,7 @@
 #include "diagnostics/print.h"
 #include "driver/color.h"
 #include "driver/command_line.h"
+#include "driver/libraries.h"
 #include "driver/program_cache.h"
 #include "driver/start_program.h"
 #include "driver/time_report.h"
@@ -14,8 +15,6 @@
 #include "pipeline/build.h"
 #include "pipeline/settings.h"
 #include "source/source_files.h"
-
-#include <windows.h>
 
 #include <format>
 #include <optional>
@@ -46,31 +45,13 @@ std::filesystem::path pathFromText(std::string_view text) {
     return std::filesystem::path(std::u8string(text.begin(), text.end()));
 }
 
-// The running compiler, by its file's size and time: a rebuilt caracal never reuses programs an older one built.
-std::string compilerStamp() {
-    std::wstring path(MAX_PATH, L'\0');
-    while (true) {
-        const DWORD length = GetModuleFileNameW(nullptr, path.data(), static_cast<DWORD>(path.size()));
-        if (length < path.size()) {
-            path.resize(length);
-            break;
-        }
-        path.resize(path.size() * 2);
-    }
-    WIN32_FILE_ATTRIBUTE_DATA data = {};
-    GetFileAttributesExW(path.c_str(), GetFileExInfoStandard, &data);
-    return std::format("{} {} {} {}", data.nFileSizeHigh, data.nFileSizeLow, data.ftLastWriteTime.dwHighDateTime,
-                       data.ftLastWriteTime.dwLowDateTime);
-}
-
 // All that shapes a program besides its sources: Caracal's and LLVM's versions, the compiler itself, code
 // generation's settings (each group listed by its own visit, so a new setting joins without a line here), and the
 // name the program prints for its source.
 std::string shapingOf(const pipeline::Settings& settings, std::string_view shownSource) {
     codegen::Options codegen = settings.codegen;
     const base::SettingsWalk walk = [&](base::SettingsVisitor& visitor) { codegen::visit(codegen, visitor); };
-    return versionText() + "\ncompiler " + compilerStamp() + "\n" + settingsListing(walk) + "source " +
-           std::string(shownSource) + "\n";
+    return compilerShaping() + settingsListing(walk) + "source " + std::string(shownSource) + "\n";
 }
 
 // A built program, or the messages saying why there is none; warnings come with a program too. The time report,
@@ -108,8 +89,12 @@ Built buildCached(const std::filesystem::path& source, const pipeline::Settings&
     }
     source::SourceFiles files;
     diagnostics::Collector collector;
-    const bool built = pipeline::buildProgram(source, entry.workFolder() / programName, entry.workFolder(), settings,
-                                              times, files, collector);
+    const std::vector<std::filesystem::path> libraries = [&] {
+        const auto looking = times.time("cache");
+        return compiledLibraries(cache);
+    }();
+    const bool built = pipeline::buildProgram(source, entry.workFolder() / programName, entry.workFolder(), libraries,
+                                              settings, times, files, collector);
     Built result;
     if (built) {
         std::vector<SourceRead> sources;

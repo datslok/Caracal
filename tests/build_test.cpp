@@ -133,8 +133,8 @@ TEST(aMissingSourceFileBuildsNoProgram) {
     source::SourceFiles files;
     diagnostics::Collector collector;
     base::StageTimes untimed;
-    CHECK(!pipeline::buildProgram(folder / "absent.car", folder / "absent.exe", folder, pipeline::Settings{}, untimed,
-                                  files, collector));
+    CHECK(!pipeline::buildProgram(folder / "absent.car", folder / "absent.exe", folder, testLibraries(),
+                                  pipeline::Settings{}, untimed, files, collector));
     CHECK_EQUAL(collector.errorCount(), 1);
 }
 
@@ -144,7 +144,7 @@ TEST(aWorkFolderThatIsMissingIsAMessage) {
     source::SourceFiles files;
     diagnostics::Collector collector;
     base::StageTimes untimed;
-    CHECK(!pipeline::buildProgram(folder / "program.car", folder / "program.exe", folder / "absent",
+    CHECK(!pipeline::buildProgram(folder / "program.car", folder / "program.exe", folder / "absent", testLibraries(),
                                   pipeline::Settings{}, untimed, files, collector));
     const std::vector<diagnostics::Diagnostic> messages = collector.sorted();
     REQUIRE_EQUAL(messages.size(), 1);
@@ -162,8 +162,8 @@ TEST(aLinkThatFailsIsAMessage) {
     source::SourceFiles files;
     diagnostics::Collector collector;
     base::StageTimes untimed;
-    CHECK(!pipeline::buildProgram(folder / "program.car", folder / "blocked.exe", folder, pipeline::Settings{}, untimed,
-                                  files, collector));
+    CHECK(!pipeline::buildProgram(folder / "program.car", folder / "blocked.exe", folder, testLibraries(),
+                                  pipeline::Settings{}, untimed, files, collector));
     const std::vector<diagnostics::Diagnostic> messages = collector.sorted();
     REQUIRE_EQUAL(messages.size(), 1);
     CHECK(messages[0].kind == diagnostics::Kind::linkFailed);

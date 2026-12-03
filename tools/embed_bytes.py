@@ -1,4 +1,4 @@
-"""A file's bytes as a C++ source, so the compiler carries them: the runtime's bitcode (docs/architecture/runtime.md).
+"""A file's bytes as a C++ source, so the compiler carries them: the runtime's bitcode and machine code (docs/architecture/runtime.md).
 
 Usage: embed_bytes.py <input file> <output .cpp> <header to include> <function name in namespace runtime>
 """

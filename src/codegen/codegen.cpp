@@ -199,8 +199,8 @@ std::optional<std::vector<std::filesystem::path>> writeImportLibraries(const std
 } // namespace
 
 bool buildExecutable(lower::LoweredProgram& program, const Options& options, const std::filesystem::path& executable,
-                     const std::filesystem::path& workFolder, base::StageTimes& times,
-                     diagnostics::Collector& collector) {
+                     const std::filesystem::path& workFolder, const std::vector<std::filesystem::path>& libraries,
+                     base::StageTimes& times, diagnostics::Collector& collector) {
     const std::filesystem::path object = workFolder / executable.filename().replace_extension(".obj");
     const std::filesystem::path tableObject = workFolder / "stack_table.obj";
     std::unique_ptr<llvm::TargetMachine> machine = windowsMachine(options);
@@ -220,13 +220,14 @@ bool buildExecutable(lower::LoweredProgram& program, const Options& options, con
         }
     }
     const auto linking = times.time("linking");
-    std::optional<std::vector<std::filesystem::path>> libraries =
+    std::optional<std::vector<std::filesystem::path>> importLibraries =
         writeImportLibraries(program.imports, workFolder, collector);
-    if (!libraries) {
+    if (!importLibraries) {
         return false;
     }
     std::vector<std::filesystem::path> inputs = {object, tableObject};
-    inputs.insert(inputs.end(), libraries->begin(), libraries->end());
+    inputs.insert(inputs.end(), libraries.begin(), libraries.end());
+    inputs.insert(inputs.end(), importLibraries->begin(), importLibraries->end());
     return link(inputs, executable, lower::entryName, collector);
 }
 
