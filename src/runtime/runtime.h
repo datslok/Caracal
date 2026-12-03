@@ -21,12 +21,16 @@ struct ShortestDecimal {
 // The shortest digits that read back to a positive, finite value; the closest of them when several are as short
 // (Schubfach's method, docs/architecture/runtime.md).
 ShortestDecimal shortestDecimal(double positive);
+ShortestDecimal shortestDecimal(float positive);
 
 extern "C" {
 
 // The decimal as `print` shows it (docs/design/numbers.md): `3.0`, `0.1`, `1e16`, `1e-5`, `inf`, `nan`; written to
 // the text, at most decimalTextBytes, and its length returned.
 int caracalFormatDecimal(double value, char* text);
+
+// An f32 the same way, an exponent from 10^8 up rather than 10^16 (docs/design/numbers.md).
+int caracalFormatF32(float value, char* text);
 
 // Python's `//` on decimals: a // b rounded down, so (a // b) * b + a % b is a, as near as decimals allow. A zero
 // divisor follows IEEE: floor(a / 0.0), so inf, -inf or nan (docs/design/numbers.md).

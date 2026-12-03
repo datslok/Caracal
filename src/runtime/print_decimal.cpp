@@ -14,13 +14,36 @@ namespace {
 
 using Wide = unsigned __int128;
 
-// A double is c 2^q: q of a normal number is its exponent field less this; the subnormals' q is the smallest.
-constexpr int exponentBias = 1075;
-constexpr int smallestBinaryExponent = -1074;
+/*
+ * A binary decimal type's sizes. Its value is c 2^q: c is the digit bits under a hidden bit, q of a normal number is
+ * the exponent field less the bias, and the subnormals' q is the smallest. An f32 takes the same steps as an f64, on
+ * the f64's table: its exponents lie inside the f64's, and every f32 is checked by the slow suite every_f32.
+ */
+struct BinaryFormat {
+    int digitBitCount;
+    int exponentFieldBits;
+    int exponentBias;
+    // Plain digits while at most this many stand before the point, an exponent past it (the user's choices,
+    // docs/design/numbers.md): where the type's whole numbers stop being exact, 2^53 and 2^24.
+    int mostDigitsBeforePoint;
 
-// Plain digits while the point falls within these places, as Python's repr; an exponent outside (the user's choice,
-// docs/design/numbers.md): 0.0001 is the smallest plain, 9999999999999998.0 the largest.
-constexpr int mostDigitsBeforePoint = 16;
+    Bits hiddenBit() const {
+        return Bits{1} << digitBitCount;
+    }
+    int smallestBinaryExponent() const {
+        return 1 - exponentBias;
+    }
+    int largestExponentField() const {
+        return (1 << exponentFieldBits) - 1;
+    }
+};
+
+constexpr BinaryFormat f64Format = {
+    .digitBitCount = 52, .exponentFieldBits = 11, .exponentBias = 1075, .mostDigitsBeforePoint = 16};
+constexpr BinaryFormat f32Format = {
+    .digitBitCount = 23, .exponentFieldBits = 8, .exponentBias = 150, .mostDigitsBeforePoint = 8};
+
+// Plain digits down to 0.0001, as Python's repr; an exponent below (the user's choice, docs/design/numbers.md).
 constexpr int mostZerosAfterPoint = 3;
 
 // floor(log10(2^q)), floor(log10(3/4 2^q)) and floor(log2(10^e)), exact over a double's exponents (checked by the
@@ -58,14 +81,14 @@ Bits roundToOdd(const ScaledPowerOfTen& g, Bits cp) {
  * stay whole) into vbl, vbr and vb, so the candidates are s 10^k and (s + 1) 10^k, or, one digit shorter, the
  * multiples of 10 around s.
  */
-ShortestDecimal nearestShortest(Bits c, int q) {
+ShortestDecimal nearestShortest(Bits c, int q, const BinaryFormat& format) {
     const Bits outside = c & 1;
     const Bits cb = c << 2;
     const Bits cbr = cb + 2;
     Bits cbl = cb - 2;
     int k = floorLog10OfPowerOf2(q);
     // At a power of two the gap below is half the gap above, so the interval's lower end is nearer.
-    if (c == hiddenBit && q != smallestBinaryExponent) {
+    if (c == format.hiddenBit() && q != format.smallestBinaryExponent()) {
         cbl = cb - 1;
         k = floorLog10OfThreeQuartersPowerOf2(q);
     }
@@ -179,53 +202,72 @@ int writePlain(const char* digits, int count, int point, char* text) {
     return length;
 }
 
-} // namespace
-
-ShortestDecimal shortestDecimal(double positive) {
-    const Bits bits = bitsOf(positive);
-    const int field = exponentField(bits);
+// The shortest digits of a positive, finite number, from its exponent field and digit bits.
+ShortestDecimal shortestOf(int field, Bits storedDigits, const BinaryFormat& format) {
     if (field == 0) {
-        return withoutTrailingZeros(nearestShortest(bits & digitBits, smallestBinaryExponent));
+        return withoutTrailingZeros(nearestShortest(storedDigits, format.smallestBinaryExponent(), format));
     }
-    const Bits c = (bits & digitBits) | hiddenBit;
-    const int q = field - exponentBias;
-    // A whole number below 2^53 is its own shortest digits (the paper's section 8.3).
-    if (q < 0 && q > -digitBitCount - 1) {
+    const Bits c = storedDigits | format.hiddenBit();
+    const int q = field - format.exponentBias;
+    // A whole number below 2^53 (2^24 for an f32) is its own shortest digits (the paper's section 8.3).
+    if (q < 0 && q > -format.digitBitCount - 1) {
         const Bits whole = c >> -q;
         if (whole << -q == c) {
             return withoutTrailingZeros({.digits = whole, .exponent = 0});
         }
     }
-    return withoutTrailingZeros(nearestShortest(c, q));
+    return withoutTrailingZeros(nearestShortest(c, q, format));
+}
+
+// The number held in bits, as `print` shows it (docs/design/numbers.md); its length.
+int formatDecimal(Bits bits, const BinaryFormat& format, char* text) {
+    const Bits storedDigits = bits & (format.hiddenBit() - 1);
+    const int field = static_cast<int>((bits >> format.digitBitCount) & format.largestExponentField());
+    const bool negative = ((bits >> (format.digitBitCount + format.exponentFieldBits)) & 1) != 0;
+    if (field == format.largestExponentField()) {
+        if (storedDigits != 0) {
+            return writeWord("nan", text);
+        }
+        return writeWord(negative ? "-inf" : "inf", text);
+    }
+    int length = 0;
+    if (negative) {
+        text[length++] = '-';
+    }
+    if (field == 0 && storedDigits == 0) {
+        return length + writeWord("0.0", text + length);
+    }
+    const ShortestDecimal decimal = shortestOf(field, storedDigits, format);
+    char digits[20];
+    const int count = writeDigits(decimal.digits, digits);
+    // How many digits stand before the point: 1 for 1.5, 0 for 0.15, -2 for 0.0015.
+    const int point = count + decimal.exponent;
+    if (point > format.mostDigitsBeforePoint || point < -mostZerosAfterPoint) {
+        return length + writeWithExponent(digits, count, point, text + length);
+    }
+    return length + writePlain(digits, count, point, text + length);
+}
+
+} // namespace
+
+ShortestDecimal shortestDecimal(double positive) {
+    const Bits bits = bitsOf(positive);
+    return shortestOf(exponentField(bits), bits & digitBits, f64Format);
+}
+
+ShortestDecimal shortestDecimal(float positive) {
+    const Bits bits = __builtin_bit_cast(unsigned int, positive);
+    return shortestOf(static_cast<int>(bits >> f32Format.digitBitCount), bits & (f32Format.hiddenBit() - 1), f32Format);
 }
 
 extern "C" {
 
 int caracalFormatDecimal(double value, char* text) {
-    const Bits bits = bitsOf(value);
-    if (exponentField(bits) == 0x7FF) {
-        if ((bits & digitBits) != 0) {
-            return writeWord("nan", text);
-        }
-        return writeWord((bits & signBit) != 0 ? "-inf" : "inf", text);
-    }
-    int length = 0;
-    if ((bits & signBit) != 0) {
-        text[length++] = '-';
-    }
-    const Bits magnitude = bits & ~signBit;
-    if (magnitude == 0) {
-        return length + writeWord("0.0", text + length);
-    }
-    const ShortestDecimal decimal = shortestDecimal(decimalOf(magnitude));
-    char digits[20];
-    const int count = writeDigits(decimal.digits, digits);
-    // How many digits stand before the point: 1 for 1.5, 0 for 0.15, -2 for 0.0015.
-    const int point = count + decimal.exponent;
-    if (point > mostDigitsBeforePoint || point < -mostZerosAfterPoint) {
-        return length + writeWithExponent(digits, count, point, text + length);
-    }
-    return length + writePlain(digits, count, point, text + length);
+    return formatDecimal(bitsOf(value), f64Format, text);
+}
+
+int caracalFormatF32(float value, char* text) {
+    return formatDecimal(__builtin_bit_cast(unsigned int, value), f32Format, text);
 }
 }
 

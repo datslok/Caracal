@@ -100,8 +100,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::call:
         return call(instruction);
     case Op::print:
-        if (operandType(instruction) == Type::f64) {
-            parts.runtime.printDecimal(builder, valueOf(instruction.first));
+        if (operandType(instruction) == Type::f64 || operandType(instruction) == Type::f32) {
+            parts.runtime.printDecimal(builder, valueOf(instruction.first), operandType(instruction));
         } else {
             parts.runtime.printInteger(builder, widened(valueOf(instruction.first), operandType(instruction)),
                                        !isUnsigned(operandType(instruction)));

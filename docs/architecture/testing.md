@@ -59,6 +59,7 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 | `tests.exe progress framework` | Only tests whose names contain one of the words; no match is a failure (a typo, not a pass) |
 | `tests.exe --times` | Afterwards, the 30 slowest tests with their share of the run |
 | `tests.exe --timeout 30` | Lets each test take up to 30 s before the run is stopped as hung; 10 s by default |
+| `build/release/every_f32.exe` | Slow suite, run by hand: every positive f32's shortest digits against `std::to_chars`, on every core (21 s); exit code 1 on any mismatch (`docs/architecture/runtime.md`) |
 
 Tests run sorted by file and line, the same order every run (rule 9). Run `tests.exe` by its path: the times file goes beside the path the program was started by.
 
