@@ -12,6 +12,8 @@ Facts about other languages are checked, with sources, in [research/FACT_CHECK.m
 
 **Rule (the user's): Caracal reads like Python and is written the way maths is written and notated.** Python inspires how code reads; maths notation decides how things are written wherever the two differ (`:=` as ≔, `f(x) :=` for functions, `..` for ranges, `->` as "becomes this type").
 
+**Rule (the user's, Dec 3 2026): mathematically honest before easy to learn.** When a choice is between what maths writes and what is simpler to learn, maths wins: "if I wanted easier to learn, I'd just use Python."
+
 It has three jobs, and every decision is weighed against all three:
 
 - **Games and simulations:** C++ speed, data packed in memory, no pauses.

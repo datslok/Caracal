@@ -93,7 +93,16 @@ A slice is a window into the array, not a copy ([ownership](memory.md)).
 
 **Rule (the user's, Dec 1 2026): `..` includes its end; `..<` stops before it.** As in maths, `1 .. n` is 1, 2, …, n (Python's `range(1, n + 1)`); `0 ..< n` is Python's `range(n)`. This replaces the earlier rule that `..` left its end out.
 
-**Rule (the user's, Dec 3 2026): no ranges that leave out their start;** maths' open intervals are chained comparisons: `0 < x ≤ 1` for (0, 1], and a loop starts one step later, `0.1 .. 1.0 by 0.1`. **Why:** the chain is maths' own notation, already built, showing each end's `<` or `≤`; only Raku and Groovy have such ranges, and Groovy shipped bugs with them (`5 in (5<..20)` true); `>..` reads like "greater than". An open interval as a value can come later without breaking anything ([research](../research/NUMBER_RULES.md)).
+**Rule (the user's, Dec 3 2026): a `<` beside an end leaves that end out, at either end:** all four of maths' intervals.
+
+```
+0 .. 1       # [0, 1]
+0 ..< 1      # [0, 1)
+0 <.. 1      # (0, 1]
+0 <..< 1     # (0, 1)
+```
+
+Each `<` reads the right way round: `0 <.. 1` is "0 < x, up to 1", as `0 ..< 1` is "x < 1". **Why:** Caracal is meant to be mathematically honest, every interval maths writes written as directly; the user chose this over leaving them out (chained comparisons, `0 < x ≤ 1`, still work for a test). Groovy writes the same (`0<..5`); Raku marks a left-out end with `^`. `>..` was weighed and refused: its `>` beside the start reads "0 > x", the wrong way round. Groovy shipped bugs with the open start (`5 in (5<..20)` true, wrong steps), so every place a range goes is tested with each of the four forms ([research](../research/NUMBER_RULES.md)).
 
 **Rule (the user's, Dec 3 2026): a range's step is written after `by`:** `0 .. 10 by 2` is 0, 2, …, 10; `10 .. 0 by -1` counts down; `0.0 .. 1.0 by 0.1` is eleven points. A decimal range fixes its number of points when it's made and works out each as `start + i * step`, never adding the step over and over, so it ends exactly on its end, where numpy's `arange` can overshoot or miss it. **Why:** it reads aloud like maths, "from 0 to 10 by 2", and takes no useful name: Kotlin's `step` is one of a simulation's commonest names; a function such as Python's `range` would be a second way to write a range; Julia's step in the middle (`0:2:10`) can't be told from the end and would clash with `a .. b .. c` being an error ([research](../research/NUMBER_RULES.md)).
 
@@ -142,7 +151,7 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 | `*`, `/`, `//` | Nothing after a `/` or `//` without brackets |
 | `%` | Brackets with any of `+ - * / //`; `a % b % c` too |
 | `+`, `-` | Left to right |
-| `..`, `..<` | Once: `1 .. n - 1` is `1 .. (n - 1)`; `a .. b .. c` is an error |
+| `..`, `..<`, `<..`, `<..<` | Once: `1 .. n - 1` is `1 .. (n - 1)`; `a .. b .. c` is an error |
 | `<`, `<=`, `>`, `>=`, `==`, `!=` | Chains one way only (below); `!=` never chains |
 | `not` | Brackets before a comparison; `not not a` needs them too |
 | `and`; `or` | Each with itself; `and` with `or` needs brackets |
