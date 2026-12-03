@@ -2,6 +2,9 @@
 
 #include "test.h"
 
+#include "base/clock.h"
+#include "driver/libraries.h"
+#include "driver/program_cache.h"
 #include "pipeline/build.h"
 
 #include <llvm/Support/ManagedStatic.h>
@@ -24,6 +27,14 @@ std::string withoutFolder(std::string text, const std::filesystem::path& source)
 
 } // namespace
 
+const std::vector<std::filesystem::path>& testLibraries() {
+    static const std::vector<std::filesystem::path> libraries = [] {
+        driver::ProgramCache cache(freshFolder("libraries"), base::systemClock());
+        return driver::compiledLibraries(cache);
+    }();
+    return libraries;
+}
+
 Built build(const std::string& testName, const std::string& source, int optimize) {
     pipeline::Settings settings;
     settings.codegen.optimize = optimize;
@@ -37,8 +48,8 @@ Built buildWith(const std::string& testName, const std::string& source, const pi
     source::SourceFiles files;
     diagnostics::Collector collector;
     base::StageTimes untimed;
-    built.succeeded =
-        pipeline::buildProgram(built.source, built.executable, folder, settings, untimed, files, collector);
+    built.succeeded = pipeline::buildProgram(built.source, built.executable, folder, testLibraries(), settings, untimed,
+                                             files, collector);
     for (const diagnostics::Diagnostic& message : collector.sorted()) {
         built.messages.push_back(std::string(diagnostics::stableName(message.kind)) + ": " + message.message);
     }

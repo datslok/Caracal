@@ -50,3 +50,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `print(42)` can't fail, uses no runtime and costs the same as before.
 - Program size: `fib.exe` 3,072 → 7,680 bytes, `fib_fast.exe` the same; machine code 754 → 4,260 bytes (mostly the walker, folding and printing), the `.cstack` table 436 and 312 bytes, `.pdata` 60 → 84.
 - Measured first while another build used every core: 133 ms, thrown away; timings want a quiet machine.
+
+### `runtime-library` (Dec 3 2026)
+
+- The stack printer and its table lookup are machine code made by clang when Caracal is built, packed by `llvm-lib` into `runtime.lib`, embedded in `caracal.exe` and written once into the cache's `l/` folder (the user's choices; research in RUNTIME_OBJECTS.md). Printing decimals and `%` stay bitcode.
+- Compile time, `compile_speed.exe` best of ten: `fib.car` 46.0 → 17.4 ms, `fib_fast.car` 45.4 → 17.6 ms; LLVM 33 → 8 ms, lowering 2 → 0.06 ms; back to before the call stack (17.0 and 16.7 ms), plus the stack table's 0.8 ms.
+- Program size: `fib.exe` 7,680 → 6,656 bytes, machine code 4,260 → 3,489: the objects are clang's `-O2` code, not re-optimised with the program.
+- Clang writes no unwind entries for these objects unless `-fasynchronous-unwind-tables` is given; a new test reads each object in `runtime.lib` and checks every function that isn't a leaf has one.
+- The library is found when it is there at its full size, else written into the cache's tmp folder and renamed over it, so a cut-short file is written again and runs at once never read half a file.
+- The compiler's identity (`compilerShaping`) moved out of `run.cpp` into `driver/libraries.cpp`, shared by the programs' and the libraries' keys.
+- Seen at `-O2`: a tail call (`return f(n - 1)`) becomes a loop, so its repeats leave no lines in the stack; at `-O0` they show. Not new with this step.
+- Plants caught: no unwind tables (three functions named), a cut-short library counted (one test), a library never found, libraries never cleaned, a found one not marked used, the shaping left out of its path, the libraries not handed to lld (three debug-location tests, `undefined symbol: caracalPrintStack`).

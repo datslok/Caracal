@@ -293,6 +293,44 @@ CacheEntry ProgramCache::open(const CacheKey& key) {
     return entry;
 }
 
+std::filesystem::path ProgramCache::library(std::string_view shaping, std::string_view fileName,
+                                            std::span<const unsigned char> bytes) {
+    const std::filesystem::path path = folder / "l" / hashOf(shaping) / pathFromText(fileName);
+    // A file of another size was cut short: written again below.
+    if (const std::optional<FileStamp> stamp = stampOf(path); stamp && stamp->size == bytes.size()) {
+        const Time now = clock.now();
+        if (now - timeOf(path) > markUsedEvery) {
+            setTime(path, now);
+        }
+        return path;
+    }
+    std::filesystem::create_directories(path.parent_path());
+    std::filesystem::create_directories(folder / "tmp");
+    const std::filesystem::path written = folder / "tmp" / (workFolderName() + "-" + std::string(fileName));
+    {
+        std::ofstream file(written, std::ios::binary | std::ios::trunc);
+        file.write(reinterpret_cast<const char*>(bytes.data()), static_cast<std::streamsize>(bytes.size()));
+        if (!file.flush()) {
+            throw std::filesystem::filesystem_error("can't write a library into the cache", written,
+                                                    std::make_error_code(std::errc::io_error));
+        }
+    }
+    setTime(written, clock.now());
+    // Another run may have put the whole library there meanwhile, and may be linking with it, so the rename fails:
+    // that one is used.
+    if (!MoveFileExW(written.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING)) {
+        const DWORD failure = GetLastError();
+        std::error_code ignored;
+        std::filesystem::remove(written, ignored);
+        const std::optional<FileStamp> stamp = stampOf(path);
+        if (!stamp || stamp->size != bytes.size()) {
+            throw std::filesystem::filesystem_error("can't put a library into the cache", path,
+                                                    std::error_code(static_cast<int>(failure), std::system_category()));
+        }
+    }
+    return path;
+}
+
 void ProgramCache::cleanIfDue(int keepDays) {
     const Time now = clock.now();
     const std::filesystem::path marker = folder / "cleaned";
@@ -308,6 +346,7 @@ void ProgramCache::cleanIfDue(int keepDays) {
     const auto keep = std::chrono::days(keepDays);
     deleteOlderThan(folder / "o", now, keep, true);
     deleteOlderThan(folder / "h", now, keep, false);
+    deleteOlderThan(folder / "l", now, keep, true);
     deleteOlderThan(folder / "tmp", now, workFolderLeftAfter, false);
 }
 

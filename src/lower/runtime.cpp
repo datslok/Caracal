@@ -239,10 +239,15 @@ void Runtime::printStack(llvm::IRBuilder<>& builder, llvm::Value* place, llvm::V
         global->setDSOLocal(true);
         return global;
     };
-    llvm::Function* print = libraryFunction(
-        "caracalPrintStack",
-        llvm::FunctionType::get(llvm::Type::getVoidTy(context),
-                                {pointer, i64, pointer, pointer, pointer, builder.getInt32Ty()}, false));
+    // Machine code in the runtime's library, which lld links (docs/architecture/runtime.md): declared, never merged.
+    auto* print = llvm::cast<llvm::Function>(
+        module
+            .getOrInsertFunction(
+                "caracalPrintStack",
+                llvm::FunctionType::get(llvm::Type::getVoidTy(context),
+                                        {pointer, i64, pointer, pointer, pointer, builder.getInt32Ty()}, false))
+            .getCallee());
+    print->setDSOLocal(true);
     builder.CreateCall(print,
                        {external(::runtime::stackTableName), builder.CreatePtrToInt(external("__ImageBase"), i64),
                         windows.stackWalking(builder), errorWriter(), place, placeLength});

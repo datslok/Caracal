@@ -6,6 +6,8 @@
 #include "base/clock.h"
 #include "base/stage_times.h"
 #include "diagnostics/collector.h"
+#include "driver/libraries.h"
+#include "driver/program_cache.h"
 #include "driver/time_report.h"
 #include "pipeline/build.h"
 #include "pipeline/settings.h"
@@ -46,7 +48,8 @@ void keepBest(BestRun& best, const base::StageTimes& times) {
 }
 
 // False, with the messages printed, when the example doesn't build.
-bool measure(const std::filesystem::path& example, const std::filesystem::path& folder) {
+bool measure(const std::filesystem::path& example, const std::filesystem::path& folder,
+             const std::vector<std::filesystem::path>& libraries) {
     const pipeline::Settings settings;
     BestRun best;
     for (int run = 0; run < runs; ++run) {
@@ -54,7 +57,7 @@ bool measure(const std::filesystem::path& example, const std::filesystem::path& 
         diagnostics::Collector collector;
         base::StageTimes times(base::systemClock());
         const std::filesystem::path program = folder / example.filename().replace_extension(".exe");
-        if (!pipeline::buildProgram(example, program, folder, settings, times, files, collector)) {
+        if (!pipeline::buildProgram(example, program, folder, libraries, settings, times, files, collector)) {
             std::cout << example.generic_string() << " doesn't build\n";
             return false;
         }
@@ -71,9 +74,12 @@ bool measure(const std::filesystem::path& example, const std::filesystem::path& 
 int main() {
     const std::vector<std::filesystem::path> examples = sortedFiles(repoFolder() / "examples", ".car");
     const std::filesystem::path folder = freshFolder("compile_speed");
+    // Written before timing, as a user's cache holds it after their first build.
+    driver::ProgramCache cache(folder / "cache", base::systemClock());
+    const std::vector<std::filesystem::path> libraries = driver::compiledLibraries(cache);
     bool allBuilt = true;
     for (const std::filesystem::path& example : examples) {
-        allBuilt = measure(example, folder) && allBuilt;
+        allBuilt = measure(example, folder, libraries) && allBuilt;
     }
     return allBuilt ? 0 : 1;
 }

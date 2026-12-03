@@ -44,7 +44,13 @@ public:
     // entry is dropped, which the caller does before starting the program.
     CacheEntry open(const CacheKey& key);
 
-    // At most once a day: deletes the entries unused for keepDays days, and work folders a day old.
+    // A compiled library, written the first time a shaping needs it and found after (docs/design/building.md): its
+    // path, l/<shaping's hash>/<fileName>. Written under a name of this run's own and renamed, so a cut-short file
+    // never counts.
+    std::filesystem::path library(std::string_view shaping, std::string_view fileName,
+                                  std::span<const unsigned char> bytes);
+
+    // At most once a day: deletes the programs and libraries unused for keepDays days, and work folders a day old.
     void cleanIfDue(int keepDays);
 
 private:

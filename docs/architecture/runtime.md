@@ -9,16 +9,18 @@ The code Caracal's programs carry beyond their own lines. Its small pieces (prin
 - **No C library, no includes:** the files use only the language and GCC's and clang's builtins (`__builtin_bit_cast`, `__builtin_floor`, `unsigned __int128`), so the same text compiles for programs and for the compiler.
 - **Each function a program calls is `extern "C"`,** named `caracal…` in camelCase, so lowering finds it by its plain name.
 
-## Two builds of one source
+## Three builds of one source
 
 - **By GCC, into the compiler:** the `runtime` library, used by the tests and by the checker when it folds written numbers, so `7.5 % 2.0` worked out while compiling is the bit the program would compute.
-- **By clang, into programs:** `src/runtime/CMakeLists.txt` compiles each file to bitcode with MSYS2's clang, which must be the version of the LLVM Caracal links (checked when configuring), joins them with `llvm-link`, and `tools/embed_bytes.py` turns the result into a byte array in the `runtime_bitcode` library. Paths in it are made relative, so no folder of this machine is in the compiler.
+- **By clang, into programs as bitcode** (`print_decimal.cpp`, `remainder.cpp`, worth inlining): `src/runtime/CMakeLists.txt` compiles each file to bitcode with MSYS2's clang, which must be the version of the LLVM Caracal links (checked when configuring), joins them with `llvm-link`, and `tools/embed_bytes.py` turns the result into a byte array in the `runtime_bitcode` library. Paths in it are made relative, so no folder of this machine is in the compiler.
+- **By clang, into programs as machine code** (`stack_print.cpp`, `stack_table.cpp`, large and run only after an error; the user's choice, Dec 3 2026, [building.md](../design/building.md)): one object a file, with `-fasynchronous-unwind-tables`, which clang leaves out here unless asked, so Windows can walk through the printer; `llvm-lib` packs them into `runtime.lib` (deterministic by itself, objects named without a folder), embedded by `embed_bytes.py` in the `runtime_machine_code` library. LLVM never optimises them again: as bitcode, the printer cost every build that may stop with an error about 25 ms ([research](../research/RUNTIME_OBJECTS.md)).
 
-## Merging into a program
+## Into a program
 
 - **Declared on first use:** lowering calls `Runtime::libraryFunction`, which declares the function by name in the program's module.
 - **Merged once, after every body:** `Runtime::mergeLibrary` reads the bitcode back and links it with `LinkOnlyNeeded`, so only the functions called, and those they call, come in; a program that uses none reads nothing. Debug information is dropped.
 - **Made the program's own:** each merged function becomes internal, so LLVM may inline it and drops it when unused, and loses clang's `target-cpu` and `target-features`, so the `processor` setting decides its instructions as for the rest of the program.
+- **Machine code, linked:** `Runtime::printStack` only declares `caracalPrintStack`; `driver::compiledLibraries` writes `runtime.lib` into the cache the first time this compiler needs it (`command-line.md`), and `codegen/` hands it to lld, which takes in only the objects a program calls. A program that can't fail carries none of it. Compiled for x86-64-v2 whatever `processor` says, which costs nothing in code that runs once.
 - **The processor level:** x86-64-v2 by default (`--set processor=x86-64-v3` for newer), so `__builtin_floor` is one `roundsd`; lower levels would need a `floor` of our own, since LLVM would otherwise call the C library's ([building.md](../design/building.md)).
 
 ## What it holds
@@ -32,6 +34,7 @@ The code Caracal's programs carry beyond their own lines. Its small pieces (prin
 | `stack_table.h`, `stack_table.cpp` | The call-stack table's layout, shared with the compiler that writes it (`compiling.md`): a header of counts, then functions (image-relative start, size, their rows), rows (offset, frame), frames (name, file, line, column, the frame of the call that inlined it), texts; all 32-bit fields. `caracalStackFrame` finds an address's innermost frame: functions one by one, as the linker places them, then the rows by halving. Used only when a program stops with an error |
 | `stack_print.cpp` | `caracalPrintStack`: a run-time error's place and call stack. It walks the stack itself, Windows' calls passed in (`RtlCaptureContext` once per walk, in the function that stays running, then `RtlLookupFunctionEntry` and `RtlVirtualUnwind` per frame; a leaf pops its return address), since `RtlCaptureStackBackTrace` can't skip past a few hundred frames (`docs/research/CALL_STACK.md`). Two walks: one counts the lines, one prints them, so the outermost `stackLinesEachEnd` are known; repeats fold; frames outside the table are left out. Its stack use stays under a page, so no `__chkstk` |
 | `bitcode.h` | The compiler's side: the embedded bitcode, read by `src/lower/runtime.cpp` |
+| `machine_code.h` | The compiler's side: the embedded `runtime.lib`, written into the cache by `src/driver/libraries.cpp` |
 
 ## Printing a decimal
 

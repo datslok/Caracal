@@ -26,7 +26,7 @@ Same workflow as the user's GameEngine; Ocelot has the freshest setup to copy (l
 9. **Deterministic** (the user's rule, Dec 1 2026): the same source gives the same program and the same messages in the same order. No containers ordered by address; the clock only through one interface.
 10. **Layers** (the user's rule, Dec 1 2026): a source folder includes only from lower layers (`docs/LAYOUT.md`, checked by the docs check). Includes from the `src` root with the folder, never `../`.
 11. **IMPORTANT: close every program you start, in the same step** (the user's rule, Dec 1 2026): every run has a timeout, and no turn ends with one running. Never touch the user's copies.
-12. **Outside code: LLVM only** (the user's rule, Dec 1 2026). Anything else from outside needs the user's go and is added here. Given: Unicode's data files, downloaded at build time, pinned and checked (Dec 2 2026, `docs/design/building.md`). Clang, LLVM's own, compiles the runtime to bitcode at build time (Dec 2 2026, same file).
+12. **Outside code: LLVM only** (the user's rule, Dec 1 2026). Anything else from outside needs the user's go and is added here. Given: Unicode's data files, downloaded at build time, pinned and checked (Dec 2 2026, `docs/design/building.md`). Clang, LLVM's own, compiles the runtime to bitcode and machine code at build time (Dec 2 2026, same file).
 
 ## Conventions for the compiler's C++
 
