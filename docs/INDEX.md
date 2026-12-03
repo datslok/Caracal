@@ -35,6 +35,7 @@
 | [research/PRECEDENCE.md](research/PRECEDENCE.md) | Carbon's operator order cell by cell against Python's, for Caracal's precedence table |
 | [research/COLUMNS.md](research/COLUMNS.md) | What the column in `file:line:column` counts: bytes, characters, width or UTF-16, tool by tool |
 | [research/CHECKER.md](research/CHECKER.md) | The checker: a name defined again, non-boolean conditions, a script's variables in functions, return types worked out |
+| [research/CALL_STACK.md](research/CALL_STACK.md) | A run-time error's call stack: capturing it on Windows, Go's table, Rust's and Zig's debug files, Swift's helper, LLVM's symbolizer, the options |
 | [research/LOWERING.md](research/LOWERING.md) | Lowering: run-time errors elsewhere, overflow checks in LLVM, floored division, a `for` loop's last round |
 | [research/PRINT_DECIMALS.md](research/PRINT_DECIMALS.md) | Printing decimals: other languages' printed forms, runtime code without libc, Schubfach and its rivals, `floor` and `fmod` |
 | [research/DIAGNOSTICS_FORMS.md](research/DIAGNOSTICS_FORMS.md) | Printing messages: rustc's JSON, fixes and their sureness, SARIF, error limits, colour on Windows |
