@@ -110,7 +110,7 @@ Milestone: a projectile simulation printing a table.
             - [x] The shortest digits and layout for `f32`, one table; `print` of an `f32` lowered: `f32-printing`
             - [x] Every `f32` checked against `std::to_chars`, a slow suite: `f32-printing`
             - [x] A written `f32` read straight to the nearest `f32`, not rounded twice through `f64`: `f32-reading`
-    - [ ] Written decimals in a sum exact while compiling, rounded once to the type they meet: `dt: f32 = 1 / 120`
+    - [x] Decimals of written numbers worked out in the type they meet, as at run time; f32 `//` and `%` fixed: `decimals-in-their-type`
     - [ ] Whole numbers of any two types compare by their true values
     - [ ] `->` converts between number types
     - [ ] Powers, `^`

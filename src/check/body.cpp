@@ -35,7 +35,7 @@ Operand decimalOperand(std::string_view text, base::Span span) {
     const std::string digits = decimalDigits(text);
     double value = 0;
     std::from_chars(digits.data(), digits.data() + digits.size(), value);
-    return {.kind = OperandKind::decimalNumber, .span = span, .decimal = value, .nearestF32 = nearestF32(digits)};
+    return {.kind = OperandKind::decimalNumber, .span = span, .decimal = value, .decimalF32 = nearestF32(digits)};
 }
 
 } // namespace

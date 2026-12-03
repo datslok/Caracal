@@ -12,6 +12,7 @@
 #include <llvm/Linker/Linker.h>
 
 #include <stdexcept>
+#include <string>
 
 namespace lower {
 
@@ -152,16 +153,20 @@ llvm::Function* Runtime::libraryFunction(const char* name, llvm::FunctionType* t
     return llvm::cast<llvm::Function>(module.getOrInsertFunction(name, type).getCallee());
 }
 
-llvm::Value* Runtime::floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right) {
-    llvm::Type* f64 = builder.getDoubleTy();
-    return builder.CreateCall(libraryFunction("caracalFloorDivide", llvm::FunctionType::get(f64, {f64, f64}, false)),
+// The library's f64 or f32 form, by the values' own type.
+llvm::Value* Runtime::decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* left, llvm::Value* right) {
+    llvm::Type* type = left->getType();
+    const std::string fullName = std::string(name) + (type->isFloatTy() ? "F32" : "");
+    return builder.CreateCall(libraryFunction(fullName.c_str(), llvm::FunctionType::get(type, {type, type}, false)),
                               {left, right});
 }
 
+llvm::Value* Runtime::floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right) {
+    return decimalCall(builder, "caracalFloorDivide", left, right);
+}
+
 llvm::Value* Runtime::remainderDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right) {
-    llvm::Type* f64 = builder.getDoubleTy();
-    return builder.CreateCall(libraryFunction("caracalRemainder", llvm::FunctionType::get(f64, {f64, f64}, false)),
-                              {left, right});
+    return decimalCall(builder, "caracalRemainder", left, right);
 }
 
 /*

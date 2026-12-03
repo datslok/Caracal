@@ -53,6 +53,7 @@ public:
 private:
     // A function of the runtime's C++, declared here and defined when the library is merged.
     llvm::Function* libraryFunction(const char* name, llvm::FunctionType* type);
+    llvm::Value* decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* left, llvm::Value* right);
     llvm::Function* writeInteger();
     llvm::Function* writeDecimal(program::Type type);
     llvm::Function* defineWriteInteger();

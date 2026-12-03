@@ -41,6 +41,10 @@ double caracalRemainder(double dividend, double divisor);
 
 // C's fmod, exact: the remainder of dividend / divisor taking the dividend's sign.
 double caracalFmod(double dividend, double divisor);
+
+// `//` and `%` on f32s, as the f64 ones.
+float caracalFloorDivideF32(float dividend, float divisor);
+float caracalRemainderF32(float dividend, float divisor);
 }
 
 } // namespace runtime

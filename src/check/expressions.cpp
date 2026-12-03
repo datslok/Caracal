@@ -128,6 +128,46 @@ double asDouble(const Operand& operand) {
     return operand.kind == OperandKind::wholeNumber ? operand.whole.toDouble() : operand.decimal;
 }
 
+// Rounded once from a whole number's exact value, as when it meets an f32.
+float asF32(const Operand& operand) {
+    return operand.kind == OperandKind::wholeNumber ? nearestF32(operand.whole.toString()) : operand.decimalF32;
+}
+
+double floorDivideOf(double dividend, double divisor) {
+    return runtime::caracalFloorDivide(dividend, divisor);
+}
+
+float floorDivideOf(float dividend, float divisor) {
+    return runtime::caracalFloorDivideF32(dividend, divisor);
+}
+
+double remainderOf(double dividend, double divisor) {
+    return runtime::caracalRemainder(dividend, divisor);
+}
+
+float remainderOf(float dividend, float divisor) {
+    return runtime::caracalRemainderF32(dividend, divisor);
+}
+
+// One step on two decimals in one type, as the program does it: the same library functions for `//` and `%`.
+template <typename Decimal>
+Decimal foldDecimal(Op operation, Decimal a, Decimal b) {
+    switch (operation) {
+    case Op::add:
+        return a + b;
+    case Op::subtract:
+        return a - b;
+    case Op::multiply:
+        return a * b;
+    case Op::divide:
+        return a / b;
+    case Op::floorDivide:
+        return floorDivideOf(a, b);
+    default:
+        return remainderOf(a, b);
+    }
+}
+
 // Two written whole numbers worked out exactly; `/` is never one of them, as it gives a decimal.
 base::BigInteger foldWhole(Op operation, const base::BigInteger& a, const base::BigInteger& b) {
     switch (operation) {
@@ -303,16 +343,8 @@ program::InstructionId BodyChecker::constant(const Operand& operand, Type type) 
         const program::IntegerId id = program.integers.push(static_cast<std::int64_t>(operand.whole.lowBits()));
         return emit({.op = Op::integer, .type = type, .first = id.value});
     }
-    double value = asDouble(operand);
-    if (type == Type::f32) {
-        // Rounded once from the exact number where it is known (the user's rule: a written number is exact until it
-        // meets a type, docs/design/numbers.md); an f32 is exact as an f64, so lowering keeps it as it is.
-        if (operand.kind == OperandKind::wholeNumber) {
-            value = nearestF32(operand.whole.toString());
-        } else if (operand.nearestF32) {
-            value = *operand.nearestF32;
-        }
-    }
+    // An f32 is exact as an f64, so lowering keeps it as it is.
+    const double value = type == Type::f32 ? asF32(operand) : asDouble(operand);
     if (operand.kind == OperandKind::wholeNumber && std::isinf(type == Type::f32 ? static_cast<float>(value) : value)) {
         context.report(diagnostics::Kind::numberDoesntFit, operand.span,
                        std::format("`{}` is too large for {}; the largest is about {}", context.textOf(operand.span),
@@ -376,10 +408,10 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
     }
     if (operand.kind == OperandKind::decimalNumber) {
         // Negating is exact, in an f32 as in an f64.
-        const std::optional<float> nearestF32 =
-            operand.nearestF32 ? std::optional<float>(-*operand.nearestF32) : std::nullopt;
-        return {
-            .kind = OperandKind::decimalNumber, .span = span, .decimal = -operand.decimal, .nearestF32 = nearestF32};
+        return {.kind = OperandKind::decimalNumber,
+                .span = span,
+                .decimal = -operand.decimal,
+                .decimalF32 = -operand.decimalF32};
     }
     // Its answer fits only when it is 0, so it is a mistake in the code (the user's choice, docs/design/numbers.md).
     if (isUnsigned(operand.type)) {
@@ -457,7 +489,7 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
 }
 
 // Two written numbers worked out while compiling: whole ones exactly, to the setting wholeNumberBits, as only the
-// final value must fit its type (docs/design/numbers.md); decimals as an f64.
+// final value must fit its type (docs/design/numbers.md); decimals in each type they may meet, as the program would.
 Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right) {
     const Op operation = arithmeticOp(op);
     const bool whole = left.kind == OperandKind::wholeNumber && right.kind == OperandKind::wholeNumber;
@@ -477,33 +509,13 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
         }
         return {.kind = OperandKind::wholeNumber, .whole = std::move(result)};
     }
-    const double a = asDouble(left);
-    const double b = asDouble(right);
-    double result = 0;
-    switch (operation) {
-    case Op::add:
-        result = a + b;
-        break;
-    case Op::subtract:
-        result = a - b;
-        break;
-    case Op::multiply:
-        result = a * b;
-        break;
-    case Op::divide:
-        result = a / b;
-        break;
-    case Op::floorDivide:
-        result = runtime::caracalFloorDivide(a, b);
-        break;
-    default:
-        result = runtime::caracalRemainder(a, b);
-        break;
-    }
+    const double result = foldDecimal(operation, asDouble(left), asDouble(right));
     if (byZero) {
         warnWrittenZero(right, result, joined(left.span, right.span));
     }
-    return {.kind = OperandKind::decimalNumber, .decimal = result};
+    return {.kind = OperandKind::decimalNumber,
+            .decimal = result,
+            .decimalF32 = foldDecimal(operation, asF32(left), asF32(right))};
 }
 
 /*

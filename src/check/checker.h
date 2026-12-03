@@ -139,10 +139,10 @@ struct Operand {
     bool inclusive = false;
     // A written whole number's exact value, or one worked out from them (docs/design/numbers.md).
     base::BigInteger whole = 0;
+    // A decimal's value in each type it may meet: written ones read from their text, each rounded once; worked out
+    // ones step by step in that type, as the program would (the user's rule, docs/design/numbers.md).
     double decimal = 0;
-    // A written decimal's nearest f32, read from its text once; none for one worked out from others, which is
-    // rounded from its f64 (docs/design/numbers.md).
-    std::optional<float> nearestF32 = std::nullopt;
+    float decimalF32 = 0;
     // A comparison's right side, for a chain going on from it: its value and type.
     bool chains = false;
     std::uint32_t chainRight = 0;

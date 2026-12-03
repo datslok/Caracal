@@ -107,6 +107,19 @@ double caracalRemainder(double dividend, double divisor) {
     }
     return remainder;
 }
+
+/*
+ * The f32 forms through the f64 ones: an f32 is exact as an f64, fmod is exact, and an f64 sum rounded to an f32 is
+ * the f32 sum, as 53 bits hold 2 * 24 + 2 (Figueroa's double rounding bound, from memory), so the remainder is what an
+ * f32's own steps give. The quotient is whole and rounds to the nearest f32, exact below 2^24.
+ */
+float caracalFloorDivideF32(float dividend, float divisor) {
+    return static_cast<float>(caracalFloorDivide(dividend, divisor));
+}
+
+float caracalRemainderF32(float dividend, float divisor) {
+    return static_cast<float>(caracalRemainder(dividend, divisor));
+}
 }
 
 } // namespace runtime
