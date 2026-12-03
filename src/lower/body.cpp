@@ -449,7 +449,7 @@ Type BodyLowerer::operandType(const program::Instruction& instruction) const {
 
 std::string BodyLowerer::place(base::Position at) const {
     const source::Location location = parts.files.locate(at);
-    return std::format(" --> {}:{}:{}\n", parts.files.name(location.file), location.line, location.column);
+    return std::format("{}:{}:{}", parts.files.name(location.file), location.line, location.column);
 }
 
 // Only calls and arithmetic carry a position; the code between keeps the last one, which no stack line points at.

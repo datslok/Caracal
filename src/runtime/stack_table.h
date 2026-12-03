@@ -68,7 +68,40 @@ inline const char* stackTexts(const StackTable* table) {
     return reinterpret_cast<const char*>(stackFrames(table) + table->frameCount);
 }
 
+// At most this many stack lines at each end, innermost and outermost; those between are counted, not shown
+// (docs/design/errors.md).
+inline constexpr unsigned int stackLinesEachEnd = 50;
+
+// Windows' calls for walking a stack, passed in by the program, so every call into Windows stays in one place
+// (src/lower/windows_calls.cpp) and tests can pass their own: RtlCaptureContext, RtlLookupFunctionEntry and
+// RtlVirtualUnwind, from kernel32 (docs/research/CALL_STACK.md).
+struct StackWalking {
+    void (*captureContext)(void* context);
+    void* (*lookupFunctionEntry)(unsigned long long address, unsigned long long* imageBase, void* history);
+    void* (*virtualUnwind)(unsigned int handlerType, unsigned long long imageBase, unsigned long long address,
+                           void* functionEntry, void* context, void** handlerData, unsigned long long* frame,
+                           void* contextPointers);
+};
+
+// Writes bytes to standard error.
+using WriteError = void (*)(const char* bytes, unsigned int length);
+
+// Windows' CONTEXT on x86-64, of which the walk reads two registers (docs/research/CALL_STACK.md).
+inline constexpr unsigned int contextBytes = 1232;
+inline constexpr unsigned int contextAlignment = 16;
+inline constexpr unsigned int contextStackPointer = 152;
+inline constexpr unsigned int contextInstructionPointer = 248;
+
 extern "C" {
+
+/*
+ * A run-time error's place and call stack, after its message (docs/design/errors.md): " --> " and the place, which
+ * the compiler worked out, with the function it is in; then a "called from" line for each call out to the script,
+ * inlined ones too, named from the table. Lines from one place in a row fold into one, then at most
+ * stackLinesEachEnd at each end are shown. Frames outside the table, the runtime's and Windows', are left out.
+ */
+void caracalPrintStack(const StackTable* table, unsigned long long imageBase, const StackWalking* walking,
+                       WriteError write, const char* place, unsigned int placeLength);
 
 // The innermost frame of the code at the image-relative address, or noFrame. For a return address, look up the
 // address before it: the call, not what follows it (docs/research/CALL_STACK.md).

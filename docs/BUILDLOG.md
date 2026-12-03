@@ -32,3 +32,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The table goes into a section of its own, `.cstack`: easy to find for tests and size reports. For the test program at `-O2`: 740 bytes, 31 rows, 13 frames.
 - The lookup is in the runtime's C++, so the test reads the table from the built `.exe`, disassembles it, and names every call by its return address as the program will. The disassembler moved out of `unwind_test.cpp` into `tests/machine_code.h`.
 - Plants caught: columns off by one (both debug-location tests), the lookup's `<=` as `<` (the hand-made table's test), inlined frames losing their caller (the `-O2` test).
+
+### `stack-print` (Dec 3 2026)
+
+- `RtlCaptureStackBackTrace`, the plan's capture, returns nothing once 500 frames are skipped (tested on a 10,000-deep C program), so a deep stack's outer end was out of reach; walking with `RtlVirtualUnwind` reached all 10,006 frames, and the runtime does that.
+- The context must be captured in the function that walks: captured in a helper that returns first, the walk would read a frame later calls overwrite. `caracalPrintStack` captures it itself, once per walk.
+- The folding, the limit and the text are the runtime's C++ with Windows' calls passed in, so a test walks a made-up stack through stand-ins and reads the exact text; every call into Windows stays in `windows_calls.cpp`.
+- The first line keeps the place worked out while compiling (exact even where LLVM merges code); the table names its function and every line after.
+- Only one existing test changed: errors in the script's own lines print as before, since the script has no name and nothing in the table calls it.
+- clang-format split side-by-side string literals mid-word (`"game." "car"`) and didn't settle; expected texts are now `textLines({...})`, one line an argument.
+- Plants caught: no folding (two tests), the limit's `>=` as `>` (the 152-line test), the return address looked up without the minus one (the 1,000-deep recursion, run for real).

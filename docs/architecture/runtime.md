@@ -1,6 +1,6 @@
 # The runtime
 
-Covers: `src/runtime/`, `tests/runtime_test.cpp`, `tests/print_decimal_test.cpp`, `tests/stack_table_test.cpp`, `tools/embed_bytes.py`, `tools/test_embed_bytes.py`, `tools/generate_powers_of_ten.py`, `tools/test_generate_powers_of_ten.py`
+Covers: `src/runtime/`, `tests/runtime_test.cpp`, `tests/print_decimal_test.cpp`, `tests/stack_table_test.cpp`, `tests/stack_print_test.cpp`, `tools/embed_bytes.py`, `tools/test_embed_bytes.py`, `tools/generate_powers_of_ten.py`, `tools/test_generate_powers_of_ten.py`
 
 The code Caracal's programs carry beyond their own lines. Its small pieces (printing a whole number, run-time errors) are LLVM code written through `IRBuilder` in `src/lower/runtime.cpp`; its larger pieces are plain C++ in `src/runtime/` (the user's choice, Dec 2 2026, [building.md](../design/building.md)).
 
@@ -30,6 +30,7 @@ The code Caracal's programs carry beyond their own lines. Its small pieces (prin
 | `remainder.cpp` | `fmod`, exact, on whole numbers; Python's `//` and `%` on decimals (CPython's `float_divmod`) |
 | `print_decimal.cpp` | Schubfach's shortest digits, then the printed form; `caracalFormatDecimal` |
 | `stack_table.h`, `stack_table.cpp` | The call-stack table's layout, shared with the compiler that writes it (`compiling.md`): a header of counts, then functions (image-relative start, size, their rows), rows (offset, frame), frames (name, file, line, column, the frame of the call that inlined it), texts; all 32-bit fields. `caracalStackFrame` finds an address's innermost frame: functions one by one, as the linker places them, then the rows by halving. Used only when a program stops with an error |
+| `stack_print.cpp` | `caracalPrintStack`: a run-time error's place and call stack. It walks the stack itself, Windows' calls passed in (`RtlCaptureContext` once per walk, in the function that stays running, then `RtlLookupFunctionEntry` and `RtlVirtualUnwind` per frame; a leaf pops its return address), since `RtlCaptureStackBackTrace` can't skip past a few hundred frames (`docs/research/CALL_STACK.md`). Two walks: one counts the lines, one prints them, so the outermost `stackLinesEachEnd` are known; repeats fold; frames outside the table are left out. Its stack use stays under a page, so no `__chkstk` |
 | `bitcode.h` | The compiler's side: the embedded bitcode, read by `src/lower/runtime.cpp` |
 
 ## Printing a decimal

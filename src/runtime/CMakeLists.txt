@@ -2,6 +2,7 @@
 set(RUNTIME_SOURCES
     print_decimal.cpp
     remainder.cpp
+    stack_print.cpp
     stack_table.cpp
 )
 set(RUNTIME_HEADERS

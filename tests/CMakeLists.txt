@@ -43,6 +43,7 @@ add_executable(tests
     machine_code.cpp
     debug_locations_test.cpp
     stack_table_test.cpp
+    stack_print_test.cpp
     runtime_test.cpp
     print_decimal_test.cpp
     lessons_test.cpp
