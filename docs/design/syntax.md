@@ -127,6 +127,18 @@ Each `<` reads the right way round: `0 <.. 1` is "0 < x, up to 1", as `0 ..< 1` 
 
 **Rule (the user's, Dec 3 2026): a range's step is written after `by`:** `0 .. 10 by 2` is 0, 2, …, 10; `10 .. 0 by -1` counts down; `0.0 .. 1.0 by 0.1` is eleven points. A decimal range fixes its number of points when it's made and works out each as `start + i * step`, never adding the step over and over, so it ends exactly on its end, where numpy's `arange` can overshoot or miss it. **Why:** it reads aloud like maths, "from 0 to 10 by 2", and takes no useful name: Kotlin's `step` is one of a simulation's commonest names; a function such as Python's `range` would be a second way to write a range; Julia's step in the middle (`0:2:10`) can't be told from the end and would clash with `a .. b .. c` being an error ([research](../research/NUMBER_RULES.md)).
 
+**Rule (the user's, Dec 4 2026): a range without `by` is an interval; with `by` it is its points.**
+
+```
+2.5 in 0 .. 10               # true: [0, 10] holds 2.5
+x in 0.0 .. width            # 0 ≤ x ≤ width
+3 in 0 .. 10 by 2            # false: the points are 0, 2, …, 10
+for i in 0 .. 10:            # an interval with whole ends: its whole numbers, 0, 1, …, 10
+for t in 0.0 .. 1.0:         # error: a decimal range needs `by` to loop over
+```
+
+**Why:** the four forms are maths' intervals, so `0 <.. 1` behaves as (0, 1] and `x ∈ 0 .. 1` reads as maths writes it; it gives a game its commonest bounds test, `x in 0.0 .. width`. Raku tests ranges this way, Kotlin its decimal ranges, which it can't loop over either; Python and Julia test only the points, so `2.5 in range(11)` is false there, a difference for a reader from Python ([research](../research/RANGES.md)).
+
 **Rule (the user's, Dec 1 2026): no negative indices; `end` is the last position.** It means this only inside `[ ]`; elsewhere `end` is an ordinary name. A negative index is out of range and stops the program, like any other.
 
 ```
