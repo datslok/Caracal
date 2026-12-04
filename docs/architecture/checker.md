@@ -1,6 +1,6 @@
 # The checker
 
-Covers: `src/check/`, `src/program/`, `tests/check_test.cpp`, `tests/suggest_test.cpp`, `tests/program_text.h`, `tests/program_text.cpp`, `tests/messages/check/`
+Covers: `src/check/`, `src/program/`, `tests/check_test.cpp`, `tests/types_test.cpp`, `tests/suggest_test.cpp`, `tests/program_text.h`, `tests/program_text.cpp`, `tests/messages/check/`
 
 The syntax tree into the checked program, after the parser (`compiling.md`): what every name means and what type every value has. What it checks is decided in `docs/design/syntax.md`, `functions.md` and `numbers.md`; the research behind it is in `docs/research/PARSER_AND_ERRORS.md` and `docs/research/CHECKER.md`.
 
