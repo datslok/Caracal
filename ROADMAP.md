@@ -140,6 +140,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Decimal powers, correctly rounded, folded alike while compiling; exact shortcuts; `10^-3`: `power-decimal`
     - [ ] `const`, worked out while compiling ([CONSTANTS.md](docs/research/CONSTANTS.md))
         - [x] Decided: a `const` acts as the number written in its place, untyped as Go's: `decide-const-type`
+        - [x] Decided: a function may have its own, seen from their line on: `decide-local-const`
     - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
     - [ ] Tuples, unpacking and `_`
