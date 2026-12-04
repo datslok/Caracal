@@ -14,7 +14,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `x = 5` creates | `x := 5` creates, once while it lives; `x = 6` changes; `=` on an unknown name is an error | syntax.md |
 | `def f(x):` | `f(x) := x^2`; longer: `f(x: f64) -> f64 :=` then an indented block | functions.md |
 | functions read module globals | functions see the script's `const`s and functions, not its variables | syntax.md |
-| `x ** 2`, `2 ** -1` | `x^2`; a whole number to a negative power is an error: `2.0^-1` | syntax.md, numbers.md |
+| `x ** 2`, `2 ** -1` | `x^2`; a whole number to a negative power is an error: `2.0^-1` | syntax.md, powers.md |
 | `range(n)`, `range(0, 10, 2)` | `0 ..< n`; `1 .. n` includes n; `0 <.. 1` leaves 0 out; `0 .. 10 by 2`; spaces round `..` and `..<` | syntax.md |
 | `u[-1]`, `u[1:-1]` | `u[end]`, `u[1 .. end - 1]`; `end` is the last position; negatives are errors | syntax.md |
 | `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | memory.md |
@@ -31,7 +31,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `int(x)`, `float(x)` | `x -> f32`; decimal to whole only by `floor`, `round`, `trunc` | numbers.md |
 | ints grow without limit | a whole number that overflows stops the program; `wrap(a * b + c)` wraps instead | numbers.md |
 | `1.0 / 0.0` raises; `float("inf")`, `math.nan` | gives `inf` (`0.0 / 0.0` is `nan`; a written `0.0` warns); `inf`, `∞` and `nan` are built-in names; dividing by a whole `0` stops the program | numbers.md |
-| `f32 * f64` mixes | an error until one side converts; comparing them is fine, by true value | numbers.md, comparisons.md |
+| `f32 * f64` mixes | an error until one side converts; comparing them is fine, by true value; a whole number with a decimal is fine, as in Python (`n * 0.5`) | numbers.md, comparisons.md |
 | untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | functions.md |
 | raising quietly | `try` before a failing call; public failing functions say `raises` (warnings in projects) | errors.md |
 | changing an argument | only if the parameter says `mut`; loop with `for p in mut ps:`; a `mut` argument can't also be passed through another parameter | functions.md |

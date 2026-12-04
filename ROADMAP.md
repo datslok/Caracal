@@ -125,6 +125,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Decided: below arithmetic, above comparisons, brackets after the type; same type quiet: `decide-*`
         - [x] Parsed in formulas; an operator after the type or a range beside it asks for brackets: `arrow-convert`
         - [x] Checked and lowered: whole to whole stops if it doesn't fit; to decimals nearest; decimal to whole refused: `arrow-convert`
+    - [ ] A whole number meeting a decimal becomes that decimal's type, `n + 0.5` (numbers.md): `whole-meets-decimal`
     - [ ] Powers, `^`
         - [x] Researched ([POWERS.md](docs/research/POWERS.md)): `research-powers`
         - [x] Decided: decimal powers correctly rounded, LLVM libc's now, our own later: `decide-power-routine`
