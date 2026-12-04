@@ -467,6 +467,7 @@ Operand BodyChecker::infix(lex::TokenKind op, base::Span opSpan, const Operand& 
     case lex::TokenKind::lessDotDotLess:
         return interval(op, opSpan, left, right);
     case lex::TokenKind::inKeyword:
+        return membership(left, right);
     case lex::TokenKind::byKeyword:
         return notBuiltYet(op, joined(left.span, right.span));
     case lex::TokenKind::less:
@@ -914,6 +915,49 @@ Operand BodyChecker::interval(lex::TokenKind op, base::Span opSpan, const Operan
                               .first = start.value,
                               .second = end.value}),
                         type, span);
+}
+
+/*
+ * `x in r` (docs/design/intervals.md): a number of any type against an interval's ends, by true value as comparisons
+ * are. A written number is worked out in the ends' type if it fits it, else as it would be on its own, an i64 or an
+ * f64, so `2.5 in 0 .. 10` is true.
+ */
+Operand BodyChecker::membership(const Operand& number, const Operand& interval) {
+    const base::Span span = joined(number.span, interval.span);
+    const Operand broken = {.kind = OperandKind::error, .span = span};
+    if (!isValue(number) || !isValue(interval)) {
+        return broken;
+    }
+    const std::optional<Type> intervalType = typeOf(interval);
+    if (!intervalType || !program::isBuilt(*intervalType) ||
+        context.program.types.shape(*intervalType).kind != program::BuiltKind::interval) {
+        context.report(diagnostics::Kind::mismatchedTypes, interval.span,
+                       std::format("`in` tests against an interval, such as `0 .. 10`, but this is {}",
+                                   describeOperand(interval)));
+        return broken;
+    }
+    if (!isConstant(number) && !isNumber(number.type)) {
+        context.report(diagnostics::Kind::mismatchedTypes, number.span,
+                       std::format("`in` tests a number, but this is {}", describe(number.type)));
+        return broken;
+    }
+    const Type element = context.program.types.shape(*intervalType).element;
+    // A written whole number by its size too: `-1` against ends of u64 is an i64, a whole past it a u64.
+    const auto holds = [&](Type type) {
+        return fits(number, type) && (number.kind != OperandKind::wholeNumber || !isWhole(type) ||
+                                      (number.whole >= base::BigInteger(program::smallestOf(type)) &&
+                                       number.whole <= base::BigInteger::fromUnsigned(program::largestOf(type))));
+    };
+    Type numberType = number.type;
+    if (isConstant(number)) {
+        numberType = holds(element)                                                 ? element
+                     : number.kind == OperandKind::wholeNumber && !holds(Type::i64) ? Type::u64
+                                                                                    : arithmeticType(number, number);
+    }
+    const program::InstructionId value = materialize(number, numberType);
+    const program::InstructionId ends = materialize(interval, *intervalType);
+    return valueOperand(emit({.op = Op::inInterval, .type = Type::boolean, .first = value.value, .second = ends.value}),
+                        Type::boolean, span);
 }
 
 // The left side of an `and`, an `or` or a chain is on the stack; its right side's nodes come next.

@@ -137,6 +137,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return nullptr;
     case Op::makeInterval:
         return makeInterval(instruction);
+    case Op::inInterval:
+        return inInterval(instruction);
     case Op::forStart:
         startFor(instruction);
         return nullptr;
@@ -439,12 +441,15 @@ llvm::Value* BodyLowerer::convertWhole(llvm::Value* value, Type from, Type to, b
 // Decimals compare as C, Rust and Python do: `nan` is unequal to everything, itself included, and every other
 // comparison with it is false (docs/research/LOWERING.md).
 llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
-    llvm::Value* left = valueOf(instruction.first);
-    llvm::Value* right = valueOf(instruction.second);
-    const Type leftType = operandType(instruction);
-    const Type rightType = typeOfValue(instruction.second);
+    return compareValues(instruction.op, valueOf(instruction.first), valueOf(instruction.second),
+                         operandType(instruction), typeOfValue(instruction.second));
+}
+
+// Two numbers of any types by their true values (docs/design/comparisons.md).
+llvm::Value* BodyLowerer::compareValues(Op comparison, llvm::Value* left, llvm::Value* right, Type leftType,
+                                        Type rightType) {
     if (isDecimal(leftType) != isDecimal(rightType)) {
-        return wholeAgainstDecimal(instruction.op, left, right, leftType, rightType);
+        return wholeAgainstDecimal(comparison, left, right, leftType, rightType);
     }
     const bool decimal = isDecimal(leftType);
     bool isSigned = !isUnsigned(leftType);
@@ -458,8 +463,25 @@ llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
         right = widened.right;
         isSigned = widened.isSigned;
     }
-    const llvm::CmpInst::Predicate predicate = predicateOf(instruction.op, decimal, isSigned);
+    const llvm::CmpInst::Predicate predicate = predicateOf(comparison, decimal, isSigned);
     return decimal ? builder.CreateFCmp(predicate, left, right) : builder.CreateICmp(predicate, left, right);
+}
+
+// `x in r`: past the start and before the end, strictly where an end is left out; both tests made and one chosen.
+llvm::Value* BodyLowerer::inInterval(const program::Instruction& instruction) {
+    llvm::Value* number = valueOf(instruction.first);
+    const Type numberType = typeOfValue(instruction.first);
+    llvm::Value* interval = valueOf(instruction.second);
+    const Type element = parts.program.types.shape(typeOfValue(instruction.second)).element;
+    llvm::Value* start = builder.CreateExtractValue(interval, 0);
+    llvm::Value* end = builder.CreateExtractValue(interval, 1);
+    llvm::Value* afterStart = builder.CreateSelect(builder.CreateExtractValue(interval, 2),
+                                                   compareValues(Op::less, start, number, element, numberType),
+                                                   compareValues(Op::lessEqual, start, number, element, numberType));
+    llvm::Value* beforeEnd = builder.CreateSelect(builder.CreateExtractValue(interval, 3),
+                                                  compareValues(Op::less, number, end, numberType, element),
+                                                  compareValues(Op::lessEqual, number, end, numberType, element));
+    return builder.CreateAnd(afterStart, beforeEnd);
 }
 
 llvm::CmpInst::Predicate BodyLowerer::predicateOf(Op comparison, bool decimal, bool isSigned) {

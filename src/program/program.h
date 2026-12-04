@@ -75,6 +75,9 @@ enum class Op : std::uint8_t {
     // An interval (docs/design/intervals.md) of its ends `first` and `second`, values of its element type, with
     // `openStart` and `openEnd` kept in it, as a variable may hold any of the four forms.
     makeInterval,
+    // `first`, a number of any type, in the interval `second`: compared with each end by true value, strictly at a
+    // left-out end (docs/design/comparisons.md); the instruction's type is boolean.
+    inInterval,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,
     elseStart,

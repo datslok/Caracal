@@ -84,6 +84,9 @@ private:
     llvm::Value* convert(const program::Instruction& instruction);
     llvm::Value* convertWhole(llvm::Value* value, program::Type from, program::Type to, base::Position at);
     llvm::Value* compare(const program::Instruction& instruction);
+    llvm::Value* compareValues(program::Op comparison, llvm::Value* left, llvm::Value* right, program::Type leftType,
+                               program::Type rightType);
+    llvm::Value* inInterval(const program::Instruction& instruction);
     static llvm::CmpInst::Predicate predicateOf(program::Op comparison, bool decimal, bool isSigned);
     llvm::Value* wholeAgainstDecimal(program::Op comparison, llvm::Value* left, llvm::Value* right,
                                      program::Type leftType, program::Type rightType);

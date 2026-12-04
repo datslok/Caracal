@@ -72,3 +72,43 @@ for i in middle - 1 .. middle:
     CHECK_EQUAL(run.output, "254\n255\n-128\n-127\n18446744073709551615\n-9223372036854775807\n0\n1\n2\n-1\n0\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// `in` against an interval is two comparisons by true value, a `<` beside an end making it strict
+// (docs/design/intervals.md): a number of any type against ends of any type; `nan` is never inside.
+TEST(inTestsANumberAgainstAnInterval) {
+    const ProgramRun run = buildAndRun("intervalIn", R"(r := 0 <.. 10
+if 0 in r:
+    print(1)
+if 10 in r:
+    print(2)
+if 0.5 in r:
+    print(3)
+if 10.5 in r:
+    print(4)
+small: u8 = 200
+if small in 0 ..< 300:
+    print(5)
+x := -1
+if x in 0 .. 255:
+    print(6)
+big: u64 = 18446744073709551615
+if big in -1 .. 1:
+    print(7)
+if -1 in 0 ..< big:
+    print(8)
+if nan in 0.0 .. 1.0:
+    print(9)
+inside(box: Interval[f64]) -> i64 :=
+    total := 0
+    for i in 0 .. 10:
+        if i in box:
+            total += 1
+    return total
+print(inside(2.5 <.. 5.0))
+print(inside(2.0 <.. 5.0))
+print(inside(2.0 .. 5.0))
+print(inside(2.0 ..< 2.0))
+)");
+    CHECK_EQUAL(run.output, "2\n3\n5\n3\n3\n4\n0\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}

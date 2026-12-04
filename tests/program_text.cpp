@@ -73,6 +73,8 @@ const char* opName(Op op) {
         return "loopEnd";
     case Op::makeInterval:
         return "makeInterval";
+    case Op::inInterval:
+        return "inInterval";
     case Op::forStart:
         return "forStart";
     case Op::breakLoop:

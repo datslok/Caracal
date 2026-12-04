@@ -7,8 +7,6 @@ print(1 < 2)
 for i in 0 ..< 3:
     # message at 5: not-built-yet: changing a `for` loop's variable isn't built yet; it waits for a decision (1)
     i = 2
-# message at 10: not-built-yet: `in` isn't built yet (11)
-found := 2 in 0 .. 3
 # message at 10: not-built-yet: a step, `by`, isn't built yet (11)
 for j in 0 .. 9 by 3:
     print(j)

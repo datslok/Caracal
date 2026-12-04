@@ -311,6 +311,7 @@ private:
     static bool holds(program::Op operation, const base::BigInteger& left, const base::BigInteger& right);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand interval(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand membership(const Operand& number, const Operand& interval);
     void startShortCircuit(std::uint32_t logicNode);
     Operand endShortCircuit(const Operand& left, const Operand& right);
     std::optional<program::InstructionId> condition(const Operand& operand);

@@ -12,6 +12,16 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `interval-values` (Dec 4 2026)
+
+- An interval is a value of type `Interval[T]`, a struct of its ends and two flags: its open ends live in the value, not the type, so `box: Interval[f64]` takes all four forms. Written in place, LLVM folds the flags.
+- Its ends take the type a sum of them would (`arithmeticType`, `meets`, `widened` reused), so `0 ..< n` with `n: u8` is an interval of u8 and `2 .. 2.5` of f64, with no rule of its own.
+- A loop works out its first and last whole numbers before it starts; a left-out end at the type's edge leaves nothing, so `top <.. top` on a u64 can't wrap. Each round then ends by testing `i == last`, the shape Rust's slow inclusive loops had: measured, 400 million rounds of `total += i % 7` take 316 to 356 ms as `for` and 314 to 353 ms as the same `while`.
+- `x in r` compares with each end by true value through the comparisons' own code, so `-1 in 0 ..< big` with `big: u64` and `nan in 0.0 .. 1.0` are false. A written `x` is worked out in the ends' type only when it fits it by size: `fits` checks a written number's kind alone, and the first try made `-1` a u64.
+- `[ ]` after an operand parses for every later use (lists, indexing); the checker reads it only as a box's label so far.
+- `describe` became a checker member for `an Interval[f64]`, hiding the free one, which names only the named types.
+- Plants caught: a `]` closing as a plain bracket; the number-type check on a label dropped; the open start dropped when made (`top - 1 <.. top` gave both); a left-out end inside for `in` (`2.0 ..< 2.0` held 2).
+
 ### `parse-interval-forms` (Dec 4 2026)
 
 - `<..` and `<..<` are tokens; `<..<` is the first four-character operator, so the lexer looks three characters past the first, not two.
