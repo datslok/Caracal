@@ -25,6 +25,7 @@ A claim without a date was written on Dec 1 2026.
 | IEEE 754 gives `inf` or `-inf` for a decimal divided by zero, and `nan` for `0.0 / 0.0` (Dec 2 2026) | numbers.md, dividing by zero; LOWERING.md |
 | Clang and GCC warn that a comparison is always true or false because of a type's range (`-Wtautological-constant-out-of-range-compare`, `-Wtype-limits`); Swift refuses a literal that doesn't fit the other side (Dec 3 2026) | comparisons.md; COMPARISONS.md (GCC's `-Wtype-limits` for in-range ends since checked, Dec 4) |
 | Rust's Clippy warns on a conversion to the same type, `unnecessary_cast`; rustc doesn't (Dec 4 2026) | numbers.md, `->` to the same type |
+| C and Python allow true or false to convert to a number and back; Rust only `bool as i64` (Dec 4 2026) | DESIGN.md "Still open", `->` with true or false |
 | Programs and shells often use exit code 2 for wrong arguments (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
 | C++ lets a function with a deduced return type call itself once a `return` above has settled the type (Dec 2 2026) | DESIGN.md "Still open", a recursive function with no types |
 | Linux exit codes are 0 to 255; a Windows process ended by an unhandled exception exits with its code (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
