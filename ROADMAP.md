@@ -179,6 +179,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
 - [ ] Lists, windows and `end`; `shared` and `weak`; arenas
+- [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
 - [ ] Complex numbers and quaternions, small vectors and matrices for games; researched, then decided (DESIGN.md "Still open")
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
@@ -217,7 +218,7 @@ Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" run
 Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 
 - [ ] Calling C researched and decided first: Vulkan through NVIDIA's driver, for ClowderOS's apps and compositor
-- [ ] Files, text, dictionaries; Linux system calls; ClowderOS
+- [ ] Files, dictionaries; Linux system calls; ClowderOS
 - [ ] The call stack's walker on Linux and ClowderOS: `.eh_frame` read by us, or frame pointers; researched first
 
 ## Later and optional
