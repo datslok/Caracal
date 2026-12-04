@@ -95,3 +95,4 @@ Background only: no decision rests on these.
 | Rust: a range slices with the same type, decimals have no `Step`; Kotlin: some decimal `contains` deprecated; Julia: the full `Int` range's length, `end` as `lastindex`; Swift: the full `Int` range's `count`; ranges passed in registers; Zig's counter proposal (Dec 4 2026, unconfirmed) | RANGES.md |
 | Swift: `UInt8.Stride` is `Int`; Julia: `0x0a:-1:0x00` becomes a range of `Int`, not run (Dec 4 2026, unconfirmed) | RANGES.md, a step's type over unsigned ends |
 | Julia lets any empty range through as a slice, ends unchecked (Dec 4 2026) | DESIGN.md, still open: an empty slice's ends |
+| Clippy's `reversed_empty_ranges` warns through a named const (`5..N`, `const N: usize = 0`): inferred from its call to the constant evaluator, not run; its default level, deny as `correctness` (Dec 4 2026, unconfirmed) | RANGES.md, the empty warning |
