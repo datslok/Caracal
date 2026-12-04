@@ -73,10 +73,10 @@ LLVM libc at `llvmorg-23.1.3` (our LLVM), Clang 23.1.3 `-O2`, `LIBC_MATH_NO_ERRN
 | Windows `powf` | 6.7 ns | 6.4 ns |
 
 - **Last-bit differences out of 2²⁰:** Windows' `pow` against LLVM's 5,613 (0.5%), so Windows' isn't correctly rounded; `powf` 103; `x*x*x` against the correctly rounded cube 275,441 (26%).
-- **Not measured yet:** `LIBC_MATH_ASSUME_ROUND_NEAREST_ONLY`, which skips reading the rounding mode; Caracal never changes it.
+- **LLVM's faster settings gain nothing for `pow`:** `LIBC_MATH_SKIP_ACCURATE_PASS` (may miss the nearest) 14.7 and 13.6 ns, `LIBC_MATH_ASSUME_ROUND_NEAREST_ONLY` 15.8 and 13.6 ns, both 14.5 and 13.7, all within noise of the correctly rounded 14.4 and 13.4; same last-bit counts on these inputs. `powf` with the skip: 12.6 ns plain (slower), 4.4 ns with FMA. So correct rounding's cost is in its careful fast path, not the rarely run 128-bit check.
 
 ## What it means for Caracal
 
 - **Correctly rounded powers make rule 9 free:** the one nearest number is the same on every system, CPU and build, and equals the exact rewrites (x·x, 1/x, `sqrt`). LLVM libc gives that as headers, LLVM's own code, under our own function names so LLVM neither rewrites nor folds them with the host's library.
-- **Decided** (the user's choice, Dec 4 2026, [numbers.md](../design/numbers.md)): correctly rounded, LLVM libc's now, our own later.
-- **Open for the user:** whether `x^3` is the correctly rounded cube or Julia's `x*x*x`; the exponent's types; a whole base with a decimal power.
+- **Decided** (the user's choice, Dec 4 2026, [numbers.md](../design/numbers.md)): correctly rounded, LLVM libc's now, our own later; `x^3` correctly rounded too, with a fast whole-power function by name.
+- **Open for the user:** the exponent's types; a whole base with a decimal power.
