@@ -171,7 +171,6 @@ Milestone: a projectile simulation printing a table.
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
 - [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower`; researched first
-- [ ] Written text in `print`, beside numbers, `print("t =", t)` (the user's choice, Dec 4 2026); researched and decided first
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
 
 ## Phase 4: Ownership and structs
@@ -180,7 +179,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
 - [ ] Lists, windows and `end`; `shared` and `weak`; arenas
-- [ ] Text the program builds, joined or read, owning its memory (the user's choice, Dec 4 2026); researched first
+- [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
 - [ ] Complex numbers and quaternions, small vectors and matrices for games; researched, then decided (DESIGN.md "Still open")
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
