@@ -11,6 +11,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `decide-written-negative-power` (Dec 4 2026)
+
+- A whole number to a negative power written in the code is a decimal (the user's choice, reopening Dec 3's refusal): `10^-3` will be `0.001`. Until `power-decimal` it says "decimal powers aren't built yet", as `2.0^3` does.
+- The kind `negative-whole-power` and its help went with it, never released; a negative variable exponent still stops at run time.
+- Weighed and left: a decimal for every signed exponent type, which would turn `2^i` over an `i64` into decimals.
+- Found on the way: the old check refused `t * 10^-3` before `10^-3` met the decimal `t`, against powers.md; the new rule removes the case.
+- Plant caught: the written-negative check dropped, `10^-3` then folded as a whole power and refused as too large.
+
 ### `power-whole` (Dec 4 2026)
 
 - A whole number to a whole power: two written ones folded exactly in `check/powers.cpp`; otherwise the runtime's `caracalWholePower` and `caracalUnsignedPower` (`runtime/power.cpp`), Rust's squaring with each multiply checked, Zig's early exit past an exponent of 63.

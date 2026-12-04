@@ -133,7 +133,8 @@ Milestone: a projectile simulation printing a table.
         - [x] Decided: any whole exponent type, the answer the base's; a decimal exponent the base's type: `decide-exponent-types`
         - [x] Whole to whole: written ones exact, a run-time loop by squaring, overflow and negative powers stop: `power-whole`
         - [ ] LLVM libc's maths headers fetched at build time, pinned and checked: `fetch-llvm-libc`
-        - [ ] Decimal powers, correctly rounded, folded the same while compiling; the exact shortcuts: `power-decimal`
+        - [x] Decided: a whole number to a written negative power is a decimal, `10^-3`: `decide-written-negative-power`
+        - [ ] Decimal powers, correctly rounded, folded alike while compiling; exact shortcuts; `10^-3`: `power-decimal`
     - [ ] `const`, worked out while compiling
     - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all

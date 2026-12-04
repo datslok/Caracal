@@ -227,7 +227,6 @@ private:
     program::InstructionId widened(const Operand& side, program::Type type, base::Span opSpan);
     // powers.cpp: `^`.
     Operand power(base::Span opSpan, const Operand& number, const Operand& exponent);
-    void reportNegativePower(const Operand& number, const Operand& exponent, base::Span span);
     Operand foldPower(const base::BigInteger& number, const base::BigInteger& exponent, base::Span span);
     // A written whole number past the setting wholeNumberBits, reported; gives an error operand.
     Operand tooLargeToWorkOut(base::Span span);

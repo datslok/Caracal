@@ -19,12 +19,17 @@ bool isDecimalSide(const Operand& operand) {
     return operand.kind == OperandKind::decimalNumber || (!isWritten(operand) && isDecimal(operand.type));
 }
 
+// A negative power written in the code, `10^-3`: its answer is a decimal (the user's rule, docs/design/powers.md).
+bool isWrittenNegative(const Operand& exponent) {
+    return exponent.kind == OperandKind::wholeNumber && exponent.whole < base::BigInteger(0);
+}
+
 } // namespace
 
 /*
  * `number ^ exponent` (the user's rules, docs/design/powers.md): a whole number to a whole power stays whole, in the
- * number's type, whatever the exponent's whole type, so a negative power is an error; written ones are worked out
- * exactly. Decimal powers wait for their step.
+ * number's type, whatever the exponent's whole type; written ones are worked out exactly. A decimal side, or a
+ * negative power written in the code, makes a decimal power, which waits for its step.
  */
 Operand BodyChecker::power(base::Span opSpan, const Operand& number, const Operand& exponent) {
     const base::Span span = joined(number.span, exponent.span);
@@ -36,12 +41,8 @@ Operand BodyChecker::power(base::Span opSpan, const Operand& number, const Opera
             return broken;
         }
     }
-    if (isDecimalSide(number) || isDecimalSide(exponent)) {
+    if (isDecimalSide(number) || isDecimalSide(exponent) || isWrittenNegative(exponent)) {
         context.report(diagnostics::Kind::notBuiltYet, opSpan, "decimal powers aren't built yet");
-        return broken;
-    }
-    if (exponent.kind == OperandKind::wholeNumber && exponent.whole < base::BigInteger(0)) {
-        reportNegativePower(number, exponent, span);
         return broken;
     }
     if (number.kind == OperandKind::wholeNumber && exponent.kind == OperandKind::wholeNumber) {
@@ -60,24 +61,6 @@ Operand BodyChecker::power(base::Span opSpan, const Operand& number, const Opera
                               .second = exponentValue.value,
                               .at = opSpan.start}),
                         type, span);
-}
-
-// The help names the decimal spelling: `10.0^-3`, and for a power of ten `1e-3` too (docs/design/powers.md).
-void BodyChecker::reportNegativePower(const Operand& number, const Operand& exponent, base::Span span) {
-    const std::string_view numberText = context.textOf(number.span);
-    const std::string power = exponent.whole.toString();
-    std::string help;
-    if (number.kind != OperandKind::wholeNumber) {
-        help = std::format("make the base a decimal: `({} -> f64)^{}`", numberText, power);
-    } else if (number.whole == base::BigInteger(10)) {
-        help = std::format("write `1e{}` or `10.0^{}`", power, power);
-    } else {
-        help = std::format("write `{}.0^{}`", number.whole.toString(), power);
-    }
-    context.report(
-        diagnostics::Kind::negativeWholePower, span,
-        std::format("`{}` isn't a whole number: a whole number's power can't be negative", context.textOf(span)),
-        {{.text = help}});
 }
 
 /*

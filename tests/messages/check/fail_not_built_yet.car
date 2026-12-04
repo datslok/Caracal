@@ -1,6 +1,14 @@
 # Parts of the slice's grammar that wait for later steps.
 # message at 10: not-built-yet: decimal powers aren't built yet (1)
 print(2.0^3)
+# A written negative power of a whole number is a decimal power (docs/design/powers.md).
+# message at 9: not-built-yet: decimal powers aren't built yet (1)
+print(10^-3)
+n := 2
+# message at 8: not-built-yet: decimal powers aren't built yet (1)
+print(n^-1)
+# message at 8: not-built-yet: decimal powers aren't built yet (0)
+print(2⁻¹)
 # message at 8: not-built-yet: a parameter without a type isn't built yet (1)
 # help: write one, as in `x: f64`
 double(x) := 2 * x

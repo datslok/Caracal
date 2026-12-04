@@ -1,14 +1,4 @@
-# A whole number to a negative power isn't whole (docs/design/powers.md); a decimal base is one `.0` away.
-# message at 6: negative-whole-power: `10^-3` isn't a whole number: a whole number's power can't be negative (5)
-# help: write `1e-3` or `10.0^-3`
-y := 10^-3
-# message at 7: negative-whole-power: `2⁻¹` isn't a whole number: a whole number's power can't be negative (6)
-# help: write `2.0^-1`
-print(2⁻¹)
 n := 2
-# message at 7: negative-whole-power: `n^-1` isn't a whole number: a whole number's power can't be negative (4)
-# help: make the base a decimal: `(n -> f64)^-1`
-print(n^-1)
 # Written whole numbers are worked out exactly, within wholeNumberBits.
 # message at 7: number-doesnt-fit: `2^100000` is too large to work out while compiling; the limit is 4096 bits (8)
 # help: a larger limit: `--set wholeNumberBits=8192`
