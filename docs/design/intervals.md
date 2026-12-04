@@ -89,7 +89,16 @@ for i in 5 <..< 6:           # warning: no whole number lies between its ends
 x in 5 <..< 6                # quiet: 5.5 is in it
 ```
 
-**Why:** a range stepping the wrong way is as much a slip as `10 .. 1`; one plain rule, "you wrote something empty", at no run-time cost. Clippy warns only for a start past its end, and for equal ends in a loop ([research](../research/RANGES.md)). It found `N..N` useful in a slice, so slices may need an exception, decided with them. A slice whose start is past its end is an empty window: `u[1 .. end - 1]` of a one-element `u` is `1 .. -1`, nothing, as Python's `u[1:-1]` is.
+**Why:** a range stepping the wrong way is as much a slip as `10 .. 1`; one plain rule, "you wrote something empty", at no run-time cost. Clippy warns only for a start past its end, and for equal ends in a loop ([research](../research/RANGES.md)). It found `N..N` useful in a slice, so slices may need an exception, decided with them.
+
+**Rule (the user's, Dec 4 2026): only numbers written in place warn; a `const`'s don't,** as with a written zero divisor ([numbers](numbers.md)):
+
+```
+const players := 0
+for i in 1 .. players:       # quiet: correct for any number of players, 0 today
+```
+
+**Why:** a const is often a setting changed on purpose; warning on correct code whenever it is 0 would leave only worse fixes, deleting the loop or an `if players > 0:` that does nothing. A const used the wrong way round (`const top := 1`, then `10 .. top`) goes unwarned, the rarer slip. Clippy warns for both ([research](../research/RANGES.md)). A slice whose start is past its end is an empty window: `u[1 .. end - 1]` of a one-element `u` is `1 .. -1`, nothing, as Python's `u[1:-1]` is.
 
 **Rule (the user's, Dec 4 2026): an interval's two ends have one type,** as a sum's two sides do; a written number takes the other end's, so `0 ..< n` with `n: u8` is an interval of `u8`. Two ends typed apart are an error offering `->`. A number tested with `in` may be of any type, compared by its true value ([comparisons](comparisons.md)).
 
