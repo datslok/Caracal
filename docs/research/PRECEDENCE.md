@@ -39,3 +39,19 @@ From loosest to tightest: `if … then … else` → assignment (a statement, no
 - **Already decided** (`syntax.md`): `-x^2` is `-(x^2)`, as maths; comparisons chain only one way; `a and b or c` needs brackets.
 - **Carbon's cells that follow the same rule:** `%` against `+ - * /` and `not` against `==` are refused because readers disagree on them; `a / b * c` is allowed because every language agrees on it.
 - **Caracal has what Carbon lacks:** a power `^`, ranges `..` and `..<`, conversion `->`. Python and Julia make powers right-associative (`2^3^2` is `2^(3^2)`, a tower in maths) *(from memory)*.
+
+## Where a conversion binds (Dec 4 2026)
+
+For `->`, which numbers.md already says "applies to everything on its left". How tightly others bind their conversion:
+
+| Language | Operator | Place | So |
+|---|---|---|---|
+| Rust | `as` | below unary, above `*` ([Reference](https://doc.rust-lang.org/reference/expressions.html)) | `a * b as f64` converts only `b`, a known trap |
+| Kotlin | `as` | below prefix, above `*` ([grammar copy](https://rogerscj.gitbooks.io/kotlin/content/txt/grammar.html)) | the same as Rust |
+| Julia | `::` (asserts, doesn't convert) | among the tightest, above `^` ([manual, 0.6](https://docs.julialang.org/en/v0.6/manual/mathematical-operations/)) | `(1 + 2)::Int` needs brackets |
+| Swift | `as` | below `+` and ranges, above `??` and comparisons ([Apple](https://developer.apple.com/documentation/swift/operator-declarations)) | `a + b as Double` converts the sum; `x as Double < y` compares |
+| C# | `as` | at the comparisons' level *(from memory)* | |
+
+- **Only Swift matches "everything on its left":** below arithmetic, above comparisons, so a converted value can still be compared without brackets.
+- **Below comparisons** would make `x -> f64 < limit` read `x -> (f64 < limit)`; no language does it.
+- **After the type,** a tighter operator has no clear reading: `a + b -> f64 * 2` could be `((a + b) -> f64) * 2` or not. numbers.md's "use brackets" (`(mass -> f64) * speed^2`) answers it as Caracal's other mixes do (`%` with `+`): brackets needed.

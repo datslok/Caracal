@@ -151,12 +151,15 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 | `*`, `/`, `//` | Nothing after a `/` or `//` without brackets |
 | `%` | Brackets with any of `+ - * / //`; `a % b % c` too |
 | `+`, `-` | Left to right |
+| `->` | Converts all on its left; nothing tighter after the type without brackets; beside a range, brackets until ranges as values are decided |
 | `..`, `..<`, `<..`, `<..<` | Once: `1 .. n - 1` is `1 .. (n - 1)`; `a .. b .. c` is an error |
 | `<`, `<=`, `>`, `>=`, `==`, `!=` | Chains one way only (below); `!=` never chains |
 | `not` | Brackets before a comparison; `not not a` needs them too |
 | `and`; `or` | Each with itself; `and` with `or` needs brackets |
 
-`->`, `in` as a test, `@`, `=>` and `a if c else b` join the table in the phases that build them.
+`in` as a test, `@`, `=>` and `a if c else b` join the table in the phases that build them.
+
+- **Rule (the user's, Dec 4 2026): `->` sits below arithmetic and above comparisons, and an operator after its type needs brackets.** `a + b -> f64` converts the sum; `speed -> f64 < limit` compares the converted value; `i -> f64 * dt` is an error offering `(i -> f64) * dt`. **Why:** `a + b -> f64 * 2` could be read two ways, and Caracal writes such lines so only one is left; Swift's `as` sits in the same place, while Rust's `as`, tighter than `*`, makes `a * b as f64` convert only `b`, a known trap ([research](../research/PRECEDENCE.md)).
 - **Why (the user's):** as in maths, an expression with two possible readings is always written so only one is left. Python's single ladder answers every mix, but nobody remembers the rare ones, and a misread line in a simulation gives a plausible wrong number with no warning.
 
 ## Comparisons chain one way
