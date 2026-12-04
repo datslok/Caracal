@@ -128,6 +128,7 @@ Milestone: a projectile simulation printing a table.
     - [ ] Powers, `^`
         - [x] Researched ([POWERS.md](docs/research/POWERS.md)): `research-powers`
         - [x] Decided: decimal powers correctly rounded, LLVM libc's now, our own later: `decide-power-routine`
+        - [x] Decided: `x^3` correctly rounded too; a fast whole-power function by name: `decide-whole-exponent-powers`
     - [ ] `const`, worked out while compiling
     - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
@@ -135,7 +136,7 @@ Milestone: a projectile simulation printing a table.
     - [ ] Named arguments and default values
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
-- [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`; researched first
+- [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower`; researched first
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
 
 ## Phase 4: Ownership and structs
