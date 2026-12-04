@@ -30,7 +30,7 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 - **A conversion** (`->`) takes only a name after it, its type, and becomes a `conversion` node of the value and the type.
 - **Prefix operators** are checked against the operator before them (`prefixMayFollow`): `a == not b` and `not not a` need brackets.
 - **Chains:** a comparison meeting a comparison finishes it and marks itself `chainedComparison`, whose left child is the comparison before it; directions must match (`comparisonsChain`). `!=` and `in` never chain; `in` gets its own message offering both readings.
-- **Brackets** are kept as `paren` nodes, for the formatter later; a call's arguments are separated by commas.
+- **Brackets** are kept as `paren` nodes, for the formatter later; a call's arguments are separated by commas. `[ ]` after an operand is an `indexStart` and an `index` node, its parts by commas: a box's label (`Interval[f64]`) or, later, positions. Each bracket closes with its own kind.
 
 ## Mistakes
 

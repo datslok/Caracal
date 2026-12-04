@@ -15,10 +15,8 @@ using program::Type;
 void defineBuiltIns(Context& context) {
     for (const BuiltIn& builtIn : builtIns()) {
         if (const std::optional<base::NameId> name = context.names.find(builtIn.text)) {
-            context.scopes.defineGlobal(*name, {.kind = builtIn.kind,
-                                                .id = static_cast<std::uint32_t>(builtIn.type),
-                                                .builtIn = true,
-                                                .definedAt = {}});
+            context.scopes.defineGlobal(*name,
+                                        {.kind = builtIn.kind, .id = builtIn.id, .builtIn = true, .definedAt = {}});
         }
     }
 }
@@ -92,8 +90,50 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
     return scriptStatements;
 }
 
-// A type written in a function's first line: so far one name, i64 or f64.
+// A part inside a box's `[ ]` in a function's first line: a type's name, or anything else, which names no type here.
+LabelPart labelPartAt(Context& context, const TreeShape& shape, std::uint32_t partRoot) {
+    const std::uint32_t begin = shape.subtreeBegin(partRoot);
+    const base::Span span = joined(context.nodeSpan(begin), context.nodeSpan(partRoot));
+    if (begin != partRoot || context.node(partRoot).kind != parse::NodeKind::name) {
+        return {.span = span};
+    }
+    const Binding& binding = context.scopes.find(context.nameAt(partRoot));
+    switch (binding.kind) {
+    case BindingKind::type:
+        return {.type = static_cast<Type>(binding.id), .span = span};
+    case BindingKind::none:
+        context.reportUnknown(context.nameAt(partRoot), span);
+        return {.span = span, .broken = true};
+    case BindingKind::broken:
+        return {.span = span, .broken = true};
+    default:
+        return {.span = span};
+    }
+}
+
+// `Interval[f64]` in a function's first line: the label's name, `[`, the parts, `]`.
+std::optional<Type> boxTypeAt(Context& context, const TreeShape& shape, std::uint32_t indexRoot) {
+    const std::uint32_t begin = shape.subtreeBegin(indexRoot);
+    const base::Span labelSpan = context.nodeSpan(begin);
+    const Binding& label =
+        context.node(begin).kind == parse::NodeKind::name ? context.scopes.find(context.nameAt(begin)) : Binding{};
+    if (label.kind != BindingKind::box) {
+        context.report(diagnostics::Kind::notAType, labelSpan, "expected a type, such as i64 or f64");
+        return std::nullopt;
+    }
+    std::vector<LabelPart> parts;
+    // The parts' roots, last first: each subtree ends just before the next.
+    for (std::uint32_t node = indexRoot - 1; node > begin + 1; node = shape.subtreeBegin(node) - 1) {
+        parts.insert(parts.begin(), labelPartAt(context, shape, node));
+    }
+    return context.boxType(static_cast<program::BuiltKind>(label.id), labelSpan, parts);
+}
+
+// A type written in a function's first line: a name, i64 or f64, or a box's label, `Interval[f64]`.
 std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
+    if (context.node(typeRoot).kind == parse::NodeKind::index) {
+        return boxTypeAt(context, shape, typeRoot);
+    }
     const std::uint32_t begin = shape.subtreeBegin(typeRoot);
     const base::Span span = context.nodeSpan(begin);
     if (begin != typeRoot || context.node(typeRoot).kind != parse::NodeKind::name) {
@@ -105,6 +145,9 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
     switch (binding.kind) {
     case BindingKind::type:
         return static_cast<Type>(binding.id);
+    case BindingKind::box:
+        context.reportBareBox(static_cast<program::BuiltKind>(binding.id), span);
+        return std::nullopt;
     case BindingKind::none:
         context.reportUnknown(name, span);
         return std::nullopt;

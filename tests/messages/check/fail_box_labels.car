@@ -1,0 +1,18 @@
+# A box's label: the types built from others, written `Interval[f64]` (docs/design/intervals.md).
+x := 5
+# message at 1: not-built-yet: indexing isn't built yet (4)
+x[0]
+# message at 13: not-a-type: a box's label is a type, as in `Interval[f64]` (1)
+a: Interval[3] = 0
+# message at 4: not-a-type: `Interval` needs the type of its ends, as in `Interval[f64]` (8)
+b: Interval = 0
+# message at 18: not-a-type: `Interval` takes one type, as in `Interval[f64]` (3)
+c: Interval[f64, i64] = 0
+# message at 13: not-a-type: an interval's ends are numbers, so its label is a number type (13)
+d: Interval[Interval[f64]] = 0
+# message at 6: not-a-value: `Interval[f64]` is a type, not a value (13)
+e := Interval[f64]
+# message at 15: not-a-type: a box's label is a type, as in `Interval[f64]` (1)
+g(r: Interval[3]) := 1
+# message at 6: not-a-type: `Range` needs the type of its points, as in `Range[i64]` (5)
+h(r: Range) := 1

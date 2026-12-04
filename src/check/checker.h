@@ -54,7 +54,15 @@ std::string describe(program::Type type);
 struct BuiltIn {
     std::string_view text;
     BindingKind kind;
-    program::Type type = program::Type::nothing;
+    // The binding's id: the program::Type of a type, the program::BuiltKind of a box.
+    std::uint32_t id = 0;
+};
+
+// One part of what a box's `[ ]` holds: a type, or something else (no type), or a mistake already reported.
+struct LabelPart {
+    std::optional<program::Type> type = std::nullopt;
+    base::Span span;
+    bool broken = false;
 };
 std::vector<BuiltIn> builtIns();
 
@@ -72,17 +80,18 @@ enum class OperandKind : std::uint8_t {
     function,
     print,
     type,
-    // `a .. b`, for a `for` loop.
-    range,
     // A name being defined.
     binding,
     // `x: T` before its value: `type` holds T.
     annotation,
     // Something already reported: every check accepts it in silence, so one mistake gives one message.
     error,
-    // Where a call's arguments, or a bracket, begin.
+    // `Interval` or `Range` before its label: `id` is the program::BuiltKind.
+    box,
+    // Where a call's arguments, a bracket, or a `[ ]`, begin.
     callStart,
     parenStart,
+    indexStart,
     // The left side of an `and` or `or` (or a chain), its start instruction emitted.
     shortCircuit,
 };
@@ -91,11 +100,10 @@ struct Operand {
     OperandKind kind;
     base::Span span = {};
     program::Type type = program::Type::nothing;
-    // An InstructionId, LocalId, FunctionId or NameId, by kind; a range's start value.
+    // An InstructionId, LocalId, FunctionId or NameId, by kind.
     std::uint32_t id = 0;
-    // A range's end value.
+    // A binding's: where its value's instructions begin.
     std::uint32_t second = 0;
-    bool inclusive = false;
     // A written whole number's exact value, or one worked out from them (docs/design/numbers.md).
     base::BigInteger whole = 0;
     // A decimal's value in each type it may meet: written ones read from their text, each rounded once; worked out
@@ -178,6 +186,12 @@ struct Context {
 
     // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
     void reportUnknown(base::NameId name, base::Span span);
+
+    // The type a box's label names, `Interval[f64]`, from what its `[ ]` holds; reported when it names none.
+    std::optional<program::Type> boxType(program::BuiltKind kind, base::Span labelSpan,
+                                         const std::vector<LabelPart>& parts);
+    // `Interval` written where a type goes, without its label.
+    void reportBareBox(program::BuiltKind kind, base::Span span);
 };
 
 /*
@@ -225,6 +239,7 @@ private:
     void startBlock();
     void endBlock();
     void endIf();
+    std::optional<program::Type> loopElement(const Operand& over);
     void endLoop();
     void define(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
     bool mayDefine(base::NameId name, base::Span span, const Operand* value);
@@ -251,6 +266,8 @@ private:
     bool isValue(const Operand& operand);
     std::optional<program::Type> typeOf(const Operand& operand) const;
     bool fits(const Operand& operand, program::Type type) const;
+    // As the free describe, and a built type by its name: "an Interval[f64]".
+    std::string describe(program::Type type) const;
     std::string describeOperand(const Operand& operand) const;
     program::InstructionId materialize(const Operand& operand, program::Type type);
     program::Type defaultType(const Operand& operand) const;
@@ -293,11 +310,13 @@ private:
     static base::BigInteger wholeBound(double whole);
     static bool holds(program::Op operation, const base::BigInteger& left, const base::BigInteger& right);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
-    Operand range(lex::TokenKind op, const Operand& left, const Operand& right);
+    Operand interval(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand membership(const Operand& number, const Operand& interval);
     void startShortCircuit(std::uint32_t logicNode);
     Operand endShortCircuit(const Operand& left, const Operand& right);
     std::optional<program::InstructionId> condition(const Operand& operand);
     Operand call(std::uint32_t node);
+    Operand index(base::Span closeSpan);
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments);
 

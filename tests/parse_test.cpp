@@ -133,6 +133,20 @@ TEST(inTestsAgainstAWholeInterval) {
     CHECK_EQUAL(expression("(x in r) == found"), "(== (paren (in x r)) found)");
 }
 
+// `[ ]` after a name labels a box or indexes (docs/design/syntax.md, brackets); its parts are whole expressions.
+TEST(squareBracketsFollowAnOperand) {
+    CHECK_EQUAL(expression("Interval[f64]"), "(index Interval f64)");
+    CHECK_EQUAL(expression("u[i - 1] + u[i + 1]"), "(+ (index u (- i 1)) (index u (+ i 1)))");
+    CHECK_EQUAL(expression("grid[i, j]"), "(index grid i j)");
+    CHECK_EQUAL(expression("f(x)[0]"), "(index (call f x) 0)");
+    CHECK_EQUAL(expression("u[f(i)]"), "(index u (call f i))");
+}
+
+TEST(aBracketClosesWithItsOwnKind) {
+    CHECK_EQUAL(refused("u[i)"), "expected-closing-bracket");
+    CHECK_EQUAL(refused("f(i]"), "expected-closing-bracket");
+}
+
 // Messages: tests/messages/parse/fail_brackets_needed.car
 TEST(aRangeTakesOneStep) {
     CHECK_EQUAL(refused("0 .. 10 by 2 by 3"), "brackets-needed");

@@ -23,6 +23,8 @@ CARACAL_NODE(invalidDefinition, 0, invalidDefinition)
 CARACAL_NODE(parenStart, 0, parenStart)
 // The `(` of a call; its one child is the callee.
 CARACAL_NODE(callStart, 1, callStart)
+// The `[` after an operand; its one child is what it labels or indexes.
+CARACAL_NODE(indexStart, 1, indexStart)
 CARACAL_NODE(blockStart, 0, blockStart)
 CARACAL_NODE(ifStart, 0, ifStart)
 CARACAL_NODE(elifStart, 0, elifStart)
@@ -37,6 +39,8 @@ CARACAL_NODE(parametersStart, 0, parametersStart)
 CARACAL_NODE(paren, untilStart, parenStart)
 // At the `)`: the callee's call start, then the arguments.
 CARACAL_NODE(call, untilStart, callStart)
+// At the `]`: the index start, then what is inside, by commas: a box's label (`Interval[f64]`) or positions.
+CARACAL_NODE(index, untilStart, indexStart)
 CARACAL_NODE(prefixOperator, 1, prefixOperator)
 CARACAL_NODE(infixOperator, 2, infixOperator)
 CARACAL_NODE(comparison, 2, comparison)

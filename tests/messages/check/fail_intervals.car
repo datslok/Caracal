@@ -1,0 +1,30 @@
+# Intervals as values (docs/design/intervals.md).
+low: i8 = 1
+high: u16 = 3
+# message at 14: mismatched-types: an interval's two ends have one type, but these are an i8 and a u16 (2)
+# help: convert one or both with `->`, so they have one type
+for i in low .. high:
+    print(i)
+# message at 10: mismatched-types: an interval with decimal ends needs `by` to make a range to loop over (10)
+for t in 0.0 .. 1.0:
+    print(t)
+box := 0.0 .. 1.0
+# message at 7: not-built-yet: printing an interval isn't built yet (3)
+print(box)
+count: i64 = 0
+# message at 9: mismatched-types: `count` is an i64, but this is an Interval[i64] (6)
+count = 0 .. 3
+# message at 1: mismatched-types: `+` takes numbers, but this is an Interval[f64] (3)
+box + 1
+# message at 1: mismatched-types: an interval's ends are numbers, but this is true or false (7)
+(1 < 2) .. 3
+# message at 15: mismatched-types: `in` tests against an interval, such as `0 .. 10`, but this is an i64 (5)
+found := 3 in count
+# message at 11: mismatched-types: `in` tests a number, but this is true or false (7)
+found2 := (1 < 2) in box
+# These are fine: a written end takes the other end's type, as in a sum.
+for i in 0 ..< high:
+    print(i)
+for i in low .. 5:
+    print(i)
+inside := 2 .. 2.5

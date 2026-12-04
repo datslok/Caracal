@@ -22,6 +22,8 @@ enum class BindingKind : std::uint8_t {
     notANumber,
     // `id` is the program::Type.
     type,
+    // `Interval` or `Range`, a type once labelled: `id` is the program::BuiltKind.
+    box,
     // `id` indexes Context::constants.
     constant,
     // Defined in only some branches of an `if`, or with different types: `id` indexes Scopes::partials.

@@ -17,7 +17,13 @@ using program::isWhole;
 using program::Op;
 using program::Type;
 
-llvm::Type* typeOf(Type type, llvm::LLVMContext& context) {
+llvm::Type* typeOf(Type type, const program::TypeTable& types, llvm::LLVMContext& context) {
+    if (program::isBuilt(type)) {
+        // An interval: its two ends, then whether each is left out (docs/design/intervals.md).
+        llvm::Type* element = typeOf(types.shape(type).element, types, context);
+        llvm::Type* flag = llvm::Type::getInt1Ty(context);
+        return llvm::StructType::get(context, {element, element, flag, flag});
+    }
     switch (type) {
     case Type::nothing:
         return llvm::Type::getVoidTy(context);
@@ -45,7 +51,7 @@ void BodyLowerer::lower() {
         const program::Local& local = parts.program.locals[program::LocalId{.value = function.firstLocal + index}];
         const std::uint32_t storage = local.storage.value - function.firstLocal;
         if (storage == index) {
-            slots[index] = builder.CreateAlloca(typeOf(local.type, target->getContext()));
+            slots[index] = builder.CreateAlloca(typeOf(local.type, parts.program.types, target->getContext()));
         }
     }
     for (std::uint32_t index = 0; index < function.localCount; ++index) {
@@ -65,13 +71,14 @@ void BodyLowerer::lower() {
 llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instruction) {
     switch (instruction.op) {
     case Op::integer:
-        return llvm::ConstantInt::get(typeOf(instruction.type, target->getContext()),
+        return llvm::ConstantInt::get(typeOf(instruction.type, parts.program.types, target->getContext()),
                                       parts.program.integers[program::IntegerId{.value = instruction.first}], true);
     case Op::decimal:
-        return llvm::ConstantFP::get(typeOf(instruction.type, target->getContext()),
+        return llvm::ConstantFP::get(typeOf(instruction.type, parts.program.types, target->getContext()),
                                      parts.program.decimals[program::DecimalId{.value = instruction.first}]);
     case Op::readLocal:
-        return builder.CreateLoad(typeOf(instruction.type, target->getContext()), slotOf(instruction.first));
+        return builder.CreateLoad(typeOf(instruction.type, parts.program.types, target->getContext()),
+                                  slotOf(instruction.first));
     case Op::writeLocal:
         builder.CreateStore(valueOf(instruction.second), slotOf(instruction.first));
         return nullptr;
@@ -128,6 +135,10 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::exitUnless:
         exitUnless(valueOf(instruction.first));
         return nullptr;
+    case Op::makeInterval:
+        return makeInterval(instruction);
+    case Op::inInterval:
+        return inInterval(instruction);
     case Op::forStart:
         startFor(instruction);
         return nullptr;
@@ -310,7 +321,7 @@ llvm::Value* BodyLowerer::power(const program::Instruction& instruction) {
     llvm::BasicBlock* fine = startFailure(builder.CreateNot(fits));
     parts.runtime.powerOverflow(builder, number, exponent, !isUnsigned(exponentType), type, place(instruction.at));
     enter(fine);
-    return builder.CreateTrunc(result, typeOf(type, target->getContext()));
+    return builder.CreateTrunc(result, typeOf(type, parts.program.types, target->getContext()));
 }
 
 // A decimal power (docs/design/powers.md), never failing: an exact shortcut, or the runtime's correctly rounded
@@ -392,7 +403,7 @@ llvm::Value* BodyLowerer::convert(const program::Instruction& instruction) {
     locate(instruction.at);
     llvm::Value* value = valueOf(instruction.first);
     const Type from = operandType(instruction);
-    llvm::Type* toType = typeOf(instruction.type, target->getContext());
+    llvm::Type* toType = typeOf(instruction.type, parts.program.types, target->getContext());
     if (isDecimal(from)) {
         return builder.CreateFPCast(value, toType);
     }
@@ -407,7 +418,8 @@ llvm::Value* BodyLowerer::convert(const program::Instruction& instruction) {
  * negative: one rarely taken jump, as a sum's check. A type holding every value of the other needs none.
  */
 llvm::Value* BodyLowerer::convertWhole(llvm::Value* value, Type from, Type to, base::Position at) {
-    llvm::Value* result = builder.CreateIntCast(value, typeOf(to, target->getContext()), !isUnsigned(from));
+    llvm::Value* result =
+        builder.CreateIntCast(value, typeOf(to, parts.program.types, target->getContext()), !isUnsigned(from));
     const bool holdsAll =
         program::smallestOf(to) <= program::smallestOf(from) && program::largestOf(to) >= program::largestOf(from);
     if (holdsAll) {
@@ -429,12 +441,15 @@ llvm::Value* BodyLowerer::convertWhole(llvm::Value* value, Type from, Type to, b
 // Decimals compare as C, Rust and Python do: `nan` is unequal to everything, itself included, and every other
 // comparison with it is false (docs/research/LOWERING.md).
 llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
-    llvm::Value* left = valueOf(instruction.first);
-    llvm::Value* right = valueOf(instruction.second);
-    const Type leftType = operandType(instruction);
-    const Type rightType = typeOfValue(instruction.second);
+    return compareValues(instruction.op, valueOf(instruction.first), valueOf(instruction.second),
+                         operandType(instruction), typeOfValue(instruction.second));
+}
+
+// Two numbers of any types by their true values (docs/design/comparisons.md).
+llvm::Value* BodyLowerer::compareValues(Op comparison, llvm::Value* left, llvm::Value* right, Type leftType,
+                                        Type rightType) {
     if (isDecimal(leftType) != isDecimal(rightType)) {
-        return wholeAgainstDecimal(instruction.op, left, right, leftType, rightType);
+        return wholeAgainstDecimal(comparison, left, right, leftType, rightType);
     }
     const bool decimal = isDecimal(leftType);
     bool isSigned = !isUnsigned(leftType);
@@ -448,8 +463,25 @@ llvm::Value* BodyLowerer::compare(const program::Instruction& instruction) {
         right = widened.right;
         isSigned = widened.isSigned;
     }
-    const llvm::CmpInst::Predicate predicate = predicateOf(instruction.op, decimal, isSigned);
+    const llvm::CmpInst::Predicate predicate = predicateOf(comparison, decimal, isSigned);
     return decimal ? builder.CreateFCmp(predicate, left, right) : builder.CreateICmp(predicate, left, right);
+}
+
+// `x in r`: past the start and before the end, strictly where an end is left out; both tests made and one chosen.
+llvm::Value* BodyLowerer::inInterval(const program::Instruction& instruction) {
+    llvm::Value* number = valueOf(instruction.first);
+    const Type numberType = typeOfValue(instruction.first);
+    llvm::Value* interval = valueOf(instruction.second);
+    const Type element = parts.program.types.shape(typeOfValue(instruction.second)).element;
+    llvm::Value* start = builder.CreateExtractValue(interval, 0);
+    llvm::Value* end = builder.CreateExtractValue(interval, 1);
+    llvm::Value* afterStart = builder.CreateSelect(builder.CreateExtractValue(interval, 2),
+                                                   compareValues(Op::less, start, number, element, numberType),
+                                                   compareValues(Op::lessEqual, start, number, element, numberType));
+    llvm::Value* beforeEnd = builder.CreateSelect(builder.CreateExtractValue(interval, 3),
+                                                  compareValues(Op::less, number, end, numberType, element),
+                                                  compareValues(Op::lessEqual, number, end, numberType, element));
+    return builder.CreateAnd(afterStart, beforeEnd);
 }
 
 llvm::CmpInst::Predicate BodyLowerer::predicateOf(Op comparison, bool decimal, bool isSigned) {
@@ -586,28 +618,55 @@ void BodyLowerer::exitUnless(llvm::Value* condition) {
     enter(body);
 }
 
+llvm::Value* BodyLowerer::makeInterval(const program::Instruction& instruction) {
+    llvm::Value* interval = llvm::PoisonValue::get(typeOf(instruction.type, parts.program.types, target->getContext()));
+    interval = builder.CreateInsertValue(interval, valueOf(instruction.first), 0);
+    interval = builder.CreateInsertValue(interval, valueOf(instruction.second), 1);
+    interval = builder.CreateInsertValue(interval, builder.getInt1(instruction.openStart), 2);
+    return builder.CreateInsertValue(interval, builder.getInt1(instruction.openEnd), 3);
+}
+
 /*
- * `for i in a .. b`: the end is worked out once, before the loop. Each round tests before it steps, and `..` leaves
- * after the round where i is b, so i never steps past the largest i64 (Julia's way, docs/research/LOWERING.md).
+ * `for i in r`: the interval's first and last whole numbers are worked out once, before the loop; a left-out end at
+ * its type's edge (`top <.. top` for the largest) leaves none, so nothing wraps. Each round tests before it steps,
+ * leaving after the round where i is the last, so i never steps past the type's largest (Julia's way,
+ * docs/research/LOWERING.md).
  */
 void BodyLowerer::startFor(const program::Instruction& instruction) {
+    const Type element = instruction.type;
+    const bool isSigned = !isUnsigned(element);
+    const unsigned bits = program::bitsOf(element);
+    llvm::Value* interval = valueOf(instruction.second);
+    llvm::Value* start = builder.CreateExtractValue(interval, 0);
+    llvm::Value* end = builder.CreateExtractValue(interval, 1);
+    llvm::Value* openStart = builder.CreateExtractValue(interval, 2);
+    llvm::Value* openEnd = builder.CreateExtractValue(interval, 3);
+    llvm::Value* largest =
+        builder.getInt(isSigned ? llvm::APInt::getSignedMaxValue(bits) : llvm::APInt::getMaxValue(bits));
+    llvm::Value* smallest =
+        builder.getInt(isSigned ? llvm::APInt::getSignedMinValue(bits) : llvm::APInt::getMinValue(bits));
+    llvm::Value* none = builder.CreateOr(builder.CreateAnd(openStart, builder.CreateICmpEQ(start, largest)),
+                                         builder.CreateAnd(openEnd, builder.CreateICmpEQ(end, smallest)));
+    // Wrapping at the edge is harmless: `none` skips the loop then.
+    llvm::Value* one = llvm::ConstantInt::get(start->getType(), 1);
+    llvm::Value* first = builder.CreateSelect(openStart, builder.CreateAdd(start, one), start);
+    llvm::Value* last = builder.CreateSelect(openEnd, builder.CreateSub(end, one), end);
     llvm::Value* variable = slotOf(instruction.first);
-    builder.CreateStore(valueOf(instruction.second), variable);
-    llvm::Value* end = valueOf(instruction.third);
+    builder.CreateStore(first, variable);
     llvm::BasicBlock* header = newBlock("for");
-    builder.CreateBr(header);
-    enter(header);
-    llvm::Value* current = builder.CreateLoad(builder.getInt64Ty(), variable);
-    llvm::Value* inside =
-        instruction.inclusive ? builder.CreateICmpSLE(current, end) : builder.CreateICmpSLT(current, end);
-    llvm::BasicBlock* body = newBlock("body");
     loops.push_back({.next = newBlock("step"),
                      .exit = newBlock("endFor"),
                      .header = header,
                      .isFor = true,
-                     .inclusive = instruction.inclusive,
+                     .isSigned = isSigned,
                      .forVariable = variable,
-                     .end = end});
+                     .variableType = start->getType(),
+                     .last = last});
+    builder.CreateCondBr(none, loops.back().exit, header);
+    enter(header);
+    llvm::Value* current = builder.CreateLoad(start->getType(), variable);
+    llvm::Value* inside = isSigned ? builder.CreateICmpSLE(current, last) : builder.CreateICmpULE(current, last);
+    llvm::BasicBlock* body = newBlock("body");
     builder.CreateCondBr(inside, body, loops.back().exit);
     enter(body);
 }
@@ -618,14 +677,14 @@ void BodyLowerer::endLoop() {
     builder.CreateBr(open.next);
     if (open.isFor) {
         enter(open.next);
-        llvm::Value* current = builder.CreateLoad(builder.getInt64Ty(), open.forVariable);
-        if (open.inclusive) {
-            llvm::BasicBlock* step = newBlock("stepOn");
-            builder.CreateCondBr(builder.CreateICmpEQ(current, open.end), open.exit, step);
-            enter(step);
-        }
-        // Below the end, so one more fits.
-        builder.CreateStore(builder.CreateNSWAdd(current, builder.getInt64(1)), open.forVariable);
+        llvm::Value* current = builder.CreateLoad(open.variableType, open.forVariable);
+        llvm::BasicBlock* step = newBlock("stepOn");
+        builder.CreateCondBr(builder.CreateICmpEQ(current, open.last), open.exit, step);
+        enter(step);
+        // Below the last, so one more fits.
+        llvm::Value* one = llvm::ConstantInt::get(open.variableType, 1);
+        builder.CreateStore(open.isSigned ? builder.CreateNSWAdd(current, one) : builder.CreateNUWAdd(current, one),
+                            open.forVariable);
         builder.CreateBr(open.header);
     }
     enter(open.exit);

@@ -71,6 +71,14 @@ count in low .. low + 10                 # fine with count: i64
 
 **Why:** nothing new to learn, and a loop's variable always has a type written on its line. Quietly taking a type that holds both ends would give `i` a type written nowhere, and still fail for `i64` with `u64`, which no type holds; ends each keeping their own type (Nim's `HSlice[T, U]`) would leave a loop to choose one anyway. Rust, Swift and Kotlin also ask for one type ([research](../research/RANGES.md)).
 
+**Rule (the user's, Dec 4 2026): their types are written `Interval[f64]` and `Range[i64]`,** the element type in the box's label, as `List[Particle]` ([syntax](syntax.md), brackets):
+
+```
+inside(x: f64, box: Interval[f64]) -> bool := x in box
+```
+
+**Why:** `[ ]` already labels what a box holds, so it is no new idea; capitalised as `List`, as types built from others, where the number types stay `u8` and `f64`.
+
 **Rule (the user's, Dec 1 2026): no negative indices; `end` is the last position.** It means this only inside `[ ]`; elsewhere `end` is an ordinary name. A negative index is out of range and stops the program, like any other.
 
 ```

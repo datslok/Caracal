@@ -26,6 +26,7 @@ add_executable(tests
     check_test.cpp
     const_test.cpp
     types_test.cpp
+    interval_test.cpp
     program_text.cpp
     suggest_test.cpp
     message_files.cpp
