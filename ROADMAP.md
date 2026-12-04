@@ -132,6 +132,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Decided: `x^3` correctly rounded too; a fast whole-power function by name: `decide-whole-exponent-powers`
         - [x] Decided: any whole exponent type, the answer the base's; a decimal exponent the base's type: `decide-exponent-types`
         - [x] Whole to whole: written ones exact, a run-time loop by squaring, overflow and negative powers stop: `power-whole`
+        - [x] Decided: only `libc/`, by a sparse git clone pinned to the release's commit: `decide-libc-fetch`
         - [ ] LLVM libc's maths headers fetched at build time, pinned and checked: `fetch-llvm-libc`
         - [x] Decided: a whole number to a written negative power is a decimal, `10^-3`: `decide-written-negative-power`
         - [ ] Decimal powers, correctly rounded, folded alike while compiling; exact shortcuts; `10^-3`: `power-decimal`
