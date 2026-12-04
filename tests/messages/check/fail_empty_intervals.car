@@ -1,0 +1,52 @@
+# An interval or range whose written ends give nothing warns; a const's ends don't (docs/design/intervals.md).
+# message at 10: empty-interval: this interval is empty (7)
+# help: to count down, write `10 .. 1 by -1`
+for i in 10 .. 1:
+    print(i)
+# message at 10: empty-interval: this interval is empty (9)
+# help: to count down, write `-3 ..< -5 by -1`
+for i in -3 ..< -5:
+    print(i)
+# message at 10: empty-interval: this interval is empty (7)
+for i in 5 ..< 5:
+    print(i)
+# message at 10: empty-interval: this interval is empty (7)
+for i in 5 <.. 5:
+    print(i)
+# message at 10: empty-interval: this interval is empty (8)
+for i in 5 <..< 5:
+    print(i)
+# message at 10: empty-interval: no whole number lies between this interval's ends, so the loop never runs (8)
+for i in 5 <..< 6:
+    print(i)
+# message at 10: empty-range: this range is empty (13)
+# help: to count up, write `0 .. 10 by 1`
+for i in 0 .. 10 by -1:
+    print(i)
+# message at 10: empty-range: this range is empty (12)
+# help: to count down, write `10 .. 0 by -2`
+for i in 10 .. 0 by 2:
+    print(i)
+# message at 10: empty-range: this range is empty (12)
+for i in 0 <.. 1 by 2:
+    print(i)
+# message at 15: empty-interval: this interval is empty (10)
+found := 3 in 2.5 .. 1.0
+# message at 8: empty-interval: this interval is empty (12)
+box := 1.0 <..< 1.0
+# These are fine: ends from a const or a variable, a countdown, one point, a decimal inside.
+const players := 0
+for i in 1 .. players:
+    print(i)
+n := 0
+for i in 1 .. n:
+    print(i)
+for i in 10 .. 0 by -1:
+    print(i)
+for i in (10 .. 0) by -1:
+    print(i)
+for i in 5 .. 5:
+    print(i)
+for i in 5 <.. 6:
+    print(i)
+inside := 5.5 in 5 <..< 6

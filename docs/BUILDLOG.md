@@ -160,3 +160,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `runtimeError` and its exit code moved from two test files to `build_helpers`, as `range_test.cpp` needed a third copy.
 - clang-format split a long joined string into dozens of pieces; the expected lines are now `textLines`, as process_helpers.h says.
 - Plants caught: the open start ignored; `in` without the step test; a signed step read as unsigned (two tests); a written `by 0` allowed; the run-time zero check's message swapped.
+
+### `interval-messages` (Dec 4 2026)
+
+- An interval or range whose ends are typed in place warns when it holds nothing: `empty-interval` and `empty-range`, the help counting down or up when turning the step round gives points. Ends from a const stay quiet (the user's choices).
+- The checker reads a line's operators last-first, so it meets `10 .. 0` before the `by -1` that makes it a countdown. Before reading the lines, it marks each interval a `by` makes into a range, through brackets (`noteRangeInterval`, beside the short-circuit starts), so no warning is held back to the end.
+- A range needs its interval's written ends: kept in a list of the checker's, an operand holding its index, so an `Operand` grows by four bytes, not by two big integers.
+- The decimal interval's loop error was already built with `interval-values`; the four forms were tested everywhere there and in `range-values`; the new message test covers each form's empty case.
+- Plants caught: brackets round a range's interval not looked through (`(10 .. 0) by -1` warned); a const's ends warned. Undoing the first through PowerShell's `Get-Content` garbled a `·` (MISTAKES.md).

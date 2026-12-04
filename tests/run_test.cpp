@@ -174,7 +174,8 @@ print(n)
 }
 
 TEST(forLoopsCountOverRanges) {
-    const ProgramRun run = buildAndRun("forLoops", R"(for i in 1 .. 3:
+    const ProgramRun run =
+        buildAndRun("forLoops", R"(for i in 1 .. 3:
     print(i)
 for i in 0 ..< 2:
     print(i)
@@ -188,7 +189,8 @@ for i in 0 ..< 10:
     if i == 3:
         break
     print(i)
-)");
+)",
+                    {"empty-interval: this interval is empty", "empty-interval: this interval is empty"});
     CHECK_EQUAL(run.output, "1\n2\n3\n0\n1\n0\n2\n");
 }
 

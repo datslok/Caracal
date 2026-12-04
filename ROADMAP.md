@@ -146,7 +146,7 @@ Milestone: a projectile simulation printing a table.
         - [x] The script's consts worked out first, in the order they need, loops reported; each use is its number: `const-top-level`
         - [x] A function's own consts, seen from their line on: `const-local`
         - [x] A const from a variable or a call refused; changing one refused; each message tested: `const-errors`
-    - [ ] Intervals and ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
+    - [x] Intervals and ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
         - [x] Researched ([RANGES.md](docs/research/RANGES.md)): `research-ranges`
         - [x] Decided: without `by` an interval, with `by` its points: `decide-range-meaning`
         - [x] Decided: the words interval and range; `5 .. 1` empty, warned when written: `decide-interval-names`
@@ -163,7 +163,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Decided: a step of 0 is an error, while compiling if written, else when the range is made: `decide-zero-step`
         - [x] Researched and decided: a step of any whole type, by its true value: `research-step-type`
         - [x] Ranges (`by`): last point fixed when made, `in` on the points, loops up or down: `range-values`
-        - [ ] The empty warning, the decimal interval's loop error; each form tested everywhere: `interval-messages`
+        - [x] The empty warning, the decimal interval's loop error; each form tested everywhere: `interval-messages`
         - Later, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
     - [ ] Tuples, unpacking and `_`

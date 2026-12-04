@@ -37,4 +37,4 @@ Counts before Dec 3 2026 weren't kept: those mistakes start at 1, noted "earlier
 | Python's `subprocess.run` given `build/release/tests.exe`, a forward-slash relative path Windows doesn't find | 1 | Dec 4 2026 | `os.path.abspath` for a program a script starts |
 | clang-format reflows test lines, so a later Python find-and-replace on them fails | 1 (earlier) | earlier | Use Edit on formatted C++ |
 | A Python script's `write_text` wrote CRLF line endings on Windows; git turned them to LF on commit | 1 | Dec 4 2026 | `write_text(..., newline="\n")` in scripts that write repo files |
-| PowerShell 5.1's `Set-Content -Encoding utf8` adds a byte-order mark | 1 (earlier) | earlier | Strip the mark, or write through another tool |
+| PowerShell 5.1 gets UTF-8 wrong: `Set-Content -Encoding utf8` adds a byte-order mark; a planted bug undone through `Get-Content -Raw` (read as ANSI) turned a `·` in a comment into `Â·` | 2 | Dec 4 2026 | Plant and undo bugs with Edit, or through Bash's `sed -i`; keep C++ comments ASCII |

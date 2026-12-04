@@ -119,6 +119,9 @@ struct Operand {
     program::Type chainType = program::Type::nothing;
     OperandKind chainKind = OperandKind::value;
     base::Span chainSpan = {};
+    // An interval whose whole ends were typed in place, not from a const: its entry in `writtenEnds`, plus one; 0 for
+    // any other operand.
+    std::uint32_t writtenEnds = 0;
 };
 
 // A written number as an f64, a whole one rounded once to the nearest; and as an f32, rounded once from its exact
@@ -127,6 +130,9 @@ double asDouble(const Operand& operand);
 float asF32(const Operand& operand);
 // A whole or decimal number with no type of its own yet: written, or from a const.
 bool isConstant(const Operand& operand);
+// Whether an interval's operator leaves out its start (`<..`, `<..<`) or its end (`..<`, `<..<`).
+bool opensStart(lex::TokenKind op);
+bool opensEnd(lex::TokenKind op);
 // Why a const's formula can't use `name`, which is `what` ("a parameter"): `not-constant`'s message.
 std::string knownOnlyRunning(std::string_view name, std::string_view what);
 
@@ -277,7 +283,7 @@ private:
     bool reportIfOutside(const Operand& operand, program::Type type);
     Operand valueOperand(program::InstructionId id, program::Type type, base::Span span) const;
     Operand prefix(std::uint32_t node, const Operand& operand);
-    Operand infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand infix(std::uint32_t node, const Operand& left, const Operand& right);
     Operand arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     program::Type arithmeticType(const Operand& left, const Operand& right) const;
     bool meets(const Operand& side, program::Type type) const;
@@ -309,9 +315,25 @@ private:
     static base::BigInteger wholeBound(double whole);
     static bool holds(program::Op operation, const base::BigInteger& left, const base::BigInteger& right);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
-    Operand interval(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand interval(std::uint32_t node, const Operand& left, const Operand& right);
     Operand range(base::Span opSpan, const Operand& interval, const Operand& step);
     Operand membership(const Operand& number, const Operand& interval);
+    // empty_intervals.cpp: the warnings for an interval or range whose written ends give nothing.
+    struct WrittenEnds {
+        base::BigInteger start;
+        base::BigInteger end;
+        bool openStart = false;
+        bool openEnd = false;
+        base::Span startSpan;
+        base::Span opSpan;
+        base::Span endSpan;
+    };
+    void noteRangeInterval(std::uint32_t node);
+    void noteWrittenEnds(Operand& made, std::uint32_t node, const Operand& start, const Operand& end);
+    void warnIfEmptyRange(const Operand& interval, const Operand& step, base::Span span);
+    void warnIfNoWholeInside(const Operand& over);
+    std::string writtenRange(const WrittenEnds& ends, const base::BigInteger& step) const;
+    static bool rangeIsEmpty(const WrittenEnds& ends, const base::BigInteger& step);
     void startShortCircuit(std::uint32_t logicNode);
     Operand endShortCircuit(const Operand& left, const Operand& right);
     std::optional<program::InstructionId> condition(const Operand& operand);
@@ -328,6 +350,9 @@ private:
     std::optional<TreeShape> shape;
     // For each node starting the right side of an `and`, an `or` or a chained comparison: that operator's node.
     std::vector<std::pair<std::uint32_t, std::uint32_t>> shortCircuitStarts;
+    // The nodes of intervals a `by` makes into ranges, sorted: whether one is empty waits for its step.
+    std::vector<std::uint32_t> rangeIntervals;
+    std::vector<WrittenEnds> writtenEnds;
     std::vector<Operand> operands;
     std::vector<Frame> frames;
     std::vector<Block> blocks;
