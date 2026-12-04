@@ -131,13 +131,14 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 | `*`, `/`, `//` | Nothing after a `/` or `//` without brackets |
 | `%` | Brackets with any of `+ - * / //`; `a % b % c` too |
 | `+`, `-` | Left to right |
-| `->` | Converts all on its left; nothing tighter after the type without brackets; beside a range, brackets until ranges as values are decided |
+| `->` | Converts all on its left; nothing tighter after the type without brackets; beside an interval, brackets: `(1 .. n) -> u8` or `1 .. (n -> u8)` |
 | `..`, `..<`, `<..`, `<..<` | Once: `1 .. n - 1` is `1 .. (n - 1)`; `a .. b .. c` is an error |
-| `<`, `<=`, `>`, `>=`, `==`, `!=` | Chains one way only (below); `!=` never chains |
+| `by` | Once, after an interval: `0 .. n - 1 by 2` is `(0 .. (n - 1)) by 2`; the step `by dt * 2` is `dt * 2` |
+| `<`, `<=`, `>`, `>=`, `==`, `!=`, `in` | Chains one way only (below); `!=` and `in` never chain |
 | `not` | Brackets before a comparison; `not not a` needs them too |
 | `and`; `or` | Each with itself; `and` with `or` needs brackets |
 
-`in` as a test, `@`, `=>` and `a if c else b` join the table in the phases that build them.
+`@`, `=>` and `a if c else b` join the table in the phases that build them.
 
 - **Rule (the user's, Dec 4 2026): `->` sits below arithmetic and above comparisons, and an operator after its type needs brackets.** `a + b -> f64` converts the sum; `speed -> f64 < limit` compares the converted value; `i -> f64 * dt` is an error offering `(i -> f64) * dt`. **Why:** `a + b -> f64 * 2` could be read two ways, and Caracal writes such lines so only one is left; Swift's `as` sits in the same place, while Rust's `as`, tighter than `*`, makes `a * b as f64` convert only `b`, a known trap ([research](../research/PRECEDENCE.md)).
 - **Why (the user's):** as in maths, an expression with two possible readings is always written so only one is left. Python's single ladder answers every mix, but nobody remembers the rare ones, and a misread line in a simulation gives a plausible wrong number with no warning.
@@ -154,6 +155,7 @@ if a < b > c:          # error: the comparisons point opposite ways; write a < b
 ```
 
 - **A chain is all `<` and `≤`, all `>` and `≥`, or all `==`;** anything else is an error with that hint. Each middle value is worked out once, as in Python.
+- **Rule (the user's, Dec 4 2026): `in` never chains;** beside another comparison it needs brackets. `a < b in r` is an error offering `(a < b) in r` or `a < b and b in r`; `(x in r) == expected` is fine. **Why:** each line means one thing, and it avoids Python's trap, where `found in hits == True` chains to `found in hits and hits == True`, always false; one number's bounds, `0 < x ≤ 1`, is `x in 0 <.. 1` now. Allowing chains later breaks no program.
 - **Why:** intervals read as on paper, while the mixed chains Python allows (`a < b > c`) are almost always mistakes. Rust and Zig refuse every chain, which refuses the interval too ([parser research](../research/PARSER_AND_ERRORS.md)).
 
 ## Brackets: boxes, sets and dictionaries
