@@ -50,6 +50,15 @@ for t in 0.0 .. 1.0:         # error: an interval with decimal ends needs `by` t
 
 **Why:** one rule for every form and for decimals alike, `0.0 <.. 1.0 by 0.1` being 0.1, …, 1.0. Groovy started an open range at start + 1 and then stepped, `6, 8, …` here, one of its shipped bugs ([research](../research/RANGES.md)).
 
+**Rule (the user's, Dec 4 2026): a range's step is never 0.** A written `by 0` is an error while compiling; a step that is 0 when the range is made stops the program, with its call stack.
+
+```
+0 .. 10 by 0                 # error: a range's step can't be 0
+0 .. 10 by (b - a) // n      # stops the program if the step works out to 0
+```
+
+**Why:** a step of 0 is nearly always a slip, such as a step from `//` rounded down to 0; maths' points `start + k·0` would be the one point `start`, which hides that slip, and a loop over them would never end. Python, Kotlin, Julia, Swift and Rust stop too ([research](../research/RANGES.md)). It costs one comparison when the range is made, none for a written step.
+
 **Rule (the user's, Dec 4 2026): an interval or range whose start is past its end is empty,** with a warning while compiling when both ends are written numbers:
 
 ```
