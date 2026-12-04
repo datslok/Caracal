@@ -152,6 +152,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Decided: the words interval and range; `5 .. 1` empty, warned when written: `decide-interval-names`
         - [x] Decided: an interval's ends have one type, as a sum's sides: `decide-interval-end-types`
         - [x] A table of types built from types, an interval of `u8` its first: `type-table`
+        - [x] Decided: `in` never chains, brackets beside another comparison: `decide-in-never-chains`
         - [ ] `<..`, `<..<` and `by` read; `in` and `∈` inside formulas: `parse-interval-forms`
         - [ ] Intervals as values: kept, passed, returned; `in` by true value; loops over every whole type: `interval-values`
         - [x] Decided: a range's points are `start + k·step` between its ends: `decide-range-points`
