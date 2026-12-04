@@ -222,6 +222,8 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return {.kind = OperandKind::decimalNumber, .span = span, .decimal = std::numeric_limits<double>::quiet_NaN()};
     case BindingKind::type:
         return {.kind = OperandKind::type, .span = span, .type = static_cast<Type>(binding.id)};
+    case BindingKind::box:
+        return {.kind = OperandKind::box, .span = span, .id = binding.id};
     case BindingKind::constant: {
         // One not worked out is in a loop of consts, already reported.
         const ConstInfo& constInfo = context.constants[binding.id];
@@ -272,6 +274,9 @@ Operand BodyChecker::annotation(const Operand& type) {
     switch (type.kind) {
     case OperandKind::type:
         return {.kind = OperandKind::annotation, .span = type.span, .type = type.type};
+    case OperandKind::box:
+        context.reportBareBox(static_cast<program::BuiltKind>(type.id), type.span);
+        break;
     case OperandKind::error:
         break;
     default:
@@ -298,6 +303,7 @@ bool BodyChecker::isValue(const Operand& operand) {
                        {{.text = "call it with `()`"}});
         return false;
     case OperandKind::type:
+    case OperandKind::box:
         context.report(diagnostics::Kind::notAValue, operand.span,
                        std::format("`{}` is a type, not a value", context.textOf(operand.span)));
         return false;
@@ -948,6 +954,32 @@ std::optional<program::InstructionId> BodyChecker::condition(const Operand& oper
         return std::nullopt;
     }
     return materialize(operand, Type::boolean);
+}
+
+// `Interval[f64]`, a box's label, gives a type; positions in `[ ]`, indexing, wait for lists.
+Operand BodyChecker::index(base::Span closeSpan) {
+    std::vector<LabelPart> parts;
+    while (!operands.empty() && operands.back().kind != OperandKind::indexStart) {
+        const Operand part = pop();
+        parts.insert(parts.begin(), {.type = part.kind == OperandKind::type ? std::optional(part.type) : std::nullopt,
+                                     .span = part.span,
+                                     .broken = part.kind == OperandKind::error});
+    }
+    pop();
+    const Operand base = pop();
+    const base::Span span = joined(base.span, closeSpan);
+    if (base.kind == OperandKind::error) {
+        return {.kind = OperandKind::error, .span = span};
+    }
+    if (base.kind != OperandKind::box) {
+        context.report(diagnostics::Kind::notBuiltYet, span, "indexing isn't built yet");
+        return {.kind = OperandKind::error, .span = span};
+    }
+    const std::optional<Type> type = context.boxType(static_cast<program::BuiltKind>(base.id), base.span, parts);
+    if (!type) {
+        return {.kind = OperandKind::error, .span = span};
+    }
+    return {.kind = OperandKind::type, .span = span, .type = *type};
 }
 
 Operand BodyChecker::call(std::uint32_t node) {

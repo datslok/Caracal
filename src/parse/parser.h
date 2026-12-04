@@ -18,7 +18,7 @@ namespace parse {
 
 // An operator or bracket waiting in an expression while what follows it is read (expression.cpp).
 struct Pending {
-    enum class Kind : std::uint8_t { binary, prefix, paren, call };
+    enum class Kind : std::uint8_t { binary, prefix, paren, call, index };
     Kind kind;
     Group group = Group::power;
     lex::TokenIndex token;

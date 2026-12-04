@@ -34,12 +34,17 @@ bool Parser::parseExpression() {
                 pending.push_back({.kind = Pending::Kind::call, .token = lex::TokenIndex{.value = current - 1}});
                 callJustOpened = true;
                 continues = true;
+            } else if (kind() == lex::TokenKind::leftSquare) {
+                take(NodeKind::indexStart);
+                pending.push_back({.kind = Pending::Kind::index, .token = lex::TokenIndex{.value = current - 1}});
+                continues = true;
             } else if (const std::optional<Group> group = binaryGroup(kind())) {
                 if (!parseBinary(*group)) {
                     return false;
                 }
                 continues = true;
-            } else if (kind() == lex::TokenKind::rightParen && insideBrackets()) {
+            } else if ((kind() == lex::TokenKind::rightParen || kind() == lex::TokenKind::rightSquare) &&
+                       insideBrackets()) {
                 if (!closeBracket()) {
                     return false;
                 }
@@ -135,16 +140,24 @@ bool Parser::parseBinary(Group group) {
 
 bool Parser::closeBracket() {
     addOperators();
-    add(pending.back().kind == Pending::Kind::call ? NodeKind::call : NodeKind::paren, here());
+    const Pending::Kind opened = pending.back().kind;
+    if ((opened == Pending::Kind::index) != (kind() == lex::TokenKind::rightSquare)) {
+        failUnclosed();
+        return false;
+    }
+    add(opened == Pending::Kind::call    ? NodeKind::call
+        : opened == Pending::Kind::index ? NodeKind::index
+                                         : NodeKind::paren,
+        here());
     pending.pop_back();
     ++current;
     return true;
 }
 
-// A comma ends one argument of a call; in plain brackets it has no meaning yet.
+// A comma ends one argument of a call, or one part inside `[ ]`; in plain brackets it has no meaning yet.
 bool Parser::nextArgument() {
     addOperators();
-    if (pending.back().kind != Pending::Kind::call) {
+    if (pending.back().kind == Pending::Kind::paren) {
         fail(diagnostics::Kind::expectedClosingBracket, "expected `)` to close the bracket");
         return false;
     }
@@ -185,9 +198,10 @@ bool Parser::insideBrackets() const {
 void Parser::failUnclosed() {
     const auto innermost =
         std::find_if(pending.rbegin(), pending.rend(), [](const Pending& entry) { return !isOperator(entry); });
-    fail(diagnostics::Kind::expectedClosingBracket, innermost->kind == Pending::Kind::call
-                                                        ? "expected `,` or `)` after the call's argument"
-                                                        : "expected `)` to close the bracket");
+    const char* message = innermost->kind == Pending::Kind::call    ? "expected `,` or `)` after the call's argument"
+                          : innermost->kind == Pending::Kind::index ? "expected `,` or `]` to go on or close the `[`"
+                                                                    : "expected `)` to close the bracket";
+    fail(diagnostics::Kind::expectedClosingBracket, message);
 }
 
 void Parser::failBrackets(const Pending& left) {

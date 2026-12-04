@@ -72,11 +72,58 @@ std::vector<BuiltIn> builtIns() {
         {.text = "inf", .kind = BindingKind::infinity},
         {.text = "nan", .kind = BindingKind::notANumber},
     };
-    for (auto type = static_cast<int>(program::Type::i8); type <= static_cast<int>(program::Type::f64); ++type) {
-        const auto numberType = static_cast<program::Type>(type);
-        words.push_back({.text = program::nameOf(numberType), .kind = BindingKind::type, .type = numberType});
+    for (auto type = static_cast<std::uint32_t>(program::Type::i8);
+         type <= static_cast<std::uint32_t>(program::Type::f64); ++type) {
+        words.push_back(
+            {.text = program::nameOf(static_cast<program::Type>(type)), .kind = BindingKind::type, .id = type});
     }
+    words.push_back(
+        {.text = "Interval", .kind = BindingKind::box, .id = static_cast<std::uint32_t>(program::BuiltKind::interval)});
+    words.push_back(
+        {.text = "Range", .kind = BindingKind::box, .id = static_cast<std::uint32_t>(program::BuiltKind::range)});
     return words;
+}
+
+namespace {
+
+// "an interval's ends", "a range's points": what a box's label gives the type of.
+std::string_view partsOf(program::BuiltKind kind) {
+    return kind == program::BuiltKind::interval ? "an interval's ends" : "a range's points";
+}
+
+} // namespace
+
+std::optional<program::Type> Context::boxType(program::BuiltKind kind, base::Span labelSpan,
+                                              const std::vector<LabelPart>& parts) {
+    const std::string_view label = textOf(labelSpan);
+    const std::string example =
+        std::format("as in `{}[{}]`", label, kind == program::BuiltKind::interval ? "f64" : "i64");
+    if (parts.size() > 1) {
+        report(diagnostics::Kind::notAType, parts[1].span, std::format("`{}` takes one type, {}", label, example));
+        return std::nullopt;
+    }
+    const LabelPart& part = parts.front();
+    if (part.broken) {
+        return std::nullopt;
+    }
+    if (!part.type) {
+        report(diagnostics::Kind::notAType, part.span, "a box's label is a type, " + example);
+        return std::nullopt;
+    }
+    if (!program::isNumber(*part.type)) {
+        report(diagnostics::Kind::notAType, part.span,
+               std::format("{} are numbers, so its label is a number type", partsOf(kind)));
+        return std::nullopt;
+    }
+    return program.types.intern({.kind = kind, .element = *part.type});
+}
+
+void Context::reportBareBox(program::BuiltKind kind, base::Span span) {
+    const std::string_view label = textOf(span);
+    const std::string_view what = kind == program::BuiltKind::interval ? "its ends" : "its points";
+    report(diagnostics::Kind::notAType, span,
+           std::format("`{}` needs the type of {}, as in `{}[{}]`", label, what, label,
+                       kind == program::BuiltKind::interval ? "f64" : "i64"));
 }
 
 } // namespace check

@@ -155,6 +155,10 @@ Milestone: a projectile simulation printing a table.
         - [x] Decided: `in` never chains, brackets beside another comparison: `decide-in-never-chains`
         - [x] `<..`, `<..<` and `by` read; `in` and `∈` inside formulas: `parse-interval-forms`
         - [ ] Intervals as values: kept, passed, returned; `in` by true value; loops over every whole type: `interval-values`
+            - [x] `Interval[f64]` and `Range[i64]` read as types, `[ ]` after a name parsed: `interval-values`
+            - [ ] `a .. b` and its open forms a value of type `Interval[T]`: kept, passed, returned
+            - [ ] Loops over interval values of every whole type, safe at the type's largest
+            - [ ] `in` against an interval, by true value
         - [x] Decided: a range's points are `start + k·step` between its ends: `decide-range-points`
         - [ ] Ranges (`by`): last point fixed when made, `in` on the points, loops up or down: `range-values`
         - [ ] The empty warning, the decimal interval's loop error; each form tested everywhere: `interval-messages`

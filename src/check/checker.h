@@ -54,7 +54,15 @@ std::string describe(program::Type type);
 struct BuiltIn {
     std::string_view text;
     BindingKind kind;
-    program::Type type = program::Type::nothing;
+    // The binding's id: the program::Type of a type, the program::BuiltKind of a box.
+    std::uint32_t id = 0;
+};
+
+// One part of what a box's `[ ]` holds: a type, or something else (no type), or a mistake already reported.
+struct LabelPart {
+    std::optional<program::Type> type = std::nullopt;
+    base::Span span;
+    bool broken = false;
 };
 std::vector<BuiltIn> builtIns();
 
@@ -80,9 +88,12 @@ enum class OperandKind : std::uint8_t {
     annotation,
     // Something already reported: every check accepts it in silence, so one mistake gives one message.
     error,
-    // Where a call's arguments, or a bracket, begin.
+    // `Interval` or `Range` before its label: `id` is the program::BuiltKind.
+    box,
+    // Where a call's arguments, a bracket, or a `[ ]`, begin.
     callStart,
     parenStart,
+    indexStart,
     // The left side of an `and` or `or` (or a chain), its start instruction emitted.
     shortCircuit,
 };
@@ -178,6 +189,12 @@ struct Context {
 
     // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
     void reportUnknown(base::NameId name, base::Span span);
+
+    // The type a box's label names, `Interval[f64]`, from what its `[ ]` holds; reported when it names none.
+    std::optional<program::Type> boxType(program::BuiltKind kind, base::Span labelSpan,
+                                         const std::vector<LabelPart>& parts);
+    // `Interval` written where a type goes, without its label.
+    void reportBareBox(program::BuiltKind kind, base::Span span);
 };
 
 /*
@@ -298,6 +315,7 @@ private:
     Operand endShortCircuit(const Operand& left, const Operand& right);
     std::optional<program::InstructionId> condition(const Operand& operand);
     Operand call(std::uint32_t node);
+    Operand index(base::Span closeSpan);
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments);
 

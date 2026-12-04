@@ -69,7 +69,7 @@ private:
         if (isLeafWithText(node.kind)) {
             return std::string(tokenText(node.token)) + mark;
         }
-        if (node.kind == parse::NodeKind::callStart) {
+        if (node.kind == parse::NodeKind::callStart || node.kind == parse::NodeKind::indexStart) {
             return children.front().text + mark;
         }
         std::string head = isOperator(node.kind) ? std::string(lex::spelling(kindOf(node.token)))
