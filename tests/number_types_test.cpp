@@ -455,6 +455,37 @@ print(big + 1 -> u8)
     CHECK_EQUAL(run.exitCode, 0);
 }
 
+// A whole number meeting a decimal becomes that decimal's type, for that sum only, the nearest decimal as `->` gives
+// (the user's rule, docs/design/numbers.md): a written decimal is an f64; an f32 keeps the sum in f32.
+TEST(aWholeNumberMeetingADecimalBecomesItsType) {
+    const ProgramRun run = buildAndRun("wholeMeetsDecimal", R"(n := 2
+print(n + 0.5)
+print(0.5 * n)
+dt := 0.1
+i := 3
+print(i * dt)
+k: i32 = 3
+x: f32 = 0.1
+print(k * x)
+m := 16_777_217
+zero: f32 = 0.0
+print(m + zero)
+print(m + 0.0)
+big: u64 = 18446744073709551615
+print(big + 0.0)
+seven := 7
+print(seven / 0.5)
+print(seven // 2.0)
+print(seven % 2.5)
+t := i * dt
+t += n
+print(t)
+)");
+    const std::string sums = "2.5\n1.0\n0.30000000000000004\n0.3\n16777216.0\n16777217.0\n1.8446744073709552e19\n";
+    CHECK_EQUAL(run.output, sums + "14.0\n3.0\n2.0\n2.3\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 // A written number converted takes the type, checked while compiling as any written number is.
 TEST(anArrowGivesAWrittenNumberItsType) {
     const ProgramRun run = buildAndRun("arrowWritten", R"(print(200 -> u8)

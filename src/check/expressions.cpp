@@ -458,7 +458,7 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
         folded.span = span;
         return folded;
     }
-    const Type type = typeOf(left).value_or(typeOf(right).value_or(Type::i64));
+    const Type type = arithmeticType(left, right);
     if (isDecimal(type) && isDivision(op) && isConstant(right) && asDouble(right) == 0) {
         warnWrittenZero(right, std::nullopt, span);
     }
@@ -469,15 +469,15 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
             return broken;
         }
     }
-    if (!fits(left, type) || !fits(right, type)) {
+    if (!meets(left, type) || !meets(right, type)) {
         context.report(
             diagnostics::Kind::mismatchedTypes, opSpan,
             std::format("`{}` can't mix {} and {}", operatorText(op), describeOperand(left), describeOperand(right)));
         return broken;
     }
     const Op operation = arithmeticOp(op);
-    const program::InstructionId leftValue = materialize(left, type);
-    const program::InstructionId rightValue = materialize(right, type);
+    const program::InstructionId leftValue = widened(left, type, opSpan);
+    const program::InstructionId rightValue = widened(right, type, opSpan);
     // `/` is always real division (docs/design/numbers.md): whole numbers give an f64.
     const Type result = operation == Op::divide && isWhole(type) ? Type::f64 : type;
     return valueOperand(emit({.op = operation,
@@ -486,6 +486,37 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
                               .second = rightValue.value,
                               .at = opSpan.start}),
                         result, span);
+}
+
+// The type a sum is worked out in: the typed side's, but a decimal's when a whole number meets one, a written decimal
+// being an f64 (the user's rule, docs/design/numbers.md). Two typed whole numbers or two typed decimals must agree.
+Type BodyChecker::arithmeticType(const Operand& left, const Operand& right) const {
+    const std::optional<Type> leftType = typeOf(left);
+    const std::optional<Type> rightType = typeOf(right);
+    if (leftType && isDecimal(*leftType)) {
+        return *leftType;
+    }
+    if (rightType && isDecimal(*rightType)) {
+        return *rightType;
+    }
+    if (left.kind == OperandKind::decimalNumber || right.kind == OperandKind::decimalNumber) {
+        return Type::f64;
+    }
+    return leftType.value_or(rightType.value_or(Type::i64));
+}
+
+// Whether a side can be worked out in the sum's type: it fits it, or it is a typed whole number meeting a decimal.
+bool BodyChecker::meets(const Operand& side, Type type) const {
+    return fits(side, type) || (isDecimal(type) && typeOf(side) && isWhole(side.type));
+}
+
+// The side as a value of the sum's type, a typed whole number converted to the decimal as `->` converts it.
+program::InstructionId BodyChecker::widened(const Operand& side, Type type, base::Span opSpan) {
+    if (fits(side, type)) {
+        return materialize(side, type);
+    }
+    const program::InstructionId value = materialize(side, side.type);
+    return emit({.op = Op::convert, .type = type, .first = value.value, .at = opSpan.start});
 }
 
 /*
