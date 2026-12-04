@@ -10,6 +10,7 @@
 #include <map>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace lower {
 
@@ -35,6 +36,11 @@ public:
     llvm::Value* floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);
     llvm::Value* remainderDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);
 
+    // A whole number to a whole power, both widened to an i64, the exponent at least 0 (docs/design/powers.md): the
+    // power, and an i1 saying whether it fits the type. Merged as bitcode, so LLVM may inline it where it's used.
+    std::pair<llvm::Value*, llvm::Value*> wholePower(llvm::IRBuilder<>& builder, llvm::Value* number,
+                                                     llvm::Value* exponent, program::Type type);
+
     // A 64-bit whole number against an f64 by their true values: an i32 holding one of runtime.h's orders.
     llvm::Value* compareWholeDecimal(llvm::IRBuilder<>& builder, llvm::Value* whole, llvm::Value* decimal,
                                      bool isUnsigned);
@@ -47,6 +53,12 @@ public:
     // Each ends the block it is called in. Numbers come widened to an i64, as printInteger takes them.
     void overflow(llvm::IRBuilder<>& builder, llvm::Value* left, std::string_view operatorText, llvm::Value* right,
                   program::Type type, std::string_view place);
+    // "… 3 ^ 40 doesn't fit in i64", the exponent read with its own type's sign.
+    void powerOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent, bool exponentIsSigned,
+                       program::Type type, std::string_view place);
+    // "… 2 ^ -3 isn't a whole number; make the base a decimal".
+    void negativePower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent, program::Type type,
+                       std::string_view place);
     void negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type type, std::string_view place);
     // "… 300 doesn't fit in u8", a conversion's value read with its own type's sign.
     void conversionOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, program::Type type,
@@ -58,6 +70,14 @@ public:
     void setUpStackOverflow(llvm::IRBuilder<>& start, std::uint32_t roomBytes);
 
 private:
+    // A whole number widened to an i64, with how to read it.
+    struct SignedNumber {
+        llvm::Value* number;
+        bool isSigned;
+    };
+    // "… left op right" and the ending, each number read with its own sign.
+    void binaryError(llvm::IRBuilder<>& builder, SignedNumber left, std::string_view operatorText, SignedNumber right,
+                     std::string_view ending, std::string_view place);
     // A function of the runtime's C++, declared here and defined when the library is merged.
     llvm::Function* libraryFunction(const char* name, llvm::FunctionType* type);
     llvm::Value* decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* left, llvm::Value* right);
@@ -91,7 +111,7 @@ private:
     llvm::Function* integerWriter = nullptr;
     llvm::Function* decimalWriter = nullptr;
     llvm::Function* f32Writer = nullptr;
-    llvm::Function* overflowError = nullptr;
+    llvm::Function* binaryErrorFunction = nullptr;
     llvm::Function* negationError = nullptr;
     llvm::Function* conversionError = nullptr;
     llvm::Function* divisionError = nullptr;

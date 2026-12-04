@@ -82,6 +82,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::floorDivide:
     case Op::remainder:
         return arithmetic(instruction);
+    case Op::power:
+        return power(instruction);
     case Op::convert:
         return convert(instruction);
     case Op::negate:
@@ -286,6 +288,26 @@ llvm::Value* BodyLowerer::divide(const program::Instruction& instruction, llvm::
         right = builder.CreateSIToFP(right, builder.getDoubleTy());
     }
     return builder.CreateFDiv(left, right);
+}
+
+// A whole number to a whole power (docs/design/powers.md): a negative exponent stops the program first, as its power
+// isn't whole; then the runtime's squaring, stopping it too if the power doesn't fit the base's type.
+llvm::Value* BodyLowerer::power(const program::Instruction& instruction) {
+    locate(instruction.at);
+    const Type type = instruction.type;
+    const Type exponentType = typeOfValue(instruction.second);
+    llvm::Value* number = widened(valueOf(instruction.first), type);
+    llvm::Value* exponent = widened(valueOf(instruction.second), exponentType);
+    if (!isUnsigned(exponentType)) {
+        llvm::BasicBlock* fine = startFailure(builder.CreateICmpSLT(exponent, builder.getInt64(0)));
+        parts.runtime.negativePower(builder, number, exponent, type, place(instruction.at));
+        enter(fine);
+    }
+    const auto [result, fits] = parts.runtime.wholePower(builder, number, exponent, type);
+    llvm::BasicBlock* fine = startFailure(builder.CreateNot(fits));
+    parts.runtime.powerOverflow(builder, number, exponent, !isUnsigned(exponentType), type, place(instruction.at));
+    enter(fine);
+    return builder.CreateTrunc(result, typeOf(type, target->getContext()));
 }
 
 llvm::Value* BodyLowerer::negate(const program::Instruction& instruction) {

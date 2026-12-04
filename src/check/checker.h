@@ -225,6 +225,12 @@ private:
     program::Type arithmeticType(const Operand& left, const Operand& right) const;
     bool meets(const Operand& side, program::Type type) const;
     program::InstructionId widened(const Operand& side, program::Type type, base::Span opSpan);
+    // powers.cpp: `^`.
+    Operand power(base::Span opSpan, const Operand& number, const Operand& exponent);
+    void reportNegativePower(const Operand& number, const Operand& exponent, base::Span span);
+    Operand foldPower(const base::BigInteger& number, const base::BigInteger& exponent, base::Span span);
+    // A written whole number past the setting wholeNumberBits, reported; gives an error operand.
+    Operand tooLargeToWorkOut(base::Span span);
     Operand convert(base::Span arrowSpan, const Operand& value, const Operand& target);
     Operand foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right);
     void warnWrittenZero(const Operand& divisor, std::optional<double> result, base::Span division);

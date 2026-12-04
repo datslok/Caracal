@@ -29,6 +29,8 @@ const char* opName(Op op) {
         return "floorDivide";
     case Op::remainder:
         return "remainder";
+    case Op::power:
+        return "power";
     case Op::negate:
         return "negate";
     case Op::convert:
@@ -146,6 +148,7 @@ std::vector<std::string> programText(const program::Program& program, const base
         case Op::divide:
         case Op::floorDivide:
         case Op::remainder:
+        case Op::power:
         case Op::equal:
         case Op::notEqual:
         case Op::less:

@@ -450,8 +450,7 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
         return broken;
     }
     if (op == lex::TokenKind::caret || op == lex::TokenKind::caretEqual) {
-        context.report(diagnostics::Kind::notBuiltYet, opSpan, "powers aren't built yet");
-        return broken;
+        return power(opSpan, left, right);
     }
     if (isConstant(left) && isConstant(right)) {
         Operand folded = foldNumbers(op, left, right);
@@ -570,11 +569,7 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
     if (whole && operation != Op::divide) {
         base::BigInteger result = foldWhole(operation, left.whole, right.whole);
         if (result.bitLength() > static_cast<std::uint32_t>(context.options.wholeNumberBits)) {
-            const base::Span span = joined(left.span, right.span);
-            context.report(diagnostics::Kind::numberDoesntFit, span,
-                           lex::tooLargeToWorkOut(context.textOf(span), context.options),
-                           lex::largerLimitHelp(context.options));
-            return {.kind = OperandKind::error};
+            return tooLargeToWorkOut(joined(left.span, right.span));
         }
         return {.kind = OperandKind::wholeNumber, .whole = std::move(result)};
     }

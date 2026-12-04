@@ -50,6 +50,13 @@ float caracalRemainderF32(float dividend, float divisor);
 // them (docs/design/comparisons.md): one of the orders below, unordered when the decimal is nan.
 int caracalCompareWholeDecimal(long long whole, double decimal);
 int caracalCompareUnsignedDecimal(unsigned long long whole, double decimal);
+
+// base^exponent for a whole type from smallest to largest (docs/design/powers.md): 1 and the power written to *power
+// if it fits, 0 if not. The exponent is never negative: lowering stops the program first.
+int caracalWholePower(long long base, unsigned long long exponent, long long smallest, long long largest,
+                      long long* power);
+int caracalUnsignedPower(unsigned long long base, unsigned long long exponent, unsigned long long largest,
+                         unsigned long long* power);
 }
 
 // The answers of the comparisons above: the whole number is less than, equal to or greater than the decimal. Lowering

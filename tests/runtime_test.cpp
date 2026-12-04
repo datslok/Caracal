@@ -1,5 +1,6 @@
 #include "test.h"
 
+#include "base/big_integer.h"
 #include "runtime/runtime.h"
 
 #include <bit>
@@ -7,7 +8,10 @@
 #include <cstdint>
 #include <format>
 #include <limits>
+#include <optional>
 #include <random>
+#include <string>
+#include <vector>
 
 // The runtime's C++, compiled by GCC as the compiler uses it (docs/architecture/runtime.md). Expected values are
 // Python 3.13's own answers.
@@ -187,6 +191,142 @@ TEST(wholeAgainstDecimalMatchesTheExactAnswer) {
             CHECK_EQUAL(std::format("{} {} {:a}: {} {}", whole, unsignedWhole, decimal, actual, actualUnsigned),
                         std::format("{} {} {:a}: {} {}", whole, unsignedWhole, decimal, exactOrder(whole, decimal),
                                     exactOrder(unsignedWhole, decimal)));
+        }
+    }
+}
+
+namespace {
+
+// base^exponent exactly, or nothing once it passes 70 bits, beyond every whole type. 0, 1 and -1 never grow, so
+// they are worked out from the exponent alone, however large.
+std::optional<base::BigInteger> exactPower(std::int64_t whole, std::uint64_t exponent) {
+    if (exponent == 0) {
+        return base::BigInteger(1);
+    }
+    if (whole == 0 || whole == 1) {
+        return base::BigInteger(whole);
+    }
+    if (whole == -1) {
+        return base::BigInteger(exponent % 2 == 1 ? -1 : 1);
+    }
+    const base::BigInteger base(whole);
+    base::BigInteger power(1);
+    for (std::uint64_t step = 0; step < exponent; ++step) {
+        power = power * base;
+        if (power.bitLength() > 70) {
+            return std::nullopt;
+        }
+    }
+    return power;
+}
+
+struct WholeRange {
+    std::int64_t smallest;
+    std::int64_t largest;
+};
+
+constexpr WholeRange signedRanges[] = {
+    {.smallest = -128, .largest = 127},
+    {.smallest = -32768, .largest = 32767},
+    {.smallest = std::numeric_limits<std::int32_t>::min(), .largest = std::numeric_limits<std::int32_t>::max()},
+    {.smallest = std::numeric_limits<std::int64_t>::min(), .largest = std::numeric_limits<std::int64_t>::max()},
+};
+
+constexpr std::uint64_t unsignedLargest[] = {255, 65535, std::numeric_limits<std::uint32_t>::max(),
+                                             std::numeric_limits<std::uint64_t>::max()};
+
+// Exponents 0 to 70, then ones so large only 0, 1 and -1 survive them.
+std::vector<std::uint64_t> exponentsToTry() {
+    std::vector<std::uint64_t> exponents;
+    for (std::uint64_t exponent = 0; exponent <= 70; ++exponent) {
+        exponents.push_back(exponent);
+    }
+    for (const std::uint64_t huge :
+         {std::uint64_t{1} << 32, (std::uint64_t{1} << 63) + 1, std::numeric_limits<std::uint64_t>::max()}) {
+        exponents.push_back(huge);
+    }
+    return exponents;
+}
+
+// Bases from -300 to 300, and near each power of two and each type's ends, where overflow is decided.
+std::vector<std::int64_t> basesToTry() {
+    std::vector<std::int64_t> bases;
+    for (std::int64_t base = -300; base <= 300; ++base) {
+        bases.push_back(base);
+    }
+    for (int shift = 9; shift < 63; ++shift) {
+        for (const std::int64_t near : {(std::int64_t{1} << shift) - 1, std::int64_t{1} << shift}) {
+            bases.push_back(near);
+            bases.push_back(-near);
+        }
+    }
+    bases.push_back(std::numeric_limits<std::int64_t>::max());
+    bases.push_back(std::numeric_limits<std::int64_t>::min());
+    return bases;
+}
+
+std::string describeExact(const std::optional<base::BigInteger>& exact) {
+    return exact ? exact->toString() : "too large";
+}
+
+// The signed power in each signed type holding the whole number; the number of wrong answers.
+int signedMismatches(std::int64_t whole, std::uint64_t exponent, const std::optional<base::BigInteger>& exact) {
+    int mismatches = 0;
+    for (const WholeRange range : signedRanges) {
+        if (whole < range.smallest || whole > range.largest) {
+            continue;
+        }
+        long long power = 0;
+        const bool fits = runtime::caracalWholePower(whole, exponent, range.smallest, range.largest, &power) != 0;
+        const bool shouldFit =
+            exact && *exact >= base::BigInteger(range.smallest) && *exact <= base::BigInteger(range.largest);
+        if (fits != shouldFit || (fits && base::BigInteger(power) != *exact)) {
+            ++mismatches;
+            const std::string asked =
+                std::format("{}^{} in [{}, {}]: ", whole, exponent, range.smallest, range.largest);
+            CHECK_EQUAL(asked + std::format("{} {}", fits, power),
+                        asked + std::format("{} {}", shouldFit, describeExact(exact)));
+        }
+    }
+    return mismatches;
+}
+
+// The unsigned power in each unsigned type holding the whole number, which is at least 0.
+int unsignedMismatches(std::uint64_t whole, std::uint64_t exponent, const std::optional<base::BigInteger>& exact) {
+    int mismatches = 0;
+    for (const std::uint64_t largest : unsignedLargest) {
+        if (whole > largest) {
+            continue;
+        }
+        unsigned long long power = 0;
+        const bool fits = runtime::caracalUnsignedPower(whole, exponent, largest, &power) != 0;
+        const bool shouldFit = exact && *exact <= base::BigInteger::fromUnsigned(largest);
+        if (fits != shouldFit || (fits && base::BigInteger::fromUnsigned(power) != *exact)) {
+            ++mismatches;
+            const std::string asked = std::format("{}^{} up to {}: ", whole, exponent, largest);
+            CHECK_EQUAL(asked + std::format("{} {}", fits, power),
+                        asked + std::format("{} {}", shouldFit, describeExact(exact)));
+        }
+    }
+    return mismatches;
+}
+
+} // namespace
+
+// A whole power fits its type or reports it doesn't (docs/design/powers.md): every base of the 8-bit types and many
+// of the wider ones, against the exact power, for every exponent up to 70 and some far past every type's width.
+TEST(aWholePowerMatchesTheExactAnswerOrOverflows) {
+    int mismatches = 0;
+    for (const std::int64_t whole : basesToTry()) {
+        for (const std::uint64_t exponent : exponentsToTry()) {
+            const std::optional<base::BigInteger> exact = exactPower(whole, exponent);
+            mismatches += signedMismatches(whole, exponent, exact);
+            if (whole >= 0) {
+                mismatches += unsignedMismatches(static_cast<std::uint64_t>(whole), exponent, exact);
+            }
+            if (mismatches >= 5) {
+                return;
+            }
         }
     }
 }

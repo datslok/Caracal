@@ -1,5 +1,7 @@
 #include "lower/windows_calls.h"
 
+#include "lower/frame_slot.h"
+
 #include <llvm/IR/DerivedTypes.h>
 
 namespace lower {
@@ -41,13 +43,6 @@ void WindowsCalls::write(llvm::IRBuilder<>& builder, llvm::Value* stream, llvm::
     llvm::Value* written = frameSlot(builder, dword);
     builder.CreateCall(writeFile, {handle, bytes, length, written,
                                    llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(context))});
-}
-
-// Memory set aside anywhere but the first block is variable-sized to LLVM, and on Windows that calls __chkstk.
-llvm::Value* WindowsCalls::frameSlot(llvm::IRBuilder<>& builder, llvm::Type* type) {
-    llvm::BasicBlock& entry = builder.GetInsertBlock()->getParent()->getEntryBlock();
-    llvm::IRBuilder<> entryBuilder(&entry, entry.begin());
-    return entryBuilder.CreateAlloca(type);
 }
 
 llvm::Value* WindowsCalls::stackWalking(llvm::IRBuilder<>& builder) {
