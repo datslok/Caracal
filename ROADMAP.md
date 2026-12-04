@@ -129,6 +129,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Researched ([POWERS.md](docs/research/POWERS.md)): `research-powers`
         - [x] Decided: decimal powers correctly rounded, LLVM libc's now, our own later: `decide-power-routine`
         - [x] Decided: `x^3` correctly rounded too; a fast whole-power function by name: `decide-whole-exponent-powers`
+        - [x] Decided: any whole exponent type, the answer the base's; a decimal exponent the base's type: `decide-exponent-types`
     - [ ] `const`, worked out while compiling
     - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
