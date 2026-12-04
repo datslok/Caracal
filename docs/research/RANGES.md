@@ -31,7 +31,7 @@ Sources: Rust [RFC 3550](https://rust-lang.github.io/rfcs/3550-new-range.html), 
 | Language | `5 .. 1` | Step 0 |
 |---|---|---|
 | Swift | **traps**: "Range requires lowerBound <= upperBound"; a `ClosedRange` is never empty | traps: "Stride size must not be zero" |
-| Rust | empty | panics *(unconfirmed)* |
+| Rust | empty | `step_by(0)` panics ([step_by](https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.step_by)) |
 | Kotlin | empty (`first > last` for a positive step); counting down is `downTo` | "Step must be non-zero."; `Int.MIN_VALUE` refused, as negating it overflows |
 | Julia | empty, stored as `5:4` | `ArgumentError("step cannot be zero")` |
 | Python | empty | `ValueError` |
