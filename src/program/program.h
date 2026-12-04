@@ -3,6 +3,7 @@
 #include "base/index.h"
 #include "base/interner.h"
 #include "base/position.h"
+#include "program/types.h"
 
 #include <cstdint>
 #include <string_view>
@@ -16,85 +17,6 @@ namespace program {
  * end instructions as WebAssembly's are, so lowering reads it front to back with a stack and never recurses. An
  * instruction that gives a value is named by its index; its operands are earlier instructions.
  */
-enum class Type : std::uint8_t {
-    // What a call that gives no value gives, such as print(1).
-    nothing,
-    i8,
-    i16,
-    i32,
-    i64,
-    u8,
-    u16,
-    u32,
-    u64,
-    f32,
-    f64,
-    // True or false: what comparisons give and conditions take. Its spelling waits for the booleans' decision.
-    boolean,
-};
-
-constexpr bool isSigned(Type type) {
-    return type >= Type::i8 && type <= Type::i64;
-}
-
-constexpr bool isUnsigned(Type type) {
-    return type >= Type::u8 && type <= Type::u64;
-}
-
-constexpr bool isWhole(Type type) {
-    return isSigned(type) || isUnsigned(type);
-}
-
-constexpr bool isDecimal(Type type) {
-    return type == Type::f32 || type == Type::f64;
-}
-
-constexpr bool isNumber(Type type) {
-    return isWhole(type) || isDecimal(type);
-}
-
-// A number type's size in bits; 1 for true or false.
-constexpr unsigned bitsOf(Type type) {
-    switch (type) {
-    case Type::i8:
-    case Type::u8:
-        return 8;
-    case Type::i16:
-    case Type::u16:
-        return 16;
-    case Type::i32:
-    case Type::u32:
-    case Type::f32:
-        return 32;
-    case Type::boolean:
-        return 1;
-    case Type::nothing:
-        return 0;
-    default:
-        return 64;
-    }
-}
-
-// Its name as Caracal writes it: `u8`, `f32`. Nothing and true or false have no spelling yet.
-constexpr std::string_view nameOf(Type type) {
-    constexpr std::string_view numberNames[] = {"i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f32", "f64"};
-    if (!isNumber(type)) {
-        return "";
-    }
-    return numberNames[static_cast<int>(type) - static_cast<int>(Type::i8)];
-}
-
-// The smallest and largest whole numbers a whole type holds; u64's largest doesn't fit an int64, so the largest is
-// unsigned.
-constexpr std::int64_t smallestOf(Type type) {
-    return isUnsigned(type) ? 0 : -(std::int64_t{1} << (bitsOf(type) - 1));
-}
-
-constexpr std::uint64_t largestOf(Type type) {
-    const unsigned valueBits = isUnsigned(type) ? bitsOf(type) : bitsOf(type) - 1;
-    return valueBits == 64 ? ~std::uint64_t{0} : (std::uint64_t{1} << valueBits) - 1;
-}
-
 using InstructionId = base::Index<struct InstructionTag>;
 using LocalId = base::Index<struct LocalTag>;
 using FunctionId = base::Index<struct FunctionTag>;
@@ -226,6 +148,8 @@ struct Program {
     base::IndexVector<LocalId, Local> locals;
     base::IndexVector<IntegerId, std::int64_t> integers;
     base::IndexVector<DecimalId, double> decimals;
+    // The types built from others that its values have.
+    TypeTable types;
     // Every call's arguments, each an instruction's value, in order.
     std::vector<InstructionId> arguments;
     // The script's own lines, run top to bottom when the program starts: a function with no parameters.

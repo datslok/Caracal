@@ -151,7 +151,12 @@ Milestone: a projectile simulation printing a table.
         - [x] Decided: without `by` an interval, with `by` its points: `decide-range-meaning`
         - [x] Decided: the words interval and range; `5 .. 1` empty, warned when written: `decide-interval-names`
         - [x] Decided: an interval's ends have one type, as a sum's sides: `decide-interval-end-types`
-        - [ ] Decided: length, equality, printing: `decide-*`
+        - [x] A table of types built from types, an interval of `u8` its first: `type-table`
+        - [ ] `<..`, `<..<` and `by` read; `in` and `∈` inside formulas: `parse-interval-forms`
+        - [ ] Intervals as values: kept, passed, returned; `in` by true value; loops over every whole type: `interval-values`
+        - [ ] Ranges (`by`): last point fixed when made, `in` on the points, loops up or down: `range-values`
+        - [ ] The empty warning, the decimal interval's loop error; each form tested everywhere: `interval-messages`
+        - Later, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
     - [ ] Tuples, unpacking and `_`
     - [ ] Named arguments and default values

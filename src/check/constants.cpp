@@ -55,7 +55,8 @@ void BodyChecker::finishConsts() {
 void BodyChecker::takeBack(std::uint32_t formulaStart) {
     program::Program& program = context.program;
     for (auto at = program.instructions.size(); at > formulaStart; --at) {
-        const program::Instruction& instruction = program.instructions[program::InstructionId{.value = at - 1}];
+        const program::Instruction& instruction =
+            program.instructions[program::InstructionId{.value = static_cast<std::uint32_t>(at - 1)}];
         if (instruction.op == Op::integer && instruction.first + 1 == program.integers.size()) {
             program.integers.truncate(instruction.first);
         }
