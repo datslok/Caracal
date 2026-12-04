@@ -80,8 +80,6 @@ enum class OperandKind : std::uint8_t {
     function,
     print,
     type,
-    // `a .. b`, for a `for` loop.
-    range,
     // A name being defined.
     binding,
     // `x: T` before its value: `type` holds T.
@@ -102,11 +100,10 @@ struct Operand {
     OperandKind kind;
     base::Span span = {};
     program::Type type = program::Type::nothing;
-    // An InstructionId, LocalId, FunctionId or NameId, by kind; a range's start value.
+    // An InstructionId, LocalId, FunctionId or NameId, by kind.
     std::uint32_t id = 0;
-    // A range's end value.
+    // A binding's: where its value's instructions begin.
     std::uint32_t second = 0;
-    bool inclusive = false;
     // A written whole number's exact value, or one worked out from them (docs/design/numbers.md).
     base::BigInteger whole = 0;
     // A decimal's value in each type it may meet: written ones read from their text, each rounded once; worked out
@@ -242,6 +239,7 @@ private:
     void startBlock();
     void endBlock();
     void endIf();
+    std::optional<program::Type> loopElement(const Operand& over);
     void endLoop();
     void define(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
     bool mayDefine(base::NameId name, base::Span span, const Operand* value);
@@ -268,6 +266,8 @@ private:
     bool isValue(const Operand& operand);
     std::optional<program::Type> typeOf(const Operand& operand) const;
     bool fits(const Operand& operand, program::Type type) const;
+    // As the free describe, and a built type by its name: "an Interval[f64]".
+    std::string describe(program::Type type) const;
     std::string describeOperand(const Operand& operand) const;
     program::InstructionId materialize(const Operand& operand, program::Type type);
     program::Type defaultType(const Operand& operand) const;
@@ -310,7 +310,7 @@ private:
     static base::BigInteger wholeBound(double whole);
     static bool holds(program::Op operation, const base::BigInteger& left, const base::BigInteger& right);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
-    Operand range(lex::TokenKind op, const Operand& left, const Operand& right);
+    Operand interval(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     void startShortCircuit(std::uint32_t logicNode);
     Operand endShortCircuit(const Operand& left, const Operand& right);
     std::optional<program::InstructionId> condition(const Operand& operand);

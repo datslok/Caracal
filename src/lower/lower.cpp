@@ -27,12 +27,12 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, l
         const program::Function& function = program.functions[program::FunctionId{.value = index}];
         std::vector<llvm::Type*> parameters;
         for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
-            parameters.push_back(
-                typeOf(program.locals[program::LocalId{.value = function.firstLocal + parameter}].type, context));
+            parameters.push_back(typeOf(program.locals[program::LocalId{.value = function.firstLocal + parameter}].type,
+                                        program.types, context));
         }
         const bool isScript = index == program.script.value;
         functions.push_back(llvm::Function::Create(
-            llvm::FunctionType::get(typeOf(function.returnType, context), parameters, false),
+            llvm::FunctionType::get(typeOf(function.returnType, program.types, context), parameters, false),
             llvm::Function::InternalLinkage, isScript ? "caracal.script" : "caracal.function", module));
     }
     return functions;

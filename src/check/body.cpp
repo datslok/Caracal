@@ -295,22 +295,15 @@ void BodyChecker::startBlock() {
         const Operand binding = pop();
         context.scopes.open();
         const base::NameId name{.value = binding.id};
-        const bool isRange = over.kind == OperandKind::range;
-        if (!isRange && over.kind != OperandKind::error && isValue(over)) {
-            context.report(diagnostics::Kind::notBuiltYet, over.span,
-                           "so far a `for` loop runs over a range, such as `0 ..< n`");
-        }
+        const std::optional<Type> element = loopElement(over);
+        const Type type = element.value_or(Type::i64);
         std::uint32_t local = 0;
         if (mayDefine(name, binding.span, nullptr)) {
-            local = newLocal(name, Type::i64, binding.span.start, isRange ? LocalRole::loopVariable : LocalRole::broken)
-                        .value;
+            local =
+                newLocal(name, type, binding.span.start, element ? LocalRole::loopVariable : LocalRole::broken).value;
         }
-        emit({.op = Op::forStart,
-              .type = Type::i64,
-              .inclusive = over.inclusive,
-              .first = local,
-              .second = isRange ? over.id : 0,
-              .third = isRange ? over.second : 0});
+        const std::uint32_t interval = element ? materialize(over, over.type).value : 0;
+        emit({.op = Op::forStart, .type = type, .first = local, .second = interval});
         ++loopDepth;
         blocks.push_back({.owner = BlockOwner::loop});
         return;
@@ -383,6 +376,26 @@ void BodyChecker::endIf() {
         }
     }
     statementReturns(frame.hasElse && frame.allBranchesReturn);
+}
+
+// What a `for` loop's variable is: the whole numbers of an interval, in its type; reported otherwise.
+std::optional<Type> BodyChecker::loopElement(const Operand& over) {
+    if (over.kind == OperandKind::error || !isValue(over)) {
+        return std::nullopt;
+    }
+    const std::optional<Type> type = typeOf(over);
+    if (!type || !program::isBuilt(*type) || context.program.types.shape(*type).kind != program::BuiltKind::interval) {
+        context.report(diagnostics::Kind::notBuiltYet, over.span,
+                       "so far a `for` loop runs over an interval, such as `0 ..< n`");
+        return std::nullopt;
+    }
+    const Type element = context.program.types.shape(*type).element;
+    if (isDecimal(element)) {
+        context.report(diagnostics::Kind::mismatchedTypes, over.span,
+                       "an interval with decimal ends needs `by` to make a range to loop over");
+        return std::nullopt;
+    }
+    return element;
 }
 
 void BodyChecker::endLoop() {

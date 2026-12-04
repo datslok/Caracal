@@ -307,9 +307,6 @@ bool BodyChecker::isValue(const Operand& operand) {
         context.report(diagnostics::Kind::notAValue, operand.span,
                        std::format("`{}` is a type, not a value", context.textOf(operand.span)));
         return false;
-    case OperandKind::range:
-        context.report(diagnostics::Kind::notBuiltYet, operand.span, "a range outside a `for` loop isn't built yet");
-        return false;
     default:
         return false;
     }
@@ -331,6 +328,14 @@ bool BodyChecker::fits(const Operand& operand, Type type) const {
     default:
         return operand.type == type;
     }
+}
+
+std::string BodyChecker::describe(Type type) const {
+    if (!program::isBuilt(type)) {
+        return check::describe(type);
+    }
+    const std::string name = context.program.types.name(type);
+    return std::string(name.front() == 'I' ? "an " : "a ") + name;
 }
 
 std::string BodyChecker::describeOperand(const Operand& operand) const {
@@ -458,9 +463,9 @@ Operand BodyChecker::infix(lex::TokenKind op, base::Span opSpan, const Operand& 
     switch (op) {
     case lex::TokenKind::dotDot:
     case lex::TokenKind::dotDotLess:
-        return range(op, left, right);
     case lex::TokenKind::lessDotDot:
     case lex::TokenKind::lessDotDotLess:
+        return interval(op, opSpan, left, right);
     case lex::TokenKind::inKeyword:
     case lex::TokenKind::byKeyword:
         return notBuiltYet(op, joined(left.span, right.span));
@@ -874,32 +879,41 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
     return result;
 }
 
-Operand BodyChecker::range(lex::TokenKind op, const Operand& left, const Operand& right) {
+/*
+ * `a .. b` and its open forms (docs/design/intervals.md): an interval whose ends have the one type a sum of them would
+ * be worked out in, a written end taking the other's (the user's rule); its open ends kept in the value.
+ */
+Operand BodyChecker::interval(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
     const Operand broken = {.kind = OperandKind::error, .span = span};
     if (!isValue(left) || !isValue(right)) {
         return broken;
     }
     for (const Operand* side : {&left, &right}) {
-        if (side->kind != OperandKind::wholeNumber && isWhole(side->type) && side->type != Type::i64) {
-            context.report(
-                diagnostics::Kind::notBuiltYet, side->span,
-                std::format("a range over {} isn't built yet; so far ranges run over i64", describe(side->type)));
-            return broken;
-        }
-        if (!fits(*side, Type::i64)) {
+        if (!isConstant(*side) && !isNumber(side->type)) {
             context.report(diagnostics::Kind::mismatchedTypes, side->span,
-                           std::format("a range runs over whole numbers, but this is {}", describeOperand(*side)));
+                           std::format("an interval's ends are numbers, but this is {}", describe(side->type)));
             return broken;
         }
     }
-    const program::InstructionId from = materialize(left, Type::i64);
-    const program::InstructionId to = materialize(right, Type::i64);
-    return {.kind = OperandKind::range,
-            .span = span,
-            .id = from.value,
-            .second = to.value,
-            .inclusive = op == lex::TokenKind::dotDot};
+    const Type element = arithmeticType(left, right);
+    if (!meets(left, element) || !meets(right, element)) {
+        context.report(diagnostics::Kind::mismatchedTypes, opSpan,
+                       std::format("an interval's two ends have one type, but these are {} and {}",
+                                   describeOperand(left), describeOperand(right)),
+                       {{.text = "convert one or both with `->`, so they have one type"}});
+        return broken;
+    }
+    const program::InstructionId start = widened(left, element, opSpan);
+    const program::InstructionId end = widened(right, element, opSpan);
+    const Type type = context.program.types.intern({.kind = program::BuiltKind::interval, .element = element});
+    return valueOperand(emit({.op = Op::makeInterval,
+                              .type = type,
+                              .openStart = op == lex::TokenKind::lessDotDot || op == lex::TokenKind::lessDotDotLess,
+                              .openEnd = op == lex::TokenKind::dotDotLess || op == lex::TokenKind::lessDotDotLess,
+                              .first = start.value,
+                              .second = end.value}),
+                        type, span);
 }
 
 // The left side of an `and`, an `or` or a chain is on the stack; its right side's nodes come next.
@@ -1021,6 +1035,15 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
     if (fits(argument, Type::boolean)) {
         context.report(diagnostics::Kind::notBuiltYet, argument.span,
                        "printing true or false isn't built yet; it waits for their spelling");
+        return {.kind = OperandKind::error};
+    }
+    if (typeOf(argument) && program::isBuilt(argument.type)) {
+        // Printing waits for its decision (ROADMAP.md, the intervals' step).
+        context.report(diagnostics::Kind::notBuiltYet, argument.span,
+                       std::format("printing {} isn't built yet",
+                                   context.program.types.shape(argument.type).kind == program::BuiltKind::interval
+                                       ? "an interval"
+                                       : "a range"));
         return {.kind = OperandKind::error};
     }
     const program::InstructionId value = materialize(argument, defaultType(argument));

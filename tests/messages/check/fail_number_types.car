@@ -21,6 +21,5 @@ mixed := wide + long
 blend := half * whole
 # message at 12: mismatched-types: `cut` is an i32, but this is a decimal (3)
 cut: i32 = 2.5
-# message at 16: not-built-yet: a range over a u8 isn't built yet; so far ranges run over i64 (4)
 for i in 0 ..< byte:
     print(i)

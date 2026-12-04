@@ -71,6 +71,8 @@ const char* opName(Op op) {
         return "exitUnless";
     case Op::loopEnd:
         return "loopEnd";
+    case Op::makeInterval:
+        return "makeInterval";
     case Op::forStart:
         return "forStart";
     case Op::breakLoop:
@@ -92,14 +94,14 @@ std::string integerText(std::int64_t value, program::Type type) {
     return std::format(" {}", value);
 }
 
-std::string typeName(program::Type type) {
+std::string typeName(program::Type type, const program::TypeTable& types) {
     switch (type) {
     case program::Type::nothing:
         return "";
     case program::Type::boolean:
         return " boolean";
     default:
-        return " " + std::string(program::nameOf(type));
+        return " " + types.name(type);
     }
 }
 
@@ -128,7 +130,8 @@ std::vector<std::string> programText(const program::Program& program, const base
     std::vector<std::string> lines;
     for (std::uint32_t index = first; index < first + checked.instructionCount; ++index) {
         const program::Instruction& instruction = program.instructions[program::InstructionId{.value = index}];
-        std::string line = std::format("{}: {}{}", index - first, opName(instruction.op), typeName(instruction.type));
+        std::string line =
+            std::format("{}: {}{}", index - first, opName(instruction.op), typeName(instruction.type, program.types));
         switch (instruction.op) {
         case Op::integer:
             line += integerText(program.integers[program::IntegerId{.value = instruction.first}], instruction.type);
@@ -165,9 +168,12 @@ std::vector<std::string> programText(const program::Program& program, const base
             }
             break;
         }
+        case Op::makeInterval:
+            line += std::format(" {}{}{}{}{}", value(instruction.first), instruction.openStart ? "<" : "", "..",
+                                instruction.openEnd ? "<" : "", value(instruction.second));
+            break;
         case Op::forStart:
-            line += std::format(" {} {}{}{}", local(instruction.first), value(instruction.second),
-                                instruction.inclusive ? ".." : "..<", value(instruction.third));
+            line += std::format(" {} {}", local(instruction.first), value(instruction.second));
             break;
         case Op::returnValue:
             if (instruction.type != program::Type::nothing) {

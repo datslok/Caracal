@@ -16,7 +16,7 @@
 namespace lower {
 
 // The LLVM type a value of the type is.
-llvm::Type* typeOf(program::Type type, llvm::LLVMContext& context);
+llvm::Type* typeOf(program::Type type, const program::TypeTable& types, llvm::LLVMContext& context);
 
 // What every body's lowering shares: the checked program and its names, the files for run-time errors' places, each
 // function's LLVM function, the runtime, and the debug data's places.
@@ -53,9 +53,11 @@ private:
         llvm::BasicBlock* exit;
         llvm::BasicBlock* header;
         bool isFor = false;
-        bool inclusive = false;
+        bool isSigned = true;
         llvm::Value* forVariable = nullptr;
-        llvm::Value* end = nullptr;
+        llvm::Type* variableType = nullptr;
+        // The last whole number it takes.
+        llvm::Value* last = nullptr;
     };
     // An open `and` or `or`: the block that decided on the left value alone, and where the result is chosen.
     struct OpenShortCircuit {
@@ -101,6 +103,7 @@ private:
     void endIf();
     void startLoop();
     void exitUnless(llvm::Value* condition);
+    llvm::Value* makeInterval(const program::Instruction& instruction);
     void startFor(const program::Instruction& instruction);
     void endLoop();
     void startShortCircuit(llvm::Value* left, bool isOr);

@@ -72,6 +72,9 @@ enum class Op : std::uint8_t {
     call,
     // `first` is the value; gives nothing.
     print,
+    // An interval (docs/design/intervals.md) of its ends `first` and `second`, values of its element type, with
+    // `openStart` and `openEnd` kept in it, as a variable may hold any of the four forms.
+    makeInterval,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,
     elseStart,
@@ -80,8 +83,8 @@ enum class Op : std::uint8_t {
     loopStart,
     exitUnless,
     loopEnd,
-    // `for i in a .. b`: forStart (`first` the local, `second` the start value, `third` the end value), the body,
-    // loopEnd. `inclusive` says `..` rather than `..<`.
+    // `for i in r`: forStart (`first` the local, `second` the interval, of whole numbers), the body, loopEnd. The
+    // local takes the interval's whole numbers in order.
     forStart,
     // Leave or restart the innermost loop.
     breakLoop,
@@ -110,8 +113,9 @@ struct Instruction {
     Op op;
     // The type of the value it gives; nothing for instructions that give none.
     Type type = Type::nothing;
-    // `..` rather than `..<`, on forStart only.
-    bool inclusive = false;
+    // On makeInterval: a `<` beside that end leaves it out.
+    bool openStart = false;
+    bool openEnd = false;
     std::uint32_t first = 0;
     std::uint32_t second = 0;
     std::uint32_t third = 0;

@@ -151,9 +151,10 @@ TEST(loopsMarkTheirBlocks) {
                "17: loopEnd",
                "18: integer i64 1",
                "19: readLocal i64 L0",
-               "20: forStart i64 L1 %18..%19",
-               "21: continueLoop",
-               "22: loopEnd"}));
+               "20: makeInterval Interval[i64] %18..%19",
+               "21: forStart i64 L1 %20",
+               "22: continueLoop",
+               "23: loopEnd"}));
 }
 
 // Defined in every branch, `dt` lives on after the `if` as one variable: each branch's local shares one storage.
