@@ -78,6 +78,6 @@ LLVM libc at `llvmorg-23.1.3` (our LLVM), Clang 23.1.3 `-O2`, `LIBC_MATH_NO_ERRN
 ## What it means for Caracal
 
 - **Correctly rounded powers make rule 9 free:** the one nearest number is the same on every system, CPU and build, and equals the exact rewrites (x·x, 1/x, `sqrt`). LLVM libc gives that as headers, LLVM's own code, under our own function names so LLVM neither rewrites nor folds them with the host's library.
-- **Decided** (the user's choice, Dec 4 2026, [numbers.md](../design/numbers.md)): correctly rounded, LLVM libc's now, our own later; `x^3` correctly rounded too, with a fast whole-power function by name.
+- **Decided** (the user's choice, Dec 4 2026, [powers.md](../design/powers.md)): correctly rounded, LLVM libc's now, our own later; `x^3` correctly rounded too, with a fast whole-power function by name.
 - **Decided too:** any whole exponent type, the answer the base's type.
-- **Open for the user:** a whole base with a decimal power.
+- **A whole base with a decimal power** follows the rule that a whole number meeting a decimal becomes that decimal's type (the user's choice, Dec 4 2026): `n^0.5` is an `f64`, as Julia gives.
