@@ -92,3 +92,4 @@ Background only: no decision rests on these.
 | Go and Rust allow a `const` inside a function (Dec 4 2026) | syntax.md, a function's own consts |
 | Rust's `const` must write its type; Swift infers a constant's type once (Dec 4 2026) | CONSTANTS.md, untyped constants |
 | Zig rounds a `comptime_float` once from its f128 value when it meets an f32, and its error for `300` meeting a `u8`; Odin's constants' precision (Dec 4 2026, unconfirmed) | CONSTANTS.md, untyped constants |
+| Rust: `step_by(0)` panics, a range slices with the same type, decimals have no `Step`; Kotlin: some decimal `contains` deprecated; Julia: the full `Int` range's length, `end` as `lastindex`; Swift: the full `Int` range's `count`; ranges passed in registers; Zig's counter proposal (Dec 4 2026, unconfirmed) | RANGES.md |

@@ -32,6 +32,7 @@
 | [research/NUMBER_RULES.md](research/NUMBER_RULES.md) | Number rules: overflow and its cost, wrapping, conversions, powers, `const`, ranges, untyped parameters, tuples, named arguments |
 | [research/CONSTANTS.md](research/CONSTANTS.md) | The type a `const` has: Go's, Odin's and Zig's untyped constants |
 | [research/POWERS.md](research/POWERS.md) | Powers: LLVM libc's correctly rounded `pow`, a decimal to a whole power, mixed types, overflow, special cases |
+| [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |
 | [research/COMPARISONS.md](research/COMPARISONS.md) | Comparing numbers of two types by true value: Swift's mixed integers, Python's int against float |
 | [research/NUMBER_TYPES.md](research/NUMBER_TYPES.md) | Number types: negating an unsigned number, printing an f32, decimals worked out while compiling |
 | [research/TO_CHECK.md](research/TO_CHECK.md) | Claims made from memory, still waiting for a source |

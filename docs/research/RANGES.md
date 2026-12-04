@@ -1,0 +1,109 @@
+# Ranges as values
+
+Research for phase 3's step "ranges as values" (ROADMAP.md): a range kept in a variable, passed to a function, tested with `in`, measured, compared and printed. Earlier findings (steps, open starts, Rust's slow inclusive loop): [NUMBER_RULES.md](NUMBER_RULES.md), section 6; a `for` loop's last round: [LOWERING.md](LOWERING.md). Checked Dec 4 2026 against official docs and source code; anything unchecked is marked *(unconfirmed)*.
+
+## Who has them
+
+- **Values:** Rust, Swift, Kotlin, Julia, Python, Nim, Groovy, Raku, Mojo ("values, not loop constructs", [range](https://mojolang.org/docs/std/builtin/range/)).
+- **Only syntax:** Odin's `..=` and `..<` work "only … within certain contexts" (loops, `switch` cases, `bit_set`) ([overview](https://odin-lang.org/docs/overview/)); Zig's `a..b` only in a `for` (always `usize`) and a slice. A proposal to type Zig's counter from its range was refused *(unconfirmed;* [forum](https://ziggit.dev/t/why-are-range-variables-always-usize/3026)*)*.
+
+## What a range holds
+
+| Language | Fields | Last element normalised |
+|---|---|---|
+| **Rust** (RFC 3550) | `start`, `end`; the `exhausted` flag moved to a separate iterator, so `RangeInclusive` is `Range`'s size and `Copy` | no step in the range |
+| **Swift** | `lowerBound`, `upperBound`; a stride `_start`, `_end`, `_stride` | — |
+| **Kotlin** | `first`, `last`, `step` | yes: `1..9 step 3` has last 7 |
+| **Julia** | `UnitRange` `start, stop`; `StepRange` `start, step, stop` | yes: `range(1, 100, step=5)` is `1:5:96`; an empty one too, `range(5, 1) == 5:4` |
+| **Python** | `start, stop, step, length`, all big ints | length kept |
+| **Nim** | `HSlice[T, U]`: `a`, `b`, both included; `a ..< b` is `a .. pred(b)` | — |
+| **Groovy 4** | `from`, `to`, `reverse`, `inclusiveLeft`, `inclusiveRight` | — |
+| **Raku** | `min`, `max`, `excludes-min`, `excludes-max`, `infinite`, `is-int` | `int-bounds` applies the exclusions: `(2..^5)` is `(2 4)` |
+
+Sources: Rust [RFC 3550](https://rust-lang.github.io/rfcs/3550-new-range.html), [RangeInclusive](https://doc.rust-lang.org/std/ops/struct.RangeInclusive.html); Swift [ClosedRange.swift](https://raw.githubusercontent.com/swiftlang/swift/main/stdlib/public/core/ClosedRange.swift), [Stride.swift](https://raw.githubusercontent.com/swiftlang/swift/main/stdlib/public/core/Stride.swift); Kotlin [Progressions.kt](https://raw.githubusercontent.com/JetBrains/kotlin/master/libraries/stdlib/src/kotlin/ranges/Progressions.kt), [PrimitiveRanges.kt](https://raw.githubusercontent.com/JetBrains/kotlin/master/libraries/stdlib/src/kotlin/ranges/PrimitiveRanges.kt), [ranges](https://kotlinlang.org/docs/ranges.html); Julia [range.jl](https://raw.githubusercontent.com/JuliaLang/julia/master/base/range.jl), [range](https://docs.julialang.org/en/v1/base/math/#Base.range); Python [rangeobject.c](https://raw.githubusercontent.com/python/cpython/main/Objects/rangeobject.c), [Ranges](https://docs.python.org/3/library/stdtypes.html); Nim [system](https://nim-lang.org/docs/system.html), [indices.nim](https://sources.debian.org/src/nim/2.2.0-1/lib/system/indices.nim); Groovy [IntRange.java](https://raw.githubusercontent.com/apache/groovy/master/src/main/java/groovy/lang/IntRange.java); Raku [Range](https://docs.raku.org/type/Range).
+
+- **The value apart from its loop:** RFC 3550 took the flag out because "this extra size is useless when the type is not used as an iterator", and an iterator that is `Copy` is "hazardous".
+- **Up to the type's largest:** Swift's position is `inRange(x)` or `pastEnd`, so `0...255` on `UInt8` never steps past 255; its `StrideThroughIterator` keeps a `_didReturnEnd` flag. Kotlin's deprecated `endExclusive` throws "Cannot return the exclusive upper bound of a range that includes MAX_VALUE".
+- **Size limits:** Groovy's constructor refuses more than `Integer.MAX_VALUE` elements.
+
+## Empty and backwards ranges, a step of 0
+
+| Language | `5 .. 1` | Step 0 |
+|---|---|---|
+| Swift | **traps**: "Range requires lowerBound <= upperBound"; a `ClosedRange` is never empty | traps: "Stride size must not be zero" |
+| Rust | empty | panics *(unconfirmed)* |
+| Kotlin | empty (`first > last` for a positive step); counting down is `downTo` | "Step must be non-zero."; `Int.MIN_VALUE` refused, as negating it overflows |
+| Julia | empty, stored as `5:4` | `ArgumentError("step cannot be zero")` |
+| Python | empty | `ValueError` |
+| Raku | empty | — |
+
+## Membership, `x in r`
+
+- **Python:** constant time for an exact `int` or `bool`, checking the step, `(x - start) % step == 0`; any other type, `2.0` too, is a linear scan.
+- **Julia:** for a whole-number range, `x` must be whole (`isinteger`), then the step is checked by `mod`: `2.0 in 1:3` is true, `2.5 in 1:3` false.
+- **Kotlin:** `first <= x && x <= last`, with overloads for other types (`IntRange.contains(Long)`, `ClosedRange<Int>.contains(Double)`); some decimal ones deprecated *(unconfirmed)* ([kotlin.ranges](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.ranges/)).
+- **Rust:** `contains` for any type the ends compare with; `nan` is never in.
+- **Swift:** a range compares both ends; a stride rejects values outside its ends, then searches one by one.
+- **Nim:** `a <= x and x <= b`, any type that compares.
+- **Raku:** **continuous**, an interval: `4.5 ~~ 0..^5` is true. Groovy's `contains` takes only whole numbers; `containsWithinBounds` compares any number against the interval.
+
+So two readings: a range is **its points** (Python, Julia: `2.5` isn't in `1 .. 3`) or **an interval** (Raku, Kotlin's decimal overloads, Groovy's bounds test: it is).
+
+## Length and its overflow
+
+- **Python:** the length is a big int; `len()` raises `OverflowError` past `sys.maxsize`, while looping still works.
+- **Rust:** `len()` only where it surely fits `usize`: `Range` over 32-bit types and smaller, `RangeInclusive` over 16-bit and smaller; none over 64-bit types ([ExactSizeIterator](https://doc.rust-lang.org/std/iter/trait.ExactSizeIterator.html)). RFC 3550 removes the wrong ones (`Range` over `u32`/`i32` on 16-bit machines).
+- **Julia:** `length` wraps ("overflow in recomputing length from stop is okay"); `checked_length` checks. What `length(typemin(Int):typemax(Int))` gives *(unconfirmed)*.
+- **Swift:** `count` through `distance`, an `Int`; whether the full `Int` range traps *(unconfirmed)*.
+- **Nim:** `max(0, b - a + 1)`. **Groovy:** `max(to - from + 1, 0)`, clamped, as an open range with ends one apart would be −1.
+
+## Indexing, first and last
+
+- **Python:** `r[i]`, negative from the end; a slice of a range is a range, `range(0, 20, 2)[:5]` is `range(0, 10, 2)`.
+- **Julia:** `r[i]` checked (`BoundsError`); a decimal range's `r[i]` worked out fresh from its start and `(i - offset) * step` in twice precision.
+- **Swift:** a range's subscript is checked only in debug builds.
+
+## Equality
+
+| Language | `==` | Two empty ranges |
+|---|---|---|
+| Python | as sequences: length, then start, then step if more than one | equal: `range(0) == range(2, 1, 3)` |
+| Julia | `first`, `step`, `last` (the stop normalised), so by elements | equal |
+| Kotlin | `first`, `last`, `step` | equal; hash −1 |
+| Swift | the two bounds, "even for empty ranges" | `5..<5 != 15..<15` |
+| Groovy | `from`, `to` and the flags | by fields |
+
+## Printing
+
+Python `range(0, 20, 2)`; Julia `0:4`, `0:2:10`; Kotlin `1..10 step 3`, `10 downTo 1 step 2`, the normalised last; Swift `0...5`, `0..<5`; Groovy `5<..<20`; Raku `1..2`. Each prints as it is written, except Python's call.
+
+## Element types
+
+- **One per element type:** Kotlin's `IntRange`, `LongRange`, `CharRange`, `UIntRange`, `ULongRange`, each with its progression.
+- **Generic:** Rust, Swift, Julia; Julia's `StepRange{T, S}` lets the step's type differ. Nim's `HSlice[T, U]` lets the two ends differ, for `a .. ^1`.
+
+## Decimal ranges
+
+- **Julia:** `0:0.1:1` first looks for exact fractions (`rat`) to fix the count, else `round((stop - start) / step) + 1`, less one if it overshoots; a `StepRangeLen` of twice-precision numbers ([twiceprecision.jl](https://raw.githubusercontent.com/JuliaLang/julia/master/base/twiceprecision.jl)). `LinRange` "won't try to correct for floating point errors": `LinRange(-0.1, 0.3, 5)` gives `0.09999999999999999` where `range` gives `0.1` ([collections](https://docs.julialang.org/en/v1/base/collections/)). `StepRange`'s docs: "Neither T nor S should be floating point types".
+- **Swift:** a stride of `Double`s works out each point as `start + n * stride` (by FMA) "to avoid accumulating rounding error"; `through:` includes the end only if it lands on it exactly.
+- **Kotlin:** `1.0..2.0` is only for `contains`, not a loop. **Rust:** decimals don't implement `Step`, so no loop *(from memory)*.
+
+## Speed
+
+- **Rust [#45222](https://github.com/rust-lang/rust/issues/45222):** `a..=b` loops up to hundreds of times slower, the vectorizer refusing the extra end test ("loop control flow is not understood by vectorizer"), worst nested; closed Jul 2026 by PR #155114, a faster iterator for the new `RangeInclusive`.
+- A range passed in registers, as two or three numbers, is the norm in Rust and Swift *(unconfirmed)*; no note found that a range in a variable slows its loop *(unconfirmed)*.
+
+## An excluded start
+
+- **Groovy:** membership and looping start at `from + 1`. [GROOVY-10496](https://issues.apache.org/jira/browse/GROOVY-10496) (4.0.0, fixed in 4.0.1): `(5<..20).by(2)` lost the flag, and under `@CompileStatic` even `5 in (5<..20)` was true. GROOVY-9969, open since 2.5: an exclusive range of `long`s indexing an array comes out reversed.
+- **Raku:** a whole range starts at `succ(min)`, `1^..5` is 2, 3, 4, 5; membership compares strictly.
+
+## Ranges as slices
+
+The same type slices arrays in Rust (`&v[1..3]`, *(unconfirmed)*), Swift (any `RangeExpression`; a slice keeps the original positions), Julia (`v[2:end]`, `end` becoming `lastindex(v)`, *(unconfirmed)*) and Nim (`x[a .. ^b]`).
+
+## What it means for Caracal
+
+- **Normalise when made** (Kotlin, Julia): store `first` and `last` as the elements truly reached, so `0 <..< 10` is 1 to 9 and `0 .. 10 by 3` ends at 9. Then `in`, equality, printing and length need no flags, and Groovy's lost-flag bugs can't happen: the open ends are gone once the range exists.
+- **The value apart from its loop** (RFC 3550): two or three numbers, copied freely; the "past the end" test lives only in the loop, as `for` already does it.
+- **The open questions:** points or interval for `in`; `5 .. 1` empty or an error; length's type and overflow; equality by elements or by fields; how it prints; ends of two types.
