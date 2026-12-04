@@ -7,17 +7,6 @@
 // Every number type built and run, each at -O0 and -O2 (build_helpers.h): its sums, its overflow checks naming the
 // type, unsigned comparisons and printing (docs/design/numbers.md, docs/design/comparisons.md).
 
-namespace {
-
-constexpr unsigned long runtimeErrorExitCode = 101;
-
-std::string runtimeError(const std::string& message, int line, int column) {
-    return "error at run time: " + message + "\n --> program.car:" + std::to_string(line) + ":" +
-           std::to_string(column) + "\n";
-}
-
-} // namespace
-
 TEST(everyWholeTypeAddsAndPrints) {
     const ProgramRun run = buildAndRun("wholeTypes", R"(a: i8 = -100
 b: i16 = 30000

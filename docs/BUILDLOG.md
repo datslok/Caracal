@@ -149,3 +149,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A written whole exponent is an i64, or a u64 past it; past a u64 it is refused as any written number too large for its type. The span includes the brackets: `(2^64)`.
 - Measured, release build, a loop of 1,000 powers with values unknown while compiling: the program grows from 21.5 KB to 28.2 KB with `pow`, 36.9 KB with `powf` (its larger table); compile time from about 92 ms to 99 and 109 ms, nearly all LLVM optimising the inlined libc code. With constant inputs LLVM works the inlined `pow` out entirely.
 - Plants caught: the oddness rule dropped (the runtime test failed; its f32 cases shown); `x^3` multiplied out (`1.728` for the nearest `1.7279999999999998`); the square root unguarded (`-0.0`).
+
+### `range-values` (Dec 4 2026)
+
+- A range holds first, last, the step's size and two flags (down, empty), all worked out when made; the `<` marks are gone after that, so neither `in` nor a loop can lose them, Groovy's bug.
+- One u64 holds any two ends' distance and any step's size, the smallest i64's 2^63 too, so no 128-bit division (which would need compiler-rt's `__udivti3`).
+- A step larger than the whole type leaves one point; the size kept in the element's type may then be cut short, which only `in` reads, as a divisor guarded against 0.
+- A signed loop can't step with `nsw`: an i8 range by 200 keeps its size as -56, whose sum overflows as signed while the true point fits. Interval loops keep their `nsw`/`nuw` add of 1.
+- A decimal tested with `in` is converted to the element's type and back: equal only if whole; inside the ends the conversion is exact.
+- `runtimeError` and its exit code moved from two test files to `build_helpers`, as `range_test.cpp` needed a third copy.
+- clang-format split a long joined string into dozens of pieces; the expected lines are now `textLines`, as process_helpers.h says.
+- Plants caught: the open start ignored; `in` without the step test; a signed step read as unsigned (two tests); a written `by 0` allowed; the run-time zero check's message swapped.

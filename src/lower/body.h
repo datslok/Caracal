@@ -53,11 +53,14 @@ private:
         llvm::BasicBlock* exit;
         llvm::BasicBlock* header;
         bool isFor = false;
+        bool isRange = false;
         bool isSigned = true;
         llvm::Value* forVariable = nullptr;
         llvm::Type* variableType = nullptr;
-        // The last whole number it takes.
+        // The last whole number it takes, and how far each round steps: 1 up for an interval, a range's step.
         llvm::Value* last = nullptr;
+        llvm::Value* stepSize = nullptr;
+        llvm::Value* down = nullptr;
     };
     // An open `and` or `or`: the block that decided on the left value alone, and where the result is chosen.
     struct OpenShortCircuit {
@@ -87,6 +90,7 @@ private:
     llvm::Value* compareValues(program::Op comparison, llvm::Value* left, llvm::Value* right, program::Type leftType,
                                program::Type rightType);
     llvm::Value* inInterval(const program::Instruction& instruction);
+    llvm::Value* inRange(const program::Instruction& instruction);
     static llvm::CmpInst::Predicate predicateOf(program::Op comparison, bool decimal, bool isSigned);
     llvm::Value* wholeAgainstDecimal(program::Op comparison, llvm::Value* left, llvm::Value* right,
                                      program::Type leftType, program::Type rightType);
@@ -107,7 +111,16 @@ private:
     void startLoop();
     void exitUnless(llvm::Value* condition);
     llvm::Value* makeInterval(const program::Instruction& instruction);
+    llvm::Value* makeRange(const program::Instruction& instruction);
+    // A range's step, a whole number of any type by its true value: its size as a u64, and whether it counts down.
+    struct Step {
+        llvm::Value* size;
+        llvm::Value* down;
+    };
+    Step stepOf(llvm::Value* step, program::Type stepType);
     void startFor(const program::Instruction& instruction);
+    void startRangeFor(const program::Instruction& instruction, bool isSigned);
+    llvm::Value* stepOn(const OpenLoop& open, llvm::Value* current);
     void endLoop();
     void startShortCircuit(llvm::Value* left, bool isOr);
     llvm::Value* endShortCircuit(llvm::Value* right);

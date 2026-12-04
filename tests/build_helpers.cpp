@@ -76,3 +76,8 @@ ProgramRun buildAndRun(const std::string& testName, const std::string& source,
     CHECK_EQUAL(plainRun.exitCode, run.exitCode);
     return run;
 }
+
+std::string runtimeError(const std::string& message, int line, int column) {
+    return "error at run time: " + message + "\n --> program.car:" + std::to_string(line) + ":" +
+           std::to_string(column) + "\n";
+}

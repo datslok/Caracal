@@ -75,6 +75,10 @@ const char* opName(Op op) {
         return "makeInterval";
     case Op::inInterval:
         return "inInterval";
+    case Op::makeRange:
+        return "makeRange";
+    case Op::inRange:
+        return "inRange";
     case Op::forStart:
         return "forStart";
     case Op::breakLoop:
@@ -160,7 +164,12 @@ std::vector<std::string> programText(const program::Program& program, const base
         case Op::lessEqual:
         case Op::greater:
         case Op::greaterEqual:
+        case Op::inInterval:
+        case Op::inRange:
             line += std::format(" {} {}", value(instruction.first), value(instruction.second));
+            break;
+        case Op::makeRange:
+            line += std::format(" {} by {}", value(instruction.first), value(instruction.second));
             break;
         case Op::call: {
             const program::Function& called = program.functions[program::FunctionId{.value = instruction.first}];

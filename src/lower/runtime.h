@@ -71,6 +71,8 @@ public:
     void conversionOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, program::Type type,
                             std::string_view place);
     void divisionByZero(llvm::IRBuilder<>& builder, std::string_view place);
+    // "… a range's step can't be 0".
+    void zeroStep(llvm::IRBuilder<>& builder, std::string_view place);
 
     // At the program's start: keeps the bytes of stack back and sets up the handler that, when the stack runs out,
     // prints the run-time error and the call stack from where it broke in them (docs/design/errors.md).
@@ -91,6 +93,9 @@ private:
     llvm::Function* writeInteger();
     llvm::Function* writeDecimal(program::Type type);
     llvm::Function* defineWriteInteger();
+    // A run-time error whose message holds no numbers, its function made on first use into `function`.
+    void plainError(llvm::IRBuilder<>& builder, llvm::Function*& function, const char* name, std::string_view message,
+                    std::string_view place);
     // A run-time error's function: cold, never returning, defined by its body.
     llvm::Function* errorFunction(const char* name, llvm::ArrayRef<llvm::Type*> parameters);
     // Text kept in the program, each distinct text once.
@@ -122,6 +127,7 @@ private:
     llvm::Function* negationError = nullptr;
     llvm::Function* conversionError = nullptr;
     llvm::Function* divisionError = nullptr;
+    llvm::Function* zeroStepError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
     // Ordered by text, but only looked up: the program's layout follows the order of first use (rule 9).
     std::map<std::string, llvm::GlobalVariable*, std::less<>> texts;
