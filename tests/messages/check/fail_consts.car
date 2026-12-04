@@ -1,0 +1,9 @@
+# message at 7: const-loop: `a` is worked out from itself, through `b` (1)
+const a := b
+const b := a + 1
+# message at 7: const-loop: `c` is worked out from itself (1)
+const c := c
+half(x: f64) -> f64 := x / 2
+# message at 12: not-constant: a const is worked out while compiling, from numbers and other consts only (9)
+const h := half(2.0)
+print(a)

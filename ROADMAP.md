@@ -142,7 +142,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Decided: a `const` acts as the number written in its place, untyped as Go's: `decide-const-type`
         - [x] Decided: a function may have its own, seen from their line on: `decide-local-const`
         - [x] Read `const g := 9.81` and `const h: f32 = 9.81`; other lines after `const` refused: `const-parse`
-        - [ ] The script's consts worked out first, in the order they need, loops reported; each use is its number: `const-top-level`
+        - [x] The script's consts worked out first, in the order they need, loops reported; each use is its number: `const-top-level`
         - [ ] A function's own consts, seen from their line on: `const-local`
         - [ ] A const from a variable or a call refused; changing one refused; each message tested: `const-errors`
     - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere

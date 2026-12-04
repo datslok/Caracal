@@ -11,6 +11,15 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `const-top-level` (Dec 4 2026)
+
+- A script's `const` is its number: its formula is checked as any expression, its instructions and their numbers taken back out (`constants.cpp`), leaving a written number's operand without a type, or one with a type after `->` or `: T`. Each use is that operand again, so a const gives the very program its number written in place would; the tests compare the two.
+- Worked out before any body, each after the consts its formula names; functions and the script then see them all. The walk that orders functions became `orderByNeeds`, shared, so the consts' order costs no second copy.
+- A loop is `const-loop` ("`a` is worked out from itself, through `b`"), once; a formula that needs the program running (a call, a variable) is `not-constant`, for now one wording for every case.
+- Dividing by a const's zero doesn't warn (`Operand::fromConst`), as numbers.md says; a whole zero is still `division-by-zero`.
+- `Context` moved below `Operand` in `checker.h`, as a const keeps an operand.
+- Plants caught: the const-zero warning back; no take-back (instructions, then each number table); consts worked out in file order; a typed const's type ignored. Two first went uncaught: `tests.exe Const` missed tests named `consts…`, and leftovers outside every function's range showed in no program text, so the test now counts the whole program (MISTAKES.md).
+
 ### `const-parse` (Dec 4 2026)
 
 - `const g := 9.81` and `const h: f32 = 9.81` parse as `constDefinition` and `typedConstDefinition`, the plain definitions' shapes; the keyword makes no node.

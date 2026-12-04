@@ -1,6 +1,7 @@
 add_library(check STATIC
     body.cpp
     check.cpp
+    constants.cpp
     context.cpp
     expressions.cpp
     powers.cpp

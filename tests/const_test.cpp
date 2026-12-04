@@ -1,11 +1,14 @@
 #include "test.h"
 
+#include "build_helpers.h"
 #include "compile_helpers.h"
+#include "program_text.h"
 
 #include <string>
 #include <vector>
 
-// `const`: a number with a name, worked out while compiling (docs/design/syntax.md).
+// `const`: a number with a name, worked out while compiling; it acts exactly as the number written in its place
+// (docs/design/syntax.md).
 
 namespace {
 
@@ -19,6 +22,22 @@ std::vector<std::string> messages(const std::string& text) {
     return names;
 }
 
+// The checked program of one function, or "messages" when the text gave any.
+Lines checkedProgram(const std::string& text, std::string_view function = "script") {
+    auto front = runFrontEnd(text, Through::check);
+    if (!front->collector.empty()) {
+        return {"messages"};
+    }
+    return programText(front->program, front->names, function);
+}
+
+// How many instructions the program holds, in any function's range or none, and how many written numbers.
+std::string programSize(const std::string& text) {
+    const program::Program& program = runFrontEnd(text, Through::check)->program;
+    return std::to_string(program.instructions.size()) + " instructions, " + std::to_string(program.integers.size()) +
+           " whole numbers, " + std::to_string(program.decimals.size()) + " decimals";
+}
+
 using Messages = std::vector<std::string>;
 
 } // namespace
@@ -26,4 +45,74 @@ using Messages = std::vector<std::string>;
 // The broken line names `g`, not the word `const`, so its uses stay silent.
 TEST(aBrokenConstsUsesStaySilent) {
     CHECK_EQUAL(messages("const g := 1 +\nprint(g)\n"), (Messages{"expected-expression"}));
+}
+
+TEST(aConstMeetsATypeAsItsNumberWould) {
+    CHECK_EQUAL(checkedProgram("const g := 9.81\nt: f32 = 2.0\ny := g * t\n"),
+                checkedProgram("t: f32 = 2.0\ny := 9.81 * t\n"));
+    CHECK_EQUAL(checkedProgram("const g := 9.81\ny := g\n"), checkedProgram("y := 9.81\n"));
+    CHECK_EQUAL(checkedProgram("const n := 4\nslots: u8 = n\n"), checkedProgram("slots: u8 = 4\n"));
+}
+
+// Worked out step by step in the type met, as the formula written in place (docs/design/numbers.md).
+TEST(aConstsFormulaIsWorkedOutInTheTypeItMeets) {
+    CHECK_EQUAL(checkedProgram("const c := 0.1 * 0.1\nx: f32 = c\n"), checkedProgram("x: f32 = 0.1 * 0.1\n"));
+    CHECK_EQUAL(checkedProgram("const big := 2^100\nn: i64 = big // 2^90\n"), checkedProgram("n: i64 = 1024\n"));
+}
+
+TEST(theScriptsConstsAreReadyBeforeAnythingRuns) {
+    const std::string text = "print(fall(2.0))\nfall(t: f64) := 0.5 * g * t^2\nconst g := 9.81\n";
+    CHECK_EQUAL(checkedProgram(text, "fall"), checkedProgram("fall(t: f64) := 0.5 * 9.81 * t^2\n", "fall"));
+    CHECK_EQUAL(checkedProgram("const b := a * 2\nconst a := 3\nprint(b)\n"), checkedProgram("print(3 * 2)\n"));
+}
+
+// A const leaves nothing in the program; each use is its number.
+TEST(aConstLeavesNoInstructions) {
+    CHECK_EQUAL(checkedProgram("const h := 9.81 -> f32\nprint(1)\n"), checkedProgram("print(1)\n"));
+    CHECK_EQUAL(checkedProgram("const g := 9.81\n"), (Lines{}));
+    CHECK_EQUAL(programSize("const h := 9.81 -> f32\nconst n: u8 = 4\nprint(1)\n"), programSize("print(1)\n"));
+}
+
+TEST(aTypedConstKeepsItsType) {
+    CHECK_EQUAL(checkedProgram("const h: f32 = 9.81\nprint(h)\n"), checkedProgram("print(9.81 -> f32)\n"));
+    CHECK_EQUAL(checkedProgram("const h := 9.81 -> f32\nx := h\n"), checkedProgram("x := 9.81 -> f32\n"));
+    CHECK_EQUAL(checkedProgram("const n: u64 = 18446744073709551615\nx := n\n"),
+                checkedProgram("x := 18446744073709551615 -> u64\n"));
+    CHECK_EQUAL(messages("const h: f32 = 9.81\nx: f64 = h\n"), (Messages{"mismatched-types"}));
+    CHECK_EQUAL(messages("const n: u8 = 300\n"), (Messages{"number-doesnt-fit"}));
+}
+
+TEST(aConstTooLargeForWhereItIsUsedDoesntFit) {
+    CHECK_EQUAL(messages("const big := 2^100\nprint(big)\n"), (Messages{"number-doesnt-fit"}));
+}
+
+// Only a zero typed in place warns (docs/design/numbers.md); a whole zero stops, as written in place.
+TEST(aConstZeroDoesntWarn) {
+    CHECK_EQUAL(messages("const zero := 0.0\nx := 1.0 / zero\n"), (Messages{}));
+    CHECK_EQUAL(messages("x := 1.0 / 0.0\n"), (Messages{"decimal-division-by-zero"}));
+    CHECK_EQUAL(messages("const n := 0\nprint(7 // n)\n"), (Messages{"division-by-zero"}));
+}
+
+TEST(twoConstsWorkedOutFromEachOtherAreALoop) {
+    CHECK_EQUAL(messages("const a := b\nconst b := a\nprint(a)\n"), (Messages{"const-loop"}));
+    CHECK_EQUAL(messages("const a := a + 1\n"), (Messages{"const-loop"}));
+}
+
+TEST(aConstsNameIsTakenOnce) {
+    CHECK_EQUAL(messages("const g := 1\ng := 2\n"), (Messages{"already-defined"}));
+    CHECK_EQUAL(messages("const g := 1\nconst g := 2\n"), (Messages{"already-defined"}));
+    CHECK_EQUAL(messages("g(x: f64) := x\nconst g := 1\n"), (Messages{"already-defined"}));
+    CHECK_EQUAL(messages("const inf := 1\n"), (Messages{"already-defined"}));
+}
+
+TEST(aConstRunsAsItsNumber) {
+    const ProgramRun run = buildAndRun("constants", R"(print(fall(2.0))
+fall(t: f32) -> f32 := 0.5 * g * t^2
+const g := 9.81
+const big := 2^100
+print(big // 2^90)
+)");
+    CHECK_EQUAL(run.output, "19.62\n1024\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
 }
