@@ -110,6 +110,44 @@ TEST(rangesTakeWholeSums) {
     CHECK_EQUAL(expression("0 ..< n"), "(..< 0 n)");
 }
 
+// All four of maths' intervals (docs/design/intervals.md).
+TEST(aLessBesideAnEndLeavesItOut) {
+    CHECK_EQUAL(expression("0 <.. 1"), "(<.. 0 1)");
+    CHECK_EQUAL(expression("0 <..< 1"), "(<..< 0 1)");
+    CHECK_EQUAL(expression("a + 1 <..< b - 1"), "(<..< (+ a 1) (- b 1))");
+}
+
+// `by` binds below `..`, its step a whole sum (docs/design/syntax.md, the table).
+TEST(aStepComesAfterAnInterval) {
+    CHECK_EQUAL(expression("0 .. n - 1 by 2"), "(by (.. 0 (- n 1)) 2)");
+    CHECK_EQUAL(expression("10 .. 0 by -1"), "(by (.. 10 0) (- 1))");
+    CHECK_EQUAL(expression("0.0 <.. 1.0 by dt * 2"), "(by (<.. 0.0 1.0) (* dt 2))");
+    CHECK_EQUAL(expression("r by 2"), "(by r 2)");
+}
+
+TEST(inTestsAgainstAWholeInterval) {
+    CHECK_EQUAL(expression("x in 0 .. n - 1"), "(in x (.. 0 (- n 1)))");
+    CHECK_EQUAL(expression("x \U00002208 0 <.. 1"), "(in x (<.. 0 1))");
+    CHECK_EQUAL(expression("x in 0 .. 10 by 2"), "(in x (by (.. 0 10) 2))");
+    CHECK_EQUAL(expression("x in a .. b and y in c .. d"), "(and (in x (.. a b)) (in y (.. c d)))");
+    CHECK_EQUAL(expression("(x in r) == found"), "(== (paren (in x r)) found)");
+}
+
+// Messages: tests/messages/parse/fail_brackets_needed.car
+TEST(aRangeTakesOneStep) {
+    CHECK_EQUAL(refused("0 .. 10 by 2 by 3"), "brackets-needed");
+    CHECK_EQUAL(refused("0 .. 10 by 2 .. 20"), "brackets-needed");
+    CHECK_EQUAL(refused("0 <.. 1 ..< 2"), "brackets-needed");
+}
+
+// `in` never chains (the user's rule, docs/design/syntax.md). Messages: tests/messages/parse/fail_mixed_chain.car
+TEST(inNeverChains) {
+    CHECK_EQUAL(refused("a < b in r"), "mixed-chain");
+    CHECK_EQUAL(refused("x in r == found"), "mixed-chain");
+    CHECK_EQUAL(refused("x in r in s"), "mixed-chain");
+    CHECK_EQUAL(refused("not x in r"), "brackets-needed");
+}
+
 // Conversions (docs/design/syntax.md): `->` below arithmetic, above comparisons.
 
 TEST(anArrowConvertsAllOnItsLeft) {
@@ -305,6 +343,8 @@ TEST(aShortBodyMayShareItsHeadersLine) {
                 "(ifStatement a (block (expressionStatement (call f)))) (expressionStatement (call g))");
     CHECK_EQUAL(parsed("while i < n: i += 1\n").tree, "(whileStatement (< i n) (block (+= i 1)))");
     CHECK_EQUAL(parsed("for i in 1 .. n: x := i\n").tree, "(forStatement i (.. 1 n) (block (definition x i)))");
+    CHECK_EQUAL(parsed("for i in 0 <.. n by 2: x := i\n").tree,
+                "(forStatement i (by (<.. 0 n) 2) (block (definition x i)))");
 }
 
 TEST(clausesMayFollowAOneLineIf) {

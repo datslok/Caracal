@@ -26,10 +26,10 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 ## Expressions
 
 - **Dijkstra's shunting yard** (`expression.cpp`): operands go straight into the tree; operators and brackets wait on a stack until the next operator shows which binds first. The output is postorder, as stored.
-- **The operator table** (`precedence.cpp`): `order(left, right)` answers left first, right first, ambiguous, or chain, Carbon's partial order. Its rows and exceptions are the user's table in `syntax.md`: `^` top-down, a sign below `^`, `%` apart from `+ - * / //`, nothing after `/` or `//`, `..` once, `and` apart from `or`, `not` only before `and` and `or`, nothing tighter after `->`'s type, `->` apart from ranges.
+- **The operator table** (`precedence.cpp`): `order(left, right)` answers left first, right first, ambiguous, or chain, Carbon's partial order. Its rows and exceptions are the user's table in `syntax.md`: `^` top-down, a sign below `^`, `%` apart from `+ - * / //`, nothing after `/` or `//`, `..` and its three open forms once, `by` once and below them (no interval after it), `and` apart from `or`, `not` only before `and` and `or`, nothing tighter after `->`'s type, `->` apart from intervals. `by` is an `infixOperator`; `in` sits with the comparisons.
 - **A conversion** (`->`) takes only a name after it, its type, and becomes a `conversion` node of the value and the type.
 - **Prefix operators** are checked against the operator before them (`prefixMayFollow`): `a == not b` and `not not a` need brackets.
-- **Chains:** a comparison meeting a comparison finishes it and marks itself `chainedComparison`, whose left child is the comparison before it; directions must match (`comparisonsChain`). `!=` never chains.
+- **Chains:** a comparison meeting a comparison finishes it and marks itself `chainedComparison`, whose left child is the comparison before it; directions must match (`comparisonsChain`). `!=` and `in` never chain; `in` gets its own message offering both readings.
 - **Brackets** are kept as `paren` nodes, for the formatter later; a call's arguments are separated by commas.
 
 ## Mistakes

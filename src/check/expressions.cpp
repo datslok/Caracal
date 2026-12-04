@@ -453,6 +453,11 @@ Operand BodyChecker::infix(lex::TokenKind op, base::Span opSpan, const Operand& 
     case lex::TokenKind::dotDot:
     case lex::TokenKind::dotDotLess:
         return range(op, left, right);
+    case lex::TokenKind::lessDotDot:
+    case lex::TokenKind::lessDotDotLess:
+    case lex::TokenKind::inKeyword:
+    case lex::TokenKind::byKeyword:
+        return notBuiltYet(op, joined(left.span, right.span));
     case lex::TokenKind::less:
     case lex::TokenKind::lessEqual:
     case lex::TokenKind::greater:
@@ -463,6 +468,15 @@ Operand BodyChecker::infix(lex::TokenKind op, base::Span opSpan, const Operand& 
     default:
         return arithmetic(op, opSpan, left, right);
     }
+}
+
+// The interval forms the parser reads but later substeps build (ROADMAP.md).
+Operand BodyChecker::notBuiltYet(lex::TokenKind op, base::Span span) {
+    const std::string message = op == lex::TokenKind::byKeyword
+                                    ? std::string("a step, `by`, isn't built yet")
+                                    : std::format("`{}` isn't built yet", lex::spelling(op));
+    context.report(diagnostics::Kind::notBuiltYet, span, message);
+    return {.kind = OperandKind::error, .span = span};
 }
 
 Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {

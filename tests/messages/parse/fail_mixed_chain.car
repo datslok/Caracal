@@ -8,6 +8,9 @@ a == b < c
 # message at 8: mixed-chain: `!=` doesn't chain (2)
 # help: write `a != b and b != c`
 a != b != c
+# message at 7: mixed-chain: `in` doesn't chain (2)
+# help: write `(a < b) in c` or `a < b and b in c`
+a < b in r
 # These are fine.
 0 < x <= 1
 a == b == c

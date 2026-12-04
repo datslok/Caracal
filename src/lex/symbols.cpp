@@ -18,7 +18,9 @@ struct Operator {
 
 // Every operator, longest first, so `//=` wins over `//` and `/`.
 constexpr std::array operators{
+    Operator{.text = "<..<", .kind = TokenKind::lessDotDotLess},
     Operator{.text = "//=", .kind = TokenKind::slashSlashEqual},
+    Operator{.text = "<..", .kind = TokenKind::lessDotDot},
     Operator{.text = "..<", .kind = TokenKind::dotDotLess},
     Operator{.text = ":=", .kind = TokenKind::colonEqual},
     Operator{.text = "==", .kind = TokenKind::equalEqual},
@@ -126,7 +128,8 @@ void Lexer::lexSymbol(char32_t codePoint, std::uint32_t length) {
 
 // The longest operator starting with first, which takes firstLength bytes of the text (3 for `−`).
 void Lexer::lexOperator(char first, std::uint32_t firstLength) {
-    const std::string_view after = text.substr(offset + firstLength, 2);
+    // Three after the first: the longest operator, `<..<`, has four.
+    const std::string_view after = text.substr(offset + firstLength, 3);
     if (first == '*' && after.starts_with('*')) {
         // Read as `^` from then on, so the fix is sure (Clang's rule).
         report(diagnostics::Kind::wrongOperator, offset, firstLength + 1, "a power is written `^`, not `**`",

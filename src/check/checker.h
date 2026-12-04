@@ -261,6 +261,7 @@ private:
     Operand valueOperand(program::InstructionId id, program::Type type, base::Span span) const;
     Operand prefix(std::uint32_t node, const Operand& operand);
     Operand infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand notBuiltYet(lex::TokenKind op, base::Span span);
     Operand arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     program::Type arithmeticType(const Operand& left, const Operand& right) const;
     bool meets(const Operand& side, program::Type type) const;

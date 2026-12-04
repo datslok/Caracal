@@ -436,6 +436,16 @@ TEST(everyOperatorIsItsOwnToken) {
     CHECK(lexed->collector.empty());
 }
 
+// A `<` beside `..` leaves that end out (docs/design/intervals.md); `<..<` is one token, not `<..` and `<`.
+TEST(anIntervalsOpenEndsAreTokens) {
+    auto lexed = lexOnly("a <.. b <..< c ..< d .. e < f\n");
+    CHECK(kindsOf(lexed->tokens) ==
+          (std::vector{TokenKind::name, TokenKind::lessDotDot, TokenKind::name, TokenKind::lessDotDotLess,
+                       TokenKind::name, TokenKind::dotDotLess, TokenKind::name, TokenKind::dotDot, TokenKind::name,
+                       TokenKind::less, TokenKind::name, TokenKind::endOfLine, TokenKind::endOfFile}));
+    CHECK(lexed->collector.empty());
+}
+
 // The maths symbols give the same tokens as their keyboard forms (the user's choice, docs/design/names.md):
 // ≤ ≥ ≠ ∈ ↦, and the minus sign − pasted from a PDF.
 TEST(mathsSymbolsAreTheirKeyboardTwins) {

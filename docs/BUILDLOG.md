@@ -12,6 +12,15 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `parse-interval-forms` (Dec 4 2026)
+
+- `<..` and `<..<` are tokens; `<..<` is the first four-character operator, so the lexer looks three characters past the first, not two.
+- `by` is its own row of the table, below `..` and above the comparisons: `x in 0 .. 10 by 2` is `x in ((0 .. 10) by 2)`. Two `by`s, or an interval after a `by`, ask for brackets; the first gets its own message, "a range takes one `by`".
+- `in` joins the comparisons' row and never chains (the user's rule): its message offers both readings, `(a < b) in c` or `a < b and b in c`. `not x in r` already needed brackets.
+- The checker answers `not-built-yet` for `<..`, `<..<`, `by` and `in` until the next substeps build them, so no program reaches lowering with them.
+- `r by 2`, a step after an interval kept in a variable, parses; whether its left side is an interval is the checker's to say, by type.
+- Plants caught: `by` dropped from the table (five tests); `in` allowed to chain as `<` (two).
+
 ### `type-table` (Dec 4 2026)
 
 - A type built from others (`Interval[u8]`, `Range[i64]`; tuples next) is a row of the program's `TypeTable`, its number past the named types', so `Type` stays one small number and comparing two types stays one compare. A shape asked for again gets its first number, found by a hash of the shape, never by an address (rule 9).

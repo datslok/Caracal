@@ -8,18 +8,20 @@ namespace {
 int rank(Group group) {
     switch (group) {
     case Group::power:
-        return 9;
+        return 10;
     case Group::sign:
-        return 8;
+        return 9;
     case Group::multiply:
     case Group::divide:
     case Group::remainder:
-        return 7;
+        return 8;
     case Group::add:
-        return 6;
+        return 7;
     case Group::convert:
-        return 5;
+        return 6;
     case Group::range:
+        return 5;
+    case Group::step:
         return 4;
     case Group::compare:
         return 3;
@@ -77,7 +79,12 @@ std::optional<Group> binaryGroup(lex::TokenKind kind) {
         return Group::convert;
     case lex::TokenKind::dotDot:
     case lex::TokenKind::dotDotLess:
+    case lex::TokenKind::lessDotDot:
+    case lex::TokenKind::lessDotDotLess:
         return Group::range;
+    case lex::TokenKind::byKeyword:
+        return Group::step;
+    case lex::TokenKind::inKeyword:
     case lex::TokenKind::less:
     case lex::TokenKind::lessEqual:
     case lex::TokenKind::greater:
@@ -115,6 +122,7 @@ Order order(Group left, Group right) {
         case Group::divide:
         case Group::remainder:
         case Group::range:
+        case Group::step:
             return Order::ambiguous;
         case Group::compare:
             return Order::chain;
@@ -125,14 +133,16 @@ Order order(Group left, Group right) {
     const bool remainderWithArithmetic =
         (left == Group::remainder && isArithmetic(right)) || (right == Group::remainder && isArithmetic(left));
     const bool afterDivision = left == Group::divide && right == Group::multiply;
+    // `0 .. 10 by 2 .. 20`: a range is made once, its step last.
+    const bool intervalAfterStep = left == Group::step && right == Group::range;
     const bool andWithOr = isLogic(left) && isLogic(right);
     const bool notBeforeAnythingButLogic = left == Group::notOperator && !isLogic(right);
-    // `a + b -> f64 * 2` reads two ways; until ranges are values, so does `1 .. n -> u8` (docs/design/syntax.md).
+    // `a + b -> f64 * 2` reads two ways, and so does `1 .. n -> u8`: the interval or its end (docs/design/syntax.md).
     const bool tighterAfterConversion = left == Group::convert && rank(right) > rank(Group::convert);
     const bool conversionBesideRange =
         (left == Group::convert && right == Group::range) || (left == Group::range && right == Group::convert);
-    if (remainderWithArithmetic || afterDivision || andWithOr || notBeforeAnythingButLogic || tighterAfterConversion ||
-        conversionBesideRange) {
+    if (remainderWithArithmetic || afterDivision || intervalAfterStep || andWithOr || notBeforeAnythingButLogic ||
+        tighterAfterConversion || conversionBesideRange) {
         return Order::ambiguous;
     }
     // Equal ranks left here are `*` before `/`, which go left to right.
