@@ -60,7 +60,23 @@ Research for phase 3's step "Powers, `^`" (ROADMAP.md), following [NUMBER_RULES.
 - **IEEE 754-2019** has three: `pow`, `pown` (a whole exponent, defined for negative bases) and `powr` (refuses negative bases and `0^0`, `inf^0`, `1^inf`) ([background](https://grouper.ieee.org/groups/msc/ANSI_IEEE-Std-754-2019/background/power.txt)); an erratum on `pow(+1, qNaN)` and `pow(inf, 0)` ([errata](https://speleotrove.com/misc/IEEE754-errata-2019.html)).
 - **Fortran:** a whole number to a negative whole power is `1/(x**ABS(y))` in whole division, so `2**(-3)` is 0 ([F2018](https://j3-fortran.org/doc/year/18/18-007r1.pdf) §10.1.5.2).
 
+## 7. Measured (Dec 4 2026)
+
+LLVM libc at `llvmorg-23.1.3` (our LLVM), Clang 23.1.3 `-O2`, `LIBC_MATH_NO_ERRNO | LIBC_MATH_NO_EXCEPT`, each function called through a non-inlined wrapper; 2²⁰ inputs ten times, bases uniform in [0.5, 100], powers in [−3, 3]; "Windows" is the `pow` MinGW's UCRT64 links. One run on the user's machine, so a guide, not a benchmark suite.
+
+| Per call | plain x86-64 | with FMA (`-march=native`) |
+|---|---|---|
+| `x*x`, for scale | 1.0 ns | 1.0 ns |
+| LLVM libc `pow` | 14.4 ns | 13.4 ns |
+| Windows `pow` | 9.3 ns | 10.0 ns |
+| LLVM libc `powf` | 10.0 ns | 5.4 ns |
+| Windows `powf` | 6.7 ns | 6.4 ns |
+
+- **Last-bit differences out of 2²⁰:** Windows' `pow` against LLVM's 5,613 (0.5%), so Windows' isn't correctly rounded; `powf` 103; `x*x*x` against the correctly rounded cube 275,441 (26%).
+- **Not measured yet:** `LIBC_MATH_ASSUME_ROUND_NEAREST_ONLY`, which skips reading the rounding mode; Caracal never changes it.
+
 ## What it means for Caracal
 
 - **Correctly rounded powers make rule 9 free:** the one nearest number is the same on every system, CPU and build, and equals the exact rewrites (x·x, 1/x, `sqrt`). LLVM libc gives that as headers, LLVM's own code, under our own function names so LLVM neither rewrites nor folds them with the host's library.
-- **Open for the user:** whether `x^3` is the correctly rounded cube or Julia's `x*x*x`; the exponent's types; a whole base with a decimal power; where LLVM libc's headers come from.
+- **Decided** (the user's choice, Dec 4 2026, [numbers.md](../design/numbers.md)): correctly rounded, LLVM libc's now, our own later.
+- **Open for the user:** whether `x^3` is the correctly rounded cube or Julia's `x*x*x`; the exponent's types; a whole base with a decimal power.
