@@ -124,15 +124,6 @@ float outsideF32(std::string_view digits) {
     return digits.starts_with('-') ? -size : size;
 }
 
-double asDouble(const Operand& operand) {
-    return operand.kind == OperandKind::wholeNumber ? operand.whole.toDouble() : operand.decimal;
-}
-
-// Rounded once from a whole number's exact value, as when it meets an f32.
-float asF32(const Operand& operand) {
-    return operand.kind == OperandKind::wholeNumber ? nearestF32(operand.whole.toString()) : operand.decimalF32;
-}
-
 double floorDivideOf(double dividend, double divisor) {
     return runtime::caracalFloorDivide(dividend, divisor);
 }
@@ -190,6 +181,14 @@ float nearestF32(std::string_view digits) {
     float value = 0;
     const std::from_chars_result read = std::from_chars(digits.data(), digits.data() + digits.size(), value);
     return read.ec == std::errc::result_out_of_range ? outsideF32(digits) : value;
+}
+
+double asDouble(const Operand& operand) {
+    return operand.kind == OperandKind::wholeNumber ? operand.whole.toDouble() : operand.decimal;
+}
+
+float asF32(const Operand& operand) {
+    return operand.kind == OperandKind::wholeNumber ? nearestF32(operand.whole.toString()) : operand.decimalF32;
 }
 
 program::InstructionId BodyChecker::emit(program::Instruction instruction) {
@@ -354,16 +353,20 @@ program::InstructionId BodyChecker::constant(const Operand& operand, Type type) 
     return emit({.op = Op::decimal, .type = type, .first = id.value});
 }
 
-void BodyChecker::reportIfOutside(const Operand& operand, Type type) {
+bool BodyChecker::reportIfOutside(const Operand& operand, Type type) {
     if (operand.whole < base::BigInteger(program::smallestOf(type))) {
         context.report(diagnostics::Kind::numberDoesntFit, operand.span,
                        std::format("`{}` is too small for {}; the smallest is {}", context.textOf(operand.span),
                                    describe(type), program::smallestOf(type)));
-    } else if (operand.whole > base::BigInteger::fromUnsigned(program::largestOf(type))) {
+        return true;
+    }
+    if (operand.whole > base::BigInteger::fromUnsigned(program::largestOf(type))) {
         context.report(diagnostics::Kind::numberDoesntFit, operand.span,
                        std::format("`{}` is too large for {}; the largest is {}", context.textOf(operand.span),
                                    describe(type), program::largestOf(type)));
+        return true;
     }
+    return false;
 }
 
 // The operand as a value of the given type, which it fits.

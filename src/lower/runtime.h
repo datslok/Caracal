@@ -41,6 +41,13 @@ public:
     std::pair<llvm::Value*, llvm::Value*> wholePower(llvm::IRBuilder<>& builder, llvm::Value* number,
                                                      llvm::Value* exponent, program::Type type);
 
+    // A decimal to a decimal power of its type, correctly rounded by LLVM libc (docs/design/powers.md).
+    llvm::Value* decimalPower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent);
+    // A decimal to a whole power widened to an i64, read as unsigned or signed: an odd one past what the decimal
+    // holds exactly still gives a negative base its sign (the user's rule).
+    llvm::Value* wholeExponentPower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent,
+                                    bool unsignedExponent);
+
     // A 64-bit whole number against an f64 by their true values: an i32 holding one of runtime.h's orders.
     llvm::Value* compareWholeDecimal(llvm::IRBuilder<>& builder, llvm::Value* whole, llvm::Value* decimal,
                                      bool isUnsigned);

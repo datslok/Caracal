@@ -8,6 +8,20 @@ print(2^100000)
 print(3^5000)
 # message at 7: number-doesnt-fit: `2^63` is too large for an i64; the largest is 9223372036854775807 (4)
 print(2^63)
+# A decimal exponent has a decimal base's type, as `f32 * f64` is an error (docs/design/powers.md).
+f: f32 = 2
+d := 3.0
+# message at 8: mismatched-types: `^` can't mix an f32 and an f64 (1)
+# help: write `(f -> f64)^d`
+print(f^d)
+# message at 8: mismatched-types: `^` can't mix an f64 and an f32 (1)
+# help: write `d^(f -> f64)`
+print(d^f)
+# A written exponent fits the widest whole type, as any written number fits the type it meets.
+# message at 11: number-doesnt-fit: `(2^64)` is too large for a u64; the largest is 18446744073709551615 (6)
+print(2.0^(2^64))
+# message at 9: number-doesnt-fit: `(2^64)` is too large for a u64; the largest is 18446744073709551615 (6)
+print(d^(2^64))
 ok := n < 3
 # message at 7: mismatched-types: `^` takes numbers, but this is true or false (2)
 print(ok^2)

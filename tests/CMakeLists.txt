@@ -33,6 +33,7 @@ add_executable(tests
     stack_overflow_test.cpp
     build_helpers.cpp
     number_types_test.cpp
+    decimal_powers_test.cpp
     run_test.cpp
     run_command_test.cpp
     start_program_test.cpp

@@ -1,6 +1,11 @@
 #include "check/checker.h"
 
+#include "runtime/runtime.h"
+
+#include <cstdint>
 #include <format>
+#include <limits>
+#include <optional>
 
 namespace check {
 
@@ -24,12 +29,17 @@ bool isWrittenNegative(const Operand& exponent) {
     return exponent.kind == OperandKind::wholeNumber && exponent.whole < base::BigInteger(0);
 }
 
+// A written whole exponent's type: the widest that holds it, an i64, or a u64 past the i64's largest.
+Type writtenExponentType(const base::BigInteger& exponent) {
+    return exponent > base::BigInteger(std::numeric_limits<std::int64_t>::max()) ? Type::u64 : Type::i64;
+}
+
 } // namespace
 
 /*
  * `number ^ exponent` (the user's rules, docs/design/powers.md): a whole number to a whole power stays whole, in the
  * number's type, whatever the exponent's whole type; written ones are worked out exactly. A decimal side, or a
- * negative power written in the code, makes a decimal power, which waits for its step.
+ * negative power written in the code, makes a decimal power.
  */
 Operand BodyChecker::power(base::Span opSpan, const Operand& number, const Operand& exponent) {
     const base::Span span = joined(number.span, exponent.span);
@@ -42,8 +52,7 @@ Operand BodyChecker::power(base::Span opSpan, const Operand& number, const Opera
         }
     }
     if (isDecimalSide(number) || isDecimalSide(exponent) || isWrittenNegative(exponent)) {
-        context.report(diagnostics::Kind::notBuiltYet, opSpan, "decimal powers aren't built yet");
-        return broken;
+        return decimalPower(opSpan, number, exponent);
     }
     if (number.kind == OperandKind::wholeNumber && exponent.kind == OperandKind::wholeNumber) {
         Operand folded = foldPower(number.whole, exponent.whole, span);
@@ -61,6 +70,77 @@ Operand BodyChecker::power(base::Span opSpan, const Operand& number, const Opera
                               .second = exponentValue.value,
                               .at = opSpan.start}),
                         type, span);
+}
+
+/*
+ * A decimal power (the user's rules, docs/design/powers.md), in a typed decimal side's type, else an f64: a whole
+ * number meeting a decimal becomes it, a decimal exponent must have a decimal base's type, a whole exponent keeps
+ * its own. Two written numbers are worked out by the runtime's own functions, so folded or not, the same bits.
+ */
+Operand BodyChecker::decimalPower(base::Span opSpan, const Operand& number, const Operand& exponent) {
+    const base::Span span = joined(number.span, exponent.span);
+    const std::optional<Type> numberType = typeOf(number);
+    const std::optional<Type> exponentType = typeOf(exponent);
+    const bool decimalNumber = numberType && isDecimal(*numberType);
+    const bool decimalExponent = exponentType && isDecimal(*exponentType);
+    if (decimalNumber && decimalExponent && *numberType != *exponentType) {
+        // The f32 side widened, which loses nothing.
+        const std::string_view numberText = context.textOf(number.span);
+        const std::string_view exponentText = context.textOf(exponent.span);
+        const std::string fix = *numberType == Type::f32 ? std::format("({} -> f64)^{}", numberText, exponentText)
+                                                         : std::format("{}^({} -> f64)", numberText, exponentText);
+        context.report(diagnostics::Kind::mismatchedTypes, opSpan,
+                       std::format("`^` can't mix {} and {}", describe(*numberType), describe(*exponentType)),
+                       {{.text = std::format("write `{}`", fix)}});
+        return {.kind = OperandKind::error, .span = span};
+    }
+    if (isWritten(number) && isWritten(exponent)) {
+        Operand folded = foldDecimalPower(number, exponent, span);
+        folded.span = span;
+        return folded;
+    }
+    const Type type = decimalNumber ? *numberType : decimalExponent ? *exponentType : Type::f64;
+    const program::InstructionId numberValue = widened(number, type, opSpan);
+    const program::InstructionId exponentValue =
+        isDecimalSide(exponent) ? widened(exponent, type, opSpan) : wholeExponent(exponent);
+    return valueOperand(emit({.op = Op::power,
+                              .type = type,
+                              .first = numberValue.value,
+                              .second = exponentValue.value,
+                              .at = opSpan.start}),
+                        type, span);
+}
+
+// A whole exponent as a value of its own type; a written one in the widest type holding it, checked to fit as any
+// written number is.
+program::InstructionId BodyChecker::wholeExponent(const Operand& exponent) {
+    if (isWritten(exponent)) {
+        return materialize(exponent, writtenExponentType(exponent.whole));
+    }
+    return materialize(exponent, exponent.type);
+}
+
+// In both decimal types a written number may meet, each by the runtime's function for that type, as the program.
+Operand BodyChecker::foldDecimalPower(const Operand& number, const Operand& exponent, base::Span span) {
+    if (exponent.kind == OperandKind::decimalNumber) {
+        return {.kind = OperandKind::decimalNumber,
+                .decimal = runtime::caracalPower(asDouble(number), exponent.decimal),
+                .decimalF32 = runtime::caracalPowerF32(asF32(number), exponent.decimalF32)};
+    }
+    const Type exponentType = writtenExponentType(exponent.whole);
+    if (reportIfOutside(exponent, exponentType)) {
+        return {.kind = OperandKind::error, .span = span};
+    }
+    const std::uint64_t bits = exponent.whole.lowBits();
+    if (exponentType == Type::u64) {
+        return {.kind = OperandKind::decimalNumber,
+                .decimal = runtime::caracalPowerUnsigned(asDouble(number), bits),
+                .decimalF32 = runtime::caracalPowerUnsignedF32(asF32(number), bits)};
+    }
+    const auto signedExponent = static_cast<long long>(bits);
+    return {.kind = OperandKind::decimalNumber,
+            .decimal = runtime::caracalPowerWhole(asDouble(number), signedExponent),
+            .decimalF32 = runtime::caracalPowerWholeF32(asF32(number), signedExponent)};
 }
 
 /*

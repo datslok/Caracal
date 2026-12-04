@@ -210,3 +210,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The libc's includes written in angle brackets, as outside code: the docs check's layer rule read `"src/__support/..."` as our own `src/`.
 - A correctly rounded power must equal x*x, 1/x and the square root, each rounded once by IEEE: 600,000 random cases a type, in the GCC build.
 - Plants caught: line-ending settings removed; the skip of a current target removed; a 39-digit commit; the power one step off in its last bit (five mismatches shown).
+
+### `power-decimal` (Dec 4 2026)
+
+- First checked whether Clang's default contracted multiply-adds could make LLVM libc's bits depend on the processor: fused, unfused and `-ffp-contract=off` agreed on 30 million inputs each and ran equally fast, so the runtime is now built with contraction off, the same by construction ([POWERS.md](research/POWERS.md) §1).
+- Folding calls the same runtime functions the program calls, built by GCC; correct rounding makes GCC's and clang's builds agree. A written decimal folds in both types, so `t * 10^-3` with an `f32` `t` uses the f32 nearest 0.001.
+- The shortcuts live in lowering, on a constant exponent: x*x, 1/x, 1, x and the square root guarded as LLVM guards it (`(-0.0)^0.5` is `0.0`, `(-inf)^0.5` is `inf`).
+- A written whole exponent is an i64, or a u64 past it; past a u64 it is refused as any written number too large for its type. The span includes the brackets: `(2^64)`.
+- Measured, release build, a loop of 1,000 powers with values unknown while compiling: the program grows from 21.5 KB to 28.2 KB with `pow`, 36.9 KB with `powf` (its larger table); compile time from about 92 ms to 99 and 109 ms, nearly all LLVM optimising the inlined libc code. With constant inputs LLVM works the inlined `pow` out entirely.
+- Plants caught: the oddness rule dropped (the runtime test failed; its f32 cases shown); `x^3` multiplied out (`1.728` for the nearest `1.7279999999999998`); the square root unguarded (`-0.0`).
