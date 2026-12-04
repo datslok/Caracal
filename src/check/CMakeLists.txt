@@ -3,6 +3,7 @@ add_library(check STATIC
     check.cpp
     context.cpp
     expressions.cpp
+    powers.cpp
     scopes.cpp
     suggest.cpp
     tree_shape.cpp

@@ -73,6 +73,7 @@ private:
     llvm::Value* floorDivide(llvm::Value* left, llvm::Value* right, program::Type type, base::Position at);
     llvm::Value* remainder(llvm::Value* left, llvm::Value* right, base::Position at);
     llvm::Value* divide(const program::Instruction& instruction, llvm::Value* left, llvm::Value* right);
+    llvm::Value* power(const program::Instruction& instruction);
     llvm::Value* negate(const program::Instruction& instruction);
     llvm::Value* convert(const program::Instruction& instruction);
     llvm::Value* convertWhole(llvm::Value* value, program::Type from, program::Type to, base::Position at);

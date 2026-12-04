@@ -44,8 +44,6 @@ public:
 
 private:
     llvm::Function* declare(const char* name, llvm::FunctionType* type);
-    // Memory in the function's first block, so it is a fixed slot of the frame.
-    llvm::Value* frameSlot(llvm::IRBuilder<>& builder, llvm::Type* type);
 
     llvm::Module& module;
     std::vector<Import>& imports;

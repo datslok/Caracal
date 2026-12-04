@@ -1,6 +1,6 @@
 # Parts of the slice's grammar that wait for later steps.
-# message at 8: not-built-yet: powers aren't built yet (1)
-print(2^3)
+# message at 10: not-built-yet: decimal powers aren't built yet (1)
+print(2.0^3)
 # message at 8: not-built-yet: a parameter without a type isn't built yet (1)
 # help: write one, as in `x: f64`
 double(x) := 2 * x

@@ -121,6 +121,10 @@ enum class Op : std::uint8_t {
     floorDivide,
     // Takes the sign of the divisor, as Python's `%`, so `(a // b) * b + a % b == a`.
     remainder,
+    // `first` to the power `second` (docs/design/powers.md), whole numbers only for now: `first` of the
+    // instruction's type, `second` of any whole type. A negative power or a result that doesn't fit stops the
+    // program, at `at`.
+    power,
     // `first`, of the instruction's type.
     negate,
     // `first` as the instruction's type, another number type (docs/design/numbers.md): between whole types the

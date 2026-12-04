@@ -1,5 +1,7 @@
 #include "lower/runtime.h"
 
+#include "lower/frame_slot.h"
+
 #include "runtime/bitcode.h"
 #include "runtime/runtime.h"
 #include "runtime/stack_table.h"
@@ -357,37 +359,80 @@ void Runtime::callError(llvm::IRBuilder<>& builder, llvm::Function* function, st
     builder.CreateUnreachable();
 }
 
-/*
- * caracal.overflow(left, operator, operatorLength, right, isSigned, ending, endingLength, place, placeLength):
- * "… left + right doesn't fit in u8". One function for every type, the type's words handed in, so a program has one
- * however many types it uses.
- */
 void Runtime::overflow(llvm::IRBuilder<>& builder, llvm::Value* left, std::string_view operatorText, llvm::Value* right,
                        program::Type type, std::string_view place) {
-    if (!overflowError) {
+    const bool isSigned = !program::isUnsigned(type);
+    binaryError(builder, {.number = left, .isSigned = isSigned}, operatorText, {.number = right, .isSigned = isSigned},
+                doesNotFit(type), place);
+}
+
+void Runtime::powerOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent,
+                            bool exponentIsSigned, program::Type type, std::string_view place) {
+    binaryError(builder, {.number = number, .isSigned = !program::isUnsigned(type)}, "^",
+                {.number = exponent, .isSigned = exponentIsSigned}, doesNotFit(type), place);
+}
+
+void Runtime::negativePower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent, program::Type type,
+                            std::string_view place) {
+    binaryError(builder, {.number = number, .isSigned = !program::isUnsigned(type)}, "^",
+                {.number = exponent, .isSigned = true}, " isn't a whole number; make the base a decimal\n", place);
+}
+
+/*
+ * caracal.binaryError(left, leftIsSigned, operator, operatorLength, right, rightIsSigned, ending, endingLength, place,
+ * placeLength): "… left + right doesn't fit in u8". One function for every type and ending, the words handed in, so a
+ * program has one however many types it uses.
+ */
+void Runtime::binaryError(llvm::IRBuilder<>& builder, SignedNumber left, std::string_view operatorText,
+                          SignedNumber right, std::string_view ending, std::string_view place) {
+    if (!binaryErrorFunction) {
         llvm::Type* i64 = builder.getInt64Ty();
+        llvm::Type* i1 = builder.getInt1Ty();
         llvm::Type* i32 = builder.getInt32Ty();
         llvm::Type* pointer = builder.getPtrTy();
-        overflowError = errorFunction("caracal.overflow",
-                                      {i64, pointer, i32, i64, builder.getInt1Ty(), pointer, i32, pointer, i32});
-        llvm::IRBuilder<> body(&overflowError->getEntryBlock());
+        binaryErrorFunction =
+            errorFunction("caracal.binaryError", {i64, i1, pointer, i32, i64, i1, pointer, i32, pointer, i32});
+        llvm::Function* function = binaryErrorFunction;
+        llvm::IRBuilder<> body(&function->getEntryBlock());
         llvm::Value* stream = windows.streamNumber(body, Stream::error);
-        llvm::Value* isSigned = overflowError->getArg(4);
         writeText(body, errorStart);
-        body.CreateCall(writeInteger(), {stream, overflowError->getArg(0), body.getFalse(), isSigned});
-        writeText(body, overflowError->getArg(1), overflowError->getArg(2));
-        body.CreateCall(writeInteger(), {stream, overflowError->getArg(3), body.getFalse(), isSigned});
-        writeText(body, overflowError->getArg(5), overflowError->getArg(6));
-        printStack(body, overflowError->getArg(7), overflowError->getArg(8));
+        body.CreateCall(writeInteger(), {stream, function->getArg(0), body.getFalse(), function->getArg(1)});
+        writeText(body, function->getArg(2), function->getArg(3));
+        body.CreateCall(writeInteger(), {stream, function->getArg(4), body.getFalse(), function->getArg(5)});
+        writeText(body, function->getArg(6), function->getArg(7));
+        printStack(body, function->getArg(8), function->getArg(9));
         stop(body);
     }
     const std::string spaced = " " + std::string(operatorText) + " ";
-    const std::string ending = doesNotFit(type);
-    callError(builder, overflowError,
-              {left, text(spaced), builder.getInt32(static_cast<std::uint32_t>(spaced.size())), right,
-               builder.getInt1(!program::isUnsigned(type)), text(ending),
+    callError(builder, binaryErrorFunction,
+              {left.number, builder.getInt1(left.isSigned), text(spaced),
+               builder.getInt32(static_cast<std::uint32_t>(spaced.size())), right.number,
+               builder.getInt1(right.isSigned), text(ending),
                builder.getInt32(static_cast<std::uint32_t>(ending.size()))},
               place);
+}
+
+// caracalWholePower or caracalUnsignedPower (src/runtime/power.cpp), the answer through a slot in the frame.
+std::pair<llvm::Value*, llvm::Value*> Runtime::wholePower(llvm::IRBuilder<>& builder, llvm::Value* number,
+                                                          llvm::Value* exponent, program::Type type) {
+    llvm::Type* i64 = builder.getInt64Ty();
+    llvm::Type* pointer = builder.getPtrTy();
+    llvm::Value* slot = frameSlot(builder, i64);
+    llvm::Value* fits = nullptr;
+    if (program::isUnsigned(type)) {
+        llvm::FunctionType* signature = llvm::FunctionType::get(builder.getInt32Ty(), {i64, i64, i64, pointer}, false);
+        llvm::Value* largest = builder.getInt64(program::largestOf(type));
+        fits =
+            builder.CreateCall(libraryFunction("caracalUnsignedPower", signature), {number, exponent, largest, slot});
+    } else {
+        llvm::FunctionType* signature =
+            llvm::FunctionType::get(builder.getInt32Ty(), {i64, i64, i64, i64, pointer}, false);
+        llvm::Value* smallest = builder.getInt64(static_cast<std::uint64_t>(program::smallestOf(type)));
+        llvm::Value* largest = builder.getInt64(program::largestOf(type));
+        fits = builder.CreateCall(libraryFunction("caracalWholePower", signature),
+                                  {number, exponent, smallest, largest, slot});
+    }
+    return {builder.CreateLoad(i64, slot), builder.CreateICmpNE(fits, builder.getInt32(0))};
 }
 
 // caracal.negationOverflow(number, ending, endingLength, place, placeLength): "… -(number) doesn't fit in i8". Only

@@ -11,6 +11,21 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `power-whole` (Dec 4 2026)
+
+- A whole number to a whole power: two written ones folded exactly in `check/powers.cpp`; otherwise the runtime's `caracalWholePower` and `caracalUnsignedPower` (`runtime/power.cpp`), Rust's squaring with each multiply checked, Zig's early exit past an exponent of 63.
+- In the runtime's C++ rather than a loop written in LLVM's terms: tested directly against exact answers (every 8-bit base, many wider ones, exponents 0 to 70 and three far past), and LLVM may inline it, the bitcode being merged before optimising. Whether `n^2` turns into one checked multiply is unmeasured: no option shows a program's LLVM code yet.
+- The overflow error became `caracal.binaryError`, each number read with its own sign, so `2 ^ 18446744073709551615 doesn't fit in i8` prints a u64 exponent as it is; the negative power reuses it with another ending.
+- `frameSlot` moved out of `WindowsCalls` into `lower/frame_slot.h`: the power's answer comes back through a slot in the frame, which isn't a Windows matter.
+- Messages: `negative-whole-power` while compiling, with `1e-3` or `10.0^-3` as help; at run time "2 ^ -3 isn't a whole number; make the base a decimal". Both wordings await the user's review.
+- Plants caught: the type's smallest refused (`<=` for `<`), three mismatches; the −1 shortcut's parity flipped; the run-time check for a negative exponent removed (it then said "doesn't fit"). A first plant broke clang's `-Werror` build, so the old test binary ran and passed (MISTAKES.md).
+
+### `whole-meets-decimal` (Dec 4 2026)
+
+- A whole number meeting a decimal becomes that decimal's type (the user's rule): `arithmeticType` picks the typed decimal's type, or f64 for a written decimal; `widened` emits the same `convert` as `->`. `f32` with `f64` and two whole types still refuse.
+- `n += 0.5` stays an error without new code: the assignment finds an f64 for an i64 variable. The message test's `count += g` now reads "`count` is an i64, but this gives an f64".
+- Plant caught: a written decimal taken as f32, which rounded `16_777_217 + 0.0` and the largest u64.
+
 ### `compare-f32-f64` (Dec 4 2026)
 
 - An `f32` and an `f64` compare by true value (the user's choice A): the `f32` widened by one `fpext`, exact. Sums of the two stay an error.

@@ -486,6 +486,60 @@ print(t)
     CHECK_EQUAL(run.exitCode, 0);
 }
 
+// A whole number to a whole power stays whole, in the base's type, whatever the exponent's whole type (the user's
+// rules, docs/design/powers.md); written ones are worked out exactly, so only the final value must fit.
+TEST(aWholePowerStaysWholeInTheBasesType) {
+    const ProgramRun run = buildAndRun("wholePower", R"(n := 3
+print(n^4)
+print(n²)
+print(2^10)
+print(2^63 - 1)
+print(2^3^2)
+b: u8 = 3
+k: i64 = 5
+print(b^k)
+m: i8 = -2
+seven: u16 = 7
+print(m^seven)
+print(0^0)
+print((-1)^3)
+print((-1)^4)
+one := 1
+huge: u64 = 18446744073709551615
+print(one^huge)
+x := 5
+x ^= 2
+print(x)
+small: i16 = 10
+print(small^4 -> i64)
+)");
+    CHECK_EQUAL(run.output, "81\n9\n1024\n9223372036854775807\n512\n243\n-128\n1\n-1\n1\n1\n25\n10000\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A whole power too large for its type stops the program, naming base and power, the power by its own type's sign;
+// a negative power of a whole number, known only at run time, stops it too.
+TEST(aWholePowerThatDoesntFitOrIsNegativeStops) {
+    const ProgramRun tooLarge = buildAndRun("powerTooLarge", R"(n := 3
+print(n^39)
+print(n^40)
+)");
+    CHECK_EQUAL(tooLarge.output, "4052555153018976267\n");
+    CHECK_EQUAL(tooLarge.errors, runtimeError("3 ^ 40 doesn't fit in i64", 3, 8));
+    CHECK_EQUAL(tooLarge.exitCode, runtimeErrorExitCode);
+    const ProgramRun hugeExponent = buildAndRun("powerHugeExponent", R"(m: i8 = 2
+e: u64 = 18446744073709551615
+print(m^e)
+)");
+    CHECK_EQUAL(hugeExponent.errors, runtimeError("2 ^ 18446744073709551615 doesn't fit in i8", 3, 8));
+    const ProgramRun negative = buildAndRun("powerNegative", R"(n := 2
+k := -3
+print(n^k)
+)");
+    CHECK_EQUAL(negative.errors, runtimeError("2 ^ -3 isn't a whole number; make the base a decimal", 3, 8));
+    CHECK_EQUAL(negative.exitCode, runtimeErrorExitCode);
+}
+
 // A written number converted takes the type, checked while compiling as any written number is.
 TEST(anArrowGivesAWrittenNumberItsType) {
     const ProgramRun run = buildAndRun("arrowWritten", R"(print(200 -> u8)
