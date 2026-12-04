@@ -25,3 +25,11 @@ how it reads in a formula ([syntax.md](syntax.md)). Moved from [numbers.md](numb
 
   Only exact shortcuts are taken quietly: `x^2` is `x*x`, `x^-1` is `1/x`, `x^0.5` is `sqrt`, each one rounding, so equal to the correctly rounded power. **Why:** one rule however the power is written; Julia's `x^3` as `x*x*x` missed the nearest cube in 26% of cases measured, so `x^3` and `x^3.0` would differ. The fast function squares (`x⁸` is `((x²)²)²`, 3 roundings, not 7), faster and closer than multiplying one by one; its order is fixed, so its answer is the same on every machine. No fast decimal power: LLVM's quicker settings measured no faster ([research](../research/POWERS.md)).
 - **Rule (the user's, Dec 4 2026): the exponent may be any whole type, and the answer has the base's type;** a decimal exponent has a decimal base's type, as `f32 * f64` is an error: with `n: u8 = 3` and `k: i64 = 4`, `n^k` is the `u8` 81; with `x: f32`, `x^k` and `x^2.5` are `f32`; `x^y` with `y: f64` is an error, "write `(x -> f64)^y`". **Why:** the exponent says how many times, so its type shouldn't matter and widens to 64 bits for free; a decimal exponent changes the answer's digits, the hidden choice `*` refuses. Rust's one exponent type (`u32`) would ask for `n^(k -> u32)` for nothing (Julia and Mojo take any whole type, [research](../research/POWERS.md)).
+- **Rule (the user's, Dec 4 2026): a whole exponent past what the decimal type holds exactly rounds to it, but keeps its sign's oddness;** exact up to 2⁵³ (9,007,199,254,740,992) for `f64`, 16,777,216 for `f32`, which every counter reaches first:
+
+  ```
+  k: i64 = 9007199254740993     # 2⁵³ + 1, odd
+  (-2.0)^k                       # -inf, as in maths; k -> f64 alone is even, which would give +inf
+  ```
+
+  Past the limit only a base within about 370 smallest steps of ±1 (`f64`) can be off, by at most that many steps; any other base gives exactly 0 or infinity either way. **Why:** every decimal past 2⁵³ is even, so rounding the exponent alone, Python's and C++'s way, gives the wrong sign for every negative base and odd exponent; the check costs nothing below the limit. The price: past it, `x^k` and `x^(k -> f64)` may differ in sign. Exact for every exponent waits for our own `pow` (ROADMAP.md, "Later").
