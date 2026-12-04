@@ -1,0 +1,44 @@
+# A ball thrown up from the top of a tower, followed in steps of 10 ms until it lands.
+# It shows what Caracal has so far: consts, powers, number types and `->`, intervals and ranges.
+
+const g := 9.81              # m/s², worked out while compiling
+const tower := 20.0          # the tower's height, in metres
+const dt := 0.01             # seconds a step
+
+# The ball's height t seconds after it is thrown up at v₀ m/s: maths written as maths.
+height(t: f64, v₀: f64) -> f64 := tower + v₀ * t - g * t^2 / 2
+
+# How many steps until it lands.
+stepsToLand(v₀: f64) -> i64 :=
+    steps := 0
+    while height(steps * dt, v₀) > 0.0:
+        steps += 1
+    return steps
+
+# A countdown before the throw: a range counting down in u8.
+countdown: u8 = 3
+for i in countdown .. 1 by -1:
+    print(i)
+
+speed := 15.0
+landing := stepsToLand(speed)
+print(landing)
+print(landing * dt)
+
+# Every half second (50 steps) while it flies, its height, shown as an f32: shorter digits.
+for step in 0 ..< landing by 50:
+    print(height(step * dt, speed) -> f32)
+
+# How many steps it spends below the tower's top: an interval tests every number between its ends.
+below := 0
+for step in 0 ..< landing:
+    if height(step * dt, speed) in 0.0 .. tower:
+        below += 1
+print(below)
+
+# Was it in the air at whole seconds? `in` a range tests its points: 100, 200, 300, …
+seconds := 0
+for step in 1 ..< landing:
+    if step in 100 .. landing by 100:
+        seconds += 1
+print(seconds)
