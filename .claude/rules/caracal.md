@@ -15,7 +15,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `def f(x):` | `f(x) := x^2`; longer: `f(x: f64) -> f64 :=` then an indented block | functions.md |
 | functions read module globals | functions see the script's `const`s and functions, not its variables | syntax.md |
 | `x ** 2`, `2 ** -1`, `10 ** k` | `x^2`; `10^-3` is `0.001` (a written negative power gives a decimal); `10^k` with `k` negative stops: `10.0^k` | syntax.md, powers.md |
-| `range(n)`, `range(0, 10, 2)` | `0 ..< n`; `1 .. n` includes n; `0 <.. 1` leaves 0 out; `0 .. 10 by 2`; spaces round `..` and `..<`; without `by` an interval, `2.5 in 0 .. 10` true | syntax.md |
+| `range(n)`, `range(0, 10, 2)` | `0 ..< n`; `1 .. n` includes n; `0 <.. 1` leaves 0 out; `0 .. 10 by 2`; spaces round `..` and `..<`; `a .. b` is an interval (`2.5 in 0 .. 10` true), `a .. b by c` a range of points; `5 .. 1` empty | syntax.md |
 | `u[-1]`, `u[1:-1]` | `u[end]`, `u[1 .. end - 1]`; `end` is the last position; negatives are errors | syntax.md |
 | `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | memory.md |
 | `b = a` shares a list | `b = a` moves it (if `a` is unused after) or is an error: `b = a.copy()` | memory.md |

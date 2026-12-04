@@ -100,7 +100,7 @@ fall(t: f32) -> f32 :=
 
 **Why:** a constant one function needs stays beside it, and only `const` names a number that takes the type it meets; `g := 9.81` there is an `f64`, and `g * t` an error. Go, Zig and Rust allow it *(Go and Rust from memory)*.
 
-## Ranges and slices use `..`
+## Intervals, ranges and slices use `..`
 
 ```
 for i in 1 .. n:                  # 1, 2, …, n
@@ -123,21 +123,30 @@ A slice is a window into the array, not a copy ([ownership](memory.md)).
 0 <..< 1     # (0, 1)
 ```
 
-Each `<` reads the right way round: `0 <.. 1` is "0 < x, up to 1", as `0 ..< 1` is "x < 1". **Why:** Caracal is meant to be mathematically honest, every interval maths writes written as directly; the user chose this over leaving them out (chained comparisons, `0 < x ≤ 1`, still work for a test). Groovy writes the same (`0<..5`); Raku marks a left-out end with `^`. `>..` was weighed and refused: its `>` beside the start reads "0 > x", the wrong way round. Groovy shipped bugs with the open start (`5 in (5<..20)` true, wrong steps), so every place a range goes is tested with each of the four forms ([research](../research/NUMBER_RULES.md)).
+Each `<` reads the right way round: `0 <.. 1` is "0 < x, up to 1", as `0 ..< 1` is "x < 1". **Why:** Caracal is meant to be mathematically honest, every interval maths writes written as directly; the user chose this over leaving them out (chained comparisons, `0 < x ≤ 1`, still work for a test). Groovy writes the same (`0<..5`); Raku marks a left-out end with `^`. `>..` was weighed and refused: its `>` beside the start reads "0 > x", the wrong way round. Groovy shipped bugs with the open start (`5 in (5<..20)` true, wrong steps), so every place an interval or range goes is tested with each of the four forms ([research](../research/NUMBER_RULES.md)).
 
-**Rule (the user's, Dec 3 2026): a range's step is written after `by`:** `0 .. 10 by 2` is 0, 2, …, 10; `10 .. 0 by -1` counts down; `0.0 .. 1.0 by 0.1` is eleven points. A decimal range fixes its number of points when it's made and works out each as `start + i * step`, never adding the step over and over, so it ends exactly on its end, where numpy's `arange` can overshoot or miss it. **Why:** it reads aloud like maths, "from 0 to 10 by 2", and takes no useful name: Kotlin's `step` is one of a simulation's commonest names; a function such as Python's `range` would be a second way to write a range; Julia's step in the middle (`0:2:10`) can't be told from the end and would clash with `a .. b .. c` being an error ([research](../research/NUMBER_RULES.md)).
+**Rule (the user's, Dec 3 2026): a step is written after `by`:** `0 .. 10 by 2` is 0, 2, …, 10; `10 .. 0 by -1` counts down; `0.0 .. 1.0 by 0.1` is eleven points. A decimal range fixes its number of points when it's made and works out each as `start + i * step`, never adding the step over and over, so it ends exactly on its end, where numpy's `arange` can overshoot or miss it. **Why:** it reads aloud like maths, "from 0 to 10 by 2", and takes no useful name: Kotlin's `step` is one of a simulation's commonest names; a function such as Python's `range` would be a second way to write a range; Julia's step in the middle (`0:2:10`) can't be told from the end and would clash with `a .. b .. c` being an error ([research](../research/NUMBER_RULES.md)).
 
-**Rule (the user's, Dec 4 2026): a range without `by` is an interval; with `by` it is its points.**
+**Rule (the user's, Dec 4 2026): `a .. b` is an interval, every number between its ends; `a .. b by c` is a range, its points.** The two words are kept apart in messages and lessons.
 
 ```
-2.5 in 0 .. 10               # true: [0, 10] holds 2.5
+2.5 in 0 .. 10               # true: the interval [0, 10] holds 2.5
 x in 0.0 .. width            # 0 ≤ x ≤ width
-3 in 0 .. 10 by 2            # false: the points are 0, 2, …, 10
+3 in 0 .. 10 by 2            # false: the range's points are 0, 2, …, 10
 for i in 0 .. 10:            # an interval with whole ends: its whole numbers, 0, 1, …, 10
-for t in 0.0 .. 1.0:         # error: a decimal range needs `by` to loop over
+for t in 0.0 .. 1.0:         # error: an interval with decimal ends needs `by` to make a range to loop over
 ```
 
-**Why:** the four forms are maths' intervals, so `0 <.. 1` behaves as (0, 1] and `x ∈ 0 .. 1` reads as maths writes it; it gives a game its commonest bounds test, `x in 0.0 .. width`. Raku tests ranges this way, Kotlin its decimal ranges, which it can't loop over either; Python and Julia test only the points, so `2.5 in range(11)` is false there, a difference for a reader from Python ([research](../research/RANGES.md)).
+**Why:** the four forms are maths' intervals, so `0 <.. 1` behaves as (0, 1] and `x ∈ 0 .. 1` reads as maths writes it; it gives a game its commonest bounds test, `x in 0.0 .. width`. Raku tests its ranges this way, Kotlin its decimal ones, which it can't loop over either; Python and Julia test only the points, so `2.5 in range(11)` is false there, a difference for a reader from Python ([research](../research/RANGES.md)). "Range" is Python's word for the stepped kind; "progression", maths' and Kotlin's, was weighed: exact, but longer and little known.
+
+**Rule (the user's, Dec 4 2026): an interval or range whose start is past its end is empty,** with a warning while compiling when both ends are written numbers:
+
+```
+for i in 1 .. n:             # n = 0: zero rounds
+for i in 10 .. 1:            # warning: this interval is empty; to count down, write `10 .. 1 by -1`
+```
+
+**Why:** maths' [5, 1] is empty, as Python's, Julia's, Kotlin's and Rust's are; stopping, as Swift does, would break every loop over "the first n things" when n is 0. The warning catches the countdown slip Swift's error is for, at no run-time cost ([research](../research/RANGES.md)).
 
 **Rule (the user's, Dec 1 2026): no negative indices; `end` is the last position.** It means this only inside `[ ]`; elsewhere `end` is an ordinary name. A negative index is out of range and stops the program, like any other.
 

@@ -146,10 +146,11 @@ Milestone: a projectile simulation printing a table.
         - [x] The script's consts worked out first, in the order they need, loops reported; each use is its number: `const-top-level`
         - [x] A function's own consts, seen from their line on: `const-local`
         - [x] A const from a variable or a call refused; changing one refused; each message tested: `const-errors`
-    - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
+    - [ ] Intervals and ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
         - [x] Researched ([RANGES.md](docs/research/RANGES.md)): `research-ranges`
         - [x] Decided: without `by` an interval, with `by` its points: `decide-range-meaning`
-        - [ ] Decided: `5 .. 1`, length, equality, printing, ends of two types: `decide-*`
+        - [x] Decided: the words interval and range; `5 .. 1` empty, warned when written: `decide-interval-names`
+        - [ ] Decided: length, equality, printing, ends of two types: `decide-*`
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
     - [ ] Tuples, unpacking and `_`
     - [ ] Named arguments and default values

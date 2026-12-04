@@ -32,7 +32,7 @@ It has three jobs, and every decision is weighed against all three:
 |---|---|
 | [Memory](design/memory.md) | Ownership: values by default, moves, `.copy()`, borrows for a call, `shared`, `weak`, arenas |
 | [How it's built](design/building.md) | LLVM, the compiler in C++23, the command line, apps on ClowderOS, CPU and GPU |
-| [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, ranges, brackets |
+| [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, intervals and ranges, brackets |
 | [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters, `mut` parameters |
 | [Names and maths symbols](design/names.md) | How names are written (Greek, subscripts, primes), maths symbols and superscripts |
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
