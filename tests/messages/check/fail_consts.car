@@ -4,6 +4,18 @@ const b := a + 1
 # message at 7: const-loop: `c` is worked out from itself (1)
 const c := c
 half(x: f64) -> f64 := x / 2
-# message at 12: not-constant: a const is worked out while compiling, from numbers and other consts only (9)
+# message at 12: not-constant: a const is worked out from numbers and other consts, but this calls `half` (9)
 const h := half(2.0)
 print(a)
+x := 2
+# message at 17: not-constant: a const is worked out while compiling, but `x` is the script's variable, known only as the program runs (1)
+const twiceX := x * 2
+drop(height: f64) :=
+    # message at 20: not-constant: a const is worked out while compiling, but `height` is a parameter, known only as the program runs (6)
+    const start := height
+    speed := 0.0
+    # message at 20: not-constant: a const is worked out while compiling, but `speed` is a variable, known only as the program runs (5)
+    const still := speed
+const g := 9.81
+# message at 1: const-cant-change: `g` is a const, which can't change (1)
+g = 9.8

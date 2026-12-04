@@ -463,6 +463,14 @@ void BodyChecker::assign(std::uint32_t node) {
     if (target.kind == OperandKind::error) {
         return;
     }
+    const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;
+    const bool namesConst = context.node(targetRoot).kind == parse::NodeKind::name &&
+                            context.scopes.find(context.nameAt(targetRoot)).kind == BindingKind::constant;
+    if (namesConst) {
+        context.report(diagnostics::Kind::constCantChange, target.span,
+                       std::format("`{}` is a const, which can't change", context.textOf(target.span)));
+        return;
+    }
     if (target.kind != OperandKind::local) {
         context.report(diagnostics::Kind::notAssignable, target.span, "only a variable can be changed");
         return;

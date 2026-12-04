@@ -73,4 +73,5 @@
 | [BUILDLOG.md](BUILDLOG.md) | Each step's story: why, what was tried, what the plants caught |
 | [buildlog/phase-1.md](buildlog/phase-1.md) | The build log's part for phase 1, tooling |
 | [buildlog/phase-2.md](buildlog/phase-2.md) | The build log's part for phase 2, the first program |
+| [buildlog/phase-3-part-1.md](buildlog/phase-3-part-1.md) | The build log's first part for phase 3, numbers and functions: its Dec 3 entries |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |
