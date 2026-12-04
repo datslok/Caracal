@@ -11,6 +11,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `const-local` (Dec 4 2026)
+
+- A function's own const, or one in any block, is worked out where it stands and bound like a variable, from its line to its block's end; its formula's names are looked up first, so it can't name itself.
+- One in an `if` branch ends with the branch, even when every branch defines it: each could give it another value, which a number worked out while compiling can't hold.
+- From a parameter, `not-constant`; a name taken (a script's const, a parameter), `already-defined`.
+- Plants caught: the binding left out (three tests); the name-taken check off; consts carried past an `if` like variables.
+
 ### `const-top-level` (Dec 4 2026)
 
 - A script's `const` is its number: its formula is checked as any expression, its instructions and their numbers taken back out (`constants.cpp`), leaving a written number's operand without a type, or one with a type after `->` or `: T`. Each use is that operand again, so a const gives the very program its number written in place would; the tests compare the two.
