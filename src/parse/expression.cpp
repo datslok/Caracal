@@ -200,8 +200,14 @@ void Parser::failBrackets(const Pending& left) {
              {{.text = std::format("write `(a -> {}) {} b`", type, rightText)}});
         return;
     }
+    if (left.group == Group::step && binaryGroup(kind()) == Group::step) {
+        fail(diagnostics::Kind::bracketsNeeded, "a range takes one `by`",
+             {{.text = "write one step, as in `0 .. 10 by 2`"}});
+        return;
+    }
     if (left.group == Group::range && binaryGroup(kind()) == Group::convert) {
-        // Only one reading means something until ranges are values: converting the range's end.
+        // Converting the interval's end is the reading that means something so far; converting a whole interval
+        // is undecided.
         const std::string_view type =
             kindAt(current + 1) == lex::TokenKind::name ? tokenText(lex::TokenIndex{.value = current + 1}) : "f64";
         fail(diagnostics::Kind::bracketsNeeded, std::format("`{}` and `->` need brackets", leftText),
@@ -233,6 +239,11 @@ void Parser::failChain(const Pending& left) {
     const lex::TokenKind leftKind = tokens.tokens[left.token].kind();
     const std::string_view leftText = lex::spelling(leftKind);
     const std::string_view rightText = lex::spelling(kind());
+    if (leftKind == lex::TokenKind::inKeyword || kind() == lex::TokenKind::inKeyword) {
+        fail(diagnostics::Kind::mixedChain, "`in` doesn't chain",
+             {{.text = std::format("write `(a {0} b) {1} c` or `a {0} b and b {1} c`", leftText, rightText)}});
+        return;
+    }
     std::vector<diagnostics::Help> help = {{.text = std::format("write `a {0} b and b {1} c`", leftText, rightText)}};
     if (leftKind == lex::TokenKind::notEqual || kind() == lex::TokenKind::notEqual) {
         fail(diagnostics::Kind::mixedChain, "`!=` doesn't chain", std::move(help));

@@ -35,6 +35,8 @@ enum class TokenKind : std::uint8_t {
     fatArrow,
     dotDot,
     dotDotLess,
+    lessDotDot,
+    lessDotDotLess,
     dot,
     comma,
     plus,

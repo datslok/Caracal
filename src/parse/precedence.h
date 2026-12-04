@@ -20,6 +20,8 @@ enum class Group : std::uint8_t {
     // `->`, after whose type nothing tighter may follow without brackets.
     convert,
     range,
+    // `by`, once, after an interval: `0 .. n by 2`.
+    step,
     compare,
     andOperator,
     orOperator,
@@ -48,7 +50,8 @@ Order order(Group left, Group right);
 // Whether a prefix operator may stand right after `left`: `a == not b` and `not not a` need brackets.
 bool prefixMayFollow(Group left, Group prefix);
 
-// Whether two comparisons may chain: all `<` and `<=`, all `>` and `>=`, or all `==` (docs/design/syntax.md).
+// Whether two comparisons may chain: all `<` and `<=`, all `>` and `>=`, or all `==`; `!=` and `in` never
+// (docs/design/syntax.md).
 bool comparisonsChain(lex::TokenKind left, lex::TokenKind right);
 
 } // namespace parse

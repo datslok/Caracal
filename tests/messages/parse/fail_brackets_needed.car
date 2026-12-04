@@ -44,5 +44,11 @@ a + b -> f64 ^ 2
 # message at 9: brackets-needed: `..` after `-> u8` needs brackets (2)
 # help: write `(a -> u8) .. b`
 i -> u8 .. n
+# message at 14: brackets-needed: a range takes one `by` (2)
+# help: write one step, as in `0 .. 10 by 2`
+0 .. 10 by 2 by 3
+# message at 14: brackets-needed: `by` and `..` need brackets to show which comes first (2)
+# help: write `(a by b) .. c` or `a by (b .. c)`
+0 .. 10 by 2 .. 20
 (i -> f64) * dt
 a + b -> f64
