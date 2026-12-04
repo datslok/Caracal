@@ -90,6 +90,16 @@ n: i64 = big // 2^90    # 1024
 
 A plain `g := 9.81` there is an error, "`fall` can't see the script's variable `g`", with the fix `const g := 9.81` or a parameter. State that functions change, such as a score, is passed in with `mut`. **Why:** with functions usable above their definition, a function could read a variable before its line runs; Python stops with a `NameError`, Swift reads garbage, a hole its authors want to close ([research](../research/CHECKER.md)). A value that never changes also stays in a register, where a variable any function may change is slow (Julia's speed tips). Allowing Python's way later breaks no program.
 
+**Rule (the user's, Dec 4 2026): a function may have `const`s of its own,** seen from their line on, as its variables are; a script's are seen everywhere, as its functions are.
+
+```
+fall(t: f32) -> f32 :=
+    const g := 9.81
+    return 0.5 * g * t^2    # g meets an f32: 9.81 rounded to f32
+```
+
+**Why:** a constant one function needs stays beside it, and only `const` names a number that takes the type it meets; `g := 9.81` there is an `f64`, and `g * t` an error. Go, Zig and Rust allow it *(Go and Rust from memory)*.
+
 ## Ranges and slices use `..`
 
 ```
