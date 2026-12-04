@@ -1,0 +1,21 @@
+x := 2.7
+flag := x < 3.0
+fine := x -> f32
+same := x -> f64
+# message at 8: cant-convert: `->` doesn't turn a decimal into a whole number (8)
+# help: say how it rounds: `floor(x)`, `round(x)` or `trunc(x)`
+cut := x -> i64
+# message at 12: cant-convert: `->` doesn't turn a decimal into a whole number (10)
+# help: say how it rounds: `floor(2.7)`, `round(2.7)` or `trunc(2.7)`
+written := 2.7 -> i64
+# message at 8: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+too := 300 -> u8
+# message at 10: number-doesnt-fit: `-1` is too small for a u64; the smallest is 0 (2)
+under := -1 -> u64
+# message at 13: cant-convert: `->` turns a number into another type, but this is true or false (4)
+asNumber := flag -> i64
+# message at 17: not-a-type: expected a type, such as i64 or f64 (4)
+notType := x -> fine
+# message at 13: not-a-value: `print` is a function, not a value (5)
+# help: call it with `()`
+notValue := print -> f64

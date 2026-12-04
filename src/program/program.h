@@ -123,6 +123,9 @@ enum class Op : std::uint8_t {
     remainder,
     // `first`, of the instruction's type.
     negate,
+    // `first` as the instruction's type, another number type (docs/design/numbers.md): between whole types the
+    // value kept, stopping the program at `at` if it doesn't fit; to a decimal type the nearest decimal.
+    convert,
     // Comparisons of `first` and `second`, both of one type, or whole numbers of any two, or a whole number and a
     // decimal, compared by their true values (docs/design/comparisons.md); the instruction's type is boolean.
     equal,

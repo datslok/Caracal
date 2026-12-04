@@ -424,3 +424,71 @@ if -0.5 < steps: print(17)
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// `->` between whole types keeps the value, read by its own type's sign; to a decimal, the nearest one; a decimal to
+// the other decimal, the nearest; to its own type, the value as it is, without a word (docs/design/numbers.md).
+TEST(anArrowConvertsBetweenNumberTypes) {
+    const ProgramRun run = buildAndRun("arrowConvert", R"(big: i64 = 200
+print(big -> u8)
+small: i8 = -5
+print(small -> i64)
+print(small -> i16)
+byte: u8 = 255
+print(byte -> i16)
+print(byte -> u64)
+huge: u64 = 18446744073709551615
+print(huge -> f64)
+n := 16_777_217
+print(n -> f32)
+print(n -> f64)
+x: f32 = 0.1
+print(x -> f64)
+y := 0.1
+print(y -> f32)
+print(y -> f64)
+print((small -> f64) / 2)
+print(big + 1 -> u8)
+)");
+    const std::string wholes = "200\n-5\n-5\n255\n255\n";
+    const std::string decimals = "1.8446744073709552e19\n16777216.0\n16777217.0\n0.10000000149011612\n0.1\n0.1\n";
+    CHECK_EQUAL(run.output, wholes + decimals + "-2.5\n201\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A written number converted takes the type, checked while compiling as any written number is.
+TEST(anArrowGivesAWrittenNumberItsType) {
+    const ProgramRun run = buildAndRun("arrowWritten", R"(print(200 -> u8)
+print(16_777_217 -> f32)
+print(1.5 -> f32)
+print((7 -> f32) / 2)
+print(-1 -> i8)
+)");
+    CHECK_EQUAL(run.output, "200\n16777216.0\n1.5\n3.5\n-1\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A whole number its new type can't hold stops the program, naming the value as it was (the user's rule,
+// docs/design/numbers.md): too large, negative into an unsigned type, and an unsigned one past the signed largest.
+TEST(aConversionThatDoesntFitStops) {
+    const ProgramRun tooLarge = buildAndRun("arrowTooLarge", R"(big := 300
+print(big -> u8)
+)");
+    CHECK_EQUAL(tooLarge.errors, runtimeError("300 doesn't fit in u8", 2, 11));
+    CHECK_EQUAL(tooLarge.exitCode, runtimeErrorExitCode);
+    const ProgramRun negative = buildAndRun("arrowNegative", R"(n := -1
+print(n -> u64)
+)");
+    CHECK_EQUAL(negative.errors, runtimeError("-1 doesn't fit in u64", 2, 9));
+    const ProgramRun unsignedLarge = buildAndRun("arrowUnsigned", R"(n: u64 = 18446744073709551615
+print(n -> i64)
+)");
+    CHECK_EQUAL(unsignedLarge.errors, runtimeError("18446744073709551615 doesn't fit in i64", 2, 9));
+    const ProgramRun sameSize = buildAndRun("arrowSameSize", R"(n: u8 = 200
+print(n -> i8)
+)");
+    CHECK_EQUAL(sameSize.errors, runtimeError("200 doesn't fit in i8", 2, 9));
+    const ProgramRun small = buildAndRun("arrowSmall", R"(n: i16 = -129
+print(n -> i8)
+)");
+    CHECK_EQUAL(small.errors, runtimeError("-129 doesn't fit in i8", 2, 9));
+}

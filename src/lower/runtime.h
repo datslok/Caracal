@@ -48,6 +48,9 @@ public:
     void overflow(llvm::IRBuilder<>& builder, llvm::Value* left, std::string_view operatorText, llvm::Value* right,
                   program::Type type, std::string_view place);
     void negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type type, std::string_view place);
+    // "… 300 doesn't fit in u8", a conversion's value read with its own type's sign.
+    void conversionOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, program::Type type,
+                            std::string_view place);
     void divisionByZero(llvm::IRBuilder<>& builder, std::string_view place);
 
     // At the program's start: keeps the bytes of stack back and sets up the handler that, when the stack runs out,
@@ -90,6 +93,7 @@ private:
     llvm::Function* f32Writer = nullptr;
     llvm::Function* overflowError = nullptr;
     llvm::Function* negationError = nullptr;
+    llvm::Function* conversionError = nullptr;
     llvm::Function* divisionError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
     // Ordered by text, but only looked up: the program's layout follows the order of first use (rule 9).

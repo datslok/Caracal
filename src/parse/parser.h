@@ -10,6 +10,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace parse {
@@ -107,6 +108,10 @@ private:
 
     lex::TokenKind kindAt(std::uint32_t index) const {
         return tokens.tokens[lex::TokenIndex{.value = index}].kind();
+    }
+
+    std::string_view tokenText(lex::TokenIndex token) const {
+        return files.text(tokens.file).substr(tokens.tokens[token].offset(), tokens.lengths[token]);
     }
 
     lex::TokenIndex here() const {

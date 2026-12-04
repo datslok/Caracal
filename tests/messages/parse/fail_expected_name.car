@@ -3,3 +3,5 @@ for 1 in xs:
     print(1)
 # message at 3: expected-name: expected a parameter's name, as in `x` or `x: f64` (1)
 f(1) := 2
+# message at 6: expected-name: expected a type after `->`, as in `x -> f64` (1)
+x -> 2

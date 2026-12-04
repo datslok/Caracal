@@ -17,6 +17,8 @@ enum class Group : std::uint8_t {
     divide,
     remainder,
     add,
+    // `->`, after whose type nothing tighter may follow without brackets.
+    convert,
     range,
     compare,
     andOperator,

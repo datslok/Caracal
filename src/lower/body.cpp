@@ -82,6 +82,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::floorDivide:
     case Op::remainder:
         return arithmetic(instruction);
+    case Op::convert:
+        return convert(instruction);
     case Op::negate:
         return negate(instruction);
     case Op::equal:
@@ -298,6 +300,45 @@ llvm::Value* BodyLowerer::negate(const program::Instruction& instruction) {
     parts.runtime.negationOverflow(builder, widened(value, instruction.type), instruction.type, place(instruction.at));
     enter(fine);
     return builder.CreateExtractValue(both, 0);
+}
+
+// `->` (docs/design/numbers.md): between whole types the value kept or the program stopped; to a decimal, the nearest.
+llvm::Value* BodyLowerer::convert(const program::Instruction& instruction) {
+    locate(instruction.at);
+    llvm::Value* value = valueOf(instruction.first);
+    const Type from = operandType(instruction);
+    llvm::Type* toType = typeOf(instruction.type, target->getContext());
+    if (isDecimal(from)) {
+        return builder.CreateFPCast(value, toType);
+    }
+    if (isDecimal(instruction.type)) {
+        return isUnsigned(from) ? builder.CreateUIToFP(value, toType) : builder.CreateSIToFP(value, toType);
+    }
+    return convertWhole(value, from, instruction.type, instruction.at);
+}
+
+/*
+ * The value doesn't fit when converting back changes it, or when the same bits read with the other sign turn
+ * negative: one rarely taken jump, as a sum's check. A type holding every value of the other needs none.
+ */
+llvm::Value* BodyLowerer::convertWhole(llvm::Value* value, Type from, Type to, base::Position at) {
+    llvm::Value* result = builder.CreateIntCast(value, typeOf(to, target->getContext()), !isUnsigned(from));
+    const bool holdsAll =
+        program::smallestOf(to) <= program::smallestOf(from) && program::largestOf(to) >= program::largestOf(from);
+    if (holdsAll) {
+        return result;
+    }
+    llvm::Value* back = builder.CreateIntCast(result, value->getType(), !isUnsigned(to));
+    llvm::Value* changed = builder.CreateICmpNE(back, value);
+    if (isUnsigned(from) != isUnsigned(to)) {
+        llvm::Value* signedSide = isUnsigned(from) ? result : value;
+        llvm::Value* negative = builder.CreateICmpSLT(signedSide, llvm::ConstantInt::get(signedSide->getType(), 0));
+        changed = builder.CreateOr(changed, negative);
+    }
+    llvm::BasicBlock* fine = startFailure(changed);
+    parts.runtime.conversionOverflow(builder, widened(value, from), !isUnsigned(from), to, place(at));
+    enter(fine);
+    return result;
 }
 
 // Decimals compare as C, Rust and Python do: `nan` is unequal to everything, itself included, and every other
