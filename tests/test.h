@@ -37,6 +37,9 @@ struct Registrar {
 // Thrown by a failed REQUIRE to stop the current test; the runner catches it and goes on to the next.
 struct RequireFailed {};
 
+// Whether a test's name holds the word given to tests.exe, its ASCII capitals not minded.
+bool nameContains(std::string_view name, std::string_view word);
+
 // Runs one test and collects its failures. Tests of the framework call it too, on bodies meant to fail.
 Outcome runTest(const Test& test);
 

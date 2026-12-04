@@ -12,6 +12,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `roadmap-hook-and-test-filter` (Dec 4 2026)
+
+- Two MISTAKES.md lines past their count, fixed as the user approved: the roadmap hook lets a commit pass after `sed -i … ROADMAP.md` earlier in its `&&` chain (it runs before the line, so the edit isn't on disk yet); `tests.exe <word>` matches without minding ASCII capitals (`test::nameContains`).
+- Only `sed -i` with `ROADMAP.md` as a word counts: a quoted mention, `grep`, a plain `sed` or a `;` before the commit don't.
+- Plants caught: the `&&` reset dropped, `-i` not required (one test each); letters compared with their capitals (three checks). A plant script first read unittest's report from the wrong stream and called both hook plants uncaught.
+
 ### `const-errors` (Dec 4 2026)
 
 - `not-constant` names what needs the program running: "but `n` is a parameter, known only as the program runs", a variable, the script's variable, or "this calls `half`"; else the general wording. The culprit is the first such name in the formula's nodes.
