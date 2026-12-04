@@ -57,7 +57,7 @@ ninja -C build/release
 build/release/caracal.exe --version
 ```
 
-The first command configures once, downloading Unicode's data files (5.7 MB, once, so it needs the internet); the second builds `caracal.exe` and `tests.exe`. Building needs Python, which turns Unicode's files into tables. `cmake --preset debug` and `ninja -C build/debug` make a build for the debugger. More in [docs/architecture/build.md](docs/architecture/build.md).
+The first command configures once, downloading Unicode's data files (5.7 MB) and, through git, the parts of LLVM's C library the maths uses (about 13 MB), once, so it needs the internet; the second builds `caracal.exe` and `tests.exe`. Building needs Python, which turns Unicode's files into tables. `cmake --preset debug` and `ninja -C build/debug` make a build for the debugger. More in [docs/architecture/build.md](docs/architecture/build.md).
 
 To run a program, or build one to keep:
 

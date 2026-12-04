@@ -200,3 +200,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The run-time message names the value as it was, by its own type's sign: "18446744073709551615 doesn't fit in i64", not -1. One runtime function for every pair of types.
 - `f64 -> f32` past an f32's largest gives `inf`, LLVM's nearest rounding, as "decimals take the nearest" says.
 - Plants caught: no brackets after the type (five parse checks); the sign test dropped (three run-time cases); unsigned to decimal read as signed (`-1.0` for a u64's largest); every whole conversion left unchecked (five cases); a decimal to a whole number let through (the message files).
+
+### `fetch-llvm-libc` (Dec 4 2026)
+
+- LLVM publishes no archive of its C library, only the whole source (179 MB); a shallow, partial, sparse git fetch of the three folders the maths headers use downloads 12.6 MB in about 4 s, half of it the whole repository's folder listings, and leaves 21 MB (the user's choice, [building.md](design/building.md)).
+- The headers' own way in for other projects, `shared/math.h`, forces the system's `<errno.h>`, which doesn't exist freestanding; `src/__support/math/` with `LIBC_FULL_BUILD` and errno off compiles for both builds and calls nothing outside.
+- Git for Windows turns LF into CRLF by default (`core.autocrlf true` system-wide here); each command sets it off, and a test checks the bytes.
+- A function named `fetch` would have hidden the module `fetch` it uses, caught before the first run: `fetch_folders`.
+- The libc's includes written in angle brackets, as outside code: the docs check's layer rule read `"src/__support/..."` as our own `src/`.
+- A correctly rounded power must equal x*x, 1/x and the square root, each rounded once by IEEE: 600,000 random cases a type, in the GCC build.
+- Plants caught: line-ending settings removed; the skip of a current target removed; a 39-digit commit; the power one step off in its last bit (five mismatches shown).
