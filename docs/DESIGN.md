@@ -56,6 +56,7 @@ To decide, roughly in this order:
 - Units of measure, for when they are built: new units, units in parameter types, angles
 - Calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
 - A project's settings file: its name and format
+- Complex numbers and quaternions (the user's ask, Dec 4 2026): their notation (`3 + 4i` clashes with `i` the loop variable; Julia writes `im`, Python `4j`), types, `f32` forms for games, their maths and powers; small vectors and matrices (`vec3`, `mat4`) beside them. A real `^` stays real: `(-8.0)^(1/3)` is `nan`, a complex base asks for a complex root (Julia's way); phase 4, researched first
 - Formatting a printed number: choosing other than the default exponent form ([numbers](design/numbers.md)), digits after the dot, padding for tables; "easy" (the user's ask, Dec 2 2026)
 - `->` between true or false and numbers (`(a < b) -> i64`, `n -> bool`): C and Python allow it, Rust only bool to number *(from memory)*; until decided it is `cant-convert`
 - Changing a `for` loop's variable inside the loop (`for i in 0 ..< n:` then `i = 2`): Python allows it, for the next round only; until decided it is `not-built-yet`
