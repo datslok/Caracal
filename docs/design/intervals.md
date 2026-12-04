@@ -1,0 +1,79 @@
+# Intervals, ranges and slices
+
+Part of [Caracal's design](../DESIGN.md). Every decision here is the user's; each carries its date.
+
+```
+for i in 1 .. n:                  # 1, 2, …, n
+for i in 0 ..< n:                 # 0, 1, …, n - 1: n steps from 0
+interior := u[1 .. end - 1]
+firstColumn := grid[.., 0]
+everyOther := x[.. by 2]
+```
+
+A slice is a window into the array, not a copy ([ownership](memory.md)).
+
+**Rule (the user's, Dec 1 2026): `..` includes its end; `..<` stops before it.** As in maths, `1 .. n` is 1, 2, …, n (Python's `range(1, n + 1)`); `0 ..< n` is Python's `range(n)`. This replaces the earlier rule that `..` left its end out.
+
+**Rule (the user's, Dec 3 2026): a `<` beside an end leaves that end out, at either end:** all four of maths' intervals.
+
+```
+0 .. 1       # [0, 1]
+0 ..< 1      # [0, 1)
+0 <.. 1      # (0, 1]
+0 <..< 1     # (0, 1)
+```
+
+Each `<` reads the right way round: `0 <.. 1` is "0 < x, up to 1", as `0 ..< 1` is "x < 1". **Why:** Caracal is meant to be mathematically honest, every interval maths writes written as directly; the user chose this over leaving them out (chained comparisons, `0 < x ≤ 1`, still work for a test). Groovy writes the same (`0<..5`); Raku marks a left-out end with `^`. `>..` was weighed and refused: its `>` beside the start reads "0 > x", the wrong way round. Groovy shipped bugs with the open start (`5 in (5<..20)` true, wrong steps), so every place an interval or range goes is tested with each of the four forms ([research](../research/NUMBER_RULES.md)).
+
+**Rule (the user's, Dec 3 2026): a step is written after `by`:** `0 .. 10 by 2` is 0, 2, …, 10; `10 .. 0 by -1` counts down; `0.0 .. 1.0 by 0.1` is eleven points. A decimal range fixes its number of points when it's made and works out each as `start + i * step`, never adding the step over and over, so it ends exactly on its end, where numpy's `arange` can overshoot or miss it. **Why:** it reads aloud like maths, "from 0 to 10 by 2", and takes no useful name: Kotlin's `step` is one of a simulation's commonest names; a function such as Python's `range` would be a second way to write a range; Julia's step in the middle (`0:2:10`) can't be told from the end and would clash with `a .. b .. c` being an error ([research](../research/NUMBER_RULES.md)).
+
+**Rule (the user's, Dec 4 2026): `a .. b` is an interval, every number between its ends; `a .. b by c` is a range, its points.** The two words are kept apart in messages and lessons.
+
+```
+2.5 in 0 .. 10               # true: the interval [0, 10] holds 2.5
+x in 0.0 .. width            # 0 ≤ x ≤ width
+3 in 0 .. 10 by 2            # false: the range's points are 0, 2, …, 10
+for i in 0 .. 10:            # an interval with whole ends: its whole numbers, 0, 1, …, 10
+for t in 0.0 .. 1.0:         # error: an interval with decimal ends needs `by` to make a range to loop over
+```
+
+**Why:** the four forms are maths' intervals, so `0 <.. 1` behaves as (0, 1] and `x ∈ 0 .. 1` reads as maths writes it; it gives a game its commonest bounds test, `x in 0.0 .. width`. Raku tests its ranges this way, Kotlin its decimal ones, which it can't loop over either; Python and Julia test only the points, so `2.5 in range(11)` is false there, a difference for a reader from Python ([research](../research/RANGES.md)). "Range" is Python's word for the stepped kind; "progression", maths' and Kotlin's, was weighed: exact, but longer and little known.
+
+**Rule (the user's, Dec 4 2026): an interval or range whose start is past its end is empty,** with a warning while compiling when both ends are written numbers:
+
+```
+for i in 1 .. n:             # n = 0: zero rounds
+for i in 10 .. 1:            # warning: this interval is empty; to count down, write `10 .. 1 by -1`
+```
+
+**Why:** maths' [5, 1] is empty, as Python's, Julia's, Kotlin's and Rust's are; stopping, as Swift does, would break every loop over "the first n things" when n is 0. The warning catches the countdown slip Swift's error is for, at no run-time cost ([research](../research/RANGES.md)). A slice whose start is past its end is an empty window: `u[1 .. end - 1]` of a one-element `u` is `1 .. -1`, nothing, as Python's `u[1:-1]` is.
+
+**Rule (the user's, Dec 4 2026): an interval's two ends have one type,** as a sum's two sides do; a written number takes the other end's, so `0 ..< n` with `n: u8` is an interval of `u8`. Two ends typed apart are an error offering `->`. A number tested with `in` may be of any type, compared by its true value ([comparisons](comparisons.md)).
+
+```
+low: i8 = -5
+high: u16 = 300
+for i in low .. high:                    # error: the ends are i8 and u16
+for i in (low -> i32) .. (high -> i32):  # i is i32
+count in low .. low + 10                 # fine with count: i64
+```
+
+**Why:** nothing new to learn, and a loop's variable always has a type written on its line. Quietly taking a type that holds both ends would give `i` a type written nowhere, and still fail for `i64` with `u64`, which no type holds; ends each keeping their own type (Nim's `HSlice[T, U]`) would leave a loop to choose one anyway. Rust, Swift and Kotlin also ask for one type ([research](../research/RANGES.md)).
+
+**Rule (the user's, Dec 1 2026): no negative indices; `end` is the last position.** It means this only inside `[ ]`; elsewhere `end` is an ordinary name. A negative index is out of range and stops the program, like any other.
+
+```
+u := [10, 20, 30, 40, 50]     # positions 0 to 4, so end is 4
+u[end]                        # 50
+u[1 .. end]                   # [20, 30, 40, 50]
+u[1 .. end - 1]               # [20, 30, 40]
+u[i - 1]                      # i = 0: error, index -1 is out of range
+```
+
+The heat equation's inside points, i = 1, …, N − 1, with their neighbours: `u[1 .. end - 1] += k * (u[2 ..] - 2 * u[1 .. end - 1] + u[.. end - 2])`.
+
+**Why:** in Python, `u[i - 1]` with `i = 0` quietly reads the *last* element, so a grid's left edge reads its right edge with no error. `end` can't be misread, and it makes bounds checks cheaper, on the GPU too; Mojo dropped negative indexing for the same reasons ([Mojo](../research/COMPARE_MOJO_CODON.md)). Julia writes `end` the same way, C# writes `^1` *(from memory)*. Every range means what it says: "up to `end`" includes `end`, and `..<` shows "stops before" in its shape. Swift and Kotlin have both forms ([research](../research/NUMBER_RULES.md)).
+
+**Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< len(t)`, `u[2 ..]`, `u[.. end - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
+
+**Why `..`:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).

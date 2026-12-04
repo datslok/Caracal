@@ -5,7 +5,8 @@
 | [DESIGN.md](DESIGN.md) | The language as decided so far: what Caracal is for, the topics, what's still open |
 | [design/building.md](design/building.md) | How it's built: LLVM, the C++23 compiler, the command line, ClowderOS, CPU and GPU |
 | [design/memory.md](design/memory.md) | Memory: ownership, moves, `.copy()`, borrows for a call, `shared`, `weak`, arenas |
-| [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, ranges, brackets |
+| [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, brackets |
+| [design/intervals.md](design/intervals.md) | Intervals and ranges: `..`, open ends, `by`, `in`, empty ones, their type; slices and `end` |
 | [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped and `mut` parameters |
 | [design/names.md](design/names.md) | Names and maths symbols |
 | [design/numbers.md](design/numbers.md) | Numbers and units of measure |

@@ -93,3 +93,4 @@ Background only: no decision rests on these.
 | Rust's `const` must write its type; Swift infers a constant's type once (Dec 4 2026) | CONSTANTS.md, untyped constants |
 | Zig rounds a `comptime_float` once from its f128 value when it meets an f32, and its error for `300` meeting a `u8`; Odin's constants' precision (Dec 4 2026, unconfirmed) | CONSTANTS.md, untyped constants |
 | Rust: `step_by(0)` panics, a range slices with the same type, decimals have no `Step`; Kotlin: some decimal `contains` deprecated; Julia: the full `Int` range's length, `end` as `lastindex`; Swift: the full `Int` range's `count`; ranges passed in registers; Zig's counter proposal (Dec 4 2026, unconfirmed) | RANGES.md |
+| Julia lets any empty range through as a slice, ends unchecked (Dec 4 2026) | DESIGN.md, still open: an empty slice's ends |
