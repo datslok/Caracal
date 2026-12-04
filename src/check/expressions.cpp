@@ -459,13 +459,15 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
         operand.type, span);
 }
 
-Operand BodyChecker::infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
+Operand BodyChecker::infix(std::uint32_t node, const Operand& left, const Operand& right) {
+    const lex::TokenKind op = context.tokenKind(node);
+    const base::Span opSpan = context.nodeSpan(node);
     switch (op) {
     case lex::TokenKind::dotDot:
     case lex::TokenKind::dotDotLess:
     case lex::TokenKind::lessDotDot:
     case lex::TokenKind::lessDotDotLess:
-        return interval(op, opSpan, left, right);
+        return interval(node, left, right);
     case lex::TokenKind::inKeyword:
         return membership(left, right);
     case lex::TokenKind::byKeyword:
@@ -875,7 +877,9 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
  * `a .. b` and its open forms (docs/design/intervals.md): an interval whose ends have the one type a sum of them would
  * be worked out in, a written end taking the other's (the user's rule); its open ends kept in the value.
  */
-Operand BodyChecker::interval(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
+Operand BodyChecker::interval(std::uint32_t node, const Operand& left, const Operand& right) {
+    const lex::TokenKind op = context.tokenKind(node);
+    const base::Span opSpan = context.nodeSpan(node);
     const base::Span span = joined(left.span, right.span);
     const Operand broken = {.kind = OperandKind::error, .span = span};
     if (!isValue(left) || !isValue(right)) {
@@ -899,13 +903,15 @@ Operand BodyChecker::interval(lex::TokenKind op, base::Span opSpan, const Operan
     const program::InstructionId start = widened(left, element, opSpan);
     const program::InstructionId end = widened(right, element, opSpan);
     const Type type = context.program.types.intern({.kind = program::BuiltKind::interval, .element = element});
-    return valueOperand(emit({.op = Op::makeInterval,
-                              .type = type,
-                              .openStart = op == lex::TokenKind::lessDotDot || op == lex::TokenKind::lessDotDotLess,
-                              .openEnd = op == lex::TokenKind::dotDotLess || op == lex::TokenKind::lessDotDotLess,
-                              .first = start.value,
-                              .second = end.value}),
-                        type, span);
+    Operand made = valueOperand(emit({.op = Op::makeInterval,
+                                      .type = type,
+                                      .openStart = opensStart(op),
+                                      .openEnd = opensEnd(op),
+                                      .first = start.value,
+                                      .second = end.value}),
+                                type, span);
+    noteWrittenEnds(made, node, left, right);
+    return made;
 }
 
 /*
@@ -947,6 +953,7 @@ Operand BodyChecker::range(base::Span opSpan, const Operand& interval, const Ope
         context.report(diagnostics::Kind::zeroStep, step.span, "a range's step can't be 0");
         return broken;
     }
+    warnIfEmptyRange(interval, step, span);
     // A written step by its size: an i64, or a u64 past the i64's largest.
     const bool past = step.kind == OperandKind::wholeNumber &&
                       step.whole > base::BigInteger::fromUnsigned(program::largestOf(Type::i64));

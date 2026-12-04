@@ -19,7 +19,8 @@ count(box: Range[i64]) -> i64 :=
     return total
 print(count(1 .. 100 by 10))
 print(count(1 .. 0 by 1))
-)");
+)",
+                                       {"empty-range: this range is empty"});
     CHECK_EQUAL(run.output, "0\n3\n6\n9\n0\n2\n4\n10\n0\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
@@ -62,7 +63,9 @@ for i in 5 <.. 5 by 1:
     print(300)
 for i in 5 ..< 5 by -1:
     print(400)
-)");
+)",
+                                       {"empty-range: this range is empty", "empty-range: this range is empty",
+                                        "empty-range: this range is empty", "empty-range: this range is empty"});
     CHECK_EQUAL(run.output, "10\n6\n2\n2\n1\n0\n3\n2\n1\n5\n");
 }
 
@@ -166,7 +169,8 @@ if -1 in bottom .. 9223372036854775807 by 9223372036854775807:
     print(16)
 if 5 in 5 .. 5 by 1000:
     print(17)
-)");
+)",
+                                       {"empty-range: this range is empty"});
     CHECK_EQUAL(run.output, "2\n3\n7\n10\n11\n16\n17\n");
     CHECK_EQUAL(run.exitCode, 0);
 }

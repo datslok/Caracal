@@ -68,12 +68,15 @@ BodyChecker::BodyChecker(Context& context, program::FunctionId function, Functio
 void BodyChecker::checkNodes(parse::NodeRange range) {
     shape.emplace(context.tree, range);
     shortCircuitStarts.clear();
+    rangeIntervals.clear();
     for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
         if (isLogic(context, node)) {
             shortCircuitStarts.emplace_back(shape->subtreeBegin(node - 1), node);
         }
+        noteRangeInterval(node);
     }
     std::ranges::sort(shortCircuitStarts);
+    std::ranges::sort(rangeIntervals);
     std::size_t nextStart = 0;
     for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
         while (nextStart < shortCircuitStarts.size() && shortCircuitStarts[nextStart].first < node) {
@@ -154,8 +157,7 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::comparison: {
         const Operand right = pop();
         const Operand left = pop();
-        operands.push_back(isLogic(context, node) ? endShortCircuit(left, right)
-                                                  : infix(context.tokenKind(node), span, left, right));
+        operands.push_back(isLogic(context, node) ? endShortCircuit(left, right) : infix(node, left, right));
         return;
     }
     case parse::NodeKind::conversion: {
@@ -396,6 +398,7 @@ std::optional<Type> BodyChecker::loopElement(const Operand& over) {
                        "an interval with decimal ends needs `by` to make a range to loop over");
         return std::nullopt;
     }
+    warnIfNoWholeInside(over);
     return element;
 }
 

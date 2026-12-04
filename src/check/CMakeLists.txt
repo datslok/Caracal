@@ -2,6 +2,7 @@ add_library(check STATIC
     body.cpp
     check.cpp
     constants.cpp
+    empty_intervals.cpp
     context.cpp
     expressions.cpp
     powers.cpp
