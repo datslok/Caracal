@@ -1,6 +1,7 @@
 #include "test.h"
 
 #include "base/big_integer.h"
+#include "runtime/llvm_libc.h"
 #include "runtime/runtime.h"
 
 #include <bit>
@@ -329,4 +330,56 @@ TEST(aWholePowerMatchesTheExactAnswerOrOverflows) {
             }
         }
     }
+}
+
+namespace {
+
+// A positive decimal from random bits: every exponent, subnormals, inf and nan.
+template <typename Decimal, typename Bits>
+Decimal positiveFromBits(Bits bits) {
+    return std::abs(std::bit_cast<Decimal>(bits));
+}
+
+// LLVM libc's power against the one-step operations a correctly rounded power must equal (docs/research/POWERS.md
+// section 3): x*x, 1/x and the square root are each rounded once by IEEE. Returns the number of wrong answers.
+template <typename Decimal, typename Bits>
+int powerMismatches(Decimal (*power)(Decimal, Decimal), std::mt19937_64& random) {
+    int mismatches = 0;
+    for (int round = 0; round < 200'000 && mismatches < 5; ++round) {
+        const Decimal x = std::bit_cast<Decimal>(static_cast<Bits>(random()));
+        const Decimal positive = positiveFromBits<Decimal>(static_cast<Bits>(random()));
+        const struct {
+            Decimal base, exponent, expected;
+        } cases[] = {
+            {.base = x, .exponent = 2, .expected = x * x},
+            {.base = x, .exponent = -1, .expected = 1 / x},
+            {.base = positive, .exponent = 0.5, .expected = std::sqrt(positive)},
+        };
+        for (const auto& one : cases) {
+            const Decimal actual = power(one.base, one.exponent);
+            if (!same(static_cast<double>(actual), static_cast<double>(one.expected))) {
+                ++mismatches;
+                CHECK_EQUAL(std::format("{:a}^{} = {:a}", one.base, one.exponent, actual),
+                            std::format("{:a}^{} = {:a}", one.base, one.exponent, one.expected));
+            }
+        }
+    }
+    return mismatches;
+}
+
+double llvmPower(double base, double exponent) {
+    return caracal_llvm_libc::math::pow(base, exponent);
+}
+
+float llvmPowerF32(float base, float exponent) {
+    return caracal_llvm_libc::math::powf(base, exponent);
+}
+
+} // namespace
+
+// LLVM libc's pow and powf, fetched pinned (tools/fetch_llvm_libc.py), compile in the compiler and round correctly.
+TEST(llvmLibcPowersEqualTheExactOneStepOperations) {
+    std::mt19937_64 random(20261204);
+    powerMismatches<double, std::uint64_t>(llvmPower, random);
+    powerMismatches<float, std::uint32_t>(llvmPowerF32, random);
 }

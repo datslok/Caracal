@@ -1,6 +1,6 @@
 # The runtime
 
-Covers: `src/runtime/`, `tests/runtime_test.cpp`, `tests/print_decimal_test.cpp`, `tests/every_f32.cpp`, `tests/stack_table_test.cpp`, `tests/stack_print_test.cpp`, `tests/stack_overflow_test.cpp`, `tools/embed_bytes.py`, `tools/test_embed_bytes.py`, `tools/generate_powers_of_ten.py`, `tools/test_generate_powers_of_ten.py`
+Covers: `src/runtime/`, `tests/runtime_test.cpp`, `tests/print_decimal_test.cpp`, `tests/every_f32.cpp`, `tests/stack_table_test.cpp`, `tests/stack_print_test.cpp`, `tests/stack_overflow_test.cpp`, `tools/embed_bytes.py`, `tools/test_embed_bytes.py`, `tools/generate_powers_of_ten.py`, `tools/test_generate_powers_of_ten.py`, `tools/fetch_git.py`, `tools/fetch_llvm_libc.py`, `tools/test_fetch_git.py`
 
 The code Caracal's programs carry beyond their own lines. Its small pieces (printing a whole number, run-time errors) are LLVM code written through `IRBuilder` in `src/lower/runtime.cpp`; its larger pieces are plain C++ in `src/runtime/` (the user's choice, Dec 2 2026, [building.md](../design/building.md)).
 
@@ -8,6 +8,18 @@ The code Caracal's programs carry beyond their own lines. Its small pieces (prin
 
 - **No C library, no includes:** the files use only the language and GCC's and clang's builtins (`__builtin_bit_cast`, `__builtin_floor`, `unsigned __int128`), so the same text compiles for programs and for the compiler.
 - **Each function a program calls is `extern "C"`,** named `caracal…` in camelCase, so lowering finds it by its plain name.
+- **One outside piece, LLVM libc's maths** (the user's go, [building.md](../design/building.md)): its correctly rounded `pow` and `powf` as headers, included only through `src/runtime/llvm_libc.h`, which holds their settings: our namespace `caracal_llvm_libc`, `LIBC_FULL_BUILD` (LLVM's own error numbers and macros, none of a system's), no errno, no exception flags. Of the system's headers they need only the three the compiler itself brings, stddef.h, stdint.h and stdbool.h ([research](../research/POWERS.md) §1).
+
+## LLVM libc's download
+
+`tools/fetch_llvm_libc.py <folder>` puts three folders of LLVM 23.1.3's libc, src/\_\_support, hdr and include (21 MB, 1,660 files), into `<folder>/llvm-libc`. It runs when CMake configures, beside Unicode's download in `build/third_party/` ([unicode.md](unicode.md)); both builds take its libc folder as a system include folder, so its warnings never stop ours.
+
+- **Pinned by commit:** the version, the tag and the commit it points to live in `fetch_llvm_libc.py` only. `tools/fetch_git.py` fetches that commit itself, not the tag, so a tag moved later changes nothing, and checks the commit it got.
+- **Checked by git:** every object fetched is checked against its id, and the ids chain up to the commit, so the commit fixes every byte.
+- **Small:** a shallow fetch leaving other files' contents out (`--depth 1 --filter=blob:none`), then a sparse checkout of the three folders: about 4 s. `.git` is deleted afterwards; the stamp, `caracal-version.txt` as for Unicode's ([unicode.md](unicode.md)), names the commit, so a later configure fetches nothing.
+- **Bytes as committed:** `core.autocrlf` and `core.eol` set for each git command, since Git for Windows turns LF into CRLF by default. Each command has a 300 s timeout (rule 11).
+- **Needs git and the internet** the first time; a new pin in the script configures again, and its stamp rebuilds what includes the headers.
+- **Tested** against a small repository served from a temporary folder (`tools/test_fetch_git.py`), never the network.
 
 ## Three builds of one source
 

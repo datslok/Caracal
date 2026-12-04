@@ -16,10 +16,24 @@ set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/runtime.h
     ${CMAKE_CURRENT_SOURCE_DIR}/decimal_bits.h
     ${CMAKE_CURRENT_SOURCE_DIR}/stack_table.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/llvm_libc.h
 )
 
-# The table of powers of ten for printing decimals, worked out exactly by a script (docs/architecture/runtime.md).
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+# LLVM libc's maths headers, fetched at configure time by git, pinned to LLVM's release commit, once for every build
+# folder (the user's go, docs/design/building.md); included through llvm_libc.h. System headers, so their warnings
+# never stop the build. A new pin in the script configures again; its stamp rebuilds what includes them.
+set(LLVM_LIBC_PARENT ${CMAKE_SOURCE_DIR}/build/third_party)
+set(LLVM_LIBC ${LLVM_LIBC_PARENT}/llvm-libc/libc)
+execute_process(
+    COMMAND ${Python3_EXECUTABLE} -I ${CMAKE_SOURCE_DIR}/tools/fetch_llvm_libc.py ${LLVM_LIBC_PARENT}
+    COMMAND_ERROR_IS_FATAL ANY
+)
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS ${CMAKE_SOURCE_DIR}/tools/fetch_llvm_libc.py)
+list(APPEND RUNTIME_HEADERS ${LLVM_LIBC_PARENT}/llvm-libc/caracal-version.txt)
+
+# The table of powers of ten for printing decimals, worked out exactly by a script (docs/architecture/runtime.md).
 set(RUNTIME_GENERATED ${CMAKE_BINARY_DIR}/generated/runtime)
 add_custom_command(
     OUTPUT ${RUNTIME_GENERATED}/powers_of_ten.h
@@ -32,6 +46,7 @@ list(APPEND RUNTIME_HEADERS ${RUNTIME_GENERATED}/powers_of_ten.h)
 # By GCC, for the compiler's own use (folding written numbers) and the tests.
 add_library(runtime STATIC ${RUNTIME_SOURCES} ${RUNTIME_GENERATED}/powers_of_ten.h)
 target_include_directories(runtime PUBLIC ${CMAKE_BINARY_DIR}/generated)
+target_include_directories(runtime SYSTEM PUBLIC ${LLVM_LIBC})
 
 # By clang, LLVM's own (the user's go, CLAUDE.md rule 12), to bitcode that lowering merges into programs. It must be
 # the clang of the LLVM Caracal links, or the bitcode may not read back.
@@ -49,7 +64,7 @@ endif()
 set(RUNTIME_CLANG_FLAGS
     --target=x86_64-pc-windows-msvc -std=c++23 -O2 -march=x86-64-v2 -ffreestanding -fno-exceptions -fno-rtti
     -fno-ident -ffile-prefix-map=${CMAKE_SOURCE_DIR}/= -fdebug-compilation-dir=. -Wall -Wextra -Werror
-    -I${CMAKE_SOURCE_DIR}/src -I${CMAKE_BINARY_DIR}/generated
+    -I${CMAKE_SOURCE_DIR}/src -I${CMAKE_BINARY_DIR}/generated -isystem ${LLVM_LIBC}
 )
 set(RUNTIME_BITCODE_FILES)
 foreach(source ${RUNTIME_BITCODE_SOURCES})
