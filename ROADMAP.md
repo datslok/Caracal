@@ -126,6 +126,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Parsed in formulas; an operator after the type or a range beside it asks for brackets: `arrow-convert`
         - [x] Checked and lowered: whole to whole stops if it doesn't fit; to decimals nearest; decimal to whole refused: `arrow-convert`
     - [ ] Powers, `^`
+        - [x] Researched ([POWERS.md](docs/research/POWERS.md)): `research-powers`
     - [ ] `const`, worked out while compiling
     - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all

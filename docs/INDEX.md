@@ -29,6 +29,7 @@
 | [research/RUNTIME_OBJECTS.md](research/RUNTIME_OBJECTS.md) | The runtime as machine code made once: how Rust, Go, Zig, Swift, Odin, Julia and Roc ship theirs; what lld takes |
 | [research/STACK_OVERFLOW.md](research/STACK_OVERFLOW.md) | Running out of stack: how Rust, Go, .NET, Python, Julia, Zig and Nim notice and report it; Windows and Linux mechanics; measured |
 | [research/NUMBER_RULES.md](research/NUMBER_RULES.md) | Number rules: overflow and its cost, wrapping, conversions, powers, `const`, ranges, untyped parameters, tuples, named arguments |
+| [research/POWERS.md](research/POWERS.md) | Powers: LLVM libc's correctly rounded `pow`, a decimal to a whole power, mixed types, overflow, special cases |
 | [research/COMPARISONS.md](research/COMPARISONS.md) | Comparing numbers of two types by true value: Swift's mixed integers, Python's int against float |
 | [research/NUMBER_TYPES.md](research/NUMBER_TYPES.md) | Number types: negating an unsigned number, printing an f32, decimals worked out while compiling |
 | [research/TO_CHECK.md](research/TO_CHECK.md) | Claims made from memory, still waiting for a source |
