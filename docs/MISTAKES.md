@@ -24,4 +24,5 @@ Counts before Dec 3 2026 weren't kept: those mistakes start at 1, noted "earlier
 | A backup copy written one folder up, outside the repo, then deleted | 1 | Dec 3 2026 | Backups go in the scratchpad only |
 | clang-format splits adjacent string literals mid-word | 1 (earlier) | earlier | `textLines({...})` in tests |
 | clang-format reflows test lines, so a later Python find-and-replace on them fails | 1 (earlier) | earlier | Use Edit on formatted C++ |
+| A Python script's `write_text` wrote CRLF line endings on Windows; git turned them to LF on commit | 1 | Dec 4 2026 | `write_text(..., newline="\n")` in scripts that write repo files |
 | PowerShell 5.1's `Set-Content -Encoding utf8` adds a byte-order mark | 1 (earlier) | earlier | Strip the mark, or write through another tool |
