@@ -11,6 +11,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `merge-and-session-skills` (Dec 4 2026)
+
+- A `merge-branch` skill copied from ClowderOS's: merge messages say what the branch brings, the suite reruns on `main` only if `main` moved, a branch is deleted on GitHub only if it was pushed, and the reply is a full report.
+- A finished roadmap item merges without asking (the user's rule, Dec 4 2026, as in ClowderOS since Dec 3); other work still waits for a yes.
+- `new-session` made stricter, as ClowderOS's: commits never on `main`, each finished branch's BUILDLOG entry, the docs check, a named list of programs to check for, and the START HERE note rewritten rather than appended to.
+- `git checkout main` runs as its own call: the commands hook reads the branch before a line runs, so it would judge a merge in the same line as on the feature branch.
+
 ### `decide-written-negative-power` (Dec 4 2026)
 
 - A whole number to a negative power written in the code is a decimal (the user's choice, reopening Dec 3's refusal): `10^-3` will be `0.001`. Until `power-decimal` it says "decimal powers aren't built yet", as `2.0^3` does.
