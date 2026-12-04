@@ -39,6 +39,17 @@ for t in 0.0 .. 1.0:         # error: an interval with decimal ends needs `by` t
 
 **Why:** the four forms are maths' intervals, so `0 <.. 1` behaves as (0, 1] and `x ∈ 0 .. 1` reads as maths writes it; it gives a game its commonest bounds test, `x in 0.0 .. width`. Raku tests its ranges this way, Kotlin its decimal ones, which it can't loop over either; Python and Julia test only the points, so `2.5 in range(11)` is false there, a difference for a reader from Python ([research](../research/RANGES.md)). "Range" is Python's word for the stepped kind; "progression", maths' and Kotlin's, was weighed: exact, but longer and little known.
 
+**Rule (the user's, Dec 4 2026): a range is an interval and a step: its points are `start + k·step`, k = 0, 1, 2, …, that lie between its ends;** a `<` leaves its end out, and the step's sign gives the direction, the ends then reading "from" and "to".
+
+```
+0 .. 10 by 3       # 0, 3, 6, 9
+0 <.. 10 by 2      # 2, 4, 6, 8, 10: 0 left out
+5 <.. 20 by 2      # 7, 9, …, 19: counted from 5
+10 .. 0 by -1      # 10, 9, …, 0
+```
+
+**Why:** one rule for every form and for decimals alike, `0.0 <.. 1.0 by 0.1` being 0.1, …, 1.0. Groovy started an open range at start + 1 and then stepped, `6, 8, …` here, one of its shipped bugs ([research](../research/RANGES.md)).
+
 **Rule (the user's, Dec 4 2026): an interval or range whose start is past its end is empty,** with a warning while compiling when both ends are written numbers:
 
 ```

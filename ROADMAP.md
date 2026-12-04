@@ -154,6 +154,7 @@ Milestone: a projectile simulation printing a table.
         - [x] A table of types built from types, an interval of `u8` its first: `type-table`
         - [ ] `<..`, `<..<` and `by` read; `in` and `∈` inside formulas: `parse-interval-forms`
         - [ ] Intervals as values: kept, passed, returned; `in` by true value; loops over every whole type: `interval-values`
+        - [x] Decided: a range's points are `start + k·step` between its ends: `decide-range-points`
         - [ ] Ranges (`by`): last point fixed when made, `in` on the points, loops up or down: `range-values`
         - [ ] The empty warning, the decimal interval's loop error; each form tested everywhere: `interval-messages`
         - Later, each decided when first needed: length, equality, printing, indexing, decimal steps
