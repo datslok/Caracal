@@ -147,6 +147,8 @@ Milestone: a projectile simulation printing a table.
         - [x] A function's own consts, seen from their line on: `const-local`
         - [x] A const from a variable or a call refused; changing one refused; each message tested: `const-errors`
     - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
+        - [x] Researched ([RANGES.md](docs/research/RANGES.md)): `research-ranges`
+        - [ ] Decided: `in` by points or interval, `5 .. 1`, length, equality, printing, ends of two types: `decide-*`
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
     - [ ] Tuples, unpacking and `_`
     - [ ] Named arguments and default values
