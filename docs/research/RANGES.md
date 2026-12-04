@@ -37,6 +37,8 @@ Sources: Rust [RFC 3550](https://rust-lang.github.io/rfcs/3550-new-range.html), 
 | Python | empty | `ValueError` |
 | Raku | empty | — |
 
+**Warning about an empty range while compiling (Clippy's `reversed_empty_ranges`, Dec 4 2026):** in the `correctness` group, for whole-number ranges only, when "both `x` and `y` are constant and `x` is greater [than] `y`". It works the ends out with its constant evaluator, not only literal numbers, so a named const counts *(inferred from the call, unconfirmed by a run)*. `3..3` (empty, as Rust's `..` leaves its end out) is reported only as a `for` loop's range, "this range is empty so it will yield no values"; inside `[ ]` it is never reported, as "`N..N` … has proven to be useful" (Clippy issues #5689, #5628). `5..=5` holds one number, never reported. Its fix for a backwards loop is `(N..5).rev()`, "if you are attempting to iterate over this range in reverse"; a backwards slice gets "will panic at run-time" ([ranges.rs](https://github.com/rust-lang/rust-clippy/blob/master/clippy_lints/src/ranges.rs)).
+
 ## Membership, `x in r`
 
 - **Python:** constant time for an exact `int` or `bool`, checking the step, `(x - start) % step == 0`; any other type, `2.0` too, is a linear scan.
