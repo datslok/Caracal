@@ -57,6 +57,18 @@ int caracalWholePower(long long base, unsigned long long exponent, long long sma
                       long long* power);
 int caracalUnsignedPower(unsigned long long base, unsigned long long exponent, unsigned long long largest,
                          unsigned long long* power);
+
+// A decimal to a decimal power, correctly rounded: the one nearest decimal to the true value, by LLVM libc
+// (docs/design/powers.md), so the same bits on every machine and in folding.
+double caracalPower(double base, double exponent);
+float caracalPowerF32(float base, float exponent);
+
+// A decimal to a whole power, correctly rounded while the exponent is exact as a decimal (to 2^53, 2^24 in an f32);
+// past that it rounds, but an odd one still gives a negative base its sign (the user's rule, docs/design/powers.md).
+double caracalPowerWhole(double base, long long exponent);
+double caracalPowerUnsigned(double base, unsigned long long exponent);
+float caracalPowerWholeF32(float base, long long exponent);
+float caracalPowerUnsignedF32(float base, unsigned long long exponent);
 }
 
 // The answers of the comparisons above: the whole number is less than, equal to or greater than the decimal. Lowering

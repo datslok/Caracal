@@ -74,6 +74,10 @@ private:
     llvm::Value* remainder(llvm::Value* left, llvm::Value* right, base::Position at);
     llvm::Value* divide(const program::Instruction& instruction, llvm::Value* left, llvm::Value* right);
     llvm::Value* power(const program::Instruction& instruction);
+    llvm::Value* decimalPower(const program::Instruction& instruction);
+    // x^2, x^-1, x^0.5, x^0 and x^1 for an exponent written in the code, each equal to the correctly rounded power;
+    // null for any other exponent.
+    llvm::Value* exactShortcut(llvm::Value* number, llvm::Value* exponent, bool unsignedExponent);
     llvm::Value* negate(const program::Instruction& instruction);
     llvm::Value* convert(const program::Instruction& instruction);
     llvm::Value* convertWhole(llvm::Value* value, program::Type from, program::Type to, base::Position at);

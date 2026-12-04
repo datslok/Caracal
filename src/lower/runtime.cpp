@@ -171,6 +171,19 @@ llvm::Value* Runtime::remainderDecimal(llvm::IRBuilder<>& builder, llvm::Value* 
     return decimalCall(builder, "caracalRemainder", left, right);
 }
 
+llvm::Value* Runtime::decimalPower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent) {
+    return decimalCall(builder, "caracalPower", number, exponent);
+}
+
+llvm::Value* Runtime::wholeExponentPower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent,
+                                         bool unsignedExponent) {
+    llvm::Type* type = number->getType();
+    const std::string name =
+        std::string(unsignedExponent ? "caracalPowerUnsigned" : "caracalPowerWhole") + (type->isFloatTy() ? "F32" : "");
+    llvm::FunctionType* signature = llvm::FunctionType::get(type, {type, builder.getInt64Ty()}, false);
+    return builder.CreateCall(libraryFunction(name.c_str(), signature), {number, exponent});
+}
+
 llvm::Value* Runtime::compareWholeDecimal(llvm::IRBuilder<>& builder, llvm::Value* whole, llvm::Value* decimal,
                                           bool isUnsigned) {
     const char* name = isUnsigned ? "caracalCompareUnsignedDecimal" : "caracalCompareWholeDecimal";

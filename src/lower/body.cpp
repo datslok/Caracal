@@ -293,6 +293,9 @@ llvm::Value* BodyLowerer::divide(const program::Instruction& instruction, llvm::
 // A whole number to a whole power (docs/design/powers.md): a negative exponent stops the program first, as its power
 // isn't whole; then the runtime's squaring, stopping it too if the power doesn't fit the base's type.
 llvm::Value* BodyLowerer::power(const program::Instruction& instruction) {
+    if (isDecimal(instruction.type)) {
+        return decimalPower(instruction);
+    }
     locate(instruction.at);
     const Type type = instruction.type;
     const Type exponentType = typeOfValue(instruction.second);
@@ -308,6 +311,66 @@ llvm::Value* BodyLowerer::power(const program::Instruction& instruction) {
     parts.runtime.powerOverflow(builder, number, exponent, !isUnsigned(exponentType), type, place(instruction.at));
     enter(fine);
     return builder.CreateTrunc(result, typeOf(type, target->getContext()));
+}
+
+// A decimal power (docs/design/powers.md), never failing: an exact shortcut, or the runtime's correctly rounded
+// power, a whole exponent widened to 64 bits by its own sign.
+llvm::Value* BodyLowerer::decimalPower(const program::Instruction& instruction) {
+    const Type exponentType = typeOfValue(instruction.second);
+    llvm::Value* number = valueOf(instruction.first);
+    llvm::Value* exponent = valueOf(instruction.second);
+    if (llvm::Value* shortcut = exactShortcut(number, exponent, isUnsigned(exponentType))) {
+        return shortcut;
+    }
+    if (isDecimal(exponentType)) {
+        return parts.runtime.decimalPower(builder, number, exponent);
+    }
+    return parts.runtime.wholeExponentPower(builder, number, widened(exponent, exponentType), isUnsigned(exponentType));
+}
+
+namespace {
+
+// Whether an exponent written in the code is exactly this value, as a decimal or a whole number of either sign.
+bool isExactly(llvm::Value* exponent, bool unsignedExponent, double value) {
+    if (auto* decimal = llvm::dyn_cast<llvm::ConstantFP>(exponent)) {
+        return decimal->isExactlyValue(value);
+    }
+    auto* whole = llvm::dyn_cast<llvm::ConstantInt>(exponent);
+    if (!whole) {
+        return false;
+    }
+    if (unsignedExponent) {
+        return value >= 0 && static_cast<double>(whole->getZExtValue()) == value;
+    }
+    return static_cast<double>(whole->getSExtValue()) == value;
+}
+
+} // namespace
+
+// Each rounds once, as IEEE does, so equals the correctly rounded power (docs/research/POWERS.md section 2). The
+// square root is guarded as LLVM guards it: pow(-0, 0.5) is +0 and pow(-inf, 0.5) is +inf, where sqrt gives -0 and
+// nan.
+llvm::Value* BodyLowerer::exactShortcut(llvm::Value* number, llvm::Value* exponent, bool unsignedExponent) {
+    llvm::Type* type = number->getType();
+    if (isExactly(exponent, unsignedExponent, 2)) {
+        return builder.CreateFMul(number, number);
+    }
+    if (isExactly(exponent, unsignedExponent, -1)) {
+        return builder.CreateFDiv(llvm::ConstantFP::get(type, 1.0), number);
+    }
+    if (isExactly(exponent, unsignedExponent, 0)) {
+        return llvm::ConstantFP::get(type, 1.0);
+    }
+    if (isExactly(exponent, unsignedExponent, 1)) {
+        return number;
+    }
+    if (!isExactly(exponent, unsignedExponent, 0.5)) {
+        return nullptr;
+    }
+    llvm::Value* root = builder.CreateUnaryIntrinsic(llvm::Intrinsic::fabs,
+                                                     builder.CreateUnaryIntrinsic(llvm::Intrinsic::sqrt, number));
+    llvm::Value* isNegativeInfinity = builder.CreateFCmpOEQ(number, llvm::ConstantFP::getInfinity(type, true));
+    return builder.CreateSelect(isNegativeInfinity, llvm::ConstantFP::getInfinity(type), root);
 }
 
 llvm::Value* BodyLowerer::negate(const program::Instruction& instruction) {

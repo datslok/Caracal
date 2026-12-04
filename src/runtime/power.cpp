@@ -1,8 +1,32 @@
+#include "runtime/llvm_libc.h"
 #include "runtime/runtime.h"
 
 namespace runtime {
 
 namespace {
+
+// Every whole number up to 2^(digits) is exact as the decimal type, the hidden bit included; past it every decimal is
+// even.
+template <typename Decimal>
+constexpr unsigned long long exactWholes = 0;
+template <>
+constexpr unsigned long long exactWholes<double> = 1ULL << __DBL_MANT_DIG__;
+template <>
+constexpr unsigned long long exactWholes<float> = 1ULL << __FLT_MANT_DIG__;
+
+// The power of the exponent as the decimal type, nearest; an odd exponent past the exact wholes rounded to an even
+// decimal, so it gives the sign back to a negative base, -0.0 and -inf too (the user's rule, docs/design/powers.md).
+// The magnitude is taken after the odd test, so the most negative i64, which is even, never reaches it.
+template <typename Decimal, typename Whole>
+Decimal powerOfWhole(Decimal base, Whole exponent, Decimal (*power)(Decimal, Decimal)) {
+    const Decimal result = power(base, static_cast<Decimal>(exponent));
+    if ((exponent & 1) == 0 || !__builtin_signbit(base) || result != result) {
+        return result;
+    }
+    const unsigned long long magnitude =
+        exponent < 0 ? 0ULL - static_cast<unsigned long long>(exponent) : static_cast<unsigned long long>(exponent);
+    return magnitude > exactWholes<Decimal> ? -result : result;
+}
 
 // Past 63 doublings even a base of 2 leaves every 64-bit type, so larger exponents need no loop (Zig's early exit).
 constexpr unsigned long long widestFittingExponent = 63;
@@ -65,6 +89,30 @@ int caracalUnsignedPower(unsigned long long base, unsigned long long exponent, u
         return 1;
     }
     return powerWithin(base, exponent, 0ULL, largest, power);
+}
+
+double caracalPower(double base, double exponent) {
+    return caracal_llvm_libc::math::pow(base, exponent);
+}
+
+float caracalPowerF32(float base, float exponent) {
+    return caracal_llvm_libc::math::powf(base, exponent);
+}
+
+double caracalPowerWhole(double base, long long exponent) {
+    return powerOfWhole(base, exponent, caracalPower);
+}
+
+double caracalPowerUnsigned(double base, unsigned long long exponent) {
+    return powerOfWhole(base, exponent, caracalPower);
+}
+
+float caracalPowerWholeF32(float base, long long exponent) {
+    return powerOfWhole(base, exponent, caracalPowerF32);
+}
+
+float caracalPowerUnsignedF32(float base, unsigned long long exponent) {
+    return powerOfWhole(base, exponent, caracalPowerF32);
 }
 }
 

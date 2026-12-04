@@ -383,3 +383,28 @@ TEST(llvmLibcPowersEqualTheExactOneStepOperations) {
     powerMismatches<double, std::uint64_t>(llvmPower, random);
     powerMismatches<float, std::uint32_t>(llvmPowerF32, random);
 }
+
+// A whole exponent past what the decimal type holds exactly (2^53, 2^24) rounds to an even decimal, but an odd one
+// still gives a negative base, -0.0 too, its sign (the user's rule, docs/design/powers.md); below, the plain power.
+TEST(aWholeExponentPastTheExactRangeKeepsItsOddness) {
+    const long long oddPast = (1LL << 53) + 1;
+    CHECK(same(runtime::caracalPowerWhole(-2.0, oddPast), -infinity));
+    CHECK(same(runtime::caracalPowerWhole(-2.0, oddPast + 1), infinity));
+    CHECK(same(runtime::caracalPowerWhole(-0.5, oddPast), -0.0));
+    CHECK(same(runtime::caracalPowerWhole(-0.5, -oddPast), -infinity));
+    CHECK(same(runtime::caracalPowerWhole(-1.0, oddPast), -1.0));
+    CHECK(same(runtime::caracalPowerWhole(-0.0, oddPast), -0.0));
+    CHECK(same(runtime::caracalPowerWhole(2.0, oddPast), infinity));
+    CHECK(same(runtime::caracalPowerWhole(notANumber, oddPast), notANumber));
+    CHECK(same(runtime::caracalPowerWhole(-3.0, 3), -27.0));
+    CHECK(same(runtime::caracalPowerWhole(1.2, 3), runtime::caracalPower(1.2, 3.0)));
+    CHECK(same(runtime::caracalPowerWhole(-1.0, std::numeric_limits<long long>::min()), 1.0));
+    CHECK(same(runtime::caracalPowerUnsigned(-1.0, std::numeric_limits<unsigned long long>::max()), -1.0));
+    CHECK(same(runtime::caracalPowerUnsigned(-1.0, std::numeric_limits<unsigned long long>::max() - 1), 1.0));
+    const long long oddPastF32 = (1LL << 24) + 1;
+    CHECK(same(runtime::caracalPowerWholeF32(-1.0f, oddPastF32), -1.0));
+    CHECK(same(runtime::caracalPowerWholeF32(-2.0f, oddPastF32), -infinity));
+    CHECK(same(runtime::caracalPowerWholeF32(-1.0f, oddPastF32 + 1), 1.0));
+    CHECK(same(runtime::caracalPowerUnsignedF32(-1.0f, oddPastF32), -1.0));
+    CHECK(same(runtime::caracalPowerWholeF32(1.5f, 2), 2.25));
+}

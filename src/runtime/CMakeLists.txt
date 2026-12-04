@@ -47,6 +47,8 @@ list(APPEND RUNTIME_HEADERS ${RUNTIME_GENERATED}/powers_of_ten.h)
 add_library(runtime STATIC ${RUNTIME_SOURCES} ${RUNTIME_GENERATED}/powers_of_ten.h)
 target_include_directories(runtime PUBLIC ${CMAKE_BINARY_DIR}/generated)
 target_include_directories(runtime SYSTEM PUBLIC ${LLVM_LIBC})
+# Folding must give the program's bits: no fused multiply-adds here either (docs/research/POWERS.md).
+target_compile_options(runtime PRIVATE -ffp-contract=off)
 
 # By clang, LLVM's own (the user's go, CLAUDE.md rule 12), to bitcode that lowering merges into programs. It must be
 # the clang of the LLVM Caracal links, or the bitcode may not read back.
@@ -59,11 +61,12 @@ if(NOT RUNTIME_CLANG_VERSION MATCHES "clang version ${LLVM_PACKAGE_VERSION}[ \n]
 endif()
 
 # Freestanding for 64-bit Windows; the processor level is the program's own, set when it is compiled (the bitcode's
-# is removed on merging). No -ffast-math: decimals stay exact (CLAUDE.md rule 3).
+# is removed on merging). No -ffast-math: decimals stay exact (CLAUDE.md rule 3). No contracted multiply-adds, which
+# a program for an FMA processor would fuse, so the bits can't depend on the processor (docs/research/POWERS.md).
 # Paths relative to the repo, so no folder of this machine is in the compiler (rule 7) and every build is alike.
 set(RUNTIME_CLANG_FLAGS
-    --target=x86_64-pc-windows-msvc -std=c++23 -O2 -march=x86-64-v2 -ffreestanding -fno-exceptions -fno-rtti
-    -fno-ident -ffile-prefix-map=${CMAKE_SOURCE_DIR}/= -fdebug-compilation-dir=. -Wall -Wextra -Werror
+    --target=x86_64-pc-windows-msvc -std=c++23 -O2 -march=x86-64-v2 -ffp-contract=off -ffreestanding
+    -fno-exceptions -fno-rtti -fno-ident -ffile-prefix-map=${CMAKE_SOURCE_DIR}/= -fdebug-compilation-dir=. -Wall -Wextra -Werror
     -I${CMAKE_SOURCE_DIR}/src -I${CMAKE_BINARY_DIR}/generated -isystem ${LLVM_LIBC}
 )
 set(RUNTIME_BITCODE_FILES)

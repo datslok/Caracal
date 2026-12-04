@@ -152,6 +152,11 @@ struct Operand {
     base::Span chainSpan = {};
 };
 
+// A written number as an f64, a whole one rounded once to the nearest; and as an f32, rounded once from its exact
+// value, as when it meets one.
+double asDouble(const Operand& operand);
+float asF32(const Operand& operand);
+
 /*
  * Checks one body, the script's or a function's, front to back with a stack of operands, emitting its instructions
  * into the program as it goes (docs/architecture/checker.md). One instance per body.
@@ -217,7 +222,8 @@ private:
     program::Type defaultType(const Operand& operand) const;
     program::InstructionId emit(program::Instruction instruction);
     program::InstructionId constant(const Operand& operand, program::Type type);
-    void reportIfOutside(const Operand& operand, program::Type type);
+    // Whether a written whole number is outside the type, reported if so.
+    bool reportIfOutside(const Operand& operand, program::Type type);
     Operand valueOperand(program::InstructionId id, program::Type type, base::Span span) const;
     Operand prefix(std::uint32_t node, const Operand& operand);
     Operand infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
@@ -228,6 +234,9 @@ private:
     // powers.cpp: `^`.
     Operand power(base::Span opSpan, const Operand& number, const Operand& exponent);
     Operand foldPower(const base::BigInteger& number, const base::BigInteger& exponent, base::Span span);
+    Operand decimalPower(base::Span opSpan, const Operand& number, const Operand& exponent);
+    Operand foldDecimalPower(const Operand& number, const Operand& exponent, base::Span span);
+    program::InstructionId wholeExponent(const Operand& exponent);
     // A written whole number past the setting wholeNumberBits, reported; gives an error operand.
     Operand tooLargeToWorkOut(base::Span span);
     Operand convert(base::Span arrowSpan, const Operand& value, const Operand& target);

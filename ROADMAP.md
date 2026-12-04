@@ -126,7 +126,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Parsed in formulas; an operator after the type or a range beside it asks for brackets: `arrow-convert`
         - [x] Checked and lowered: whole to whole stops if it doesn't fit; to decimals nearest; decimal to whole refused: `arrow-convert`
     - [x] A whole number meeting a decimal becomes that decimal's type, `n + 0.5` (numbers.md): `whole-meets-decimal`
-    - [ ] Powers, `^`
+    - [x] Powers, `^`
         - [x] Researched ([POWERS.md](docs/research/POWERS.md)): `research-powers`
         - [x] Decided: decimal powers correctly rounded, LLVM libc's now, our own later: `decide-power-routine`
         - [x] Decided: `x^3` correctly rounded too; a fast whole-power function by name: `decide-whole-exponent-powers`
@@ -135,7 +135,8 @@ Milestone: a projectile simulation printing a table.
         - [x] Decided: only `libc/`, by a sparse git clone pinned to the release's commit: `decide-libc-fetch`
         - [x] LLVM libc's maths headers fetched at build time, pinned and checked: `fetch-llvm-libc`
         - [x] Decided: a whole number to a written negative power is a decimal, `10^-3`: `decide-written-negative-power`
-        - [ ] Decimal powers, correctly rounded, folded alike while compiling; exact shortcuts; `10^-3`: `power-decimal`
+        - [x] Decided: a huge whole exponent rounds but keeps its oddness, `(-2.0)^(2^53 + 1)` is `-inf`: `decide-huge-exponent`
+        - [x] Decimal powers, correctly rounded, folded alike while compiling; exact shortcuts; `10^-3`: `power-decimal`
     - [ ] `const`, worked out while compiling
     - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
