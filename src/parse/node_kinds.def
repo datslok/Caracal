@@ -42,6 +42,8 @@ CARACAL_NODE(infixOperator, 2, infixOperator)
 CARACAL_NODE(comparison, 2, comparison)
 // A comparison continuing a chain: its left child is the comparison before it, whose right side it compares again.
 CARACAL_NODE(chainedComparison, 2, chainedComparison)
+// At the `->`: the value and the type it becomes.
+CARACAL_NODE(conversion, 2, conversion)
 
 // Statements.
 CARACAL_NODE(expressionStatement, 1, expressionStatement)

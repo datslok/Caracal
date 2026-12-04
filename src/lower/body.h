@@ -74,6 +74,8 @@ private:
     llvm::Value* remainder(llvm::Value* left, llvm::Value* right, base::Position at);
     llvm::Value* divide(const program::Instruction& instruction, llvm::Value* left, llvm::Value* right);
     llvm::Value* negate(const program::Instruction& instruction);
+    llvm::Value* convert(const program::Instruction& instruction);
+    llvm::Value* convertWhole(llvm::Value* value, program::Type from, program::Type to, base::Position at);
     llvm::Value* compare(const program::Instruction& instruction);
     static llvm::CmpInst::Predicate predicateOf(program::Op comparison, bool decimal, bool isSigned);
     llvm::Value* wholeAgainstDecimal(program::Op comparison, llvm::Value* left, llvm::Value* right,

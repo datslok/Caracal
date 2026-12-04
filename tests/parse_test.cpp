@@ -110,6 +110,44 @@ TEST(rangesTakeWholeSums) {
     CHECK_EQUAL(expression("0 ..< n"), "(..< 0 n)");
 }
 
+// Conversions (docs/design/syntax.md): `->` below arithmetic, above comparisons.
+
+TEST(anArrowConvertsAllOnItsLeft) {
+    CHECK_EQUAL(expression("x -> f32"), "(-> x f32)");
+    CHECK_EQUAL(expression("a + b -> f64"), "(-> (+ a b) f64)");
+    CHECK_EQUAL(expression("-x^2 -> f64"), "(-> (- (^ x 2)) f64)");
+    CHECK_EQUAL(expression("a -> f64 -> f32"), "(-> (-> a f64) f32)");
+    CHECK_EQUAL(expression("(i -> f64) * dt"), "(* (paren (-> i f64)) dt)");
+    CHECK_EQUAL(expression("f(x -> f64, y)"), "(call f (-> x f64) y)");
+}
+
+TEST(comparisonsComeAfterAnArrow) {
+    CHECK_EQUAL(expression("speed -> f64 < limit"), "(< (-> speed f64) limit)");
+    CHECK_EQUAL(expression("limit > speed -> f64"), "(> limit (-> speed f64))");
+    CHECK_EQUAL(expression("0 < x -> f64 < 1"), "(chain< (< 0 (-> x f64)) 1)");
+}
+
+// Messages: tests/messages/parse/fail_brackets_needed.car
+TEST(anOperatorAfterAnArrowsTypeNeedsBrackets) {
+    CHECK_EQUAL(refused("i -> f64 * dt"), "brackets-needed");
+    CHECK_EQUAL(refused("a + b -> f64 * 2"), "brackets-needed");
+    CHECK_EQUAL(refused("i -> f64 + 1"), "brackets-needed");
+    CHECK_EQUAL(refused("i -> f64 / 2"), "brackets-needed");
+    CHECK_EQUAL(refused("i -> i64 % 2"), "brackets-needed");
+    CHECK_EQUAL(refused("x -> f64 ^ 2"), "brackets-needed");
+}
+
+TEST(anArrowBesideARangeNeedsBrackets) {
+    CHECK_EQUAL(refused("1 .. n -> u8"), "brackets-needed");
+    CHECK_EQUAL(refused("i -> u8 .. n"), "brackets-needed");
+}
+
+TEST(anArrowTakesATypeName) {
+    CHECK_EQUAL(refused("x -> 2"), "expected-name");
+    CHECK_EQUAL(refused("x -> (f64)"), "expected-name");
+    CHECK_EQUAL(refused("x -> -f64"), "expected-name");
+}
+
 // Comparisons and logic
 
 TEST(comparisonsComeAfterArithmetic) {

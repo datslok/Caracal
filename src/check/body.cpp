@@ -148,6 +148,12 @@ void BodyChecker::visit(std::uint32_t node) {
                                                   : infix(context.tokenKind(node), span, left, right));
         return;
     }
+    case parse::NodeKind::conversion: {
+        const Operand target = pop();
+        const Operand value = pop();
+        operands.push_back(convert(span, value, target));
+        return;
+    }
     case parse::NodeKind::chainedComparison: {
         const Operand right = pop();
         const Operand left = pop();

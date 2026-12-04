@@ -8,14 +8,16 @@ namespace {
 int rank(Group group) {
     switch (group) {
     case Group::power:
-        return 8;
+        return 9;
     case Group::sign:
-        return 7;
+        return 8;
     case Group::multiply:
     case Group::divide:
     case Group::remainder:
-        return 6;
+        return 7;
     case Group::add:
+        return 6;
+    case Group::convert:
         return 5;
     case Group::range:
         return 4;
@@ -71,6 +73,8 @@ std::optional<Group> binaryGroup(lex::TokenKind kind) {
     case lex::TokenKind::plus:
     case lex::TokenKind::minus:
         return Group::add;
+    case lex::TokenKind::arrow:
+        return Group::convert;
     case lex::TokenKind::dotDot:
     case lex::TokenKind::dotDotLess:
         return Group::range;
@@ -123,7 +127,12 @@ Order order(Group left, Group right) {
     const bool afterDivision = left == Group::divide && right == Group::multiply;
     const bool andWithOr = isLogic(left) && isLogic(right);
     const bool notBeforeAnythingButLogic = left == Group::notOperator && !isLogic(right);
-    if (remainderWithArithmetic || afterDivision || andWithOr || notBeforeAnythingButLogic) {
+    // `a + b -> f64 * 2` reads two ways; until ranges are values, so does `1 .. n -> u8` (docs/design/syntax.md).
+    const bool tighterAfterConversion = left == Group::convert && rank(right) > rank(Group::convert);
+    const bool conversionBesideRange =
+        (left == Group::convert && right == Group::range) || (left == Group::range && right == Group::convert);
+    if (remainderWithArithmetic || afterDivision || andWithOr || notBeforeAnythingButLogic || tighterAfterConversion ||
+        conversionBesideRange) {
         return Order::ambiguous;
     }
     // Equal ranks left here are `*` before `/`, which go left to right.

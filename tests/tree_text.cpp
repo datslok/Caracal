@@ -13,7 +13,8 @@ struct Printed {
 
 bool isOperator(parse::NodeKind kind) {
     return kind == parse::NodeKind::prefixOperator || kind == parse::NodeKind::infixOperator ||
-           kind == parse::NodeKind::comparison || kind == parse::NodeKind::assignment;
+           kind == parse::NodeKind::comparison || kind == parse::NodeKind::conversion ||
+           kind == parse::NodeKind::assignment;
 }
 
 bool isLeafWithText(parse::NodeKind kind) {

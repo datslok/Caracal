@@ -126,6 +126,10 @@ bool Parser::parseBinary(Group group) {
     }
     pending.push_back({.kind = Pending::Kind::binary, .group = group, .token = here(), .chained = chained});
     ++current;
+    if (group == Group::convert && kind() != lex::TokenKind::name) {
+        fail(diagnostics::Kind::expectedName, "expected a type after `->`, as in `x -> f64`");
+        return false;
+    }
     return true;
 }
 
@@ -153,9 +157,10 @@ void Parser::addTop() {
     const Pending& top = pending.back();
     NodeKind nodeKind = NodeKind::prefixOperator;
     if (top.kind == Pending::Kind::binary) {
-        nodeKind = top.group != Group::compare ? NodeKind::infixOperator
-                   : top.chained               ? NodeKind::chainedComparison
-                                               : NodeKind::comparison;
+        nodeKind = top.group == Group::convert   ? NodeKind::conversion
+                   : top.group != Group::compare ? NodeKind::infixOperator
+                   : top.chained                 ? NodeKind::chainedComparison
+                                                 : NodeKind::comparison;
     }
     add(nodeKind, top.token);
     pending.pop_back();
@@ -188,6 +193,21 @@ void Parser::failUnclosed() {
 void Parser::failBrackets(const Pending& left) {
     const std::string_view leftText = lex::spelling(tokens.tokens[left.token].kind());
     const std::string_view rightText = lex::spelling(kind());
+    if (left.group == Group::convert && left.kind == Pending::Kind::binary) {
+        // The type is the token after the `->`, the parser having checked it is a name.
+        const std::string_view type = tokenText(lex::TokenIndex{.value = left.token.value + 1});
+        fail(diagnostics::Kind::bracketsNeeded, std::format("`{}` after `-> {}` needs brackets", rightText, type),
+             {{.text = std::format("write `(a -> {}) {} b`", type, rightText)}});
+        return;
+    }
+    if (left.group == Group::range && binaryGroup(kind()) == Group::convert) {
+        // Only one reading means something until ranges are values: converting the range's end.
+        const std::string_view type =
+            kindAt(current + 1) == lex::TokenKind::name ? tokenText(lex::TokenIndex{.value = current + 1}) : "f64";
+        fail(diagnostics::Kind::bracketsNeeded, std::format("`{}` and `->` need brackets", leftText),
+             {{.text = std::format("write `a {} (b -> {})` to convert its end", leftText, type)}});
+        return;
+    }
     const bool prefixAfter = prefixGroup(kind()) && !binaryGroup(kind());
     if (prefixAfter) {
         const std::string_view example = left.kind == Pending::Kind::prefix ? "`{0} ({1} a)`" : "`a {0} ({1} b)`";

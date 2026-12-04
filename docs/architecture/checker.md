@@ -57,7 +57,7 @@ The syntax tree into the checked program, after the parser (`compiling.md`): wha
 ## Mistakes
 
 - **No cascades:** a failed part is an error operand that every later check accepts in silence, so `print(prnt(1))` gives one message. A local whose definition failed is broken, and its uses are silent too.
-- **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `mismatched-types`, `not-true-or-false`, `number-doesnt-fit`, `division-by-zero`, `decimal-division-by-zero` (a warning), `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `not-built-yet`.
+- **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `mismatched-types`, `cant-convert`, `not-true-or-false`, `number-doesnt-fit`, `division-by-zero`, `decimal-division-by-zero` (a warning), `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `not-built-yet`.
 - **Not built yet:** powers, parameters without a type, ranges outside `for`, printing true or false, changing a `for` loop's variable (an open question), functions inside blocks, and ranges over whole types other than i64. Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
 
 ## Speed

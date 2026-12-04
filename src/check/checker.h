@@ -222,6 +222,7 @@ private:
     Operand prefix(std::uint32_t node, const Operand& operand);
     Operand infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand convert(base::Span arrowSpan, const Operand& value, const Operand& target);
     Operand foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right);
     void warnWrittenZero(const Operand& divisor, std::optional<double> result, base::Span division);
     Operand comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);

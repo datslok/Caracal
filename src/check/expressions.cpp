@@ -488,6 +488,44 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
                         result, span);
 }
 
+/*
+ * `value -> Type` (docs/design/numbers.md): whole to whole, whole to decimal and decimal to decimal; a decimal never
+ * to a whole number, which says how it rounds; to its own type quietly. A written number takes the type, checked as
+ * any written number is.
+ */
+Operand BodyChecker::convert(base::Span arrowSpan, const Operand& value, const Operand& target) {
+    const base::Span span = joined(value.span, target.span);
+    const Operand broken = {.kind = OperandKind::error, .span = span};
+    const bool isType = annotation(target).kind == OperandKind::annotation;
+    if (!isValue(value) || !isType) {
+        return broken;
+    }
+    const Type to = target.type;
+    if (!isConstant(value) && !isNumber(value.type)) {
+        context.report(diagnostics::Kind::cantConvert, value.span,
+                       std::format("`->` turns a number into another type, but this is {}", describe(value.type)));
+        return broken;
+    }
+    const bool fromDecimal = value.kind == OperandKind::decimalNumber || isDecimal(value.type);
+    if (fromDecimal && isWhole(to)) {
+        const std::string_view text = context.textOf(value.span);
+        context.report(diagnostics::Kind::cantConvert, span, "`->` doesn't turn a decimal into a whole number",
+                       {{.text = std::format("say how it rounds: `floor({0})`, `round({0})` or `trunc({0})`", text)}});
+        return broken;
+    }
+    if (isConstant(value)) {
+        return valueOperand(constant(value, to), to, span);
+    }
+    if (value.type == to) {
+        Operand same = value;
+        same.span = span;
+        return same;
+    }
+    const program::InstructionId converted = materialize(value, value.type);
+    return valueOperand(emit({.op = Op::convert, .type = to, .first = converted.value, .at = arrowSpan.start}), to,
+                        span);
+}
+
 // Two written numbers worked out while compiling: whole ones exactly, to the setting wholeNumberBits, as only the
 // final value must fit its type (docs/design/numbers.md); decimals in each type they may meet, as the program would.
 Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right) {

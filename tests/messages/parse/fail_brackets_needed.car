@@ -32,3 +32,17 @@ x / (2 * pi)
 a * b / c
 (a and b) or c
 not (a == b)
+# message at 10: brackets-needed: `*` after `-> f64` needs brackets (1)
+# help: write `(a -> f64) * b`
+i -> f64 * dt
+# message at 14: brackets-needed: `^` after `-> f64` needs brackets (1)
+# help: write `(a -> f64) ^ b`
+a + b -> f64 ^ 2
+# message at 8: brackets-needed: `..` and `->` need brackets (2)
+# help: write `a .. (b -> u8)` to convert its end
+1 .. n -> u8
+# message at 9: brackets-needed: `..` after `-> u8` needs brackets (2)
+# help: write `(a -> u8) .. b`
+i -> u8 .. n
+(i -> f64) * dt
+a + b -> f64

@@ -411,6 +411,29 @@ void Runtime::negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, 
               {number, text(ending), builder.getInt32(static_cast<std::uint32_t>(ending.size()))}, place);
 }
 
+// caracal.conversionOverflow(number, isSigned, ending, endingLength, place, placeLength): "… 300 doesn't fit in u8".
+void Runtime::conversionOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, program::Type type,
+                                 std::string_view place) {
+    if (!conversionError) {
+        llvm::Type* pointer = builder.getPtrTy();
+        llvm::Type* i32 = builder.getInt32Ty();
+        conversionError = errorFunction("caracal.conversionOverflow",
+                                        {builder.getInt64Ty(), builder.getInt1Ty(), pointer, i32, pointer, i32});
+        llvm::IRBuilder<> body(&conversionError->getEntryBlock());
+        writeText(body, errorStart);
+        body.CreateCall(writeInteger(), {windows.streamNumber(body, Stream::error), conversionError->getArg(0),
+                                         body.getFalse(), conversionError->getArg(1)});
+        writeText(body, conversionError->getArg(2), conversionError->getArg(3));
+        printStack(body, conversionError->getArg(4), conversionError->getArg(5));
+        stop(body);
+    }
+    const std::string ending = doesNotFit(type);
+    callError(
+        builder, conversionError,
+        {number, builder.getInt1(isSigned), text(ending), builder.getInt32(static_cast<std::uint32_t>(ending.size()))},
+        place);
+}
+
 // caracal.divisionByZero(place, placeLength).
 void Runtime::divisionByZero(llvm::IRBuilder<>& builder, std::string_view place) {
     if (!divisionError) {

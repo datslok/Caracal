@@ -121,10 +121,10 @@ Milestone: a projectile simulation printing a table.
             - [x] The checker's written numbers made exact, then every test run: `whole-compare-decimal`
         - [x] A written number in range warns too if every value answers alike (`lives >= 0`): `warn-always-true-in-range`
         - [x] An `f32` against an `f64` by true value, the f32 widened: `compare-f32-f64`
-    - [ ] `->` converts between number types
+    - [x] `->` converts between number types
         - [x] Decided: below arithmetic, above comparisons, brackets after the type; same type quiet: `decide-*`
-        - [ ] Parsed in formulas; an operator after the type or a range beside it asks for brackets: `arrow-convert`
-        - [ ] Checked and lowered: whole to whole stops if it doesn't fit; to decimals nearest; decimal to whole refused: `arrow-convert`
+        - [x] Parsed in formulas; an operator after the type or a range beside it asks for brackets: `arrow-convert`
+        - [x] Checked and lowered: whole to whole stops if it doesn't fit; to decimals nearest; decimal to whole refused: `arrow-convert`
     - [ ] Powers, `^`
     - [ ] `const`, worked out while compiling
     - [ ] Ranges as values, outside `for`, over every whole type; `<..` and `<..<`, each form tested everywhere

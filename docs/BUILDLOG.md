@@ -169,3 +169,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A single `/`, as `1 / 120`, gave the same either way: an f64 step rounded to f32 is the f32 step (53 bits hold 2 * 24 + 2); only formulas of several steps changed.
 - Found while planning: `//` and `%` on two f32s at run time crashed the compiler (the f64 library functions called with floats). The f32 forms now go through the f64 ones.
 - Plants caught: the f32 fold taken from the f64 result; the f32 library call named without `F32`.
+
+### `arrow-convert` (Dec 4 2026)
+
+- `->` is its own node, `conversion`, with the value and the type; the parser takes only a name after it, so `x -> 2` says "expected a type". A new message kind, `cant-convert`, for a decimal to a whole number (its help names `floor`, `round`, `trunc`) and for true or false.
+- A whole number to a narrower or other-signed type is checked by converting back: a changed value, or bits that turn negative with the other sign, stop the program. A type holding every value of the other (`u8 -> i16`) gets no check at all.
+- The run-time message names the value as it was, by its own type's sign: "18446744073709551615 doesn't fit in i64", not -1. One runtime function for every pair of types.
+- `f64 -> f32` past an f32's largest gives `inf`, LLVM's nearest rounding, as "decimals take the nearest" says.
+- Plants caught: no brackets after the type (five parse checks); the sign test dropped (three run-time cases); unsigned to decimal read as signed (`-1.0` for a u64's largest); every whole conversion left unchecked (five cases); a decimal to a whole number let through (the message files).
