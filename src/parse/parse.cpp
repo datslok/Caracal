@@ -89,7 +89,7 @@ void Parser::parseLine() {
     const std::size_t opensAtLineStart = opens.size();
     const lex::TokenIndex firstToken = here();
     failed = false;
-    definesName = false;
+    definedName = std::nullopt;
     if (!parseStatement()) {
         recover(lineStart, opensAtLineStart, firstToken);
     }
@@ -100,7 +100,7 @@ void Parser::parseLine() {
 void Parser::recover(std::size_t lineStart, std::size_t opensAtLineStart, lex::TokenIndex firstToken) {
     tree.truncate(lineStart);
     opens.resize(opensAtLineStart);
-    add(definesName ? NodeKind::invalidDefinition : NodeKind::errorStatement, firstToken, true);
+    add(definedName ? NodeKind::invalidDefinition : NodeKind::errorStatement, definedName.value_or(firstToken), true);
     skippingClauses = tokens.tokens[firstToken].kind() == lex::TokenKind::ifKeyword;
     skipLine();
 }
@@ -163,11 +163,11 @@ bool Parser::parseLineBody(Opened opened, lex::TokenIndex token) {
         return false;
     }
     // The body's own definition doesn't make the header's line one, should the body fail.
-    const bool headerDefinesName = definesName;
+    const std::optional<lex::TokenIndex> headerDefinedName = definedName;
     const lex::TokenIndex first = here();
     add(NodeKind::blockStart, first);
     const bool parsed = parseStatement();
-    definesName = headerDefinesName;
+    definedName = headerDefinedName;
     if (!parsed) {
         return false;
     }

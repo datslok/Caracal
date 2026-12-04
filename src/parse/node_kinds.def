@@ -53,6 +53,9 @@ CARACAL_NODE(typeAnnotation, 1, typeAnnotation)
 CARACAL_NODE(definition, 2, definition)
 // At the `=`: the binding name, the type annotation and the value.
 CARACAL_NODE(typedDefinition, 3, typedDefinition)
+// `const g := 9.81` and `const h: f32 = 9.81`, as the two above.
+CARACAL_NODE(constDefinition, 2, constDefinition)
+CARACAL_NODE(typedConstDefinition, 3, typedConstDefinition)
 // At the `=` or `+=`: the target and the value.
 CARACAL_NODE(assignment, 2, assignment)
 CARACAL_NODE(returnValue, 1, returnValue)

@@ -8,7 +8,7 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 
 - **One flat list of 8-byte nodes, children before their parent** (Carbon's postorder, `tree.h`): kind, an error bit, a token. `x := 1 + 2` is `bindingName x`, `integer 1`, `integer 2`, `infixOperator +`, `definition :=`.
 - **Shapes, not child counts** (`node_kinds.def`, one list): a node has a fixed number of children (`infixOperator` two) or runs back to a start node (`block` back to `blockStart`, `call` back to `callStart`, whose one child is the callee). `shapeOf` gives each kind's shape, so the tree stores no sizes; `topLevelStatements` and the tests' printer rebuild the nesting from it, throwing on a broken tree.
-- **Statements:** `expressionStatement`, `definition` (`x := v`), `typedDefinition` (`x: T = v`), `assignment` (`=`, `+=` and the rest, at the operator), `returnValue`, `returnNothing`, `breakStatement`, `continueStatement`, `ifStatement` with its `elifClause`s and `elseClause`, `whileStatement`, `forStatement`, `function`.
+- **Statements:** `expressionStatement`, `definition` (`x := v`), `typedDefinition` (`x: T = v`), `constDefinition` and `typedConstDefinition` (the same after `const`, which makes no node), `assignment` (`=`, `+=` and the rest, at the operator), `returnValue`, `returnNothing`, `breakStatement`, `continueStatement`, `ifStatement` with its `elifClause`s and `elseClause`, `whileStatement`, `forStatement`, `function`.
 - **A name being defined** (a variable, a loop variable, a parameter) is a `bindingName`, never a `name`, so the checker never looks it up.
 - **Functions:** `functionStart` at the name, `parameters` holding `parameter` or `typedParameter` nodes, an optional `returnType`, then the body: one expression, or a `block` (an instruction on the `:=` line, such as `step() := total += 1`, is a block of that one line, so the function gives nothing).
 
@@ -34,7 +34,7 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 
 ## Mistakes
 
-- **One message a line:** the first problem is reported, what was built of the line dropped, and one `errorStatement` left at its first token. On a definition's line it is an `invalidDefinition` at the name instead, so the checker can keep later uses of the name quiet.
+- **One message a line:** the first problem is reported, what was built of the line dropped, and one `errorStatement` left at its first token. On a definition's line it is an `invalidDefinition` at the name instead, after `const` too, so the checker can keep later uses of the name quiet.
 - **A broken line skips its block,** and a broken `if` its `elif` and `else` lines with theirs, so a lost header gives no ghost messages from lines that depended on it.
 - **A forgotten `:` at a header's end** is reported (`expected-colon`) and taken as written, so the block below is still read; its fix, `sure`, puts the `:` right after the line's last token, before any comment.
 - **No block below a header:** `expected-block` and an empty block marked with the error. **A block below no header:** `unexpected-indent` once, its lines read as if they weren't indented.

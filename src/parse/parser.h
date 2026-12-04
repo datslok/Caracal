@@ -9,6 +9,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -80,8 +81,9 @@ private:
     bool parseFor();
     bool parseReturn();
     bool parseBare(NodeKind kind);
-    bool parseDefinition();
-    bool parseTypedDefinition();
+    bool parseDefinition(NodeKind nodeKind = NodeKind::definition);
+    bool parseTypedDefinition(NodeKind nodeKind = NodeKind::typedDefinition);
+    bool parseConst();
     bool parseFunction();
     bool parseParameter();
     bool parseExpressionLine();
@@ -138,8 +140,8 @@ private:
     std::uint32_t current = 0;
     // A failed line has reported its one message.
     bool failed = false;
-    // The line defines this name, so a failure leaves an invalid definition rather than an error statement.
-    bool definesName = false;
+    // The name the line defines, so a failure leaves an invalid definition at it rather than an error statement.
+    std::optional<lex::TokenIndex> definedName;
     // An `if` line failed: its `elif` and `else` lines are skipped in silence, with their blocks.
     bool skippingClauses = false;
 };

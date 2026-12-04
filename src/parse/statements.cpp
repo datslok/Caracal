@@ -41,6 +41,8 @@ bool Parser::parseStatement() {
         return parseBare(NodeKind::breakStatement);
     case lex::TokenKind::continueKeyword:
         return parseBare(NodeKind::continueStatement);
+    case lex::TokenKind::constKeyword:
+        return parseConst();
     case lex::TokenKind::name:
         break;
     default:
@@ -136,21 +138,41 @@ bool Parser::parseBare(NodeKind nodeKind) {
 }
 
 // `x := value`
-bool Parser::parseDefinition() {
-    definesName = true;
+bool Parser::parseDefinition(NodeKind nodeKind) {
+    definedName = here();
     take(NodeKind::bindingName);
     const lex::TokenIndex define = here();
     ++current;
     if (!parseExpression()) {
         return false;
     }
-    add(NodeKind::definition, define);
+    add(nodeKind, define);
     return endLine();
 }
 
+// `const g := value` or `const h: Type = value`; the keyword makes no node, the definition's kind says it.
+bool Parser::parseConst() {
+    ++current;
+    if (kind() != lex::TokenKind::name) {
+        fail(diagnostics::Kind::expectedName, "expected the const's name after `const`, as in `const g := 9.81`");
+        return false;
+    }
+    const lex::TokenKind next = kindAt(current + 1);
+    if (next == lex::TokenKind::colonEqual) {
+        return parseDefinition(NodeKind::constDefinition);
+    }
+    if (next == lex::TokenKind::colon) {
+        return parseTypedDefinition(NodeKind::typedConstDefinition);
+    }
+    definedName = here();
+    ++current;
+    fail(diagnostics::Kind::expectedEqual, "a const needs `:=` and its value, as in `const g := 9.81`");
+    return false;
+}
+
 // `x: Type = value`
-bool Parser::parseTypedDefinition() {
-    definesName = true;
+bool Parser::parseTypedDefinition(NodeKind nodeKind) {
+    definedName = here();
     take(NodeKind::bindingName);
     const lex::TokenIndex colon = here();
     ++current;
@@ -167,7 +189,7 @@ bool Parser::parseTypedDefinition() {
     if (!parseExpression()) {
         return false;
     }
-    add(NodeKind::typedDefinition, equal);
+    add(nodeKind, equal);
     return endLine();
 }
 
@@ -225,7 +247,7 @@ bool Parser::changesSomething() const {
 // `name(parameters) -> Type :=` then a value on the line, an instruction on the line (a block of that one line,
 // giving nothing), or a block below it.
 bool Parser::parseFunction() {
-    definesName = true;
+    definedName = here();
     take(NodeKind::functionStart);
     take(NodeKind::parametersStart);
     while (kind() != lex::TokenKind::rightParen) {
