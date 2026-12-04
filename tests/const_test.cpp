@@ -103,6 +103,32 @@ TEST(aConstsNameIsTakenOnce) {
     CHECK_EQUAL(messages("const g := 1\nconst g := 2\n"), (Messages{"already-defined"}));
     CHECK_EQUAL(messages("g(x: f64) := x\nconst g := 1\n"), (Messages{"already-defined"}));
     CHECK_EQUAL(messages("const inf := 1\n"), (Messages{"already-defined"}));
+    CHECK_EQUAL(messages("const g := 1\nf() :=\n    const g := 2\n"), (Messages{"already-defined"}));
+    CHECK_EQUAL(messages("f(n: i64) :=\n    const n := 2\n"), (Messages{"already-defined"}));
+}
+
+// A function's own const (the user's choice, docs/design/syntax.md).
+TEST(aFunctionsConstIsItsNumber) {
+    CHECK_EQUAL(checkedProgram("fall(t: f32) -> f32 :=\n    const g := 9.81\n    return 0.5 * g * t^2\n", "fall"),
+                checkedProgram("fall(t: f32) -> f32 :=\n    return 0.5 * 9.81 * t^2\n", "fall"));
+    CHECK_EQUAL(checkedProgram("f() :=\n    const h: f32 = 9.81\n    print(h)\n", "f"),
+                checkedProgram("f() :=\n    print(9.81 -> f32)\n", "f"));
+    CHECK_EQUAL(checkedProgram("const g := 9.81\nf() :=\n    const half := g / 2\n    print(half)\n", "f"),
+                checkedProgram("f() :=\n    print(9.81 / 2)\n", "f"));
+    CHECK_EQUAL(programSize("f() :=\n    const h: f32 = 9.81\n    print(1)\n"), programSize("f() :=\n    print(1)\n"));
+}
+
+// Seen from its line on, to its block's end, as a variable is; in a branch it ends with the branch, as each branch
+// could give it another value.
+TEST(aFunctionsConstIsSeenFromItsLineToItsBlocksEnd) {
+    CHECK_EQUAL(messages("f() :=\n    print(g)\n    const g := 1\n"), (Messages{"unknown-name"}));
+    CHECK_EQUAL(messages("x := 1\nif x < 2:\n    const k := 3\n    print(k)\nprint(k)\n"), (Messages{"unknown-name"}));
+    CHECK_EQUAL(messages("x := 1\nif x < 2:\n    const k := 3\nelse:\n    const k := 4\nprint(k)\n"),
+                (Messages{"unknown-name"}));
+}
+
+TEST(aFunctionsConstIsntWorkedOutFromItsParameters) {
+    CHECK_EQUAL(messages("f(n: i64) :=\n    const twice := n * 2\n"), (Messages{"not-constant"}));
 }
 
 TEST(aConstRunsAsItsNumber) {
@@ -111,8 +137,12 @@ fall(t: f32) -> f32 := 0.5 * g * t^2
 const g := 9.81
 const big := 2^100
 print(big // 2^90)
+area(r: f64) -> f64 :=
+    const π := 3.141592653589793
+    return π * r^2
+print(area(1.0))
 )");
-    CHECK_EQUAL(run.output, "19.62\n1024\n");
+    CHECK_EQUAL(run.output, "19.62\n1024\n3.141592653589793\n");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);
 }

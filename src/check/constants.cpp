@@ -75,13 +75,20 @@ void BodyChecker::defineConst(std::uint32_t node) {
         }
     }
     const Operand binding = pop();
+    std::uint32_t id = scriptConst.value_or(0);
     if (!scriptConst) {
-        takeBack(binding.second);
-        context.report(diagnostics::Kind::notBuiltYet, binding.span, "a const inside a block isn't built yet");
-        context.scopes.define({.value = binding.id}, {.kind = BindingKind::broken, .definedAt = binding.span.start});
-        return;
+        // A function's own, or one in a block: seen from here to its block's end, as a variable is; its formula's
+        // names were looked up before it, so it can't name itself.
+        const base::NameId name{.value = binding.id};
+        if (!mayDefine(name, binding.span, nullptr)) {
+            takeBack(binding.second);
+            return;
+        }
+        id = static_cast<std::uint32_t>(context.constants.size());
+        context.constants.push_back({.name = name, .nameSpan = binding.span});
+        context.scopes.define(name, {.kind = BindingKind::constant, .id = id, .definedAt = binding.span.start});
     }
-    ConstInfo& info = context.constants[*scriptConst];
+    ConstInfo& info = context.constants[id];
     info.workedOut = true;
     if (brokenType) {
         takeBack(binding.second);
