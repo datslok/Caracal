@@ -469,7 +469,7 @@ Operand BodyChecker::infix(lex::TokenKind op, base::Span opSpan, const Operand& 
     case lex::TokenKind::inKeyword:
         return membership(left, right);
     case lex::TokenKind::byKeyword:
-        return notBuiltYet(op, joined(left.span, right.span));
+        return range(opSpan, left, right);
     case lex::TokenKind::less:
     case lex::TokenKind::lessEqual:
     case lex::TokenKind::greater:
@@ -480,15 +480,6 @@ Operand BodyChecker::infix(lex::TokenKind op, base::Span opSpan, const Operand& 
     default:
         return arithmetic(op, opSpan, left, right);
     }
-}
-
-// The interval forms the parser reads but later substeps build (ROADMAP.md).
-Operand BodyChecker::notBuiltYet(lex::TokenKind op, base::Span span) {
-    const std::string message = op == lex::TokenKind::byKeyword
-                                    ? std::string("a step, `by`, isn't built yet")
-                                    : std::format("`{}` isn't built yet", lex::spelling(op));
-    context.report(diagnostics::Kind::notBuiltYet, span, message);
-    return {.kind = OperandKind::error, .span = span};
 }
 
 Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
@@ -922,6 +913,52 @@ Operand BodyChecker::interval(lex::TokenKind op, base::Span opSpan, const Operan
  * are. A written number is worked out in the ends' type if it fits it, else as it would be on its own, an i64 or an
  * f64, so `2.5 in 0 .. 10` is true.
  */
+/*
+ * `a .. b by c`, a range (docs/design/intervals.md): the interval and its step, which may be of any whole type, taken
+ * by its true value. A written step of 0 is refused here; any other 0 stops the program when the range is made.
+ */
+Operand BodyChecker::range(base::Span opSpan, const Operand& interval, const Operand& step) {
+    const base::Span span = joined(interval.span, step.span);
+    const Operand broken = {.kind = OperandKind::error, .span = span};
+    if (!isValue(interval) || !isValue(step)) {
+        return broken;
+    }
+    const std::optional<Type> intervalType = typeOf(interval);
+    if (!intervalType || !program::isBuilt(*intervalType) ||
+        context.program.types.shape(*intervalType).kind != program::BuiltKind::interval) {
+        context.report(diagnostics::Kind::mismatchedTypes, interval.span,
+                       std::format("`by` makes a range from an interval, such as `0 .. 10 by 2`, but this is {}",
+                                   describeOperand(interval)));
+        return broken;
+    }
+    if (!isConstant(step) && !isNumber(step.type)) {
+        context.report(diagnostics::Kind::mismatchedTypes, step.span,
+                       std::format("a range's step is a whole number, but this is {}", describe(step.type)));
+        return broken;
+    }
+    const Type element = context.program.types.shape(*intervalType).element;
+    const bool decimalStep = step.kind == OperandKind::decimalNumber || (!isConstant(step) && isDecimal(step.type));
+    if (isDecimal(element) || decimalStep) {
+        context.report(diagnostics::Kind::notBuiltYet, span,
+                       "a range with a decimal step or decimal ends isn't built yet");
+        return broken;
+    }
+    if (step.kind == OperandKind::wholeNumber && step.whole == base::BigInteger(0)) {
+        context.report(diagnostics::Kind::zeroStep, step.span, "a range's step can't be 0");
+        return broken;
+    }
+    // A written step by its size: an i64, or a u64 past the i64's largest.
+    const bool past = step.kind == OperandKind::wholeNumber &&
+                      step.whole > base::BigInteger::fromUnsigned(program::largestOf(Type::i64));
+    const Type stepType = isConstant(step) ? (past ? Type::u64 : Type::i64) : step.type;
+    const program::InstructionId ends = materialize(interval, *intervalType);
+    const program::InstructionId stepValue = materialize(step, stepType);
+    const Type type = context.program.types.intern({.kind = program::BuiltKind::range, .element = element});
+    return valueOperand(
+        emit({.op = Op::makeRange, .type = type, .first = ends.value, .second = stepValue.value, .at = opSpan.start}),
+        type, span);
+}
+
 Operand BodyChecker::membership(const Operand& number, const Operand& interval) {
     const base::Span span = joined(number.span, interval.span);
     const Operand broken = {.kind = OperandKind::error, .span = span};
@@ -929,10 +966,9 @@ Operand BodyChecker::membership(const Operand& number, const Operand& interval) 
         return broken;
     }
     const std::optional<Type> intervalType = typeOf(interval);
-    if (!intervalType || !program::isBuilt(*intervalType) ||
-        context.program.types.shape(*intervalType).kind != program::BuiltKind::interval) {
+    if (!intervalType || !program::isBuilt(*intervalType)) {
         context.report(diagnostics::Kind::mismatchedTypes, interval.span,
-                       std::format("`in` tests against an interval, such as `0 .. 10`, but this is {}",
+                       std::format("`in` tests against an interval or a range, such as `0 .. 10`, but this is {}",
                                    describeOperand(interval)));
         return broken;
     }
@@ -956,7 +992,9 @@ Operand BodyChecker::membership(const Operand& number, const Operand& interval) 
     }
     const program::InstructionId value = materialize(number, numberType);
     const program::InstructionId ends = materialize(interval, *intervalType);
-    return valueOperand(emit({.op = Op::inInterval, .type = Type::boolean, .first = value.value, .second = ends.value}),
+    const Op test =
+        context.program.types.shape(*intervalType).kind == program::BuiltKind::range ? Op::inRange : Op::inInterval;
+    return valueOperand(emit({.op = test, .type = Type::boolean, .first = value.value, .second = ends.value}),
                         Type::boolean, span);
 }
 

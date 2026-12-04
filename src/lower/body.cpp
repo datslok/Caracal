@@ -19,9 +19,14 @@ using program::Type;
 
 llvm::Type* typeOf(Type type, const program::TypeTable& types, llvm::LLVMContext& context) {
     if (program::isBuilt(type)) {
-        // An interval: its two ends, then whether each is left out (docs/design/intervals.md).
         llvm::Type* element = typeOf(types.shape(type).element, types, context);
         llvm::Type* flag = llvm::Type::getInt1Ty(context);
+        if (types.shape(type).kind == program::BuiltKind::range) {
+            // A range: its first and last points, its step's size, whether it counts down, and whether it has no
+            // points (docs/design/intervals.md). The size fits the element's type whenever there are two points.
+            return llvm::StructType::get(context, {element, element, element, flag, flag});
+        }
+        // An interval: its two ends, then whether each is left out.
         return llvm::StructType::get(context, {element, element, flag, flag});
     }
     switch (type) {
@@ -139,6 +144,10 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return makeInterval(instruction);
     case Op::inInterval:
         return inInterval(instruction);
+    case Op::makeRange:
+        return makeRange(instruction);
+    case Op::inRange:
+        return inRange(instruction);
     case Op::forStart:
         startFor(instruction);
         return nullptr;
@@ -484,6 +493,47 @@ llvm::Value* BodyLowerer::inInterval(const program::Instruction& instruction) {
     return builder.CreateAnd(afterStart, beforeEnd);
 }
 
+/*
+ * `x in r`, a range: between its first and last points by true value, then a whole number of steps from the first.
+ * Inside them, x's true value fits the element's type, so it is converted exactly; a decimal must be whole too.
+ */
+llvm::Value* BodyLowerer::inRange(const program::Instruction& instruction) {
+    llvm::Value* number = valueOf(instruction.first);
+    const Type numberType = typeOfValue(instruction.first);
+    llvm::Value* range = valueOf(instruction.second);
+    const Type element = parts.program.types.shape(typeOfValue(instruction.second)).element;
+    llvm::Value* first = builder.CreateExtractValue(range, 0);
+    llvm::Value* last = builder.CreateExtractValue(range, 1);
+    llvm::Value* down = builder.CreateExtractValue(range, 3);
+    llvm::Value* low = builder.CreateSelect(down, last, first);
+    llvm::Value* high = builder.CreateSelect(down, first, last);
+    llvm::Value* inside =
+        builder.CreateAnd(builder.CreateNot(builder.CreateExtractValue(range, 4)),
+                          builder.CreateAnd(compareValues(Op::lessEqual, low, number, element, numberType),
+                                            compareValues(Op::lessEqual, number, high, numberType, element)));
+    llvm::Type* elementType = first->getType();
+    llvm::Value* whole = builder.getTrue();
+    llvm::Value* converted = nullptr;
+    if (isDecimal(numberType)) {
+        converted = builder.CreateFreeze(isUnsigned(element) ? builder.CreateFPToUI(number, elementType)
+                                                             : builder.CreateFPToSI(number, elementType));
+        llvm::Value* back = isUnsigned(element) ? builder.CreateUIToFP(converted, number->getType())
+                                                : builder.CreateSIToFP(converted, number->getType());
+        whole = builder.CreateFCmpOEQ(back, number);
+    } else {
+        converted = builder.CreateIntCast(number, elementType, !isUnsigned(numberType));
+    }
+    llvm::Value* offset = builder.CreateZExt(
+        builder.CreateSelect(down, builder.CreateSub(first, converted), builder.CreateSub(converted, first)),
+        builder.getInt64Ty());
+    // A one-point range's size may not fit its type; x is then the first point, its offset 0.
+    llvm::Value* size = builder.CreateZExt(builder.CreateExtractValue(range, 2), builder.getInt64Ty());
+    llvm::Value* divisor =
+        builder.CreateSelect(builder.CreateICmpEQ(size, builder.getInt64(0)), builder.getInt64(1), size);
+    llvm::Value* onPoint = builder.CreateICmpEQ(builder.CreateURem(offset, divisor), builder.getInt64(0));
+    return builder.CreateSelect(inside, builder.CreateAnd(whole, onPoint), builder.getFalse());
+}
+
 llvm::CmpInst::Predicate BodyLowerer::predicateOf(Op comparison, bool decimal, bool isSigned) {
     using Predicate = llvm::CmpInst::Predicate;
     Predicate predicate = Predicate::BAD_ICMP_PREDICATE;
@@ -626,15 +676,75 @@ llvm::Value* BodyLowerer::makeInterval(const program::Instruction& instruction) 
     return builder.CreateInsertValue(interval, builder.getInt1(instruction.openEnd), 3);
 }
 
+BodyLowerer::Step BodyLowerer::stepOf(llvm::Value* step, Type stepType) {
+    if (isUnsigned(stepType)) {
+        return {.size = builder.CreateZExt(step, builder.getInt64Ty()), .down = builder.getFalse()};
+    }
+    llvm::Value* wide = builder.CreateSExt(step, builder.getInt64Ty());
+    llvm::Value* down = builder.CreateICmpSLT(wide, builder.getInt64(0));
+    // The smallest i64's size, 2^63, is right as a u64.
+    return {.size = builder.CreateSelect(down, builder.CreateNeg(wide), wide), .down = down};
+}
+
+/*
+ * `a .. b by c`: the points start + k·step between the ends worked out once, as first, last and the step's size
+ * (Kotlin's and Julia's way, docs/research/RANGES.md), so `in` and loops never look at a `<` again. Distances and
+ * sizes are u64s, which hold any two ends' distance; the points reached are inside the ends, so wrapping arithmetic
+ * in the element's type gives them exactly.
+ */
+llvm::Value* BodyLowerer::makeRange(const program::Instruction& instruction) {
+    llvm::Value* step = valueOf(instruction.second);
+    llvm::BasicBlock* fine = startFailure(builder.CreateICmpEQ(step, llvm::ConstantInt::get(step->getType(), 0)));
+    parts.runtime.zeroStep(builder, place(instruction.at));
+    enter(fine);
+    const auto [size, down] = stepOf(step, typeOfValue(instruction.second));
+    llvm::Value* interval = valueOf(instruction.first);
+    const bool isSigned = !isUnsigned(parts.program.types.shape(typeOfValue(instruction.first)).element);
+    llvm::Value* start = builder.CreateExtractValue(interval, 0);
+    llvm::Value* end = builder.CreateExtractValue(interval, 1);
+    llvm::Value* openStart = builder.CreateExtractValue(interval, 2);
+    llvm::Value* openEnd = builder.CreateExtractValue(interval, 3);
+    llvm::Type* elementType = start->getType();
+    llvm::Type* i64 = builder.getInt64Ty();
+    llvm::Value* rightWay =
+        builder.CreateSelect(down, builder.CreateICmp(predicateOf(Op::lessEqual, false, isSigned), end, start),
+                             builder.CreateICmp(predicateOf(Op::lessEqual, false, isSigned), start, end));
+    llvm::Value* distance = builder.CreateZExt(
+        builder.CreateSelect(down, builder.CreateSub(start, end), builder.CreateSub(end, start)), i64);
+    llvm::Value* steps = builder.CreateUDiv(distance, size);
+    llvm::Value* onEnd = builder.CreateICmpEQ(builder.CreateMul(steps, size), distance);
+    llvm::Value* firstStep = builder.CreateZExt(openStart, i64);
+    llvm::Value* dropLast = builder.CreateZExt(builder.CreateAnd(openEnd, onEnd), i64);
+    llvm::Value* empty = builder.CreateOr(builder.CreateNot(rightWay),
+                                          builder.CreateICmpULT(steps, builder.CreateAdd(firstStep, dropLast)));
+    llvm::Value* firstOffset = builder.CreateTrunc(builder.CreateMul(firstStep, size), elementType);
+    llvm::Value* lastOffset =
+        builder.CreateTrunc(builder.CreateMul(builder.CreateSub(steps, dropLast), size), elementType);
+    llvm::Value* first =
+        builder.CreateSelect(down, builder.CreateSub(start, firstOffset), builder.CreateAdd(start, firstOffset));
+    llvm::Value* last =
+        builder.CreateSelect(down, builder.CreateSub(start, lastOffset), builder.CreateAdd(start, lastOffset));
+    llvm::Value* range = llvm::PoisonValue::get(typeOf(instruction.type, parts.program.types, target->getContext()));
+    range = builder.CreateInsertValue(range, first, 0);
+    range = builder.CreateInsertValue(range, last, 1);
+    range = builder.CreateInsertValue(range, builder.CreateTrunc(size, elementType), 2);
+    range = builder.CreateInsertValue(range, down, 3);
+    return builder.CreateInsertValue(range, empty, 4);
+}
+
 /*
  * `for i in r`: the interval's first and last whole numbers are worked out once, before the loop; a left-out end at
  * its type's edge (`top <.. top` for the largest) leaves none, so nothing wraps. Each round tests before it steps,
  * leaving after the round where i is the last, so i never steps past the type's largest (Julia's way,
- * docs/research/LOWERING.md).
+ * docs/research/LOWERING.md). A range has its first and last points already, and steps by its step's size.
  */
 void BodyLowerer::startFor(const program::Instruction& instruction) {
     const Type element = instruction.type;
     const bool isSigned = !isUnsigned(element);
+    if (parts.program.types.shape(typeOfValue(instruction.second)).kind == program::BuiltKind::range) {
+        startRangeFor(instruction, isSigned);
+        return;
+    }
     const unsigned bits = program::bitsOf(element);
     llvm::Value* interval = valueOf(instruction.second);
     llvm::Value* start = builder.CreateExtractValue(interval, 0);
@@ -671,6 +781,39 @@ void BodyLowerer::startFor(const program::Instruction& instruction) {
     enter(body);
 }
 
+// Every point from the first to the last: none if the range is empty, else at least one, so no test before a round.
+void BodyLowerer::startRangeFor(const program::Instruction& instruction, bool isSigned) {
+    llvm::Value* range = valueOf(instruction.second);
+    llvm::Value* first = builder.CreateExtractValue(range, 0);
+    llvm::Value* variable = slotOf(instruction.first);
+    builder.CreateStore(first, variable);
+    llvm::BasicBlock* body = newBlock("body");
+    loops.push_back({.next = newBlock("step"),
+                     .exit = newBlock("endFor"),
+                     .header = body,
+                     .isFor = true,
+                     .isRange = true,
+                     .isSigned = isSigned,
+                     .forVariable = variable,
+                     .variableType = first->getType(),
+                     .last = builder.CreateExtractValue(range, 1),
+                     .stepSize = builder.CreateExtractValue(range, 2),
+                     .down = builder.CreateExtractValue(range, 3)});
+    builder.CreateCondBr(builder.CreateExtractValue(range, 4), loops.back().exit, body);
+    enter(body);
+}
+
+// The next whole number or point: short of the last, so it fits. A range's step size may read as negative in a signed
+// type, so its sum only wraps, giving the point exactly.
+llvm::Value* BodyLowerer::stepOn(const OpenLoop& open, llvm::Value* current) {
+    if (open.isRange) {
+        return builder.CreateSelect(open.down, builder.CreateSub(current, open.stepSize),
+                                    builder.CreateAdd(current, open.stepSize));
+    }
+    llvm::Value* one = llvm::ConstantInt::get(open.variableType, 1);
+    return open.isSigned ? builder.CreateNSWAdd(current, one) : builder.CreateNUWAdd(current, one);
+}
+
 void BodyLowerer::endLoop() {
     const OpenLoop open = loops.back();
     loops.pop_back();
@@ -681,10 +824,7 @@ void BodyLowerer::endLoop() {
         llvm::BasicBlock* step = newBlock("stepOn");
         builder.CreateCondBr(builder.CreateICmpEQ(current, open.last), open.exit, step);
         enter(step);
-        // Below the last, so one more fits.
-        llvm::Value* one = llvm::ConstantInt::get(open.variableType, 1);
-        builder.CreateStore(open.isSigned ? builder.CreateNSWAdd(current, one) : builder.CreateNUWAdd(current, one),
-                            open.forVariable);
+        builder.CreateStore(stepOn(open, current), open.forVariable);
         builder.CreateBr(open.header);
     }
     enter(open.exit);

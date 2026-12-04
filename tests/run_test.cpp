@@ -7,18 +7,6 @@
 // Programs built and run, each at -O0 and -O2 (build_helpers.h): what lowering makes of the checked program
 // (docs/architecture/compiling.md). A run-time error's shape, stream and exit code: docs/design/errors.md.
 
-namespace {
-
-constexpr unsigned long runtimeErrorExitCode = 101;
-
-// What a run-time error writes, its place shown as program.car alone (build_helpers.h).
-std::string runtimeError(const std::string& message, int line, int column) {
-    return "error at run time: " + message + "\n --> program.car:" + std::to_string(line) + ":" +
-           std::to_string(column) + "\n";
-}
-
-} // namespace
-
 TEST(variablesHoldAndChange) {
     const ProgramRun run = buildAndRun("variables", R"(x := 7
 y := x * 6

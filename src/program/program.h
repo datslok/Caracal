@@ -78,6 +78,11 @@ enum class Op : std::uint8_t {
     // `first`, a number of any type, in the interval `second`: compared with each end by true value, strictly at a
     // left-out end (docs/design/comparisons.md); the instruction's type is boolean.
     inInterval,
+    // A range of the interval `first` and the step `second`, a whole number of any type taken by its true value;
+    // stops the program if the step is 0, at `at`, the `by`.
+    makeRange,
+    // `first`, a number of any type, a point of the range `second`, by true value; the instruction's type is boolean.
+    inRange,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,
     elseStart,
@@ -86,8 +91,8 @@ enum class Op : std::uint8_t {
     loopStart,
     exitUnless,
     loopEnd,
-    // `for i in r`: forStart (`first` the local, `second` the interval, of whole numbers), the body, loopEnd. The
-    // local takes the interval's whole numbers in order.
+    // `for i in r`: forStart (`first` the local, `second` the interval or range, of whole numbers), the body,
+    // loopEnd. The local takes the interval's whole numbers, or the range's points, in order.
     forStart,
     // Leave or restart the innermost loop.
     breakLoop,

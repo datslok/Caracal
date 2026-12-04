@@ -378,15 +378,16 @@ void BodyChecker::endIf() {
     statementReturns(frame.hasElse && frame.allBranchesReturn);
 }
 
-// What a `for` loop's variable is: the whole numbers of an interval, in its type; reported otherwise.
+// What a `for` loop's variable is: the whole numbers of an interval, or a range's points, in its type; reported
+// otherwise.
 std::optional<Type> BodyChecker::loopElement(const Operand& over) {
     if (over.kind == OperandKind::error || !isValue(over)) {
         return std::nullopt;
     }
     const std::optional<Type> type = typeOf(over);
-    if (!type || !program::isBuilt(*type) || context.program.types.shape(*type).kind != program::BuiltKind::interval) {
+    if (!type || !program::isBuilt(*type)) {
         context.report(diagnostics::Kind::notBuiltYet, over.span,
-                       "so far a `for` loop runs over an interval, such as `0 ..< n`");
+                       "so far a `for` loop runs over an interval or a range, such as `0 ..< n`");
         return std::nullopt;
     }
     const Type element = context.program.types.shape(*type).element;

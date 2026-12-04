@@ -1,0 +1,32 @@
+# Ranges, an interval and a step (docs/design/intervals.md).
+# message at 17: zero-step: a range's step can't be 0 (1)
+r := 0 .. 10 by 0
+# message at 18: zero-step: a range's step can't be 0 (5)
+r2 := 0 .. 10 by 2 - 2
+n := 5
+# message at 1: mismatched-types: `by` makes a range from an interval, such as `0 .. 10 by 2`, but this is an i64 (1)
+n by 2
+yes := 1 < 2
+# message at 11: mismatched-types: a range's step is a whole number, but this is true or false (3)
+0 .. 3 by yes
+# message at 1: not-built-yet: a range with a decimal step or decimal ends isn't built yet (13)
+0 .. 3 by 0.5
+# message at 1: not-built-yet: a range with a decimal step or decimal ends isn't built yet (15)
+0.0 .. 1.0 by 1
+box := 0 .. 9 by 3
+# message at 7: not-built-yet: printing a range isn't built yet (3)
+print(box)
+count: i64 = 0
+# message at 9: mismatched-types: `count` is an i64, but this is a Range[i64] (11)
+count = 0 .. 3 by 1
+# message at 1: mismatched-types: `+` takes numbers, but this is a Range[i64] (3)
+box + 1
+# These are fine: a step of any whole type, by its true value; a written end takes the other end's type.
+small: u8 = 9
+for i in small .. 0 by -3:
+    print(i)
+step: u64 = 2
+for i in 0 .. 9 by step:
+    print(i)
+for i in 0 ..< small by small:
+    print(i)

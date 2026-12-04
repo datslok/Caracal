@@ -278,7 +278,6 @@ private:
     Operand valueOperand(program::InstructionId id, program::Type type, base::Span span) const;
     Operand prefix(std::uint32_t node, const Operand& operand);
     Operand infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
-    Operand notBuiltYet(lex::TokenKind op, base::Span span);
     Operand arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     program::Type arithmeticType(const Operand& left, const Operand& right) const;
     bool meets(const Operand& side, program::Type type) const;
@@ -311,6 +310,7 @@ private:
     static bool holds(program::Op operation, const base::BigInteger& left, const base::BigInteger& right);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand interval(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand range(base::Span opSpan, const Operand& interval, const Operand& step);
     Operand membership(const Operand& number, const Operand& interval);
     void startShortCircuit(std::uint32_t logicNode);
     Operand endShortCircuit(const Operand& left, const Operand& right);

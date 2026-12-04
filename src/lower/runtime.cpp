@@ -492,16 +492,25 @@ void Runtime::conversionOverflow(llvm::IRBuilder<>& builder, llvm::Value* number
         place);
 }
 
-// caracal.divisionByZero(place, placeLength).
-void Runtime::divisionByZero(llvm::IRBuilder<>& builder, std::string_view place) {
-    if (!divisionError) {
-        divisionError = errorFunction("caracal.divisionByZero", {builder.getPtrTy(), builder.getInt32Ty()});
-        llvm::IRBuilder<> body(&divisionError->getEntryBlock());
-        writeText(body, std::string(errorStart) + "division by zero\n");
-        printStack(body, divisionError->getArg(0), divisionError->getArg(1));
+// name(place, placeLength).
+void Runtime::plainError(llvm::IRBuilder<>& builder, llvm::Function*& function, const char* name,
+                         std::string_view message, std::string_view place) {
+    if (!function) {
+        function = errorFunction(name, {builder.getPtrTy(), builder.getInt32Ty()});
+        llvm::IRBuilder<> body(&function->getEntryBlock());
+        writeText(body, std::string(errorStart) + std::string(message) + "\n");
+        printStack(body, function->getArg(0), function->getArg(1));
         stop(body);
     }
-    callError(builder, divisionError, {}, place);
+    callError(builder, function, {}, place);
+}
+
+void Runtime::divisionByZero(llvm::IRBuilder<>& builder, std::string_view place) {
+    plainError(builder, divisionError, "caracal.divisionByZero", "division by zero", place);
+}
+
+void Runtime::zeroStep(llvm::IRBuilder<>& builder, std::string_view place) {
+    plainError(builder, zeroStepError, "caracal.zeroStep", "a range's step can't be 0", place);
 }
 
 } // namespace lower
