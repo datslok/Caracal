@@ -222,6 +222,9 @@ private:
     Operand prefix(std::uint32_t node, const Operand& operand);
     Operand infix(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    program::Type arithmeticType(const Operand& left, const Operand& right) const;
+    bool meets(const Operand& side, program::Type type) const;
+    program::InstructionId widened(const Operand& side, program::Type type, base::Span opSpan);
     Operand convert(base::Span arrowSpan, const Operand& value, const Operand& target);
     Operand foldNumbers(lex::TokenKind op, const Operand& left, const Operand& right);
     void warnWrittenZero(const Operand& divisor, std::optional<double> result, base::Span division);

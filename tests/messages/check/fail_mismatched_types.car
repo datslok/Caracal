@@ -1,10 +1,10 @@
 count := 3
 g := 9.81
-# message at 16: mismatched-types: `+` can't mix an i64 and an f64 (1)
-mixed := count + g
+# message at 14: mismatched-types: `mixed` is an i64, but this is an f64 (9)
+mixed: i64 = count + g
 # message at 9: mismatched-types: `count` is an i64, but this is a decimal (3)
 count = 2.5
-# message at 7: mismatched-types: `+=` can't mix an i64 and an f64 (2)
+# message at 1: mismatched-types: `count` is an i64, but this gives an f64 (10)
 count += g
 # message at 14: mismatched-types: `wrong` is an i64, but this is a decimal (3)
 wrong: i64 = 1.5
