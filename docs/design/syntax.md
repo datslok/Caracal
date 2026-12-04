@@ -77,6 +77,17 @@ fall(t: f64) := 0.5 * g * t^2
 const g := 9.81
 ```
 
+**Rule (the user's, Dec 4 2026): a `const` acts exactly as the number written in its place.** Without a type it has none of its own: a whole one stays exact, a decimal is rounded once to the type it meets and worked out step by step in it ([numbers](numbers.md)); `const h: f32 = 9.81` fixes one.
+
+```
+const g := 9.81
+const big := 2^100
+y: f32 = g * t          # g is 9.81 rounded once to f32
+n: i64 = big // 2^90    # 1024
+```
+
+**Why:** naming a number never changes a program's bits, and one physics constant serves an `f32` game and an `f64` simulation. Go, Odin and Zig work this way; Rust and Swift give a constant one type, which would make `g * t` an error ([research](../research/CONSTANTS.md)).
+
 A plain `g := 9.81` there is an error, "`fall` can't see the script's variable `g`", with the fix `const g := 9.81` or a parameter. State that functions change, such as a score, is passed in with `mut`. **Why:** with functions usable above their definition, a function could read a variable before its line runs; Python stops with a `NameError`, Swift reads garbage, a hole its authors want to close ([research](../research/CHECKER.md)). A value that never changes also stays in a register, where a variable any function may change is slow (Julia's speed tips). Allowing Python's way later breaks no program.
 
 ## Ranges and slices use `..`
