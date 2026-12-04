@@ -84,7 +84,7 @@ Sources are listed at the end; facts without one are marked *(from memory)*.
 
 | Use case | Example | With call-only borrows |
 |---|---|---|
-| A slice kept in a variable | `interior := u[1 .. -1]` ([syntax.md](../design/syntax.md)) | Must copy, unlike numpy, where slices are views |
+| A slice kept in a variable | `interior := u[1 .. -1]` ([intervals.md](../design/intervals.md)) | Must copy, unlike numpy, where slices are views |
 | A function returning a view | `interior(u) := u[1 .. -1]` | Must copy |
 | Your own container's loop | a quadtree's or ECS's `for` | Impossible without generators |
 | Changing in place by index | `grid[i, j] += 1` on your own type | Get-and-set copies, Swift's quadratic trap |

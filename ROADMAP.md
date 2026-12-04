@@ -150,7 +150,8 @@ Milestone: a projectile simulation printing a table.
         - [x] Researched ([RANGES.md](docs/research/RANGES.md)): `research-ranges`
         - [x] Decided: without `by` an interval, with `by` its points: `decide-range-meaning`
         - [x] Decided: the words interval and range; `5 .. 1` empty, warned when written: `decide-interval-names`
-        - [ ] Decided: length, equality, printing, ends of two types: `decide-*`
+        - [x] Decided: an interval's ends have one type, as a sum's sides: `decide-interval-end-types`
+        - [ ] Decided: length, equality, printing: `decide-*`
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
     - [ ] Tuples, unpacking and `_`
     - [ ] Named arguments and default values
