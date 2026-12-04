@@ -12,6 +12,15 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `type-table` (Dec 4 2026)
+
+- A type built from others (`Interval[u8]`, `Range[i64]`; tuples next) is a row of the program's `TypeTable`, its number past the named types', so `Type` stays one small number and comparing two types stays one compare. A shape asked for again gets its first number, found by a hash of the shape, never by an address (rule 9).
+- `Type` widened from 8 to 16 bits for the rows; the named types' tests (`isWhole`, `isNumber`) answer no for every built type with no change.
+- The types moved from `program.h` to their own `types.h`, which `program.h` includes, so the table can live in `Program`.
+- The spelling `Interval[u8]` follows the rule that `[ ]` labels a box (`List[Particle]`); it shows only in tests until parameters need it, when the user confirms it.
+- Fixed in passing: an old narrowing warning in `constants.cpp`, shown when the header change rebuilt it.
+- Plants caught: a new type handed out each time a shape is asked for (two checks failed).
+
 ### `roadmap-hook-and-test-filter` (Dec 4 2026)
 
 - Two MISTAKES.md lines past their count, fixed as the user approved: the roadmap hook lets a commit pass after `sed -i … ROADMAP.md` earlier in its `&&` chain (it runs before the line, so the edit isn't on disk yet); `tests.exe <word>` matches without minding ASCII capitals (`test::nameContains`).
