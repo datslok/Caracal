@@ -119,6 +119,8 @@ double asDouble(const Operand& operand);
 float asF32(const Operand& operand);
 // A whole or decimal number with no type of its own yet: written, or from a const.
 bool isConstant(const Operand& operand);
+// Why a const's formula can't use `name`, which is `what` ("a parameter"): `not-constant`'s message.
+std::string knownOnlyRunning(std::string_view name, std::string_view what);
 
 /*
  * A const: its number, worked out while compiling, which each use becomes as if written there
@@ -230,7 +232,9 @@ private:
     void assign(std::uint32_t node);
     void defineConst(std::uint32_t node);
     void takeBack(std::uint32_t formulaStart);
-    Operand constNumber(const Operand& value, std::uint32_t formulaStart, std::optional<program::Type>& type);
+    Operand constNumber(const Operand& value, std::uint32_t formulaStart, std::uint32_t definitionNode,
+                        std::optional<program::Type>& type);
+    void reportNotConstant(const Operand& value, std::uint32_t definitionNode);
     Operand typedConstNumber(const Operand& number, std::optional<program::Type> numberType, program::Type declared,
                              const Operand& binding);
     void returnValue(const Operand& value);

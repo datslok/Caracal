@@ -131,6 +131,39 @@ TEST(aFunctionsConstIsntWorkedOutFromItsParameters) {
     CHECK_EQUAL(messages("f(n: i64) :=\n    const twice := n * 2\n"), (Messages{"not-constant"}));
 }
 
+namespace {
+
+// The one message a text gives, its wording.
+std::string onlyMessage(const std::string& text) {
+    auto front = runFrontEnd(text, Through::check);
+    const std::vector<diagnostics::Diagnostic> sorted = front->collector.sorted();
+    if (sorted.size() != 1) {
+        return std::to_string(sorted.size()) + " messages";
+    }
+    return std::string(diagnostics::stableName(sorted[0].kind)) + ": " + sorted[0].message;
+}
+
+} // namespace
+
+// A const's formula is worked out while compiling: the message names what is only known as the program runs.
+TEST(aConstsFormulaNamesWhatNeedsTheProgramRunning) {
+    const std::string compiling = "not-constant: a const is worked out while compiling, but ";
+    const std::string running = ", known only as the program runs";
+    CHECK_EQUAL(onlyMessage("x := 2\nconst c := x * 2\n"), compiling + "`x` is the script's variable" + running);
+    CHECK_EQUAL(onlyMessage("f(n: i64) :=\n    const twice := n * 2\n"), compiling + "`n` is a parameter" + running);
+    CHECK_EQUAL(onlyMessage("f() :=\n    x := 2\n    const c := x\n"), compiling + "`x` is a variable" + running);
+    CHECK_EQUAL(onlyMessage("half(x: f64) -> f64 := x / 2\nconst h := half(2.0)\n"),
+                "not-constant: a const is worked out from numbers and other consts, but this calls `half`");
+}
+
+TEST(aConstCantChange) {
+    CHECK_EQUAL(onlyMessage("const g := 9.81\ng = 9.8\n"), "const-cant-change: `g` is a const, which can't change");
+    CHECK_EQUAL(onlyMessage("const h: f32 = 9.81\nh += 1.0\n"),
+                "const-cant-change: `h` is a const, which can't change");
+    CHECK_EQUAL(onlyMessage("f() :=\n    const g := 9.81\n    g = 1.0\n"),
+                "const-cant-change: `g` is a const, which can't change");
+}
+
 TEST(aConstRunsAsItsNumber) {
     const ProgramRun run = buildAndRun("constants", R"(print(fall(2.0))
 fall(t: f32) -> f32 := 0.5 * g * t^2

@@ -32,6 +32,11 @@ Operand numberHeldBy(const program::Program& program, const program::Instruction
 
 } // namespace
 
+std::string knownOnlyRunning(std::string_view name, std::string_view what) {
+    return std::format("a const is worked out while compiling, but `{}` is {}, known only as the program runs", name,
+                       what);
+}
+
 void BodyChecker::workOutScriptConst(std::uint32_t id) {
     scriptConst = id;
     checkNodes(context.constants[id].nodes);
@@ -94,7 +99,7 @@ void BodyChecker::defineConst(std::uint32_t node) {
         takeBack(binding.second);
         return;
     }
-    Operand number = constNumber(value, binding.second, info.type);
+    Operand number = constNumber(value, binding.second, node, info.type);
     if (declared && number.kind != OperandKind::error) {
         number = typedConstNumber(number, info.type, *declared, binding);
         info.type = declared;
@@ -108,7 +113,8 @@ void BodyChecker::defineConst(std::uint32_t node) {
  * the number its one `integer` or `decimal` instruction holds, its type in `type`. Anything else needs the program
  * running, and is reported. The caller takes the formula's instructions back out of the program.
  */
-Operand BodyChecker::constNumber(const Operand& value, std::uint32_t formulaStart, std::optional<Type>& type) {
+Operand BodyChecker::constNumber(const Operand& value, std::uint32_t formulaStart, std::uint32_t definitionNode,
+                                 std::optional<Type>& type) {
     const Operand broken = {.kind = OperandKind::error, .span = value.span};
     if (value.kind == OperandKind::error) {
         return broken;
@@ -126,9 +132,36 @@ Operand BodyChecker::constNumber(const Operand& value, std::uint32_t formulaStar
             return number;
         }
     }
+    reportNotConstant(value, definitionNode);
+    return broken;
+}
+
+// Why a const's formula needs the program running: the first call, variable or parameter it names, else in general.
+void BodyChecker::reportNotConstant(const Operand& value, std::uint32_t definitionNode) {
+    const std::uint32_t bindingNode = shape->subtreeBegin(definitionNode);
+    for (std::uint32_t node = bindingNode + 1; node < definitionNode; ++node) {
+        const parse::NodeKind kind = context.node(node).kind;
+        if (kind == parse::NodeKind::callStart) {
+            context.report(diagnostics::Kind::notConstant, value.span,
+                           std::format("a const is worked out from numbers and other consts, but this calls `{}`",
+                                       context.textOf(context.nodeSpan(node - 1))));
+            return;
+        }
+        if (kind != parse::NodeKind::name) {
+            continue;
+        }
+        const Binding& binding = context.scopes.find(context.nameAt(node));
+        if (binding.kind != BindingKind::local) {
+            continue;
+        }
+        const bool parameter = roles[binding.id - firstLocal] == LocalRole::parameter;
+        context.report(
+            diagnostics::Kind::notConstant, context.nodeSpan(node),
+            knownOnlyRunning(context.textOf(context.nodeSpan(node)), parameter ? "a parameter" : "a variable"));
+        return;
+    }
     context.report(diagnostics::Kind::notConstant, value.span,
                    "a const is worked out while compiling, from numbers and other consts only");
-    return broken;
 }
 
 // A const's number given the type written after its name, checked as a written number meeting that type is.

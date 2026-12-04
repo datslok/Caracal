@@ -253,7 +253,10 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         break;
     }
     const std::optional<base::Position> scriptVariable = context.scriptVariables[name.value];
-    if (info != nullptr && scriptVariable) {
+    if (scriptConst && scriptVariable) {
+        context.report(diagnostics::Kind::notConstant, span,
+                       knownOnlyRunning(context.names.text(name), "the script's variable"));
+    } else if (info != nullptr && scriptVariable) {
         const std::string unseen =
             std::format("`{}` can't see the script's variable `{}`, defined on line {}", context.names.text(info->name),
                         context.names.text(name), context.lineOf(*scriptVariable));
