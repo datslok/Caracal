@@ -160,6 +160,7 @@ Milestone: a projectile simulation printing a table.
             - [x] Loops over interval values of every whole type, safe at the type's largest
             - [x] `in` against an interval, by true value
         - [x] Decided: a range's points are `start + k·step` between its ends: `decide-range-points`
+        - [x] Decided: a step of 0 is an error, while compiling if written, else when the range is made: `decide-zero-step`
         - [ ] Ranges (`by`): last point fixed when made, `in` on the points, loops up or down: `range-values`
         - [ ] The empty warning, the decimal interval's loop error; each form tested everywhere: `interval-messages`
         - Later, each decided when first needed: length, equality, printing, indexing, decimal steps
