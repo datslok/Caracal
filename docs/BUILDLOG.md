@@ -11,6 +11,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `const-parse` (Dec 4 2026)
+
+- `const g := 9.81` and `const h: f32 = 9.81` parse as `constDefinition` and `typedConstDefinition`, the plain definitions' shapes; the keyword makes no node.
+- The parser's `definesName` flag became `definedName`, the name's token: a broken line after `const` starts at the keyword, yet its `invalidDefinition` must sit at the name, or the checker reads the keyword as the name and calls later uses unknown.
+- Until `const-top-level`, the checker says "a const isn't built yet" and keeps the name's uses quiet.
+- Plants caught: the broken line placed at its first token again (an unknown-name message came back); a const read as a plain definition (two tree tests).
+- A first plant would only have broken the build (a second `case` for one keyword); seen and swapped before it ran (MISTAKES.md).
+
 ### `merge-and-session-skills` (Dec 4 2026)
 
 - A `merge-branch` skill copied from ClowderOS's: merge messages say what the branch brings, the suite reruns on `main` only if `main` moved, a branch is deleted on GitHub only if it was pushed, and the reply is a full report.

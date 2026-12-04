@@ -231,6 +231,25 @@ TEST(definitionsAndChanges) {
     CHECK_EQUAL(parsed("x %= 7\n").tree, "(%= x 7)");
 }
 
+TEST(aConstIsADefinitionMarkedConst) {
+    CHECK_EQUAL(parsed("const g := 9.81\n").tree, "(constDefinition g 9.81)");
+    CHECK_EQUAL(parsed("const h: f32 = 2 * 9.81\n").tree, "(typedConstDefinition h (typeAnnotation f32) (* 2 9.81))");
+    CHECK_EQUAL(parsed("f(t: f32) :=\n    const g := 9.81\n").tree,
+                "(function f (parameters (typedParameter t (typeAnnotation f32))) (block (constDefinition g 9.81)))");
+}
+
+// Only `const name := value` and `const name: Type = value` are consts; a broken one still names what it defines.
+TEST(aConstNeedsANameAndAValue) {
+    CHECK_EQUAL(parsed("const 1 := 2\n").messages, (Messages{"expected-name"}));
+    CHECK_EQUAL(parsed("const 1 := 2\n").tree, "errorStatement!");
+    CHECK_EQUAL(parsed("const g\n").messages, (Messages{"expected-equal"}));
+    CHECK_EQUAL(parsed("const g = 9.81\n").messages, (Messages{"expected-equal"}));
+    CHECK_EQUAL(parsed("const f(x) := x\n").messages, (Messages{"expected-equal"}));
+    CHECK_EQUAL(parsed("const g\n").tree, "invalidDefinition!");
+    CHECK_EQUAL(parsed("const h: f32\n").messages, (Messages{"expected-equal"}));
+    CHECK_EQUAL(parsed("const g := 1 +\n").tree, "invalidDefinition!");
+}
+
 TEST(returnBreakAndContinue) {
     CHECK_EQUAL(parsed("return\n").tree, "returnNothing");
     CHECK_EQUAL(parsed("return a + 1\n").tree, "(returnValue (+ a 1))");

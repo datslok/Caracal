@@ -184,6 +184,17 @@ void BodyChecker::visit(std::uint32_t node) {
         define(binding, value, declared.type);
         return;
     }
+    case parse::NodeKind::constDefinition:
+    case parse::NodeKind::typedConstDefinition: {
+        pop();
+        if (context.node(node).kind == parse::NodeKind::typedConstDefinition) {
+            pop();
+        }
+        const Operand binding = pop();
+        context.report(diagnostics::Kind::notBuiltYet, binding.span, "a const isn't built yet");
+        context.scopes.define({.value = binding.id}, {.kind = BindingKind::broken, .definedAt = binding.span.start});
+        return;
+    }
     case parse::NodeKind::assignment:
         assign(node);
         return;

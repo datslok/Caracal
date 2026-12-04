@@ -24,6 +24,7 @@ add_executable(tests
     parse_test.cpp
     tree_text.cpp
     check_test.cpp
+    const_test.cpp
     program_text.cpp
     suggest_test.cpp
     message_files.cpp
