@@ -229,6 +229,20 @@ class RoadmapLine(unittest.TestCase):
         self.assertIsNone(claude_hooks.roadmap_problem(["tools/x.py"], "lexer", True))
         self.assertIsNone(claude_hooks.roadmap_problem(["tools/x.py"], "main", False))
 
+    # The hook runs before the line, so a tick by `sed -i` earlier in it counts, through a chain of && only, which
+    # stops if the edit failed (docs/MISTAKES.md, count 3).
+    def test_a_roadmap_edit_earlier_in_the_line_counts(self):
+        for line in ["sed -i 's/- \\[ \\] x/- [x] x/' ROADMAP.md && git add -A && git commit -m 'x'",
+                     "sed -i -e 's/a/b/' ROADMAP.md docs/BUILDLOG.md && git commit -m x"]:
+            self.assertTrue(claude_hooks.roadmap_edited_before_commit(line), line)
+            self.assertIsNone(claude_hooks.roadmap_problem(["tools/x.py"], "lexer", False, True), line)
+
+    def test_a_roadmap_edit_counts_only_by_sed_i_joined_by_and(self):
+        for line in ["sed -i 's/a/b/' ROADMAP.md; git commit -m x", "grep x ROADMAP.md && git commit -m x",
+                     "sed 's/a/b/' ROADMAP.md && git commit -m x", "sed -i 's/ROADMAP.md/b/' a.txt && git commit -m x",
+                     "git commit -m x && sed -i 's/a/b/' ROADMAP.md", "git commit -m 'ticks ROADMAP.md'"]:
+            self.assertFalse(claude_hooks.roadmap_edited_before_commit(line), line)
+
 
 class VanishedFacts(unittest.TestCase):
     # A doc's facts: backticked names, link targets, numbers with a decimal, two digits or a unit (with it); not bare

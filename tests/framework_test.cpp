@@ -29,6 +29,15 @@ struct Unprintable {
 
 } // namespace
 
+// `tests.exe Const` runs `constsAreReady` too: the word is found whatever its capitals (docs/MISTAKES.md, count 5).
+TEST(aWordPicksTestsWhateverItsCapitals) {
+    CHECK(test::nameContains("constsAreReady", "Const"));
+    CHECK(test::nameContains("aConstLeaves", "const"));
+    CHECK(test::nameContains("aConstLeaves", "aconstleaves"));
+    CHECK(!test::nameContains("aConstLeaves", "variable"));
+    CHECK(!test::nameContains("short", "shorter"));
+}
+
 TEST(passingChecksRecordNothing) {
     test::Outcome outcome = runBody([] {
         CHECK(true);

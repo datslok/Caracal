@@ -4,6 +4,7 @@
 #include "watchdog.h"
 
 #include <algorithm>
+#include <cctype>
 #include <charconv>
 #include <chrono>
 #include <cstdio>
@@ -31,10 +32,17 @@ bool isWanted(const Test& test, const std::vector<std::string_view>& wanted) {
     if (wanted.empty()) {
         return true;
     }
-    return std::ranges::any_of(wanted, [&](std::string_view part) { return test.name.contains(part); });
+    return std::ranges::any_of(wanted, [&](std::string_view part) { return nameContains(test.name, part); });
 }
 
 } // namespace
+
+bool nameContains(std::string_view name, std::string_view word) {
+    const auto sameLetter = [](char a, char b) {
+        return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
+    };
+    return !std::ranges::search(name, word, sameLetter).empty() || word.empty();
+}
 
 std::vector<Test>& allTests() {
     static std::vector<Test> tests;

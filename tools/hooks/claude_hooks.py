@@ -274,11 +274,26 @@ def main_branch_problem(command_line, branch, merging):
     return None
 
 
+# Whether `sed -i` edits ROADMAP.md before the line's first commit, joined to it by a chain of &&: the hook runs before
+# the line, so the edit isn't on disk yet (docs/MISTAKES.md). The file is a word of the command, never quoted text.
+def roadmap_edited_before_commit(command_line):
+    edited = False
+    for command in commands_run(command_line):
+        if not command.after_success:
+            edited = False
+        subcommand = git_subcommand(command)
+        if subcommand is not None and subcommand[0] == "commit":
+            return edited
+        if command.program == "sed" and "-i" in command.words and "ROADMAP.md" in command.words:
+            edited = True
+    return False
+
+
 # Why a commit on a feature branch skips the roadmap, or None. Each step's commit ticks or rewrites its line, and new
 # work goes on the roadmap before its code (CLAUDE.md rule 2), so code changed without ROADMAP.md is blocked. Merges
 # bring commits that passed already; main has its own check (main_branch_problem).
-def roadmap_problem(changed, branch, merging):
-    if branch == "main" or merging or "ROADMAP.md" in changed:
+def roadmap_problem(changed, branch, merging, roadmap_edited=False):
+    if branch == "main" or merging or roadmap_edited or "ROADMAP.md" in changed:
         return None
     code = [path for path in changed if is_described_code(path, ())]
     if not code:
@@ -438,7 +453,8 @@ def check_commands(event):
         merging = git("rev-parse", "-q", "--verify", "MERGE_HEAD") != ""
         problem = main_branch_problem(command_line, branch, merging)
         if problem is None and "commit" in subcommands:
-            problem = roadmap_problem(changed_paths(), commit_branch(command_line, branch), merging)
+            problem = roadmap_problem(changed_paths(), commit_branch(command_line, branch), merging,
+                                      roadmap_edited_before_commit(command_line))
     if problem is not None:
         block(problem)
     question = slow_run(command_line)

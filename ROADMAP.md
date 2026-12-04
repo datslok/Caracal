@@ -95,6 +95,7 @@ Milestone: a projectile simulation printing a table.
     - [x] A test overflows with half the patch, so the printer's growth fails a test first: `overflow-handler`
     - [x] Repeating cycles of calls fold into one count, in every run-time error's stack: `fold-cycles`
 - [x] Hooks against two mistakes at 3 (MISTAKES.md): backslashes in heredocs; a branch made and committed in one command: `mistake-hooks`
+- [x] Two more at count: a roadmap tick by `sed -i` before the commit counts; `tests.exe` ignores capitals: `roadmap-hook-and-test-filter`
 - [x] `merge-branch` skill and a stricter `new-session`, from ClowderOS; roadmap items merge unasked: `merge-and-session-skills`
 - [ ] Number rules, `->`, every type's overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
     - [x] Researched ([NUMBER_RULES.md](docs/research/NUMBER_RULES.md)): `research-number-rules`

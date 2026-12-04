@@ -35,7 +35,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 
 **Heredocs** (`docs/MISTAKES.md`): a heredoc whose body holds a backslash is blocked. The Bash tool turned an escaped line break in one into a real one three times; the refusal says to write the script with Write, or change the file with Edit.
 
-**The roadmap line** (rule 2, and Docs in `CLAUDE.md`): on a feature branch, a commit changing code (`src/`, `tests/`, `tools/`, the root build files) must change `ROADMAP.md` too, ticking or rewriting its step's line, or listing the piece it finishes. Docs-only commits and merge commits pass. It cannot see a split only announced in chat, which rule 2 covers: the pieces go on the roadmap before their code.
+**The roadmap line** (rule 2, and Docs in `CLAUDE.md`): on a feature branch, a commit changing code (`src/`, `tests/`, `tools/`, the root build files) must change `ROADMAP.md` too, ticking or rewriting its step's line, or listing the piece it finishes. Docs-only commits and merge commits pass, and so does a commit after `sed -i … ROADMAP.md` joined to it by `&&`, as the hook runs before the line edits the file. It cannot see a split only announced in chat, which rule 2 covers: the pieces go on the roadmap before their code.
 
 **Slow runs:** building a target named in `SLOW_TARGETS`, with Ninja, Make or `cmake --build`, asks the user. The list is empty: each slow suite is added when it arrives.
 
