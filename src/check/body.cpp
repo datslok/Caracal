@@ -119,7 +119,11 @@ void BodyChecker::visit(std::uint32_t node) {
         operands.push_back(decimalOperand(context.textOf(span), span));
         return;
     case parse::NodeKind::bindingName:
-        operands.push_back({.kind = OperandKind::binding, .span = span, .id = context.nameAt(node).value});
+        // `second` marks where its value's instructions begin, so a const's can be taken back out.
+        operands.push_back({.kind = OperandKind::binding,
+                            .span = span,
+                            .id = context.nameAt(node).value,
+                            .second = static_cast<std::uint32_t>(context.program.instructions.size())});
         return;
     case parse::NodeKind::parenStart:
         operands.push_back({.kind = OperandKind::parenStart, .span = span});
@@ -185,16 +189,9 @@ void BodyChecker::visit(std::uint32_t node) {
         return;
     }
     case parse::NodeKind::constDefinition:
-    case parse::NodeKind::typedConstDefinition: {
-        pop();
-        if (context.node(node).kind == parse::NodeKind::typedConstDefinition) {
-            pop();
-        }
-        const Operand binding = pop();
-        context.report(diagnostics::Kind::notBuiltYet, binding.span, "a const isn't built yet");
-        context.scopes.define({.value = binding.id}, {.kind = BindingKind::broken, .definedAt = binding.span.start});
+    case parse::NodeKind::typedConstDefinition:
+        defineConst(node);
         return;
-    }
     case parse::NodeKind::assignment:
         assign(node);
         return;
@@ -438,6 +435,7 @@ bool BodyChecker::mayDefine(base::NameId name, base::Span span, const Operand* v
         return false;
     }
     case BindingKind::function:
+    case BindingKind::constant:
         context.report(diagnostics::Kind::alreadyDefined, span,
                        std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)));
         return false;

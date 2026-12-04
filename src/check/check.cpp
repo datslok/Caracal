@@ -23,12 +23,44 @@ void defineBuiltIns(Context& context) {
     }
 }
 
-// Every function gets its name before any body is read, so functions may be used above where they are defined.
-std::vector<parse::NodeRange> collectFunctions(Context& context) {
+// Gives a script's function or const its name for the whole file, or reports the name taken; whether it got it.
+bool bindGlobal(Context& context, base::NameId name, base::Span span, BindingKind kind, std::uint32_t id) {
+    const Binding& existing = context.scopes.find(name);
+    const std::string_view text = context.names.text(name);
+    if (existing.kind == BindingKind::none) {
+        context.scopes.defineGlobal(name, {.kind = kind, .id = id, .definedAt = span.start});
+        return true;
+    }
+    if (existing.builtIn) {
+        context.report(diagnostics::Kind::alreadyDefined, span, std::format("`{}` is built in", text),
+                       {{.text = "pick another name"}});
+        return false;
+    }
+    context.report(diagnostics::Kind::alreadyDefined, span,
+                   std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)));
+    return false;
+}
+
+bool isConstStatement(const Context& context, const parse::NodeRange& statement) {
+    const parse::NodeKind last = context.node(static_cast<std::uint32_t>(statement.end - 1)).kind;
+    return last == parse::NodeKind::constDefinition || last == parse::NodeKind::typedConstDefinition;
+}
+
+// Every function and const of the script gets its name before any body is read, so they may be used above where
+// they are defined.
+std::vector<parse::NodeRange> collectDefinitions(Context& context) {
     std::vector<parse::NodeRange> scriptStatements;
     std::vector<std::uint32_t> brokenDefinitions;
     for (const parse::NodeRange& statement : parse::topLevelStatements(context.tree)) {
+        const auto first = static_cast<std::uint32_t>(statement.begin);
         const auto last = static_cast<std::uint32_t>(statement.end - 1);
+        if (isConstStatement(context, statement)) {
+            const auto id = static_cast<std::uint32_t>(context.constants.size());
+            context.constants.push_back(
+                {.nodes = statement, .name = context.nameAt(first), .nameSpan = context.nodeSpan(first)});
+            bindGlobal(context, context.nameAt(first), context.nodeSpan(first), BindingKind::constant, id);
+            continue;
+        }
         if (context.node(last).kind != parse::NodeKind::function) {
             scriptStatements.push_back(statement);
             for (auto node = static_cast<std::uint32_t>(statement.begin); node < statement.end; ++node) {
@@ -43,22 +75,9 @@ std::vector<parse::NodeRange> collectFunctions(Context& context) {
             }
             continue;
         }
-        const auto first = static_cast<std::uint32_t>(statement.begin);
         FunctionInfo info = {.nodes = statement, .name = context.nameAt(first), .nameSpan = context.nodeSpan(first)};
         const auto id = static_cast<std::uint32_t>(context.functions.size());
-        const Binding& existing = context.scopes.find(info.name);
-        const std::string_view text = context.names.text(info.name);
-        if (existing.kind == BindingKind::none) {
-            context.scopes.defineGlobal(info.name,
-                                        {.kind = BindingKind::function, .id = id, .definedAt = info.nameSpan.start});
-            info.bound = true;
-        } else if (existing.builtIn) {
-            context.report(diagnostics::Kind::alreadyDefined, info.nameSpan, std::format("`{}` is built in", text),
-                           {{.text = "pick another name"}});
-        } else {
-            context.report(diagnostics::Kind::alreadyDefined, info.nameSpan,
-                           std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)));
-        }
+        info.bound = bindGlobal(context, info.name, info.nameSpan, BindingKind::function, id);
         context.functions.push_back(std::move(info));
         context.program.functions.push(
             {.name = context.functions.back().name, .at = context.functions.back().nameSpan.start});
@@ -144,62 +163,119 @@ std::vector<std::uint32_t> callsToWorkOut(const Context& context, const Function
 }
 
 /*
- * The order to check bodies in: a function whose return type is left out after every such function it calls, found
- * by a depth-first walk with its own stack. A walk that comes back to a function still open has found a function
- * that calls itself, which must write its return type (docs/design/functions.md).
+ * Each item marked in `walked` after every item it needs, found by a depth-first walk with its own stack, so a long
+ * chain can't overflow the compiler's. A walk that comes back to an item still open has found a loop: `onLoop` hears
+ * that item and the next one on the way round, which is the item itself when it needs itself. Items in a loop still
+ * come in the order, so each is checked once.
  */
-std::vector<std::uint32_t> checkingOrder(Context& context) {
+template <typename OnLoop>
+std::vector<std::uint32_t> orderByNeeds(const std::vector<std::vector<std::uint32_t>>& needs,
+                                        const std::vector<bool>& walked, OnLoop onLoop) {
     enum class State : std::uint8_t { unseen, open, done };
-    const std::size_t count = context.functions.size();
-    std::vector<State> states(count, State::unseen);
-    std::vector<std::vector<std::uint32_t>> calls(count);
-    for (std::uint32_t id = 0; id < count; ++id) {
-        if (!context.functions[id].returnWritten) {
-            calls[id] = callsToWorkOut(context, context.functions[id]);
-        }
-    }
+    std::vector<State> states(needs.size(), State::unseen);
     std::vector<std::uint32_t> order;
-    for (std::uint32_t root = 0; root < count; ++root) {
-        if (context.functions[root].returnWritten || states[root] != State::unseen) {
+    for (std::uint32_t root = 0; root < needs.size(); ++root) {
+        if (!walked[root] || states[root] != State::unseen) {
             continue;
         }
-        // Each open function and how many of its calls have been followed.
+        // Each open item and how many of its needs have been followed.
         std::vector<std::pair<std::uint32_t, std::size_t>> stack = {{root, 0}};
         states[root] = State::open;
         while (!stack.empty()) {
             auto& [current, next] = stack.back();
-            if (next == calls[current].size()) {
+            if (next == needs[current].size()) {
                 states[current] = State::done;
                 order.push_back(current);
                 stack.pop_back();
                 continue;
             }
-            const std::uint32_t callee = calls[current][next++];
-            if (states[callee] == State::unseen) {
-                states[callee] = State::open;
-                stack.emplace_back(callee, 0);
+            const std::uint32_t needed = needs[current][next++];
+            if (states[needed] == State::unseen) {
+                states[needed] = State::open;
+                stack.emplace_back(needed, 0);
                 continue;
             }
-            if (states[callee] != State::open) {
+            if (states[needed] != State::open) {
                 continue;
             }
-            const FunctionInfo& looped = context.functions[callee];
-            const std::string_view name = context.names.text(looped.name);
-            std::string message = std::format("`{}` calls itself, so write its return type after `->`", name);
-            if (callee != current) {
-                const auto at = std::ranges::find_if(stack, [&](const auto& open) { return open.first == callee; });
-                message = std::format("`{}` calls itself through `{}`, so write its return type after `->`", name,
-                                      context.names.text(context.functions[(at + 1)->first].name));
-            }
-            context.report(diagnostics::Kind::recursionNeedsReturnType, looped.nameSpan, std::move(message));
+            const auto at = std::ranges::find_if(stack, [&](const auto& open) { return open.first == needed; });
+            onLoop(needed, needed == current ? needed : (at + 1)->first);
         }
     }
+    return order;
+}
+
+/*
+ * The order to check bodies in: a function whose return type is left out after every such function it calls. A
+ * function that calls itself, directly or through others, must write its return type (docs/design/functions.md).
+ */
+std::vector<std::uint32_t> checkingOrder(Context& context) {
+    const std::size_t count = context.functions.size();
+    std::vector<std::vector<std::uint32_t>> calls(count);
+    std::vector<bool> walked(count);
+    for (std::uint32_t id = 0; id < count; ++id) {
+        walked[id] = !context.functions[id].returnWritten;
+        if (walked[id]) {
+            calls[id] = callsToWorkOut(context, context.functions[id]);
+        }
+    }
+    std::vector<std::uint32_t> order = orderByNeeds(calls, walked, [&](std::uint32_t looped, std::uint32_t through) {
+        const FunctionInfo& info = context.functions[looped];
+        const std::string_view name = context.names.text(info.name);
+        const std::string message =
+            looped == through ? std::format("`{}` calls itself, so write its return type after `->`", name)
+                              : std::format("`{}` calls itself through `{}`, so write its return type after `->`", name,
+                                            context.names.text(context.functions[through].name));
+        context.report(diagnostics::Kind::recursionNeedsReturnType, info.nameSpan, message);
+    });
     for (std::uint32_t id = 0; id < count; ++id) {
         if (context.functions[id].returnWritten) {
             order.push_back(id);
         }
     }
     return order;
+}
+
+// The script's consts a script's const is worked out from.
+std::vector<std::uint32_t> constsUsed(const Context& context, const ConstInfo& info) {
+    std::vector<std::uint32_t> used;
+    for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.nodes.end; ++node) {
+        if (context.node(node).kind != parse::NodeKind::name) {
+            continue;
+        }
+        const Binding& binding = context.scopes.find(context.nameAt(node));
+        if (binding.kind == BindingKind::constant && std::ranges::find(used, binding.id) == used.end()) {
+            used.push_back(binding.id);
+        }
+    }
+    return used;
+}
+
+/*
+ * The script's consts, worked out before any body, each after the consts it is worked out from (Zig's order-free
+ * top level, docs/design/syntax.md); a loop of them is reported once and its consts stay silent where used.
+ */
+void workOutScriptConsts(Context& context) {
+    const std::size_t count = context.constants.size();
+    std::vector<std::vector<std::uint32_t>> used(count);
+    for (std::uint32_t id = 0; id < count; ++id) {
+        used[id] = constsUsed(context, context.constants[id]);
+    }
+    const std::vector<std::uint32_t> order =
+        orderByNeeds(used, std::vector<bool>(count, true), [&](std::uint32_t looped, std::uint32_t through) {
+            const ConstInfo& info = context.constants[looped];
+            const std::string_view name = context.names.text(info.name);
+            const std::string message = looped == through
+                                            ? std::format("`{}` is worked out from itself", name)
+                                            : std::format("`{}` is worked out from itself, through `{}`", name,
+                                                          context.names.text(context.constants[through].name));
+            context.report(diagnostics::Kind::constLoop, info.nameSpan, message);
+        });
+    BodyChecker consts(context, program::FunctionId{}, nullptr);
+    for (const std::uint32_t id : order) {
+        consts.workOutScriptConst(id);
+    }
+    consts.finishConsts();
 }
 
 } // namespace
@@ -216,12 +292,14 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
                        .program = {},
                        .scopes = Scopes(names.size()),
                        .functions = {},
+                       .constants = {},
                        .scriptVariables = std::vector<std::optional<base::Position>>(names.size())};
     defineBuiltIns(context);
-    const std::vector<parse::NodeRange> scriptStatements = collectFunctions(context);
+    const std::vector<parse::NodeRange> scriptStatements = collectDefinitions(context);
     for (FunctionInfo& info : context.functions) {
         readSignature(context, info);
     }
+    workOutScriptConsts(context);
     for (const std::uint32_t id : checkingOrder(context)) {
         BodyChecker body(context, program::FunctionId{.value = id}, &context.functions[id]);
         body.checkNodes({.begin = context.functions[id].bodyBegin, .end = context.functions[id].nodes.end - 1});

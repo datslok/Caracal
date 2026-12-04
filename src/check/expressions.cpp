@@ -112,10 +112,6 @@ bool isDivision(lex::TokenKind op) {
     return operation == Op::divide || operation == Op::floorDivide || operation == Op::remainder;
 }
 
-bool isConstant(const Operand& operand) {
-    return operand.kind == OperandKind::wholeNumber || operand.kind == OperandKind::decimalNumber;
-}
-
 // Too large for an f32 or too small: inf or zero, with the number's sign. The library leaves the value unread then.
 float outsideF32(std::string_view digits) {
     double value = 0;
@@ -183,6 +179,10 @@ float nearestF32(std::string_view digits) {
     return read.ec == std::errc::result_out_of_range ? outsideF32(digits) : value;
 }
 
+bool isConstant(const Operand& operand) {
+    return operand.kind == OperandKind::wholeNumber || operand.kind == OperandKind::decimalNumber;
+}
+
 double asDouble(const Operand& operand) {
     return operand.kind == OperandKind::wholeNumber ? operand.whole.toDouble() : operand.decimal;
 }
@@ -222,6 +222,20 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return {.kind = OperandKind::decimalNumber, .span = span, .decimal = std::numeric_limits<double>::quiet_NaN()};
     case BindingKind::type:
         return {.kind = OperandKind::type, .span = span, .type = static_cast<Type>(binding.id)};
+    case BindingKind::constant: {
+        // One not worked out is in a loop of consts, already reported.
+        const ConstInfo& constInfo = context.constants[binding.id];
+        if (!constInfo.workedOut || constInfo.value.kind == OperandKind::error) {
+            return {.kind = OperandKind::error, .span = span};
+        }
+        Operand number = constInfo.value;
+        number.span = span;
+        number.fromConst = true;
+        if (constInfo.type) {
+            return valueOperand(constant(number, *constInfo.type), *constInfo.type, span);
+        }
+        return number;
+    }
     case BindingKind::partial: {
         const Partial& partial = context.scopes.partial(binding.id);
         const std::uint32_t line = context.lineOf(partial.ifAt);
@@ -407,14 +421,16 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
         return same;
     }
     if (operand.kind == OperandKind::wholeNumber) {
-        return {.kind = OperandKind::wholeNumber, .span = span, .whole = -operand.whole};
+        return {
+            .kind = OperandKind::wholeNumber, .span = span, .whole = -operand.whole, .fromConst = operand.fromConst};
     }
     if (operand.kind == OperandKind::decimalNumber) {
         // Negating is exact, in an f32 as in an f64.
         return {.kind = OperandKind::decimalNumber,
                 .span = span,
                 .decimal = -operand.decimal,
-                .decimalF32 = -operand.decimalF32};
+                .decimalF32 = -operand.decimalF32,
+                .fromConst = operand.fromConst};
     }
     // Its answer fits only when it is 0, so it is a mistake in the code (the user's choice, docs/design/numbers.md).
     if (isUnsigned(operand.type)) {
@@ -565,6 +581,7 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
     const Op operation = arithmeticOp(op);
     const bool whole = left.kind == OperandKind::wholeNumber && right.kind == OperandKind::wholeNumber;
     const bool byZero = isDivision(op) && asDouble(right) == 0;
+    const bool fromConst = left.fromConst || right.fromConst;
     if (byZero && whole) {
         context.report(diagnostics::Kind::divisionByZero, right.span, "division by zero");
         return {.kind = OperandKind::error};
@@ -574,7 +591,7 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
         if (result.bitLength() > static_cast<std::uint32_t>(context.options.wholeNumberBits)) {
             return tooLargeToWorkOut(joined(left.span, right.span));
         }
-        return {.kind = OperandKind::wholeNumber, .whole = std::move(result)};
+        return {.kind = OperandKind::wholeNumber, .whole = std::move(result), .fromConst = fromConst};
     }
     const double result = foldDecimal(operation, asDouble(left), asDouble(right));
     if (byZero) {
@@ -582,15 +599,19 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
     }
     return {.kind = OperandKind::decimalNumber,
             .decimal = result,
-            .decimalF32 = foldDecimal(operation, asF32(left), asF32(right))};
+            .decimalF32 = foldDecimal(operation, asF32(left), asF32(right)),
+            .fromConst = fromConst};
 }
 
 /*
  * A decimal divided by a zero typed in place: inf or nan, as by a variable, so the same sum gives the same answer
  * however it is written, with a warning naming the clearer spelling (the user's choice, docs/design/numbers.md).
- * The answer is named when both sides were written. A `const`, when it comes, must not warn: only a typed zero.
+ * The answer is named when both sides were written. A zero from a const doesn't warn: only a typed zero.
  */
 void BodyChecker::warnWrittenZero(const Operand& divisor, std::optional<double> result, base::Span division) {
+    if (divisor.fromConst) {
+        return;
+    }
     const std::string_view zero = context.textOf(divisor.span);
     if (!result) {
         context.report(diagnostics::Kind::decimalDivisionByZero, divisor.span,

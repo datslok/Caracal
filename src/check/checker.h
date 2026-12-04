@@ -40,47 +40,6 @@ struct FunctionInfo {
     bool bound = false;
 };
 
-// Everything the checker's parts share while checking one file.
-struct Context {
-    const parse::Tree& tree;
-    const lex::TokenizedFile& tokens;
-    const base::Interner& names;
-    // How large a written whole number, or a step in working one out, may grow.
-    const lex::Options& options;
-    const source::SourceFiles& files;
-    diagnostics::Collector& collector;
-    program::Program program;
-    Scopes scopes;
-    // Indexed by program::FunctionId.
-    std::vector<FunctionInfo> functions;
-    // Indexed by name: where the script first defines it, so a function using it hears why it can't.
-    std::vector<std::optional<base::Position>> scriptVariables;
-
-    const parse::Node& node(std::uint32_t index) const {
-        return tree[parse::NodeIndex{.value = index}];
-    }
-
-    lex::TokenKind tokenKind(std::uint32_t nodeIndex) const {
-        return tokens.tokens[node(nodeIndex).token].kind();
-    }
-
-    base::NameId nameAt(std::uint32_t nodeIndex) const {
-        return {.value = tokens.tokens[node(nodeIndex).token].payload()};
-    }
-
-    base::Span spanOf(lex::TokenIndex token) const;
-    base::Span nodeSpan(std::uint32_t nodeIndex) const {
-        return spanOf(node(nodeIndex).token);
-    }
-    std::uint32_t lineOf(base::Position position) const;
-    std::string_view textOf(base::Span span) const;
-
-    void report(diagnostics::Kind kind, base::Span span, std::string message, std::vector<diagnostics::Help> help = {});
-
-    // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
-    void reportUnknown(base::NameId name, base::Span span);
-};
-
 // Spans from the first's start to the last's end.
 base::Span joined(base::Span first, base::Span last);
 
@@ -143,6 +102,8 @@ struct Operand {
     // ones step by step in that type, as the program would (the user's rule, docs/design/numbers.md).
     double decimal = 0;
     float decimalF32 = 0;
+    // A number that came from a const, not typed in place: dividing by its zero doesn't warn.
+    bool fromConst = false;
     // A comparison's right side, for a chain going on from it: its value and type. A written number stays one, so
     // it meets the next side as written numbers do: its kind and span here, its value in `whole` and the decimals.
     bool chains = false;
@@ -156,6 +117,66 @@ struct Operand {
 // value, as when it meets one.
 double asDouble(const Operand& operand);
 float asF32(const Operand& operand);
+// A whole or decimal number with no type of its own yet: written, or from a const.
+bool isConstant(const Operand& operand);
+
+/*
+ * A const: its number, worked out while compiling, which each use becomes as if written there
+ * (docs/design/syntax.md). Without a type it has none of its own; with one, from `: T` or `->`, it keeps it.
+ */
+struct ConstInfo {
+    // A script's const: its statement's nodes, worked out before any body; empty for a function's own.
+    parse::NodeRange nodes = {};
+    base::NameId name;
+    base::Span nameSpan;
+    bool workedOut = false;
+    // A whole or decimal number; an error operand when it couldn't be worked out (reported), so uses stay silent.
+    Operand value = {.kind = OperandKind::error};
+    std::optional<program::Type> type = std::nullopt;
+};
+
+// Everything the checker's parts share while checking one file.
+struct Context {
+    const parse::Tree& tree;
+    const lex::TokenizedFile& tokens;
+    const base::Interner& names;
+    // How large a written whole number, or a step in working one out, may grow.
+    const lex::Options& options;
+    const source::SourceFiles& files;
+    diagnostics::Collector& collector;
+    program::Program program;
+    Scopes scopes;
+    // Indexed by program::FunctionId.
+    std::vector<FunctionInfo> functions;
+    // The script's consts first, in order, then each function's as its body is checked.
+    std::vector<ConstInfo> constants;
+    // Indexed by name: where the script first defines it, so a function using it hears why it can't.
+    std::vector<std::optional<base::Position>> scriptVariables;
+
+    const parse::Node& node(std::uint32_t index) const {
+        return tree[parse::NodeIndex{.value = index}];
+    }
+
+    lex::TokenKind tokenKind(std::uint32_t nodeIndex) const {
+        return tokens.tokens[node(nodeIndex).token].kind();
+    }
+
+    base::NameId nameAt(std::uint32_t nodeIndex) const {
+        return {.value = tokens.tokens[node(nodeIndex).token].payload()};
+    }
+
+    base::Span spanOf(lex::TokenIndex token) const;
+    base::Span nodeSpan(std::uint32_t nodeIndex) const {
+        return spanOf(node(nodeIndex).token);
+    }
+    std::uint32_t lineOf(base::Position position) const;
+    std::string_view textOf(base::Span span) const;
+
+    void report(diagnostics::Kind kind, base::Span span, std::string message, std::vector<diagnostics::Help> help = {});
+
+    // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
+    void reportUnknown(base::NameId name, base::Span span);
+};
 
 /*
  * Checks one body, the script's or a function's, front to back with a stack of operands, emitting its instructions
@@ -169,6 +190,10 @@ public:
     void checkNodes(parse::NodeRange range);
     // Ends the body: its returns worked out and checked, its ranges in the program filled in.
     void finish();
+    // Works out one of the script's consts, from its statement; for a checker with no body of its own.
+    void workOutScriptConst(std::uint32_t id);
+    // Ends a checker used only to work out the script's consts: nothing of it stays in the program.
+    void finishConsts();
 
 private:
     enum class FrameKind : std::uint8_t { ifChain, whileLoop, forLoop };
@@ -203,6 +228,11 @@ private:
     bool mayDefine(base::NameId name, base::Span span, const Operand* value);
     program::LocalId newLocal(base::NameId name, program::Type type, base::Position at, LocalRole role);
     void assign(std::uint32_t node);
+    void defineConst(std::uint32_t node);
+    void takeBack(std::uint32_t formulaStart);
+    Operand constNumber(const Operand& value, std::uint32_t formulaStart, std::optional<program::Type>& type);
+    Operand typedConstNumber(const Operand& number, std::optional<program::Type> numberType, program::Type declared,
+                             const Operand& binding);
     void returnValue(const Operand& value);
     void returnNothing(base::Span span);
     void settleReturnType(program::Type type);
@@ -288,6 +318,8 @@ private:
     bool brokenReturn = false;
     // Parameters whose name was already taken, reported once: their uses are accepted in silence.
     std::vector<base::NameId> clashingParameters;
+    // The script's const being worked out, when this checker works them out.
+    std::optional<std::uint32_t> scriptConst;
 };
 
 } // namespace check
