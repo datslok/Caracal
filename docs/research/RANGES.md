@@ -82,6 +82,15 @@ Python `range(0, 20, 2)`; Julia `0:4`, `0:2:10`; Kotlin `1..10 step 3`, `10 down
 - **One per element type:** Kotlin's `IntRange`, `LongRange`, `CharRange`, `UIntRange`, `ULongRange`, each with its progression.
 - **Generic:** Rust, Swift, Julia; Julia's `StepRange{T, S}` lets the step's type differ. Nim's `HSlice[T, U]` lets the two ends differ, for `a .. ^1`.
 
+## A step's type over unsigned ends
+
+Counting down needs a negative step, which an unsigned type can't hold. Checked Dec 4 2026.
+
+- **Kotlin:** a signed step of the same width: `infix fun UIntProgression.step(step: Int)`, `ULongProgression.step(step: Long)`; `UIntProgression` has `val step: Int`. Down: `6u downTo 1u step 2` is `[6, 4, 2]` ([step](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.ranges/step.html), [UIntProgression](https://kotlinlang.org/api/core/kotlin-stdlib/kotlin.ranges/-u-int-progression/)). So a `UInt` step past `Int`'s largest can't be written.
+- **Swift:** `stride(from: T, to: T, by: T.Stride)`, and `Strideable` requires `associatedtype Stride: SignedNumeric`, so every step is signed; down: `stride(from: 3, to: 0, by: -1)`; an unsigned step past the stride's largest overflows into a sentinel ([Stride.swift](https://raw.githubusercontent.com/swiftlang/swift/main/stdlib/public/core/Stride.swift)). That `UInt8.Stride` is `Int` *(unconfirmed)*.
+- **Julia:** `StepRange{T,S}`, the step keeping its own type `S`; `(:)(start, step, stop)` converts the ends to `typeof(start + zero(step))`, so `0x0a:-1:0x00` likely becomes a range of `Int` *(unconfirmed, not run)*; "step cannot be zero" is thrown when made ([range.jl](https://raw.githubusercontent.com/JuliaLang/julia/master/base/range.jl)).
+- **Rust:** `step_by(step: usize)`, never negative, panics on 0; down is `.rev()` ([step_by](https://doc.rust-lang.org/std/iter/trait.Iterator.html#method.step_by)).
+
 ## Decimal ranges
 
 - **Julia:** `0:0.1:1` first looks for exact fractions (`rat`) to fix the count, else `round((stop - start) / step) + 1`, less one if it overshoots; a `StepRangeLen` of twice-precision numbers ([twiceprecision.jl](https://raw.githubusercontent.com/JuliaLang/julia/master/base/twiceprecision.jl)). `LinRange` "won't try to correct for floating point errors": `LinRange(-0.1, 0.3, 5)` gives `0.09999999999999999` where `range` gives `0.1` ([collections](https://docs.julialang.org/en/v1/base/collections/)). `StepRange`'s docs: "Neither T nor S should be floating point types".

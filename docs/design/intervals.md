@@ -50,6 +50,18 @@ for t in 0.0 .. 1.0:         # error: an interval with decimal ends needs `by` t
 
 **Why:** one rule for every form and for decimals alike, `0.0 <.. 1.0 by 0.1` being 0.1, …, 1.0. Groovy started an open range at start + 1 and then stepped, `6, 8, …` here, one of its shipped bugs ([research](../research/RANGES.md)).
 
+**Rule (the user's, Dec 4 2026): a range's step may be of any whole type, taken by its true value;** the range keeps its ends' type.
+
+```
+n: u8 = 10
+for i in n .. 0 by -1:          # i is u8: 10, 9, …, 0
+s: u8 = 2
+for i in 0 .. 100 by s:         # an i64 range, a u8 step: nothing to convert
+r: Range[u8] = (0 -> u8) .. 255 by 1000    # one point, 0
+```
+
+**Why:** counting down on unsigned ends needs a negative step their type can't hold, and Caracal already compares numbers of any two types by true value ([comparisons](comparisons.md)), so a step needs no `->` either. Inside, the range keeps the step's size and direction, so its type stays `Range[u8]`; the work is done once when it's made, none in a loop's rounds. Kotlin gives an unsigned range a signed step of its width, Swift every step its type's signed stride, as neither language mixes number types anywhere; Julia keeps the step's own type but turns the ends into the step's ([research](../research/RANGES.md)). A decimal step waits for decimal ranges.
+
 **Rule (the user's, Dec 4 2026): a range's step is never 0.** A written `by 0` is an error while compiling; a step that is 0 when the range is made stops the program, with its call stack.
 
 ```
