@@ -41,10 +41,30 @@ llvm::Type* typeOf(Type type, const program::TypeTable& types, llvm::LLVMContext
     }
 }
 
+namespace {
+
+// How the call stack names a function: a copy by its parameters as a definition writes them, `half(x: i64)`, so the
+// copies of one name are told apart (docs/design/errors.md). True or false has no spelling yet: its words stand in.
+std::string stackName(const ProgramParts& parts, const program::Function& function) {
+    std::string name(parts.names.text(function.name));
+    if (!function.namedByTypes) {
+        return name;
+    }
+    name += "(";
+    for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
+        const program::Local& local = function.locals[program::LocalId{.value = parameter}];
+        const std::string type = local.type == Type::boolean ? "true or false" : parts.program.types.name(local.type);
+        name += std::format("{}{}: {}", parameter == 0 ? "" : ", ", parts.names.text(local.name), type);
+    }
+    return name + ")";
+}
+
+} // namespace
+
 BodyLowerer::BodyLowerer(const ProgramParts& parts, program::FunctionId function)
     : parts(parts), function(parts.program.functions[function]), target(parts.functions[function.value]),
       subprogram(parts.debug.describe(*target, this->function,
-                                      function == parts.program.script ? "" : parts.names.text(this->function.name))),
+                                      function == parts.program.script ? "" : stackName(parts, this->function))),
       builder(target->getContext()), values(this->function.instructions.size(), nullptr) {}
 
 void BodyLowerer::lower() {

@@ -361,6 +361,23 @@ print(update(10000000))
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
 }
 
+// A copy is named by its parameters as a definition writes them, so two copies of one function are told apart
+// (docs/design/errors.md); written types are named too, and a function with every type written keeps its name.
+TEST(theCallStackNamesTheCopy) {
+    const ProgramRun run = buildAndRun("copyNames", R"(grow(x, n: i64) -> i64 :=
+    if x > 0:
+        return n * 1000000000000
+    return 0
+print(grow(2.5, 1))
+print(grow(1, 10000000))
+)");
+    CHECK_EQUAL(run.output, std::string("1000000000000") + "\n");
+    CHECK_EQUAL(run.errors,
+                textLines({"error at run time: 10000000 * 1000000000000 doesn't fit in i64",
+                           " --> program.car:3:18 in grow(x: i64, n: i64)", "called from program.car:6:7"}));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
 // Deep recursion folds into one line; at -O2 the calls stay calls, as the checked + keeps the recursion from
 // becoming a loop.
 TEST(deepRecursionFoldsIntoOneLine) {

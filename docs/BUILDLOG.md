@@ -225,3 +225,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Built on the held copy messages: grouped by place, whatever the words, then counted against the function's copies, so the cost grows with the warnings held.
 - Printing true or false isn't built yet, so the tests keep the answers in variables.
 - Plant caught: warning when one copy warned (the quiet test failed).
+
+### `copy-names-in-stack` (Dec 5 2026)
+
+- Copies were already one machine function each, in the order their calls made them; the step left was the name.
+- The call stack names a copy by its parameters as a definition writes them (the user's choice, B): `in grow(x: i64, n: i64)`; a function with every type written keeps `in grow`.
+- The name is the function's entry in LLVM's debug data, which the stack table already reads, so nothing in the runtime changed.
+- True or false has no spelling yet, so a copy taking one is named with those words until it has one.
+- `twoBuildsAreIdentical` now builds a program with several copies, so their order is held byte for byte.
+- Seen to fail first: the stack said `in grow`.
