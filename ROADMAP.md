@@ -176,8 +176,13 @@ Milestone: a projectile simulation printing a table.
         - [x] Errors in copies: the failing line, the calls in notes (10, a setting), alike merged: `errors-in-copies`
         - [x] Always-true warns only if so in every copy: `always-true-every-copy`
         - [x] One machine function per copy, in a fixed order; the call stack names the copy: `copy-names-in-stack`
-        - Later, with tuples: the limit on nested copies
     - [ ] Tuples, unpacking and `_`
+        - [x] Researched ([TUPLES.md](docs/research/TUPLES.md)) and decided: `r[0]`, `:=` names, `a, b = b, a`, `==`: `research-tuples`
+        - [ ] Tuple values: `(a, b)`, `(low := a, high := b)` made, kept, printed; `r.low` and `r[0]` read
+        - [ ] Unpacking `a, b := r`, nested, with `_`; a wrong count an error while compiling
+        - [ ] Several changed at once, `a, b = b, a`, the whole right side first
+        - [ ] Tuple types written, `-> (low: f64, high: f64)`; swapped names an error; `==` and `!=`
+        - [ ] Tuples passed and returned, copies per tuple type, the limit of 128 nested copies
     - [ ] Named arguments and default values
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
