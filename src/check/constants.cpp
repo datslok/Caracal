@@ -54,9 +54,9 @@ void BodyChecker::finishConsts() {
  */
 void BodyChecker::takeBack(std::uint32_t formulaStart) {
     program::Program& program = context.program;
-    for (auto at = program.instructions.size(); at > formulaStart; --at) {
+    for (auto at = body().instructions.size(); at > formulaStart; --at) {
         const program::Instruction& instruction =
-            program.instructions[program::InstructionId{.value = static_cast<std::uint32_t>(at - 1)}];
+            body().instructions[program::InstructionId{.value = static_cast<std::uint32_t>(at - 1)}];
         if (instruction.op == Op::integer && instruction.first + 1 == program.integers.size()) {
             program.integers.truncate(instruction.first);
         }
@@ -64,7 +64,7 @@ void BodyChecker::takeBack(std::uint32_t formulaStart) {
             program.decimals.truncate(instruction.first);
         }
     }
-    program.instructions.truncate(formulaStart);
+    body().instructions.truncate(formulaStart);
 }
 
 // `const g := value` or `const h: T = value`; its formula's nodes are already checked, children first.
@@ -120,12 +120,12 @@ Operand BodyChecker::constNumber(const Operand& value, std::uint32_t formulaStar
     if (value.kind == OperandKind::error) {
         return broken;
     }
-    const std::size_t emitted = context.program.instructions.size() - formulaStart;
+    const std::size_t emitted = body().instructions.size() - formulaStart;
     if (isConstant(value) && emitted == 0) {
         return value;
     }
     if (value.kind == OperandKind::value && emitted == 1 && value.id == formulaStart) {
-        const program::Instruction& only = context.program.instructions[program::InstructionId{.value = value.id}];
+        const program::Instruction& only = body().instructions[program::InstructionId{.value = value.id}];
         if (isNumberInstruction(only)) {
             type = only.type;
             Operand number = numberHeldBy(context.program, only);
@@ -155,7 +155,7 @@ void BodyChecker::reportNotConstant(const Operand& value, std::uint32_t definiti
         if (binding.kind != BindingKind::local) {
             continue;
         }
-        const bool parameter = roles[binding.id - firstLocal] == LocalRole::parameter;
+        const bool parameter = roles[binding.id] == LocalRole::parameter;
         context.report(
             diagnostics::Kind::notConstant, context.nodeSpan(node),
             knownOnlyRunning(context.textOf(context.nodeSpan(node)), parameter ? "a parameter" : "a variable"));
@@ -183,7 +183,7 @@ Operand BodyChecker::typedConstNumber(const Operand& number, std::optional<Type>
         return {.kind = OperandKind::error, .span = number.span};
     }
     const program::InstructionId typed = constant(number, declared);
-    return numberHeldBy(context.program, context.program.instructions[typed]);
+    return numberHeldBy(context.program, body().instructions[typed]);
 }
 
 } // namespace check

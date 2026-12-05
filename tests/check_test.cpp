@@ -3,6 +3,7 @@
 #include "compile_helpers.h"
 #include "program_text.h"
 
+#include <format>
 #include <string>
 #include <vector>
 
@@ -161,9 +162,10 @@ TEST(loopsMarkTheirBlocks) {
 TEST(aNameDefinedInEveryBranchIsOneVariable) {
     auto front = runFrontEnd("if 1 < 2:\n    dt := 1\nelse:\n    dt := 2\nprint(dt)\n");
     CHECK(front->collector.empty());
-    REQUIRE_EQUAL(front->program.locals.size(), 2u);
-    CHECK_EQUAL(front->program.locals[program::LocalId{.value = 0}].storage.value, 0u);
-    CHECK_EQUAL(front->program.locals[program::LocalId{.value = 1}].storage.value, 0u);
+    const program::Function& script = front->program.functions[front->program.script];
+    REQUIRE_EQUAL(script.locals.size(), 2u);
+    CHECK_EQUAL(script.locals[program::LocalId{.value = 0}].storage.value, 0u);
+    CHECK_EQUAL(script.locals[program::LocalId{.value = 1}].storage.value, 0u);
 }
 
 // `half` is used above its definition; its return type comes from its returns, the written 0 taking f64.
@@ -180,4 +182,25 @@ TEST(aOneLineFunctionReturnsItsExpression) {
     CHECK_EQUAL(
         checked("area(w: f64, h: f64) := w * h\n", "area"),
         (Lines{"0: readLocal f64 L0", "1: readLocal f64 L1", "2: multiply f64 %0 %1", "3: returnValue f64 %2"}));
+}
+
+// Each function waits for the next one's return type: the waiting bodies are on the checker's own stack, so a chain
+// far longer than the compiler's stack could hold is checked, its last return type reaching the first.
+TEST(aLongChainOfWorkedOutReturnTypesIsChecked) {
+    const int length = 100'000;
+    std::string text = "print(step0())\n";
+    for (int index = 0; index + 1 < length; ++index) {
+        text += std::format("step{}() := step{}() + 1\n", index, index + 1);
+    }
+    text += std::format("step{}() := 0.5\n", length - 1);
+    CHECK_EQUAL(checked(text), (Lines{"0: call f64 step0", "1: print %0"}));
+}
+
+// A body paused in the middle of an `and`, to check the called function, picks up inside the short circuit.
+TEST(aBodyPausedInsideAnAndPicksUpThere) {
+    const std::string text = "f(n: i64) := n > 0 and g(n) > 1\ng(m: i64) := m * 2\n";
+    CHECK_EQUAL(checked(text, "f"),
+                (Lines{"0: readLocal i64 L0", "1: integer i64 0", "2: greater boolean %0 %1", "3: andStart %2",
+                       "4: readLocal i64 L0", "5: call i64 g %4", "6: integer i64 1", "7: greater boolean %5 %6",
+                       "8: shortCircuitEnd boolean %7", "9: returnValue boolean %8"}));
 }

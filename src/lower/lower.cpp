@@ -27,8 +27,8 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, l
         const program::Function& function = program.functions[program::FunctionId{.value = index}];
         std::vector<llvm::Type*> parameters;
         for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
-            parameters.push_back(typeOf(program.locals[program::LocalId{.value = function.firstLocal + parameter}].type,
-                                        program.types, context));
+            parameters.push_back(
+                typeOf(function.locals[program::LocalId{.value = parameter}].type, program.types, context));
         }
         const bool isScript = index == program.script.value;
         functions.push_back(llvm::Function::Create(
@@ -41,11 +41,13 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, l
 // Code using decimals makes LLVM name `_fltused`, which the C runtime would define; there is none, so the program
 // defines it (docs/research/BACKEND_WINDOWS.md).
 bool usesDecimals(const program::Program& program) {
-    return std::ranges::any_of(
-               program.instructions,
-               [](const program::Instruction& instruction) { return program::isDecimal(instruction.type); }) ||
-           std::ranges::any_of(program.locals,
-                               [](const program::Local& local) { return program::isDecimal(local.type); });
+    return std::ranges::any_of(program.functions, [](const program::Function& function) {
+        return std::ranges::any_of(
+                   function.instructions,
+                   [](const program::Instruction& instruction) { return program::isDecimal(instruction.type); }) ||
+               std::ranges::any_of(function.locals,
+                                   [](const program::Local& local) { return program::isDecimal(local.type); });
+    });
 }
 
 void defineFloatingPointMarker(llvm::Module& module) {

@@ -40,10 +40,11 @@ Operand decimalOperand(std::string_view text, base::Span span) {
 
 } // namespace
 
-BodyChecker::BodyChecker(Context& context, program::FunctionId function, FunctionInfo* info)
-    : context(context), function(function), info(info),
-      firstLocal(static_cast<std::uint32_t>(context.program.locals.size())),
-      firstInstruction(static_cast<std::uint32_t>(context.program.instructions.size())) {
+BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> function, FunctionInfo* info)
+    : context(context), function(function.value_or(program::FunctionId{})), info(info) {
+    if (!function) {
+        scratch.emplace();
+    }
     context.scopes.open();
     blocks.push_back({.owner = BlockOwner::body});
     if (info == nullptr) {
@@ -58,14 +59,63 @@ BodyChecker::BodyChecker(Context& context, program::FunctionId function, Functio
         } else {
             // A second parameter of one name still takes its place, so the others keep theirs.
             clashingParameters.push_back(name);
-            const auto id = program::LocalId{.value = static_cast<std::uint32_t>(context.program.locals.size())};
-            context.program.locals.push({.name = name, .type = type, .storage = id});
+            const auto id = program::LocalId{.value = static_cast<std::uint32_t>(body().locals.size())};
+            body().locals.push({.name = name, .type = type, .storage = id});
             roles.push_back(LocalRole::broken);
         }
     }
 }
 
 void BodyChecker::checkNodes(parse::NodeRange range) {
+    queue(range);
+    if (run()) {
+        throw std::logic_error("a checker with no function of its own paused");
+    }
+}
+
+void BodyChecker::queue(parse::NodeRange range) {
+    queued.push_back(range);
+}
+
+std::optional<std::uint32_t> BodyChecker::run() {
+    for (; nextRange < queued.size(); ++nextRange) {
+        const parse::NodeRange range = queued[nextRange];
+        if (!rangeStarted) {
+            startRange(range);
+        }
+        for (; cursor < range.end; ++cursor) {
+            if (const std::optional<std::uint32_t> needed = bodyNeededAt(cursor)) {
+                return needed;
+            }
+            while (nextStart < shortCircuitStarts.size() && shortCircuitStarts[nextStart].first < cursor) {
+                ++nextStart;
+            }
+            if (nextStart < shortCircuitStarts.size() && shortCircuitStarts[nextStart].first == cursor) {
+                startShortCircuit(shortCircuitStarts[nextStart].second);
+            }
+            if (context.node(cursor).kind == parse::NodeKind::functionStart) {
+                context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(cursor),
+                               "a function inside a block isn't built yet");
+                cursor = shape->closingOf(cursor);
+                continue;
+            }
+            visit(cursor);
+        }
+        rangeStarted = false;
+    }
+    return std::nullopt;
+}
+
+void BodyChecker::hideNames() {
+    hidden = context.scopes.hide();
+}
+
+void BodyChecker::showNames() {
+    context.scopes.show(std::move(hidden));
+    hidden = {};
+}
+
+void BodyChecker::startRange(parse::NodeRange range) {
     shape.emplace(context.tree, range);
     shortCircuitStarts.clear();
     rangeIntervals.clear();
@@ -77,22 +127,33 @@ void BodyChecker::checkNodes(parse::NodeRange range) {
     }
     std::ranges::sort(shortCircuitStarts);
     std::ranges::sort(rangeIntervals);
-    std::size_t nextStart = 0;
-    for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
-        while (nextStart < shortCircuitStarts.size() && shortCircuitStarts[nextStart].first < node) {
-            ++nextStart;
-        }
-        if (nextStart < shortCircuitStarts.size() && shortCircuitStarts[nextStart].first == node) {
-            startShortCircuit(shortCircuitStarts[nextStart].second);
-        }
-        if (context.node(node).kind == parse::NodeKind::functionStart) {
-            context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(node),
-                           "a function inside a block isn't built yet");
-            node = shape->closingOf(node);
-            continue;
-        }
-        visit(node);
+    nextStart = 0;
+    cursor = static_cast<std::uint32_t>(range.begin);
+    rangeStarted = true;
+}
+
+/*
+ * At a call of a function whose return type is left out and whose body no one has started: that function, which
+ * must be checked before this call can be. The scratch checker for the script's consts never waits: a const can't
+ * call anything, and says so.
+ */
+std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) const {
+    if (scratch || context.node(node).kind != parse::NodeKind::call) {
+        return std::nullopt;
     }
+    const auto start = std::ranges::find(operands.rbegin(), operands.rend(), OperandKind::callStart, &Operand::kind);
+    if (start == operands.rend() || std::next(start) == operands.rend()) {
+        return std::nullopt;
+    }
+    const Operand& callee = *std::next(start);
+    if (callee.kind != OperandKind::function) {
+        return std::nullopt;
+    }
+    const FunctionInfo& called = context.functions[callee.id];
+    if (called.returnWritten || called.state != BodyState::unchecked) {
+        return std::nullopt;
+    }
+    return callee.id;
 }
 
 Operand BodyChecker::pop() {
@@ -126,7 +187,7 @@ void BodyChecker::visit(std::uint32_t node) {
         operands.push_back({.kind = OperandKind::binding,
                             .span = span,
                             .id = context.nameAt(node).value,
-                            .second = static_cast<std::uint32_t>(context.program.instructions.size())});
+                            .second = static_cast<std::uint32_t>(body().instructions.size())});
         return;
     case parse::NodeKind::parenStart:
         operands.push_back({.kind = OperandKind::parenStart, .span = span});
@@ -361,14 +422,14 @@ void BodyChecker::endIf() {
                     continue;
                 }
                 const program::LocalId local{.value = found->second.id};
-                typesDiffer = typesDiffer || context.program.locals[local].type !=
-                                                 context.program.locals[program::LocalId{.value = binding.id}].type;
+                typesDiffer = typesDiffer ||
+                              body().locals[local].type != body().locals[program::LocalId{.value = binding.id}].type;
                 locals.push_back(local);
             }
             const bool everywhere = frame.hasElse && locals.size() == frame.branches.size();
             if (everywhere && !typesDiffer) {
                 for (const program::LocalId local : locals) {
-                    context.program.locals[local].storage = locals.front();
+                    body().locals[local].storage = locals.front();
                 }
                 context.scopes.define(name, binding);
                 continue;
@@ -447,7 +508,7 @@ bool BodyChecker::mayDefine(base::NameId name, base::Span span, const Operand* v
     case BindingKind::local: {
         std::string message =
             std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt));
-        const bool isVariable = roles[existing.id - firstLocal] == LocalRole::variable;
+        const bool isVariable = roles[existing.id] == LocalRole::variable;
         std::vector<diagnostics::Help> help;
         if (value != nullptr && isVariable && value->kind != OperandKind::error) {
             const std::string change = std::format("{} = {}", text, context.textOf(value->span));
@@ -470,8 +531,8 @@ bool BodyChecker::mayDefine(base::NameId name, base::Span span, const Operand* v
 }
 
 program::LocalId BodyChecker::newLocal(base::NameId name, Type type, base::Position at, LocalRole role) {
-    const auto id = program::LocalId{.value = static_cast<std::uint32_t>(context.program.locals.size())};
-    context.program.locals.push({.name = name, .type = type, .storage = id});
+    const auto id = program::LocalId{.value = static_cast<std::uint32_t>(body().locals.size())};
+    body().locals.push({.name = name, .type = type, .storage = id});
     roles.push_back(role);
     context.scopes.define(name, {.kind = BindingKind::local, .id = id.value, .definedAt = at});
     return id;
@@ -499,7 +560,7 @@ void BodyChecker::assign(std::uint32_t node) {
         return;
     }
     const std::string_view name = context.textOf(target.span);
-    switch (roles[target.id - firstLocal]) {
+    switch (roles[target.id]) {
     case LocalRole::parameter:
         context.report(diagnostics::Kind::parameterCantChange, target.span,
                        std::format("`{}` is a parameter, which can't change", name),
@@ -625,11 +686,11 @@ void BodyChecker::settleReturnType(Type type) {
                                        context.lineOf(pending.constant.span.start)));
             continue;
         }
-        const std::size_t end = context.program.instructions.size();
+        const std::size_t end = body().instructions.size();
         const program::InstructionId redone = materialize(pending.constant, type);
-        context.program.instructions[pending.value] = context.program.instructions[redone];
-        context.program.instructions.truncate(end);
-        context.program.instructions[pending.returnInstruction].type = type;
+        body().instructions[pending.value] = body().instructions[redone];
+        body().instructions.truncate(end);
+        body().instructions[pending.returnInstruction].type = type;
     }
     pendingReturns.clear();
 }
@@ -683,11 +744,10 @@ void BodyChecker::finish() {
         context.program.functions[function].parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());
     }
     context.scopes.close();
-    program::Function& checked = context.program.functions[function];
-    checked.firstLocal = firstLocal;
-    checked.localCount = static_cast<std::uint32_t>(context.program.locals.size()) - firstLocal;
-    checked.firstInstruction = firstInstruction;
-    checked.instructionCount = static_cast<std::uint32_t>(context.program.instructions.size()) - firstInstruction;
+}
+
+program::Function& BodyChecker::body() {
+    return scratch ? *scratch : context.program.functions[function];
 }
 
 } // namespace check

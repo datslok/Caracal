@@ -22,3 +22,9 @@ greet(times: i64) :=
         print(i)
     return
 quarter(n: i64) := half(n) / 2.0
+# A body paused at a call, to work out the called function first, keeps its names when it picks up again.
+withPause(n: i64) :=
+    kept := n + 1
+    total := laterWorkedOut(n) + kept
+    return total > 0 and laterWorkedOut(kept) > 1
+laterWorkedOut(m: i64) := m * 2

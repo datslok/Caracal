@@ -6,11 +6,11 @@ The syntax tree into the checked program, after the parser (`compiling.md`): wha
 
 ## The checked program (`program/`)
 
-- **Plain data, no pointers** (`program.h`): functions, locals, instructions, the written numbers, and the calls' arguments, each a vector named by small numbers. Lowering reads it and never calls the checker (`docs/LAYOUT.md`).
+- **Plain data, no pointers** (`program.h`): functions, the written numbers and the calls' arguments, each a vector named by small numbers. Each function holds its own instructions and locals, numbered from 0, so bodies can be checked in any order, one paused while another is checked. Lowering reads it and never calls the checker (`docs/LAYOUT.md`).
 - **A body is a flat run of instructions.** An instruction giving a value is named by its index, and its operands are earlier instructions. Blocks are marked by start and end instructions, as WebAssembly's are: `ifStart`, `elseStart`, `ifEnd`; `loopStart`, `exitUnless`, `loopEnd`; `forStart` … `loopEnd`. So lowering reads a body front to back with a stack, and never recurses.
 - **`elif`** is an `elseStart` followed by an `if` nested inside it, so the `if` ends with one `ifEnd` per `elif`, plus its own.
 - **`and`, `or` and chains** skip their right side: `andStart` or `orStart` take the left value, the right side's instructions follow, and `shortCircuitEnd` gives the result. `0 < x <= 10` is `0 < x and x <= 10`, with `x` read once.
-- **Locals are variables lowering stores.** Each body's locals are a run of the program's, its parameters first. A name defined in every branch of an `if` is one variable afterwards: each branch's local points to the first branch's `storage`.
+- **Locals are variables lowering stores.** A function's parameters are its first locals. A name defined in every branch of an `if` is one variable afterwards: each branch's local points to the first branch's `storage`.
 - **The script** is a function of its own, with no parameters (`Program::script`). Its lines run when the program starts.
 
 ## Files
@@ -31,7 +31,7 @@ The syntax tree into the checked program, after the parser (`compiling.md`): wha
 
 - **Functions and consts first:** the file's top-level statements come from `parse::topLevelStatements`; every function's and the script's consts' names are bound before any body is read, so both may be used above where they are defined. Then every first line is read: parameters, which so far must have a type, and a return type if one is written.
 - **Then the script's consts,** each after the consts its formula names, and before any body, so a function sees them all. A loop is `const-loop`, its consts silent where used.
-- **Then the order of the bodies:** a function whose return type is left out is checked after every such function it calls. A function that calls itself must write `-> T` (`recursion-needs-return-type`). Functions with a written return type come next, in file order, then the script. Both orders come from one depth-first walk with its own stack (`orderByNeeds`), so a long chain can't overflow the compiler's; coming back to an item still open is a loop.
+- **Then the bodies, in file order, the script last, each checked when a call needs it** (`checkFrom`): a call of a function whose return type is left out and whose body no one has started pauses the caller (`BodyChecker::run` gives that function), its names hidden (`Scopes::hide`), until that body is finished; then the caller picks up at the same call. Paused bodies wait on a stack of `checkFrom`'s own, so a chain of 100,000 calls can't overflow the compiler's. A call of a body still open, its return type left out, is a function calling itself, which must write `-> T` (`recursion-needs-return-type`, once for each caller and called function, naming the next on the stack as "through"). The script's consts are worked out by `orderByNeeds`, a depth-first walk with its own stack.
 - **One pass over each body,** reading the nodes children first with a stack of operands, as Carbon's checker does. Start nodes (`ifStart`, `blockStart`) come before their contents, so instructions are emitted in the order they run.
 - **The right side of `and`:** its nodes come before the `and` node, but `andStart` must be emitted before them. `TreeShape` finds where each `and`'s right side begins before the walk, and the walk starts the short circuit there.
 

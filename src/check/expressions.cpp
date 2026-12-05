@@ -192,7 +192,7 @@ float asF32(const Operand& operand) {
 }
 
 program::InstructionId BodyChecker::emit(program::Instruction instruction) {
-    return context.program.instructions.push(instruction);
+    return body().instructions.push(instruction);
 }
 
 Operand BodyChecker::valueOperand(program::InstructionId id, Type type, base::Span span) const {
@@ -207,10 +207,10 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
     switch (binding.kind) {
     case BindingKind::local: {
         const program::LocalId local{.value = binding.id};
-        if (roles[local.value - firstLocal] == LocalRole::broken) {
+        if (roles[local.value] == LocalRole::broken) {
             return {.kind = OperandKind::error, .span = span};
         }
-        return {.kind = OperandKind::local, .span = span, .type = context.program.locals[local].type, .id = binding.id};
+        return {.kind = OperandKind::local, .span = span, .type = body().locals[local].type, .id = binding.id};
     }
     case BindingKind::function:
         return {.kind = OperandKind::function, .span = span, .id = binding.id};
@@ -1140,10 +1140,34 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
     return {.kind = OperandKind::nothing};
 }
 
+/*
+ * A call of a function still open, so its return type is still to be worked out: it calls itself, directly or through
+ * the functions paused above it (docs/design/functions.md). Told once for each caller and called function.
+ */
+void BodyChecker::reportRecursion(std::uint32_t called) {
+    const std::pair<std::uint32_t, std::uint32_t> pair = {function.value, called};
+    if (std::ranges::find(context.reportedRecursion, pair) != context.reportedRecursion.end()) {
+        return;
+    }
+    context.reportedRecursion.push_back(pair);
+    const auto at = std::ranges::find(context.openBodies, called);
+    const std::uint32_t through = std::next(at) == context.openBodies.end() ? called : *std::next(at);
+    const FunctionInfo& info = context.functions[called];
+    const std::string_view name = context.names.text(info.name);
+    const std::string message = through == called
+                                    ? std::format("`{}` calls itself, so write its return type after `->`", name)
+                                    : std::format("`{}` calls itself through `{}`, so write its return type after `->`",
+                                                  name, context.names.text(context.functions[through].name));
+    context.report(diagnostics::Kind::recursionNeedsReturnType, info.nameSpan, message);
+}
+
 Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& arguments) {
     const FunctionInfo& called = context.functions[callee.id];
     const std::string_view name = context.names.text(called.name);
     const std::size_t count = called.parameterTypes.size();
+    if (called.state == BodyState::open && !called.returnWritten) {
+        reportRecursion(callee.id);
+    }
     if (arguments.size() != count) {
         context.report(diagnostics::Kind::wrongArgumentCount, callee.span,
                        std::format("`{}` takes {} argument{}, but was given {}", name, count, count == 1 ? "" : "s",

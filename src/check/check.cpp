@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <format>
+#include <memory>
 #include <utility>
 
 namespace check {
@@ -188,23 +189,6 @@ void readSignature(Context& context, FunctionInfo& info) {
     }
 }
 
-// The functions whose return type is left out that this one calls: their bodies must be checked first.
-std::vector<std::uint32_t> callsToWorkOut(const Context& context, const FunctionInfo& info) {
-    std::vector<std::uint32_t> called;
-    for (std::uint32_t node = info.bodyBegin; node + 1 < info.nodes.end; ++node) {
-        if (context.node(node).kind != parse::NodeKind::callStart ||
-            context.node(node - 1).kind != parse::NodeKind::name) {
-            continue;
-        }
-        const Binding& binding = context.scopes.find(context.nameAt(node - 1));
-        const bool known = std::ranges::find(called, binding.id) != called.end();
-        if (binding.kind == BindingKind::function && !context.functions[binding.id].returnWritten && !known) {
-            called.push_back(binding.id);
-        }
-    }
-    return called;
-}
-
 /*
  * Each item marked in `walked` after every item it needs, found by a depth-first walk with its own stack, so a long
  * chain can't overflow the compiler's. A walk that comes back to an item still open has found a loop: `onLoop` hears
@@ -248,35 +232,41 @@ std::vector<std::uint32_t> orderByNeeds(const std::vector<std::vector<std::uint3
     return order;
 }
 
+// A function's body, opened to be checked.
+std::unique_ptr<BodyChecker> startBody(Context& context, std::uint32_t id) {
+    FunctionInfo& info = context.functions[id];
+    info.state = BodyState::open;
+    context.openBodies.push_back(id);
+    auto checker = std::make_unique<BodyChecker>(context, program::FunctionId{.value = id}, &info);
+    checker->queue({.begin = info.bodyBegin, .end = info.nodes.end - 1});
+    return checker;
+}
+
 /*
- * The order to check bodies in: a function whose return type is left out after every such function it calls. A
- * function that calls itself, directly or through others, must write its return type (docs/design/functions.md).
+ * Checks a body and every body it needs first: a call of a function whose return type is left out pauses the caller,
+ * its names hidden, until that function is checked. The paused bodies wait on a stack of the checker's own, so a long
+ * chain of calls can't overflow the compiler's (docs/architecture/checker.md).
  */
-std::vector<std::uint32_t> checkingOrder(Context& context) {
-    const std::size_t count = context.functions.size();
-    std::vector<std::vector<std::uint32_t>> calls(count);
-    std::vector<bool> walked(count);
-    for (std::uint32_t id = 0; id < count; ++id) {
-        walked[id] = !context.functions[id].returnWritten;
-        if (walked[id]) {
-            calls[id] = callsToWorkOut(context, context.functions[id]);
+void checkFrom(Context& context, std::unique_ptr<BodyChecker> first, std::optional<std::uint32_t> firstFunction) {
+    std::vector<std::pair<std::unique_ptr<BodyChecker>, std::optional<std::uint32_t>>> stack;
+    stack.emplace_back(std::move(first), firstFunction);
+    while (!stack.empty()) {
+        auto& [checker, function] = stack.back();
+        if (const std::optional<std::uint32_t> needed = checker->run()) {
+            checker->hideNames();
+            stack.emplace_back(startBody(context, *needed), *needed);
+            continue;
+        }
+        checker->finish();
+        if (function) {
+            context.functions[*function].state = BodyState::done;
+            context.openBodies.pop_back();
+        }
+        stack.pop_back();
+        if (!stack.empty()) {
+            stack.back().first->showNames();
         }
     }
-    std::vector<std::uint32_t> order = orderByNeeds(calls, walked, [&](std::uint32_t looped, std::uint32_t through) {
-        const FunctionInfo& info = context.functions[looped];
-        const std::string_view name = context.names.text(info.name);
-        const std::string message =
-            looped == through ? std::format("`{}` calls itself, so write its return type after `->`", name)
-                              : std::format("`{}` calls itself through `{}`, so write its return type after `->`", name,
-                                            context.names.text(context.functions[through].name));
-        context.report(diagnostics::Kind::recursionNeedsReturnType, info.nameSpan, message);
-    });
-    for (std::uint32_t id = 0; id < count; ++id) {
-        if (context.functions[id].returnWritten) {
-            order.push_back(id);
-        }
-    }
-    return order;
 }
 
 // The script's consts a script's const is worked out from.
@@ -314,7 +304,7 @@ void workOutScriptConsts(Context& context) {
                                                           context.names.text(context.constants[through].name));
             context.report(diagnostics::Kind::constLoop, info.nameSpan, message);
         });
-    BodyChecker consts(context, program::FunctionId{}, nullptr);
+    BodyChecker consts(context, std::nullopt, nullptr);
     for (const std::uint32_t id : order) {
         consts.workOutScriptConst(id);
     }
@@ -335,6 +325,8 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
                        .program = {},
                        .scopes = Scopes(names.size()),
                        .functions = {},
+                       .openBodies = {},
+                       .reportedRecursion = {},
                        .constants = {},
                        .scriptVariables = std::vector<std::optional<base::Position>>(names.size())};
     defineBuiltIns(context);
@@ -343,17 +335,18 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
         readSignature(context, info);
     }
     workOutScriptConsts(context);
-    for (const std::uint32_t id : checkingOrder(context)) {
-        BodyChecker body(context, program::FunctionId{.value = id}, &context.functions[id]);
-        body.checkNodes({.begin = context.functions[id].bodyBegin, .end = context.functions[id].nodes.end - 1});
-        body.finish();
-    }
+    // The script's function comes last, so each function's id is its place in the file.
     context.program.script = context.program.functions.push({.name = {}, .at = files.position(tokens.file, 0)});
-    BodyChecker script(context, context.program.script, nullptr);
-    for (const parse::NodeRange& statement : scriptStatements) {
-        script.checkNodes(statement);
+    for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
+        if (context.functions[id].state == BodyState::unchecked) {
+            checkFrom(context, startBody(context, id), id);
+        }
     }
-    script.finish();
+    auto script = std::make_unique<BodyChecker>(context, context.program.script, nullptr);
+    for (const parse::NodeRange& statement : scriptStatements) {
+        script->queue(statement);
+    }
+    checkFrom(context, std::move(script), std::nullopt);
     return std::move(context.program);
 }
 

@@ -12,6 +12,16 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 3: Numbers and functions
 
+### `function-copies` (Dec 5 2026)
+
+- Groundwork for untyped parameters, whose bodies can only be checked once a call says what each parameter is: bodies are now checked when a call needs them, not in an order fixed up front (`checkingOrder` and its walk over the calls are gone).
+- Each function holds its own instructions and locals, numbered from 0: with one shared list, a paused body's instructions would mix with the one checked meanwhile. Lowering and the tests' printout read them per function.
+- A body pauses at the call itself, before popping anything: `run` stops with its place kept (range, node, next short circuit) and resumes there. A call never starts a short circuit's right side, so stopping before the short-circuit step is safe.
+- A paused body's names are hidden and shown again (`Scopes::hide`, `show`), each once per pause, so the cost grows with the pauses, not with the program. Without hiding, the called body saw the caller's locals and indexed past its own: a crash, not a wrong message.
+- `recursion-needs-return-type` now comes from the call that finds its callee still open, once for each caller and callee, its "through" the next function on the stack: the same messages as the old walk gave.
+- Measured: 100,000 functions in a chain, each waiting for the next, check in the test's 0.5 s (with the rest of its 13 tests).
+- Plants caught: names not hidden (the message files crash); resuming from the range's start (three tests); never pausing (both new tests).
+
 ### `interval-values` (Dec 4 2026)
 
 - An interval is a value of type `Interval[T]`, a struct of its ends and two flags: its open ends live in the value, not the type, so `box: Interval[f64]` takes all four forms. Written in place, LLVM folds the flags.
