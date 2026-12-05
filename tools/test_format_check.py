@@ -114,6 +114,32 @@ class Check(unittest.TestCase):
             self.assertEqual(format_check.main(self.repo({"src/a.cpp": FORMATTED})), 0)
         self.assertIn("src/a.cpp", output.getvalue())
 
+    def test_main_fails_on_a_split_word(self):
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output):
+            self.assertEqual(format_check.main(self.repo({"src/a.cpp": 'const char* t = "ab"\n    "cd";\n'})), 1)
+        self.assertIn("src/a.cpp:1", output.getvalue())
+
+
+class SplitWords(unittest.TestCase):
+    def problems(self, text):
+        root = Check.repo(self, {"tests/a.cpp": text, "build/b.cpp": 'auto b = "ab" "cd";\n'})
+        return format_check.split_words(root)
+
+    # clang-format splits a long literal mid-word, and splits it anew on the next run (MISTAKES.md): refused, the line
+    # of the split named.
+    def test_a_word_split_across_literals_is_refused(self):
+        problems = self.problems('int x;\nauto t = "fall"\n           "ing";\nauto u = "ab" "cd";\n')
+        self.assertEqual(problems, ["format: tests/a.cpp:2: a word split across string literals; write it as a raw "
+                                    'string, R"(...)"', "format: tests/a.cpp:4: a word split across string literals; "
+                                    'write it as a raw string, R"(...)"'])
+
+    # Literals joined at a space, a line break written `\n`, a hex escape kept from the next letter, or a digit: fine.
+    def test_literals_split_between_words_pass(self):
+        text = ('auto a = "one " "two";\nauto b = "one\\n" "two";\nauto c = "\\xE2\\x82\\xAC" "a";\n'
+                'auto d = "x1" "2";\nauto e = f("a") + "b";\n')
+        self.assertEqual(self.problems(text), [])
+
 
 if __name__ == "__main__":
     # The report on stdout: PowerShell 5.1 wraps a program's stderr in error records, which clutter the suite's log.

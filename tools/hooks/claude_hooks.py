@@ -506,6 +506,29 @@ def check_format(event):
         block(f"clang-format failed on {path.name}: {result.stderr.strip()}")
 
 
+# The changed-files format hook (PostToolUse, Bash and PowerShell): formats the C++ files git sees changed or new, as
+# a script's edit skips the Edit hook (MISTAKES.md). clang-format rewrites only files it changes, so its cost grows
+# with what changed, not with the repo.
+def check_changed_format(event):
+    root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or REPO_ROOT)
+    listed = []
+    for arguments in [["diff", "HEAD", "--name-only"], ["ls-files", "--others", "--exclude-standard"]]:
+        result = subprocess.run(["git", "-C", str(root), *arguments], capture_output=True, encoding="utf-8",
+                                errors="replace")
+        listed += result.stdout.splitlines() if result.returncode == 0 else []
+    paths = [root / line for line in listed if line and (root / line).is_file() and wants_format(root / line, root)]
+    if not paths:
+        return
+    program = clang_format()
+    if program is None:
+        block("clang-format was not found, so the C++ files this command changed are not formatted: install it with "
+              "MSYS2 (pacman).")
+    result = subprocess.run([program, "-i", f"--style=file:{root / '.clang-format'}", *map(str, paths)],
+                            capture_output=True, text=True)
+    if result.returncode != 0:
+        block(f"clang-format failed on the C++ files this command changed: {result.stderr.strip()}")
+
+
 # The runs check (Stop): keeps the turn going while one of Claude's runs of caracal goes (CLAUDE.md rule 11). Every
 # time, whether or not a Stop hook already fired: a run Claude started, Claude can stop.
 def check_runs(event):
@@ -515,7 +538,8 @@ def check_runs(event):
               f"check Get-Process caracal (CLAUDE.md rule 11).")
 
 
-CHECKS = {"commands": check_commands, "build-files": check_build_files, "format": check_format, "runs": check_runs}
+CHECKS = {"commands": check_commands, "build-files": check_build_files, "format": check_format,
+          "changed-format": check_changed_format, "runs": check_runs}
 
 
 # The hook event Claude Code writes on stdin. utf-8-sig: a PowerShell pipe puts a byte-order mark first.

@@ -97,6 +97,7 @@ Milestone: a projectile simulation printing a table.
 - [x] Hooks against two mistakes at 3 (MISTAKES.md): backslashes in heredocs; a branch made and committed in one command: `mistake-hooks`
 - [x] Two more at count: a roadmap tick by `sed -i` before the commit counts; `tests.exe` ignores capitals: `roadmap-hook-and-test-filter`
 - [x] One more at count: a backup copied into `/tmp` or above the repo is blocked: `backup-hook`
+- [x] Two more at count: C++ files a command changed are formatted; a word split across string literals refused: `format-hooks`
 - [x] `merge-branch` skill and a stricter `new-session`, from ClowderOS; roadmap items merge unasked: `merge-and-session-skills`
 - [ ] Number rules, `->`, every type's overflow checks, `..` and `..<`, `const`, untyped parameters, tuples, named arguments
     - [x] Researched ([NUMBER_RULES.md](docs/research/NUMBER_RULES.md)): `research-number-rules`

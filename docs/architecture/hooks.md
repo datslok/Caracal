@@ -25,6 +25,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 | `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, a heredoc with a backslash, a copy into /tmp or above the repo, breaks of the branch flow, and a commit on a feature branch changing code but not `ROADMAP.md`; asks before slow runs; reminds of the docs before a commit |
 | `build-files` | PreToolUse, Edit and Write | Blocks a forbidden flag written into a build file |
 | `format` | PostToolUse, Edit and Write | Formats the C++ file just written with `.clang-format` |
+| `changed-format` | PostToolUse, Bash and PowerShell | Formats the C++ files git sees changed or new, as a script's edit skips `format` |
 | `runs` | Stop | Keeps Claude's turn going while one of its runs of caracal goes |
 
 **Claude's runs** (rule 11; the user's choice, `docs/design/building.md`): every caracal Claude runs carries `--set runName=claude`. The `commands` check blocks a run without it, whether caracal is the command's program (by any path, or PowerShell's `&`) or the program `Start-Process` starts; naming caracal otherwise (building it, `Get-Process caracal`, a commit message) passes. On each Stop, the `runs` check lists `caracal.exe` processes, `tasklist` first as it is quick and almost always finds none, then their command lines through PowerShell, both decoded as UTF-8 replacing what can't be read (an unreadable byte once left the output empty and crashed the hook), and blocks while one carries the tag, naming its process ids. The user's copies never carry it, so they are never counted. A program from `caracal build` run directly is not seen: only `caracal.exe` processes are listed.
@@ -41,7 +42,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 
 **Slow runs:** building a target named in `SLOW_TARGETS`, with Ninja, Make or `cmake --build`, asks the user. The list is empty: each slow suite is added when it arrives.
 
-**Formatting** (CLAUDE.md, "Conventions for the compiler's C++"): a C++ file Claude wrote that is ours to format is formatted in place with the project's `.clang-format`. Which files are ours and where clang-format is found are the format check's (`docs/architecture/format-check.md`), imported: one home for each. The project is found from `CLAUDE_PROJECT_DIR`, not the shell's folder, which a `cd` moves. Not finding clang-format, or its failing, is shown to Claude, so no file stays unformatted in silence. Only the file written changes.
+**Formatting** (CLAUDE.md, "Conventions for the compiler's C++"): a C++ file Claude wrote that is ours to format is formatted in place with the project's `.clang-format`. Which files are ours and where clang-format is found are the format check's (`docs/architecture/format-check.md`), imported: one home for each. The project is found from `CLAUDE_PROJECT_DIR`, not the shell's folder, which a `cd` moves. Not finding clang-format, or its failing, is shown to Claude, so no file stays unformatted in silence. Only the file written changes. After each Bash or PowerShell command, `changed-format` does the same for every C++ file `git diff HEAD` or `git ls-files --others` names, so a script's edit or a planted bug is formatted too; clang-format rewrites only files it changes, so the cost grows with what changed.
 
 ## Before a commit
 

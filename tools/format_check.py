@@ -77,8 +77,29 @@ def unformatted(root):
     return failures + [f"format: {path}: does not match .clang-format" for path in sorted(named)]
 
 
+# A letter closing one literal, a letter opening the next, only spaces or line breaks between: a word split in two.
+SPLIT_WORD = re.compile(r'([A-Za-z])"\s*"[A-Za-z]')
+# A literal's end that is an escape, not a letter of a word: `\n`, or a hex escape kept from the next letter.
+ESCAPE_BEFORE = re.compile(r"\\[A-Za-z]$|\\x[0-9A-Fa-f]+$")
+
+
+# Each word split across adjacent string literals: clang-format splits a long literal mid-word, and splits it anew on
+# the next run, so the hook and this check disagree (MISTAKES.md). One problem per split, by path and line.
+def split_words(root):
+    problems = []
+    for path in formatted_files(root):
+        text = (Path(root) / path).read_text(encoding="utf-8", errors="replace")
+        for match in SPLIT_WORD.finditer(text):
+            if ESCAPE_BEFORE.search(text[max(0, match.start() - 16):match.start() + 1]):
+                continue
+            line = text.count("\n", 0, match.start()) + 1
+            problems.append(f'format: {path}:{line}: a word split across string literals; write it as a raw string, '
+                            f'R"(...)"')
+    return problems
+
+
 def main(root):
-    problems = unformatted(root)
+    problems = unformatted(root) + split_words(root)
     for problem in problems:
         print(problem)
     return 1 if problems else 0

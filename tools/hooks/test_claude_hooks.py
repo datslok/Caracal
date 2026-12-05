@@ -370,6 +370,35 @@ class Formatting(unittest.TestCase):
             self.assertIn("clang-format was not found", stderr.getvalue())
 
 
+class FormattingChangedFiles(unittest.TestCase):
+    # After a command, the C++ files git sees changed or new are formatted: a script's edit skips the Edit hook
+    # (MISTAKES.md). A committed file left as it was, and a file not C++, stay untouched, so the cost grows with what
+    # changed.
+    def test_changed_cpp_files_are_formatted(self):
+        unformatted = b"int f(int a){return a;}\n"
+        formatted = b"int f(int a) {\n    return a;\n}\n"
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copy(REPO_ROOT / ".clang-format", root / ".clang-format")
+            (root / "src").mkdir()
+            for name in ["changed.cpp", "kept.cpp"]:
+                (root / "src" / name).write_bytes(unformatted)
+            subprocess.run(["git", "init", "-q", folder], check=True)
+            subprocess.run(["git", "-C", folder, "add", "-A"], check=True)
+            subprocess.run(["git", "-C", folder, "-c", "user.name=t", "-c", "user.email=test", "commit", "-q", "-m", "a"],
+                           check=True)
+            (root / "src" / "changed.cpp").write_bytes(unformatted + b"int  y;\n")
+            (root / "src" / "new.h").write_bytes(unformatted)
+            (root / "src" / "new.py").write_bytes(b"x=1\n")
+            event = {"tool_name": "Bash", "tool_input": {"command": "python edit.py"}}
+            result = run_hook("changed-format", event, project=folder)
+            self.assertEqual((result.returncode, result.stderr), (0, ""))
+            self.assertEqual((root / "src" / "changed.cpp").read_bytes(), formatted + b"int y;\n")
+            self.assertEqual((root / "src" / "new.h").read_bytes(), formatted)
+            self.assertEqual((root / "src" / "kept.cpp").read_bytes(), unformatted)
+            self.assertEqual((root / "src" / "new.py").read_bytes(), b"x=1\n")
+
+
 class ClaudesRuns(unittest.TestCase):
     # Claude's runs of caracal carry the tag, whether run directly, by the call operator or started in the background.
     def test_tagged_runs_pass(self):
