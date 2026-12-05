@@ -431,7 +431,7 @@ private:
     Operand index(base::Span closeSpan);
     // Tuples (docs/design/functions.md): made from the parts on the stack; a part read by its written number or name.
     Operand tuple(base::Span closeSpan);
-    bool tupleNames(const std::vector<Operand>& parts, base::Span span, std::vector<base::NameId>& names);
+    bool tupleNames(const std::vector<Operand>& parts, std::vector<base::NameId>& names);
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
     Operand partNamed(std::uint32_t node, const Operand& tuple);
     Operand readPart(const Operand& tuple, std::uint32_t part, base::Span span);

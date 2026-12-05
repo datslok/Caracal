@@ -243,4 +243,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Printing writes each piece on its own, `(`, the parts, `, `, `)`: the number printers now take whether to end the line. Each piece is a system call, as every print is until output is buffered.
 - The first plant of "read part 0" crashed LLVM rather than failing a test (the types disagree); a plant keeping the types, the wrong part by name, showed a test missed by the filter `Tuple` (MISTAKES.md).
 - Found on the way: `==` on intervals and ranges crashed lowering; now `not-built-yet`, with tuples' (MISTAKES.md).
-- Mixing named and unnamed parts, and changing one part, are `not-built-yet` until decided; passing and returning tuples wait for their substep, `copyKey` making no copy for one.
+- Changing one part is `not-built-yet` until decided (mixing named and unnamed parts became an error, `all-or-no-names`); passing and returning tuples wait for their substep, `copyKey` making no copy for one.
