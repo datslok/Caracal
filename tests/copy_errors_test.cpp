@@ -140,3 +140,41 @@ TEST(aLimitOfZeroShowsEveryCall) {
     REQUIRE_EQUAL(messages.size(), 1);
     CHECK_EQUAL(messages[0].notes.size(), 12);
 }
+
+// "Always true" depends on the type, so inside copies it warns only when every copy warns (docs/design/comparisons.md):
+// `health >= 0` is always true for a u8 but a real test for an i64.
+TEST(aWarningInOneCopyOnlyIsQuiet) {
+    auto front = runFrontEnd(R"(isAlive(health) := health >= 0
+small: u8 = 3
+a := isAlive(small)
+b := isAlive(-5)
+)");
+    CHECK(front->collector.empty());
+}
+
+// Every copy warning: each warning goes out, with its call; different words stay separate messages.
+TEST(aWarningInEveryCopyGoesOutWithItsCalls) {
+    auto front = runFrontEnd(R"(isAlive(health) := health >= 0
+small: u8 = 3
+tiny: u16 = 4
+a := isAlive(small)
+b := isAlive(tiny)
+)");
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 2);
+    CHECK_EQUAL(messages[0].message, "always true: a u8 is at least 0");
+    CHECK_EQUAL(shown(notesOf(*front, messages[0])),
+                shown({{.text = "health is a u8 in this copy, made by the call", .place = "4:6 (14)"}}));
+    CHECK_EQUAL(messages[1].message, "always true: a u16 is at least 0");
+    CHECK_EQUAL(shown(notesOf(*front, messages[1])),
+                shown({{.text = "health is a u16 in this copy, made by the call", .place = "5:6 (13)"}}));
+}
+
+// A function with every type written has one copy, so it warns as any line does.
+TEST(aWarningInAFunctionWithEveryTypeWrittenStays) {
+    auto front = runFrontEnd("isAlive(health: u8) := health >= 0\n");
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(messages[0].message, "always true: a u8 is at least 0");
+    CHECK(messages[0].notes.empty());
+}
