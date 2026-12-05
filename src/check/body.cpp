@@ -40,19 +40,21 @@ Operand decimalOperand(std::string_view text, base::Span span) {
 
 } // namespace
 
-BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> function, FunctionInfo* info)
-    : context(context), function(function.value_or(program::FunctionId{})), info(info) {
+BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> function,
+                         std::optional<std::uint32_t> copy)
+    : context(context), function(function.value_or(program::FunctionId{})), copy(copy) {
     if (!function) {
         scratch.emplace();
     }
     context.scopes.open();
     blocks.push_back({.owner = BlockOwner::body});
-    if (info == nullptr) {
+    if (!copy) {
         return;
     }
+    info = &context.functions[context.copies[*copy].definition];
     for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
         const base::NameId name = info->parameterNames[index];
-        const Type type = info->parameterTypes[index];
+        const Type type = context.copies[*copy].parameterTypes[index];
         const bool typed = type != Type::nothing;
         if (mayDefine(name, info->parameterSpans[index], nullptr)) {
             newLocal(name, type, info->parameterSpans[index].start, typed ? LocalRole::parameter : LocalRole::broken);
@@ -133,11 +135,11 @@ void BodyChecker::startRange(parse::NodeRange range) {
 }
 
 /*
- * At a call of a function whose return type is left out and whose body no one has started: that function, which
- * must be checked before this call can be. The scratch checker for the script's consts never waits: a const can't
- * call anything, and says so.
+ * At a call of a copy whose return type is left out and whose body no one has started: that copy, made here if it is
+ * the first call with these types, which must be checked before this call can be. The scratch checker for the
+ * script's consts never waits: a const can't call anything, and says so.
  */
-std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) const {
+std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
     if (scratch || context.node(node).kind != parse::NodeKind::call) {
         return std::nullopt;
     }
@@ -150,10 +152,16 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) const
         return std::nullopt;
     }
     const FunctionInfo& called = context.functions[callee.id];
-    if (called.returnWritten || called.state != BodyState::unchecked) {
+    const std::vector<Operand> arguments(start.base(), operands.end());
+    const std::optional<std::vector<Type>> key = copyKey(called, arguments);
+    if (!key) {
         return std::nullopt;
     }
-    return callee.id;
+    const std::uint32_t needed = context.copyFor(callee.id, *key);
+    if (called.returnWritten || context.copies[needed].state != BodyState::unchecked) {
+        return std::nullopt;
+    }
+    return needed;
 }
 
 Operand BodyChecker::pop() {
@@ -602,17 +610,17 @@ void BodyChecker::returnValue(const Operand& value) {
     }
     const std::string_view name = context.names.text(info->name);
     if (info->returnWritten) {
-        if (!info->returnType) {
+        if (!info->writtenReturnType) {
             return;
         }
-        if (!fits(value, *info->returnType)) {
+        if (!fits(value, *info->writtenReturnType)) {
             context.report(diagnostics::Kind::mismatchedTypes, value.span,
-                           std::format("`{}` returns {}, but this is {}", name, describe(*info->returnType),
+                           std::format("`{}` returns {}, but this is {}", name, describe(*info->writtenReturnType),
                                        describeOperand(value)));
             return;
         }
-        const program::InstructionId result = materialize(value, *info->returnType);
-        emit({.op = Op::returnValue, .type = *info->returnType, .first = result.value});
+        const program::InstructionId result = materialize(value, *info->writtenReturnType);
+        emit({.op = Op::returnValue, .type = *info->writtenReturnType, .first = result.value});
         return;
     }
     const std::uint32_t line = context.lineOf(value.span.start);
@@ -648,10 +656,10 @@ void BodyChecker::returnNothing(base::Span span) {
     const std::string_view name = context.names.text(info->name);
     const std::uint32_t line = context.lineOf(span.start);
     if (info->returnWritten) {
-        if (info->returnType) {
-            context.report(
-                diagnostics::Kind::mismatchedTypes, span,
-                std::format("`{}` returns {}, so this `return` needs a value", name, describe(*info->returnType)));
+        if (info->writtenReturnType) {
+            context.report(diagnostics::Kind::mismatchedTypes, span,
+                           std::format("`{}` returns {}, so this `return` needs a value", name,
+                                       describe(*info->writtenReturnType)));
         }
         return;
     }
@@ -734,12 +742,12 @@ void BodyChecker::finish() {
                 settleReturnType(anyDecimal ? Type::f64 : Type::i64);
             }
         }
-        const std::optional<Type> returns = info->returnWritten ? info->returnType : returnType;
+        const std::optional<Type> returns = info->returnWritten ? info->writtenReturnType : returnType;
         if (returns && *returns != Type::nothing && !blocks.front().returns) {
             context.report(diagnostics::Kind::missingReturn, info->nameSpan,
                            std::format("`{}` doesn't return a value on every path", context.names.text(info->name)));
         }
-        info->returnType = returns;
+        context.copies[*copy].returnType = returns;
         context.program.functions[function].returnType = returns.value_or(Type::nothing);
         context.program.functions[function].parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());
     }

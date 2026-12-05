@@ -204,3 +204,49 @@ TEST(aBodyPausedInsideAnAndPicksUpThere) {
                        "4: readLocal i64 L0", "5: call i64 g %4", "6: integer i64 1", "7: greater boolean %5 %6",
                        "8: shortCircuitEnd boolean %7", "9: returnValue boolean %8"}));
 }
+
+// A parameter with no type is what each call gives: one copy per argument types, a written number an i64 or an f64,
+// and a second call with the same types uses the same copy (docs/design/functions.md).
+TEST(anUntypedParameterGetsACopyPerArgumentTypes) {
+    const std::string text = "print(double(3))\nprint(double(2.5))\nprint(double(4))\ndouble(x) := 2 * x\n";
+    CHECK_EQUAL(checked(text), (Lines{"0: integer i64 3", "1: call i64 double(i64) %0", "2: print %1",
+                                      "3: decimal f64 2.5", "4: call f64 double(f64) %3", "5: print %4",
+                                      "6: integer i64 4", "7: call i64 double(i64) %6", "8: print %7"}));
+    CHECK_EQUAL(checked(text, "double(i64)"),
+                (Lines{"0: integer i64 2", "1: readLocal i64 L0", "2: multiply i64 %0 %1", "3: returnValue i64 %2"}));
+    CHECK_EQUAL(checked(text, "double(f64)"),
+                (Lines{"0: decimal f64 2", "1: readLocal f64 L0", "2: multiply f64 %0 %1", "3: returnValue f64 %2"}));
+    // The script and two copies: the third call reuses the first's.
+    CHECK_EQUAL(runFrontEnd(text)->program.functions.size(), 3U);
+}
+
+// A typed argument gives its own type; a typed parameter keeps its type, a written number meeting it.
+TEST(aCopyIsKeyedByTypedArgumentsAndKeepsWrittenTypes) {
+    const std::string text = "small: u8 = 3\nprint(scale(small, 2))\nscale(x, factor: f64) := x * factor\n";
+    CHECK_EQUAL(checked(text), (Lines{"0: integer u8 3", "1: writeLocal L0 %0", "2: readLocal u8 L0",
+                                      "3: decimal f64 2", "4: call f64 scale(u8, f64) %2 %3", "5: print %4"}));
+}
+
+// A function nothing calls makes no copy; one with every type written is checked all the same.
+TEST(anUncalledUntypedFunctionMakesNoCopy) {
+    auto front = runFrontEnd("double(x) := 2 * x\nhalf(x: f64) := x / 2\n");
+    CHECK(front->collector.empty());
+    CHECK_EQUAL(front->program.functions.size(), 2U);
+    CHECK_EQUAL(programText(front->program, front->names, "half").size(), 4U);
+}
+
+// A copy calling itself with the same types calls itself; with others, it makes the copy for those.
+TEST(aCopyCallsItselfOrAnotherCopy) {
+    const std::string text = R"(print(countdown(3))
+countdown(n) -> i64 :=
+    if n < 1:
+        return 0
+    return countdown(n - 1) + countdown(n - 0.5)
+)";
+    const std::vector<std::string> wholeCopy = checked(text, "countdown(i64)");
+    CHECK_EQUAL(wholeCopy[10], "10: call i64 countdown(i64) %9");
+    CHECK_EQUAL(wholeCopy[15], "15: call i64 countdown(f64) %14");
+    const std::vector<std::string> decimalCopy = checked(text, "countdown(f64)");
+    CHECK_EQUAL(decimalCopy[10], "10: call i64 countdown(f64) %9");
+    CHECK_EQUAL(decimalCopy[14], "14: call i64 countdown(f64) %13");
+}

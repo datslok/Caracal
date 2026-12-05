@@ -28,3 +28,9 @@ withPause(n: i64) :=
     total := laterWorkedOut(n) + kept
     return total > 0 and laterWorkedOut(kept) > 1
 laterWorkedOut(m: i64) := m * 2
+# A parameter with no type takes each call's: one copy per argument types.
+double(x) := 2 * x
+print(double(3))
+print(double(2.5))
+scale(x, factor: f64) := x * factor
+print(scale(2, 3))

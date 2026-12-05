@@ -111,6 +111,20 @@ std::string typeName(program::Type type, const program::TypeTable& types) {
     }
 }
 
+// A function's name, a copy's with its parameters' types: `double(f64)`.
+std::string fullName(const program::Program& program, const base::Interner& names, const program::Function& function) {
+    std::string name(names.text(function.name));
+    if (!function.namedByTypes) {
+        return name;
+    }
+    name += "(";
+    for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
+        const program::Type type = function.locals[program::LocalId{.value = parameter}].type;
+        name += (parameter == 0 ? "" : ", ") + typeName(type, program.types).substr(1);
+    }
+    return name + ")";
+}
+
 const program::Function& named(const program::Program& program, const base::Interner& names,
                                std::string_view function) {
     if (function == "script") {
@@ -118,7 +132,7 @@ const program::Function& named(const program::Program& program, const base::Inte
     }
     for (std::uint32_t id = 0; id < program.functions.size(); ++id) {
         const program::FunctionId functionId{.value = id};
-        if (functionId != program.script && names.text(program.functions[functionId].name) == function) {
+        if (functionId != program.script && fullName(program, names, program.functions[functionId]) == function) {
             return program.functions[functionId];
         }
     }
@@ -172,7 +186,7 @@ std::vector<std::string> programText(const program::Program& program, const base
             break;
         case Op::call: {
             const program::Function& called = program.functions[program::FunctionId{.value = instruction.first}];
-            line += std::format(" {}", names.text(called.name));
+            line += " " + fullName(program, names, called);
             for (std::uint32_t argument = 0; argument < called.parameterCount; ++argument) {
                 line += " " + value(program.arguments[instruction.second + argument].value);
             }

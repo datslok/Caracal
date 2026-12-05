@@ -23,7 +23,7 @@ namespace check {
 // Where a function's body is in checking: open while checked or paused at a call, until finished.
 enum class BodyState : std::uint8_t { unchecked, open, done };
 
-// What the checker knows of a function before and after checking its body.
+// What the checker knows of a function's definition, read from its first line.
 struct FunctionInfo {
     // Its statement's nodes: functionStart first, the function node last.
     parse::NodeRange nodes;
@@ -33,14 +33,30 @@ struct FunctionInfo {
     base::Span nameSpan;
     std::vector<base::NameId> parameterNames = {};
     std::vector<base::Span> parameterSpans = {};
-    std::vector<program::Type> parameterTypes = {};
-    // A parameter had no type or a wrong one: its calls are accepted in silence.
+    // Each as written; none where it is left out, so each call's argument gives it; nothing where it is wrong.
+    std::vector<std::optional<program::Type>> parameterTypes = {};
+    // A parameter had a wrong type: its calls are accepted in silence.
     bool signatureBroken = false;
     bool returnWritten = false;
-    // Known once written, or once its body is checked; unknown when it couldn't be worked out (reported).
-    std::optional<program::Type> returnType = std::nullopt;
+    // Unknown when written wrong (reported).
+    std::optional<program::Type> writtenReturnType = std::nullopt;
     // The bindings its name got: false for a second definition of a name.
     bool bound = false;
+    // Its copies, in the order made, each a CopyInfo.
+    std::vector<std::uint32_t> copies = {};
+};
+
+/*
+ * A function made for one set of parameter types: a definition with every type written has one, made at once; one
+ * with a type left out gets one per argument types its calls give (docs/design/functions.md).
+ */
+struct CopyInfo {
+    // Its FunctionInfo.
+    std::uint32_t definition = 0;
+    program::FunctionId function;
+    std::vector<program::Type> parameterTypes;
+    // Known once written, or once its body is checked; unknown when it couldn't be worked out (reported).
+    std::optional<program::Type> returnType = std::nullopt;
     BodyState state = BodyState::unchecked;
 };
 
@@ -166,12 +182,15 @@ struct Context {
     diagnostics::Collector& collector;
     program::Program program;
     Scopes scopes;
-    // Indexed by program::FunctionId.
+    // The definitions, in file order.
     std::vector<FunctionInfo> functions;
-    // The functions whose bodies are open, the one being checked last, each paused at a call of the next.
+    // Every copy, in the order made; each found from its definition's list.
+    std::vector<CopyInfo> copies;
+    // The copies whose bodies are open, the one being checked last, each paused at a call of the next.
     std::vector<std::uint32_t> openBodies;
-    // Calls of a function still open, from one to another, already reported: one message for each pair.
-    std::vector<std::pair<std::uint32_t, std::uint32_t>> reportedRecursion;
+    // Calls of a definition with a copy still open, from one definition (the script: none) to another, already
+    // reported: one message for each pair.
+    std::vector<std::pair<std::optional<std::uint32_t>, std::uint32_t>> reportedRecursion;
     // The script's consts first, in order, then each function's as its body is checked.
     std::vector<ConstInfo> constants;
     // Indexed by name: where the script first defines it, so a function using it hears why it can't.
@@ -196,6 +215,9 @@ struct Context {
     std::uint32_t lineOf(base::Position position) const;
     std::string_view textOf(base::Span span) const;
 
+    // The definition's copy for these parameter types, made if it is the first call to need it.
+    std::uint32_t copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes);
+
     void report(diagnostics::Kind kind, base::Span span, std::string message, std::vector<diagnostics::Help> help = {});
 
     // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
@@ -214,9 +236,9 @@ struct Context {
  */
 class BodyChecker {
 public:
-    // For the script, `function` is the script's and `info` null; with no function, a body of its own that never
-    // joins the program, for working out the script's consts.
-    BodyChecker(Context& context, std::optional<program::FunctionId> function, FunctionInfo* info);
+    // A copy's body; with none, the script's, or, with no function either, a body of its own that never joins the
+    // program, for working out the script's consts.
+    BodyChecker(Context& context, std::optional<program::FunctionId> function, std::optional<std::uint32_t> copy);
 
     // Checks these nodes at once; for a checker that never pauses, as the script's consts'.
     void checkNodes(parse::NodeRange range);
@@ -260,7 +282,7 @@ private:
 
     // body.cpp: the walk, blocks and statements.
     void startRange(parse::NodeRange range);
-    std::optional<std::uint32_t> bodyNeededAt(std::uint32_t node) const;
+    std::optional<std::uint32_t> bodyNeededAt(std::uint32_t node);
     void visit(std::uint32_t node);
     void startBlock();
     void endBlock();
@@ -363,11 +385,17 @@ private:
     Operand index(base::Span closeSpan);
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments);
+    // The parameter types of the copy a call needs: each as written, or its argument's where left out; none when an
+    // argument is missing or is no value (the call reports it).
+    std::optional<std::vector<program::Type>> copyKey(const FunctionInfo& called,
+                                                      const std::vector<Operand>& arguments) const;
     void reportRecursion(std::uint32_t called);
 
     Context& context;
     program::FunctionId function;
-    FunctionInfo* info;
+    // The copy checked, and its definition: none for the script.
+    std::optional<std::uint32_t> copy;
+    FunctionInfo* info = nullptr;
     // The script's consts' body, when there is no function.
     std::optional<program::Function> scratch;
     std::optional<TreeShape> shape;

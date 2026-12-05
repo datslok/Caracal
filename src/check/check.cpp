@@ -78,8 +78,6 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
         const auto id = static_cast<std::uint32_t>(context.functions.size());
         info.bound = bindGlobal(context, info.name, info.nameSpan, BindingKind::function, id);
         context.functions.push_back(std::move(info));
-        context.program.functions.push(
-            {.name = context.functions.back().name, .at = context.functions.back().nameSpan.start});
     }
     // A top-level line that couldn't be read: its name is accepted in silence everywhere.
     for (const std::uint32_t node : brokenDefinitions) {
@@ -166,7 +164,7 @@ void readSignature(Context& context, FunctionInfo& info) {
     info.bodyBegin = shape.subtreeBegin(functionNode - 1);
     if (context.node(info.bodyBegin - 1).kind == parse::NodeKind::returnType) {
         info.returnWritten = true;
-        info.returnType = typeAt(context, shape, info.bodyBegin - 2);
+        info.writtenReturnType = typeAt(context, shape, info.bodyBegin - 2);
     }
     for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
         const parse::NodeKind kind = context.node(node).kind;
@@ -178,15 +176,25 @@ void readSignature(Context& context, FunctionInfo& info) {
         std::optional<Type> type;
         if (kind == parse::NodeKind::typedParameter) {
             type = typeAt(context, shape, node - 2);
-        } else {
-            context.report(diagnostics::Kind::notBuiltYet, span, "a parameter without a type isn't built yet",
-                           {{.text = std::format("write one, as in `{}: f64`", context.textOf(span))}});
+            info.signatureBroken = info.signatureBroken || !type;
+            type = type.value_or(Type::nothing);
         }
-        info.signatureBroken = info.signatureBroken || !type;
         info.parameterNames.push_back(context.nameAt(nameNode));
         info.parameterSpans.push_back(span);
-        info.parameterTypes.push_back(type.value_or(Type::nothing));
+        info.parameterTypes.push_back(type);
     }
+}
+
+// A function with every type written has its one copy, made now in file order and checked whether called or not.
+void makeWrittenCopy(Context& context, std::uint32_t definition) {
+    std::vector<Type> types;
+    for (const std::optional<Type>& type : context.functions[definition].parameterTypes) {
+        if (!type) {
+            return;
+        }
+        types.push_back(*type);
+    }
+    context.copyFor(definition, types);
 }
 
 /*
@@ -232,12 +240,12 @@ std::vector<std::uint32_t> orderByNeeds(const std::vector<std::vector<std::uint3
     return order;
 }
 
-// A function's body, opened to be checked.
-std::unique_ptr<BodyChecker> startBody(Context& context, std::uint32_t id) {
-    FunctionInfo& info = context.functions[id];
-    info.state = BodyState::open;
-    context.openBodies.push_back(id);
-    auto checker = std::make_unique<BodyChecker>(context, program::FunctionId{.value = id}, &info);
+// A copy's body, opened to be checked.
+std::unique_ptr<BodyChecker> startBody(Context& context, std::uint32_t copy) {
+    context.copies[copy].state = BodyState::open;
+    context.openBodies.push_back(copy);
+    auto checker = std::make_unique<BodyChecker>(context, context.copies[copy].function, copy);
+    const FunctionInfo& info = context.functions[context.copies[copy].definition];
     checker->queue({.begin = info.bodyBegin, .end = info.nodes.end - 1});
     return checker;
 }
@@ -247,24 +255,34 @@ std::unique_ptr<BodyChecker> startBody(Context& context, std::uint32_t id) {
  * its names hidden, until that function is checked. The paused bodies wait on a stack of the checker's own, so a long
  * chain of calls can't overflow the compiler's (docs/architecture/checker.md).
  */
-void checkFrom(Context& context, std::unique_ptr<BodyChecker> first, std::optional<std::uint32_t> firstFunction) {
+void checkFrom(Context& context, std::unique_ptr<BodyChecker> first, std::optional<std::uint32_t> firstCopy) {
     std::vector<std::pair<std::unique_ptr<BodyChecker>, std::optional<std::uint32_t>>> stack;
-    stack.emplace_back(std::move(first), firstFunction);
+    stack.emplace_back(std::move(first), firstCopy);
     while (!stack.empty()) {
-        auto& [checker, function] = stack.back();
+        auto& [checker, copy] = stack.back();
         if (const std::optional<std::uint32_t> needed = checker->run()) {
             checker->hideNames();
             stack.emplace_back(startBody(context, *needed), *needed);
             continue;
         }
         checker->finish();
-        if (function) {
-            context.functions[*function].state = BodyState::done;
+        if (copy) {
+            context.copies[*copy].state = BodyState::done;
             context.openBodies.pop_back();
         }
         stack.pop_back();
         if (!stack.empty()) {
             stack.back().first->showNames();
+        }
+    }
+}
+
+// Every copy not checked yet, in the order made: those no call needed checked first, as their return type is
+// written; the copies they make join the end of the list.
+void checkWaitingCopies(Context& context) {
+    for (std::uint32_t copy = 0; copy < context.copies.size(); ++copy) {
+        if (context.copies[copy].state == BodyState::unchecked) {
+            checkFrom(context, startBody(context, copy), copy);
         }
     }
 }
@@ -304,7 +322,7 @@ void workOutScriptConsts(Context& context) {
                                                           context.names.text(context.constants[through].name));
             context.report(diagnostics::Kind::constLoop, info.nameSpan, message);
         });
-    BodyChecker consts(context, std::nullopt, nullptr);
+    BodyChecker consts(context, std::nullopt, std::nullopt);
     for (const std::uint32_t id : order) {
         consts.workOutScriptConst(id);
     }
@@ -325,28 +343,28 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
                        .program = {},
                        .scopes = Scopes(names.size()),
                        .functions = {},
+                       .copies = {},
                        .openBodies = {},
                        .reportedRecursion = {},
                        .constants = {},
                        .scriptVariables = std::vector<std::optional<base::Position>>(names.size())};
     defineBuiltIns(context);
     const std::vector<parse::NodeRange> scriptStatements = collectDefinitions(context);
-    for (FunctionInfo& info : context.functions) {
-        readSignature(context, info);
+    for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
+        readSignature(context, context.functions[id]);
+        makeWrittenCopy(context, id);
     }
     workOutScriptConsts(context);
-    // The script's function comes last, so each function's id is its place in the file.
+    // The script's function follows the functions with every type written, so each of theirs is its place in the
+    // file; copies made for calls come after.
     context.program.script = context.program.functions.push({.name = {}, .at = files.position(tokens.file, 0)});
-    for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
-        if (context.functions[id].state == BodyState::unchecked) {
-            checkFrom(context, startBody(context, id), id);
-        }
-    }
-    auto script = std::make_unique<BodyChecker>(context, context.program.script, nullptr);
+    checkWaitingCopies(context);
+    auto script = std::make_unique<BodyChecker>(context, context.program.script, std::nullopt);
     for (const parse::NodeRange& statement : scriptStatements) {
         script->queue(statement);
     }
     checkFrom(context, std::move(script), std::nullopt);
+    checkWaitingCopies(context);
     return std::move(context.program);
 }
 
