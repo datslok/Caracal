@@ -178,3 +178,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A range needs its interval's written ends: kept in a list of the checker's, an operand holding its index, so an `Operand` grows by four bytes, not by two big integers.
 - The decimal interval's loop error was already built with `interval-values`; the four forms were tested everywhere there and in `range-values`; the new message test covers each form's empty case.
 - Plants caught: brackets round a range's interval not looked through (`(10 .. 0) by -1` warned); a const's ends warned. Undoing the first through PowerShell's `Get-Content` garbled a `·` (MISTAKES.md).
+
+### `copies-per-argument-types` (Dec 5 2026)
+
+- A parameter's type may be left out: each call's argument types key a copy of the body, a written number an i64 or an f64. Definitions (`FunctionInfo`) and copies (`CopyInfo`) are split; each copy is one function of the program, the call naming the copy.
+- A function with every type written gets its copy with its first line, so it keeps its place in file order before the script; copies made for calls follow. A function nothing calls, its types left out, makes no copy yet: its names are checked in the next step.
+- A call finds its copy in its definition's own list, so the search grows with the types that function is called with, not with the program.
+- `recursion-needs-return-type` is told once per pair of definitions, so two copies of one function calling themselves give one message.
+- Plants caught: a copy never reused (copies made without end, the test stopped at its 10 s limit); a written number always keying an i64.

@@ -1,7 +1,4 @@
 # Parts of the slice's grammar that wait for later steps.
-# message at 8: not-built-yet: a parameter without a type isn't built yet (1)
-# help: write one, as in `x: f64`
-double(x) := 2 * x
 # message at 7: not-built-yet: printing true or false isn't built yet; it waits for their spelling (5)
 print(1 < 2)
 for i in 0 ..< 3:

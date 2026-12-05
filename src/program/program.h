@@ -146,6 +146,9 @@ struct Function {
     // Where it is defined: its name; for the script, its file's first byte.
     base::Position at = {};
     Type returnType = Type::nothing;
+    // A copy made for the types a call gave, a parameter's type left out: named with its parameters' types,
+    // `double(f64)`, as there may be several of one name (docs/design/functions.md).
+    bool namedByTypes = false;
     // Its parameters are its first locals, in order.
     std::uint32_t parameterCount = 0;
     // Its own, numbered from 0, so bodies may be checked in any order, one paused while another is checked

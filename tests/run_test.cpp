@@ -222,6 +222,19 @@ print(add(40, 2))
     CHECK_EQUAL(run.output, "6765\n1\n2\n42\n");
 }
 
+// A parameter with no type: each call runs the copy made for its argument types.
+TEST(untypedParametersRunPerArgumentTypes) {
+    const ProgramRun run = buildAndRun("untypedParameters", R"(double(x) := 2 * x
+small: u8 = 100
+print(double(3))
+print(double(2.5))
+print(double(small))
+)");
+    CHECK_EQUAL(run.output, "6\n5.0\n200\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 // The right side of `and` and `or` runs only when the left doesn't decide: here it would divide by zero.
 TEST(andAndOrSkipTheirRightSide) {
     const ProgramRun run = buildAndRun("shortCircuit", R"(n := 0

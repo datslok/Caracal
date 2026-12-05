@@ -1145,59 +1145,93 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
  * the functions paused above it (docs/design/functions.md). Told once for each caller and called function.
  */
 void BodyChecker::reportRecursion(std::uint32_t called) {
-    const std::pair<std::uint32_t, std::uint32_t> pair = {function.value, called};
+    const CopyInfo& calledCopy = context.copies[called];
+    const std::optional<std::uint32_t> caller = copy ? std::optional(context.copies[*copy].definition) : std::nullopt;
+    const std::pair<std::optional<std::uint32_t>, std::uint32_t> pair = {caller, calledCopy.definition};
     if (std::ranges::find(context.reportedRecursion, pair) != context.reportedRecursion.end()) {
         return;
     }
     context.reportedRecursion.push_back(pair);
     const auto at = std::ranges::find(context.openBodies, called);
     const std::uint32_t through = std::next(at) == context.openBodies.end() ? called : *std::next(at);
-    const FunctionInfo& info = context.functions[called];
+    const FunctionInfo& info = context.functions[calledCopy.definition];
+    const FunctionInfo& throughInfo = context.functions[context.copies[through].definition];
     const std::string_view name = context.names.text(info.name);
-    const std::string message = through == called
+    const std::string message = &throughInfo == &info
                                     ? std::format("`{}` calls itself, so write its return type after `->`", name)
                                     : std::format("`{}` calls itself through `{}`, so write its return type after `->`",
-                                                  name, context.names.text(context.functions[through].name));
+                                                  name, context.names.text(throughInfo.name));
     context.report(diagnostics::Kind::recursionNeedsReturnType, info.nameSpan, message);
+}
+
+std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called,
+                                                      const std::vector<Operand>& arguments) const {
+    if (arguments.size() != called.parameterTypes.size()) {
+        return std::nullopt;
+    }
+    std::vector<Type> key;
+    for (std::size_t index = 0; index < arguments.size(); ++index) {
+        const Operand& argument = arguments[index];
+        const bool isNumber = argument.kind == OperandKind::wholeNumber || argument.kind == OperandKind::decimalNumber;
+        if (called.parameterTypes[index]) {
+            key.push_back(*called.parameterTypes[index]);
+        } else if (typeOf(argument) || isNumber) {
+            // A written number with nothing to decide its type: an i64 or an f64 (docs/design/functions.md).
+            key.push_back(defaultType(argument));
+        } else {
+            return std::nullopt;
+        }
+    }
+    return key;
 }
 
 Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& arguments) {
     const FunctionInfo& called = context.functions[callee.id];
     const std::string_view name = context.names.text(called.name);
     const std::size_t count = called.parameterTypes.size();
-    if (called.state == BodyState::open && !called.returnWritten) {
-        reportRecursion(callee.id);
-    }
     if (arguments.size() != count) {
         context.report(diagnostics::Kind::wrongArgumentCount, callee.span,
                        std::format("`{}` takes {} argument{}, but was given {}", name, count, count == 1 ? "" : "s",
                                    arguments.size()));
         return {.kind = OperandKind::error};
     }
-    bool fine = !called.signatureBroken && called.returnType.has_value();
+    bool fine = !called.signatureBroken;
     for (std::size_t index = 0; index < count; ++index) {
         const Operand& argument = arguments[index];
+        const std::optional<Type> parameterType = called.parameterTypes[index];
         if (argument.kind == OperandKind::error || !isValue(argument)) {
             fine = false;
-        } else if (!called.signatureBroken && !fits(argument, called.parameterTypes[index])) {
+        } else if (!called.signatureBroken && parameterType && !fits(argument, *parameterType)) {
             context.report(diagnostics::Kind::wrongArgumentType, argument.span,
-                           std::format("`{}` takes {} here, but this is {}", name,
-                                       describe(called.parameterTypes[index]), describeOperand(argument)));
+                           std::format("`{}` takes {} here, but this is {}", name, describe(*parameterType),
+                                       describeOperand(argument)));
             fine = false;
         }
     }
     if (!fine) {
         return {.kind = OperandKind::error};
     }
+    const std::vector<Type> key = copyKey(called, arguments).value();
+    const std::uint32_t copied = context.copyFor(callee.id, key);
+    const CopyInfo& calledCopy = context.copies[copied];
+    if (calledCopy.state == BodyState::open && !called.returnWritten) {
+        reportRecursion(copied);
+    }
+    if (!calledCopy.returnType) {
+        return {.kind = OperandKind::error};
+    }
     std::vector<program::InstructionId> values;
     for (std::size_t index = 0; index < count; ++index) {
-        values.push_back(materialize(arguments[index], called.parameterTypes[index]));
+        values.push_back(materialize(arguments[index], key[index]));
     }
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());
-    const Type returns = *called.returnType;
-    const program::InstructionId result =
-        emit({.op = Op::call, .type = returns, .first = callee.id, .second = firstArgument, .at = callee.span.start});
+    const Type returns = *calledCopy.returnType;
+    const program::InstructionId result = emit({.op = Op::call,
+                                                .type = returns,
+                                                .first = calledCopy.function.value,
+                                                .second = firstArgument,
+                                                .at = callee.span.start});
     if (returns == Type::nothing) {
         return {.kind = OperandKind::nothing};
     }

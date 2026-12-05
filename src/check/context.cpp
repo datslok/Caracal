@@ -2,6 +2,7 @@
 
 #include "check/suggest.h"
 
+#include <algorithm>
 #include <format>
 
 namespace check {
@@ -18,6 +19,28 @@ std::string_view Context::textOf(base::Span span) const {
     const source::Location location = files.locate(span.start);
     const base::Position fileStart = files.position(location.file, 0);
     return files.text(location.file).substr(span.start.value - fileStart.value, span.length);
+}
+
+// Found among the definition's own copies, so the search grows with how many types it is called with, not with the
+// program.
+std::uint32_t Context::copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes) {
+    FunctionInfo& info = functions[definition];
+    for (const std::uint32_t id : info.copies) {
+        if (copies[id].parameterTypes == parameterTypes) {
+            return id;
+        }
+    }
+    const bool namedByTypes = std::ranges::any_of(
+        info.parameterTypes, [](const std::optional<program::Type>& type) { return !type.has_value(); });
+    const program::FunctionId function =
+        program.functions.push({.name = info.name, .at = info.nameSpan.start, .namedByTypes = namedByTypes});
+    const auto id = static_cast<std::uint32_t>(copies.size());
+    copies.push_back({.definition = definition,
+                      .function = function,
+                      .parameterTypes = parameterTypes,
+                      .returnType = info.writtenReturnType});
+    info.copies.push_back(id);
+    return id;
 }
 
 void Context::report(diagnostics::Kind kind, base::Span span, std::string message,

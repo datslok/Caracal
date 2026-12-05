@@ -169,7 +169,7 @@ Milestone: a projectile simulation printing a table.
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
         - [x] Researched and decided: uncalled names, errors in copies, alike merged: `research-untyped-parameters`
         - [x] Bodies checked on demand: paused at a call needing another's return type, on the checker's own stack: `function-copies`
-        - [ ] Copies once per argument types: a parameter's type left out, keyed by what each call gives
+        - [x] Copies once per argument types: a parameter's type left out, keyed by what each call gives: `copies-per-argument-types`
         - [ ] An uncalled function's names checked
         - [ ] A `return` above the self-call settles the type, replacing "write `-> T`"
         - [ ] Errors in copies: the failing line, the calls in notes (10, a setting), alike merged
