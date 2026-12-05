@@ -27,6 +27,8 @@ fib(n) :=
     return fib(n - 1) + fib(n - 2)     # fib(10) is an i64, fib(10.0) an f64
 ```
 
+**A written number returned above settles it too, as the type it takes anywhere** (the user's choice, Dec 5 2026): `1` an i64, `1.0` an f64, so `fact(n)` with `if n < 2: return 1` works for `fact(5)`, while `fact(5.0)` is an error, "`fact` returns an i64 on line 2 but an f64 on line 3", fixed by `return 1.0` or `-> f64`. **Why:** the base case `return 0` or `return 1` is maths' usual recursion and needs no type written; C++ deduces `int` from `return 1` alike. Only a return with a type of its own settling it would make every such function write `-> i64`.
+
 A call to itself before any `return` (a one-liner calling itself among them), or a loop of functions calling each other with none settled, is an error giving the exact fix:
 
 ```

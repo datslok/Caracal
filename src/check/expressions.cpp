@@ -1157,10 +1157,11 @@ void BodyChecker::reportRecursion(std::uint32_t called) {
     const FunctionInfo& info = context.functions[calledCopy.definition];
     const FunctionInfo& throughInfo = context.functions[context.copies[through].definition];
     const std::string_view name = context.names.text(info.name);
-    const std::string message = &throughInfo == &info
-                                    ? std::format("`{}` calls itself, so write its return type after `->`", name)
-                                    : std::format("`{}` calls itself through `{}`, so write its return type after `->`",
-                                                  name, context.names.text(throughInfo.name));
+    const std::string throughText =
+        &throughInfo == &info ? std::string() : std::format(" through `{}`", context.names.text(throughInfo.name));
+    const std::string message =
+        std::format("`{}` calls itself{} before any `return` says what it gives, so write its return type after `->`",
+                    name, throughText);
     context.report(diagnostics::Kind::recursionNeedsReturnType, info.nameSpan, message);
 }
 
@@ -1216,9 +1217,13 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     }
     const std::vector<Type> key = copyKey(called, arguments).value();
     const std::uint32_t copied = context.copyFor(callee.id, key);
-    const CopyInfo& calledCopy = context.copies[copied];
-    if (calledCopy.state == BodyState::open && !called.returnWritten) {
-        reportRecursion(copied);
+    CopyInfo& calledCopy = context.copies[copied];
+    // A call of itself: a return above settled the type, or the written numbers returned so far settle it now.
+    if (calledCopy.state == BodyState::open && !called.returnWritten && !calledCopy.returnType) {
+        calledCopy.returnType = calledCopy.returnGuess;
+        if (!calledCopy.returnType) {
+            reportRecursion(copied);
+        }
     }
     if (!calledCopy.returnType) {
         return {.kind = OperandKind::error};

@@ -235,6 +235,36 @@ print(double(small))
     CHECK_EQUAL(run.exitCode, 0);
 }
 
+// A `return` above a function's call to itself settles its type, a written number as an i64, so recursion needs no
+// types written, through another function too (docs/design/functions.md).
+TEST(aReturnAboveTheSelfCallSettlesItsType) {
+    const ProgramRun run = buildAndRun("returnAbove", R"(fib(n) :=
+    if n < 2:
+        return n
+    return fib(n - 1) + fib(n - 2)
+fact(n) :=
+    if n < 2:
+        return 1
+    return n * fact(n - 1)
+isEven(n) :=
+    if n == 0:
+        return 1
+    return isOdd(n - 1)
+isOdd(n) :=
+    if n == 0:
+        return 0
+    return isEven(n - 1)
+print(fib(20))
+print(fib(10.0))
+print(fact(20))
+print(isEven(10))
+print(isOdd(7))
+)");
+    CHECK_EQUAL(run.output, "6765\n55.0\n2432902008176640000\n1\n1\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 // The right side of `and` and `or` runs only when the left doesn't decide: here it would divide by zero.
 TEST(andAndOrSkipTheirRightSide) {
     const ProgramRun run = buildAndRun("shortCircuit", R"(n := 0

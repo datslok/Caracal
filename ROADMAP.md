@@ -172,7 +172,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Bodies checked on demand: paused at a call needing another's return type, on the checker's own stack: `function-copies`
         - [x] Copies once per argument types: a parameter's type left out, keyed by what each call gives: `copies-per-argument-types`
         - [x] An uncalled function's mistakes checked, but none built on an untyped parameter: `uncalled-names-checked`
-        - [ ] A `return` above the self-call settles the type, replacing "write `-> T`"
+        - [x] A `return` above the self-call settles the type, a written number too: `return-above-self-call`
         - [ ] Errors in copies: the failing line, the calls in notes (10, a setting), alike merged
         - [ ] Always-true warns only if so in every copy
         - [ ] One machine function per copy, in a fixed order; the call stack names the copy

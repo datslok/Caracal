@@ -640,6 +640,7 @@ void BodyChecker::returnValue(const Operand& value) {
         emit({.op = Op::returnValue, .type = *info->writtenReturnType, .first = result.value});
         return;
     }
+    takeSettledReturnType();
     const std::uint32_t line = context.lineOf(value.span.start);
     if (!returnType && (value.kind == OperandKind::wholeNumber || value.kind == OperandKind::decimalNumber)) {
         // Its type waits for a return that decides one: a written number takes the type it meets.
@@ -648,6 +649,11 @@ void BodyChecker::returnValue(const Operand& value) {
         const program::InstructionId returned =
             emit({.op = Op::returnValue, .type = guess, .first = placeholder.value});
         pendingReturns.push_back({.constant = value, .value = placeholder, .returnInstruction = returned});
+        if (copy) {
+            // A decimal among them makes them all f64s, as when the body ends.
+            std::optional<Type>& published = context.copies[*copy].returnGuess;
+            published = published == Type::f64 ? Type::f64 : guess;
+        }
         return;
     }
     if (!returnType) {
@@ -670,6 +676,7 @@ void BodyChecker::returnNothing(base::Span span) {
         context.report(diagnostics::Kind::returnOutsideFunction, span, "`return` is only for inside a function");
         return;
     }
+    takeSettledReturnType();
     const std::string_view name = context.names.text(info->name);
     const std::uint32_t line = context.lineOf(span.start);
     if (info->returnWritten) {
@@ -690,6 +697,9 @@ void BodyChecker::returnNothing(base::Span span) {
     if (!returnType) {
         returnType = Type::nothing;
         returnTypeLine = line;
+        if (copy) {
+            context.copies[*copy].returnType = Type::nothing;
+        }
     }
     if (*returnType != Type::nothing) {
         context.report(diagnostics::Kind::returnTypesDiffer, span,
@@ -700,9 +710,12 @@ void BodyChecker::returnNothing(base::Span span) {
     emit({.op = Op::returnValue});
 }
 
-// The return type is decided: the written numbers returned before now take it.
+// The return type is decided: the written numbers returned before now take it, and calls of itself below it.
 void BodyChecker::settleReturnType(Type type) {
     returnType = type;
+    if (copy) {
+        context.copies[*copy].returnType = type;
+    }
     for (const PendingReturn& pending : pendingReturns) {
         if (!fits(pending.constant, type)) {
             context.report(diagnostics::Kind::returnTypesDiffer, pending.constant.span,
@@ -718,6 +731,15 @@ void BodyChecker::settleReturnType(Type type) {
         body().instructions[pending.returnInstruction].type = type;
     }
     pendingReturns.clear();
+}
+
+void BodyChecker::takeSettledReturnType() {
+    // A written return type is the copy's from the start, with nothing pending.
+    if (!copy || returnType || pendingReturns.empty() || !context.copies[*copy].returnType) {
+        return;
+    }
+    returnTypeLine = context.lineOf(pendingReturns.front().constant.span.start);
+    settleReturnType(*context.copies[*copy].returnType);
 }
 
 void BodyChecker::statementReturns(bool returns) {
@@ -737,6 +759,7 @@ void BodyChecker::loopJump(std::uint32_t node) {
 
 void BodyChecker::finish() {
     if (info != nullptr) {
+        takeSettledReturnType();
         const bool oneLine = context.node(info->bodyBegin).kind != parse::NodeKind::blockStart;
         if (oneLine) {
             const Operand value = pop();

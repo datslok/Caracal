@@ -1,14 +1,19 @@
-# message at 1: recursion-needs-return-type: `fib` calls itself, so write its return type after `->` (3)
-fib(n: i64) :=
-    if n < 2:
-        return n
-    return fib(n - 1) + fib(n - 2)
-# message at 1: recursion-needs-return-type: `isEven` calls itself through `isOdd`, so write its return type after `->` (6)
+# message at 1: recursion-needs-return-type: `down` calls itself before any `return` says what it gives, so write its return type after `->` (4)
+down(n: i64) :=
+    below := down(n - 1)
+    return below
+# message at 1: recursion-needs-return-type: `forever` calls itself before any `return` says what it gives, so write its return type after `->` (7)
+forever(n: i64) := forever(n)
+# message at 1: recursion-needs-return-type: `isEven` calls itself through `isOdd` before any `return` says what it gives, so write its return type after `->` (6)
 isEven(n: i64) :=
-    if n == 0:
-        return n
-    return isOdd(n - 1)
+    other := isOdd(n - 1)
+    return other
 isOdd(n: i64) :=
-    if n == 0:
-        return n
     return isEven(n - 1)
+# A written number returned above settles the type as an i64, so a decimal returned below it clashes.
+fact(n) :=
+    if n < 2:
+        return 1
+    # message at 12: return-types-differ: `fact` returns an i64 on line 13 but an f64 on line 14 (15)
+    return n * fact(n - 1)
+print(fact(5.0))

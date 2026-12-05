@@ -23,7 +23,7 @@ print(square(7))
 When the calculation takes several lines, they go on their own lines, indented under the first, and `return` gives back the answer:
 
 ```car
-fib(n: i64) -> i64 :=
+fib(n: i64) :=
     if n < 2:
         return n
     return fib(n - 1) + fib(n - 2)
@@ -46,7 +46,7 @@ for i in 0 .. 10:
 55
 ```
 
-`fib` gives the Fibonacci numbers: each is the sum of the two before it. It calls itself, so it writes its type of answer, `-> i64`, "gives back a whole number"; Caracal doesn't yet work that out from a calculation that depends on itself.
+`fib` gives the Fibonacci numbers: each is the sum of the two before it. It calls itself, and that works because the `return n` above the call already says what `fib` gives back: a whole number, like `n`. The base case goes first, as in maths: F₀ and F₁, then Fₙ. Call itself before any `return`, and Caracal asks you to write the type of answer after `->`, as in `fib(n: i64) -> i64 :=`.
 
 ## Fast and slow
 
