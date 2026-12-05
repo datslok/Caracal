@@ -52,6 +52,19 @@ help: fib(n: i64) -> i64 :=
   ```
 
   Caracal works out what `x` is at each place the function is used, and makes a fast version for each kind it's used with, so leaving types off costs no speed. Inside one call nothing changes type. A wrong use (`double("cat")`) is caught before the program runs, and the message names the call it came from. This is generics done silently; writing an explicit blank (`biggest[T](a: T, b: T)`, "a and b are the same kind") is for when you want to say more. Julia and C++'s `auto` parameters work this way.
+- **Rule (the user's, Dec 5 2026): a function nothing calls yet still has its names checked;** its types are checked per call. In `double(x) := 2 * x + offest` with no call, `offest` is an unknown name at once, as is a script variable used inside or a wrong argument count to another function; what depends on `x`'s type waits for a call. A function with every type written is checked in full, called or not. **Why:** a typo shows while the helper is being written, not on the day it's first called; it costs one quick pass per function, not per copy. C++ and Nim check names this way; Zig checks nothing uncalled and its users complain ([research](../research/UNTYPED_PARAMETERS.md)).
+- **Rule (the user's, Dec 5 2026): an error inside a copy points at the line that fails, with a note naming the call that made the copy:**
+
+  ```
+  double(x) := 2 * x          # line 1
+  print(double("cat"))        # line 7
+
+  error: can't multiply a number by text     → line 1
+  note: x is text in this copy, made by the call on line 7
+  ```
+
+  A chain of calls (`f` calls `g` calls `double`) lists every call; past 10, the 5 nearest and the 5 furthest, the limit a setting. **Why:** both lines are shown either way, only which comes first differs; the failing line is the plain fact, and the right first stop when the body is the bug. When the call is the bug in a library, `x: Numeric` already moves the error to the caller's line. GCC, Clang and Rust lead with the failing line; GCC and Clang cap the chain at 10, Clang keeping 5 and 5 ([research](../research/UNTYPED_PARAMETERS.md)).
+- **Rule (the user's, Dec 5 2026): copies failing at the same line with the same words give one message,** its note listing every call; different words stay separate messages. `n: u8 = 300` inside `f(x)`, called as `f(1)` and `f(2.5)`, is one error; `double("cat")` and `double(1 < 2)` give two at `2 * x`, "by text" and "by true or false", each naming its call. **Why:** a mistake that doesn't depend on the type is told once, while different words usually mean different fixes; each message keeps the usual one-fact shape, easy to test.
 - **Rule (the user's, Dec 1 2026): a public function in a project says what each parameter accepts;** leaving it out is a warning, like a missing `raises`. Scripts, notebooks and `private` helpers stay free. An interface can stand where a type goes, so the usual way is short:
 
   ```

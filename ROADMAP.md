@@ -166,6 +166,14 @@ Milestone: a projectile simulation printing a table.
         - [x] The empty warning, the decimal interval's loop error; each form tested everywhere: `interval-messages`
         - Later, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
+        - [x] Researched and decided: uncalled names, errors in copies, alike merged: `research-untyped-parameters`
+        - [ ] Copies checked on demand, once per argument types, paused checks on the compiler's own list
+        - [ ] An uncalled function's names checked
+        - [ ] A `return` above the self-call settles the type, replacing "write `-> T`"
+        - [ ] Errors in copies: the failing line, the calls in notes (10, a setting), alike merged
+        - [ ] Always-true warns only if so in every copy
+        - [ ] One machine function per copy, in a fixed order; the call stack names the copy
+        - Later, with tuples: the limit on nested copies
     - [ ] Tuples, unpacking and `_`
     - [ ] Named arguments and default values
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
