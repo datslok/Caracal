@@ -64,7 +64,7 @@ Caracal has no catch-all type to widen to, so a limit it is; it can only be hit 
 
 ## Questions for the user
 
-- **An uncalled function's body:** names checked as C++ and Nim do, or nothing, as Zig.
+- **An uncalled function's body:** decided, names checked ([functions](../design/functions.md), the user's choice, Dec 5 2026).
 - **An error inside a copy:** how the calls that made it are named, and how many.
 - **The same mistake in several copies:** told once or per copy.
 - **A limit on nested copies:** its number, a setting, when types can nest.
