@@ -200,3 +200,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A PostToolUse hook on Bash and PowerShell formats the C++ files git sees changed or new (`changed-format`); committed files untouched cost nothing.
 - The format check refuses a word split across adjacent literals, naming the line and pointing to a raw string; escapes before the quote pass. No such split was in the repo.
 - Plants caught: escapes not skipped (the passing cases refused); new files left out of the hook (a new header stayed unformatted).
+
+### `return-above-self-call` (Dec 5 2026)
+
+- A `return` above a function's call to itself settles its type (the Dec 3 rule), so `fib(n)` with no types runs for `fib(20)` and `fib(10.0)`; through another function too.
+- A written number returned above settles it as the type it takes anywhere (the user's choice, A): `fact(5)` works, `fact(5.0)` clashes, "returns an i64 on line 13 but an f64 on line 14".
+- The open body publishes on its copy as it goes: the settled type, or the written numbers' guess; a call of itself turns the guess into the type, and the body takes it at its next return or its end, so one pass, no re-checking.
+- The message now says why: "calls itself before any `return` says what it gives"; its exact fix (`fib(n: i64) -> i64 :=`) is still its own roadmap step.
+- `true` and `false` aren't built in yet: the even/odd test returns 1 and 0.
+- Plants caught: the guess not taken by the call (`fact` refused); a settled type not published (`fib` refused).

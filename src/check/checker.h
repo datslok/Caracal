@@ -55,8 +55,12 @@ struct CopyInfo {
     std::uint32_t definition = 0;
     program::FunctionId function;
     std::vector<program::Type> parameterTypes;
-    // Known once written, or once its body is checked; unknown when it couldn't be worked out (reported).
+    // Known once written, or once a return settles it, or once its body is checked; unknown when it couldn't be worked
+    // out (reported).
     std::optional<program::Type> returnType = std::nullopt;
+    // A body still open whose returns so far were all written numbers: the type they take, an i64 or an f64, which a
+    // call of itself settles (docs/design/functions.md).
+    std::optional<program::Type> returnGuess = std::nullopt;
     BodyState state = BodyState::unchecked;
 };
 
@@ -310,6 +314,8 @@ private:
     void returnValue(const Operand& value);
     void returnNothing(base::Span span);
     void settleReturnType(program::Type type);
+    // A call of itself, made since the last return, settled its type from the written numbers returned so far.
+    void takeSettledReturnType();
     void statementReturns(bool returns);
     void loopJump(std::uint32_t node);
     Operand pop();
