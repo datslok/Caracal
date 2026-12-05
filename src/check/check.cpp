@@ -287,6 +287,20 @@ void checkWaitingCopies(Context& context) {
     }
 }
 
+// Each definition no call made a copy of, in file order: its body checked once for what doesn't wait for a call. It
+// never pauses, as its calls make no copies.
+void checkUncalledDefinitions(Context& context) {
+    for (std::uint32_t definition = 0; definition < context.functions.size(); ++definition) {
+        const FunctionInfo& info = context.functions[definition];
+        if (!info.copies.empty()) {
+            continue;
+        }
+        BodyChecker body(context, BodyChecker::UncalledDefinition{.definition = definition});
+        body.checkNodes({.begin = info.bodyBegin, .end = info.nodes.end - 1});
+        body.finish();
+    }
+}
+
 // The script's consts a script's const is worked out from.
 std::vector<std::uint32_t> constsUsed(const Context& context, const ConstInfo& info) {
     std::vector<std::uint32_t> used;
@@ -365,6 +379,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     }
     checkFrom(context, std::move(script), std::nullopt);
     checkWaitingCopies(context);
+    checkUncalledDefinitions(context);
     return std::move(context.program);
 }
 

@@ -186,3 +186,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A call finds its copy in its definition's own list, so the search grows with the types that function is called with, not with the program.
 - `recursion-needs-return-type` is told once per pair of definitions, so two copies of one function calling themselves give one message.
 - Plants caught: a copy never reused (copies made without end, the test stopped at its 10 s limit); a written number always keying an i64.
+
+### `uncalled-names-checked` (Dec 5 2026)
+
+- A definition nothing called, a type left out, has its body checked once at the end, in file order: each untyped parameter is a local already reported, so what is built on it stays silent and the rest is reported (the user's choice, A over names only: the C++ way, and no second walk to keep in step).
+- That check's body is a scratch one, joining no program; a call in it needing a copy makes none and gives an error operand, while a call of a fully typed function finds the copy made with its first line.
+- `finish` keeps the return-type checks (a missing return or two return types still show) but writes nothing back for a body with no copy.
+- Plant caught: calls in an uncalled body making copies (3 functions, not 2).

@@ -1208,7 +1208,10 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             fine = false;
         }
     }
-    if (!fine) {
+    // An uncalled body makes no copy: a call needing one gives a value whose type waits for a call.
+    const bool needsCopy =
+        std::ranges::any_of(called.parameterTypes, [](const std::optional<Type>& type) { return !type.has_value(); });
+    if (!fine || (uncalledBody && needsCopy)) {
         return {.kind = OperandKind::error};
     }
     const std::vector<Type> key = copyKey(called, arguments).value();

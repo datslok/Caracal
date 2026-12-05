@@ -239,6 +239,12 @@ public:
     // A copy's body; with none, the script's, or, with no function either, a body of its own that never joins the
     // program, for working out the script's consts.
     BodyChecker(Context& context, std::optional<program::FunctionId> function, std::optional<std::uint32_t> copy);
+    // The body of a definition nothing called, a type left out: checked for every mistake not built on an untyped
+    // parameter, nothing of it joining the program (docs/design/functions.md).
+    struct UncalledDefinition {
+        std::uint32_t definition = 0;
+    };
+    BodyChecker(Context& context, UncalledDefinition uncalled);
 
     // Checks these nodes at once; for a checker that never pauses, as the script's consts'.
     void checkNodes(parse::NodeRange range);
@@ -281,6 +287,7 @@ private:
     };
 
     // body.cpp: the walk, blocks and statements.
+    void defineParameters(const std::vector<program::Type>& types);
     void startRange(parse::NodeRange range);
     std::optional<std::uint32_t> bodyNeededAt(std::uint32_t node);
     void visit(std::uint32_t node);
@@ -396,7 +403,9 @@ private:
     // The copy checked, and its definition: none for the script.
     std::optional<std::uint32_t> copy;
     FunctionInfo* info = nullptr;
-    // The script's consts' body, when there is no function.
+    // An uncalled definition's body, checked for what doesn't wait for a call.
+    bool uncalledBody = false;
+    // The script's consts' body, or an uncalled definition's, when there is no function.
     std::optional<program::Function> scratch;
     std::optional<TreeShape> shape;
     // What `run` has queued, and how far it got: the range, its node, and the next short circuit to start.
