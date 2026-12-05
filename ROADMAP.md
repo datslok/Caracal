@@ -167,7 +167,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Ranges (`by`): last point fixed when made, `in` on the points, loops up or down: `range-values`
         - [x] The empty warning, the decimal interval's loop error; each form tested everywhere: `interval-messages`
         - Later, each decided when first needed: length, equality, printing, indexing, decimal steps
-    - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
+    - [x] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
         - [x] Researched and decided: uncalled names, errors in copies, alike merged: `research-untyped-parameters`
         - [x] Bodies checked on demand: paused at a call needing another's return type, on the checker's own stack: `function-copies`
         - [x] Copies once per argument types: a parameter's type left out, keyed by what each call gives: `copies-per-argument-types`
@@ -175,7 +175,7 @@ Milestone: a projectile simulation printing a table.
         - [x] A `return` above the self-call settles the type, a written number too: `return-above-self-call`
         - [x] Errors in copies: the failing line, the calls in notes (10, a setting), alike merged: `errors-in-copies`
         - [x] Always-true warns only if so in every copy: `always-true-every-copy`
-        - [ ] One machine function per copy, in a fixed order; the call stack names the copy
+        - [x] One machine function per copy, in a fixed order; the call stack names the copy: `copy-names-in-stack`
         - Later, with tuples: the limit on nested copies
     - [ ] Tuples, unpacking and `_`
     - [ ] Named arguments and default values

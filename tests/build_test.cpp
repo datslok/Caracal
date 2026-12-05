@@ -97,13 +97,20 @@ TEST(aWarningStillBuildsTheProgram) {
 
 // The same source gives the same program, byte for byte (rule 9), even built at different times. lld takes the
 // time from SOURCE_DATE_EPOCH unless /Brepro says otherwise, so two values stand in for two moments without a clock.
-// One folder for both: the program names its source by its path for the call stack (docs/design/errors.md).
+// One folder for both: the program names its source by its path for the call stack (docs/design/errors.md). Its
+// copies, one machine function each, come in the order the calls made them.
 TEST(twoBuildsAreIdentical) {
+    const std::string source = R"(double(x) := 2 * x
+quadruple(y) := double(double(y))
+print(quadruple(3))
+print(double(2.5))
+print(quadruple(1.5))
+)";
     _putenv_s("SOURCE_DATE_EPOCH", "1000000000");
-    const Built first = build("identical", "print(42)\n");
+    const Built first = build("identical", source);
     const std::string firstBytes = bytesOf(first.executable);
     _putenv_s("SOURCE_DATE_EPOCH", "2000000000");
-    const Built second = build("identical", "print(42)\n");
+    const Built second = build("identical", source);
     _putenv_s("SOURCE_DATE_EPOCH", "");
     REQUIRE_EQUAL(first.messages, Lines{});
     REQUIRE_EQUAL(second.messages, Lines{});
