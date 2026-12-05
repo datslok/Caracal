@@ -243,4 +243,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Printing writes each piece on its own, `(`, the parts, `, `, `)`: the number printers now take whether to end the line. Each piece is a system call, as every print is until output is buffered.
 - The first plant of "read part 0" crashed LLVM rather than failing a test (the types disagree); a plant keeping the types, the wrong part by name, showed a test missed by the filter `Tuple` (MISTAKES.md).
 - Found on the way: `==` on intervals and ranges crashed lowering; now `not-built-yet`, with tuples' (MISTAKES.md).
-- Changing one part is `not-built-yet` until decided (mixing named and unnamed parts became an error, `all-or-no-names`); passing and returning tuples wait for their substep, `copyKey` making no copy for one.
+- Mixing named and unnamed parts became an error (`all-or-no-names`), changing one part was built (`change-one-part`); passing and returning tuples wait for their substep, `copyKey` making no copy for one.
+
+### `change-one-part` (Dec 5 2026)
+
+- `r.low = 1.0` and `pair[1][0] = 5`: a part read from a variable remembers the variable and the parts' numbers, so the assignment reads each tuple on the way, rebuilds it with the new part (`withPart`, LLVM's `insertvalue`) innermost first, and writes the variable back. LLVM folds that into one store.
+- `+=` and the rest come free: the part is an ordinary value to the arithmetic, then written back the same way.
+- Planting "change part 0 instead" crashed the checker (part 0 had another type); planting "write back the old value", which keeps every type, failed the test cleanly.

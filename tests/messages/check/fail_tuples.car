@@ -24,10 +24,13 @@ twice := (a := 1, a := 2)
 mixed := (1, high := 2)
 # message at 22: mixed-part-names: name every part of a tuple or none: this part has no name (1)
 mixed2 := (low := 1, 2)
-# message at 1: not-built-yet: changing one part of a tuple isn't built yet (7)
+# Changing one part, by name or written number (the user's rule): its type stays, and only a variable's part changes.
 pair[0] = 5
-# message at 1: not-built-yet: changing one part of a tuple isn't built yet (5)
 r.low = 1.0
+# message at 11: mismatched-types: `pair[1]` is an f64, but this is a tuple (i64, f64) (4)
+pair[1] = pair
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (9)
+(1, 2)[0] = 5
 # message at 7: not-built-yet: printing true or false isn't built yet; it waits for their spelling (10)
 print((1, 1 < 2))
 # message at 1: mismatched-types: `+` takes numbers, but this is a tuple (low: f64, high: f64) (1)
