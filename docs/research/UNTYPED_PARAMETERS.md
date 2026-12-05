@@ -66,5 +66,5 @@ Caracal has no catch-all type to widen to, so a limit it is; it can only be hit 
 
 - **An uncalled function's body:** decided, names checked ([functions](../design/functions.md), the user's choice, Dec 5 2026).
 - **An error inside a copy:** decided, the failing line first, the calls in notes, 10 at most ([functions](../design/functions.md), the user's choice, Dec 5 2026).
-- **The same mistake in several copies:** told once or per copy.
+- **The same mistake in several copies:** decided, once per line and wording ([functions](../design/functions.md), the user's choice, Dec 5 2026).
 - **A limit on nested copies:** its number, a setting, when types can nest.
