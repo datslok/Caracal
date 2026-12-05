@@ -180,6 +180,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Researched ([TUPLES.md](docs/research/TUPLES.md)) and decided: `r[0]`, `:=` names, `a, b = b, a`, `==`: `research-tuples`
         - [x] Tuple values: `(a, b)`, `(low := a, high := b)` made, kept, printed; `r.low`, `r[0]` read: `tuple-values`
         - [x] Decided: every part named or none, `(1, high := 2)` an error: `all-or-no-names`
+        - [x] Decided and built: a part changes as its variable does, `r.low = 1.0`, `pair[1][0] = 5`: `change-one-part`
         - [ ] Unpacking `a, b := r`, nested, with `_`; a wrong count an error while compiling
         - [ ] Several changed at once, `a, b = b, a`, the whole right side first
         - [ ] Tuple types written, `-> (low: f64, high: f64)`; swapped names an error; `==` and `!=`

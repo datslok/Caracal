@@ -1,5 +1,5 @@
 fib(n: i64) -> i64 := n
-# message at 1: not-assignable: only a variable can be changed (3)
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (3)
 fib = 2
-# message at 1: not-assignable: only a variable can be changed (7)
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (7)
 (1 + 2) = 3

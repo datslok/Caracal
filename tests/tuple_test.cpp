@@ -67,3 +67,28 @@ print(total)
 )");
     CHECK_EQUAL(run.output, "(3, 4.5)\n(3, 4.5)\n9\n");
 }
+
+// A part of a tuple in a variable changes like the variable (the user's rule), by name or written number, nested too,
+// with `+=` and the rest; a copy made before keeps its own value.
+TEST(aTuplesPartChangesInPlace) {
+    const ProgramRun run = buildAndRun("tuplePartChanges", R"(r := (low := 2.0, high := 9.5)
+s := r
+r.low = 1
+r[1] += 0.5
+print(r)
+print(s)
+pair := (7, (8, 9.5))
+pair[1][0] = 5
+pair[1][1] *= 2
+print(pair)
+counts := (evens := 0, odds := 0)
+for i in 0 ..< 5:
+    if i % 2 == 0:
+        counts.evens += i
+    else:
+        counts.odds += i
+print(counts)
+)");
+    CHECK_EQUAL(run.output,
+                "(low := 1.0, high := 10.0)\n(low := 2.0, high := 9.5)\n(7, (5, 19.0))\n(evens := 6, odds := 4)\n");
+}

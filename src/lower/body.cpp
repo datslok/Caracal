@@ -149,6 +149,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return makeTuple(instruction);
     case Op::tuplePart:
         return builder.CreateExtractValue(valueOf(instruction.first), instruction.second);
+    case Op::withPart:
+        return builder.CreateInsertValue(valueOf(instruction.first), valueOf(instruction.third), instruction.second);
     case Op::ifStart:
         startIf(valueOf(instruction.first));
         return nullptr;

@@ -147,10 +147,47 @@ Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
     return broken;
 }
 
+// A part's value; one of a variable's tuple also keeps where it is, so `r.low = 1.0` can write it back.
 Operand BodyChecker::readPart(const Operand& tuple, std::uint32_t part, base::Span span) {
     const Type type = context.program.types.shape(tuple.type).parts[part];
     const program::InstructionId whole = materialize(tuple, tuple.type);
-    return valueOperand(emit({.op = Op::tuplePart, .type = type, .first = whole.value, .second = part}), type, span);
+    Operand read =
+        valueOperand(emit({.op = Op::tuplePart, .type = type, .first = whole.value, .second = part}), type, span);
+    if (tuple.kind == OperandKind::local) {
+        read.placeLocal = tuple.id;
+        read.placePath = {part};
+    } else if (tuple.placeLocal) {
+        read.placeLocal = tuple.placeLocal;
+        read.placePath = tuple.placePath;
+        read.placePath.push_back(part);
+    }
+    return read;
+}
+
+// The variable's tuple with the part at `path` replaced by `value`: each tuple on the way read, then each rebuilt
+// with its changed part, innermost first. LLVM makes it one store.
+program::InstructionId BodyChecker::withPartChanged(std::uint32_t local, const std::vector<std::uint32_t>& path,
+                                                    program::InstructionId value) {
+    std::vector<program::InstructionId> tuples;
+    std::vector<Type> types;
+    Type type = body().locals[program::LocalId{.value = local}].type;
+    program::InstructionId current = emit({.op = Op::readLocal, .type = type, .first = local});
+    for (std::size_t depth = 0; depth < path.size(); ++depth) {
+        tuples.push_back(current);
+        types.push_back(type);
+        type = context.program.types.shape(type).parts[path[depth]];
+        if (depth + 1 < path.size()) {
+            current = emit({.op = Op::tuplePart, .type = type, .first = current.value, .second = path[depth]});
+        }
+    }
+    for (std::size_t depth = path.size(); depth-- > 0;) {
+        value = emit({.op = Op::withPart,
+                      .type = types[depth],
+                      .first = tuples[depth].value,
+                      .second = path[depth],
+                      .third = value.value});
+    }
+    return value;
 }
 
 } // namespace check

@@ -166,6 +166,10 @@ struct Operand {
     // A tuple part's value given a name, `low := 2.0`: the name and where it is written, until the tuple takes it.
     std::optional<base::NameId> partName = std::nullopt;
     base::Span partNameSpan = {};
+    // A part read from a variable's tuple, `pair[1][0]`: the variable's LocalId and the parts' numbers, outermost
+    // first, so an assignment can write it back (docs/design/functions.md).
+    std::optional<std::uint32_t> placeLocal = std::nullopt;
+    std::vector<std::uint32_t> placePath = {};
 };
 
 // A written number as an f64, a whole one rounded once to the nearest; and as an f32, rounded once from its exact
@@ -435,6 +439,8 @@ private:
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
     Operand partNamed(std::uint32_t node, const Operand& tuple);
     Operand readPart(const Operand& tuple, std::uint32_t part, base::Span span);
+    program::InstructionId withPartChanged(std::uint32_t local, const std::vector<std::uint32_t>& path,
+                                           program::InstructionId value);
     // Why a value of this type can't be printed yet, or nothing if it can.
     std::optional<std::string> unprintable(program::Type type) const;
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);

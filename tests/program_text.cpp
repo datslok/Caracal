@@ -83,6 +83,8 @@ const char* opName(Op op) {
         return "makeTuple";
     case Op::tuplePart:
         return "tuplePart";
+    case Op::withPart:
+        return "withPart";
     case Op::forStart:
         return "forStart";
     case Op::breakLoop:
@@ -210,6 +212,9 @@ std::vector<std::string> programText(const program::Program& program, const base
             break;
         case Op::tuplePart:
             line += std::format(" {}[{}]", value(instruction.first), instruction.second);
+            break;
+        case Op::withPart:
+            line += std::format(" {}[{}] = {}", value(instruction.first), instruction.second, value(instruction.third));
             break;
         case Op::returnValue:
             if (instruction.type != program::Type::nothing) {

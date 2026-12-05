@@ -597,23 +597,21 @@ void BodyChecker::assign(std::uint32_t node) {
                        std::format("`{}` is a const, which can't change", context.textOf(target.span)));
         return;
     }
-    const parse::NodeKind targetKind = context.node(targetRoot).kind;
-    if (target.kind == OperandKind::value &&
-        (targetKind == parse::NodeKind::dotName || targetKind == parse::NodeKind::index)) {
-        // `r[0] = 5` reads as a part of a tuple, as indexing is built for nothing else yet.
-        context.report(diagnostics::Kind::notBuiltYet, target.span, "changing one part of a tuple isn't built yet");
+    // A part of a variable's tuple changes as the variable does (the user's rule, docs/design/functions.md).
+    const bool isPart = target.placeLocal.has_value();
+    if (target.kind != OperandKind::local && !isPart) {
+        context.report(diagnostics::Kind::notAssignable, target.span,
+                       "only a variable, or a part of one, can be changed");
         return;
     }
-    if (target.kind != OperandKind::local) {
-        context.report(diagnostics::Kind::notAssignable, target.span, "only a variable can be changed");
-        return;
-    }
+    const std::uint32_t local = isPart ? *target.placeLocal : target.id;
+    const std::string_view variable = context.names.text(body().locals[program::LocalId{.value = local}].name);
     const std::string_view name = context.textOf(target.span);
-    switch (roles[target.id]) {
+    switch (roles[local]) {
     case LocalRole::parameter:
         context.report(diagnostics::Kind::parameterCantChange, target.span,
-                       std::format("`{}` is a parameter, which can't change", name),
-                       {{.text = std::format("copy it into a variable first, such as `remaining := {}`", name)}});
+                       std::format("`{}` is a parameter, which can't change", variable),
+                       {{.text = std::format("copy it into a variable first, such as `remaining := {}`", variable)}});
         return;
     case LocalRole::loopVariable:
         context.report(diagnostics::Kind::notBuiltYet, target.span,
@@ -639,8 +637,11 @@ void BodyChecker::assign(std::uint32_t node) {
                                    describeOperand(result)));
         return;
     }
-    const program::InstructionId stored = materialize(result, target.type);
-    emit({.op = Op::writeLocal, .first = target.id, .second = stored.value});
+    program::InstructionId stored = materialize(result, target.type);
+    if (isPart) {
+        stored = withPartChanged(local, target.placePath, stored);
+    }
+    emit({.op = Op::writeLocal, .first = local, .second = stored.value});
 }
 
 void BodyChecker::returnValue(const Operand& value) {
