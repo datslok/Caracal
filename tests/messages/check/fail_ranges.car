@@ -30,3 +30,5 @@ for i in 0 .. 9 by step:
     print(i)
 for i in 0 ..< small by small:
     print(i)
+# message at 1: not-built-yet: comparing ranges isn't built yet (10)
+box != box

@@ -42,7 +42,35 @@ TEST(aBuiltTypeIsNoNamedType) {
 // Its name as Caracal writes a box's label (docs/design/syntax.md, brackets).
 TEST(aBuiltTypeIsNamedAsCaracalWritesIt) {
     TypeTable types;
-    CHECK_EQUAL(types.name(types.intern({.kind = BuiltKind::interval, .element = Type::u8})), "Interval[u8]");
-    CHECK_EQUAL(types.name(types.intern({.kind = BuiltKind::range, .element = Type::i64})), "Range[i64]");
-    CHECK_EQUAL(types.name(Type::f32), "f32");
+    const base::Interner names;
+    CHECK_EQUAL(types.name(types.intern({.kind = BuiltKind::interval, .element = Type::u8}), names), "Interval[u8]");
+    CHECK_EQUAL(types.name(types.intern({.kind = BuiltKind::range, .element = Type::i64}), names), "Range[i64]");
+    CHECK_EQUAL(types.name(Type::f32, names), "f32");
+}
+
+// A tuple is its parts in brackets, each name before its type as a parameter's (docs/design/functions.md).
+TEST(aTupleTypeIsNamedByItsParts) {
+    TypeTable types;
+    base::Interner names;
+    const Type pair = types.intern({.kind = BuiltKind::tuple, .parts = {Type::i64, Type::f64}});
+    CHECK_EQUAL(types.name(pair, names), "(i64, f64)");
+    const Type named = types.intern(
+        {.kind = BuiltKind::tuple, .parts = {Type::f64, pair}, .names = {names.intern("low"), names.intern("rest")}});
+    CHECK_EQUAL(types.name(named, names), "(low: f64, rest: (i64, f64))");
+    CHECK_EQUAL(types.name(Type::boolean, names), "true or false");
+}
+
+// One shape is one type, asked for again or not; names, and their order, make another (the user's rule).
+TEST(aTupleShapeIsOneType) {
+    TypeTable types;
+    base::Interner names;
+    const base::NameId x = names.intern("x");
+    const base::NameId y = names.intern("y");
+    const Type xy = types.intern({.kind = BuiltKind::tuple, .parts = {Type::f64, Type::f64}, .names = {x, y}});
+    CHECK(types.intern({.kind = BuiltKind::tuple, .parts = {Type::f64, Type::f64}, .names = {x, y}}) == xy);
+    CHECK(types.intern({.kind = BuiltKind::tuple, .parts = {Type::f64, Type::f64}, .names = {y, x}}) != xy);
+    CHECK(types.intern({.kind = BuiltKind::tuple, .parts = {Type::f64, Type::f64}}) != xy);
+    CHECK(types.intern({.kind = BuiltKind::tuple, .parts = {Type::f64, Type::f64, Type::f64}}) != xy);
+    CHECK(types.isTuple(xy));
+    CHECK(!types.isTuple(types.intern({.kind = BuiltKind::interval, .element = Type::f64})));
 }

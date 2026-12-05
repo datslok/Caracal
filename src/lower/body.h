@@ -111,6 +111,8 @@ private:
     void startLoop();
     void exitUnless(llvm::Value* condition);
     llvm::Value* makeInterval(const program::Instruction& instruction);
+    llvm::Value* makeTuple(const program::Instruction& instruction);
+    void print(llvm::Value* value, program::Type type, bool lineEnd);
     llvm::Value* makeRange(const program::Instruction& instruction);
     // A range's step, a whole number of any type by its true value: its size as a u64, and whether it counts down.
     struct Step {

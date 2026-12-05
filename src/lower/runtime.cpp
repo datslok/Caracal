@@ -111,9 +111,10 @@ llvm::Function* Runtime::defineWriteInteger() {
 }
 
 /*
- * caracal.writeDecimal(stream, number), and caracal.writeF32: the runtime's C++ lays the text out in a buffer
- * (caracalFormatDecimal, caracalFormatF32), the line's end goes after it, then one write. A function of its own, so
- * its buffer is set aside once, at its start, however many times a loop prints.
+ * caracal.writeDecimal(stream, number, lineEnd), and caracal.writeF32: the runtime's C++ lays the text out in a
+ * buffer (caracalFormatDecimal, caracalFormatF32), the line's end goes after it, then one write, which takes the line's
+ * end only if asked. A function of its own, so its buffer is set aside once, at its start, however many times a loop
+ * prints.
  */
 llvm::Function* Runtime::writeDecimal(program::Type type) {
     const bool isF32 = type == program::Type::f32;
@@ -126,9 +127,9 @@ llvm::Function* Runtime::writeDecimal(program::Type type) {
     llvm::Type* number = isF32 ? llvm::Type::getFloatTy(context) : llvm::Type::getDoubleTy(context);
     llvm::Type* i8 = llvm::Type::getInt8Ty(context);
     llvm::Type* pointer = llvm::PointerType::getUnqual(context);
-    writer = llvm::Function::Create(llvm::FunctionType::get(llvm::Type::getVoidTy(context), {i32, number}, false),
-                                    llvm::Function::InternalLinkage,
-                                    isF32 ? "caracal.writeF32" : "caracal.writeDecimal", module);
+    writer = llvm::Function::Create(
+        llvm::FunctionType::get(llvm::Type::getVoidTy(context), {i32, number, llvm::Type::getInt1Ty(context)}, false),
+        llvm::Function::InternalLinkage, isF32 ? "caracal.writeF32" : "caracal.writeDecimal", module);
     llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", writer));
     // One byte more than the longest text, for the line's end.
     llvm::Value* buffer = builder.CreateAlloca(llvm::ArrayType::get(i8, ::runtime::decimalTextBytes + 1));
@@ -136,18 +137,25 @@ llvm::Function* Runtime::writeDecimal(program::Type type) {
                                              llvm::FunctionType::get(i32, {number, pointer}, false));
     llvm::Value* length = builder.CreateCall(format, {writer->getArg(1), buffer});
     builder.CreateStore(builder.getInt8('\n'), builder.CreateGEP(i8, buffer, length));
-    windows.write(builder, writer->getArg(0), buffer, builder.CreateAdd(length, builder.getInt32(1)));
+    llvm::Value* lineEndBytes = builder.CreateZExt(writer->getArg(2), i32);
+    windows.write(builder, writer->getArg(0), buffer, builder.CreateAdd(length, lineEndBytes));
     builder.CreateRetVoid();
     return writer;
 }
 
-void Runtime::printDecimal(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type type) {
-    builder.CreateCall(writeDecimal(type), {windows.streamNumber(builder, Stream::output), number});
+void Runtime::printDecimal(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type type, bool lineEnd) {
+    builder.CreateCall(writeDecimal(type),
+                       {windows.streamNumber(builder, Stream::output), number, builder.getInt1(lineEnd)});
 }
 
-void Runtime::printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned) {
-    builder.CreateCall(writeInteger(), {windows.streamNumber(builder, Stream::output), number, builder.getTrue(),
+void Runtime::printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, bool lineEnd) {
+    builder.CreateCall(writeInteger(), {windows.streamNumber(builder, Stream::output), number, builder.getInt1(lineEnd),
                                         builder.getInt1(isSigned)});
+}
+
+void Runtime::printText(llvm::IRBuilder<>& builder, std::string_view bytes) {
+    windows.write(builder, windows.streamNumber(builder, Stream::output), text(bytes),
+                  builder.getInt32(static_cast<std::uint32_t>(bytes.size())));
 }
 
 llvm::Function* Runtime::libraryFunction(const char* name, llvm::FunctionType* type) {

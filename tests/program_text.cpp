@@ -79,6 +79,10 @@ const char* opName(Op op) {
         return "makeRange";
     case Op::inRange:
         return "inRange";
+    case Op::makeTuple:
+        return "makeTuple";
+    case Op::tuplePart:
+        return "tuplePart";
     case Op::forStart:
         return "forStart";
     case Op::breakLoop:
@@ -100,14 +104,14 @@ std::string integerText(std::int64_t value, program::Type type) {
     return std::format(" {}", value);
 }
 
-std::string typeName(program::Type type, const program::TypeTable& types) {
+std::string typeName(program::Type type, const program::TypeTable& types, const base::Interner& names) {
     switch (type) {
     case program::Type::nothing:
         return "";
     case program::Type::boolean:
         return " boolean";
     default:
-        return " " + types.name(type);
+        return " " + types.name(type, names);
     }
 }
 
@@ -120,7 +124,7 @@ std::string fullName(const program::Program& program, const base::Interner& name
     name += "(";
     for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
         const program::Type type = function.locals[program::LocalId{.value = parameter}].type;
-        name += (parameter == 0 ? "" : ", ") + typeName(type, program.types).substr(1);
+        name += (parameter == 0 ? "" : ", ") + typeName(type, program.types, names).substr(1);
     }
     return name + ")";
 }
@@ -150,7 +154,7 @@ std::vector<std::string> programText(const program::Program& program, const base
     for (std::uint32_t index = 0; index < checked.instructions.size(); ++index) {
         const program::Instruction& instruction = checked.instructions[program::InstructionId{.value = index}];
         std::string line =
-            std::format("{}: {}{}", index, opName(instruction.op), typeName(instruction.type, program.types));
+            std::format("{}: {}{}", index, opName(instruction.op), typeName(instruction.type, program.types, names));
         switch (instruction.op) {
         case Op::integer:
             line += integerText(program.integers[program::IntegerId{.value = instruction.first}], instruction.type);
@@ -198,6 +202,14 @@ std::vector<std::string> programText(const program::Program& program, const base
             break;
         case Op::forStart:
             line += std::format(" {} {}", local(instruction.first), value(instruction.second));
+            break;
+        case Op::makeTuple:
+            for (std::size_t part = 0; part < program.types.shape(instruction.type).parts.size(); ++part) {
+                line += " " + value(program.arguments[instruction.first + part].value);
+            }
+            break;
+        case Op::tuplePart:
+            line += std::format(" {}[{}]", value(instruction.first), instruction.second);
             break;
         case Op::returnValue:
             if (instruction.type != program::Type::nothing) {

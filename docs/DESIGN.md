@@ -62,6 +62,7 @@ To decide, roughly in this order:
 - Formatting a printed number: choosing other than the default exponent form ([numbers](design/numbers.md)), digits after the dot, padding for tables; "easy" (the user's ask, Dec 2 2026)
 - `->` between true or false and numbers (`(a < b) -> i64`, `n -> bool`): C and Python allow it, Rust only bool to number *(from memory)*; until decided it is `cant-convert`
 - `<` on tuples: dictionary order or every part smaller ([functions](design/functions.md)); and which `i` picks the slot in `i, x[i] = 1, 2`; phase 4, with sorting, lists and arrays
+- A tuple with some parts named and some not, `(1, high := 2)`; and changing one part, `r[0] = 5` or `r.low = 1.0` (Python's tuples never change, Swift's do); until decided `not-built-yet`
 - Whether an empty slice still checks its ends lie inside the array (`u[7 .. 6]` on five elements): Python never checks a slice's ends, Julia lets any empty one through *(from memory)*; phase 4, with lists ([intervals](design/intervals.md))
 - Changing a `for` loop's variable inside the loop (`for i in 0 ..< n:` then `i = 2`): Python allows it, for the next round only; until decided it is `not-built-yet`
 - A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects

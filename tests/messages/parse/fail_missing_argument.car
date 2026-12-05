@@ -1,4 +1,4 @@
 # message at 6: unclosed-bracket: this `(` is never closed (1)
 # help: close it, or indent the next line more
-# message at 8: expected-expression: expected an expression, such as a name or a number (1)
+# message at 7: too-few-parts: `()` holds nothing; a tuple has two or more parts (1)
 print(()

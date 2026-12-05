@@ -234,3 +234,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - True or false has no spelling yet, so a copy taking one is named with those words until it has one.
 - `twoBuildsAreIdentical` now builds a program with several copies, so their order is held byte for byte.
 - Seen to fail first: the stack said `in grow`.
+
+### `tuple-values` (Dec 5 2026)
+
+- Tuples are a third kind of built type: a row of the TypeTable holding the part types and names, keyed by all of them in an ordered map, so `(x: f64, y: f64)` and `(y: f64, x: f64)` are two types and the cost grows with the shapes used.
+- The parser counts commas on a bracket's stack entry, so `(a)` stays a `paren` and `(a, b)` is a `tuple` with no look-ahead; a named part waits on the same stack as an operator does, till its `,` or `)`.
+- Lowered as LLVM's literal struct, `insertvalue` and `extractvalue`, as intervals are; LLVM's tip to keep aggregates in memory one field at a time waits for a measurement that shows it matters.
+- Printing writes each piece on its own, `(`, the parts, `, `, `)`: the number printers now take whether to end the line. Each piece is a system call, as every print is until output is buffered.
+- The first plant of "read part 0" crashed LLVM rather than failing a test (the types disagree); a plant keeping the types, the wrong part by name, showed a test missed by the filter `Tuple` (MISTAKES.md).
+- Found on the way: `==` on intervals and ranges crashed lowering; now `not-built-yet`, with tuples' (MISTAKES.md).
+- Mixing named and unnamed parts, and changing one part, are `not-built-yet` until decided; passing and returning tuples wait for their substep, `copyKey` making no copy for one.

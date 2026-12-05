@@ -26,11 +26,14 @@ class Runtime {
 public:
     Runtime(llvm::Module& module, WindowsCalls& windows) : module(module), windows(windows) {}
 
-    // Prints a whole number, widened to an i64, and a line's end; unsigned, its bits read as a u64.
-    void printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned);
+    // Prints a whole number, widened to an i64, and a line's end if asked; unsigned, its bits read as a u64.
+    void printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, bool lineEnd);
 
-    // Prints an f64 or f32 as docs/design/numbers.md decides (`3.0`, `1e16`, `inf`) and a line's end.
-    void printDecimal(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type type);
+    // Prints an f64 or f32 as docs/design/numbers.md decides (`3.0`, `1e16`, `inf`), and a line's end if asked.
+    void printDecimal(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type type, bool lineEnd);
+
+    // Prints text fixed while compiling, such as a tuple's `(` and `, `.
+    void printText(llvm::IRBuilder<>& builder, std::string_view bytes);
 
     // Python's `//` and `%` on decimals, from the runtime's C++ (docs/architecture/runtime.md).
     llvm::Value* floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);

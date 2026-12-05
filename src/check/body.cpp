@@ -224,6 +224,23 @@ void BodyChecker::visit(std::uint32_t node) {
         operands.push_back(inner);
         return;
     }
+    case parse::NodeKind::tuple:
+        operands.push_back(tuple(span));
+        return;
+    case parse::NodeKind::partName:
+        operands.push_back({.kind = OperandKind::partName, .span = span, .id = context.nameAt(node).value});
+        return;
+    case parse::NodeKind::namedPart: {
+        Operand value = pop();
+        const Operand name = pop();
+        value.partName = base::NameId{.value = name.id};
+        value.partNameSpan = name.span;
+        operands.push_back(value);
+        return;
+    }
+    case parse::NodeKind::dotName:
+        operands.push_back(partNamed(node, pop()));
+        return;
     case parse::NodeKind::callStart:
         operands.push_back({.kind = OperandKind::callStart, .span = span});
         return;
@@ -473,7 +490,7 @@ std::optional<Type> BodyChecker::loopElement(const Operand& over) {
         return std::nullopt;
     }
     const std::optional<Type> type = typeOf(over);
-    if (!type || !program::isBuilt(*type)) {
+    if (!type || !program::isBuilt(*type) || context.program.types.isTuple(*type)) {
         context.report(diagnostics::Kind::notBuiltYet, over.span,
                        "so far a `for` loop runs over an interval or a range, such as `0 ..< n`");
         return std::nullopt;
@@ -580,6 +597,13 @@ void BodyChecker::assign(std::uint32_t node) {
                        std::format("`{}` is a const, which can't change", context.textOf(target.span)));
         return;
     }
+    const parse::NodeKind targetKind = context.node(targetRoot).kind;
+    if (target.kind == OperandKind::value &&
+        (targetKind == parse::NodeKind::dotName || targetKind == parse::NodeKind::index)) {
+        // `r[0] = 5` reads as a part of a tuple, as indexing is built for nothing else yet.
+        context.report(diagnostics::Kind::notBuiltYet, target.span, "changing one part of a tuple isn't built yet");
+        return;
+    }
     if (target.kind != OperandKind::local) {
         context.report(diagnostics::Kind::notAssignable, target.span, "only a variable can be changed");
         return;
@@ -622,6 +646,12 @@ void BodyChecker::assign(std::uint32_t node) {
 void BodyChecker::returnValue(const Operand& value) {
     statementReturns(true);
     if (value.kind == OperandKind::error || !isValue(value)) {
+        brokenReturn = true;
+        return;
+    }
+    if (context.program.types.isTuple(value.type)) {
+        // Waits for its own step, with passing tuples in (ROADMAP.md).
+        context.report(diagnostics::Kind::notBuiltYet, value.span, "returning a tuple isn't built yet");
         brokenReturn = true;
         return;
     }

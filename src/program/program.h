@@ -84,6 +84,11 @@ enum class Op : std::uint8_t {
     makeRange,
     // `first`, a number of any type, a point of the range `second`, by true value; the instruction's type is boolean.
     inRange,
+    // A tuple of the instruction's type (docs/design/functions.md): its parts' values start at `first` in
+    // Program::arguments, as many as the type has parts.
+    makeTuple,
+    // Part `second` of the tuple `first`, counted from 0; the instruction's type is the part's.
+    tuplePart,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,
     elseStart,
@@ -163,7 +168,7 @@ struct Program {
     base::IndexVector<DecimalId, double> decimals;
     // The types built from others that its values have.
     TypeTable types;
-    // Every call's arguments, each an instruction's value, in order.
+    // Every call's arguments and every tuple's parts, each an instruction's value, in order.
     std::vector<InstructionId> arguments;
     // The script's own lines, run top to bottom when the program starts: a function with no parameters.
     FunctionId script;

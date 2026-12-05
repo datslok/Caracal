@@ -133,6 +133,8 @@ enum class OperandKind : std::uint8_t {
     indexStart,
     // The left side of an `and` or `or` (or a chain), its start instruction emitted.
     shortCircuit,
+    // A tuple part's name before its `:=`: `id` is the NameId.
+    partName,
 };
 
 struct Operand {
@@ -161,6 +163,9 @@ struct Operand {
     // An interval whose whole ends were typed in place, not from a const: its entry in `writtenEnds`, plus one; 0 for
     // any other operand.
     std::uint32_t writtenEnds = 0;
+    // A tuple part's value given a name, `low := 2.0`: the name and where it is written, until the tuple takes it.
+    std::optional<base::NameId> partName = std::nullopt;
+    base::Span partNameSpan = {};
 };
 
 // A written number as an f64, a whole one rounded once to the nearest; and as an f32, rounded once from its exact
@@ -424,6 +429,14 @@ private:
     std::optional<program::InstructionId> condition(const Operand& operand);
     Operand call(std::uint32_t node);
     Operand index(base::Span closeSpan);
+    // Tuples (docs/design/functions.md): made from the parts on the stack; a part read by its written number or name.
+    Operand tuple(base::Span closeSpan);
+    bool tupleNames(const std::vector<Operand>& parts, base::Span span, std::vector<base::NameId>& names);
+    Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
+    Operand partNamed(std::uint32_t node, const Operand& tuple);
+    Operand readPart(const Operand& tuple, std::uint32_t part, base::Span span);
+    // Why a value of this type can't be printed yet, or nothing if it can.
+    std::optional<std::string> unprintable(program::Type type) const;
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     // The parameter types of the copy a call needs: each as written, or its argument's where left out; none when an

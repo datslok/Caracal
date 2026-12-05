@@ -28,3 +28,6 @@ for i in 0 ..< high:
 for i in low .. 5:
     print(i)
 inside := 2 .. 2.5
+# message at 4: not-built-yet: comparing intervals isn't built yet (20)
+if (0 .. 3) == (0 .. 3):
+    print(1)

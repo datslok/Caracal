@@ -654,6 +654,17 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
         return broken;
     }
     for (const Operand* side : {&left, &right}) {
+        if (isEquality(op) && typeOf(*side) && program::isBuilt(side->type)) {
+            // `==` and `!=` on tuples are their own step (ROADMAP.md), `<` waits for sorting (docs/DESIGN.md);
+            // intervals' and ranges' equality waits for its decision (ROADMAP.md, the intervals' step).
+            const program::BuiltKind kind = context.program.types.shape(side->type).kind;
+            context.report(diagnostics::Kind::notBuiltYet, span,
+                           std::format("comparing {} isn't built yet", kind == program::BuiltKind::tuple ? "tuples"
+                                                                       : kind == program::BuiltKind::interval
+                                                                           ? "intervals"
+                                                                           : "ranges"));
+            return broken;
+        }
         if (!isEquality(op) && !isConstant(*side) && !isNumber(side->type)) {
             context.report(diagnostics::Kind::mismatchedTypes, side->span,
                            std::format("`{}` takes numbers, but this is {}", operatorText(op), describe(side->type)));
@@ -1056,13 +1067,11 @@ std::optional<program::InstructionId> BodyChecker::condition(const Operand& oper
 }
 
 // `Interval[f64]`, a box's label, gives a type; positions in `[ ]`, indexing, wait for lists.
+// What `[ ]` after an operand holds: a box's label (`Interval[f64]`), or the number of a tuple's part.
 Operand BodyChecker::index(base::Span closeSpan) {
-    std::vector<LabelPart> parts;
+    std::vector<Operand> inside;
     while (!operands.empty() && operands.back().kind != OperandKind::indexStart) {
-        const Operand part = pop();
-        parts.insert(parts.begin(), {.type = part.kind == OperandKind::type ? std::optional(part.type) : std::nullopt,
-                                     .span = part.span,
-                                     .broken = part.kind == OperandKind::error});
+        inside.insert(inside.begin(), pop());
     }
     pop();
     const Operand base = pop();
@@ -1070,9 +1079,18 @@ Operand BodyChecker::index(base::Span closeSpan) {
     if (base.kind == OperandKind::error) {
         return {.kind = OperandKind::error, .span = span};
     }
+    if (typeOf(base) && context.program.types.isTuple(base.type)) {
+        return partAt(base, inside, span);
+    }
     if (base.kind != OperandKind::box) {
         context.report(diagnostics::Kind::notBuiltYet, span, "indexing isn't built yet");
         return {.kind = OperandKind::error, .span = span};
+    }
+    std::vector<LabelPart> parts;
+    for (const Operand& part : inside) {
+        parts.push_back({.type = part.kind == OperandKind::type ? std::optional(part.type) : std::nullopt,
+                         .span = part.span,
+                         .broken = part.kind == OperandKind::error});
     }
     const std::optional<Type> type = context.boxType(static_cast<program::BuiltKind>(base.id), base.span, parts);
     if (!type) {
@@ -1117,23 +1135,41 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
     if (argument.kind == OperandKind::error || !isValue(argument)) {
         return {.kind = OperandKind::error};
     }
-    if (fits(argument, Type::boolean)) {
-        context.report(diagnostics::Kind::notBuiltYet, argument.span,
-                       "printing true or false isn't built yet; it waits for their spelling");
-        return {.kind = OperandKind::error};
-    }
-    if (typeOf(argument) && program::isBuilt(argument.type)) {
-        // Printing waits for its decision (ROADMAP.md, the intervals' step).
-        context.report(diagnostics::Kind::notBuiltYet, argument.span,
-                       std::format("printing {} isn't built yet",
-                                   context.program.types.shape(argument.type).kind == program::BuiltKind::interval
-                                       ? "an interval"
-                                       : "a range"));
-        return {.kind = OperandKind::error};
+    if (typeOf(argument)) {
+        if (const std::optional<std::string> why = unprintable(argument.type)) {
+            context.report(diagnostics::Kind::notBuiltYet, argument.span, *why);
+            return {.kind = OperandKind::error};
+        }
     }
     const program::InstructionId value = materialize(argument, defaultType(argument));
     emit({.op = Op::print, .first = value.value});
     return {.kind = OperandKind::nothing};
+}
+
+// True or false waits for its spelling; intervals and ranges for their decision (ROADMAP.md, the intervals' step); a
+// tuple prints if each of its parts does.
+std::optional<std::string> BodyChecker::unprintable(Type type) const {
+    if (type == Type::boolean) {
+        return "printing true or false isn't built yet; it waits for their spelling";
+    }
+    if (!program::isBuilt(type)) {
+        return std::nullopt;
+    }
+    const program::BuiltType& shape = context.program.types.shape(type);
+    switch (shape.kind) {
+    case program::BuiltKind::interval:
+        return "printing an interval isn't built yet";
+    case program::BuiltKind::range:
+        return "printing a range isn't built yet";
+    case program::BuiltKind::tuple:
+        break;
+    }
+    for (const Type part : shape.parts) {
+        if (std::optional<std::string> why = unprintable(part)) {
+            return why;
+        }
+    }
+    return std::nullopt;
 }
 
 /*
@@ -1170,6 +1206,10 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
     for (std::size_t index = 0; index < arguments.size(); ++index) {
         const Operand& argument = arguments[index];
         const bool isNumber = argument.kind == OperandKind::wholeNumber || argument.kind == OperandKind::decimalNumber;
+        if (typeOf(argument) && context.program.types.isTuple(argument.type)) {
+            // Passing a tuple isn't built yet: the call reports it.
+            return std::nullopt;
+        }
         if (called.parameterTypes[index]) {
             key.push_back(*called.parameterTypes[index]);
         } else if (typeOf(argument) || isNumber) {
@@ -1197,6 +1237,11 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const Operand& argument = arguments[index];
         const std::optional<Type> parameterType = called.parameterTypes[index];
         if (argument.kind == OperandKind::error || !isValue(argument)) {
+            fine = false;
+        } else if (context.program.types.isTuple(argument.type)) {
+            // Waits for its own step, with the limit on copies asking for ever bigger tuples (ROADMAP.md).
+            context.report(diagnostics::Kind::notBuiltYet, argument.span,
+                           "passing a tuple to a function isn't built yet");
             fine = false;
         } else if (!called.signatureBroken && parameterType && !fits(argument, *parameterType)) {
             context.report(diagnostics::Kind::wrongArgumentType, argument.span,
