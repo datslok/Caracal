@@ -210,6 +210,25 @@ class Heredocs(unittest.TestCase):
             self.assertIsNone(claude_hooks.heredoc_backslash(line), line)
 
 
+class Backups(unittest.TestCase):
+    # A copy made into /tmp or above the repo outlives the session's scratchpad, three times so far
+    # (docs/MISTAKES.md).
+    def test_copy_into_tmp_or_above_the_repo_is_blocked(self):
+        for line in ["cp src/a.cpp /tmp/a.bak", "cp a.cpp ../a.cpp.bak", "Copy-Item src/a.cpp /tmp/a.bak",
+                     "cd x && cp -r src /tmp/", "cp a.cpp ..", "copy a.cpp C:/tmp/a.bak"]:
+            self.assertIsNotNone(claude_hooks.backup_outside(line), line)
+
+    # The refusal names where backups go.
+    def test_refusal_says_where(self):
+        self.assertIn("scratchpad", claude_hooks.backup_outside("cp a /tmp/a"))
+
+    # Copying back from there, inside the repo, or into the scratchpad passes; so does /tmp named in a message.
+    def test_others_pass(self):
+        for line in ["cp /tmp/a.bak src/a.cpp", "cp a b", "cp a.cpp D:/temp/claude/s/1/scratchpad/a",
+                     "git commit -m 'cp a /tmp/b'", "ls /tmp"]:
+            self.assertIsNone(claude_hooks.backup_outside(line), line)
+
+
 class RoadmapLine(unittest.TestCase):
     # Each step's commit ticks or rewrites its roadmap line (CLAUDE.md, Docs): code changed without it is blocked.
     def test_code_without_the_roadmap_is_blocked(self):
