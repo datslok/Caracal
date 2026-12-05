@@ -206,8 +206,9 @@ struct Context {
  */
 class BodyChecker {
 public:
-    // For the script, `function` is the script's and `info` null.
-    BodyChecker(Context& context, program::FunctionId function, FunctionInfo* info);
+    // For the script, `function` is the script's and `info` null; with no function, a body of its own that never
+    // joins the program, for working out the script's consts.
+    BodyChecker(Context& context, std::optional<program::FunctionId> function, FunctionInfo* info);
 
     void checkNodes(parse::NodeRange range);
     // Ends the body: its returns worked out and checked, its ranges in the program filled in.
@@ -264,6 +265,8 @@ private:
     void statementReturns(bool returns);
     void loopJump(std::uint32_t node);
     Operand pop();
+    // The function being checked, found again each time: checking another may move it.
+    program::Function& body();
 
     // expressions.cpp: operands, operators and calls.
     Operand resolve(base::NameId name, base::Span span);
@@ -345,8 +348,8 @@ private:
     Context& context;
     program::FunctionId function;
     FunctionInfo* info;
-    std::uint32_t firstLocal;
-    std::uint32_t firstInstruction;
+    // The script's consts' body, when there is no function.
+    std::optional<program::Function> scratch;
     std::optional<TreeShape> shape;
     // For each node starting the right side of an `and`, an `or` or a chained comparison: that operator's node.
     std::vector<std::pair<std::uint32_t, std::uint32_t>> shortCircuitStarts;

@@ -192,7 +192,7 @@ float asF32(const Operand& operand) {
 }
 
 program::InstructionId BodyChecker::emit(program::Instruction instruction) {
-    return context.program.instructions.push(instruction);
+    return body().instructions.push(instruction);
 }
 
 Operand BodyChecker::valueOperand(program::InstructionId id, Type type, base::Span span) const {
@@ -207,10 +207,10 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
     switch (binding.kind) {
     case BindingKind::local: {
         const program::LocalId local{.value = binding.id};
-        if (roles[local.value - firstLocal] == LocalRole::broken) {
+        if (roles[local.value] == LocalRole::broken) {
             return {.kind = OperandKind::error, .span = span};
         }
-        return {.kind = OperandKind::local, .span = span, .type = context.program.locals[local].type, .id = binding.id};
+        return {.kind = OperandKind::local, .span = span, .type = body().locals[local].type, .id = binding.id};
     }
     case BindingKind::function:
         return {.kind = OperandKind::function, .span = span, .id = binding.id};

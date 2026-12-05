@@ -31,10 +31,14 @@ Lines checkedProgram(const std::string& text, std::string_view function = "scrip
     return programText(front->program, front->names, function);
 }
 
-// How many instructions the program holds, in any function's range or none, and how many written numbers.
+// How many instructions the program's functions hold, and how many written numbers.
 std::string programSize(const std::string& text) {
     const program::Program& program = runFrontEnd(text, Through::check)->program;
-    return std::to_string(program.instructions.size()) + " instructions, " + std::to_string(program.integers.size()) +
+    std::size_t instructions = 0;
+    for (const program::Function& function : program.functions) {
+        instructions += function.instructions.size();
+    }
+    return std::to_string(instructions) + " instructions, " + std::to_string(program.integers.size()) +
            " whole numbers, " + std::to_string(program.decimals.size()) + " decimals";
 }
 

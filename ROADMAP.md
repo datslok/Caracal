@@ -167,7 +167,9 @@ Milestone: a projectile simulation printing a table.
         - Later, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Untyped parameters, made once per type called with; recursion typed by a `return` above; always-true warns only if so for all
         - [x] Researched and decided: uncalled names, errors in copies, alike merged: `research-untyped-parameters`
-        - [ ] Copies checked on demand, once per argument types, paused checks on the compiler's own list
+        - [ ] Copies checked on demand, once per argument types, paused checks on the compiler's own list: `function-copies`
+            - [x] Each function holds its own instructions and locals, so bodies can be checked in any order
+            - [ ] A body pauses at a call needing another's return type, its names hidden, and resumes after
         - [ ] An uncalled function's names checked
         - [ ] A `return` above the self-call settles the type, replacing "write `-> T`"
         - [ ] Errors in copies: the failing line, the calls in notes (10, a setting), alike merged

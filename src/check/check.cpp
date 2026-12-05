@@ -314,7 +314,7 @@ void workOutScriptConsts(Context& context) {
                                                           context.names.text(context.constants[through].name));
             context.report(diagnostics::Kind::constLoop, info.nameSpan, message);
         });
-    BodyChecker consts(context, program::FunctionId{}, nullptr);
+    BodyChecker consts(context, std::nullopt, nullptr);
     for (const std::uint32_t id : order) {
         consts.workOutScriptConst(id);
     }

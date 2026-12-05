@@ -161,9 +161,10 @@ TEST(loopsMarkTheirBlocks) {
 TEST(aNameDefinedInEveryBranchIsOneVariable) {
     auto front = runFrontEnd("if 1 < 2:\n    dt := 1\nelse:\n    dt := 2\nprint(dt)\n");
     CHECK(front->collector.empty());
-    REQUIRE_EQUAL(front->program.locals.size(), 2u);
-    CHECK_EQUAL(front->program.locals[program::LocalId{.value = 0}].storage.value, 0u);
-    CHECK_EQUAL(front->program.locals[program::LocalId{.value = 1}].storage.value, 0u);
+    const program::Function& script = front->program.functions[front->program.script];
+    REQUIRE_EQUAL(script.locals.size(), 2u);
+    CHECK_EQUAL(script.locals[program::LocalId{.value = 0}].storage.value, 0u);
+    CHECK_EQUAL(script.locals[program::LocalId{.value = 1}].storage.value, 0u);
 }
 
 // `half` is used above its definition; its return type comes from its returns, the written 0 taking f64.

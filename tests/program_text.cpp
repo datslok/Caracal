@@ -130,14 +130,13 @@ const program::Function& named(const program::Program& program, const base::Inte
 std::vector<std::string> programText(const program::Program& program, const base::Interner& names,
                                      std::string_view function) {
     const program::Function& checked = named(program, names, function);
-    const std::uint32_t first = checked.firstInstruction;
-    auto value = [&](std::uint32_t id) { return std::format("%{}", id - first); };
-    auto local = [&](std::uint32_t id) { return std::format("L{}", id - checked.firstLocal); };
+    auto value = [&](std::uint32_t id) { return std::format("%{}", id); };
+    auto local = [&](std::uint32_t id) { return std::format("L{}", id); };
     std::vector<std::string> lines;
-    for (std::uint32_t index = first; index < first + checked.instructionCount; ++index) {
-        const program::Instruction& instruction = program.instructions[program::InstructionId{.value = index}];
+    for (std::uint32_t index = 0; index < checked.instructions.size(); ++index) {
+        const program::Instruction& instruction = checked.instructions[program::InstructionId{.value = index}];
         std::string line =
-            std::format("{}: {}{}", index - first, opName(instruction.op), typeName(instruction.type, program.types));
+            std::format("{}: {}{}", index, opName(instruction.op), typeName(instruction.type, program.types));
         switch (instruction.op) {
         case Op::integer:
             line += integerText(program.integers[program::IntegerId{.value = instruction.first}], instruction.type);

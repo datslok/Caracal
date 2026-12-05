@@ -45,30 +45,27 @@ BodyLowerer::BodyLowerer(const ProgramParts& parts, program::FunctionId function
     : parts(parts), function(parts.program.functions[function]), target(parts.functions[function.value]),
       subprogram(parts.debug.describe(*target, this->function,
                                       function == parts.program.script ? "" : parts.names.text(this->function.name))),
-      builder(target->getContext()), values(this->function.instructionCount, nullptr) {}
+      builder(target->getContext()), values(this->function.instructions.size(), nullptr) {}
 
 void BodyLowerer::lower() {
     enter(newBlock("entry"));
     locate(function.at);
     // Every slot in the first block, so each is a fixed place in the frame (as windows_calls.cpp explains).
-    slots.assign(function.localCount, nullptr);
-    for (std::uint32_t index = 0; index < function.localCount; ++index) {
-        const program::Local& local = parts.program.locals[program::LocalId{.value = function.firstLocal + index}];
-        const std::uint32_t storage = local.storage.value - function.firstLocal;
-        if (storage == index) {
+    slots.assign(function.locals.size(), nullptr);
+    for (std::uint32_t index = 0; index < function.locals.size(); ++index) {
+        const program::Local& local = function.locals[program::LocalId{.value = index}];
+        if (local.storage.value == index) {
             slots[index] = builder.CreateAlloca(typeOf(local.type, parts.program.types, target->getContext()));
         }
     }
-    for (std::uint32_t index = 0; index < function.localCount; ++index) {
-        const program::Local& local = parts.program.locals[program::LocalId{.value = function.firstLocal + index}];
-        slots[index] = slots[local.storage.value - function.firstLocal];
+    for (std::uint32_t index = 0; index < function.locals.size(); ++index) {
+        slots[index] = slots[function.locals[program::LocalId{.value = index}].storage.value];
     }
     for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
         builder.CreateStore(target->getArg(parameter), slots[parameter]);
     }
-    for (std::uint32_t index = 0; index < function.instructionCount; ++index) {
-        values[index] = lowerInstruction(
-            parts.program.instructions[program::InstructionId{.value = function.firstInstruction + index}]);
+    for (std::uint32_t index = 0; index < function.instructions.size(); ++index) {
+        values[index] = lowerInstruction(function.instructions[program::InstructionId{.value = index}]);
     }
     finish();
 }
@@ -878,11 +875,11 @@ void BodyLowerer::enter(llvm::BasicBlock* block) {
 }
 
 llvm::Value* BodyLowerer::valueOf(std::uint32_t instruction) const {
-    return values[instruction - function.firstInstruction];
+    return values[instruction];
 }
 
 llvm::Value* BodyLowerer::slotOf(std::uint32_t local) const {
-    return slots[local - function.firstLocal];
+    return slots[local];
 }
 
 // The type of an instruction's first operand, which division shares with its second, and comparisons unless both are
@@ -892,7 +889,7 @@ Type BodyLowerer::operandType(const program::Instruction& instruction) const {
 }
 
 Type BodyLowerer::typeOfValue(std::uint32_t instruction) const {
-    return parts.program.instructions[program::InstructionId{.value = instruction}].type;
+    return function.instructions[program::InstructionId{.value = instruction}].type;
 }
 
 std::string BodyLowerer::place(base::Position at) const {
