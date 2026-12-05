@@ -52,9 +52,26 @@ BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> fu
         return;
     }
     info = &context.functions[context.copies[*copy].definition];
+    defineParameters(context.copies[*copy].parameterTypes);
+}
+
+BodyChecker::BodyChecker(Context& context, UncalledDefinition uncalled)
+    : context(context), info(&context.functions[uncalled.definition]), uncalledBody(true) {
+    scratch.emplace();
+    context.scopes.open();
+    blocks.push_back({.owner = BlockOwner::body});
+    std::vector<Type> types;
+    for (const std::optional<Type>& type : info->parameterTypes) {
+        types.push_back(type.value_or(Type::nothing));
+    }
+    defineParameters(types);
+}
+
+// A parameter of type nothing, as one left out in an uncalled body or written wrong, is taken as already reported.
+void BodyChecker::defineParameters(const std::vector<Type>& types) {
     for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
         const base::NameId name = info->parameterNames[index];
-        const Type type = context.copies[*copy].parameterTypes[index];
+        const Type type = types[index];
         const bool typed = type != Type::nothing;
         if (mayDefine(name, info->parameterSpans[index], nullptr)) {
             newLocal(name, type, info->parameterSpans[index].start, typed ? LocalRole::parameter : LocalRole::broken);
@@ -747,9 +764,12 @@ void BodyChecker::finish() {
             context.report(diagnostics::Kind::missingReturn, info->nameSpan,
                            std::format("`{}` doesn't return a value on every path", context.names.text(info->name)));
         }
-        context.copies[*copy].returnType = returns;
-        context.program.functions[function].returnType = returns.value_or(Type::nothing);
-        context.program.functions[function].parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());
+        if (copy) {
+            context.copies[*copy].returnType = returns;
+            context.program.functions[function].returnType = returns.value_or(Type::nothing);
+            context.program.functions[function].parameterCount =
+                static_cast<std::uint32_t>(info->parameterNames.size());
+        }
     }
     context.scopes.close();
 }

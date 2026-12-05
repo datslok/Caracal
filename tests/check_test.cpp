@@ -227,9 +227,10 @@ TEST(aCopyIsKeyedByTypedArgumentsAndKeepsWrittenTypes) {
                                       "3: decimal f64 2", "4: call f64 scale(u8, f64) %2 %3", "5: print %4"}));
 }
 
-// A function nothing calls makes no copy; one with every type written is checked all the same.
+// A function nothing calls makes no copy, nor do the calls in its body, checked for their mistakes alone; one with
+// every type written is checked all the same.
 TEST(anUncalledUntypedFunctionMakesNoCopy) {
-    auto front = runFrontEnd("double(x) := 2 * x\nhalf(x: f64) := x / 2\n");
+    auto front = runFrontEnd("double(x) := 2 * x\nhalf(x: f64) := x / 2\nquad(x) := double(double(3)) + x\n");
     CHECK(front->collector.empty());
     CHECK_EQUAL(front->program.functions.size(), 2U);
     CHECK_EQUAL(programText(front->program, front->names, "half").size(), 4U);
