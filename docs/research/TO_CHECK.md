@@ -64,7 +64,7 @@ Background only: no decision rests on these.
 | Swift's `SwiftDtoa.cpp` is linked as an ordinary library, not as bitcode | PRINT_DECIMALS.md, shipping runtime code |
 | Dragonbox's code is larger and heavily templated | PRINT_DECIMALS.md, which method |
 | musl's `fmod` works bit by bit on the significands | PRINT_DECIMALS.md, `floor` and `fmod` |
-| rustc paints errors bold red, warnings bold yellow, its gutter bold blue, `help` bold cyan and suggestions green | architecture/foundations.md, colour (Dec 2 2026) |
+| rustc paints errors bold red, warnings bold yellow, its gutter bold blue, `help` bold cyan, suggestions green and `note` bold green (Dec 5 2026) | architecture/foundations.md, colour (Dec 2 2026) |
 | Newer rustc marks added text `+++` and replaced text `~~~` under a suggestion's fixed line | DIAGNOSTICS_FORMS.md, rustc's human form |
 | Clang's `-ferror-limit` counts only errors, warnings made errors by `-Werror` included | DIAGNOSTICS_FORMS.md, Clang |
 | Zig's build runner receives compile errors over a binary protocol, not JSON | DIAGNOSTICS_FORMS.md, others |
