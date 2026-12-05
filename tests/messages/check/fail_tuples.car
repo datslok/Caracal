@@ -20,8 +20,10 @@ pair.low
 i.low
 # message at 19: already-defined: this tuple already has a part named `a` (1)
 twice := (a := 1, a := 2)
-# message at 10: not-built-yet: a tuple with some parts named and some not isn't built yet (14)
+# message at 11: mixed-part-names: name every part of a tuple or none: this part has no name (1)
 mixed := (1, high := 2)
+# message at 22: mixed-part-names: name every part of a tuple or none: this part has no name (1)
+mixed2 := (low := 1, 2)
 # message at 1: not-built-yet: changing one part of a tuple isn't built yet (7)
 pair[0] = 5
 # message at 1: not-built-yet: changing one part of a tuple isn't built yet (5)

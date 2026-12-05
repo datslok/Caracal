@@ -43,7 +43,7 @@ Operand BodyChecker::tuple(base::Span closeSpan) {
         fine = part.kind != OperandKind::error && isValue(part) && fine;
     }
     std::vector<base::NameId> names;
-    if (!fine || !tupleNames(parts, span, names)) {
+    if (!fine || !tupleNames(parts, names)) {
         return broken;
     }
     program::BuiltType shape = {.kind = program::BuiltKind::tuple, .names = std::move(names)};
@@ -58,15 +58,16 @@ Operand BodyChecker::tuple(base::Span closeSpan) {
     return valueOperand(emit({.op = Op::makeTuple, .type = type, .first = firstPart}), type, span);
 }
 
-// Every part named or none; no name twice. Mixing named and unnamed parts waits for a decision.
-bool BodyChecker::tupleNames(const std::vector<Operand>& parts, base::Span span, std::vector<base::NameId>& names) {
-    const auto named = std::ranges::count_if(parts, [](const Operand& part) { return part.partName.has_value(); });
-    if (named == 0) {
+// Every part named or none (the user's rule); no name twice. A mix is told at its first unnamed part.
+bool BodyChecker::tupleNames(const std::vector<Operand>& parts, std::vector<base::NameId>& names) {
+    const auto unnamed = std::ranges::find_if(parts, [](const Operand& part) { return !part.partName.has_value(); });
+    const bool anyNamed = std::ranges::any_of(parts, [](const Operand& part) { return part.partName.has_value(); });
+    if (!anyNamed) {
         return true;
     }
-    if (static_cast<std::size_t>(named) != parts.size()) {
-        context.report(diagnostics::Kind::notBuiltYet, span,
-                       "a tuple with some parts named and some not isn't built yet");
+    if (unnamed != parts.end()) {
+        context.report(diagnostics::Kind::mixedPartNames, unnamed->span,
+                       "name every part of a tuple or none: this part has no name");
         return false;
     }
     for (const Operand& part : parts) {
