@@ -29,3 +29,9 @@ for i in 0 ..< 3:
     inner := i
 # message at 7: unknown-name: `iner` isn't defined (4)
 print(iner)
+# A body checked while its caller is paused can't see the caller's names.
+pausedCaller() :=
+    pausedLocal := 1
+    return seesNothing()
+# message at 18: unknown-name: `pausedLocal` isn't defined (11)
+seesNothing() := pausedLocal

@@ -20,6 +20,9 @@
 
 namespace check {
 
+// Where a function's body is in checking: open while checked or paused at a call, until finished.
+enum class BodyState : std::uint8_t { unchecked, open, done };
+
 // What the checker knows of a function before and after checking its body.
 struct FunctionInfo {
     // Its statement's nodes: functionStart first, the function node last.
@@ -38,6 +41,7 @@ struct FunctionInfo {
     std::optional<program::Type> returnType = std::nullopt;
     // The bindings its name got: false for a second definition of a name.
     bool bound = false;
+    BodyState state = BodyState::unchecked;
 };
 
 // Spans from the first's start to the last's end.
@@ -164,6 +168,10 @@ struct Context {
     Scopes scopes;
     // Indexed by program::FunctionId.
     std::vector<FunctionInfo> functions;
+    // The functions whose bodies are open, the one being checked last, each paused at a call of the next.
+    std::vector<std::uint32_t> openBodies;
+    // Calls of a function still open, from one to another, already reported: one message for each pair.
+    std::vector<std::pair<std::uint32_t, std::uint32_t>> reportedRecursion;
     // The script's consts first, in order, then each function's as its body is checked.
     std::vector<ConstInfo> constants;
     // Indexed by name: where the script first defines it, so a function using it hears why it can't.
@@ -210,7 +218,16 @@ public:
     // joins the program, for working out the script's consts.
     BodyChecker(Context& context, std::optional<program::FunctionId> function, FunctionInfo* info);
 
+    // Checks these nodes at once; for a checker that never pauses, as the script's consts'.
     void checkNodes(parse::NodeRange range);
+    // Adds nodes to check, after those added before.
+    void queue(parse::NodeRange range);
+    // Checks the queued nodes until they run out, or until a call needs a function whose return type must be worked
+    // out first: then gives that function, and picks up at the same call when run again.
+    std::optional<std::uint32_t> run();
+    // While paused, its names are out of reach, so the body checked meanwhile can't see them.
+    void hideNames();
+    void showNames();
     // Ends the body: its returns worked out and checked, its ranges in the program filled in.
     void finish();
     // Works out one of the script's consts, from its statement; for a checker with no body of its own.
@@ -242,6 +259,8 @@ private:
     };
 
     // body.cpp: the walk, blocks and statements.
+    void startRange(parse::NodeRange range);
+    std::optional<std::uint32_t> bodyNeededAt(std::uint32_t node) const;
     void visit(std::uint32_t node);
     void startBlock();
     void endBlock();
@@ -344,6 +363,7 @@ private:
     Operand index(base::Span closeSpan);
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments);
+    void reportRecursion(std::uint32_t called);
 
     Context& context;
     program::FunctionId function;
@@ -351,6 +371,14 @@ private:
     // The script's consts' body, when there is no function.
     std::optional<program::Function> scratch;
     std::optional<TreeShape> shape;
+    // What `run` has queued, and how far it got: the range, its node, and the next short circuit to start.
+    std::vector<parse::NodeRange> queued;
+    std::size_t nextRange = 0;
+    bool rangeStarted = false;
+    std::uint32_t cursor = 0;
+    std::size_t nextStart = 0;
+    // Its names while paused.
+    Scopes::Hidden hidden;
     // For each node starting the right side of an `and`, an `or` or a chained comparison: that operator's node.
     std::vector<std::pair<std::uint32_t, std::uint32_t>> shortCircuitStarts;
     // The nodes of intervals a `by` makes into ranges, sorted: whether one is empty waits for its step.

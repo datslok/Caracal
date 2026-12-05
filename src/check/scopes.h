@@ -74,6 +74,16 @@ public:
     // Every name in reach, globals first, then in the order defined, for suggestions (rule 9).
     std::vector<base::NameId> namesInReach() const;
 
+    // A paused body's open blocks: their names and bindings, out of reach until shown again.
+    struct Hidden {
+        std::vector<std::pair<base::NameId, Binding>> bindings = {};
+        std::vector<std::size_t> blockStarts = {};
+    };
+    // Takes every open block's names out of reach; only the globals stay. The blocks are shown again, as they were,
+    // once the body checked meanwhile has closed its own.
+    Hidden hide();
+    void show(Hidden hidden);
+
     std::uint32_t addPartial(Partial partial) {
         partials.push_back(partial);
         return static_cast<std::uint32_t>(partials.size() - 1);

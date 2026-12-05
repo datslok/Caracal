@@ -31,6 +31,28 @@ void Scopes::define(base::NameId name, Binding binding) {
     defined.push_back(name);
 }
 
+Scopes::Hidden Scopes::hide() {
+    Hidden hidden = {.bindings = {}, .blockStarts = std::move(blockStarts)};
+    for (const base::NameId name : defined) {
+        hidden.bindings.emplace_back(name, bindings[name.value]);
+    }
+    // Cleared after all are kept: a name defined twice, once partial then for real, keeps its last binding twice.
+    for (const base::NameId name : defined) {
+        bindings[name.value] = {};
+    }
+    defined.clear();
+    blockStarts.clear();
+    return hidden;
+}
+
+void Scopes::show(Hidden hidden) {
+    for (const auto& [name, binding] : hidden.bindings) {
+        bindings[name.value] = binding;
+        defined.push_back(name);
+    }
+    blockStarts = std::move(hidden.blockStarts);
+}
+
 std::vector<base::NameId> Scopes::namesInReach() const {
     std::vector<base::NameId> names;
     for (const base::NameId name : globals) {

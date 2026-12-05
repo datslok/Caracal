@@ -67,6 +67,55 @@ BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> fu
 }
 
 void BodyChecker::checkNodes(parse::NodeRange range) {
+    queue(range);
+    if (run()) {
+        throw std::logic_error("a checker with no function of its own paused");
+    }
+}
+
+void BodyChecker::queue(parse::NodeRange range) {
+    queued.push_back(range);
+}
+
+std::optional<std::uint32_t> BodyChecker::run() {
+    for (; nextRange < queued.size(); ++nextRange) {
+        const parse::NodeRange range = queued[nextRange];
+        if (!rangeStarted) {
+            startRange(range);
+        }
+        for (; cursor < range.end; ++cursor) {
+            if (const std::optional<std::uint32_t> needed = bodyNeededAt(cursor)) {
+                return needed;
+            }
+            while (nextStart < shortCircuitStarts.size() && shortCircuitStarts[nextStart].first < cursor) {
+                ++nextStart;
+            }
+            if (nextStart < shortCircuitStarts.size() && shortCircuitStarts[nextStart].first == cursor) {
+                startShortCircuit(shortCircuitStarts[nextStart].second);
+            }
+            if (context.node(cursor).kind == parse::NodeKind::functionStart) {
+                context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(cursor),
+                               "a function inside a block isn't built yet");
+                cursor = shape->closingOf(cursor);
+                continue;
+            }
+            visit(cursor);
+        }
+        rangeStarted = false;
+    }
+    return std::nullopt;
+}
+
+void BodyChecker::hideNames() {
+    hidden = context.scopes.hide();
+}
+
+void BodyChecker::showNames() {
+    context.scopes.show(std::move(hidden));
+    hidden = {};
+}
+
+void BodyChecker::startRange(parse::NodeRange range) {
     shape.emplace(context.tree, range);
     shortCircuitStarts.clear();
     rangeIntervals.clear();
@@ -78,22 +127,33 @@ void BodyChecker::checkNodes(parse::NodeRange range) {
     }
     std::ranges::sort(shortCircuitStarts);
     std::ranges::sort(rangeIntervals);
-    std::size_t nextStart = 0;
-    for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
-        while (nextStart < shortCircuitStarts.size() && shortCircuitStarts[nextStart].first < node) {
-            ++nextStart;
-        }
-        if (nextStart < shortCircuitStarts.size() && shortCircuitStarts[nextStart].first == node) {
-            startShortCircuit(shortCircuitStarts[nextStart].second);
-        }
-        if (context.node(node).kind == parse::NodeKind::functionStart) {
-            context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(node),
-                           "a function inside a block isn't built yet");
-            node = shape->closingOf(node);
-            continue;
-        }
-        visit(node);
+    nextStart = 0;
+    cursor = static_cast<std::uint32_t>(range.begin);
+    rangeStarted = true;
+}
+
+/*
+ * At a call of a function whose return type is left out and whose body no one has started: that function, which
+ * must be checked before this call can be. The scratch checker for the script's consts never waits: a const can't
+ * call anything, and says so.
+ */
+std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) const {
+    if (scratch || context.node(node).kind != parse::NodeKind::call) {
+        return std::nullopt;
     }
+    const auto start = std::ranges::find(operands.rbegin(), operands.rend(), OperandKind::callStart, &Operand::kind);
+    if (start == operands.rend() || std::next(start) == operands.rend()) {
+        return std::nullopt;
+    }
+    const Operand& callee = *std::next(start);
+    if (callee.kind != OperandKind::function) {
+        return std::nullopt;
+    }
+    const FunctionInfo& called = context.functions[callee.id];
+    if (called.returnWritten || called.state != BodyState::unchecked) {
+        return std::nullopt;
+    }
+    return callee.id;
 }
 
 Operand BodyChecker::pop() {
