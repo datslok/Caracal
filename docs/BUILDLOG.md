@@ -193,3 +193,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - That check's body is a scratch one, joining no program; a call in it needing a copy makes none and gives an error operand, while a call of a fully typed function finds the copy made with its first line.
 - `finish` keeps the return-type checks (a missing return or two return types still show) but writes nothing back for a body with no copy.
 - Plant caught: calls in an uncalled body making copies (3 functions, not 2).
+
+### `format-hooks` (Dec 5 2026)
+
+- Two mistakes at count 3, the user's yes to both: C++ edited by a script skipped the Edit hook's formatting; clang-format split long string literals mid-word, differently on each run.
+- A PostToolUse hook on Bash and PowerShell formats the C++ files git sees changed or new (`changed-format`); committed files untouched cost nothing.
+- The format check refuses a word split across adjacent literals, naming the line and pointing to a raw string; escapes before the quote pass. No such split was in the repo.
+- Plants caught: escapes not skipped (the passing cases refused); new files left out of the hook (a new header stayed unformatted).

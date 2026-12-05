@@ -17,7 +17,7 @@ A Python script that fails when a C++ file of ours does not match `.clang-format
 
 **`.clang-format`** keeps adjacent string literals on one line (`BreakAdjacentStringLiterals: false`): a literal split so the next character is not read into a hex escape, `"\xE2\x82" "a"`, must stay as written.
 
-**Long text in code** is built from rows or named strings joined with `+`, never from many adjacent literals: with `BreakAdjacentStringLiterals: false`, clang-format 23 squeezes a run of them onto one line, splits words into three-letter pieces, and a second run changes it again, so the hook and this check disagree.
+**Long text in code** is built from rows or named strings joined with `+`, never from many adjacent literals: with `BreakAdjacentStringLiterals: false`, clang-format 23 squeezes a run of them onto one line, splits words into three-letter pieces, and a second run changes it again, so the hook and this check disagree. **A word split across literals is refused** (`split_words`): a letter closing one literal and a letter opening the next, only spaces or line breaks between, gives `format: path:line: a word split across string literals; write it as a raw string`. An escape before the quote (`\n`, a hex escape such as `\xAC`) is no word, so it passes.
 
 ## How it runs
 
