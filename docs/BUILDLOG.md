@@ -218,3 +218,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Past `maxCallNotes` (10, 0 for all) a chain keeps its 5 nearest and 5 furthest calls, as Clang; a new `check::Options` holds it.
 - The recursion test now names the `fact(5.0)` call too.
 - Plant caught: alike messages never merged (the merge test and a message file failed).
+
+### `always-true-every-copy` (Dec 5 2026)
+
+- "Always true" inside a copy goes out only when every copy of its function warned at that place (the Dec 3 rule): `isAlive(health) := health >= 0` is quiet when called with a u8 and an i64, and warns with its call when only u8s call it.
+- Built on the held copy messages: grouped by place, whatever the words, then counted against the function's copies, so the cost grows with the warnings held.
+- Printing true or false isn't built yet, so the tests keep the answers in variables.
+- Plant caught: warning when one copy warned (the quiet test failed).

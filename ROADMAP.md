@@ -174,7 +174,7 @@ Milestone: a projectile simulation printing a table.
         - [x] An uncalled function's mistakes checked, but none built on an untyped parameter: `uncalled-names-checked`
         - [x] A `return` above the self-call settles the type, a written number too: `return-above-self-call`
         - [x] Errors in copies: the failing line, the calls in notes (10, a setting), alike merged: `errors-in-copies`
-        - [ ] Always-true warns only if so in every copy
+        - [x] Always-true warns only if so in every copy: `always-true-every-copy`
         - [ ] One machine function per copy, in a fixed order; the call stack names the copy
         - Later, with tuples: the limit on nested copies
     - [ ] Tuples, unpacking and `_`

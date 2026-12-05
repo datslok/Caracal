@@ -44,3 +44,13 @@ if lives <= 254:
     print(14)
 if lives > 0:
     print(15)
+
+# In a function with a type left out, it warns only when every copy's answer is fixed (docs/design/comparisons.md):
+# for an i8 `health >= 0` is a real test, so the u8 copy stays quiet; isCounted's one copy warns.
+isAlive(health) := health >= 0
+a := isAlive(lives)
+b := isAlive(small)
+# message at 30: always-true-or-false: always true: a u8 is at least 0 (1)
+# note at 43:6: count is a u8 in this copy, made by the call (16)
+isCounted(count) := count >= 0
+c := isCounted(lives)

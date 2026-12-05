@@ -117,8 +117,39 @@ std::vector<diagnostics::Note> callNotes(const Context& context, std::uint32_t f
 
 } // namespace
 
+namespace {
+
+// A warning whose truth depends on the type, so a copy alone can't say the line is wrong: "always true" for a u8 is a
+// real test for an i64 (docs/design/comparisons.md).
+bool holdsOnlyIfEveryCopy(diagnostics::Kind kind) {
+    return kind == diagnostics::Kind::alwaysTrueOrFalse;
+}
+
+// For each place a type-dependent warning was held: the copies warning there, whatever their words.
+std::map<std::pair<std::uint32_t, std::uint32_t>, std::vector<std::uint32_t>>
+copiesWarningAt(const std::vector<CopyMessage>& held) {
+    std::map<std::pair<std::uint32_t, std::uint32_t>, std::vector<std::uint32_t>> warning;
+    for (const CopyMessage& message : held) {
+        if (holdsOnlyIfEveryCopy(message.message.kind)) {
+            const base::Span span = *message.message.span;
+            std::ranges::copy(message.copies, std::back_inserter(warning[{span.start.value, span.length}]));
+        }
+    }
+    return warning;
+}
+
+} // namespace
+
 void Context::reportCopyMessages() {
+    const auto warning = copiesWarningAt(copyMessages);
     for (CopyMessage& held : copyMessages) {
+        if (holdsOnlyIfEveryCopy(held.message.kind)) {
+            const base::Span span = *held.message.span;
+            const std::size_t warned = warning.at({span.start.value, span.length}).size();
+            if (warned < functions[copies[held.copies.front()].definition].copies.size()) {
+                continue;
+            }
+        }
         for (const std::uint32_t copy : held.copies) {
             std::ranges::move(callNotes(*this, copy), std::back_inserter(held.message.notes));
         }
