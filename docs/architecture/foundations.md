@@ -37,7 +37,8 @@ A position is one 32-bit number across every loaded file: each file takes the ne
 ## `diagnostics/`
 
 - **`kinds.def`:** every kind of message in one list (Carbon's `kind.def`): its name in the code, its stable name for the JSON form (`cannot-read-file`, never changed once shipped), its severity. Each kind has a test that produces it.
-- **`Diagnostic`:** a kind, an optional span (none for a message about no place, like a file that can't be read) its text, lowercase with no full stop (`docs/design/errors.md`), and its help lines.
+- **`Diagnostic`:** a kind, an optional span (none for a message about no place, like a file that can't be read) its text, lowercase with no full stop (`docs/design/errors.md`), its notes and its help lines.
+- **`Note`:** another place the message needs, with its words (the call that made a copy, `docs/architecture/checker.md`); no span for words alone ("2 more calls between these").
 - **`Help`:** something to do, printed on its own `help:` line ("did you mean `fib`?"); a fact ("the largest is …") stays in the message. A help line may carry a `Fix`: edits (a span and the text put there; an empty span inserts) and how sure it is. `sure` only when the layer went on as if the fix were made: `x'` is then read as `x′`, `**` as `^`, a forgotten `:` as written; `maybe` for guesses.
 - **`Collector`:** `report` keeps every message and counts errors; `sorted` gives them by position, those without one first, and messages at one place in the order reported, so the output never depends on which phase ran first (rule 9).
 
@@ -46,18 +47,18 @@ A position is one 32-bit number across every loaded file: each file takes the ne
 `printMessages` (`diagnostics/print.cpp`) turns the sorted messages into text in the form `Options` names; the caller writes it and decides colour, knowing where it goes.
 
 - **Places** (`places.h`): the printer asks an interface for a position's file, line, column and line text; `SourceFiles` answers it from the layer above (Carbon's converter), so `diagnostics/` needs no file of its own.
-- **The human form,** Rust's shape (`docs/design/errors.md`): `error:` or `warning:` and the message, ` --> file:line:column`, the line with `^^^^` under the span (one `^` for an empty span, every line of a span over several), then each `help:`. A help with a fix shows each line it changes, the edits made, `~` under new text and `+` under an insertion. A blank line ends each message, and a count ends the run: `found 2 errors and 1 warning`.
-- **Colour,** when the caller asks (`docs/architecture/command-line.md` decides): ANSI's codes as Rust's *(from memory)*, the severity bold red or yellow, the message bold, the gutter bold blue, `help` bold cyan, fix marks bold green; the one-line form paints only the severity, the JSON form never.
+- **The human form,** Rust's shape (`docs/design/errors.md`): `error:` or `warning:` and the message, ` --> file:line:column`, the line with `^^^^` under the span (one `^` for an empty span, every line of a span over several), then each `note:` with its own ` --> ` line and underlined line, then each `help:`. The gutter fits the largest line of all. A help with a fix shows each line it changes, the edits made, `~` under new text and `+` under an insertion. A blank line ends each message, and a count ends the run: `found 2 errors and 1 warning`.
+- **Colour,** when the caller asks (`docs/architecture/command-line.md` decides): ANSI's codes as Rust's *(from memory)*, the severity bold red or yellow, the message bold, the gutter bold blue, `help` bold cyan, fix marks, `note` and its underline bold green; the one-line form paints only the severity, the JSON form never.
 - **Lining up:** a tab is shown as the lexer counts it, 4 spaces; marks are placed by screen width (`unicode::screenWidth`): a combining mark takes no place, Chinese or an emoji two.
 - **The JSON form** (`messageFormat=json`, `json.cpp`): one object a line, keys always in the same order, then a summary even for a clean run, so a tool always has a last line to read:
 
 ```
-{"type":"message","kind":"unknown-name","severity":"error","message":"`prnt` isn't defined","span":{"file":"fib.car","line":7,"column":11,"endLine":7,"endColumn":15,"byteStart":96,"byteEnd":100},"help":[{"message":"did you mean `print`? It's built in","fix":{"sureness":"maybe","edits":[{"span":{…},"text":"print"}]}}]}
+{"type":"message","kind":"unknown-name","severity":"error","message":"`prnt` isn't defined","span":{"file":"fib.car","line":7,"column":11,"endLine":7,"endColumn":15,"byteStart":96,"byteEnd":100},"notes":[],"help":[{"message":"did you mean `print`? It's built in","fix":{"sureness":"maybe","edits":[{"span":{…},"text":"print"}]}}]}
 {"type":"summary","errors":1,"warnings":0,"errorsShown":1}
 ```
 
-  Lines and columns count from 1 and bytes from the file's start from 0, each end just past the span, as rustc's. A message about no place has `"span":null`, a help without a fix `"fix":null`. Quotes, backslashes and control characters are escaped, other characters stay UTF-8, a broken byte becomes U+FFFD. The limit holds here too; `errorsShown` says how many of `errors` were.
-- **The one-line form** (`messageFormat=short`): `file:line:column: error: message`, no help, no count; a message about no place is `error: message`.
+  Lines and columns count from 1 and bytes from the file's start from 0, each end just past the span, as rustc's. A message about no place has `"span":null`, a help without a fix `"fix":null`; each note is `{"message","span"}`, its span null for none. Quotes, backslashes and control characters are escaped, other characters stay UTF-8, a broken byte becomes U+FFFD. The limit holds here too; `errorsShown` says how many of `errors` were.
+- **The one-line form** (`messageFormat=short`): `file:line:column: error: message`, each note a line of its own after it (`file:line:column: note: …`, or `note: …` for no place), no help, no count; a message about no place is `error: message`.
 - **The limit** (`maxErrors`, 20; 0 shows every one, as Clang): once that many errors are shown and more exist, nothing after is shown, warnings included, then `error: too many errors (20); fix these and run again, or raise --set maxErrors`. The count still names them all.
 - **Settings** (`options.h`): `messageFormat` (human, short, json), `color` (auto, always, never), `maxErrors`, flat in `pipeline::Settings`, as the messages name them.
 - **Cost:** grows with the messages shown and the lines they cover, never with the program.

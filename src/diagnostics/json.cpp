@@ -62,14 +62,20 @@ std::string jsonQuoted(std::string_view text) {
 }
 
 std::string jsonMessage(const Diagnostic& message, const Places& places) {
+    std::string notes;
+    for (const Note& note : message.notes) {
+        notes += std::format(R"({}{{"message":{},"span":{}}})", notes.empty() ? "" : ",", jsonQuoted(note.text),
+                             note.span ? span(*note.span, places) : "null");
+    }
     std::string helps;
     for (const Help& each : message.help) {
         helps += (helps.empty() ? "" : ",") + help(each, places);
     }
     const std::string_view severityName = severity(message.kind) == Severity::error ? "error" : "warning";
-    return std::format(R"({{"type":"message","kind":"{}","severity":"{}","message":{},"span":{},"help":[{}]}})",
-                       stableName(message.kind), severityName, jsonQuoted(message.message),
-                       message.span ? span(*message.span, places) : "null", helps);
+    return std::format(
+        R"({{"type":"message","kind":"{}","severity":"{}","message":{},"span":{},"notes":[{}],"help":[{}]}})",
+        stableName(message.kind), severityName, jsonQuoted(message.message),
+        message.span ? span(*message.span, places) : "null", notes, helps);
 }
 
 std::string jsonSummary(std::size_t errors, std::size_t warnings, std::size_t errorsShown) {

@@ -31,11 +31,19 @@ struct Help {
     std::optional<Fix> fix = std::nullopt;
 };
 
+// Another place a message needs, shown with its line of code (docs/design/errors.md): the call that made a copy. No
+// span: words alone ("2 more calls between these").
+struct Note {
+    std::string text;
+    std::optional<base::Span> span = std::nullopt;
+};
+
 // One message about the user's code. No span: about no place in the source (a file that can't be read).
 struct Diagnostic {
     Kind kind;
     std::optional<base::Span> span;
     std::string message;
+    std::vector<Note> notes = {};
     std::vector<Help> help = {};
 };
 

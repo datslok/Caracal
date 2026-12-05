@@ -6,6 +6,7 @@ namespace {
 
 const std::string_view commentStart = "# message at ";
 const std::string_view helpStart = "# help: ";
+const std::string_view noteStart = "# note";
 const std::string_view fixStart = "# fix ";
 
 // The file's lines, each with its line ending; text after the last line ending is a last line without one.
@@ -34,10 +35,11 @@ std::string_view messageCommentBody(std::string_view line) {
     return line;
 }
 
-// Whether a line is one of the help or fix lines written under a message.
-bool isHelpOrFixComment(std::string_view line) {
+// Whether a line is one of the note, help or fix lines written under a message.
+bool isUnderMessageComment(std::string_view line) {
     line.remove_prefix(indentationOf(line).size());
-    return line.starts_with(helpStart) || line.starts_with(fixStart);
+    return line.starts_with(std::string(noteStart) + ": ") || line.starts_with(std::string(noteStart) + " at ") ||
+           line.starts_with(helpStart) || line.starts_with(fixStart);
 }
 
 // In double quotes, with `"`, `\` and line ends escaped, so any edit's text reads back on one line.
@@ -69,9 +71,24 @@ std::string fixLine(const PlacedFix& fix, std::uint32_t messageLine) {
     return line;
 }
 
+// `# note at 2:7: made by the call (13)`, the line left out as for a fix's edit; `# note: …` about no place.
+std::string noteLine(const PlacedNote& note, std::uint32_t messageLine) {
+    if (!note.place) {
+        return std::format("{}: {}\n", noteStart, note.text);
+    }
+    const PlacedSpan& place = *note.place;
+    const std::string at =
+        place.line == messageLine ? std::format("{}", place.column) : std::format("{}:{}", place.line, place.column);
+    return std::format("{} at {}: {} ({})\n", noteStart, at, note.text, place.length);
+}
+
 std::string commentFor(const PlacedMessage& message, std::string_view indentation) {
     std::string comment = std::format("{}{}{}: {}: {} ({})\n", indentation, commentStart, message.column, message.kind,
                                       message.text, message.length);
+    for (const PlacedNote& note : message.notes) {
+        comment += indentation;
+        comment += noteLine(note, message.line);
+    }
     for (const PlacedHelp& help : message.help) {
         comment += std::format("{}{}{}\n", indentation, helpStart, help.text);
         if (help.fix) {
@@ -85,13 +102,13 @@ std::string commentFor(const PlacedMessage& message, std::string_view indentatio
 
 std::string withoutMessageComments(std::string_view fileText) {
     std::string code;
-    // Help and fix lines are the test's only right under a message, so a comment of the test's own that happens to
-    // start `# help:` stays.
+    // Note, help and fix lines are the test's only right under a message, so a comment of the test's own that happens
+    // to start `# help:` stays.
     bool underMessage = false;
     for (std::string_view line : linesOf(fileText)) {
         if (!messageCommentBody(line).empty()) {
             underMessage = true;
-        } else if (!(underMessage && isHelpOrFixComment(line))) {
+        } else if (!(underMessage && isUnderMessageComment(line))) {
             underMessage = false;
             code += line;
         }

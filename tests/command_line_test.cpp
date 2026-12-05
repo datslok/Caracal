@@ -155,6 +155,8 @@ TEST(aRunListsTheSettings) {
     const std::string wholeNumberBits =
         std::string("wholeNumberBits = 4096  (64 to 65536)  ") +
         "Bits a written whole number, or a step in working one out, may take while compiling\n";
+    const std::string maxCallNotes = std::string("maxCallNotes = 10  (0 to 1000000)  ") +
+                                     "How many calls an error inside a copy names; 0 names every one\n";
     const std::string optimize =
         "optimize = 2  (0 to 3)  How hard LLVM optimises the program: 0 compiles fastest, 3 tries hardest\n";
     const std::string processor =
@@ -171,8 +173,8 @@ TEST(aRunListsTheSettings) {
     const std::string maxErrors = std::string("maxErrors = 20  (0 to 1000000)  ") +
                                   "How many errors a run shows before it stops showing them; 0 shows every one\n";
     CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + cacheFolder + keepDays +
-                                   wholeNumberBits + overflowRoom + optimize + processor + stack + format + color +
-                                   maxErrors);
+                                   wholeNumberBits + maxCallNotes + overflowRoom + optimize + processor + stack +
+                                   format + color + maxErrors);
 }
 
 // The decided names (docs/design/errors.md): `--set maxErrors`, `--set color=never`, `--set messageFormat=json`.

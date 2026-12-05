@@ -28,14 +28,15 @@ struct FrontEnd {
 enum class Through { parse, check };
 
 inline std::unique_ptr<FrontEnd> runFrontEnd(std::string text, Through through = Through::check,
-                                             const lex::Options& options = {}) {
+                                             const lex::Options& options = {},
+                                             const check::Options& checkOptions = {}) {
     auto front = std::make_unique<FrontEnd>();
     front->file = *front->files.add("test.car", std::move(text), front->collector);
     front->tokens = lex::tokenize(front->files, front->file, front->names, options, front->collector);
     front->tree = parse::parseFile(front->tokens, front->files, front->collector);
     if (through == Through::check) {
-        front->program =
-            check::checkFile(front->tree, front->tokens, front->names, options, front->files, front->collector);
+        front->program = check::checkFile(front->tree, front->tokens, front->names, options, checkOptions, front->files,
+                                          front->collector);
     }
     return front;
 }

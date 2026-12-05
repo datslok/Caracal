@@ -65,7 +65,7 @@ int main() {
         const parse::Tree tree = parse::parseFile(lexed, files, collector);
         bestParsing = std::min(bestParsing, secondsSince(parseStart));
         const Clock::time_point checkStart = Clock::now();
-        const program::Program checked = check::checkFile(tree, lexed, names, {}, files, collector);
+        const program::Program checked = check::checkFile(tree, lexed, names, {}, {}, files, collector);
         bestChecking = std::min(bestChecking, secondsSince(checkStart));
         tokens = lexed.tokens.size();
         nodes = tree.size();

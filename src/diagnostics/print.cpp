@@ -51,8 +51,8 @@ std::string_view severityName(Severity severity) {
 }
 
 // ANSI's colour codes, as Rust paints its messages (from memory): bold red errors, bold yellow warnings, a bold blue
-// gutter, a bold cyan `help`, bold green fixes, the message bold.
-enum class Ink { error, warning, gutter, help, fix, bold };
+// gutter, a bold cyan `help`, bold green fixes and notes, the message bold.
+enum class Ink { error, warning, gutter, help, fix, note, bold };
 
 struct Paint {
     bool on = false;
@@ -61,7 +61,7 @@ struct Paint {
         if (!on || text.empty()) {
             return std::string(text);
         }
-        static constexpr std::string_view codes[] = {"1;31", "1;33", "1;34", "1;36", "1;32", "1"};
+        static constexpr std::string_view codes[] = {"1;31", "1;33", "1;34", "1;36", "1;32", "1;32", "1"};
         return std::format("\x1b[{}m{}\x1b[0m", codes[static_cast<int>(ink)], text);
     }
 
@@ -106,6 +106,11 @@ std::uint32_t lastLineOf(const Places& places, base::Span span) {
 
 Gutter gutterFor(const Diagnostic& message, const Places& places, Paint paint) {
     std::uint32_t largest = lastLineOf(places, *message.span);
+    for (const Note& note : message.notes) {
+        if (note.span) {
+            largest = std::max(largest, lastLineOf(places, *note.span));
+        }
+    }
     for (const Help& help : message.help) {
         if (help.fix) {
             for (const Edit& edit : help.fix->edits) {
@@ -174,21 +179,41 @@ std::string helpLine(const Help& help, Paint paint) {
     return paint("help", Ink::help) + ": " + help.text + "\n";
 }
 
+// ` --> file:line:column`, then a bar: where a span is, before its lines.
+std::string placeLines(const Places& places, base::Span span, const Gutter& gutter) {
+    const Place start = places.place(span.start);
+    return gutter.paint(std::string(gutter.width, ' ') + "-->", Ink::gutter) +
+           std::format(" {}:{}:{}\n", start.fileName, start.line, start.column) + gutter.bar();
+}
+
+// Its words, then its place shown as a message's own (docs/design/errors.md).
+std::string noteLines(const Note& note, const Places& places, const Gutter& gutter) {
+    std::string text = gutter.paint("note", Ink::note) + ": " + note.text + "\n";
+    if (note.span) {
+        text += placeLines(places, *note.span, gutter) + snippet(places, *note.span, gutter, Ink::note);
+    }
+    return text;
+}
+
 std::string humanMessage(const Diagnostic& message, const Places& places, Paint paint) {
     const Severity severity = diagnostics::severity(message.kind);
     std::string text = paint.severity(severity) + paint(": " + message.message, Ink::bold) + "\n";
     if (!message.span) {
+        // No line of code shown, so no gutter: a note's words alone.
+        for (const Note& note : message.notes) {
+            text += paint("note", Ink::note) + ": " + note.text + "\n";
+        }
         for (const Help& help : message.help) {
             text += helpLine(help, paint);
         }
         return text;
     }
     const Gutter gutter = gutterFor(message, places, paint);
-    const Place start = places.place(message.span->start);
-    text += paint(std::string(gutter.width, ' ') + "-->", Ink::gutter) +
-            std::format(" {}:{}:{}\n", start.fileName, start.line, start.column);
-    text += gutter.bar();
+    text += placeLines(places, *message.span, gutter);
     text += snippet(places, *message.span, gutter, inkOf(severity));
+    for (const Note& note : message.notes) {
+        text += noteLines(note, places, gutter);
+    }
     if (!message.help.empty()) {
         text += gutter.bar();
     }
@@ -207,7 +232,17 @@ std::string oneLineMessage(const Diagnostic& message, const Places& places, Pain
         return std::format("{}: {}\n", severity, message.message);
     }
     const Place start = places.place(message.span->start);
-    return std::format("{}:{}:{}: {}: {}\n", start.fileName, start.line, start.column, severity, message.message);
+    std::string text =
+        std::format("{}:{}:{}: {}: {}\n", start.fileName, start.line, start.column, severity, message.message);
+    for (const Note& note : message.notes) {
+        if (!note.span) {
+            text += std::format("{}: {}\n", paint("note", Ink::note), note.text);
+            continue;
+        }
+        const Place at = places.place(note.span->start);
+        text += std::format("{}:{}:{}: {}: {}\n", at.fileName, at.line, at.column, paint("note", Ink::note), note.text);
+    }
+    return text;
 }
 
 std::string counted(std::size_t count, std::string_view what) {

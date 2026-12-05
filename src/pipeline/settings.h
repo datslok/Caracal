@@ -1,6 +1,7 @@
 #pragma once
 
 #include "base/settings.h"
+#include "check/options.h"
 #include "codegen/options.h"
 #include "diagnostics/options.h"
 #include "lex/options.h"
@@ -32,6 +33,7 @@ struct Settings {
     bool timeReport = false;
     CacheSettings cache;
     lex::Options lex;
+    check::Options check;
     lower::Options lower;
     codegen::Options codegen;
     diagnostics::Options diagnostics;

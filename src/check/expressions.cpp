@@ -331,11 +331,7 @@ bool BodyChecker::fits(const Operand& operand, Type type) const {
 }
 
 std::string BodyChecker::describe(Type type) const {
-    if (!program::isBuilt(type)) {
-        return check::describe(type);
-    }
-    const std::string name = context.program.types.name(type);
-    return std::string(name.front() == 'I' ? "an " : "a ") + name;
+    return context.describe(type);
 }
 
 std::string BodyChecker::describeOperand(const Operand& operand) const {
@@ -1099,7 +1095,7 @@ Operand BodyChecker::call(std::uint32_t node) {
         result = callPrint(callee, arguments);
         break;
     case OperandKind::function:
-        result = callFunction(callee, arguments);
+        result = callFunction(callee, arguments, span);
         break;
     case OperandKind::error:
         break;
@@ -1186,7 +1182,7 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
     return key;
 }
 
-Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& arguments) {
+Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan) {
     const FunctionInfo& called = context.functions[callee.id];
     const std::string_view name = context.names.text(called.name);
     const std::size_t count = called.parameterTypes.size();
@@ -1216,7 +1212,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return {.kind = OperandKind::error};
     }
     const std::vector<Type> key = copyKey(called, arguments).value();
-    const std::uint32_t copied = context.copyFor(callee.id, key);
+    const std::uint32_t copied = context.copyFor(callee.id, key, callSpan, copy);
     CopyInfo& calledCopy = context.copies[copied];
     // A call of itself: a return above settled the type, or the written numbers returned so far settle it now.
     if (calledCopy.state == BodyState::open && !called.returnWritten && !calledCopy.returnType) {

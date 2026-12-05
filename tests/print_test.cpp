@@ -145,6 +145,38 @@ TEST(aMessageAboutNoPlaceIsItsLineAlone) {
     CHECK_EQUAL(printed.print(), "error: can't read `gone.car`\n\nfound 1 error\n");
 }
 
+// A note shows its own place as the message shows its own, after the message's lines and before its help
+// (docs/design/errors.md); the gutter fits the largest line of all.
+TEST(aNoteShowsItsPlaceAfterTheMessageAndBeforeTheHelp) {
+    std::string text = "double(x) := 2 * x\n";
+    for (int line = 2; line <= 9; ++line) {
+        text += "\n";
+    }
+    text += "print(double(1 < 2))\n";
+    Printed printed(text);
+    printed.collector.report(
+        {.kind = diagnostics::Kind::mismatchedTypes,
+         .span = printed.span(17, 1),
+         .message = "`*` takes numbers, but this is true or false",
+         .notes = {{.text = "x is true or false in this copy, made by the call", .span = printed.span(33, 13)}},
+         .help = {{.text = "pass a number"}}});
+    CHECK_EQUAL(printed.print(),
+                std::string("error: `*` takes numbers, but this is true or false\n") + "  --> test.car:1:18\n" +
+                    "   |\n" + " 1 | double(x) := 2 * x\n" + "   |                  ^\n" +
+                    "note: x is true or false in this copy, made by the call\n" + "  --> test.car:10:7\n" + "   |\n" +
+                    "10 | print(double(1 < 2))\n" + "   |       ^^^^^^^^^^^^^\n" + "   |\n" + "help: pass a number\n" +
+                    "\n" + "found 1 error\n");
+}
+
+TEST(aNoteAboutNoPlaceIsItsLineAlone) {
+    Printed printed("x\n");
+    printed.collector.report({.kind = diagnostics::Kind::unknownName,
+                              .span = printed.span(0, 1),
+                              .message = "`x` isn't defined",
+                              .notes = {{.text = "3 more calls between these"}}});
+    CHECK(printed.print().find("  | ^\nnote: 3 more calls between these\n\nfound 1 error\n") != std::string::npos);
+}
+
 TEST(noMessagesPrintNothing) {
     Printed printed("print(1)\n");
     CHECK_EQUAL(printed.print(), "");
@@ -187,6 +219,19 @@ TEST(theOneLineFormIsOneLineAMessage) {
                               .help = {{.text = "did you mean `print`?"}}});
     printed.collector.report({.kind = diagnostics::Kind::cannotReadFile, .message = "can't read `gone.car`"});
     CHECK_EQUAL(printed.print(shortForm), "error: can't read `gone.car`\ntest.car:2:1: error: `prnt` isn't defined\n");
+}
+
+// Each note a line of its own under its message, as GCC's: its place first when it has one.
+TEST(theOneLineFormGivesEachNoteALine) {
+    Printed printed("x\nf(x)\n");
+    printed.collector.report(
+        {.kind = diagnostics::Kind::unknownName,
+         .span = printed.span(0, 1),
+         .message = "`x` isn't defined",
+         .notes = {{.text = "made by the call", .span = printed.span(2, 4)}, {.text = "3 more calls between these"}}});
+    const std::string expected = std::string("test.car:1:1: error: `x` isn't defined\n") +
+                                 "test.car:2:1: note: made by the call\n" + "note: 3 more calls between these\n";
+    CHECK_EQUAL(printed.print(shortForm), expected);
 }
 
 // The fixed line's marks are placed by screen width too: `θ` before the edit is two bytes but one place.
@@ -244,7 +289,7 @@ TEST(theJsonFormIsAnObjectALineThenTheSummary) {
         R"({"file":"test.car","line":1,"column":1,"endLine":1,"endColumn":5,"byteStart":0,"byteEnd":4})";
     const std::string message = std::string(R"({"type":"message","kind":"unknown-name","severity":"error",)") +
                                 R"("message":"`prnt` isn't defined","span":)" + span +
-                                R"(,"help":[{"message":"did you mean `print`? It's built in","fix":)" +
+                                R"(,"notes":[],"help":[{"message":"did you mean `print`? It's built in","fix":)" +
                                 R"({"sureness":"maybe","edits":[{"span":)" + span + R"(,"text":"print"}]}}]})";
     const std::string summary = R"({"type":"summary","errors":1,"warnings":0,"errorsShown":1})";
     CHECK_EQUAL(printed.print(jsonForm), message + "\n" + summary + "\n");
@@ -257,7 +302,22 @@ TEST(jsonGivesNoPlaceAsNullAndAHelpWithoutAFixAsNull) {
                               .help = {{.text = "check the name"}}});
     CHECK(printed.print(jsonForm).starts_with(
         R"({"type":"message","kind":"cannot-read-file","severity":"error","message":"can't read `gone.car`",)" +
-        std::string(R"("span":null,"help":[{"message":"check the name","fix":null}]})") + "\n"));
+        std::string(R"("span":null,"notes":[],"help":[{"message":"check the name","fix":null}]})") + "\n"));
+}
+
+// Each note its words and its place, or null for none, before the help.
+TEST(jsonListsTheNotes) {
+    Printed printed("x\nf(x)\n");
+    printed.collector.report(
+        {.kind = diagnostics::Kind::unknownName,
+         .span = printed.span(0, 1),
+         .message = "`x` isn't defined",
+         .notes = {{.text = "made by the call", .span = printed.span(2, 4)}, {.text = "3 more calls between these"}}});
+    const std::string callSpan =
+        R"({"file":"test.car","line":2,"column":1,"endLine":2,"endColumn":5,"byteStart":2,"byteEnd":6})";
+    CHECK(printed.print(jsonForm).find(R"("notes":[{"message":"made by the call","span":)" + callSpan +
+                                       R"(},{"message":"3 more calls between these","span":null}],"help":[])") !=
+          std::string::npos);
 }
 
 // Columns count characters, bytes count bytes: `θ²` is two of one and four of the other.
@@ -374,6 +434,19 @@ TEST(jsonIsNeverPainted) {
     printed.collector.report(
         {.kind = diagnostics::Kind::unknownName, .span = printed.span(0, 4), .message = "`prnt` isn't defined"});
     CHECK_EQUAL(printed.print(jsonForm, true), printed.print(jsonForm, false));
+}
+
+// `note` and its underline bold green, as Rust paints a note's label (from memory); its place's gutter blue.
+TEST(aNoteIsPaintedGreen) {
+    Printed printed("x\nf(x)\n");
+    printed.collector.report({.kind = diagnostics::Kind::unknownName,
+                              .span = printed.span(0, 1),
+                              .message = "`x` isn't defined",
+                              .notes = {{.text = "made by the call", .span = printed.span(2, 4)}}});
+    const std::string note = green + "note" + reset + ": made by the call\n" + blue + " -->" + reset +
+                             " test.car:2:1\n" + blue + "  |" + reset + "\n" + blue + "2 |" + reset + " f(x)\n" + blue +
+                             "  |" + reset + " " + green + "^^^^" + reset + "\n";
+    CHECK(printed.print({}, true).find(note) != std::string::npos);
 }
 
 TEST(withoutColourThereIsNoEscape) {

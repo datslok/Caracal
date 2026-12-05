@@ -4,6 +4,7 @@ add_library(check STATIC
     constants.cpp
     empty_intervals.cpp
     context.cpp
+    options.cpp
     expressions.cpp
     powers.cpp
     scopes.cpp

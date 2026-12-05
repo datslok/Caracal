@@ -23,7 +23,8 @@ std::string_view Context::textOf(base::Span span) const {
 
 // Found among the definition's own copies, so the search grows with how many types it is called with, not with the
 // program.
-std::uint32_t Context::copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes) {
+std::uint32_t Context::copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes,
+                               std::optional<base::Span> call, std::optional<std::uint32_t> caller) {
     FunctionInfo& info = functions[definition];
     for (const std::uint32_t id : info.copies) {
         if (copies[id].parameterTypes == parameterTypes) {
@@ -38,14 +39,101 @@ std::uint32_t Context::copyFor(std::uint32_t definition, const std::vector<progr
     copies.push_back({.definition = definition,
                       .function = function,
                       .parameterTypes = parameterTypes,
-                      .returnType = info.writtenReturnType});
+                      .returnType = info.writtenReturnType,
+                      .madeBy = namedByTypes ? call : std::nullopt,
+                      .madeIn = namedByTypes ? caller : std::nullopt});
     info.copies.push_back(id);
     return id;
 }
 
 void Context::report(diagnostics::Kind kind, base::Span span, std::string message,
                      std::vector<diagnostics::Help> help) {
-    collector.report({.kind = kind, .span = span, .message = std::move(message), .help = std::move(help)});
+    diagnostics::Diagnostic diagnostic = {
+        .kind = kind, .span = span, .message = std::move(message), .help = std::move(help)};
+    if (openBodies.empty() || !copies[openBodies.back()].madeBy) {
+        collector.report(std::move(diagnostic));
+        return;
+    }
+    const std::uint32_t copy = openBodies.back();
+    const auto [at, added] =
+        copyMessageAt.try_emplace({span.start.value, span.length, kind, diagnostic.message}, copyMessages.size());
+    if (added) {
+        copyMessages.push_back({.message = std::move(diagnostic), .copies = {copy}});
+        return;
+    }
+    std::vector<std::uint32_t>& alike = copyMessages[at->second].copies;
+    if (std::ranges::find(alike, copy) == alike.end()) {
+        alike.push_back(copy);
+    }
+}
+
+namespace {
+
+// "x is an i64 and y is true or false": each parameter whose type was left out, as this copy has it.
+std::string untypedParameters(const Context& context, const CopyInfo& copy) {
+    const FunctionInfo& info = context.functions[copy.definition];
+    std::vector<std::string> parts;
+    for (std::size_t index = 0; index < info.parameterTypes.size(); ++index) {
+        if (!info.parameterTypes[index]) {
+            parts.push_back(std::format("{} is {}", context.names.text(info.parameterNames[index]),
+                                        context.describe(copy.parameterTypes[index])));
+        }
+    }
+    std::string text;
+    for (std::size_t index = 0; index < parts.size(); ++index) {
+        const bool last = index + 1 == parts.size();
+        text += index == 0 ? "" : (last ? " and " : ", ");
+        text += parts[index];
+    }
+    return text;
+}
+
+// A note for each call from the copy out to the script, nearest first; past the limit, the nearest half and the
+// furthest half with a note counting those between, as Clang's (docs/design/functions.md).
+std::vector<diagnostics::Note> callNotes(const Context& context, std::uint32_t failing) {
+    std::vector<diagnostics::Note> chain;
+    for (std::optional<std::uint32_t> at = failing; at && context.copies[*at].madeBy; at = context.copies[*at].madeIn) {
+        const CopyInfo& copy = context.copies[*at];
+        const std::string which =
+            chain.empty()
+                ? "this copy"
+                : std::format("this copy of `{}`", context.names.text(context.functions[copy.definition].name));
+        chain.push_back({.text = std::format("{} in {}, made by the call", untypedParameters(context, copy), which),
+                         .span = copy.madeBy});
+    }
+    const auto limit = static_cast<std::size_t>(context.checkOptions.maxCallNotes);
+    if (limit == 0 || chain.size() <= limit) {
+        return chain;
+    }
+    const std::size_t nearest = (limit + 1) / 2;
+    const std::size_t furthest = limit / 2;
+    const std::size_t skipped = chain.size() - nearest - furthest;
+    std::vector<diagnostics::Note> shown(chain.begin(), chain.begin() + static_cast<std::ptrdiff_t>(nearest));
+    shown.push_back({.text = std::format("{} more call{} between these; `--set maxCallNotes=0` shows every one",
+                                         skipped, skipped == 1 ? "" : "s")});
+    shown.insert(shown.end(), chain.end() - static_cast<std::ptrdiff_t>(furthest), chain.end());
+    return shown;
+}
+
+} // namespace
+
+void Context::reportCopyMessages() {
+    for (CopyMessage& held : copyMessages) {
+        for (const std::uint32_t copy : held.copies) {
+            std::ranges::move(callNotes(*this, copy), std::back_inserter(held.message.notes));
+        }
+        collector.report(std::move(held.message));
+    }
+    copyMessages.clear();
+    copyMessageAt.clear();
+}
+
+std::string Context::describe(program::Type type) const {
+    if (!program::isBuilt(type)) {
+        return check::describe(type);
+    }
+    const std::string name = program.types.name(type);
+    return std::string(name.front() == 'I' ? "an " : "a ") + name;
 }
 
 void Context::reportUnknown(base::NameId name, base::Span span) {
