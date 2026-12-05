@@ -15,5 +15,6 @@ fact(n) :=
     if n < 2:
         return 1
     # message at 12: return-types-differ: `fact` returns an i64 on line 13 but an f64 on line 14 (15)
+    # note at 15:7: n is an f64 in this copy, made by the call (9)
     return n * fact(n - 1)
 print(fact(5.0))

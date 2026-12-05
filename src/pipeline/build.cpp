@@ -38,7 +38,7 @@ bool buildProgram(const std::filesystem::path& sourceFile, const std::filesystem
     }();
     const program::Program checked = [&] {
         const auto checking = times.time("checking");
-        return check::checkFile(tree, tokens, names, settings.lex, files, collector);
+        return check::checkFile(tree, tokens, names, settings.lex, settings.check, files, collector);
     }();
     if (collector.errorCount() > 0) {
         return false;

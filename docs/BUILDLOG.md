@@ -209,3 +209,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The message now says why: "calls itself before any `return` says what it gives"; its exact fix (`fib(n: i64) -> i64 :=`) is still its own roadmap step.
 - `true` and `false` aren't built in yet: the even/odd test returns 1 and 0.
 - Plants caught: the guess not taken by the call (`fact` refused); a settled type not published (`fib` refused).
+
+### `errors-in-copies` (Dec 5 2026)
+
+- A mistake inside a copy points at the failing line, with a note per call that made the copy, out to the script; the user's choice of note shape, B: each call shown as a message shows its line, best for learners and agents alike.
+- Messages gained notes: printed with their own ` --> ` and underline, a line each in the short form, a `notes` list in JSON (always there, empty for none).
+- Copies failing at one place with the same kind and words give one message; held until every body is checked, then given their notes, so the order stays the file's.
+- Past `maxCallNotes` (10, 0 for all) a chain keeps its 5 nearest and 5 furthest calls, as Clang; a new `check::Options` holds it.
+- The recursion test now names the `fact(5.0)` call too.
+- Plant caught: alike messages never merged (the merge test and a message file failed).

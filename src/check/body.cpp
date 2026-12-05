@@ -174,7 +174,7 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
     if (!key) {
         return std::nullopt;
     }
-    const std::uint32_t needed = context.copyFor(callee.id, *key);
+    const std::uint32_t needed = context.copyFor(callee.id, *key, joined(callee.span, context.nodeSpan(node)), copy);
     if (called.returnWritten || context.copies[needed].state != BodyState::unchecked) {
         return std::nullopt;
     }

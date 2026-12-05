@@ -346,12 +346,13 @@ void workOutScriptConsts(Context& context) {
 } // namespace
 
 program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& tokens, const base::Interner& names,
-                           const lex::Options& options, const source::SourceFiles& files,
+                           const lex::Options& options, const Options& checkOptions, const source::SourceFiles& files,
                            diagnostics::Collector& collector) {
     Context context = {.tree = tree,
                        .tokens = tokens,
                        .names = names,
                        .options = options,
+                       .checkOptions = checkOptions,
                        .files = files,
                        .collector = collector,
                        .program = {},
@@ -380,6 +381,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     checkFrom(context, std::move(script), std::nullopt);
     checkWaitingCopies(context);
     checkUncalledDefinitions(context);
+    context.reportCopyMessages();
     return std::move(context.program);
 }
 

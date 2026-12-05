@@ -61,6 +61,14 @@ std::vector<PlacedMessage> placedMessagesOf(const FrontEnd& front) {
                                 .kind = std::string(diagnostics::stableName(message.kind)),
                                 .text = message.message,
                                 .length = message.span->length};
+        for (const diagnostics::Note& note : message.notes) {
+            std::optional<PlacedSpan> place;
+            if (note.span) {
+                const source::Location noteAt = front.files.locate(note.span->start);
+                place = PlacedSpan{.line = noteAt.line, .column = noteAt.column, .length = note.span->length};
+            }
+            placed.notes.push_back({.text = note.text, .place = place});
+        }
         for (const diagnostics::Help& help : message.help) {
             placed.help.push_back({.text = help.text, .fix = placedFixOf(front, help.fix)});
         }
@@ -165,6 +173,26 @@ TEST(takingCommentsOutTakesHelpAndFixLinesToo) {
                              "prnt(1)\n# help: a comment of the test's own, under no message, stays\n";
     CHECK_EQUAL(withoutMessageComments(file),
                 "prnt(1)\n# help: a comment of the test's own, under no message, stays\n");
+}
+
+// Notes go between the message and its help, as printed: a note's place as a fix's edit gives it, the line only when
+// it isn't the message's; a note about no place is its words alone.
+TEST(notesGoUnderTheirMessageBeforeTheHelp) {
+    PlacedMessage message = unknownPrnt(1, 1);
+    message.notes = {{.text = "made here", .place = PlacedSpan{.line = 2, .column = 3, .length = 5}},
+                     {.text = "and here", .place = PlacedSpan{.line = 1, .column = 6, .length = 1}},
+                     {.text = "3 more calls between these"}};
+    message.help = {{.text = "no fix here"}};
+    CHECK_EQUAL(withMessageComments("prnt(1)\nx\n", {message}),
+                unknownPrntComment + "# note at 2:3: made here (5)\n# note at 6: and here (1)\n" +
+                    "# note: 3 more calls between these\n# help: no fix here\nprnt(1)\nx\n");
+}
+
+TEST(takingCommentsOutTakesNoteLinesToo) {
+    const std::string file = unknownPrntComment + "# note at 2:3: made here (5)\n# note: more\nprnt(1)\n" +
+                             "# note: a comment of the test's own, under no message, stays\n";
+    CHECK_EQUAL(withoutMessageComments(file),
+                "prnt(1)\n# note: a comment of the test's own, under no message, stays\n");
 }
 
 TEST(theKindsOfAFilesMessagesAreFound) {

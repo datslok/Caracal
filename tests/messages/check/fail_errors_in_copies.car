@@ -1,0 +1,32 @@
+# A mistake inside a copy: the failing line, then a note for each call that made the copy (docs/design/functions.md).
+# message at 18: mismatched-types: `*` takes numbers, but this is true or false (1)
+# note at 3:24: x is true or false in this copy, made by the call (9)
+# note at 4:7: y is true or false in this copy of `quadruple`, made by the call (16)
+double(x) := 2 * x
+quadruple(y) := double(double(y))
+print(quadruple(1 < 2))
+
+# The same words at the same place from two copies: one message, naming both calls.
+f(x) :=
+    # message at 13: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+    # note at 10:7: x is an i64 in this copy, made by the call (4)
+    # note at 11:7: x is an f64 in this copy, made by the call (6)
+    n: u8 = 300
+    return x
+print(f(1))
+print(f(2.5))
+
+# Different words at the same place stay two messages.
+# message at 18: mismatched-types: `*` takes numbers, but this is true or false (1)
+# note at 15:7: x is true or false in this copy, made by the call (13)
+# message at 18: mismatched-types: `*` takes numbers, but this is an Interval[i64] (1)
+# note at 16:6: x is an Interval[i64] in this copy, made by the call (14)
+triple(x) := 3 * x
+print(triple(1 < 2))
+r := triple(1 .. 2)
+
+# Only the parameters whose type was left out are named.
+# message at 27: mismatched-types: `*` takes numbers, but this is true or false (1)
+# note at 20:7: a is an i64 and b is true or false in this copy, made by the call (19)
+pick(a, scale: f64, b) := b * scale
+print(pick(1, 2.0, 1 < 2))

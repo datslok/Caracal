@@ -10,7 +10,8 @@
 // line above the line it is about: `# message at 7: unknown-name: `prnt` isn't defined (4)`, the column, the
 // message's stable name, its text and the length it underlines. Under it, each help line (`# help: …`) and its
 // fix, if any (`# fix maybe: 7:11 (4) "fib"`: line, column, length in bytes, the new text quoted, edits split by
-// commas). These turn a file into its code and back.
+// commas). Notes come before the help: `# note at 2:7: made by the call (13)`, or `# note: …` for none. These turn
+// a file into its code and back.
 
 struct PlacedEdit {
     std::uint32_t line = 1;
@@ -29,12 +30,24 @@ struct PlacedHelp {
     std::optional<PlacedFix> fix = std::nullopt;
 };
 
+struct PlacedSpan {
+    std::uint32_t line = 1;
+    std::uint32_t column = 1;
+    std::uint32_t length = 0;
+};
+
+struct PlacedNote {
+    std::string text;
+    std::optional<PlacedSpan> place = std::nullopt;
+};
+
 struct PlacedMessage {
     std::uint32_t line = 1;
     std::uint32_t column = 1;
     std::string kind;
     std::string text;
     std::uint32_t length = 0;
+    std::vector<PlacedNote> notes = {};
     std::vector<PlacedHelp> help = {};
 };
 

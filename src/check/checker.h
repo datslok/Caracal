@@ -4,6 +4,7 @@
 
 #include "base/big_integer.h"
 #include "base/interner.h"
+#include "check/options.h"
 #include "check/scopes.h"
 #include "check/tree_shape.h"
 #include "diagnostics/collector.h"
@@ -13,9 +14,11 @@
 #include "source/source_files.h"
 
 #include <cstdint>
+#include <map>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <tuple>
 #include <vector>
 
 namespace check {
@@ -62,6 +65,18 @@ struct CopyInfo {
     // call of itself settles (docs/design/functions.md).
     std::optional<program::Type> returnGuess = std::nullopt;
     BodyState state = BodyState::unchecked;
+    // The call that made it, for the notes of a mistake inside it, and the copy that call is in; none for a function
+    // with every type written, and none for a call in the script (docs/design/functions.md).
+    std::optional<base::Span> madeBy = std::nullopt;
+    std::optional<std::uint32_t> madeIn = std::nullopt;
+};
+
+// A mistake inside copies a call made, held until every body is checked, so copies failing alike give one message
+// naming each one's calls (docs/design/functions.md).
+struct CopyMessage {
+    diagnostics::Diagnostic message;
+    // The copies it came from, in the order they reported it.
+    std::vector<std::uint32_t> copies;
 };
 
 // Spans from the first's start to the last's end.
@@ -182,6 +197,7 @@ struct Context {
     const base::Interner& names;
     // How large a written whole number, or a step in working one out, may grow.
     const lex::Options& options;
+    const Options& checkOptions;
     const source::SourceFiles& files;
     diagnostics::Collector& collector;
     program::Program program;
@@ -199,6 +215,10 @@ struct Context {
     std::vector<ConstInfo> constants;
     // Indexed by name: where the script first defines it, so a function using it hears why it can't.
     std::vector<std::optional<base::Position>> scriptVariables;
+    // Mistakes inside copies, in the order first reported, each found again by its place, kind and words; the map's
+    // order is by those, never by address (rule 9).
+    std::vector<CopyMessage> copyMessages = {};
+    std::map<std::tuple<std::uint32_t, std::uint32_t, diagnostics::Kind, std::string>, std::size_t> copyMessageAt = {};
 
     const parse::Node& node(std::uint32_t index) const {
         return tree[parse::NodeIndex{.value = index}];
@@ -219,10 +239,18 @@ struct Context {
     std::uint32_t lineOf(base::Position position) const;
     std::string_view textOf(base::Span span) const;
 
-    // The definition's copy for these parameter types, made if it is the first call to need it.
-    std::uint32_t copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes);
+    // The definition's copy for these parameter types, made if it is the first call to need it: by the call at
+    // `call`, in the copy `caller` (none for the script).
+    std::uint32_t copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes,
+                          std::optional<base::Span> call = std::nullopt,
+                          std::optional<std::uint32_t> caller = std::nullopt);
 
+    // A mistake in the body being checked; inside a copy a call made, held to be merged with its alike.
     void report(diagnostics::Kind kind, base::Span span, std::string message, std::vector<diagnostics::Help> help = {});
+    // The held mistakes, each with the calls that made its copies in notes; once every body is checked.
+    void reportCopyMessages();
+    // "an i64", and a built type by its name: "an Interval[f64]".
+    std::string describe(program::Type type) const;
 
     // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
     void reportUnknown(base::NameId name, base::Span span);
@@ -397,7 +425,7 @@ private:
     Operand call(std::uint32_t node);
     Operand index(base::Span closeSpan);
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
-    Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments);
+    Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     // The parameter types of the copy a call needs: each as written, or its argument's where left out; none when an
     // argument is missing or is no value (the call reports it).
     std::optional<std::vector<program::Type>> copyKey(const FunctionInfo& called,

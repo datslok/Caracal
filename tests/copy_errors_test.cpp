@@ -1,0 +1,142 @@
+// A mistake inside a copy: the failing line, a note for each call that made the copy, alike copies merged
+// (docs/design/functions.md).
+
+#include "test.h"
+
+#include "compile_helpers.h"
+
+#include <format>
+#include <string>
+#include <vector>
+
+namespace {
+
+// A note as a test reads it: its words, and its place as line, column and length, or nothing.
+struct SeenNote {
+    std::string text;
+    std::string place;
+
+    bool operator==(const SeenNote&) const = default;
+};
+
+std::vector<SeenNote> notesOf(const FrontEnd& front, const diagnostics::Diagnostic& message) {
+    std::vector<SeenNote> notes;
+    for (const diagnostics::Note& note : message.notes) {
+        std::string place;
+        if (note.span) {
+            const source::Location at = front.files.locate(note.span->start);
+            place = std::format("{}:{} ({})", at.line, at.column, note.span->length);
+        }
+        notes.push_back({.text = note.text, .place = place});
+    }
+    return notes;
+}
+
+std::string shown(const std::vector<SeenNote>& notes) {
+    std::string text;
+    for (const SeenNote& note : notes) {
+        text += std::format("[{} | {}] ", note.text, note.place);
+    }
+    return text;
+}
+
+} // namespace
+
+TEST(anErrorInACopyNamesTheCallThatMadeIt) {
+    auto front = runFrontEnd("double(x) := 2 * x\nprint(double(1 < 2))\n");
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(messages[0].message, "`*` takes numbers, but this is true or false");
+    CHECK_EQUAL(shown(notesOf(*front, messages[0])),
+                shown({{.text = "x is true or false in this copy, made by the call", .place = "2:7 (13)"}}));
+}
+
+// A copy made inside another copy names that copy's call too, nearest first, out to the script.
+TEST(aChainOfCopiesNamesEveryCall) {
+    auto front = runFrontEnd("double(x) := 2 * x\nquadruple(y) := double(double(y))\nprint(quadruple(1 < 2))\n");
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(
+        shown(notesOf(*front, messages[0])),
+        shown({{.text = "x is true or false in this copy, made by the call", .place = "2:24 (9)"},
+               {.text = "y is true or false in this copy of `quadruple`, made by the call", .place = "3:7 (16)"}}));
+}
+
+// The same words at the same place, from two copies, are one message naming both calls; its error counted once.
+TEST(copiesFailingAlikeGiveOneMessage) {
+    auto front = runFrontEnd("f(x) :=\n    n: u8 = 300\n    return x\nprint(f(1))\nprint(f(2.5))\n");
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(front->collector.errorCount(), 1);
+    CHECK_EQUAL(shown(notesOf(*front, messages[0])),
+                shown({{.text = "x is an i64 in this copy, made by the call", .place = "4:7 (4)"},
+                       {.text = "x is an f64 in this copy, made by the call", .place = "5:7 (6)"}}));
+}
+
+// Different words at the same place stay two messages, each naming its own call.
+TEST(copiesFailingInDifferentWordsStaySeparate) {
+    auto front = runFrontEnd("double(x) := 2 * x\nprint(double(1 < 2))\nr := double(1 .. 2)\n");
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 2);
+    CHECK_EQUAL(messages[0].message, "`*` takes numbers, but this is true or false");
+    CHECK_EQUAL(shown(notesOf(*front, messages[0])),
+                shown({{.text = "x is true or false in this copy, made by the call", .place = "2:7 (13)"}}));
+    CHECK_EQUAL(messages[1].message, "`*` takes numbers, but this is an Interval[i64]");
+    CHECK_EQUAL(shown(notesOf(*front, messages[1])),
+                shown({{.text = "x is an Interval[i64] in this copy, made by the call", .place = "3:6 (14)"}}));
+}
+
+// Only the parameters whose type was left out are named: a written type is the same in every copy.
+TEST(aNoteNamesEachUntypedParameter) {
+    auto front = runFrontEnd("pick(a, scale: f64, b) := b * scale\nprint(pick(1, 2.0, 1 < 2))\n");
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(
+        shown(notesOf(*front, messages[0])),
+        shown({{.text = "a is an i64 and b is true or false in this copy, made by the call", .place = "2:7 (19)"}}));
+}
+
+// A mistake in a function with every type written is no copy's: no note.
+TEST(aFunctionWithEveryTypeWrittenGetsNoNote) {
+    auto front = runFrontEnd("f(x: i64) :=\n    n: u8 = 300\n    return x\nprint(f(1))\n");
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK(messages[0].notes.empty());
+}
+
+namespace {
+
+// f1 calls f2 ... calls f12, which fails: a chain of 12 calls, f1's from the script on the last line.
+std::string chainOfTwelve() {
+    std::string text;
+    for (int index = 1; index < 12; ++index) {
+        text += std::format("f{}(x) := f{}(x)\n", index, index + 1);
+    }
+    return text + "f12(x) := 2 * x\nprint(f1(1 < 2))\n";
+}
+
+} // namespace
+
+// Past the limit of 10 calls, the 5 nearest and the 5 furthest, a note between them counting the rest, as Clang's.
+TEST(aLongChainShowsItsNearestAndFurthestCalls) {
+    auto front = runFrontEnd(chainOfTwelve());
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    const std::vector<SeenNote> notes = notesOf(*front, messages[0]);
+    REQUIRE_EQUAL(notes.size(), 11);
+    CHECK_EQUAL(notes[0].text, "x is true or false in this copy, made by the call");
+    CHECK_EQUAL(notes[0].place, "11:11 (6)");
+    CHECK_EQUAL(notes[4].text, "x is true or false in this copy of `f8`, made by the call");
+    CHECK_EQUAL(notes[5].text, "2 more calls between these; `--set maxCallNotes=0` shows every one");
+    CHECK_EQUAL(notes[5].place, "");
+    CHECK_EQUAL(notes[6].text, "x is true or false in this copy of `f5`, made by the call");
+    CHECK_EQUAL(notes[10].text, "x is true or false in this copy of `f1`, made by the call");
+    CHECK_EQUAL(notes[10].place, "13:7 (9)");
+}
+
+TEST(aLimitOfZeroShowsEveryCall) {
+    auto front = runFrontEnd(chainOfTwelve(), Through::check, {}, {.maxCallNotes = 0});
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(messages[0].notes.size(), 12);
+}

@@ -28,6 +28,7 @@ void visit(Settings& settings, base::SettingsVisitor& visitor) {
     });
     // Flat, not a group: `--set optimize=0` (docs/design/building.md).
     lex::visit(settings.lex, visitor);
+    check::visit(settings.check, visitor);
     lower::visit(settings.lower, visitor);
     codegen::visit(settings.codegen, visitor);
     diagnostics::visit(settings.diagnostics, visitor);
