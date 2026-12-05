@@ -12,6 +12,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | Python habit | Caracal | Decision |
 |---|---|---|
 | `x = 5` creates | `x := 5` creates, once while it lives; `x = 6` changes; `=` on an unknown name is an error | syntax.md |
+| `t[i]`, any `i` | a tuple's part by name `t.low` or written number `t[0]`, never a variable | functions.md |
 | `def f(x):` | `f(x) := x^2`; longer: `f(x: f64) -> f64 :=` then an indented block | functions.md |
 | functions read module globals | functions see the script's `const`s and functions, not its variables | syntax.md |
 | `x ** 2`, `2 ** -1`, `10 ** k` | `x^2`; `10^-3` is `0.001` (a written negative power gives a decimal); `10^k` with `k` negative stops: `10.0^k` | syntax.md, powers.md |
