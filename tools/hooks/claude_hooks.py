@@ -128,6 +128,19 @@ def heredoc_backslash(command_line):
     return None
 
 
+# Why a command line must not run, or None: a copy whose destination, its last word, is /tmp or above the repo.
+# Backups go in the session's scratchpad; three went elsewhere (docs/MISTAKES.md).
+def backup_outside(command_line):
+    for command in commands_run(command_line):
+        if command.program not in ("cp", "copy", "copy-item") or len(command.words) < 3:
+            continue
+        destination = command.words[-1].strip("\"'").replace("\\", "/").lower()
+        if re.match(r"(/tmp|[a-z]:/tmp)(/|$)", destination) or re.match(r"\.\.(/|$)", destination):
+            return ("Backups go in the scratchpad (the system prompt names it), never /tmp or above the repo: "
+                    "copy there, or plant and undo the bug with sed or Edit.")
+    return None
+
+
 # A program's bare name, lower case: build/release/caracal.exe and "C:\x\Ninja.EXE" become caracal and ninja.
 def program_name(word):
     name = word.strip("\"'").replace("\\", "/").rsplit("/", 1)[-1].lower()
@@ -446,7 +459,8 @@ def commit_reminders():
 # before slow runs, reminds of the docs before a commit.
 def check_commands(event):
     command_line = event.get("tool_input", {}).get("command", "")
-    problem = forbidden_flags(command_line) or untagged_run(command_line) or heredoc_backslash(command_line)
+    problem = (forbidden_flags(command_line) or untagged_run(command_line) or heredoc_backslash(command_line) or
+               backup_outside(command_line))
     subcommands = [name for name, _ in git_subcommands(command_line)]
     if problem is None and ("commit" in subcommands or "merge" in subcommands):
         branch = git("rev-parse", "--abbrev-ref", "HEAD")
