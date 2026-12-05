@@ -29,6 +29,7 @@ add_executable(tests
     types_test.cpp
     interval_test.cpp
     range_test.cpp
+    tuple_test.cpp
     program_text.cpp
     suggest_test.cpp
     message_files.cpp

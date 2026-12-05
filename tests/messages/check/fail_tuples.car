@@ -1,0 +1,44 @@
+# Tuples (docs/design/functions.md): a part read by its name or its written number.
+r := (low := 2.0, high := 9.5)
+pair := (1, 2.5)
+i := 0
+# message at 6: part-needs-number: a tuple's part needs its number written here, like `pair[0]` (1)
+pair[i]
+# message at 1: no-such-part: `pair` has 2 parts, `pair[0]` and `pair[1]` (7)
+pair[2]
+# message at 1: no-such-part: `pair` has 2 parts, `pair[0]` and `pair[1]` (8)
+pair[-1]
+# message at 3: no-such-part: `r` has no part `hi`; its parts are `low` and `high` (2)
+r.hi
+# message at 3: no-such-part: `r` has no part `hihg`; its parts are `low` and `high` (4)
+# help: did you mean `high`?
+# fix maybe: 3 (4) "high"
+r.hihg
+# message at 6: no-such-part: `pair`'s parts have no names; read one by its number, like `pair[0]` (3)
+pair.low
+# message at 1: mismatched-types: `.` reads a tuple's part, but this is an i64 (1)
+i.low
+# message at 19: already-defined: this tuple already has a part named `a` (1)
+twice := (a := 1, a := 2)
+# message at 10: not-built-yet: a tuple with some parts named and some not isn't built yet (14)
+mixed := (1, high := 2)
+# message at 1: not-built-yet: changing one part of a tuple isn't built yet (7)
+pair[0] = 5
+# message at 1: not-built-yet: changing one part of a tuple isn't built yet (5)
+r.low = 1.0
+# message at 7: not-built-yet: printing true or false isn't built yet; it waits for their spelling (10)
+print((1, 1 < 2))
+# message at 1: mismatched-types: `+` takes numbers, but this is a tuple (low: f64, high: f64) (1)
+r + 1
+# message at 8: mismatched-types: `pair` is a tuple (i64, f64), but this is a tuple (i64, i64, i64) (9)
+pair = (1, 2, 3)
+# message at 1: not-built-yet: comparing tuples isn't built yet (12)
+pair == pair
+half(x) := x / 2
+# message at 6: not-built-yet: passing a tuple to a function isn't built yet (4)
+half(pair)
+# message at 11: not-built-yet: returning a tuple isn't built yet (6)
+both() := (1, 2)
+both()
+# message at 8: not-built-yet: a tuple's type written out isn't built yet (10)
+typed: (i64, f64) = (1, 2.5)

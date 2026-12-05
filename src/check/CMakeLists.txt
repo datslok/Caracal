@@ -10,5 +10,6 @@ add_library(check STATIC
     scopes.cpp
     suggest.cpp
     tree_shape.cpp
+    tuples.cpp
 )
 target_link_libraries(check PUBLIC parse program PRIVATE unicode runtime)

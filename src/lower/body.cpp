@@ -18,6 +18,14 @@ using program::Op;
 using program::Type;
 
 llvm::Type* typeOf(Type type, const program::TypeTable& types, llvm::LLVMContext& context) {
+    if (types.isTuple(type)) {
+        // A tuple: its parts in order, as LLVM's literal struct, one per shape.
+        std::vector<llvm::Type*> parts;
+        for (const Type part : types.shape(type).parts) {
+            parts.push_back(typeOf(part, types, context));
+        }
+        return llvm::StructType::get(context, parts);
+    }
     if (program::isBuilt(type)) {
         llvm::Type* element = typeOf(types.shape(type).element, types, context);
         llvm::Type* flag = llvm::Type::getInt1Ty(context);
@@ -44,7 +52,7 @@ llvm::Type* typeOf(Type type, const program::TypeTable& types, llvm::LLVMContext
 namespace {
 
 // How the call stack names a function: a copy by its parameters as a definition writes them, `half(x: i64)`, so the
-// copies of one name are told apart (docs/design/errors.md). True or false has no spelling yet: its words stand in.
+// copies of one name are told apart (docs/design/errors.md).
 std::string stackName(const ProgramParts& parts, const program::Function& function) {
     std::string name(parts.names.text(function.name));
     if (!function.namedByTypes) {
@@ -53,7 +61,7 @@ std::string stackName(const ProgramParts& parts, const program::Function& functi
     name += "(";
     for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
         const program::Local& local = function.locals[program::LocalId{.value = parameter}];
-        const std::string type = local.type == Type::boolean ? "true or false" : parts.program.types.name(local.type);
+        const std::string type = parts.program.types.name(local.type, parts.names);
         name += std::format("{}{}: {}", parameter == 0 ? "" : ", ", parts.names.text(local.name), type);
     }
     return name + ")";
@@ -135,13 +143,12 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::call:
         return call(instruction);
     case Op::print:
-        if (operandType(instruction) == Type::f64 || operandType(instruction) == Type::f32) {
-            parts.runtime.printDecimal(builder, valueOf(instruction.first), operandType(instruction));
-        } else {
-            parts.runtime.printInteger(builder, widened(valueOf(instruction.first), operandType(instruction)),
-                                       !isUnsigned(operandType(instruction)));
-        }
+        print(valueOf(instruction.first), operandType(instruction), true);
         return nullptr;
+    case Op::makeTuple:
+        return makeTuple(instruction);
+    case Op::tuplePart:
+        return builder.CreateExtractValue(valueOf(instruction.first), instruction.second);
     case Op::ifStart:
         startIf(valueOf(instruction.first));
         return nullptr;
@@ -691,6 +698,39 @@ llvm::Value* BodyLowerer::makeInterval(const program::Instruction& instruction) 
     interval = builder.CreateInsertValue(interval, valueOf(instruction.second), 1);
     interval = builder.CreateInsertValue(interval, builder.getInt1(instruction.openStart), 2);
     return builder.CreateInsertValue(interval, builder.getInt1(instruction.openEnd), 3);
+}
+
+llvm::Value* BodyLowerer::makeTuple(const program::Instruction& instruction) {
+    llvm::Value* tuple = llvm::PoisonValue::get(typeOf(instruction.type, parts.program.types, target->getContext()));
+    const std::size_t count = parts.program.types.shape(instruction.type).parts.size();
+    for (std::size_t part = 0; part < count; ++part) {
+        const program::InstructionId value = parts.program.arguments[instruction.first + part];
+        tuple = builder.CreateInsertValue(tuple, valueOf(value.value), static_cast<unsigned>(part));
+    }
+    return tuple;
+}
+
+// A number as docs/design/numbers.md writes it; a tuple as it is written, `(low := 2.0, high := 9.5)`, each part in
+// turn (docs/design/functions.md). The checker lets through only what prints.
+void BodyLowerer::print(llvm::Value* value, Type type, bool lineEnd) {
+    if (isDecimal(type)) {
+        parts.runtime.printDecimal(builder, value, type, lineEnd);
+        return;
+    }
+    if (!parts.program.types.isTuple(type)) {
+        parts.runtime.printInteger(builder, widened(value, type), !isUnsigned(type), lineEnd);
+        return;
+    }
+    const program::BuiltType& shape = parts.program.types.shape(type);
+    for (std::size_t part = 0; part < shape.parts.size(); ++part) {
+        std::string before = part == 0 ? "(" : ", ";
+        if (!shape.names.empty()) {
+            before += std::format("{} := ", parts.names.text(shape.names[part]));
+        }
+        parts.runtime.printText(builder, before);
+        print(builder.CreateExtractValue(value, static_cast<unsigned>(part)), shape.parts[part], false);
+    }
+    parts.runtime.printText(builder, lineEnd ? ")\n" : ")");
 }
 
 BodyLowerer::Step BodyLowerer::stepOf(llvm::Value* step, Type stepType) {

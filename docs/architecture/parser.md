@@ -30,7 +30,8 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 - **A conversion** (`->`) takes only a name after it, its type, and becomes a `conversion` node of the value and the type.
 - **Prefix operators** are checked against the operator before them (`prefixMayFollow`): `a == not b` and `not not a` need brackets.
 - **Chains:** a comparison meeting a comparison finishes it and marks itself `chainedComparison`, whose left child is the comparison before it; directions must match (`comparisonsChain`). `!=` and `in` never chain; `in` gets its own message offering both readings.
-- **Brackets** are kept as `paren` nodes, for the formatter later; a call's arguments are separated by commas. `[ ]` after an operand is an `indexStart` and an `index` node, its parts by commas: a box's label (`Interval[f64]`) or, later, positions. Each bracket closes with its own kind.
+- **Brackets** are kept as `paren` nodes, for the formatter later; a call's arguments are separated by commas. `[ ]` after an operand is an `indexStart` and an `index` node, its parts by commas: a box's label (`Interval[f64]`) or a tuple's part (`pair[0]`). Each bracket closes with its own kind.
+- **Tuples:** a comma in plain brackets counts a part on the bracket's stack entry, and `)` then closes a `tuple` node, not a `paren`. A name and `:=` at a part's start is a `partName` leaf; a `namedPart` entry waits on the stack until the part's `,` or `)`, then makes the `namedPart` node of name and value. `()`, `(5,)` and `(low := 5)` are `too-few-parts` (docs/design/functions.md); a comma after a longer tuple's last part stays an error, its question open. `.name` after an operand is a `dotName` node at the name, its child the operand.
 
 ## Mistakes
 

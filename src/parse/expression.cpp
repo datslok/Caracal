@@ -38,6 +38,10 @@ bool Parser::parseExpression() {
                 take(NodeKind::indexStart);
                 pending.push_back({.kind = Pending::Kind::index, .token = lex::TokenIndex{.value = current - 1}});
                 continues = true;
+            } else if (kind() == lex::TokenKind::dot) {
+                if (!parseDotName()) {
+                    return false;
+                }
             } else if (const std::optional<Group> group = binaryGroup(kind())) {
                 if (!parseBinary(*group)) {
                     return false;
@@ -71,6 +75,13 @@ bool Parser::parseOperand(bool& callJustOpened) {
         callJustOpened = false;
         switch (kind()) {
         case lex::TokenKind::name:
+            if (startsNamedPart()) {
+                take(NodeKind::partName);
+                pending.back().named = true;
+                pending.push_back({.kind = Pending::Kind::namedPart, .token = here()});
+                ++current;
+                continue;
+            }
             take(NodeKind::name);
             return true;
         case lex::TokenKind::integer:
@@ -86,6 +97,11 @@ bool Parser::parseOperand(bool& callJustOpened) {
         case lex::TokenKind::rightParen:
             if (justOpened) {
                 return closeBracket();
+            }
+            // `()` and `(5,)`; a comma after a longer tuple's last part is a question still open (docs/DESIGN.md).
+            if (!pending.empty() && pending.back().kind == Pending::Kind::paren && pending.back().commas < 2) {
+                failTooFewParts(pending.back(), pending.back().commas == 1);
+                return false;
             }
             break;
         default:
@@ -140,13 +156,20 @@ bool Parser::parseBinary(Group group) {
 
 bool Parser::closeBracket() {
     addOperators();
-    const Pending::Kind opened = pending.back().kind;
+    finishNamedPart();
+    const Pending& bracket = pending.back();
+    const Pending::Kind opened = bracket.kind;
     if ((opened == Pending::Kind::index) != (kind() == lex::TokenKind::rightSquare)) {
         failUnclosed();
         return false;
     }
+    if (opened == Pending::Kind::paren && bracket.named && bracket.commas == 0) {
+        failTooFewParts(bracket, false);
+        return false;
+    }
     add(opened == Pending::Kind::call    ? NodeKind::call
         : opened == Pending::Kind::index ? NodeKind::index
+        : bracket.commas > 0             ? NodeKind::tuple
                                          : NodeKind::paren,
         here());
     pending.pop_back();
@@ -154,15 +177,51 @@ bool Parser::closeBracket() {
     return true;
 }
 
-// A comma ends one argument of a call, or one part inside `[ ]`; in plain brackets it has no meaning yet.
+// A comma ends one argument of a call, one part inside `[ ]`, or one part of a tuple.
 bool Parser::nextArgument() {
     addOperators();
+    finishNamedPart();
     if (pending.back().kind == Pending::Kind::paren) {
-        fail(diagnostics::Kind::expectedClosingBracket, "expected `)` to close the bracket");
-        return false;
+        ++pending.back().commas;
     }
     ++current;
     return true;
+}
+
+// A name and `:=` at the start of a part in plain brackets: `low` in `(low := 2.0, high := 9.5)`.
+bool Parser::startsNamedPart() const {
+    return kindAt(current + 1) == lex::TokenKind::colonEqual && !pending.empty() &&
+           pending.back().kind == Pending::Kind::paren;
+}
+
+// Ends a named part's value at its comma or `)`, if the part was named.
+void Parser::finishNamedPart() {
+    if (pending.back().kind == Pending::Kind::namedPart) {
+        add(NodeKind::namedPart, pending.back().token);
+        pending.pop_back();
+    }
+}
+
+// `.low` after a value: the part it names.
+bool Parser::parseDotName() {
+    ++current;
+    if (kind() != lex::TokenKind::name) {
+        fail(diagnostics::Kind::expectedName, "expected a part's name after `.`, as in `r.low`");
+        return false;
+    }
+    take(NodeKind::dotName);
+    return true;
+}
+
+// A tuple has two or more parts (docs/design/functions.md): `()`, `(5,)` and `(low := 5)` aren't tuples.
+void Parser::failTooFewParts(const Pending& paren, bool trailingComma) {
+    if (!trailingComma && !paren.named) {
+        report(diagnostics::Kind::tooFewParts, paren.token, "`()` holds nothing; a tuple has two or more parts");
+        return;
+    }
+    const char* help = trailingComma ? "take out the `,` for the value alone" : "take out the name for the value alone";
+    report(diagnostics::Kind::tooFewParts, paren.token, "a tuple has two or more parts, so this can't be one",
+           {{.text = help}});
 }
 
 // Finishes the operator on top of the stack: its operands are already in the tree.

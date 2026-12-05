@@ -163,7 +163,10 @@ std::string Context::describe(program::Type type) const {
     if (!program::isBuilt(type)) {
         return check::describe(type);
     }
-    const std::string name = program.types.name(type);
+    const std::string name = program.types.name(type, names);
+    if (program.types.isTuple(type)) {
+        return "a tuple " + name;
+    }
     return std::string(name.front() == 'I' ? "an " : "a ") + name;
 }
 

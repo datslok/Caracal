@@ -1,0 +1,10 @@
+# A tuple has two or more parts (docs/design/functions.md): `(5)` is just 5 in brackets.
+# message at 8: too-few-parts: a tuple has two or more parts, so this can't be one (1)
+# help: take out the `,` for the value alone
+one := (5,)
+# message at 9: too-few-parts: `()` holds nothing; a tuple has two or more parts (1)
+none := ()
+# message at 10: too-few-parts: a tuple has two or more parts, so this can't be one (1)
+# help: take out the name for the value alone
+named := (low := 5)
+fine := (5)

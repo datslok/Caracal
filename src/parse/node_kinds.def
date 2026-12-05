@@ -14,6 +14,8 @@ CARACAL_NODE(bindingName, 0, bindingName)
 CARACAL_NODE(breakStatement, 0, breakStatement)
 CARACAL_NODE(continueStatement, 0, continueStatement)
 CARACAL_NODE(returnNothing, 0, returnNothing)
+// A tuple part's name, before its `:=`: `low` in `(low := 2.0, high := 9.5)`.
+CARACAL_NODE(partName, 0, partName)
 // A line that couldn't be read, its nodes dropped; at its first token.
 CARACAL_NODE(errorStatement, 0, errorStatement)
 // A definition's line that couldn't be read, at the name it defines, so later uses of the name stay silent.
@@ -37,6 +39,12 @@ CARACAL_NODE(parametersStart, 0, parametersStart)
 
 // Expressions. An operator's token says which it is.
 CARACAL_NODE(paren, untilStart, parenStart)
+// Brackets holding parts split by commas, two or more (docs/design/functions.md); at the `)`.
+CARACAL_NODE(tuple, untilStart, parenStart)
+// At the `:=`: the part's name and its value.
+CARACAL_NODE(namedPart, 2, namedPart)
+// `r.low`, at the name after the `.`: the value whose part it reads.
+CARACAL_NODE(dotName, 1, dotName)
 // At the `)`: the callee's call start, then the arguments.
 CARACAL_NODE(call, untilStart, callStart)
 // At the `]`: the index start, then what is inside, by commas: a box's label (`Interval[f64]`) or positions.

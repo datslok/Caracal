@@ -18,12 +18,16 @@ namespace parse {
 
 // An operator or bracket waiting in an expression while what follows it is read (expression.cpp).
 struct Pending {
-    enum class Kind : std::uint8_t { binary, prefix, paren, call, index };
+    // `namedPart`: a tuple part's `name :=`, waiting for its value; at the `:=`.
+    enum class Kind : std::uint8_t { binary, prefix, paren, call, index, namedPart };
     Kind kind;
     Group group = Group::power;
     lex::TokenIndex token;
     // A comparison continuing a chain.
     bool chained = false;
+    // Plain brackets: the parts finished by a comma so far, so any makes a tuple; and whether a part was named.
+    std::uint32_t commas = 0;
+    bool named = false;
 };
 
 // What an indented block belongs to, kept on a stack while its lines are read.
@@ -97,6 +101,10 @@ private:
     bool parseBinary(Group group);
     bool closeBracket();
     bool nextArgument();
+    bool startsNamedPart() const;
+    void finishNamedPart();
+    bool parseDotName();
+    void failTooFewParts(const Pending& paren, bool trailingComma);
     void addTop();
     void addOperators();
     bool insideBrackets() const;

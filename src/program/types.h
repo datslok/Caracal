@@ -1,10 +1,12 @@
 #pragma once
 
+#include "base/interner.h"
+
 #include <cstdint>
 #include <format>
+#include <map>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 namespace program {
@@ -96,28 +98,35 @@ constexpr std::uint64_t largestOf(Type type) {
     return valueBits == 64 ? ~std::uint64_t{0} : (std::uint64_t{1} << valueBits) - 1;
 }
 
-// What a type built from another is: an interval `a .. b` or a range `a .. b by c` (docs/design/intervals.md).
+// What a type built from others is: an interval `a .. b` or a range `a .. b by c` (docs/design/intervals.md), or a
+// tuple `(a, b)` (docs/design/functions.md).
 enum class BuiltKind : std::uint8_t {
     interval,
     range,
+    tuple,
 };
 
 struct BuiltType {
     BuiltKind kind;
-    // What its ends and points are: a number type.
-    Type element;
+    // An interval's ends and a range's points: a number type. Unused by a tuple.
+    Type element = Type::nothing;
+    // A tuple's parts, two or more, in order; and their names, as many, or none if its parts have none. A name is
+    // part of the type (the user's rule), so `(x: f64, y: f64)` and `(y: f64, x: f64)` are two types.
+    std::vector<Type> parts = {};
+    std::vector<base::NameId> names = {};
 };
 
 /*
  * The types built from others, each made once: asking again for one shape gives the same Type, so comparing two types
  * stays comparing two numbers. Types are numbered in the order first asked for, which the source decides (rule 9).
+ * The cost grows with the shapes a program uses, never with how often it uses them.
  */
 class TypeTable {
 public:
     Type intern(BuiltType shape) {
         const auto [found, isNew] = byShape.try_emplace(keyOf(shape), typeAt(shapes.size()));
         if (isNew) {
-            shapes.push_back(shape);
+            shapes.push_back(std::move(shape));
         }
         return found->second;
     }
@@ -126,17 +135,38 @@ public:
         return shapes[static_cast<std::size_t>(type) - static_cast<std::size_t>(Type::firstBuilt)];
     }
 
+    bool isTuple(Type type) const {
+        return isBuilt(type) && shape(type).kind == BuiltKind::tuple;
+    }
+
     std::size_t size() const {
         return shapes.size();
     }
 
-    // As Caracal writes it: a box's label in `[ ]`, as `List[Particle]` (docs/design/syntax.md).
-    std::string name(Type type) const {
+    // As Caracal writes it: a box's label in `[ ]`, as `List[Particle]` (docs/design/syntax.md); a tuple's parts in
+    // brackets, each name before its type as a parameter's, `(low: f64, high: f64)`. True or false has no spelling yet:
+    // its words stand in.
+    std::string name(Type type, const base::Interner& partNames) const {
+        if (type == Type::boolean) {
+            return "true or false";
+        }
         if (!isBuilt(type)) {
             return std::string(nameOf(type));
         }
         const BuiltType& built = shape(type);
-        return std::format("{}[{}]", built.kind == BuiltKind::interval ? "Interval" : "Range", name(built.element));
+        if (built.kind != BuiltKind::tuple) {
+            return std::format("{}[{}]", built.kind == BuiltKind::interval ? "Interval" : "Range",
+                               name(built.element, partNames));
+        }
+        std::string text = "(";
+        for (std::size_t part = 0; part < built.parts.size(); ++part) {
+            text += part == 0 ? "" : ", ";
+            if (!built.names.empty()) {
+                text += std::format("{}: ", partNames.text(built.names[part]));
+            }
+            text += name(built.parts[part], partNames);
+        }
+        return text + ")";
     }
 
 private:
@@ -144,12 +174,23 @@ private:
         return static_cast<Type>(static_cast<std::size_t>(Type::firstBuilt) + row);
     }
 
-    static std::uint32_t keyOf(BuiltType shape) {
-        return static_cast<std::uint32_t>(shape.kind) << 16 | static_cast<std::uint32_t>(shape.element);
+    // The whole shape as numbers: its kind, element, parts and names, the part count first so no two shapes meet.
+    static std::vector<std::uint32_t> keyOf(const BuiltType& shape) {
+        std::vector<std::uint32_t> key = {static_cast<std::uint32_t>(shape.kind),
+                                          static_cast<std::uint32_t>(shape.element),
+                                          static_cast<std::uint32_t>(shape.parts.size())};
+        for (const Type part : shape.parts) {
+            key.push_back(static_cast<std::uint32_t>(part));
+        }
+        for (const base::NameId name : shape.names) {
+            key.push_back(name.value);
+        }
+        return key;
     }
 
     std::vector<BuiltType> shapes;
-    std::unordered_map<std::uint32_t, Type> byShape;
+    // Ordered by the numbers, never by address (rule 9).
+    std::map<std::vector<std::uint32_t>, Type> byShape;
 };
 
 } // namespace program
