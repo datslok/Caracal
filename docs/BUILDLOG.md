@@ -262,3 +262,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A written decimal rounds while compiling (`std::nearbyint`, ties to even in the default mode) to an exact written whole number, through its digits past 2⁶³.
 - Surprise: `q: f32 = nan` and `f32 = inf` stored 0.0, the built-in names carrying no f32 value: fixed on its own branch.
 - Planted bugs caught: ties away from zero (`llvm.round`); the top limit at 2⁶⁴, where the poisoned conversion even printed differently at -O0 and -O2.
+
+### `f32-inf-nan` (Dec 6 2026)
+
+- Found building rounding: `a: f32 = inf` printed 0.0, `-inf` -0.0, `nan` 0.0. The built-in names made a decimal operand with `.decimal` only, so `.decimalF32` stayed 0.
+- Fixed by giving both; every other decimal operand already set both (checked by search). The test, seen failing first, covers `inf`, `-∞`, `nan` and a const.

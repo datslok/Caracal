@@ -207,6 +207,7 @@ Milestone: a projectile simulation printing a table.
     - [x] Printed as written; `True` and `False` get the sure fix "write `true`"; the lesson on conditions: `true-false`
 - [x] The message kind `not-true-or-false` renamed `not-a-bool`, as its words say: `rename-not-a-bool`
 - [x] The recursion help also suggests moving the base case, a `return` in an `if` below the call, above it: `recursion-move-return-help`
+- [x] `inf`, `∞` and `nan` meeting an `f32` were 0.0: given their f32 values: `f32-inf-nan`
 - [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower`; researched first
     - [x] Researched ([MATHS_FUNCTIONS.md](docs/research/MATHS_FUNCTIONS.md)); `sin` and `cos` measured: `maths-functions-research`
     - [x] Decided ([maths.md](docs/design/maths.md)): ties even, misfits stop, `sqrt(-1.0)` `nan`, `clamp(x, 0 .. 255)`, `fastPower`, built in, `sin` exact: `maths-functions-research`

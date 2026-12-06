@@ -223,10 +223,17 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return {.kind = OperandKind::print, .span = span};
     case BindingKind::maths:
         return {.kind = OperandKind::maths, .span = span, .id = binding.id};
+    // Both decimal types' values, as a written decimal has: it takes the type it meets.
     case BindingKind::infinity:
-        return {.kind = OperandKind::decimalNumber, .span = span, .decimal = std::numeric_limits<double>::infinity()};
+        return {.kind = OperandKind::decimalNumber,
+                .span = span,
+                .decimal = std::numeric_limits<double>::infinity(),
+                .decimalF32 = std::numeric_limits<float>::infinity()};
     case BindingKind::notANumber:
-        return {.kind = OperandKind::decimalNumber, .span = span, .decimal = std::numeric_limits<double>::quiet_NaN()};
+        return {.kind = OperandKind::decimalNumber,
+                .span = span,
+                .decimal = std::numeric_limits<double>::quiet_NaN(),
+                .decimalF32 = std::numeric_limits<float>::quiet_NaN()};
     case BindingKind::type:
         return {.kind = OperandKind::type, .span = span, .type = static_cast<Type>(binding.id)};
     case BindingKind::box:
