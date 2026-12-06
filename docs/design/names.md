@@ -40,7 +40,7 @@ Part of [Caracal's design](../DESIGN.md): how names are written and which maths 
 
 **Its values are `true` and `false`, printed as written** (the user's choice, Dec 6 2026), both keywords. Python's `True` and `False` are errors with the sure fix "write `true`". **Why:** they match `bool` and the other lowercase built-in words (`inf`, `nan`, `and`), and a capitalized value would read as a type's name under the PascalCase rule, the reason Swift kept them lowercase; Python's `bool` beside `True` is the mismatch left behind. Printing them otherwise than written has no gain ([research](../research/BOOLEANS.md)).
 
-**Messages name the type "a bool"** (the user's choice, Dec 6 2026), as they name "an i64": "`count` is an i64, not a bool". **Why:** the type has a name now, and messages use every other type's; "true or false" would read oddly inside a tuple's type, `(true or false, f64)`, so messages would mix both.
+**Messages name the type "a bool"** (the user's choice, Dec 6 2026), as they name "an i64": "`count` is an i64, not a bool". **Why:** the type has a name now, and messages use every other type's; "true or false" would read oddly inside a tuple's type, `(true or false, f64)`, so messages would mix both. **The message kind is `not-a-bool` too** (the user's choice, Dec 6 2026), renamed from `not-true-or-false`: a kind matches its words, so a search for the type finds it.
 
 ## Maths symbols, typed either way
 
