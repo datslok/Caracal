@@ -17,5 +17,9 @@
 #define LIBC_MATH (LIBC_MATH_NO_ERRNO | LIBC_MATH_NO_EXCEPT)
 
 // In angle brackets: outside code, found on the system include path (src/runtime/CMakeLists.txt).
+#include <src/__support/math/cos.h>
+#include <src/__support/math/cosf.h>
 #include <src/__support/math/pow.h>
 #include <src/__support/math/powf.h>
+#include <src/__support/math/sin.h>
+#include <src/__support/math/sinf.h>

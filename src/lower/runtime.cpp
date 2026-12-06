@@ -182,6 +182,21 @@ llvm::Value* Runtime::decimalCall(llvm::IRBuilder<>& builder, const char* name, 
                               {left, right});
 }
 
+llvm::Value* Runtime::decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* number) {
+    llvm::Type* type = number->getType();
+    const std::string fullName = std::string(name) + (type->isFloatTy() ? "F32" : "");
+    return builder.CreateCall(libraryFunction(fullName.c_str(), llvm::FunctionType::get(type, {type}, false)),
+                              {number});
+}
+
+llvm::Value* Runtime::sine(llvm::IRBuilder<>& builder, llvm::Value* number) {
+    return decimalCall(builder, "caracalSine", number);
+}
+
+llvm::Value* Runtime::cosine(llvm::IRBuilder<>& builder, llvm::Value* number) {
+    return decimalCall(builder, "caracalCosine", number);
+}
+
 llvm::Value* Runtime::floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right) {
     return decimalCall(builder, "caracalFloorDivide", left, right);
 }
@@ -223,11 +238,12 @@ void Runtime::mergeLibrary() {
     const std::span<const unsigned char> bytes = ::runtime::bitcode();
     const llvm::MemoryBufferRef buffer(llvm::StringRef(reinterpret_cast<const char*>(bytes.data()), bytes.size()),
                                        "runtime");
-    llvm::Expected<std::unique_ptr<llvm::Module>> library = llvm::parseBitcodeFile(buffer, module.getContext());
+    // Lazily: a function's body is read only if the linker takes it, so the cost grows with what the program calls,
+    // not with the runtime's size (measured: sine's 44 KB cost every decimal program 1.7 ms when read whole).
+    llvm::Expected<std::unique_ptr<llvm::Module>> library = llvm::getLazyBitcodeModule(buffer, module.getContext());
     if (!library) {
         throw std::logic_error("the runtime's bitcode doesn't read: " + llvm::toString(library.takeError()));
     }
-    llvm::StripDebugInfo(**library);
     (*library)->setTargetTriple(module.getTargetTriple());
     (*library)->setDataLayout(module.getDataLayout());
     std::vector<std::string> defined;
@@ -246,6 +262,8 @@ void Runtime::mergeLibrary() {
         }
         global->setLinkage(llvm::GlobalValue::InternalLinkage);
         if (auto* function = llvm::dyn_cast<llvm::Function>(global)) {
+            // Its body, read only now, keeps none of the runtime's debug information.
+            llvm::stripDebugInfo(*function);
             function->removeFnAttr("target-cpu");
             function->removeFnAttr("target-features");
             function->removeFnAttr("tune-cpu");

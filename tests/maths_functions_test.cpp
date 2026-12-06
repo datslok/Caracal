@@ -152,3 +152,62 @@ print(round(q))
 )");
     CHECK_EQUAL(notANumber.errors, runtimeError("nan doesn't fit in i64", 2, 7));
 }
+
+/*
+ * Sines and cosines are correctly rounded (the user's choice, docs/design/maths.md): the nearest decimal to the true
+ * value, written or a variable alike. The true values come from Python's decimal module at 120 digits; sin(1e22) is
+ * the classic hard case, whose angle needs π to far more digits than an f64 holds.
+ */
+TEST(sinAndCosAreCorrectlyRounded) {
+    const ProgramRun run = buildAndRun("sineCosine", R"(x := 1.0
+print(sin(x))
+print(cos(x))
+print(sin(1.0))
+print(cos(1.0))
+huge := 1e22
+print(sin(huge))
+print(cos(huge))
+print(sin(1e22))
+a := 2.0
+print(cos(a))
+print(sin(-0.75))
+)");
+    CHECK_EQUAL(
+        run.output,
+        "0.8414709848078965\n0.5403023058681398\n0.8414709848078965\n0.5403023058681398\n" "-0." "852200849" "7671888\n" "0" "." "5" "2" "3" "2" "1" "4" "7" "8" "5" "3" "9" "5" "1" "3" "9" "\n-0." "8522008" "4976718" "88\n-0." "4161468365471424\n" "-0." "681638" "760023" "3341" "\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// An f32 gives an f32, its own nearest; a whole number becomes an f64, as it does meeting a decimal.
+TEST(sinAndCosOfAnF32AndAWholeNumber) {
+    const ProgramRun run = buildAndRun("sineCosineTypes", R"(h: f32 = 1.0
+print(sin(h))
+print(cos(h))
+big: f32 = 1e22
+print(sin(big))
+small: f32 = sin(0.5)
+print(small)
+n := 2
+print(cos(n))
+print(sin(100))
+)");
+    CHECK_EQUAL(run.output,
+                "0.84147096\n0.5403023\n-0.7340815\n0.47942555\n-0.4161468365471424\n" "-0.5063656411097588\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// IEEE's answers: -0.0 keeps its sign through sin, cos(0) is 1, and the infinities and nan give nan.
+TEST(sinAndCosOfSpecialValues) {
+    const ProgramRun run = buildAndRun("sineCosineSpecial", R"(z := -0.0
+print(sin(z))
+print(cos(z))
+i := inf
+print(sin(i))
+print(cos(-i))
+q := nan
+print(sin(q))
+)");
+    CHECK_EQUAL(run.output, "-0.0\n1.0\nnan\nnan\nnan\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}

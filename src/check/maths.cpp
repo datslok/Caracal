@@ -3,11 +3,14 @@
 
 #include "check/checker.h"
 
+#include "runtime/runtime.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <format>
 #include <stdexcept>
+#include <type_traits>
 
 namespace check {
 
@@ -20,10 +23,31 @@ namespace {
 // The one list of their names: each is built in, no import (the user's choice).
 constexpr std::array maths = {
     MathsName{.text = "sqrt", .function = MathsFunction::squareRoot},
+    MathsName{.text = "sin", .function = MathsFunction::sine},
+    MathsName{.text = "cos", .function = MathsFunction::cosine},
     MathsName{.text = "floor", .function = MathsFunction::floor},
     MathsName{.text = "round", .function = MathsFunction::round},
     MathsName{.text = "trunc", .function = MathsFunction::truncate},
 };
+
+// A written number's answer as the program works it out, in the decimal type it may meet.
+template <typename Decimal>
+Decimal decimalAnswerOf(MathsFunction function, Decimal number) {
+    const bool sine = function == MathsFunction::sine;
+    switch (function) {
+    case MathsFunction::squareRoot:
+        return std::sqrt(number);
+    case MathsFunction::sine:
+    case MathsFunction::cosine:
+        if constexpr (std::is_same_v<Decimal, float>) {
+            return sine ? runtime::caracalSineF32(number) : runtime::caracalCosineF32(number);
+        } else {
+            return sine ? runtime::caracalSine(number) : runtime::caracalCosine(number);
+        }
+    default:
+        throw std::logic_error("not a maths function giving a decimal");
+    }
+}
 
 // A written decimal made whole as the program would, down, to the nearest (a tie to even, the rounding mode the
 // compiler never changes), or toward 0.
@@ -58,7 +82,9 @@ Operand BodyChecker::callMaths(const Operand& callee, const std::vector<Operand>
     }
     switch (function) {
     case MathsFunction::squareRoot:
-        return squareRoot(argument, callSpan);
+    case MathsFunction::sine:
+    case MathsFunction::cosine:
+        return decimalAnswer(function, argument, callSpan);
     case MathsFunction::floor:
     case MathsFunction::round:
     case MathsFunction::truncate:
@@ -68,31 +94,38 @@ Operand BodyChecker::callMaths(const Operand& callee, const std::vector<Operand>
 }
 
 /*
- * Exact by IEEE, so worked out while compiling it gives the program's bits. A whole number becomes an f64, as meeting
- * a decimal (docs/design/numbers.md); a negative gives nan, warned when typed in place (the user's choice).
+ * A decimal in, a decimal of its type out; a whole number becomes an f64, as meeting a decimal
+ * (docs/design/numbers.md). A written one is worked out while compiling, in both decimal types, by the same exact
+ * operation or runtime function the program uses, so the same bits.
  */
-Operand BodyChecker::squareRoot(const Operand& argument, base::Span callSpan) {
+Operand BodyChecker::decimalAnswer(MathsFunction function, const Operand& argument, base::Span callSpan) {
     if (isConstant(argument)) {
-        const double root = std::sqrt(asDouble(argument));
-        if (std::isnan(root) && !std::isnan(asDouble(argument)) && !argument.fromConst) {
-            context.report(diagnostics::Kind::negativeSquareRoot, argument.span,
-                           std::format("the square root of a written {} is nan", context.textOf(argument.span)),
-                           {{.text = "write `nan` if you mean it",
-                             .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
-                                                     .edits = {{.span = callSpan, .text = "nan"}}}}});
+        if (function == MathsFunction::squareRoot) {
+            warnNegativeSquareRoot(argument, callSpan);
         }
         return {.kind = OperandKind::decimalNumber,
-                .decimal = root,
-                .decimalF32 = std::sqrt(asF32(argument)),
+                .decimal = decimalAnswerOf(function, asDouble(argument)),
+                .decimalF32 = decimalAnswerOf(function, asF32(argument)),
                 .fromConst = argument.fromConst};
     }
     const Type type = program::isDecimal(argument.type) ? argument.type : Type::f64;
     const program::InstructionId value = widened(argument, type, argument.span);
-    return valueOperand(emit({.op = Op::maths,
-                              .type = type,
-                              .first = value.value,
-                              .second = static_cast<std::uint32_t>(MathsFunction::squareRoot)}),
-                        type, callSpan);
+    return valueOperand(
+        emit({.op = Op::maths, .type = type, .first = value.value, .second = static_cast<std::uint32_t>(function)}),
+        type, callSpan);
+}
+
+// A negative's square root is nan, as at run time, warned when typed in place (the user's choice).
+void BodyChecker::warnNegativeSquareRoot(const Operand& argument, base::Span callSpan) {
+    const double value = asDouble(argument);
+    if (value >= 0 || std::isnan(value) || argument.fromConst) {
+        return;
+    }
+    context.report(diagnostics::Kind::negativeSquareRoot, argument.span,
+                   std::format("the square root of a written {} is nan", context.textOf(argument.span)),
+                   {{.text = "write `nan` if you mean it",
+                     .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                             .edits = {{.span = callSpan, .text = "nan"}}}}});
 }
 
 /*

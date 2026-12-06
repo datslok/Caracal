@@ -28,6 +28,9 @@ using DecimalId = base::Index<struct DecimalTag>;
 enum class MathsFunction : std::uint8_t {
     // Exact by IEEE; nan for a negative.
     squareRoot,
+    // Correctly rounded, by the runtime's LLVM libc (the user's choice).
+    sine,
+    cosine,
     // To an i64: down, to the nearest (a tie to the even one), toward 0. One that doesn't fit, nan among them, stops
     // the program at `at`.
     floor,

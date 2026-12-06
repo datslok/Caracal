@@ -267,3 +267,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Found building rounding: `a: f32 = inf` printed 0.0, `-inf` -0.0, `nan` 0.0. The built-in names made a decimal operand with `.decimal` only, so `.decimalF32` stayed 0.
 - Fixed by giving both; every other decimal operand already set both (checked by search). The test, seen failing first, covers `inf`, `-∞`, `nan` and a const.
+
+### `maths-sin-cos` (Dec 6 2026)
+
+- `trigonometry.cpp` wraps LLVM libc's `sin`, `cos`, `sinf`, `cosf` as bitcode, like `pow`; the checker folds written ones with the same functions (GCC's build), and `sqrt`'s checker became the shared decimal-in, decimal-out path.
+- Expected digits from Python's `decimal` at 120 digits (a Taylor series, π by the module's recipe); `float()` of a Decimal rounds correctly. `sin(1e22)` matched the known -0.8522008497671888.
+- Surprise: the accurate pass zeroes a block, and clang made that a `memset` call: "undefined symbol: memset". Added `memory.cpp` to the machine-code library only, never GCC's compiler build, whose C library has one.
+- Surprise: the runtime's bitcode was read whole for every program using any of it; sine's 44 KB cost 1.7 ms of lowering (4.3 to 6.0 ms). Reading it lazily (`getLazyBitcodeModule`, debug info stripped per merged function) brought lowering to 3.4 ms, below where it started.
+- Planted bug caught: `sin` and `cos` swapped (3 tests). The unwind test counts the library's members, now 3.

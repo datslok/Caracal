@@ -76,6 +76,9 @@ public:
     // "… 300 doesn't fit in u8", a conversion's value read with its own type's sign.
     void conversionOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, program::Type type,
                             std::string_view place);
+    // Correctly rounded by LLVM libc (docs/design/maths.md), in the decimal's own type.
+    llvm::Value* sine(llvm::IRBuilder<>& builder, llvm::Value* number);
+    llvm::Value* cosine(llvm::IRBuilder<>& builder, llvm::Value* number);
     // "… 1e30 doesn't fit in i64", a decimal of its own type made whole (docs/design/maths.md).
     void decimalDoesntFit(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type decimalType,
                           program::Type type, std::string_view place);
@@ -99,6 +102,7 @@ private:
     // A function of the runtime's C++, declared here and defined when the library is merged.
     llvm::Function* libraryFunction(const char* name, llvm::FunctionType* type);
     llvm::Value* decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* left, llvm::Value* right);
+    llvm::Value* decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* number);
     llvm::Function* writeInteger();
     llvm::Function* writeDecimal(program::Type type);
     llvm::Function* defineWriteInteger();

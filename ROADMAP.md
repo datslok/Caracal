@@ -213,7 +213,7 @@ Milestone: a projectile simulation printing a table.
     - [x] Decided ([maths.md](docs/design/maths.md)): ties even, misfits stop, `sqrt(-1.0)` `nan`, `clamp(x, 0 .. 255)`, `fastPower`, built in, `sin` exact: `maths-functions-research`
     - [x] One table of built-in maths functions, called like any function; `sqrt` and `√`, a written negative warned: `maths-sqrt`
     - [x] `floor`, `round`, `trunc` to `i64`, stopping when it doesn't fit; written ones worked out while compiling: `maths-rounding`
-    - [ ] `sin` and `cos` from LLVM libc in the runtime, correctly rounded, folded alike while compiling
+    - [x] `sin` and `cos` from LLVM libc in the runtime, correctly rounded, folded alike while compiling: `maths-sin-cos`
     - [ ] `clamp(x, interval)`: empty stops, a decimal open end refused; `clamp(x, 0, 255)` gets the sure fix
     - [ ] `fastPower(x, n)` by repeated squaring, decimals with a whole exponent
     - [ ] The lesson's section on maths functions; the projectile example uses them
