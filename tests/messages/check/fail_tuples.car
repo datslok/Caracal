@@ -35,7 +35,7 @@ pair[1] = pair
 print((1, 1 < 2))
 # message at 1: mismatched-types: `+` takes numbers, but this is a tuple (low: f64, high: f64) (1)
 r + 1
-# message at 8: mismatched-types: `pair` is a tuple (i64, f64), but this is a tuple (i64, i64, i64) (9)
+# message at 8: mismatched-types: `pair` is a tuple (i64, f64), but this is a tuple (whole number, whole number, whole number) (9)
 pair = (1, 2, 3)
 # message at 12: mismatched-types: `/` takes numbers, but this is a tuple (i64, f64) (1)
 # note at 24:1: x is a tuple (i64, f64) in this copy, made by the call (10)

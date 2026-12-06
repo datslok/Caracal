@@ -6,7 +6,7 @@ moved: (y: f64, x: f64) = point
 other: (a: f64, b: f64) = point
 # message at 26: mismatched-types: `three` is a tuple (f64, f64, f64), but this is a tuple (x: f64, y: f64) (5)
 three: (f64, f64, f64) = point
-# message at 21: mismatched-types: `whole` is a tuple (i64, i64), but this is a tuple (i64, f64) (8)
+# message at 21: mismatched-types: `whole` is a tuple (i64, i64), but this is a tuple (whole number, decimal) (8)
 whole: (i64, i64) = (1, 2.5)
 # message at 35: part-names-differ: `x` and `y` are swapped (25)
 nested: ((x: f64, y: f64), i64) = ((y := 1.0, x := 2.0), 3)
@@ -33,7 +33,7 @@ b := (low := 1.0, high := 2.0)
 point == b
 # message at 7: part-names-differ: `x` and `y` are swapped (2)
 point != moved2
-# message at 7: mismatched-types: `==` can't mix a tuple (x: f64, y: f64) and a tuple (f64, f64, f64) (2)
+# message at 7: mismatched-types: `==` can't mix a tuple (x: f64, y: f64) and a tuple (decimal, decimal, decimal) (2)
 point == (1.0, 2.0, 3.0)
 # message at 7: mismatched-types: `==` can't mix a tuple (x: f64, y: f64) and a decimal (2)
 point == 1.0
@@ -49,18 +49,18 @@ point < b
 bounds(lo: f64, hi: f64) -> (low: f64, high: f64) := (lo, hi)
 area(box: (f64, f64)) -> f64 := box[0] * box[1]
 area((1.0, 2.0))
-# message at 6: wrong-argument-type: `area` takes a tuple (f64, f64) here, but this is a tuple (f64, f64, f64) (15)
+# message at 6: wrong-argument-type: `area` takes a tuple (f64, f64) here, but this is a tuple (decimal, decimal, decimal) (15)
 area((1.0, 2.0, 3.0))
 middle(r: (low: f64, high: f64)) := (r.low + r.high) / 2
 # message at 8: part-names-differ: `r` has parts `low` and `high`; `point` has `x` and `y` (5)
 middle(point)
-# message at 8: wrong-argument-type: `middle` takes a tuple (low: f64, high: f64) here, but this is a tuple ((i64, i64), i64) (11)
+# message at 8: wrong-argument-type: `middle` takes a tuple (low: f64, high: f64) here, but this is a tuple ((whole number, whole number), whole number) (11)
 middle(((1, 2), 3))
 # message at 43: mismatched-types: `named` returns a tuple (low: f64, high: f64), but this is a tuple (x: f64, y: f64) (16)
 named(x: f64) -> (low: f64, high: f64) := (x := x, y := x)
 # Returns' names join; clashing ones are told with both lines.
 clash(x: f64) :=
-    # message at 22: return-types-differ: `clash` returns a tuple (a: f64, b: f64) on line 39 but a tuple (low: i64, high: i64) on line 38 (21)
+    # message at 22: return-types-differ: `clash` returns a tuple (a: f64, b: f64) on line 39 but a tuple (low: whole number, high: whole number) on line 38 (21)
     if x < 0: return (low := 0, high := 0)
     return (a := x, b := x)
 clashTyped(x: f64) :=
@@ -68,7 +68,7 @@ clashTyped(x: f64) :=
     # message at 12: return-types-differ: `clashTyped` returns a tuple (low: f64, high: f64) on line 41 but a tuple (a: f64, b: f64) on line 42 (16)
     return (a := x, b := x)
 counts(x: f64) :=
-    # message at 22: return-types-differ: `counts` returns a tuple (f64, f64, f64) on line 45 but a tuple (i64, i64) on line 44 (6)
+    # message at 22: return-types-differ: `counts` returns a tuple (f64, f64, f64) on line 45 but a tuple (whole number, whole number) on line 44 (6)
     if x < 0: return (0, 0)
     return (x, x, x)
 numberThenTuple(x: f64) :=
@@ -78,5 +78,5 @@ numberThenTuple(x: f64) :=
 # message at 19: not-a-type: expected a type, such as i64 or f64 (1)
 broken(box: (f64, 3)) := 1
 # A type deeper than 3 is cut in a message (docs/design/functions.md).
-# message at 13: mismatched-types: `deep` is an i64, but this is a tuple (((…, i64), i64), i64) (21)
+# message at 13: mismatched-types: `deep` is an i64, but this is a tuple (((…, whole number), whole number), whole number) (21)
 deep: i64 = ((((1, 2), 3), 4), 5)

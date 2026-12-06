@@ -156,3 +156,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `grow(x) := grow((x, x))` stops in 0.06 s; its notes' types cut at depth 3 keep the message at a few lines, where whole they couldn't be written (2¹²⁷ parts).
 - `maxTypeDepth` stops at 16: past it a doubling type would again take too long to write; the stack's copy names stay whole, as a cut could make two copies look alike.
 - Plants caught: every copy counted, not one function's; the type cut a level off.
+
+### `written-tuple-wording` (Dec 6 2026)
+
+- The user chose B: a written tuple's numbers in a message are "whole number" and "decimal", as a lone one; `(i64, i64)` for `(0, 0)` had pointed at a wrong fix, `0.0`.
+- `describeOperand` writes a `writtenTuple` part by part (`writtenTupleName`), typed parts by their type, cut at `maxTypeDepth` as other types.
+- Test first: three expected messages changed by hand, the message test seen failing, then passing; five more lines changed alike.

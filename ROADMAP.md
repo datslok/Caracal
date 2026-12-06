@@ -191,6 +191,7 @@ Milestone: a projectile simulation printing a table.
             - [x] Decided: returned tuples join their names; types past 3 deep shortened `…`: `decide-tuple-return-names`
             - [x] Passed and returned, one LLVM value; copies per tuple type; returns join names: `tuples-in-calls`
             - [x] The limit of 128 nested copies, a setting; types in messages cut at depth 3: `nested-copy-limit`
+            - [x] Decided and built: a message names a written tuple's numbers "whole number": `written-tuple-wording`
     - [ ] Named arguments and default values
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
