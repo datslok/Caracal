@@ -162,3 +162,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user chose B: a written tuple's numbers in a message are "whole number" and "decimal", as a lone one; `(i64, i64)` for `(0, 0)` had pointed at a wrong fix, `0.0`.
 - `describeOperand` writes a `writtenTuple` part by part (`writtenTupleName`), typed parts by their type, cut at `maxTypeDepth` as other types.
 - Test first: three expected messages changed by hand, the message test seen failing, then passing; five more lines changed alike.
+
+### `named-arguments-parse` (Dec 6 2026)
+
+- `f(1, b = 2)`: a name and `=` at a call argument's start, only in a call's brackets, so `(a = 1)` and `a[b = 1]` stay errors.
+- An unnamed argument after a named one parses: only the checker knows the parameter's name its fix gives.
+- `f() := g(x = 1)` was read as an instruction body (giving nothing), since any `=` on the line counted; `=` inside brackets no longer does.
+- Parameters take `= default`, typed or not; one without after one with is `defaults-last`, the line still read.
+- Until the next steps the checker says "default values" and "named arguments aren't built yet", so nothing crashes.
+- `update_messages.py`'s `FileNotFoundError` explained: MSYS2's python, first on `PATH`, writes `/`, and Windows won't start a relative path with `/`.
+- Plants caught: an `=` named only inside `[ ]`; `=` in brackets counted again; the first default forgotten.

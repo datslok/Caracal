@@ -71,7 +71,7 @@ The syntax tree into the checked program, after the parser (`compiling.md`): wha
 
 - **No cascades:** a failed part is an error operand that every later check accepts in silence, so `print(prnt(1))` gives one message. A local whose definition failed is broken, and its uses are silent too.
 - **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `mismatched-types`, `cant-convert`, `not-true-or-false`, `number-doesnt-fit`, `division-by-zero`, `decimal-division-by-zero` (a warning), `zero-step`, `empty-interval` and `empty-range` (warnings), `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `copies-too-deep`, `const-loop`, `not-constant` (naming the call, variable or parameter, or the script's variable, that needs the program running), `const-cant-change`, `not-built-yet`.
-- **Not built yet:** printing true or false, an interval or a range, changing a `for` loop's variable (an open question), functions inside blocks, decimal ranges and indexing. Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
+- **Not built yet:** printing true or false, an interval or a range, changing a `for` loop's variable (an open question), functions inside blocks, decimal ranges and indexing, and, till the next steps of named arguments, a named argument and a parameter's default. Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
 
 ## Speed
 

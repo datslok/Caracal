@@ -19,7 +19,8 @@ namespace parse {
 // An operator or bracket waiting in an expression while what follows it is read (expression.cpp).
 struct Pending {
     // `namedPart`: a tuple part's `name :=` or `name:`, waiting for its value or type; at the `:=` or `:`.
-    enum class Kind : std::uint8_t { binary, prefix, paren, call, index, namedPart };
+    // `namedArgument`: a call's `name =`, waiting for its value; at the `=`.
+    enum class Kind : std::uint8_t { binary, prefix, paren, call, index, namedPart, namedArgument };
     Kind kind;
     Group group = Group::power;
     lex::TokenIndex token;
@@ -90,7 +91,7 @@ private:
     bool parseTypedDefinition(NodeKind nodeKind = NodeKind::typedDefinition);
     bool parseConst();
     bool parseFunction();
-    bool parseParameter();
+    bool parseParameter(std::optional<lex::TokenIndex>& firstDefault);
     bool parseExpressionLine();
     bool parseUnpacking();
     bool parseNamesInBrackets(std::size_t firstNode);
@@ -115,6 +116,7 @@ private:
     bool closeBracket();
     bool nextArgument();
     bool startsNamedPart() const;
+    bool startsNamedArgument() const;
     void finishNamedPart();
     bool parseDotName();
     void failTooFewParts(const Pending& paren, bool trailingComma);

@@ -1,5 +1,9 @@
 #include "parse/parser.h"
 
+#include <format>
+#include <optional>
+#include <string_view>
+
 namespace parse {
 
 namespace {
@@ -243,14 +247,20 @@ bool Parser::startsHeader() const {
     }
 }
 
-// Whether the rest of the line changes something, with `=` or `+=` and the like, rather than giving a value.
+// Whether the rest of the line changes something, with `=` or `+=` and the like, rather than giving a value. An `=`
+// inside brackets names an argument, `g(x = 1)`, and changes nothing.
 bool Parser::changesSomething() const {
+    int depth = 0;
     for (std::uint32_t index = current;; ++index) {
         const lex::TokenKind token = kindAt(index);
         if (token == lex::TokenKind::endOfLine || token == lex::TokenKind::endOfFile) {
             return false;
         }
-        if (isAssignment(token)) {
+        if (token == lex::TokenKind::leftParen || token == lex::TokenKind::leftSquare) {
+            ++depth;
+        } else if (token == lex::TokenKind::rightParen || token == lex::TokenKind::rightSquare) {
+            --depth;
+        } else if (depth <= 0 && isAssignment(token)) {
             return true;
         }
     }
@@ -523,8 +533,9 @@ bool Parser::parseFunction() {
     definedNames = {here()};
     take(NodeKind::functionStart);
     take(NodeKind::parametersStart);
+    std::optional<lex::TokenIndex> firstDefault;
     while (kind() != lex::TokenKind::rightParen) {
-        if (!parseParameter()) {
+        if (!parseParameter(firstDefault)) {
             return false;
         }
         if (kind() == lex::TokenKind::comma) {
@@ -559,24 +570,43 @@ bool Parser::parseFunction() {
     return endLine();
 }
 
-// `x` or `x: Type`
-bool Parser::parseParameter() {
+// `x`, `x: Type`, `x = default` or `x: Type = default`. A parameter without a default never follows one with a default
+// (docs/design/functions.md); `firstDefault` is the first one's name.
+bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
     if (kind() != lex::TokenKind::name) {
         fail(diagnostics::Kind::expectedName, "expected a parameter's name, as in `x` or `x: f64`");
         return false;
     }
+    const lex::TokenIndex name = here();
     take(NodeKind::bindingName);
-    if (kind() != lex::TokenKind::colon) {
-        add(NodeKind::parameter, lex::TokenIndex{.value = current - 1});
+    const bool typed = kind() == lex::TokenKind::colon;
+    if (typed) {
+        const lex::TokenIndex colon = here();
+        ++current;
+        if (!parseExpression()) {
+            return false;
+        }
+        add(NodeKind::typeAnnotation, colon);
+    }
+    if (kind() == lex::TokenKind::equal) {
+        const lex::TokenIndex equal = here();
+        ++current;
+        if (!parseExpression()) {
+            return false;
+        }
+        add(typed ? NodeKind::typedDefaultedParameter : NodeKind::defaultedParameter, equal);
+        firstDefault = firstDefault.value_or(name);
         return true;
     }
-    const lex::TokenIndex colon = here();
-    ++current;
-    if (!parseExpression()) {
-        return false;
+    add(typed ? NodeKind::typedParameter : NodeKind::parameter,
+        typed ? lex::TokenIndex{.value = name.value + 1} : name);
+    if (firstDefault) {
+        const std::string_view without = tokenText(name);
+        const std::string_view with = tokenText(*firstDefault);
+        report(diagnostics::Kind::defaultsLast, name,
+               std::format("`{}` has no default but follows `{}`, which has one", without, with),
+               {{.text = std::format("move `{}` before `{}`, or give it a default", without, with)}});
     }
-    add(NodeKind::typeAnnotation, colon);
-    add(NodeKind::typedParameter, colon);
     return true;
 }
 

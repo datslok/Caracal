@@ -1,0 +1,4 @@
+# A parameter without a default never follows one with a default (docs/design/functions.md).
+# message at 17: defaults-last: `stop` has no default but follows `start`, which has one (4)
+# help: move `stop` before `start`, or give it a default
+line(start = 0, stop) := stop
