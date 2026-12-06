@@ -17,6 +17,8 @@ enum class BindingKind : std::uint8_t {
     // `id` is the FunctionId.
     function,
     print,
+    // `id` is the program::MathsFunction.
+    maths,
     // `inf` (also the infinity sign) and `nan`: decimals, taking the type they meet as a written decimal does.
     infinity,
     notANumber,

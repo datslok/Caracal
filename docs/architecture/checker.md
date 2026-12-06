@@ -13,6 +13,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `body.cpp` | The walk over a body's nodes: blocks, definitions, changes |
 | `returns.cpp` | Returns, and a return type worked out from them |
 | `expressions.cpp` | Operands, written numbers, operators, comparisons, calls |
+| `maths.cpp` | The built-in maths functions: their one list of names, each call checked, written arguments worked out |
 | `recursion.cpp` | A call of itself before any `return`: its message, the first line that fixes it, and the base case to move up |
 | `tuples.cpp` | Tuples made, a part read or changed |
 | `unpacking.cpp` | `a, (b, _) := t`: each name a variable holding its part |
@@ -66,7 +67,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 ## Mistakes
 
 - **No cascades:** a failed part is an error operand that every later check accepts in silence, so `print(prnt(1))` gives one message. A local whose definition failed is broken, and its uses are silent too.
-- **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `unnamed-after-named`, `unknown-parameter`, `given-twice`, `missing-argument`, `default-uses-later-parameter`, `mismatched-types`, `cant-convert`, `not-a-bool`, `number-doesnt-fit`, `division-by-zero`, `decimal-division-by-zero` (a warning), `zero-step`, `empty-interval` and `empty-range` (warnings), `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `copies-too-deep`, `const-loop`, `not-constant` (naming the call, variable or parameter, or the script's variable, that needs the program running), `const-cant-change`, `not-built-yet`.
+- **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `unnamed-after-named`, `unknown-parameter`, `given-twice`, `missing-argument`, `default-uses-later-parameter`, `mismatched-types`, `cant-convert`, `not-a-bool`, `number-doesnt-fit`, `division-by-zero`, `decimal-division-by-zero` and `negative-square-root` (warnings), `zero-step`, `empty-interval` and `empty-range` (warnings), `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `copies-too-deep`, `const-loop`, `not-constant` (naming the call, variable or parameter, or the script's variable, that needs the program running), `const-cant-change`, `not-built-yet`.
 - **Not built yet:** printing an interval or a range, changing a `for` loop's variable (an open question), functions inside blocks, decimal ranges and indexing. Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
 
 ## Speed

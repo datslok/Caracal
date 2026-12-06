@@ -282,6 +282,10 @@ std::vector<BuiltIn> builtIns() {
         {.text = "inf", .kind = BindingKind::infinity},
         {.text = "nan", .kind = BindingKind::notANumber},
     };
+    for (const MathsName& maths : mathsNames()) {
+        words.push_back(
+            {.text = maths.text, .kind = BindingKind::maths, .id = static_cast<std::uint32_t>(maths.function)});
+    }
     for (auto type = static_cast<std::uint32_t>(program::Type::i8);
          type <= static_cast<std::uint32_t>(program::Type::f64); ++type) {
         words.push_back(

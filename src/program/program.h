@@ -24,6 +24,12 @@ using FunctionId = base::Index<struct FunctionTag>;
 using IntegerId = base::Index<struct IntegerTag>;
 using DecimalId = base::Index<struct DecimalTag>;
 
+// The built-in maths functions an Op::maths computes (docs/design/maths.md).
+enum class MathsFunction : std::uint8_t {
+    // Exact by IEEE; nan for a negative.
+    squareRoot,
+};
+
 enum class Op : std::uint8_t {
     // Values. `first` is the IntegerId or DecimalId; a whole number's bits are cut to the instruction's type, so a u64
     // above the largest int64 is kept as its bits.
@@ -73,6 +79,9 @@ enum class Op : std::uint8_t {
     call,
     // `first` is the value; gives nothing.
     print,
+    // A built-in maths function, `second` the MathsFunction, of `first`, a decimal of the instruction's type
+    // (docs/design/maths.md).
+    maths,
     // An interval (docs/design/intervals.md) of its ends `first` and `second`, values of its element type, with
     // `openStart` and `openEnd` kept in it, as a variable may hold any of the four forms.
     makeInterval,

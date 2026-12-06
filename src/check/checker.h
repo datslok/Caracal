@@ -16,6 +16,7 @@
 #include <cstdint>
 #include <map>
 #include <optional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -145,6 +146,14 @@ struct NamesClash {
 };
 std::vector<BuiltIn> builtIns();
 
+// A built-in maths function's name, one row each (docs/design/maths.md).
+struct MathsName {
+    std::string_view text;
+    program::MathsFunction function;
+};
+
+std::span<const MathsName> mathsNames();
+
 /*
  * What an expression turned out to be, kept on a stack while a body's nodes are read children first. Nothing is
  * emitted for a name or a written number until something uses it, so a written number can take the type it meets.
@@ -158,6 +167,8 @@ enum class OperandKind : std::uint8_t {
     nothing,
     function,
     print,
+    // A built-in maths function: `id` is the program::MathsFunction.
+    maths,
     type,
     // A name being defined.
     binding,
@@ -580,6 +591,11 @@ private:
     // Why a value of this type can't be printed yet, or nothing if it can.
     std::optional<std::string> unprintable(program::Type type) const;
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
+    // One argument, not named, for a built-in function taking one; false after telling a mistake.
+    bool oneUnnamedArgument(std::string_view name, const Operand& callee, const std::vector<Operand>& arguments);
+    // maths.cpp: the built-in maths functions (docs/design/maths.md).
+    Operand callMaths(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
+    Operand squareRoot(const Operand& argument, base::Span callSpan);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     // A call's arguments in its parameters' order, matched by place, then by name; none after telling a mistake.
     std::optional<OrderedArguments> matchArguments(const FunctionInfo& called, const Operand& callee,

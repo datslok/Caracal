@@ -8,6 +8,7 @@ add_library(check STATIC
     context.cpp
     options.cpp
     expressions.cpp
+    maths.cpp
     powers.cpp
     recursion.cpp
     returns.cpp
