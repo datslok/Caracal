@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <format>
 #include <optional>
+#include <stdexcept>
 #include <vector>
 
 namespace check {
@@ -21,6 +22,33 @@ std::optional<std::size_t> parameterNamed(const FunctionInfo& called, base::Name
 
 } // namespace
 
+std::optional<std::vector<Operand>> argumentsInOrder(const FunctionInfo& called,
+                                                     const std::vector<Operand>& arguments) {
+    std::vector<std::optional<std::size_t>> given(called.parameterNames.size());
+    bool namedSeen = false;
+    for (std::size_t index = 0; index < arguments.size(); ++index) {
+        std::optional<std::size_t> parameter = index;
+        if (arguments[index].argumentName) {
+            namedSeen = true;
+            parameter = parameterNamed(called, *arguments[index].argumentName);
+        } else if (namedSeen) {
+            return std::nullopt;
+        }
+        if (!parameter || *parameter >= given.size() || given[*parameter]) {
+            return std::nullopt;
+        }
+        given[*parameter] = index;
+    }
+    std::vector<Operand> ordered;
+    for (const std::optional<std::size_t>& argument : given) {
+        if (!argument) {
+            return std::nullopt;
+        }
+        ordered.push_back(arguments[*argument]);
+    }
+    return ordered;
+}
+
 /*
  * Unnamed arguments fill the parameters from the left, then each named one its parameter (docs/design/functions.md).
  * Every mistake is told; a parameter a message's fix would fill counts as given, so one mistake gives one message.
@@ -28,6 +56,9 @@ std::optional<std::size_t> parameterNamed(const FunctionInfo& called, base::Name
  */
 std::optional<std::vector<Operand>> BodyChecker::matchArguments(const FunctionInfo& called, const Operand& callee,
                                                                 const std::vector<Operand>& arguments) {
+    if (std::optional<std::vector<Operand>> ordered = argumentsInOrder(called, arguments)) {
+        return ordered;
+    }
     const std::string_view name = context.names.text(called.name);
     const std::size_t count = called.parameterNames.size();
     std::size_t placed = 0;
@@ -88,14 +119,10 @@ std::optional<std::vector<Operand>> BodyChecker::matchArguments(const FunctionIn
                        std::format("`{}` needs {} for {}", name, what, listed(missing)));
         fine = false;
     }
-    if (!fine) {
-        return std::nullopt;
+    if (fine) {
+        throw std::logic_error("arguments that don't match their parameters gave no message");
     }
-    std::vector<Operand> ordered;
-    for (const std::optional<std::size_t>& argument : given) {
-        ordered.push_back(arguments[*argument]);
-    }
-    return ordered;
+    return std::nullopt;
 }
 
 // Named for the first parameter still to be given, the one it would fill once named: `damping = 0.3`.

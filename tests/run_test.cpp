@@ -236,6 +236,20 @@ print(digits(c = 2, a = 1, b = 3))
     CHECK_EQUAL(run.exitCode, 0);
 }
 
+// Named arguments out of order pick their copy by their parameters, not by where they are written: a call that
+// paused for the written order's copy once found its own unchecked and gave nothing.
+TEST(namedArgumentsOutOfOrderPickTheirCopy) {
+    const ProgramRun run = buildAndRun("namedCopy", R"(ratio(a, b) := a / b
+whole(x: i64) := x
+first(a, b) := whole(a)
+print(ratio(b = 2.0, a = 1))
+print(first(b = 2.5, a = 7))
+)");
+    CHECK_EQUAL(run.output, "0.5\n7\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 // A parameter with no type: each call runs the copy made for its argument types.
 TEST(untypedParametersRunPerArgumentTypes) {
     const ProgramRun run = buildAndRun("untypedParameters", R"(double(x) := 2 * x

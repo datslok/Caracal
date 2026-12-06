@@ -181,3 +181,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A parameter a message's fix would fill counts as given: a misspelt `dampnig` doesn't also report `damping` missing.
 - `listed` moved from tuples.cpp to context.cpp, shared by both.
 - Plants caught: arguments left in written order; a suggested name not counting as given (an extra `missing-argument`).
+
+### `named-arguments-copy-key` (Dec 6 2026)
+
+- Found while planning defaults: a call pausing for the copy it needs (`bodyNeededAt`) keyed it by the arguments in written order. `h(b = 2.5, a = 1)` on untyped parameters made a wrong copy and a false error; `print(f(b = 2.0, a = 1))` printed nothing and exited 0, its own copy never checked.
+- `argumentsInOrder`, silent, now matches for both the pause and the call; `matchArguments` runs its reporting only when that fails, and a failure with no message is a compiler bug (thrown).
+- Test: a run test with named arguments out of order on untyped parameters, failing before the fix.
