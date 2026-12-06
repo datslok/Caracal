@@ -19,7 +19,8 @@ bool isOperator(parse::NodeKind kind) {
 
 bool isLeafWithText(parse::NodeKind kind) {
     return kind == parse::NodeKind::name || kind == parse::NodeKind::integer || kind == parse::NodeKind::decimal ||
-           kind == parse::NodeKind::bindingName || kind == parse::NodeKind::functionStart;
+           kind == parse::NodeKind::bindingName || kind == parse::NodeKind::targetName ||
+           kind == parse::NodeKind::functionStart;
 }
 
 class TreePrinter {
@@ -102,6 +103,7 @@ private:
         case parse::NodeKind::forStart:
         case parse::NodeKind::parametersStart:
         case parse::NodeKind::unpackStart:
+        case parse::NodeKind::valuesStart:
             return true;
         default:
             return false;

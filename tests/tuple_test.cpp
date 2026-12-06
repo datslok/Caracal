@@ -106,6 +106,55 @@ print(total)
     CHECK_EQUAL(run.output, "9\n33\n");
 }
 
+// Several names take a right side without brackets (the user's rule): `x, v := 0.0, 1.0`, nested brackets still
+// taking a tuple.
+TEST(severalNamesTakeARightSideWithoutBrackets) {
+    const ProgramRun run = buildAndRun("tupleBareRightSide", R"(x, v := 0.5, 2
+print(x + v)
+a, (b, c) := 1, (2, 3)
+print(a + b + c)
+_, d := 4, 5
+print(d)
+)");
+    CHECK_EQUAL(run.output, "2.5\n6\n5\n");
+}
+
+// `=` changes several variables at once, the whole right side worked out before any changes (the user's rule): a
+// swap swaps, and a simultaneous update takes the old values. Written numbers take each variable's type.
+TEST(severalVariablesChangeAtOnce) {
+    const ProgramRun run = buildAndRun("tupleSeveralChange", R"(a, b := 1, 2
+a, b = b, a
+print(a)
+print(b)
+x, v := 1.0, 0.0
+x, v = x + v, v - x
+print(x)
+print(v)
+h: f32 = 1.0
+n: u8 = 1
+h, n = 1 / 3, 200
+print(h)
+print(n)
+pair := (7, (8, 9))
+a, (b, _) = pair
+print(a + b)
+a, (_, b) = 0, (a, a)
+print(a + b)
+)");
+    CHECK_EQUAL(run.output, "2\n1\n1.0\n-1.0\n0.33333334\n200\n15\n7\n");
+}
+
+TEST(severalVariablesChangeInLoopsAndFunctions) {
+    const ProgramRun run = buildAndRun("tupleSeveralChangeInBodies", R"(fib(n: i64) -> i64 :=
+    a, b := 0, 1
+    for i in 0 ..< n:
+        a, b = b, a + b
+    return a
+print(fib(10))
+)");
+    CHECK_EQUAL(run.output, "55\n");
+}
+
 // A part of a tuple in a variable changes like the variable (the user's rule), by name or written number, nested too,
 // with `+=` and the rest; a copy made before keeps its own value.
 TEST(aTuplesPartChangesInPlace) {

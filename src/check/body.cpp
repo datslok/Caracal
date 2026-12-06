@@ -309,7 +309,12 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::unpackStart:
         operands.push_back({.kind = OperandKind::unpackStart, .span = span});
         return;
+    case parse::NodeKind::valuesStart:
+        operands.push_back({.kind = OperandKind::valuesStart, .span = span});
+        return;
     case parse::NodeKind::ignoredPart:
+    case parse::NodeKind::targetName:
+        // Read from the tree by the line's statement.
         return;
     case parse::NodeKind::unpackGroup:
         // The unpacking reads its names from the tree, so the group only clears what its names pushed.
@@ -318,6 +323,9 @@ void BodyChecker::visit(std::uint32_t node) {
         return;
     case parse::NodeKind::unpacking:
         unpack(node);
+        return;
+    case parse::NodeKind::severalChanged:
+        changeSeveral(node);
         return;
     case parse::NodeKind::returnValue:
         if (info == nullptr) {
@@ -605,36 +613,13 @@ void BodyChecker::assign(std::uint32_t node) {
     const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;
     const bool namesConst = context.node(targetRoot).kind == parse::NodeKind::name &&
                             context.scopes.find(context.nameAt(targetRoot)).kind == BindingKind::constant;
-    if (namesConst) {
-        context.report(diagnostics::Kind::constCantChange, target.span,
-                       std::format("`{}` is a const, which can't change", context.textOf(target.span)));
+    const std::optional<std::uint32_t> changed = changeableLocal(target, namesConst);
+    if (!changed) {
         return;
     }
-    // A part of a variable's tuple changes as the variable does (the user's rule, docs/design/tuples.md).
+    const std::uint32_t local = *changed;
     const bool isPart = target.placeLocal.has_value();
-    if (target.kind != OperandKind::local && !isPart) {
-        context.report(diagnostics::Kind::notAssignable, target.span,
-                       "only a variable, or a part of one, can be changed");
-        return;
-    }
-    const std::uint32_t local = isPart ? *target.placeLocal : target.id;
-    const std::string_view variable = context.names.text(body().locals[program::LocalId{.value = local}].name);
     const std::string_view name = context.textOf(target.span);
-    switch (roles[local]) {
-    case LocalRole::parameter:
-        context.report(diagnostics::Kind::parameterCantChange, target.span,
-                       std::format("`{}` is a parameter, which can't change", variable),
-                       {{.text = std::format("copy it into a variable first, such as `remaining := {}`", variable)}});
-        return;
-    case LocalRole::loopVariable:
-        context.report(diagnostics::Kind::notBuiltYet, target.span,
-                       "changing a `for` loop's variable isn't built yet; it waits for a decision");
-        return;
-    case LocalRole::broken:
-        return;
-    case LocalRole::variable:
-        break;
-    }
     if (op == lex::TokenKind::atEqual) {
         context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(node), "`@=` isn't built yet");
         return;
@@ -655,6 +640,41 @@ void BodyChecker::assign(std::uint32_t node) {
         stored = withPartChanged(local, target.placePath, stored);
     }
     emit({.op = Op::writeLocal, .first = local, .second = stored.value});
+}
+
+// The variable an `=` or `+=` changes, the target's own or the one holding its part; or why it can't change,
+// reported. `namesConst`: the target is a const's name.
+std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target, bool namesConst) {
+    if (namesConst) {
+        context.report(diagnostics::Kind::constCantChange, target.span,
+                       std::format("`{}` is a const, which can't change", context.textOf(target.span)));
+        return std::nullopt;
+    }
+    // A part of a variable's tuple changes as the variable does (the user's rule, docs/design/tuples.md).
+    const bool isPart = target.placeLocal.has_value();
+    if (target.kind != OperandKind::local && !isPart) {
+        context.report(diagnostics::Kind::notAssignable, target.span,
+                       "only a variable, or a part of one, can be changed");
+        return std::nullopt;
+    }
+    const std::uint32_t local = isPart ? *target.placeLocal : target.id;
+    const std::string_view variable = context.names.text(body().locals[program::LocalId{.value = local}].name);
+    switch (roles[local]) {
+    case LocalRole::parameter:
+        context.report(diagnostics::Kind::parameterCantChange, target.span,
+                       std::format("`{}` is a parameter, which can't change", variable),
+                       {{.text = std::format("copy it into a variable first, such as `remaining := {}`", variable)}});
+        return std::nullopt;
+    case LocalRole::loopVariable:
+        context.report(diagnostics::Kind::notBuiltYet, target.span,
+                       "changing a `for` loop's variable isn't built yet; it waits for a decision");
+        return std::nullopt;
+    case LocalRole::broken:
+        return std::nullopt;
+    case LocalRole::variable:
+        break;
+    }
+    return local;
 }
 
 void BodyChecker::returnValue(const Operand& value) {

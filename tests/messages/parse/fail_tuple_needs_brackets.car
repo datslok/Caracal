@@ -1,0 +1,20 @@
+# A right side without brackets goes only with several names on the left (docs/design/tuples.md); one name takes a
+# tuple in brackets, and the line is read as if they were there.
+# message at 6: tuple-needs-brackets: brackets make a tuple: `r := (1, 2)` (1)
+# help: add the brackets
+# fix sure: 6 (0) "(", 10 (0) ")"
+r := 1, 2
+# message at 5: tuple-needs-brackets: brackets make a tuple: `r = (3, f(4, 5))` (1)
+# help: add the brackets
+# fix sure: 5 (0) "(", 15 (0) ")"
+r = 3, f(4, 5)
+# message at 11: tuple-needs-brackets: brackets make a tuple: `s: Pair = (1.5, 2.5)` (3)
+# help: add the brackets
+# fix sure: 11 (0) "(", 19 (0) ")"
+s: Pair = 1.5, 2.5
+# message at 12: tuple-needs-brackets: brackets make a tuple: `const k := (1, 2)` (1)
+# help: add the brackets
+# fix sure: 12 (0) "(", 16 (0) ")"
+const k := 1, 2
+# message at 6: expected-equal: several variables change at once only with `=`, as in `a, b = b, a` (2)
+a, b += 1, 2
