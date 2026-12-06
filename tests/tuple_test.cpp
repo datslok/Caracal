@@ -231,3 +231,87 @@ if (b[0], b[1]) == (a[0], a[1]):
 )");
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n");
 }
+
+// A tuple is passed as any value is (docs/design/tuples.md): a written one takes the parameter's types, a named one
+// fits a type without names and an unnamed one a named type; a parameter without a type takes the tuple as it is.
+TEST(tuplesArePassedToFunctions) {
+    const ProgramRun run = buildAndRun("tuplesPassed", R"(area(box: (f64, f64)) -> f64 := box[0] * box[1]
+print(area((2, 3)))
+middle(r: (low: f64, high: f64)) := (r.low + r.high) / 2
+print(middle((1.0, 4.0)))
+point := (x := 1.0, y := 5.0)
+print(area(point))
+first(p) := p[0]
+print(first((7, 2.5)))
+print(first((x := 1.5, y := 2)))
+print(first(((1, 2), 3)))
+total(n: u8, pair: (u8, i64)) := n + pair[0]
+print(total(1, (254, 0)))
+)");
+    CHECK_EQUAL(run.output, "6.0\n2.5\n5.0\n7\n1.5\n(1, 2)\n255\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A tuple is returned as any value is; written numbers in a returned tuple wait for the type the other returns give,
+// as a returned written number does, and the returns' names join (the user's choice, docs/design/tuples.md).
+TEST(tuplesAreReturnedFromFunctions) {
+    const ProgramRun run = buildAndRun("tuplesReturned", R"(bounds(a: f64, b: f64) -> (low: f64, high: f64) := (a, b)
+r := bounds(1, 2)
+print(r.high)
+swap(p) := (p[1], p[0])
+print(swap((1, 2.5)))
+solve(d: f64) :=
+    if d < 0: return (nan, nan)
+    return (low := -d, high := d)
+print(solve(4))
+print(solve(-1).low)
+sentinel(x: f64) :=
+    if x < 0: return (0, 0)
+    return (x, 2 * x)
+print(sentinel(-1))
+named(x: f64) :=
+    if x < 0: return (low := 0, high := 0)
+    return (x, x)
+print(named(-1))
+both(x) :=
+    if x < 0: return (0, 1)
+    return (0.5, 1)
+print(both(-1))
+)");
+    CHECK_EQUAL(run.output,
+                "2.0\n(2.5, 1)\n(low := -4.0, high := 4.0)\nnan\n(0.0, 0.0)\n(low := 0.0, high := 0.0)\n" "(0.0, 1)\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A written tuple returned above a call of itself settles the type, names and all, as a written number does.
+TEST(aReturnedTupleSettlesRecursion) {
+    const ProgramRun run = buildAndRun("tupleRecursion", R"(fibPair(n) :=
+    if n == 0: return (0, 1)
+    a, b := fibPair(n - 1)
+    return (b, a + b)
+print(fibPair(10))
+steps(n) :=
+    if n == 0: return (now := 0, next := 1)
+    p := steps(n - 1)
+    return (p.next, p.now + p.next)
+print(steps(10).now)
+)");
+    CHECK_EQUAL(run.output, "(55, 89)\n55\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// One copy per tuple type, each named in the call stack by its parameters' types.
+TEST(eachTupleTypeGetsItsOwnCopy) {
+    const ProgramRun run = buildAndRun("tupleCopies", R"(first(p) := p[0]
+print(first((1, 2)))
+print(first((1.5, 2)))
+ratio(p) := p[0] // p[1]
+print(ratio((7, 2)))
+print(ratio((1, 0)))
+)");
+    CHECK_EQUAL(run.output, "1\n1.5\n3\n");
+    CHECK_EQUAL(run.errors,
+                textLines({"error at run time: division by zero", " --> program.car:4:18 in ratio(p: (i64, i64))",
+                           "called from program.car:6:7"}));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}

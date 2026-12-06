@@ -1235,10 +1235,6 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
     for (std::size_t index = 0; index < arguments.size(); ++index) {
         const Operand& argument = arguments[index];
         const bool isNumber = argument.kind == OperandKind::wholeNumber || argument.kind == OperandKind::decimalNumber;
-        if (typeOf(argument) && context.program.types.isTuple(argument.type)) {
-            // Passing a tuple isn't built yet: the call reports it.
-            return std::nullopt;
-        }
         if (called.parameterTypes[index]) {
             key.push_back(*called.parameterTypes[index]);
         } else if (typeOf(argument) || isNumber) {
@@ -1267,15 +1263,16 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const std::optional<Type> parameterType = called.parameterTypes[index];
         if (argument.kind == OperandKind::error || !isValue(argument)) {
             fine = false;
-        } else if (context.program.types.isTuple(argument.type)) {
-            // Waits for its own step, with the limit on copies asking for ever bigger tuples (ROADMAP.md).
-            context.report(diagnostics::Kind::notBuiltYet, argument.span,
-                           "passing a tuple to a function isn't built yet");
-            fine = false;
         } else if (!called.signatureBroken && parameterType && !fits(argument, *parameterType)) {
-            context.report(diagnostics::Kind::wrongArgumentType, argument.span,
-                           std::format("`{}` takes {} here, but this is {}", name, describe(*parameterType),
-                                       describeOperand(argument)));
+            // Clashing tuple names are told as in assigning, the parameter taking the value.
+            if (const std::optional<NamesClash> clash = context.namesClash(*parameterType, argument.type)) {
+                context.report(diagnostics::Kind::partNamesDiffer, argument.span,
+                               context.clashMessage(*clash, called.parameterSpans[index], argument.span));
+            } else {
+                context.report(diagnostics::Kind::wrongArgumentType, argument.span,
+                               std::format("`{}` takes {} here, but this is {}", name, describe(*parameterType),
+                                           describeOperand(argument)));
+            }
             fine = false;
         }
     }

@@ -177,6 +177,25 @@ std::optional<NamesClash> Context::namesClash(Type left, Type right) const {
     return std::nullopt;
 }
 
+Type Context::joinNames(Type base, Type from) {
+    if (!program.types.isTuple(base) || !program.types.isTuple(from)) {
+        return base;
+    }
+    // A copy: interning may move the shapes.
+    program::BuiltType shape = program.types.shape(base);
+    const program::BuiltType fromShape = program.types.shape(from);
+    if (shape.parts.size() != fromShape.parts.size()) {
+        return base;
+    }
+    if (shape.names.empty()) {
+        shape.names = fromShape.names;
+    }
+    for (std::size_t part = 0; part < shape.parts.size(); ++part) {
+        shape.parts[part] = joinNames(shape.parts[part], fromShape.parts[part]);
+    }
+    return program.types.intern(std::move(shape));
+}
+
 /*
  * "`x` and `y` are swapped" when two names trade places; otherwise each side's names, `left` and `right` saying
  * whose, as written: "`moved` has parts `a` and `b`; `point` has `x` and `y`". A clash inside a part names it,

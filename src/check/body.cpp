@@ -681,135 +681,6 @@ std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target,
     return local;
 }
 
-void BodyChecker::returnValue(const Operand& value) {
-    statementReturns(true);
-    if (value.kind == OperandKind::error || !isValue(value)) {
-        brokenReturn = true;
-        return;
-    }
-    if (context.program.types.isTuple(value.type)) {
-        // Waits for its own step, with passing tuples in (ROADMAP.md).
-        context.report(diagnostics::Kind::notBuiltYet, value.span, "returning a tuple isn't built yet");
-        brokenReturn = true;
-        return;
-    }
-    const std::string_view name = context.names.text(info->name);
-    if (info->returnWritten) {
-        if (!info->writtenReturnType) {
-            return;
-        }
-        if (!fits(value, *info->writtenReturnType)) {
-            context.report(diagnostics::Kind::mismatchedTypes, value.span,
-                           std::format("`{}` returns {}, but this is {}", name, describe(*info->writtenReturnType),
-                                       describeOperand(value)));
-            return;
-        }
-        const program::InstructionId result = materialize(value, *info->writtenReturnType);
-        emit({.op = Op::returnValue, .type = *info->writtenReturnType, .first = result.value});
-        return;
-    }
-    takeSettledReturnType();
-    const std::uint32_t line = context.lineOf(value.span.start);
-    if (!returnType && (value.kind == OperandKind::wholeNumber || value.kind == OperandKind::decimalNumber)) {
-        // Its type waits for a return that decides one: a written number takes the type it meets.
-        const Type guess = defaultType(value);
-        const program::InstructionId placeholder = materialize(value, guess);
-        const program::InstructionId returned =
-            emit({.op = Op::returnValue, .type = guess, .first = placeholder.value});
-        pendingReturns.push_back({.constant = value, .value = placeholder, .returnInstruction = returned});
-        if (copy) {
-            // A decimal among them makes them all f64s, as when the body ends.
-            std::optional<Type>& published = context.copies[*copy].returnGuess;
-            published = published == Type::f64 ? Type::f64 : guess;
-        }
-        return;
-    }
-    if (!returnType) {
-        returnTypeLine = line;
-        settleReturnType(value.type);
-    }
-    if (!fits(value, *returnType)) {
-        context.report(diagnostics::Kind::returnTypesDiffer, value.span,
-                       std::format("`{}` returns {} on line {} but {} on line {}", name, describe(*returnType),
-                                   returnTypeLine, describeOperand(value), line));
-        return;
-    }
-    const program::InstructionId result = materialize(value, *returnType);
-    emit({.op = Op::returnValue, .type = *returnType, .first = result.value});
-}
-
-void BodyChecker::returnNothing(base::Span span) {
-    statementReturns(true);
-    if (info == nullptr) {
-        context.report(diagnostics::Kind::returnOutsideFunction, span, "`return` is only for inside a function");
-        return;
-    }
-    takeSettledReturnType();
-    const std::string_view name = context.names.text(info->name);
-    const std::uint32_t line = context.lineOf(span.start);
-    if (info->returnWritten) {
-        if (info->writtenReturnType) {
-            context.report(diagnostics::Kind::mismatchedTypes, span,
-                           std::format("`{}` returns {}, so this `return` needs a value", name,
-                                       describe(*info->writtenReturnType)));
-        }
-        return;
-    }
-    if (!returnType && !pendingReturns.empty()) {
-        const Operand& first = pendingReturns.front().constant;
-        context.report(diagnostics::Kind::returnTypesDiffer, span,
-                       std::format("`{}` returns {} on line {} but nothing on line {}", name, describeOperand(first),
-                                   context.lineOf(first.span.start), line));
-        return;
-    }
-    if (!returnType) {
-        returnType = Type::nothing;
-        returnTypeLine = line;
-        if (copy) {
-            context.copies[*copy].returnType = Type::nothing;
-        }
-    }
-    if (*returnType != Type::nothing) {
-        context.report(diagnostics::Kind::returnTypesDiffer, span,
-                       std::format("`{}` returns {} on line {} but nothing on line {}", name, describe(*returnType),
-                                   returnTypeLine, line));
-        return;
-    }
-    emit({.op = Op::returnValue});
-}
-
-// The return type is decided: the written numbers returned before now take it, and calls of itself below it.
-void BodyChecker::settleReturnType(Type type) {
-    returnType = type;
-    if (copy) {
-        context.copies[*copy].returnType = type;
-    }
-    for (const PendingReturn& pending : pendingReturns) {
-        if (!fits(pending.constant, type)) {
-            context.report(diagnostics::Kind::returnTypesDiffer, pending.constant.span,
-                           std::format("`{}` returns {} on line {} but {} on line {}", context.names.text(info->name),
-                                       describe(type), returnTypeLine, describeOperand(pending.constant),
-                                       context.lineOf(pending.constant.span.start)));
-            continue;
-        }
-        const std::size_t end = body().instructions.size();
-        const program::InstructionId redone = materialize(pending.constant, type);
-        body().instructions[pending.value] = body().instructions[redone];
-        body().instructions.truncate(end);
-        body().instructions[pending.returnInstruction].type = type;
-    }
-    pendingReturns.clear();
-}
-
-void BodyChecker::takeSettledReturnType() {
-    // A written return type is the copy's from the start, with nothing pending.
-    if (!copy || returnType || pendingReturns.empty() || !context.copies[*copy].returnType) {
-        return;
-    }
-    returnTypeLine = context.lineOf(pendingReturns.front().constant.span.start);
-    settleReturnType(*context.copies[*copy].returnType);
-}
-
 void BodyChecker::statementReturns(bool returns) {
     blocks.back().returns = blocks.back().returns || returns;
 }
@@ -838,16 +709,13 @@ void BodyChecker::finish() {
             }
         }
         if (!info->returnWritten && !returnType) {
-            const bool anyDecimal = std::ranges::any_of(pendingReturns, [](const PendingReturn& pending) {
-                return pending.constant.kind == OperandKind::decimalNumber;
-            });
             if (pendingReturns.empty() && !brokenReturn) {
                 returnType = Type::nothing;
             } else if (pendingReturns.empty()) {
                 // Its only returns were mistakes, already reported: its type stays unknown, so calls stay silent.
             } else {
                 returnTypeLine = context.lineOf(pendingReturns.front().constant.span.start);
-                settleReturnType(anyDecimal ? Type::f64 : Type::i64);
+                settleReturnType(pendingGuess());
             }
         }
         const std::optional<Type> returns = info->returnWritten ? info->writtenReturnType : returnType;

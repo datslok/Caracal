@@ -61,8 +61,8 @@ struct CopyInfo {
     // Known once written, or once a return settles it, or once its body is checked; unknown when it couldn't be worked
     // out (reported).
     std::optional<program::Type> returnType = std::nullopt;
-    // A body still open whose returns so far were all written numbers: the type they take, an i64 or an f64, which a
-    // call of itself settles (docs/design/functions.md).
+    // A body still open whose returns so far were all written numbers or tuples: the type they take, `1` an i64 and
+    // `(1, 2.5)` an (i64, f64), which a call of itself settles (docs/design/functions.md).
     std::optional<program::Type> returnGuess = std::nullopt;
     BodyState state = BodyState::unchecked;
     // The call that made it, for the notes of a mistake inside it, and the copy that call is in; none for a function
@@ -301,6 +301,8 @@ struct Context {
     // Where two tuple types' names clash, `x` and `y` against `y` and `x`, nested ones too; none if at every level
     // they are the same or one side has none (docs/design/tuples.md).
     std::optional<NamesClash> namesClash(program::Type left, program::Type right) const;
+    // `base` with the names `from` has where `base` has none, nested tuples too; `from` fits it except for names.
+    program::Type joinNames(program::Type base, program::Type from);
     std::string clashMessage(const NamesClash& clash, base::Span left, base::Span right) const;
 };
 
@@ -393,9 +395,14 @@ private:
     void reportNotConstant(const Operand& value, std::uint32_t definitionNode);
     Operand typedConstNumber(const Operand& number, std::optional<program::Type> numberType, program::Type declared,
                              const Operand& binding);
+    // returns.cpp: returns, and a return type worked out from them.
     void returnValue(const Operand& value);
     void returnNothing(base::Span span);
     void settleReturnType(program::Type type);
+    void redoPending(const Operand& written, program::InstructionId at, program::Type type);
+    program::Type pendingGuess();
+    std::optional<Operand> joinedReturns(const Operand& left, const Operand& right);
+    std::optional<Operand> joinedTuples(const Operand& left, const Operand& right);
     // A call of itself, made since the last return, settled its type from the written numbers returned so far.
     void takeSettledReturnType();
     void statementReturns(bool returns);

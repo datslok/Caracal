@@ -7,6 +7,7 @@ add_library(check STATIC
     options.cpp
     expressions.cpp
     powers.cpp
+    returns.cpp
     scopes.cpp
     suggest.cpp
     tree_shape.cpp
