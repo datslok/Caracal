@@ -80,6 +80,14 @@ class SplittingCommands(unittest.TestCase):
         line = "git commit -m \"x; ninja slow | y\"\ncat > a.txt <<'EOF'\nninja slow\nEOF\necho done"
         self.assertEqual([command.program for command in claude_hooks.commands_run(line)], ["git", "cat", "echo"])
 
+    # timeout and nice run another program: the command is that program's, and nice marks it low priority.
+    def test_wrappers(self):
+        line = ("timeout 600 nice -n 10 cmake --build build/release && timeout 30 build/release/caracal.exe run a.car"
+                " && nice -10 ninja")
+        commands = claude_hooks.commands_run(line)
+        self.assertEqual([command.program for command in commands], ["cmake", "caracal", "ninja"])
+        self.assertEqual([command.low_priority for command in commands], [True, False, True])
+
     # Quoted text is emptied in the words but kept in the text, where a flag may hide.
     def test_quoted_text(self):
         command = claude_hooks.commands_run('cmake -DCMAKE_CXX_FLAGS="-O2 -DNDEBUG" ..')[0]
@@ -137,6 +145,33 @@ class SlowRuns(unittest.TestCase):
             for line in ["ninja -C build/release", 'git commit -m "ninja bench later"', "grep -rn bench docs",
                          "ninja -C build/bench-notes"]:
                 self.assertIsNone(claude_hooks.slow_run(line), line)
+
+
+class LowPriority(unittest.TestCase):
+    # Builds and tests run below normal priority, so the user's calls and games keep the CPU (the user's rule).
+    def test_low_priority_runs_pass(self):
+        for line in ["nice -n 10 cmake --build build/release", "timeout 600 nice -n 10 ninja -C build/debug",
+                     "nice -n 10 build/release/tests.exe npacking", "nice -n 10 python -I tools/update_messages.py",
+                     "powershell -File tools/visible_tests.ps1", "nice -10 build/release/front_speed.exe"]:
+            self.assertIsNone(claude_hooks.normal_priority_run(line), line)
+
+    # The same at normal priority is blocked, however the program is named or wrapped.
+    def test_normal_priority_runs_are_blocked(self):
+        for line in ["cmake --build build/release", "timeout 600 cmake --build build/release",
+                     "export PATH=x && ninja -C build/debug", "build/release/tests.exe npacking",
+                     '& "build/release/caracal.exe" run a.car --set runName=claude',
+                     "python -I tools/update_messages.py", "g++ -c a.cpp", "build/release/compile_speed.exe"]:
+            self.assertIsNotNone(claude_hooks.normal_priority_run(line), line)
+
+    # Commands that only name a build or test program run nothing heavy.
+    def test_other_commands_pass(self):
+        for line in ["git status", "grep -rn tests.exe docs", 'git commit -m "cmake --build"',
+                     "python tools/docs_check.py", "ls build/release/*.exe"]:
+            self.assertIsNone(claude_hooks.normal_priority_run(line), line)
+
+    # The reason says how to run it.
+    def test_reason_says_how(self):
+        self.assertIn("nice -n 10", claude_hooks.normal_priority_run("ninja -C build/debug"))
 
 
 class MainBranch(unittest.TestCase):
@@ -413,7 +448,8 @@ class ClaudesRuns(unittest.TestCase):
         for command_line in ["caracal --version", '& "E:/r/caracal.exe" run a.car', r".\build\release\caracal.exe",
                              "ninja -C build/release && build/release/caracal.exe settings",
                              'Start-Process build/release/caracal.exe -ArgumentList "run a.car"',
-                             "caracal run a.car --set runName=claudette"]:
+                             "caracal run a.car --set runName=claudette",
+                             "timeout 30 nice -n 10 build/release/caracal.exe run a.car"]:
             self.assertIsNotNone(claude_hooks.untagged_run(command_line), command_line)
 
     # The reason says what to add and why.
@@ -465,7 +501,7 @@ class ClaudesRuns(unittest.TestCase):
 class EndToEnd(unittest.TestCase):
     # A routine command passes silently: exit 0, nothing on stdout.
     def test_routine_command_passes(self):
-        result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": "ninja -C build/debug"}})
+        result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": "nice -n 10 ninja -C build/debug"}})
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
     # A forbidden flag blocks the command: exit 2, the reason on stderr.

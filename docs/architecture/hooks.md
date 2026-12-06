@@ -28,6 +28,8 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 | `changed-format` | PostToolUse, Bash and PowerShell | Formats the C++ files git sees changed or new, as a script's edit skips `format` |
 | `runs` | Stop | Keeps Claude's turn going while one of its runs of caracal goes |
 
+**Low priority** (the user's rule, Dec 6 2026, after a build on every core made the user's voice call lag): the `commands` check blocks a builder (`cmake`, `ninja`, a compiler), the compiler and its test and speed programs, and the Python scripts that build them (`update_messages.py`, a scratch plant.py) unless `nice` runs them; `nice -n 10` is Windows' below normal, as `tools/visible_tests.ps1` sets for itself, and the programs they start inherit it.
+
 **Claude's runs** (rule 11; the user's choice, `docs/design/building.md`): every caracal Claude runs carries `--set runName=claude`. The `commands` check blocks a run without it, whether caracal is the command's program (by any path, or PowerShell's `&`) or the program `Start-Process` starts; naming caracal otherwise (building it, `Get-Process caracal`, a commit message) passes. On each Stop, the `runs` check lists `caracal.exe` processes, `tasklist` first as it is quick and almost always finds none, then their command lines through PowerShell, both decoded as UTF-8 replacing what can't be read (an unreadable byte once left the output empty and crashed the hook), and blocks while one carries the tag, naming its process ids. The user's copies never carry it, so they are never counted. A program from `caracal build` run directly is not seen: only `caracal.exe` processes are listed.
 
 **Forbidden flags** (rule 3): `-DNDEBUG` removes the asserts, `-ffast-math` changes floating-point results, `-Ofast` turns `-ffast-math` on. A command is blocked only when it builds (its program is CMake, Ninja, Make or a compiler) or sets a `FLAGS` variable, so searching for or writing about the flags passes. Build files are `CMakeLists.txt`, `CMakePresets.json` and `.cmake` files; a flag in a CMake comment passes.
@@ -53,7 +55,7 @@ Two reminders, never blocks: a number retuned on purpose vanishes too, and most 
 
 ## Reading a command line
 
-A check sees each program a line runs, never text that only names one. Heredoc bodies are dropped. Quoted text is masked while the line is split at `;`, `|`, `&&`, `||` and line breaks, so a `;` in a commit message starts no command. Each command remembers whether `&&` joined it to the one before. Each command's program is its first word after PowerShell's `&` and bash's `VAR=value`, by bare name (`C:\x\Ninja.EXE` is `ninja`). Its words have quoted text emptied, for the program and target checks; its text keeps the quotes, where a flag may hide (`CMAKE_CXX_FLAGS="-O2 -DNDEBUG"`).
+A check sees each program a line runs, never text that only names one. Heredoc bodies are dropped. Quoted text is masked while the line is split at `;`, `|`, `&&`, `||` and line breaks, so a `;` in a commit message starts no command. Each command remembers whether `&&` joined it to the one before. Each command's program is its first word after PowerShell's `&`, bash's `VAR=value` and the wrappers `timeout 600` and `nice -n 10` (which mark it low priority; before them, a `timeout` hid caracal from the tag check), by bare name (`C:\x\Ninja.EXE` is `ninja`). Its words have quoted text emptied, for the program and target checks; its text keeps the quotes, where a flag may hide (`CMAKE_CXX_FLAGS="-O2 -DNDEBUG"`).
 
 ## Cost
 
