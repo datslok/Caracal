@@ -201,6 +201,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
 - [ ] Complex numbers and quaternions, small vectors and matrices for games; researched, then decided (DESIGN.md "Still open")
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
+    - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
+    - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
+    - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
 
