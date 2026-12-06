@@ -186,7 +186,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Decided and built: names go bare, `(x, _) := pair` an error with its fix: `bare-unpacking-names`
         - [x] Several changed at once, `a, b = b, a`, the whole right side first; `x, v := 0.0, 1.0`: `several-changed-at-once`
         - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
-        - [ ] Tuple types written, `-> (low: f64, high: f64)`; swapped names an error; `==` and `!=`
+        - [x] Tuple types written, `-> (low: f64, high: f64)`; swapped names an error; `==` and `!=`: `tuple-types`
         - [ ] Tuples passed and returned, copies per tuple type, the limit of 128 nested copies
     - [ ] Named arguments and default values
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far

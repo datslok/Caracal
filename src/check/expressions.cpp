@@ -292,6 +292,7 @@ bool BodyChecker::isValue(const Operand& operand) {
     case OperandKind::local:
     case OperandKind::wholeNumber:
     case OperandKind::decimalNumber:
+    case OperandKind::writtenTuple:
         return true;
     case OperandKind::nothing:
         context.report(diagnostics::Kind::noValue, operand.span, "this call gives no value");
@@ -313,20 +314,43 @@ bool BodyChecker::isValue(const Operand& operand) {
 }
 
 std::optional<Type> BodyChecker::typeOf(const Operand& operand) const {
-    if (operand.kind == OperandKind::value || operand.kind == OperandKind::local) {
+    switch (operand.kind) {
+    case OperandKind::value:
+    case OperandKind::local:
+    case OperandKind::writtenTuple:
         return operand.type;
+    default:
+        return std::nullopt;
     }
-    return std::nullopt;
 }
 
+// A tuple fits a type of the same parts whose names are the same or missing on either side (the user's rules); a
+// written tuple's numbers fit as written numbers do.
 bool BodyChecker::fits(const Operand& operand, Type type) const {
     switch (operand.kind) {
     case OperandKind::wholeNumber:
         return isNumber(type);
     case OperandKind::decimalNumber:
         return isDecimal(type);
+    case OperandKind::writtenTuple: {
+        if (!program::isBuilt(type) || !context.program.types.isTuple(type)) {
+            return false;
+        }
+        const program::BuiltType& shape = context.program.types.shape(type);
+        const std::vector<base::NameId>& names = context.program.types.shape(operand.type).names;
+        if (shape.parts.size() != operand.writtenParts.size() ||
+            (!names.empty() && !shape.names.empty() && names != shape.names)) {
+            return false;
+        }
+        for (std::size_t part = 0; part < shape.parts.size(); ++part) {
+            if (!fits(operand.writtenParts[part], shape.parts[part])) {
+                return false;
+            }
+        }
+        return true;
+    }
     default:
-        return operand.type == type;
+        return context.fitsExceptNames(operand.type, type);
     }
 }
 
@@ -401,7 +425,10 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
         return constant(operand, type);
     case OperandKind::local:
         return emit({.op = Op::readLocal, .type = operand.type, .first = operand.id});
+    case OperandKind::writtenTuple:
+        return makeTuple(operand.writtenParts, type);
     default:
+        // A tuple taking another's names, or dropping them, is the same value: LLVM's struct has no names.
         return {.value = operand.id};
     }
 }
@@ -654,15 +681,17 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
         return broken;
     }
     for (const Operand* side : {&left, &right}) {
+        if (typeOf(*side) && context.program.types.isTuple(side->type)) {
+            return tupleComparison(op, opSpan, left, right);
+        }
+    }
+    for (const Operand* side : {&left, &right}) {
         if (isEquality(op) && typeOf(*side) && program::isBuilt(side->type)) {
-            // `==` and `!=` on tuples are their own step (ROADMAP.md), `<` waits for sorting (docs/DESIGN.md);
-            // intervals' and ranges' equality waits for its decision (ROADMAP.md, the intervals' step).
+            // Intervals' and ranges' equality waits for its decision (ROADMAP.md, the intervals' step).
             const program::BuiltKind kind = context.program.types.shape(side->type).kind;
             context.report(diagnostics::Kind::notBuiltYet, span,
-                           std::format("comparing {} isn't built yet", kind == program::BuiltKind::tuple ? "tuples"
-                                                                       : kind == program::BuiltKind::interval
-                                                                           ? "intervals"
-                                                                           : "ranges"));
+                           std::format("comparing {} isn't built yet",
+                                       kind == program::BuiltKind::interval ? "intervals" : "ranges"));
             return broken;
         }
         if (!isEquality(op) && !isConstant(*side) && !isNumber(side->type)) {

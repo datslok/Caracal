@@ -127,3 +127,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `assign`'s checks (const, parameter, loop variable) moved to `changeableLocal`, shared by both kinds of `=`.
 - `a, a = 1, 2` is `changed-twice`, built strict; the user then chose to keep it (A), Python letting the last win.
 - Plants caught: writing at once (the swap; `x, v = x + v, v - x` alone couldn't catch it, both values being worked out first anyway); no `tuple-needs-brackets`; the changed-twice check skipped; names left as definitions.
+
+### `tuple-types` (Dec 6 2026)
+
+- The user chose A (a named tuple fits an unnamed type, names dropped) and C (`==` with other names an error; a function comparing values whatever the names, to come).
+- `(1, 2)` was made at once as `(i64, i64)`, so it couldn't fit `(f64, f64)` as `x: f64 = 1` fits; a tuple holding a written number now waits for the type it meets (`writtenTuple`), as a written number does.
+- A type's part name, `low: f64`, parses like a value's, `low := 2.0`, ending in a `typedPart`; the checker tells a wrong sign, Swift's `(low: 2.0)`, as `part-name-sign`.
+- Names are dropped or given for free: LLVM's literal struct has no names, so no instruction changes the type.
+- `==` materializes both sides and compares parts by `comparison`, so numbers keep their true-value rule; written parts lose their always-true warnings there, a fair price for one path.
+- Passing and returning tuples still say "not built yet": a tuple type in a function's first line is read, the call or return stops.
+- Plants caught: `and` and `or` swapped in `==`; a written part fitting any type; names ignored in `fits`; a written tuple made in its own type.

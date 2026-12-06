@@ -230,11 +230,13 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::partName:
         operands.push_back({.kind = OperandKind::partName, .span = span, .id = context.nameAt(node).value});
         return;
-    case parse::NodeKind::namedPart: {
+    case parse::NodeKind::namedPart:
+    case parse::NodeKind::typedPart: {
         Operand value = pop();
         const Operand name = pop();
         value.partName = base::NameId{.value = name.id};
         value.partNameSpan = name.span;
+        value.partTyped = context.node(node).kind == parse::NodeKind::typedPart;
         operands.push_back(value);
         return;
     }
@@ -546,9 +548,9 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
         return;
     }
     if (declared && !fits(value, *declared)) {
-        context.report(diagnostics::Kind::mismatchedTypes, value.span,
-                       std::format("`{}` is {}, but this is {}", context.names.text(name), describe(*declared),
-                                   describeOperand(value)));
+        reportMisfit(value, *declared, binding.span,
+                     std::format("`{}` is {}, but this is {}", context.names.text(name), describe(*declared),
+                                 describeOperand(value)));
         newLocal(name, *declared, at, LocalRole::variable);
         return;
     }
@@ -630,9 +632,11 @@ void BodyChecker::assign(std::uint32_t node) {
         return;
     }
     if (!fits(result, target.type)) {
-        context.report(diagnostics::Kind::mismatchedTypes, plain ? value.span : joined(target.span, value.span),
-                       std::format("`{}` is {}, but this {} {}", name, describe(target.type), plain ? "is" : "gives",
-                                   describeOperand(result)));
+        Operand misfit = result;
+        misfit.span = plain ? value.span : joined(target.span, value.span);
+        reportMisfit(misfit, target.type, target.span,
+                     std::format("`{}` is {}, but this {} {}", name, describe(target.type), plain ? "is" : "gives",
+                                 describeOperand(result)));
         return;
     }
     program::InstructionId stored = materialize(result, target.type);

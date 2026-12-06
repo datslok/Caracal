@@ -128,10 +128,47 @@ std::optional<Type> boxTypeAt(Context& context, const TreeShape& shape, std::uin
     return context.boxType(static_cast<program::BuiltKind>(label.id), labelSpan, parts);
 }
 
-// A type written in a function's first line: a name, i64 or f64, or a box's label, `Interval[f64]`.
+std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot);
+
+// `(low: f64, high: f64)` in a function's first line: each part's name if given, then its type.
+std::optional<Type> tupleTypeAt(Context& context, const TreeShape& shape, std::uint32_t tupleRoot) {
+    const std::uint32_t begin = shape.subtreeBegin(tupleRoot);
+    std::vector<std::uint32_t> roots;
+    // The parts' roots, last first: each subtree ends just before the next.
+    for (std::uint32_t node = tupleRoot - 1; node > begin; node = shape.subtreeBegin(node) - 1) {
+        roots.insert(roots.begin(), node);
+    }
+    program::BuiltType built = {.kind = program::BuiltKind::tuple};
+    std::vector<PartName> names;
+    bool fine = true;
+    for (const std::uint32_t root : roots) {
+        const parse::NodeKind kind = context.node(root).kind;
+        const bool named = kind == parse::NodeKind::typedPart || kind == parse::NodeKind::namedPart;
+        const std::uint32_t partBegin = shape.subtreeBegin(root);
+        PartName name = {.span = joined(context.nodeSpan(partBegin), context.nodeSpan(root))};
+        if (named) {
+            name.name = context.nameAt(partBegin);
+            name.nameSpan = context.nodeSpan(partBegin);
+            name.typed = kind == parse::NodeKind::typedPart;
+        }
+        const std::optional<Type> type = typeAt(context, shape, named ? root - 1 : root);
+        fine = type.has_value() && fine;
+        built.parts.push_back(type.value_or(Type::nothing));
+        names.push_back(name);
+    }
+    if (!fine || !context.partNamesFine(names, true, built.names)) {
+        return std::nullopt;
+    }
+    return context.program.types.intern(std::move(built));
+}
+
+// A type written in a function's first line: a name, i64 or f64, a box's label, `Interval[f64]`, or a tuple's type.
 std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
     if (context.node(typeRoot).kind == parse::NodeKind::index) {
         return boxTypeAt(context, shape, typeRoot);
+    }
+    if (context.node(typeRoot).kind == parse::NodeKind::tuple) {
+        return tupleTypeAt(context, shape, typeRoot);
     }
     const std::uint32_t begin = shape.subtreeBegin(typeRoot);
     const base::Span span = context.nodeSpan(begin);

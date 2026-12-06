@@ -179,3 +179,55 @@ print(counts)
     CHECK_EQUAL(run.output,
                 "(low := 1.0, high := 10.0)\n(low := 2.0, high := 9.5)\n(7, (5, 19.0))\n(evens := 6, odds := 4)\n");
 }
+
+// A tuple's type is written in brackets, its parts' names with `:` (the user's rule). Written numbers take each part's
+// type; an unnamed tuple takes a named type's names, and a named one fits an unnamed type, its names dropped.
+TEST(aTuplesTypeIsWrittenInBrackets) {
+    const ProgramRun run = buildAndRun("tupleTypesWritten", R"(r: (low: f64, high: f64) = (1, 2.5)
+print(r)
+p: (f64, f64) = r
+print(p)
+r = p
+print(r.high)
+p = (3, 4)
+print(p)
+nested: ((i64, f64), u8) = ((1, 2), 3)
+print(nested)
+small: (u8, f32) = (255, 1 / 3)
+print(small)
+point := (x := 1.0, y := 2.0)
+named: (x: f64, y: f64) = point
+print(named.y)
+)");
+    CHECK_EQUAL(run.output,
+                "(low := 1.0, high := 2.5)\n(1.0, 2.5)\n2.5\n(3.0, 4.0)\n((1, 2.0), 3)\n(255, 0.33333334)\n2.0\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// `==` and `!=` compare part by part, numbers by true value (the user's rule), nested tuples too; a tuple without names
+// compares with a named one; comparisons chain.
+TEST(tuplesCompareEqualPartByPart) {
+    const ProgramRun run = buildAndRun("tupleEquality", R"(a := (low := 1, high := 2)
+if a == (1, 2):
+    print(1)
+if a != (low := 1, high := 3):
+    print(2)
+if (1, (2, 3.5)) == (1.0, (2, 3.5)):
+    print(3)
+u: u8 = 255
+if (u, -1) == (255, -1):
+    print(4)
+if (nan, 1) != (nan, 1):
+    print(5)
+if a == (1, 2) == (1.0, 2.0):
+    print(6)
+if a == (1, 3):
+    print(0)
+if a != (1, 2):
+    print(0)
+b: (x: f64, y: f64) = (1, 2)
+if (b[0], b[1]) == (a[0], a[1]):
+    print(7)
+)");
+    CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n");
+}

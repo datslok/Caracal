@@ -14,7 +14,7 @@ CARACAL_NODE(bindingName, 0, bindingName)
 CARACAL_NODE(breakStatement, 0, breakStatement)
 CARACAL_NODE(continueStatement, 0, continueStatement)
 CARACAL_NODE(returnNothing, 0, returnNothing)
-// A tuple part's name, before its `:=`: `low` in `(low := 2.0, high := 9.5)`.
+// A tuple part's name, before its `:=` or `:`: `low` in `(low := 2.0, high := 9.5)` and `(low: f64, high: f64)`.
 CARACAL_NODE(partName, 0, partName)
 // A name an `=` changes in `a, b = b, a`: looked up by the statement, not defined.
 CARACAL_NODE(targetName, 0, targetName)
@@ -51,6 +51,8 @@ CARACAL_NODE(paren, untilStart, parenStart)
 CARACAL_NODE(tuple, untilStart, parenStart)
 // At the `:=`: the part's name and its value.
 CARACAL_NODE(namedPart, 2, namedPart)
+// At the `:`: the part's name and its type, `low: f64` in `(low: f64, high: f64)`.
+CARACAL_NODE(typedPart, 2, typedPart)
 // `r.low`, at the name after the `.`: the value whose part it reads.
 CARACAL_NODE(dotName, 1, dotName)
 // At the `)`: the callee's call start, then the arguments.

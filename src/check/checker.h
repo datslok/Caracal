@@ -103,6 +103,20 @@ struct LabelPart {
     base::Span span;
     bool broken = false;
 };
+// A tuple's part, a value or a type, as its name is written: `low := 2.0`, `low: f64`, or no name.
+struct PartName {
+    std::optional<base::NameId> name = std::nullopt;
+    base::Span nameSpan = {};
+    base::Span span = {};
+    // Given with `:`, as a type's part is, rather than `:=`.
+    bool typed = false;
+};
+// Two tuples' names that clash, and the parts' numbers leading to them from the outer tuple.
+struct NamesClash {
+    std::vector<base::NameId> left;
+    std::vector<base::NameId> right;
+    std::vector<std::uint32_t> path = {};
+};
 std::vector<BuiltIn> builtIns();
 
 /*
@@ -139,6 +153,10 @@ enum class OperandKind : std::uint8_t {
     unpackStart,
     // Where its values without brackets begin, `1, 2` in `a, b := 1, 2`.
     valuesStart,
+    // A tuple holding a written number, `(1, 2.5)`, made only when it meets a type, so its numbers take that type's
+    // parts as a written number takes the type it meets (docs/design/numbers.md): its parts in `writtenParts`; `type`
+    // is the one it takes alone, `(i64, f64)`.
+    writtenTuple,
 };
 
 struct Operand {
@@ -170,6 +188,10 @@ struct Operand {
     // A tuple part's value given a name, `low := 2.0`: the name and where it is written, until the tuple takes it.
     std::optional<base::NameId> partName = std::nullopt;
     base::Span partNameSpan = {};
+    // Whether that name came with `:`, as a type's part does, `low: f64`, rather than `:=`.
+    bool partTyped = false;
+    // A writtenTuple's parts, each a value or a written number or tuple itself.
+    std::vector<Operand> writtenParts = {};
     // A part read from a variable's tuple, `pair[1][0]`: the variable's LocalId and the parts' numbers, outermost
     // first, so an assignment can write it back (docs/design/functions.md).
     std::optional<std::uint32_t> placeLocal = std::nullopt;
@@ -273,6 +295,13 @@ struct Context {
                                          const std::vector<LabelPart>& parts);
     // `Interval` written where a type goes, without its label.
     void reportBareBox(program::BuiltKind kind, base::Span span);
+    // A tuple's names, in a value or in a type (`inType`), checked by the user's rules and reported when broken.
+    bool partNamesFine(const std::vector<PartName>& parts, bool inType, std::vector<base::NameId>& found);
+    bool fitsExceptNames(program::Type from, program::Type to) const;
+    // Where two tuple types' names clash, `x` and `y` against `y` and `x`, nested ones too; none if at every level
+    // they are the same or one side has none (docs/design/tuples.md).
+    std::optional<NamesClash> namesClash(program::Type left, program::Type right) const;
+    std::string clashMessage(const NamesClash& clash, base::Span left, base::Span right) const;
 };
 
 /*
@@ -451,7 +480,12 @@ private:
     Operand index(base::Span closeSpan);
     // Tuples (docs/design/tuples.md): made from the parts on the stack; a part read by its written number or name.
     Operand tuple(base::Span closeSpan);
-    bool tupleNames(const std::vector<Operand>& parts, std::vector<base::NameId>& names);
+    program::InstructionId makeTuple(const std::vector<Operand>& parts, program::Type type);
+    Operand tupleType(const std::vector<Operand>& parts, base::Span span);
+    static std::vector<PartName> partNames(const std::vector<Operand>& parts);
+    Operand tupleComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    // A value that doesn't fit `type`: clashing tuple names said as such, else `otherwise`; `target` is what takes it.
+    void reportMisfit(const Operand& value, program::Type type, base::Span target, std::string otherwise);
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
     Operand partNamed(std::uint32_t node, const Operand& tuple);
     Operand readPart(const Operand& tuple, std::uint32_t part, base::Span span);
