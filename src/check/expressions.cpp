@@ -364,9 +364,38 @@ std::string BodyChecker::describeOperand(const Operand& operand) const {
         return "a whole number";
     case OperandKind::decimalNumber:
         return "a decimal";
+    case OperandKind::writtenTuple:
+        return "a tuple " + writtenTupleName(operand, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
     default:
         return describe(operand.type);
     }
+}
+
+// `(low: whole number, high: f64)`: a written number named as alone, since it has no type yet (the user's choice,
+// docs/design/tuples.md); a typed part by its type; tuples past `depth` as `…`, as any type in a message.
+std::string BodyChecker::writtenTupleName(const Operand& tuple, std::size_t depth) const {
+    if (depth == 0) {
+        return "\U00002026";
+    }
+    const std::vector<base::NameId>& names = context.program.types.shape(tuple.type).names;
+    std::string text = "(";
+    for (std::size_t index = 0; index < tuple.writtenParts.size(); ++index) {
+        const Operand& part = tuple.writtenParts[index];
+        text += index == 0 ? "" : ", ";
+        if (!names.empty()) {
+            text += std::format("{}: ", context.names.text(names[index]));
+        }
+        if (part.kind == OperandKind::writtenTuple) {
+            text += writtenTupleName(part, depth - 1);
+        } else if (part.kind == OperandKind::wholeNumber) {
+            text += "whole number";
+        } else if (part.kind == OperandKind::decimalNumber) {
+            text += "decimal";
+        } else {
+            text += context.program.types.name(part.type, context.names, depth - 1);
+        }
+    }
+    return text + ")";
 }
 
 Type BodyChecker::defaultType(const Operand& operand) const {

@@ -425,6 +425,7 @@ private:
     // As the free describe, and a built type by its name: "an Interval[f64]".
     std::string describe(program::Type type) const;
     std::string describeOperand(const Operand& operand) const;
+    std::string writtenTupleName(const Operand& tuple, std::size_t depth) const;
     program::InstructionId materialize(const Operand& operand, program::Type type);
     program::Type defaultType(const Operand& operand) const;
     program::InstructionId emit(program::Instruction instruction);
