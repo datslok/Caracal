@@ -1,4 +1,5 @@
 add_library(check STATIC
+    arguments.cpp
     body.cpp
     check.cpp
     constants.cpp

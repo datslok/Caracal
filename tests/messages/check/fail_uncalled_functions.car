@@ -6,7 +6,7 @@ grow(x) :=
     n: u8 = 300
     # message at 22: unknown-name: `offest` isn't defined (6)
     total := x * 2 + offest
-    # message at 13: wrong-argument-count: `area` takes 2 arguments, but was given 1 (4)
+    # message at 13: missing-argument: `area` needs an argument for `h` (4)
     size := area(x)
     # message at 20: script-variable-in-function: `grow` can't see the script's variable `g`, defined on line 1 (1)
     # help: pass it in as a parameter

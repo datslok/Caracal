@@ -246,12 +246,14 @@ void BodyChecker::visit(std::uint32_t node) {
         operands.push_back(partNamed(node, pop()));
         return;
     case parse::NodeKind::argumentName:
+        operands.push_back({.kind = OperandKind::partName, .span = span, .id = context.nameAt(node).value});
         return;
     case parse::NodeKind::namedArgument: {
-        // Until calls match arguments by name (ROADMAP.md, named arguments).
-        const Operand value = pop();
-        context.report(diagnostics::Kind::notBuiltYet, span, "named arguments aren't built yet");
-        operands.push_back({.kind = OperandKind::error, .span = value.span});
+        Operand value = pop();
+        const Operand name = pop();
+        value.argumentName = base::NameId{.value = name.id};
+        value.argumentNameSpan = name.span;
+        operands.push_back(value);
         return;
     }
     case parse::NodeKind::callStart:

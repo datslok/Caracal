@@ -1,0 +1,31 @@
+# Arguments matched by place, then by name (docs/design/functions.md); one mistake, one message.
+simulate(steps: i64, dt: f64, damping: f64) := dt * damping
+a := simulate(1000, damping = 0.3, dt = 0.005)
+# message at 33: unnamed-after-named: an unnamed argument can't follow a named one (3)
+# help: name this one too: `damping = 0.3`
+# fix maybe: 33 (3) "damping = 0.3"
+b := simulate(1000, dt = 0.005, 0.3)
+# message at 33: unknown-parameter: `simulate` has no parameter `dampnig` (7)
+# help: did you mean `damping`?
+# fix maybe: 33 (7) "damping"
+c := simulate(1000, dt = 0.005, dampnig = 0.3)
+# message at 48: unknown-parameter: `simulate` has no parameter `speed` (5)
+d := simulate(1000, dt = 0.005, damping = 0.3, speed = 2.0)
+# message at 33: given-twice: `dt` is given twice (2)
+e := simulate(1000, dt = 0.005, dt = 0.01, damping = 0.3)
+# message at 28: given-twice: `dt` is given twice (2)
+f := simulate(1000, 0.005, dt = 0.01, damping = 0.3)
+# message at 6: missing-argument: `simulate` needs an argument for `dt` (8)
+g := simulate(1000, damping = 0.3)
+# message at 6: missing-argument: `simulate` needs arguments for `steps` and `damping` (8)
+h := simulate(dt = 0.1)
+# message at 6: missing-argument: `simulate` needs arguments for `steps`, `dt` and `damping` (8)
+i := simulate()
+# message at 6: wrong-argument-count: `simulate` takes 3 arguments, but was given 4 (8)
+j := simulate(1, 0.1, 0.2, 0.3)
+# message at 31: wrong-argument-type: `simulate` takes an f64 here, but this is true or false (5)
+k := simulate(1000, damping = 1 < 2, dt = 0.1)
+# message at 7: unknown-parameter: `print` has no parameter `x` (1)
+# help: take out `x =`
+# fix maybe: 7 (4) ""
+print(x = 1)

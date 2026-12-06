@@ -9,5 +9,3 @@ for t in 0.0 .. 1.0 by 0.1:
     print(t)
 # message at 10: not-built-yet: default values aren't built yet (1)
 add(x, y = 1) := x + y
-# message at 16: not-built-yet: named arguments aren't built yet (1)
-print(add(1, y = 2))

@@ -172,3 +172,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Until the next steps the checker says "default values" and "named arguments aren't built yet", so nothing crashes.
 - `update_messages.py`'s `FileNotFoundError` explained: MSYS2's python, first on `PATH`, writes `/`, and Windows won't start a relative path with `/`.
 - Plants caught: an `=` named only inside `[ ]`; `=` in brackets counted again; the first default forgotten.
+
+### `named-arguments-match` (Dec 6 2026)
+
+- The checker matches a call's arguments by place, then by name (`arguments.cpp`); the values still run as written, which the run test sees (`tell` prints 3 before 2).
+- Four new kinds: `unnamed-after-named`, `unknown-parameter`, `given-twice`, `missing-argument`; too many keeps `wrong-argument-count`.
+- `f()` now says which parameters are missing (`fib` needs an argument for `n`) rather than counting: with defaults coming, a count would read "takes 1 to 3".
+- A parameter a message's fix would fill counts as given: a misspelt `dampnig` doesn't also report `damping` missing.
+- `listed` moved from tuples.cpp to context.cpp, shared by both.
+- Plants caught: arguments left in written order; a suggested name not counting as given (an extra `missing-argument`).

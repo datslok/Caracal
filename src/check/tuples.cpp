@@ -10,20 +10,6 @@ namespace check {
 using program::Op;
 using program::Type;
 
-namespace {
-
-// "`low` and `high`", "`a`, `b` and `c`": a tuple's part names, as a sentence lists them.
-std::string listed(const std::vector<std::string_view>& names) {
-    std::string text;
-    for (std::size_t index = 0; index < names.size(); ++index) {
-        const char* before = index == 0 ? "" : index + 1 == names.size() ? " and " : ", ";
-        text += std::format("{}`{}`", before, names[index]);
-    }
-    return text;
-}
-
-} // namespace
-
 // The parts on the stack down to the `(`: values make a tuple, types a tuple's type, `(low: f64, high: f64)`. A part
 // may be a tuple itself.
 Operand BodyChecker::tuple(base::Span closeSpan) {

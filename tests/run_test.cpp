@@ -222,6 +222,20 @@ print(add(40, 2))
     CHECK_EQUAL(run.output, "6765\n1\n2\n42\n");
 }
 
+// Named arguments in any order reach their parameters, worked out left to right as written (docs/design/functions.md).
+TEST(namedArgumentsReachTheirParametersInWrittenOrder) {
+    const ProgramRun run = buildAndRun("namedArguments", R"(tell(x: i64) -> i64 :=
+    print(x)
+    return x
+digits(a: i64, b: i64, c) := 100 * a + 10 * b + c
+print(digits(1, c = tell(3), b = tell(2)))
+print(digits(c = 2, a = 1, b = 3))
+)");
+    CHECK_EQUAL(run.output, "3\n2\n123\n132\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 // A parameter with no type: each call runs the copy made for its argument types.
 TEST(untypedParametersRunPerArgumentTypes) {
     const ProgramRun run = buildAndRun("untypedParameters", R"(double(x) := 2 * x

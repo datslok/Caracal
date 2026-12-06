@@ -1,5 +1,5 @@
 fib(n: i64) -> i64 := n
-# message at 7: wrong-argument-count: `fib` takes 1 argument, but was given 0 (3)
+# message at 7: missing-argument: `fib` needs an argument for `n` (3)
 print(fib())
 # message at 7: wrong-argument-count: `fib` takes 1 argument, but was given 2 (3)
 print(fib(1, 2))
