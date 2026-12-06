@@ -1,0 +1,12 @@
+# Unpacking's lines (docs/design/functions.md), and `_`, which means "don't care" and is never read (names.md).
+pair := (1, 2)
+# message at 7: underscore-holds-nothing: `_` means 'don't care', so it holds nothing (1)
+print(_)
+# message at 1: too-few-parts: `_` alone keeps nothing; unpacking takes two or more names, as in `a, _ := pair` (1)
+_ := 5
+# message at 5: too-few-parts: brackets here hold two or more names split by commas, as in `(b, c)` (1)
+a, (b) := pair
+# message at 4: expected-name: expected a name, `_` or brackets of them, as in `a, (b, _) := pair` (1)
+c, 1 := pair
+# message at 6: not-built-yet: changing several variables at once isn't built yet (1)
+d, e = pair

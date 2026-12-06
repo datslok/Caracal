@@ -302,6 +302,28 @@ TEST(aConstNeedsANameAndAValue) {
     CHECK_EQUAL(parsed("const g := 1 +\n").tree, "invalidDefinition!");
 }
 
+// Unpacking: names, `_` and brackets of them, two or more, before `:=` (docs/design/functions.md).
+TEST(unpackingNamesThePartsOfATuple) {
+    CHECK_EQUAL(parsed("a, b := r\n").tree, "(unpacking a b r)");
+    CHECK_EQUAL(parsed("x, (y, _) := pair\n").tree, "(unpacking x (unpackGroup y ignoredPart) pair)");
+    CHECK_EQUAL(parsed("(a, b), c := t\n").tree, "(unpacking (unpackGroup a b) c t)");
+    CHECK_EQUAL(parsed("_, z := t[1]\n").tree, "(unpacking ignoredPart z (index t 1))");
+    CHECK_EQUAL(parsed("(a + b) * c\n").tree, "(expressionStatement (* (paren (+ a b)) c))");
+}
+
+// A broken unpacking still names what it defines, so later uses of them stay silent; `_` is never read.
+TEST(aBrokenUnpackingStillNamesWhatItDefines) {
+    CHECK_EQUAL(parsed("a, b := 1 +\n").tree, "invalidDefinition! invalidDefinition!");
+    CHECK_EQUAL(parsed("a, 1 := r\n").messages, (Messages{"expected-name"}));
+    CHECK_EQUAL(parsed("a, (b) := r\n").messages, (Messages{"too-few-parts"}));
+    CHECK_EQUAL(parsed("a, (b c) := r\n").messages, (Messages{"expected-closing-bracket"}));
+    CHECK_EQUAL(parsed("_ := 5\n").messages, (Messages{"too-few-parts"}));
+    CHECK_EQUAL(parsed("a, b\n").messages, (Messages{"expected-equal"}));
+    CHECK_EQUAL(parsed("a, b = b, a\n").messages, (Messages{"not-built-yet"}));
+    CHECK_EQUAL(parsed("print(_)\n").messages, (Messages{"underscore-holds-nothing"}));
+    CHECK_EQUAL(parsed("_ + 1\n").messages, (Messages{"underscore-holds-nothing"}));
+}
+
 TEST(returnBreakAndContinue) {
     CHECK_EQUAL(parsed("return\n").tree, "returnNothing");
     CHECK_EQUAL(parsed("return a + 1\n").tree, "(returnValue (+ a 1))");

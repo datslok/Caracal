@@ -101,6 +101,7 @@ private:
         case parse::NodeKind::whileStart:
         case parse::NodeKind::forStart:
         case parse::NodeKind::parametersStart:
+        case parse::NodeKind::unpackStart:
             return true;
         default:
             return false;

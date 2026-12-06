@@ -250,3 +250,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `r.low = 1.0` and `pair[1][0] = 5`: a part read from a variable remembers the variable and the parts' numbers, so the assignment reads each tuple on the way, rebuilds it with the new part (`withPart`, LLVM's `insertvalue`) innermost first, and writes the variable back. LLVM folds that into one store.
 - `+=` and the rest come free: the part is an ordinary value to the arithmetic, then written back the same way.
 - Planting "change part 0 instead" crashed the checker (part 0 had another type); planting "write back the old value", which keeps every type, failed the test cleanly.
+
+### `unpacking` (Dec 6 2026)
+
+- `a, (b, _) := t`: the parser knows an unpacking from its first two tokens (a name or `_`, then `,`); only a line starting `(` looks along the line for a comma before `:=`, so parsing still grows with the tokens.
+- The checker reads the names from the tree rather than the operand stack, because a group needs its count before its names are defined; each name is a `tuplePart` written to a new variable, so lowering needed nothing new.
+- A failed line used to leave one `invalidDefinition`; it now leaves one per name read, so after `a, b := 1 +` both `a` and `b` stay quiet.
+- New messages: `wrong-part-count`, naming a nested part as `pair[1]`; `underscore-holds-nothing` for reading `_`, names.md's rule.
+- Plants caught: the count check removed; a broken line naming only its first name; names taking their parts in reverse. "Every name takes part 0" crashed LLVM instead, its types disagreeing, as MISTAKES.md warns.

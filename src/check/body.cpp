@@ -306,6 +306,19 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::assignment:
         assign(node);
         return;
+    case parse::NodeKind::unpackStart:
+        operands.push_back({.kind = OperandKind::unpackStart, .span = span});
+        return;
+    case parse::NodeKind::ignoredPart:
+        return;
+    case parse::NodeKind::unpackGroup:
+        // The unpacking reads its names from the tree, so the group only clears what its names pushed.
+        while (pop().kind != OperandKind::parenStart) {
+        }
+        return;
+    case parse::NodeKind::unpacking:
+        unpack(node);
+        return;
     case parse::NodeKind::returnValue:
         if (info == nullptr) {
             context.report(diagnostics::Kind::returnOutsideFunction, span, "`return` is only for inside a function");
