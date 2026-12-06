@@ -1283,7 +1283,15 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return {.kind = OperandKind::error};
     }
     const std::vector<Type> key = copyKey(called, arguments).value();
-    const std::uint32_t copied = context.copyFor(callee.id, key, callSpan, copy);
+    const std::optional<std::uint32_t> made = context.copyFor(callee.id, key, callSpan, copy);
+    if (!made) {
+        // Each copy asks for a bigger one: a tuple growing at every call (docs/design/functions.md).
+        context.report(diagnostics::Kind::copiesTooDeep, callSpan,
+                       std::format("`{}` keeps asking for a bigger copy of itself: {} deep", name,
+                                   context.checkOptions.maxCopyDepth));
+        return {.kind = OperandKind::error};
+    }
+    const std::uint32_t copied = *made;
     CopyInfo& calledCopy = context.copies[copied];
     // A call of itself: a return above settled the type, or the written numbers returned so far settle it now.
     if (calledCopy.state == BodyState::open && !called.returnWritten && !calledCopy.returnType) {

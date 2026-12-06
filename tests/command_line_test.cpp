@@ -157,6 +157,12 @@ TEST(aRunListsTheSettings) {
         "Bits a written whole number, or a step in working one out, may take while compiling\n";
     const std::string maxCallNotes = std::string("maxCallNotes = 10  (0 to 1000000)  ") +
                                      "How many calls an error inside a copy names; 0 names every one\n";
+    const std::string maxCopyDepth =
+        std::string("maxCopyDepth = 128  (1 to 100000)  ") +
+        "How many copies of one function a chain of calls may hold, each asking for the next\n";
+    const std::string maxTypeDepth =
+        std::string("maxTypeDepth = 3  (1 to 16)  ") +
+        "How deep a type in a message shows tuples inside tuples; deeper ones are written \U00002026\n";
     const std::string optimize =
         "optimize = 2  (0 to 3)  How hard LLVM optimises the program: 0 compiles fastest, 3 tries hardest\n";
     const std::string processor =
@@ -173,8 +179,8 @@ TEST(aRunListsTheSettings) {
     const std::string maxErrors = std::string("maxErrors = 20  (0 to 1000000)  ") +
                                   "How many errors a run shows before it stops showing them; 0 shows every one\n";
     CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + cacheFolder + keepDays +
-                                   wholeNumberBits + maxCallNotes + overflowRoom + optimize + processor + stack +
-                                   format + color + maxErrors);
+                                   wholeNumberBits + maxCallNotes + maxCopyDepth + maxTypeDepth + overflowRoom +
+                                   optimize + processor + stack + format + color + maxErrors);
 }
 
 // The decided names (docs/design/errors.md): `--set maxErrors`, `--set color=never`, `--set messageFormat=json`.

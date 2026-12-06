@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <format>
 #include <map>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -145,8 +146,10 @@ public:
 
     // As Caracal writes it: a box's label in `[ ]`, as `List[Particle]` (docs/design/syntax.md); a tuple's parts in
     // brackets, each name before its type as a parameter's, `(low: f64, high: f64)`. True or false has no spelling yet:
-    // its words stand in.
-    std::string name(Type type, const base::Interner& partNames) const {
+    // its words stand in. With `tupleDepth`, tuples nested deeper than that are `…`, so a huge type is written in
+    // bounded time (docs/design/functions.md).
+    std::string name(Type type, const base::Interner& partNames,
+                     std::optional<std::size_t> tupleDepth = std::nullopt) const {
         if (type == Type::boolean) {
             return "true or false";
         }
@@ -156,15 +159,19 @@ public:
         const BuiltType& built = shape(type);
         if (built.kind != BuiltKind::tuple) {
             return std::format("{}[{}]", built.kind == BuiltKind::interval ? "Interval" : "Range",
-                               name(built.element, partNames));
+                               name(built.element, partNames, tupleDepth));
         }
+        if (tupleDepth == 0) {
+            return "\U00002026";
+        }
+        const std::optional<std::size_t> inside = tupleDepth ? std::optional(*tupleDepth - 1) : std::nullopt;
         std::string text = "(";
         for (std::size_t part = 0; part < built.parts.size(); ++part) {
             text += part == 0 ? "" : ", ";
             if (!built.names.empty()) {
                 text += std::format("{}: ", partNames.text(built.names[part]));
             }
-            text += name(built.parts[part], partNames);
+            text += name(built.parts[part], partNames, inside);
         }
         return text + ")";
     }

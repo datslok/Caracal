@@ -69,6 +69,9 @@ struct CopyInfo {
     // with every type written, and none for a call in the script (docs/design/functions.md).
     std::optional<base::Span> madeBy = std::nullopt;
     std::optional<std::uint32_t> madeIn = std::nullopt;
+    // How many copies of its definition the chain of calls that made it holds, itself included: at most
+    // maxCopyDepth (docs/design/functions.md).
+    std::uint32_t depth = 1;
 };
 
 // A mistake inside copies a call made, held until every body is checked, so copies failing alike give one message
@@ -275,10 +278,11 @@ struct Context {
     std::string_view textOf(base::Span span) const;
 
     // The definition's copy for these parameter types, made if it is the first call to need it: by the call at
-    // `call`, in the copy `caller` (none for the script).
-    std::uint32_t copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes,
-                          std::optional<base::Span> call = std::nullopt,
-                          std::optional<std::uint32_t> caller = std::nullopt);
+    // `call`, in the copy `caller` (none for the script); none if that would hold more copies of it than maxCopyDepth.
+    std::optional<std::uint32_t> copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes,
+                                         std::optional<base::Span> call = std::nullopt,
+                                         std::optional<std::uint32_t> caller = std::nullopt);
+    std::uint32_t copyDepth(std::uint32_t definition, std::optional<std::uint32_t> caller) const;
 
     // A mistake in the body being checked; inside a copy a call made, held to be merged with its alike.
     void report(diagnostics::Kind kind, base::Span span, std::string message, std::vector<diagnostics::Help> help = {});

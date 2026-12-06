@@ -147,3 +147,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The return functions moved from body.cpp to returns.cpp, one idea per file.
 - Messages for a written tuple describe it with its numbers as i64 and f64, as assigning already did; to review with the user.
 - Plants caught: names not joined; a pending tuple not redone (LLVM's verifier caught the return type).
+
+### `nested-copy-limit` (Dec 6 2026)
+
+- The depth counts copies of one function in the chain that made a copy, not every copy: counting all would stop 128 different untyped functions calling each other with "asks for a bigger copy of itself", untrue there; per function it stays bounded, 128 times the functions.
+- A depth on each copy, from the nearest copy of the same function up the `madeIn` chain; the walk is that chain's length, made only when a new copy is.
+- `copyFor` gives none past the limit; `bodyNeededAt` then doesn't pause, and the call reports it, once.
+- `grow(x) := grow((x, x))` stops in 0.06 s; its notes' types cut at depth 3 keep the message at a few lines, where whole they couldn't be written (2¹²⁷ parts).
+- `maxTypeDepth` stops at 16: past it a doubling type would again take too long to write; the stack's copy names stay whole, as a cut could make two copies look alike.
+- Plants caught: every copy counted, not one function's; the type cut a level off.
