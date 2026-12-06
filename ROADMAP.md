@@ -202,6 +202,9 @@ Milestone: a projectile simulation printing a table.
 - [x] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, typed from the returns below: `recursion-exact-fix`
 - [x] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`): came with `recursion-exact-fix`
 - [ ] `true` and `false` built in, printed, and their type's spelling: researched, then decided
+    - [x] Researched and decided: `bool`, `true` and `false`, messages say "a bool": `booleans-research`
+    - [ ] Keywords, values and `bool` as a type; never warned always true; consts and defaults: `true-false`
+    - [ ] Printed as written; `True` and `False` get the sure fix "write `true`"; the lesson on conditions
 - [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower`; researched first
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
 
@@ -211,6 +214,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
 - [ ] Lists, windows and `end`; `shared` and `weak`; arenas
+    - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
 - [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
 - [ ] Complex numbers and quaternions, small vectors and matrices for games; researched, then decided (DESIGN.md "Still open")
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
