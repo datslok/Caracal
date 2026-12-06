@@ -31,7 +31,8 @@
 | [research/FACT_CHECK.md](research/FACT_CHECK.md) | The design docs' claims about other languages, each checked with a source |
 | [research/RUNTIME_OBJECTS.md](research/RUNTIME_OBJECTS.md) | The runtime as machine code made once: how Rust, Go, Zig, Swift, Odin, Julia and Roc ship theirs; what lld takes |
 | [research/STACK_OVERFLOW.md](research/STACK_OVERFLOW.md) | Running out of stack: how Rust, Go, .NET, Python, Julia, Zig and Nim notice and report it; Windows and Linux mechanics; measured |
-| [research/NUMBER_RULES.md](research/NUMBER_RULES.md) | Number rules: overflow and its cost, wrapping, conversions, powers, `const`, ranges, untyped parameters, tuples, named arguments |
+| [research/NUMBER_RULES.md](research/NUMBER_RULES.md) | Number rules: overflow and its cost, wrapping, conversions, powers, `const`, ranges, untyped parameters, tuples |
+| [research/NAMED_ARGUMENTS.md](research/NAMED_ARGUMENTS.md) | Named arguments and defaults: order, evaluation order, where defaults may stand, how they compile |
 | [research/UNTYPED_PARAMETERS.md](research/UNTYPED_PARAMETERS.md) | Building untyped parameters: what keys a copy, uncalled bodies, errors and warnings inside copies, limits, size |
 | [research/TUPLES.md](research/TUPLES.md) | Building tuples: one part by position, printing, comparing, swap by unpacking, nesting, wrong counts, the nested-copies limit, LLVM |
 | [research/CONSTANTS.md](research/CONSTANTS.md) | The type a `const` has: Go's, Odin's and Zig's untyped constants |
