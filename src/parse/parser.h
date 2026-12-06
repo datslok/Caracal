@@ -18,7 +18,7 @@ namespace parse {
 
 // An operator or bracket waiting in an expression while what follows it is read (expression.cpp).
 struct Pending {
-    // `namedPart`: a tuple part's `name :=`, waiting for its value; at the `:=`.
+    // `namedPart`: a tuple part's `name :=` or `name:`, waiting for its value or type; at the `:=` or `:`.
     enum class Kind : std::uint8_t { binary, prefix, paren, call, index, namedPart };
     Kind kind;
     Group group = Group::power;

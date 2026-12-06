@@ -191,16 +191,19 @@ bool Parser::nextArgument() {
     return true;
 }
 
-// A name and `:=` at the start of a part in plain brackets: `low` in `(low := 2.0, high := 9.5)`.
+// A name and `:=` or `:` at the start of a part in plain brackets: `low` in `(low := 2.0, high := 9.5)`, or in a
+// tuple's type, `(low: f64, high: f64)`.
 bool Parser::startsNamedPart() const {
-    return kindAt(current + 1) == lex::TokenKind::colonEqual && !pending.empty() &&
+    const lex::TokenKind after = kindAt(current + 1);
+    return (after == lex::TokenKind::colonEqual || after == lex::TokenKind::colon) && !pending.empty() &&
            pending.back().kind == Pending::Kind::paren;
 }
 
-// Ends a named part's value at its comma or `)`, if the part was named.
+// Ends a named part's value or type at its comma or `)`, if the part was named.
 void Parser::finishNamedPart() {
     if (pending.back().kind == Pending::Kind::namedPart) {
-        add(NodeKind::namedPart, pending.back().token);
+        const bool typed = tokens.tokens[pending.back().token].kind() == lex::TokenKind::colon;
+        add(typed ? NodeKind::typedPart : NodeKind::namedPart, pending.back().token);
         pending.pop_back();
     }
 }
@@ -222,7 +225,10 @@ void Parser::failTooFewParts(const Pending& paren, bool trailingComma) {
         report(diagnostics::Kind::tooFewParts, paren.token, "`()` holds nothing; a tuple has two or more parts");
         return;
     }
-    const char* help = trailingComma ? "take out the `,` for the value alone" : "take out the name for the value alone";
+    const bool typed = kindAt(paren.token.value + 2) == lex::TokenKind::colon;
+    const char* help = trailingComma ? "take out the `,` for the value alone"
+                       : typed       ? "take out the name for the type alone"
+                                     : "take out the name for the value alone";
     report(diagnostics::Kind::tooFewParts, paren.token, "a tuple has two or more parts, so this can't be one",
            {{.text = help}});
 }

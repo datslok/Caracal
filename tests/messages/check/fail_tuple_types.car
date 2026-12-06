@@ -1,0 +1,55 @@
+# Tuple types written out (docs/design/tuples.md): names are part of the type, in their order.
+point := (x := 1.0, y := 2.0)
+# message at 27: part-names-differ: `y` and `x` are swapped (5)
+moved: (y: f64, x: f64) = point
+# message at 27: part-names-differ: `other` has parts `a` and `b`; `point` has `x` and `y` (5)
+other: (a: f64, b: f64) = point
+# message at 26: mismatched-types: `three` is a tuple (f64, f64, f64), but this is a tuple (x: f64, y: f64) (5)
+three: (f64, f64, f64) = point
+# message at 21: mismatched-types: `whole` is a tuple (i64, i64), but this is a tuple (i64, f64) (8)
+whole: (i64, i64) = (1, 2.5)
+# message at 35: part-names-differ: `x` and `y` are swapped (25)
+nested: ((x: f64, y: f64), i64) = ((y := 1.0, x := 2.0), 3)
+plain: (f64, f64) = (1, 2)
+plain = (a := 1.0, b := 2.0)
+plain = point
+moved2 := (y := 2.0, x := 1.0)
+# message at 10: part-names-differ: `y` and `x` are swapped (5)
+moved2 = point
+# message at 9: mixed-part-names: name every part of a tuple or none: this part has no name (3)
+mixed: (f64, high: f64) = (1, 2)
+# message at 17: already-defined: this tuple already has a part named `a` (1)
+twice: (a: f64, a: f64) = (1, 2)
+# message at 16: not-a-type: expected a type, such as i64 or f64 (1)
+notType: (f64, 3) = (1, 2)
+# message at 8: too-few-parts: a tuple has two or more parts, so this can't be one (1)
+# help: take out the name for the type alone
+alone: (low: f64) = 1.0
+# message at 16: part-name-sign: a value's part takes its name with `:=`, as in `low := 2.0` (3)
+swiftStyle := (low: 2.0, high: 9.5)
+# Comparing: names clash as in assigning; `<` waits for sorting.
+b := (low := 1.0, high := 2.0)
+# message at 7: part-names-differ: `point` has parts `x` and `y`; `b` has `low` and `high` (2)
+point == b
+# message at 7: part-names-differ: `x` and `y` are swapped (2)
+point != moved2
+# message at 7: mismatched-types: `==` can't mix a tuple (x: f64, y: f64) and a tuple (f64, f64, f64) (2)
+point == (1.0, 2.0, 3.0)
+# message at 7: mismatched-types: `==` can't mix a tuple (x: f64, y: f64) and a decimal (2)
+point == 1.0
+# message at 5: mismatched-types: `==` can't mix a decimal and a tuple (x: f64, y: f64) (2)
+1.0 == point
+# message at 7: tuples-unordered: `<` doesn't compare tuples: their order waits for sorting (1)
+# help: compare a part, like `a[0] < b[0]`
+point < b
+# message at 8: tuples-unordered: `<=` doesn't compare tuples: their order waits for sorting (2)
+# help: compare a part, like `a[0] < b[0]`
+(1, 2) <= (3, 4)
+# In a function's first line: read as types; passing and returning tuples are their own step.
+# message at 54: not-built-yet: returning a tuple isn't built yet (8)
+bounds(lo: f64, hi: f64) -> (low: f64, high: f64) := (lo, hi)
+area(box: (f64, f64)) -> f64 := box[0] * box[1]
+# message at 6: not-built-yet: passing a tuple to a function isn't built yet (10)
+area((1.0, 2.0))
+# message at 19: not-a-type: expected a type, such as i64 or f64 (1)
+broken(box: (f64, 3)) := 1
