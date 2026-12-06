@@ -200,7 +200,7 @@ Milestone: a projectile simulation printing a table.
         - [x] Defaults checked at definition, once: a later parameter refused, a typed one must fit: `defaults-at-definition`
         - [x] Left out, filled by a small function per call shape, always inlined, hidden from the stack: `defaults-filled-in`
 - [x] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, typed from the returns below: `recursion-exact-fix`
-- [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
+- [x] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`): came with `recursion-exact-fix`
 - [ ] `true` and `false` built in, printed, and their type's spelling: researched, then decided
 - [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower`; researched first
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
