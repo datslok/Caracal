@@ -1,13 +1,13 @@
 ---
 name: merge-branch
-description: Use when a feature branch is finished and is to be merged into main (a finished roadmap item, or the user said yes), to merge, test, push and delete it the same way each time.
+description: Use when a feature branch is finished and is to be merged into main (any finished work), to merge, test, push and delete it the same way each time.
 ---
 
 # Merge a branch
 
 CLAUDE.md rule 6 in short: one branch a feature, merged into `main` with `--no-ff`, pushed, then deleted. Commits are the user's only.
 
-1. **No need to ask** (the user's rule, Dec 4 2026): a finished roadmap item is merged as soon as it is finished, every step below without asking. Work that is not a roadmap item still waits for the user's yes.
+1. **No need to ask** (the user's rule, Dec 4 2026; widened Dec 6 to all work): finished work, a roadmap item or not (docs, a session's end), is merged as soon as it is finished, every step below without asking.
 2. **Finished means:** the whole suite (`powershell -File tools/visible_tests.ps1`) passed after its last change, every file committed, its `ROADMAP.md` line ticked and its `docs/BUILDLOG.md` entry in.
 3. **Merge:** `git checkout main` as its own call (the Bash hook reads the branch before the line runs, so it would judge the merge as on the feature branch), then `git merge --no-ff <branch> -m "Merge <branch>: <what it brings, one line>"`.
 4. **Test on `main` only if it moved:** `git diff --quiet <branch> main` succeeding means the merge holds the branch's files exactly, so a run would repeat the branch's; skip it. Otherwise run the whole suite on `main`; a failure is fixed on a new branch, never by a commit on `main`.
