@@ -18,6 +18,10 @@ llvm::Value* BodyLowerer::maths(const program::Instruction& instruction) {
     case MathsFunction::squareRoot:
         // One instruction, exact by IEEE: a negative gives nan (the user's choice).
         return builder.CreateUnaryIntrinsic(llvm::Intrinsic::sqrt, value);
+    case MathsFunction::sine:
+        return parts.runtime.sine(builder, value);
+    case MathsFunction::cosine:
+        return parts.runtime.cosine(builder, value);
     case MathsFunction::floor:
     case MathsFunction::round:
     case MathsFunction::truncate:

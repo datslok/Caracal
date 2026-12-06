@@ -69,6 +69,13 @@ double caracalPowerWhole(double base, long long exponent);
 double caracalPowerUnsigned(double base, unsigned long long exponent);
 float caracalPowerWholeF32(float base, long long exponent);
 float caracalPowerUnsignedF32(float base, unsigned long long exponent);
+
+// Sines and cosines, correctly rounded by LLVM libc (docs/design/maths.md): the same bits on every machine and in
+// folding.
+double caracalSine(double x);
+float caracalSineF32(float x);
+double caracalCosine(double x);
+float caracalCosineF32(float x);
 }
 
 // The answers of the comparisons above: the whole number is less than, equal to or greater than the decimal. Lowering

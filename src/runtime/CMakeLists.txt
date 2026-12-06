@@ -6,12 +6,17 @@ set(RUNTIME_BITCODE_SOURCES
     power.cpp
     print_decimal.cpp
     remainder.cpp
+    trigonometry.cpp
 )
 set(RUNTIME_MACHINE_CODE_SOURCES
     stack_print.cpp
     stack_table.cpp
 )
 set(RUNTIME_SOURCES ${RUNTIME_BITCODE_SOURCES} ${RUNTIME_MACHINE_CODE_SOURCES})
+# Only in programs: the compiler's own C library has these.
+set(RUNTIME_PROGRAM_ONLY_SOURCES
+    memory.cpp
+)
 set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/runtime.h
     ${CMAKE_CURRENT_SOURCE_DIR}/decimal_bits.h
@@ -99,7 +104,7 @@ add_library(runtime_bitcode STATIC ${RUNTIME_GENERATED}/bitcode.cpp)
 # unless asked, let Windows walk the stack through the printer itself. Objects named without a folder, so none of
 # this machine's is in the library.
 set(RUNTIME_OBJECT_FILES)
-foreach(source ${RUNTIME_MACHINE_CODE_SOURCES})
+foreach(source ${RUNTIME_MACHINE_CODE_SOURCES} ${RUNTIME_PROGRAM_ONLY_SOURCES})
     get_filename_component(name ${source} NAME_WE)
     add_custom_command(
         OUTPUT ${RUNTIME_GENERATED}/${name}.obj

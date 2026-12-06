@@ -595,7 +595,8 @@ private:
     bool oneUnnamedArgument(std::string_view name, const Operand& callee, const std::vector<Operand>& arguments);
     // maths.cpp: the built-in maths functions (docs/design/maths.md).
     Operand callMaths(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
-    Operand squareRoot(const Operand& argument, base::Span callSpan);
+    Operand decimalAnswer(program::MathsFunction function, const Operand& argument, base::Span callSpan);
+    void warnNegativeSquareRoot(const Operand& argument, base::Span callSpan);
     Operand madeWhole(program::MathsFunction function, const Operand& argument, base::Span callSpan);
     Operand wholeFromWritten(double rounded, const Operand& argument, base::Span callSpan);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
