@@ -163,6 +163,22 @@ print(big)
     CHECK_EQUAL(run.exitCode, 0);
 }
 
+// `inf`, `∞` and `nan` take the type they meet, as a written decimal does: as an f32 they are the f32's own.
+TEST(infAndNanMeetAnF32) {
+    const ProgramRun run = buildAndRun("f32InfNan", R"(a: f32 = inf
+print(a)
+b: f32 = -∞
+print(b)
+c: f32 = nan
+print(c)
+const huge := inf
+d: f32 = huge
+print(d)
+)");
+    CHECK_EQUAL(run.output, "inf\n-inf\nnan\ninf\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 /*
  * A written number meeting an f32 is rounded once, to the nearest f32. Each of these lies just past the halfway
  * point between two f32s, 1 + 2^-24 and 2^60 + 2^36, so it rounds up; read through an f64 first, it lands on that
