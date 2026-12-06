@@ -16,6 +16,8 @@ CARACAL_NODE(continueStatement, 0, continueStatement)
 CARACAL_NODE(returnNothing, 0, returnNothing)
 // A tuple part's name, before its `:=`: `low` in `(low := 2.0, high := 9.5)`.
 CARACAL_NODE(partName, 0, partName)
+// A name an `=` changes in `a, b = b, a`: looked up by the statement, not defined.
+CARACAL_NODE(targetName, 0, targetName)
 // A `_` in an unpacking: a part not wanted, never stored (docs/design/names.md).
 CARACAL_NODE(ignoredPart, 0, ignoredPart)
 // A line that couldn't be read, its nodes dropped; at its first token.
@@ -40,6 +42,8 @@ CARACAL_NODE(functionStart, 0, functionStart)
 CARACAL_NODE(parametersStart, 0, parametersStart)
 // At an unpacking's first token.
 CARACAL_NODE(unpackStart, 0, unpackStart)
+// At the first of two or more values without brackets after several names, `1, 2` in `a, b := 1, 2`.
+CARACAL_NODE(valuesStart, 0, valuesStart)
 
 // Expressions. An operator's token says which it is.
 CARACAL_NODE(paren, untilStart, parenStart)
@@ -77,8 +81,11 @@ CARACAL_NODE(assignment, 2, assignment)
 CARACAL_NODE(returnValue, 1, returnValue)
 // At the `)`: brackets in an unpacking, holding two or more names, `_` and brackets of them.
 CARACAL_NODE(unpackGroup, untilStart, parenStart)
-// At the `:=`: the names, `_` and brackets of them, two or more, then the value (docs/design/functions.md).
+// At the `:=`: the names, `_` and brackets of them, two or more, then the value, or a `valuesStart` and the values
+// (docs/design/tuples.md).
 CARACAL_NODE(unpacking, untilStart, unpackStart)
+// At the `=`: as an unpacking, its names `targetName`s, which change rather than being defined.
+CARACAL_NODE(severalChanged, untilStart, unpackStart)
 // At the block's end: its statements.
 CARACAL_NODE(block, untilStart, blockStart)
 // The condition and the block.

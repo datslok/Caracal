@@ -137,6 +137,8 @@ enum class OperandKind : std::uint8_t {
     partName,
     // Where an unpacking's names begin.
     unpackStart,
+    // Where its values without brackets begin, `1, 2` in `a, b := 1, 2`.
+    valuesStart,
 };
 
 struct Operand {
@@ -328,6 +330,17 @@ private:
         program::InstructionId value;
         program::InstructionId returnInstruction;
     };
+    // A line of several names, its operands popped: the names, and the value or the values without brackets.
+    struct UnpackedLine {
+        std::vector<std::uint32_t> targets;
+        std::vector<Operand> values;
+        bool bare = false;
+    };
+    // A variable an `=` of several changes and its new value, written once every value is worked out.
+    struct Change {
+        std::uint32_t local;
+        program::InstructionId value;
+    };
 
     // body.cpp: the walk, blocks and statements.
     void defineParameters(const std::vector<program::Type>& types);
@@ -343,6 +356,7 @@ private:
     bool mayDefine(base::NameId name, base::Span span, const Operand* value);
     program::LocalId newLocal(base::NameId name, program::Type type, base::Position at, LocalRole role);
     void assign(std::uint32_t node);
+    std::optional<std::uint32_t> changeableLocal(const Operand& target, bool namesConst);
     void defineConst(std::uint32_t node);
     void takeBack(std::uint32_t formulaStart);
     Operand constNumber(const Operand& value, std::uint32_t formulaStart, std::uint32_t definitionNode,
@@ -445,9 +459,23 @@ private:
                                            program::InstructionId value);
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
+    UnpackedLine takeUnpackedLine(std::uint32_t node);
+    bool sameCount(const UnpackedLine& line);
+    bool partsFit(const std::vector<std::uint32_t>& targets, program::Type type, const std::string& written);
+    std::optional<program::InstructionId> tupleToUnpack(const Operand& value);
+    void unpackValues(const UnpackedLine& line);
     void unpackInto(const std::vector<std::uint32_t>& targets, std::optional<program::InstructionId> whole,
                     program::Type type, const std::string& written);
+    void unpackTarget(std::uint32_t target, std::optional<program::InstructionId> part, program::Type type,
+                      const std::string& written);
     void definePart(std::uint32_t node, std::optional<program::InstructionId> part, program::Type type);
+    // several_changed.cpp: `a, b = b, a`, every value worked out before any variable changes.
+    void changeSeveral(std::uint32_t node);
+    void changeInto(const std::vector<std::uint32_t>& targets, program::InstructionId whole, program::Type type,
+                    const std::string& written, std::vector<Change>& changes);
+    void changeTo(std::uint32_t target, const Operand& value, const std::string& written, std::vector<Change>& changes);
+    void changeVariable(std::uint32_t target, const Operand& value, const std::string& written,
+                        std::vector<Change>& changes);
     std::vector<std::uint32_t> subtreeRoots(std::uint32_t first, std::uint32_t end) const;
     base::Span spanOfTargets(const std::vector<std::uint32_t>& targets) const;
     // Why a value of this type can't be printed yet, or nothing if it can.

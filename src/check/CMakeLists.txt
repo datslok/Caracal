@@ -11,6 +11,7 @@ add_library(check STATIC
     suggest.cpp
     tree_shape.cpp
     tuples.cpp
+    several_changed.cpp
     unpacking.cpp
 )
 target_link_libraries(check PUBLIC parse program PRIVATE unicode runtime)

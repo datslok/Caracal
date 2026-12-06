@@ -93,8 +93,13 @@ private:
     bool parseParameter();
     bool parseExpressionLine();
     bool parseUnpacking();
-    bool parseNamesInBrackets();
-    bool parseUnpackedValue();
+    bool parseNamesInBrackets(std::size_t firstNode);
+    bool parseUnpackedValue(std::size_t firstNode);
+    void namesChange(std::size_t firstNode);
+    bool parseValue();
+    bool parseValues();
+    void reportTupleNeedsBrackets(lex::TokenIndex first, lex::TokenIndex last);
+    bool commaOutsideBrackets() const;
     bool namesInBrackets() const;
     bool parseUnpackParts(bool inBrackets);
     bool parseUnpackPart();
@@ -154,6 +159,8 @@ private:
     // The expression's stack, kept between expressions so it is allocated once.
     std::vector<Pending> pending;
     std::uint32_t current = 0;
+    // The statement's first token, a one-line body's own, so a message can show its line rewritten.
+    lex::TokenIndex statementStart;
     // A failed line has reported its one message.
     bool failed = false;
     // The names the line defines, so a failure leaves an invalid definition at each rather than an error statement.

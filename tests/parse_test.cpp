@@ -320,6 +320,29 @@ TEST(unpackingNamesGoWithoutBracketsAroundThemAll) {
     CHECK_EQUAL(parsed("(a, b), c := t\n").messages, (Messages{}));
 }
 
+// Several names take a right side without brackets (the user's rule): `:=` defines them, `=` changes them, its names
+// looked up rather than defined.
+TEST(severalNamesTakeValuesWithoutBrackets) {
+    CHECK_EQUAL(parsed("a, b := 1, 2\n").tree, "(unpacking a b 1 2)");
+    CHECK_EQUAL(parsed("a, (b, _) := 1, (f(x), 3)\n").tree,
+                "(unpacking a (unpackGroup b ignoredPart) 1 (tuple (call f x) 3))");
+    CHECK_EQUAL(parsed("a, b = b, a + 1\n").tree, "(severalChanged a b b (+ a 1))");
+    CHECK_EQUAL(parsed("a, (b, _) = t\n").tree, "(severalChanged a (unpackGroup b ignoredPart) t)");
+    CHECK_EQUAL(parsed("(a, b), c = t\n").tree, "(severalChanged (unpackGroup a b) c t)");
+    CHECK_EQUAL(parsed("a, b = 1, 2\n").messages, (Messages{}));
+}
+
+// One name takes one value: a comma outside brackets is reported, with a sure fix adding them, and the line is read
+// as if they were there.
+TEST(oneNameTakesATupleOnlyInBrackets) {
+    CHECK_EQUAL(parsed("r := 1, 2\n").messages, (Messages{"tuple-needs-brackets"}));
+    CHECK_EQUAL(parsed("r := 1, 2\n").tree, "(definition r (tuple 1 2))");
+    CHECK_EQUAL(parsed("r = f(1, 2), 3\n").tree, "(= r (tuple (call f 1 2) 3))");
+    CHECK_EQUAL(parsed("r: T = 1, 2\n").messages, (Messages{"tuple-needs-brackets"}));
+    CHECK_EQUAL(parsed("const k := 1, 2\n").messages, (Messages{"tuple-needs-brackets"}));
+    CHECK_EQUAL(parsed("r := f(1, 2)\n").messages, (Messages{}));
+}
+
 // A broken unpacking still names what it defines, so later uses of them stay silent; `_` is never read.
 TEST(aBrokenUnpackingStillNamesWhatItDefines) {
     CHECK_EQUAL(parsed("a, b := 1 +\n").tree, "invalidDefinition! invalidDefinition!");
@@ -328,7 +351,8 @@ TEST(aBrokenUnpackingStillNamesWhatItDefines) {
     CHECK_EQUAL(parsed("a, (b c) := r\n").messages, (Messages{"expected-closing-bracket"}));
     CHECK_EQUAL(parsed("_ := 5\n").messages, (Messages{"too-few-parts"}));
     CHECK_EQUAL(parsed("a, b\n").messages, (Messages{"expected-equal"}));
-    CHECK_EQUAL(parsed("a, b = b, a\n").messages, (Messages{"not-built-yet"}));
+    CHECK_EQUAL(parsed("a, b += 1, 2\n").messages, (Messages{"expected-equal"}));
+    CHECK_EQUAL(parsed("a, b += 1, 2\n").tree, "errorStatement!");
     CHECK_EQUAL(parsed("print(_)\n").messages, (Messages{"underscore-holds-nothing"}));
     CHECK_EQUAL(parsed("_ + 1\n").messages, (Messages{"underscore-holds-nothing"}));
 }

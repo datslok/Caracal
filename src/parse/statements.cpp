@@ -26,6 +26,7 @@ bool isAssignment(lex::TokenKind kind) {
 // The line's first token picks its kind: a keyword, a name followed by `:=`, `:`, `,` or a function's brackets, or
 // what starts an unpacking.
 bool Parser::parseStatement() {
+    statementStart = here();
     switch (kind()) {
     case lex::TokenKind::underscore: {
         const lex::TokenKind next = kindAt(current + 1);
@@ -154,7 +155,7 @@ bool Parser::parseDefinition(NodeKind nodeKind) {
     take(NodeKind::bindingName);
     const lex::TokenIndex define = here();
     ++current;
-    if (!parseExpression()) {
+    if (!parseValue()) {
         return false;
     }
     add(nodeKind, define);
@@ -197,7 +198,7 @@ bool Parser::parseTypedDefinition(NodeKind nodeKind) {
     }
     const lex::TokenIndex equal = here();
     ++current;
-    if (!parseExpression()) {
+    if (!parseValue()) {
         return false;
     }
     add(nodeKind, equal);
@@ -255,9 +256,9 @@ bool Parser::changesSomething() const {
     }
 }
 
-// Whether a line starting `(` unpacks, `(a, b), c := t`: a comma outside every bracket before a `:=` outside them;
-// or brackets round all the names, `(x, _) := pair`, which are reported. Read only for lines starting with a bracket,
-// once, so parsing still grows with the tokens.
+// Whether a line starting `(` unpacks, `(a, b), c := t`: a comma outside every bracket before a `:=` or `=` outside
+// them; or brackets round all the names, `(x, _) := pair`, which are reported. Read only for lines starting with a
+// bracket, once, so parsing still grows with the tokens.
 bool Parser::startsUnpacking() const {
     if (namesInBrackets()) {
         return true;
@@ -278,6 +279,7 @@ bool Parser::startsUnpacking() const {
             comma = comma || depth == 0;
             break;
         case lex::TokenKind::colonEqual:
+        case lex::TokenKind::equal:
             if (depth == 0) {
                 return comma;
             }
@@ -314,19 +316,20 @@ bool Parser::namesInBrackets() const {
 
 // `a, b := pair`, `x, (y, _) := t`: names, `_` and brackets of them, split by commas, then `:=` and the value.
 bool Parser::parseUnpacking() {
+    const std::size_t firstNode = tree.size();
     add(NodeKind::unpackStart, here());
     if (namesInBrackets()) {
-        return parseNamesInBrackets();
+        return parseNamesInBrackets(firstNode);
     }
     if (!parseUnpackParts(false)) {
         return false;
     }
-    return parseUnpackedValue();
+    return parseUnpackedValue(firstNode);
 }
 
 // `(x, _) := pair`: names go bare, without brackets round them all (the user's choice, docs/design/tuples.md).
 // Reported, with a sure fix taking them out, and read as if they weren't there.
-bool Parser::parseNamesInBrackets() {
+bool Parser::parseNamesInBrackets(std::size_t firstNode) {
     const lex::TokenIndex open = here();
     ++current;
     if (!parseUnpackParts(false)) {
@@ -343,27 +346,124 @@ bool Parser::parseNamesInBrackets() {
              .fix = diagnostics::Fix{
                  .sureness = diagnostics::Sureness::sure,
                  .edits = {{.span = tokenSpan(open), .text = ""}, {.span = tokenSpan(close), .text = ""}}}}});
-    return parseUnpackedValue();
+    return parseUnpackedValue(firstNode);
 }
 
-// After the names: `:=` and the value.
-bool Parser::parseUnpackedValue() {
-    if (kind() == lex::TokenKind::equal) {
-        // Its own step (ROADMAP.md).
-        fail(diagnostics::Kind::notBuiltYet, "changing several variables at once isn't built yet");
+// After the names: `:=` defining them or `=` changing them, then the value, or two or more values without brackets
+// (the user's rules, docs/design/tuples.md).
+bool Parser::parseUnpackedValue(std::size_t firstNode) {
+    const bool changes = isAssignment(kind());
+    if (changes) {
+        // The names already exist, so a failed line defines none of them.
+        definedNames.clear();
+    }
+    if (changes && kind() != lex::TokenKind::equal) {
+        fail(diagnostics::Kind::expectedEqual, "several variables change at once only with `=`, as in `a, b = b, a`");
         return false;
     }
-    if (kind() != lex::TokenKind::colonEqual) {
+    if (!changes && kind() != lex::TokenKind::colonEqual) {
         fail(diagnostics::Kind::expectedEqual, "expected `:=` and a value after the names, as in `a, b := pair`");
         return false;
     }
-    const lex::TokenIndex define = here();
+    if (changes) {
+        namesChange(firstNode);
+    }
+    const lex::TokenIndex sign = here();
     ++current;
-    if (!parseExpression()) {
+    if (commaOutsideBrackets()) {
+        add(NodeKind::valuesStart, here());
+        if (!parseValues()) {
+            return false;
+        }
+    } else if (!parseExpression()) {
         return false;
     }
-    add(NodeKind::unpacking, define);
+    add(changes ? NodeKind::severalChanged : NodeKind::unpacking, sign);
     return endLine();
+}
+
+// The names were read before the `=` showed that they change variables rather than define them.
+void Parser::namesChange(std::size_t firstNode) {
+    for (std::size_t index = firstNode; index < tree.size(); ++index) {
+        Node& node = tree[NodeIndex{.value = static_cast<std::uint32_t>(index)}];
+        if (node.kind == NodeKind::bindingName) {
+            node.kind = NodeKind::targetName;
+        }
+    }
+}
+
+// One name's value. Values split by commas outside brackets are reported, as only brackets make a tuple (the user's
+// rule, docs/design/tuples.md), and read as the tuple they would make.
+bool Parser::parseValue() {
+    if (!commaOutsideBrackets()) {
+        return parseExpression();
+    }
+    const lex::TokenIndex first = here();
+    add(NodeKind::parenStart, first);
+    if (!parseValues()) {
+        return false;
+    }
+    const lex::TokenIndex last = {.value = current - 1};
+    add(NodeKind::tuple, last);
+    reportTupleNeedsBrackets(first, last);
+    return true;
+}
+
+// Values split by commas outside brackets: `b, a + b`.
+bool Parser::parseValues() {
+    while (parseExpression()) {
+        if (kind() != lex::TokenKind::comma) {
+            return true;
+        }
+        ++current;
+    }
+    return false;
+}
+
+// "brackets make a tuple: `r := (1, 2)`", the statement written with them, and the sure fix adding them.
+void Parser::reportTupleNeedsBrackets(lex::TokenIndex first, lex::TokenIndex last) {
+    const std::string_view text = files.text(tokens.file);
+    const std::uint32_t lineStart = tokens.tokens[statementStart].offset();
+    const std::uint32_t valuesStart = tokens.tokens[first].offset();
+    const std::uint32_t valuesEnd = tokens.tokens[last].offset() + tokens.lengths[last];
+    const std::string written = std::string(text.substr(lineStart, valuesStart - lineStart)) + "(" +
+                                std::string(text.substr(valuesStart, valuesEnd - valuesStart)) + ")";
+    const base::Span open = {.start = tokenSpan(first).start, .length = 0};
+    const base::Span close = {.start = files.position(tokens.file, valuesEnd), .length = 0};
+    report(diagnostics::Kind::tupleNeedsBrackets, first, "brackets make a tuple: `" + written + "`",
+           {{.text = "add the brackets",
+             .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                     .edits = {{.span = open, .text = "("}, {.span = close, .text = ")"}}}}});
+}
+
+// Whether a comma outside every bracket comes before the line's end. One look along the rest of the line, once per
+// value, so parsing still grows with the tokens.
+bool Parser::commaOutsideBrackets() const {
+    int depth = 0;
+    for (std::uint32_t index = current;; ++index) {
+        switch (kindAt(index)) {
+        case lex::TokenKind::leftParen:
+        case lex::TokenKind::leftSquare:
+        case lex::TokenKind::leftCurly:
+            ++depth;
+            break;
+        case lex::TokenKind::rightParen:
+        case lex::TokenKind::rightSquare:
+        case lex::TokenKind::rightCurly:
+            --depth;
+            break;
+        case lex::TokenKind::comma:
+            if (depth == 0) {
+                return true;
+            }
+            break;
+        case lex::TokenKind::endOfLine:
+        case lex::TokenKind::endOfFile:
+            return false;
+        default:
+            break;
+        }
+    }
 }
 
 // Two or more parts split by commas, as a tuple has (docs/design/tuples.md).
@@ -492,7 +592,7 @@ bool Parser::parseExpressionLine() {
     }
     const lex::TokenIndex assign = here();
     ++current;
-    if (!parseExpression()) {
+    if (!parseValue()) {
         return false;
     }
     add(NodeKind::assignment, assign);

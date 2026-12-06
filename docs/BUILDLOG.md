@@ -117,3 +117,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - MSYS2's `nice -n 10` gives Windows' below normal (measured: `-n 19` gives idle), and the compilers ninja starts inherit it, as with `tools/visible_tests.ps1`.
 - The `commands` hook now reads past `timeout` and `nice` to the program they run; before, `timeout 30 caracal.exe` hid caracal from the tag check (rule 11), which is how an untagged run got through this session.
 - Blocked unless niced: builders, the compiler and its test and speed programs, and Python scripts that build. Plant caught: `nice` not marking a command low priority.
+
+### `several-changed-at-once` (Dec 6 2026)
+
+- The user chose A: a right side without brackets goes only with several names, `x, v := 0.0, 1.0`, `a, b = b, a`; `r := 1, 2` is `tuple-needs-brackets`, its sure fix adding them, and the line is read as that tuple.
+- Values without brackets make no tuple: a `valuesStart` node and one expression each, so `h, n = 1 / 3, 200` gives each written number its variable's type (f32, u8), as `h = 1 / 3` would.
+- Reading a variable is emitted only when its value is needed, so writing each variable at once broke the swap (`2, 2`); every value is materialized first, then every `writeLocal`.
+- The names before `=` are read as definitions, then turned to `targetName`s when the `=` comes: one pass, no look ahead.
+- `assign`'s checks (const, parameter, loop variable) moved to `changeableLocal`, shared by both kinds of `=`.
+- `a, a = 1, 2` is `changed-twice`, built strict and offered to the user; Python lets the last win.
+- Plants caught: writing at once (the swap; `x, v = x + v, v - x` alone couldn't catch it, both values being worked out first anyway); no `tuple-needs-brackets`; the changed-twice check skipped; names left as definitions.

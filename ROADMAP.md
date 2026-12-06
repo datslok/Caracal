@@ -184,7 +184,8 @@ Milestone: a projectile simulation printing a table.
         - [x] Decided and built: a part changes as its variable does, `r.low = 1.0`, `pair[1][0] = 5`: `change-one-part`
         - [x] Unpacking `a, b := r`, nested, with `_`; a wrong count an error while compiling: `unpacking`
         - [x] Decided and built: names go bare, `(x, _) := pair` an error with its fix: `bare-unpacking-names`
-        - [ ] Several changed at once, `a, b = b, a`, the whole right side first
+        - [x] Several changed at once, `a, b = b, a`, the whole right side first; `x, v := 0.0, 1.0`: `several-changed-at-once`
+        - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
         - [ ] Tuple types written, `-> (low: f64, high: f64)`; swapped names an error; `==` and `!=`
         - [ ] Tuples passed and returned, copies per tuple type, the limit of 128 nested copies
     - [ ] Named arguments and default values

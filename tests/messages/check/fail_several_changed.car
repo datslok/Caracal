@@ -1,0 +1,31 @@
+# Several variables changed at once with `=` (docs/design/tuples.md): each name an existing variable, each value
+# fitting it, one value per name.
+const k := 1
+a, b := 1, 2
+# message at 4: const-cant-change: `k` is a const, which can't change (1)
+a, k = 3, 4
+# message at 1: unknown-name: `c` isn't defined (1)
+# help: did you mean `k`? It's defined on line 3
+# fix maybe: 1 (1) "k"
+c, b = 1, 2
+# message at 8: mismatched-types: only a tuple unpacks into several names, but this is a whole number (1)
+a, b = 5
+# message at 1: wrong-part-count: there are 2 names but 3 values (4)
+a, b = 1, 2, 3
+# message at 1: wrong-part-count: there are 3 names but 2 values (7)
+d, e, f := 1, 2
+# message at 8: mismatched-types: `a` is an i64, but this is a decimal (3)
+a, b = 1.5, 2
+pair := (1, 2.5)
+# message at 4: mismatched-types: `b` is an i64, but `pair[1]` is an f64 (1)
+a, b = pair
+# message at 4: changed-twice: `a` changes twice on this line (1)
+a, a = 1, 2
+# message at 16: mismatched-types: only a tuple unpacks into `(b, _)`, but this is a whole number (1)
+a, (b, _) = 1, 2
+countdown(n: i64) :=
+    m := 0
+    # message at 8: parameter-cant-change: `n` is a parameter, which can't change (1)
+    # help: copy it into a variable first, such as `remaining := n`
+    m, n = n, m
+countdown(3)
