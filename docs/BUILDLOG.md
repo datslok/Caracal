@@ -205,3 +205,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Surprise: the pause check made a filler for a broken default before the call could stay silent, repeating its message.
 - Plants caught: given parameters never brought in reach; a typed default given its value's type; the filler seen as the copy's caller (two notes); the open filler settling itself; `noinline`; a broken default's filler made; every default queued as the last.
 - The functions lesson gained "Defaults and names".
+
+### `recursion-exact-fix` (Dec 6 2026)
+
+- The recursion message waits for the called copy's body to end, so its help writes the return type the `return`s below the call gave (the user's choice): `fib(n: i64) -> i64 :=`, a `maybe` fix of insertions only. None gave one: the line with `-> ...`, as text, no fix.
+- Untyped parameters take the failing copy's types; a filler's call is told at the copy it fills, which has them all.
+- The line is rebuilt from its tokens, so a first line over several lines (and a comment at a line's end) comes out on one.
+- Types with no spelling yet (nothing; true or false, alone or in a tuple): such a return type is written `...`; such a parameter type leaves the help out, rather than write a wrong line.
+- A planted bug caught: a multi-line first line keeping its line break.
+- checker.md was at its budget: the checked program's section split out into program.md, its own commit.

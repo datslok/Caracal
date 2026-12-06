@@ -318,6 +318,7 @@ void checkFrom(Context& context, std::unique_ptr<BodyChecker> first, std::option
         }
         checker->finish();
         if (copy) {
+            context.reportRecursion(*copy);
             context.copies[*copy].state = BodyState::done;
             context.openBodies.pop_back();
         }
@@ -412,6 +413,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
                        .copies = {},
                        .openBodies = {},
                        .reportedRecursion = {},
+                       .pendingRecursion = {},
                        .constants = {},
                        .scriptVariables = std::vector<std::optional<base::Position>>(names.size())};
     defineBuiltIns(context);

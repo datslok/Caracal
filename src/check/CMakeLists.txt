@@ -9,6 +9,7 @@ add_library(check STATIC
     options.cpp
     expressions.cpp
     powers.cpp
+    recursion.cpp
     returns.cpp
     scopes.cpp
     suggest.cpp

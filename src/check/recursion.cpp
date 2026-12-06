@@ -1,0 +1,161 @@
+// A function calling itself before any `return` says what it gives: the message, and the first line that fixes it.
+
+#include "check/checker.h"
+
+#include <algorithm>
+#include <format>
+#include <iterator>
+#include <optional>
+#include <string>
+#include <vector>
+
+namespace check {
+
+using program::Type;
+
+namespace {
+
+// Text put in just after a token.
+struct Insertion {
+    base::Position after;
+    std::string text;
+};
+
+// As Caracal writes it; nothing for a type with no spelling yet: nothing, and true or false, alone or in a tuple,
+// until the booleans' decision (ROADMAP.md) spells them.
+std::optional<std::string> spelling(const Context& context, Type type) {
+    if (type == Type::nothing) {
+        return std::nullopt;
+    }
+    std::string name = context.program.types.name(type, context.names);
+    if (name.contains("true or false")) {
+        return std::nullopt;
+    }
+    return name;
+}
+
+// Each parameter left untyped gets the copy's type, and `-> returns` follows the `)`; nothing when a parameter's type
+// has no spelling.
+std::optional<std::vector<Insertion>> typesWritten(const Context& context, const CopyInfo& copy,
+                                                   const std::string& returns) {
+    const FunctionInfo& info = context.functions[copy.definition];
+    std::vector<Insertion> insertions;
+    std::size_t next = 0;
+    for (std::size_t index = 0; index < info.parameterTypes.size(); ++index) {
+        // A filler has the types of the given parameters only: one left out keeps its line as written.
+        if (!copy.given.empty() && !copy.given[index]) {
+            continue;
+        }
+        const Type type = copy.parameterTypes[next++];
+        if (info.parameterTypes[index]) {
+            continue;
+        }
+        const std::optional<std::string> name = spelling(context, type);
+        if (!name) {
+            return std::nullopt;
+        }
+        const base::Span span = info.parameterSpans[index];
+        insertions.push_back({.after = {.value = span.start.value + span.length}, .text = ": " + *name});
+    }
+    for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
+        if (context.node(node).kind == parse::NodeKind::parameters) {
+            const base::Span closing = context.nodeSpan(node);
+            insertions.push_back({.after = {.value = closing.start.value + closing.length}, .text = " -> " + returns});
+        }
+    }
+    return insertions;
+}
+
+/*
+ * The first line, from the name to `:=`, with the insertions made. Written on one line: a gap holding a line end (and
+ * maybe a comment) between brackets becomes one space, or none just inside them.
+ */
+std::string firstLine(const Context& context, const FunctionInfo& info, const std::vector<Insertion>& insertions) {
+    const lex::TokenIndex first = context.node(static_cast<std::uint32_t>(info.nodes.begin)).token;
+    const lex::TokenIndex last = context.node(static_cast<std::uint32_t>(info.nodes.end - 1)).token;
+    std::string line;
+    auto insertion = insertions.begin();
+    for (lex::TokenIndex token = first; token.value <= last.value; ++token.value) {
+        const base::Span span = context.spanOf(token);
+        if (token.value > first.value) {
+            const lex::TokenIndex before = {.value = token.value - 1};
+            const base::Span previous = context.spanOf(before);
+            const base::Position gapStart = {.value = previous.start.value + previous.length};
+            const std::string_view gap =
+                context.textOf({.start = gapStart, .length = span.start.value - gapStart.value});
+            const bool insideBracket = context.tokens.tokens[before].kind() == lex::TokenKind::leftParen ||
+                                       context.tokens.tokens[token].kind() == lex::TokenKind::rightParen;
+            if (!gap.contains('\n')) {
+                line += gap;
+            } else if (!insideBracket) {
+                line += ' ';
+            }
+        }
+        line += context.textOf(span);
+        for (; insertion != insertions.end() && insertion->after.value == span.start.value + span.length; ++insertion) {
+            line += insertion->text;
+        }
+    }
+    return line;
+}
+
+// The first line with every type written; the return type `...` when no `return` gave one, then not a fix.
+std::vector<diagnostics::Help> recursionHelp(const Context& context, const CopyInfo& copy) {
+    const std::optional<std::string> returns =
+        copy.returnType ? spelling(context, *copy.returnType) : std::optional<std::string>();
+    const std::optional<std::vector<Insertion>> insertions = typesWritten(context, copy, returns.value_or("..."));
+    if (!insertions) {
+        return {};
+    }
+    const std::string line = firstLine(context, context.functions[copy.definition], *insertions);
+    if (!returns) {
+        return {{.text = "write what it gives after `->`: " + line}};
+    }
+    diagnostics::Fix fix;
+    for (const Insertion& insertion : *insertions) {
+        fix.edits.push_back({.span = {.start = insertion.after, .length = 0}, .text = insertion.text});
+    }
+    return {{.text = line, .fix = fix}};
+}
+
+} // namespace
+
+/*
+ * A call of a function still open, so its return type is still to be worked out: it calls itself, directly or through
+ * the functions paused above it (docs/design/functions.md). Told once for each caller and called function, when the
+ * called copy's body ends.
+ */
+void BodyChecker::holdRecursion(std::uint32_t called) {
+    const CopyInfo& calledCopy = context.copies[called];
+    const std::optional<std::uint32_t> caller = copy ? std::optional(context.copies[*copy].definition) : std::nullopt;
+    const std::pair<std::optional<std::uint32_t>, std::uint32_t> pair = {caller, calledCopy.definition};
+    if (std::ranges::find(context.reportedRecursion, pair) != context.reportedRecursion.end()) {
+        return;
+    }
+    context.reportedRecursion.push_back(pair);
+    const auto at = std::ranges::find(context.openBodies, called);
+    const std::uint32_t through = std::next(at) == context.openBodies.end() ? called : *std::next(at);
+    const FunctionInfo& info = context.functions[calledCopy.definition];
+    const FunctionInfo& throughInfo = context.functions[context.copies[through].definition];
+    const std::string throughText =
+        &throughInfo == &info ? std::string() : std::format(" through `{}`", context.names.text(throughInfo.name));
+    // A filler gives what the copy it calls gives: that copy's body says the type.
+    context.pendingRecursion.push_back(
+        {.copy = calledCopy.fills.value_or(called),
+         .message = std::format(
+             "`{}` calls itself{} before any `return` says what it gives, so write its return type after `->`",
+             context.names.text(info.name), throughText)});
+}
+
+void Context::reportRecursion(std::uint32_t copy) {
+    const auto ended = [copy](const PendingRecursion& pending) { return pending.copy == copy; };
+    for (PendingRecursion& pending : pendingRecursion) {
+        if (ended(pending)) {
+            report(diagnostics::Kind::recursionNeedsReturnType, functions[copies[copy].definition].nameSpan,
+                   std::move(pending.message), recursionHelp(*this, copies[copy]));
+        }
+    }
+    std::erase_if(pendingRecursion, ended);
+}
+
+} // namespace check

@@ -13,7 +13,7 @@ namespace program {
 
 /*
  * The checked program as plain data (docs/LAYOUT.md): what the checker found, which lowering turns into LLVM's code
- * (docs/architecture/checker.md). Each function's body is a flat run of instructions, its blocks marked by start and
+ * (docs/architecture/program.md). Each function's body is a flat run of instructions, its blocks marked by start and
  * end instructions as WebAssembly's are, so lowering reads it front to back with a stack and never recurses. An
  * instruction that gives a value is named by its index in its function; its operands are earlier instructions. Locals
  * too are numbered in their function.
@@ -163,7 +163,7 @@ struct Function {
     // Its parameters are its first locals, in order.
     std::uint32_t parameterCount = 0;
     // Its own, numbered from 0, so bodies may be checked in any order, one paused while another is checked
-    // (docs/architecture/checker.md).
+    // (docs/architecture/program.md).
     base::IndexVector<InstructionId, Instruction> instructions = {};
     base::IndexVector<LocalId, Local> locals = {};
 };

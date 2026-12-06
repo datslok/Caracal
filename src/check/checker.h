@@ -94,6 +94,12 @@ struct CopyMessage {
     std::vector<std::uint32_t> copies;
 };
 
+// A copy calling itself before any `return` said its type: told once its body ends (docs/design/functions.md).
+struct PendingRecursion {
+    std::uint32_t copy;
+    std::string message;
+};
+
 // Spans from the first's start to the last's end.
 base::Span joined(base::Span first, base::Span last);
 
@@ -278,6 +284,9 @@ struct Context {
     // Calls of a definition with a copy still open, from one definition (the script: none) to another, already
     // reported: one message for each pair.
     std::vector<std::pair<std::optional<std::uint32_t>, std::uint32_t>> reportedRecursion;
+    // Those messages, each waiting for its copy's body to end, so its help can write the type the returns below the
+    // call give (docs/design/functions.md); in the order reported.
+    std::vector<PendingRecursion> pendingRecursion;
     // The script's consts first, in order, then each function's as its body is checked.
     std::vector<ConstInfo> constants;
     // Indexed by name: where the script first defines it, so a function using it hears why it can't.
@@ -318,6 +327,8 @@ struct Context {
     void report(diagnostics::Kind kind, base::Span span, std::string message, std::vector<diagnostics::Help> help = {});
     // The held mistakes, each with the calls that made its copies in notes; once every body is checked.
     void reportCopyMessages();
+    // A copy's body ended: its recursion messages, each with the first line it should have (recursion.cpp).
+    void reportRecursion(std::uint32_t copy);
     // "an i64", and a built type by its name: "an Interval[f64]".
     std::string describe(program::Type type) const;
 
@@ -574,7 +585,7 @@ private:
     // argument is missing or is no value (the call reports it).
     std::optional<std::vector<program::Type>> copyKey(const FunctionInfo& called,
                                                       const OrderedArguments& arguments) const;
-    void reportRecursion(std::uint32_t called);
+    void holdRecursion(std::uint32_t called);
     // While a default is checked: a parameter named that isn't to its left, reported; false for any other name.
     bool reportedLaterParameter(base::NameId name, base::Span span);
     // A filler's body (defaults.cpp): its given parameters bound in order up to a default, each default defined as its
