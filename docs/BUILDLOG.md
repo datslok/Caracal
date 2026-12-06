@@ -125,5 +125,5 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Reading a variable is emitted only when its value is needed, so writing each variable at once broke the swap (`2, 2`); every value is materialized first, then every `writeLocal`.
 - The names before `=` are read as definitions, then turned to `targetName`s when the `=` comes: one pass, no look ahead.
 - `assign`'s checks (const, parameter, loop variable) moved to `changeableLocal`, shared by both kinds of `=`.
-- `a, a = 1, 2` is `changed-twice`, built strict and offered to the user; Python lets the last win.
+- `a, a = 1, 2` is `changed-twice`, built strict; the user then chose to keep it (A), Python letting the last win.
 - Plants caught: writing at once (the swap; `x, v = x + v, v - x` alone couldn't catch it, both values being worked out first anyway); no `tuple-needs-brackets`; the changed-twice check skipped; names left as definitions.
