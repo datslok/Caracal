@@ -206,7 +206,7 @@ Milestone: a projectile simulation printing a table.
     - [x] Keywords, values and `bool` as a type; never warned always true; consts and defaults: `true-false`
     - [x] Printed as written; `True` and `False` get the sure fix "write `true`"; the lesson on conditions: `true-false`
 - [x] The message kind `not-true-or-false` renamed `not-a-bool`, as its words say: `rename-not-a-bool`
-- [ ] The recursion help also suggests moving a `return` below the call above it, when there is one
+- [x] The recursion help also suggests moving the base case, a `return` in an `if` below the call, above it: `recursion-move-return-help`
 - [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower`; researched first
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
 

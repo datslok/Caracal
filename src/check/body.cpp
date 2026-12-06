@@ -772,6 +772,7 @@ void BodyChecker::finish() {
         }
         if (copy) {
             context.copies[*copy].returnType = returns;
+            context.copies[*copy].baseCaseLine = baseCaseLine;
             context.program.functions[function].returnType = returns.value_or(Type::nothing);
             context.program.functions[function].parameterCount =
                 static_cast<std::uint32_t>(info->parameterNames.size());

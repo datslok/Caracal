@@ -70,6 +70,8 @@ struct CopyInfo {
     // A body still open whose returns so far were all written numbers or tuples: the type they take, `1` an i64 and
     // `(1, 2.5)` an (i64, f64), which a call of itself settles (docs/design/functions.md).
     std::optional<program::Type> returnGuess = std::nullopt;
+    // Once its body is checked: BodyChecker::baseCaseLine.
+    std::optional<std::uint32_t> baseCaseLine = std::nullopt;
     BodyState state = BodyState::unchecked;
     // The call that made it, for the notes of a mistake inside it, and the copy that call is in; none for a function
     // with every type written, and none for a call in the script (docs/design/functions.md).
@@ -450,6 +452,7 @@ private:
     // returns.cpp: returns, and a return type worked out from them.
     void returnValue(const Operand& value);
     void returnNothing(base::Span span);
+    void noteBaseCase(base::Span returnSpan);
     void settleReturnType(program::Type type);
     void redoPending(const Operand& written, program::InstructionId at, program::Type type);
     program::Type pendingGuess();
@@ -629,6 +632,9 @@ private:
     // A function whose return type is left out: what its returns have shown so far.
     std::optional<program::Type> returnType;
     std::uint32_t returnTypeLine = 0;
+    // The first `return` inside an `if` or a loop whose value has a type: a base case, which the recursion help asks to
+    // move above the call of itself. A `return` at the body's own level isn't one: above the call, the call never runs.
+    std::optional<std::uint32_t> baseCaseLine;
     std::vector<PendingReturn> pendingReturns;
     // A return whose value was already reported: the return type may be unknowable, and calls stay silent.
     bool brokenReturn = false;
