@@ -95,22 +95,39 @@ std::string firstLine(const Context& context, const FunctionInfo& info, const st
 }
 
 // The first line with every type written; the return type `...` when no `return` gave one, then not a fix.
-std::vector<diagnostics::Help> recursionHelp(const Context& context, const CopyInfo& copy) {
+std::optional<diagnostics::Help> typesHelp(const Context& context, const CopyInfo& copy) {
     const std::optional<std::string> returns =
         copy.returnType ? spelling(context, *copy.returnType) : std::optional<std::string>();
     const std::optional<std::vector<Insertion>> insertions = typesWritten(context, copy, returns.value_or("..."));
     if (!insertions) {
-        return {};
+        return std::nullopt;
     }
     const std::string line = firstLine(context, context.functions[copy.definition], *insertions);
     if (!returns) {
-        return {{.text = "write what it gives after `->`: " + line}};
+        return diagnostics::Help{.text = "write what it gives after `->`: " + line};
     }
     diagnostics::Fix fix;
     for (const Insertion& insertion : *insertions) {
         fix.edits.push_back({.span = {.start = insertion.after, .length = 0}, .text = insertion.text});
     }
-    return {{.text = line, .fix = fix}};
+    return diagnostics::Help{.text = line, .fix = fix};
+}
+
+/*
+ * The types written, then the other fix when a `return` inside an `if` or a loop is below the call: the base case moved
+ * up, the usual shape of recursion (the user's choice, docs/design/functions.md).
+ */
+std::vector<diagnostics::Help> recursionHelp(const Context& context, const CopyInfo& copy) {
+    std::vector<diagnostics::Help> helps;
+    if (std::optional<diagnostics::Help> types = typesHelp(context, copy)) {
+        helps.push_back(std::move(*types));
+    }
+    if (copy.baseCaseLine) {
+        const std::string move =
+            std::format("move the base case, with its `return` on line {}, above the call", *copy.baseCaseLine);
+        helps.push_back({.text = helps.empty() ? move : "or " + move});
+    }
+    return helps;
 }
 
 } // namespace

@@ -14,6 +14,7 @@ void BodyChecker::returnValue(const Operand& value) {
         brokenReturn = true;
         return;
     }
+    noteBaseCase(value.span);
     const std::string_view name = context.names.text(info->name);
     if (info->returnWritten) {
         if (!info->writtenReturnType) {
@@ -69,6 +70,7 @@ void BodyChecker::returnNothing(base::Span span) {
         context.report(diagnostics::Kind::returnOutsideFunction, span, "`return` is only for inside a function");
         return;
     }
+    noteBaseCase(span);
     takeSettledReturnType();
     const std::string_view name = context.names.text(info->name);
     const std::uint32_t line = context.lineOf(span.start);
@@ -101,6 +103,13 @@ void BodyChecker::returnNothing(base::Span span) {
         return;
     }
     emit({.op = Op::returnValue});
+}
+
+void BodyChecker::noteBaseCase(base::Span returnSpan) {
+    const bool nested = std::ranges::any_of(blocks, [](const Block& block) { return block.owner != BlockOwner::body; });
+    if (nested && !baseCaseLine) {
+        baseCaseLine = context.lineOf(returnSpan.start);
+    }
 }
 
 // The return type is decided: the written numbers and tuples returned before now take it, their names joining it,

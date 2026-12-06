@@ -18,13 +18,14 @@ isOdd(n: i64) :=
 # note at 16:7: n is an i64 in this copy, made by the call (7)
 # help: fib(n: i64) -> i64 :=
 # fix maybe: 6 (0) ": i64", 7 (0) " -> i64"
+# help: or move the base case, with its `return` on line 14, above the call
 fib(n) :=
     x := fib(n - 1)
     if n < 2:
         return n
     return x + fib(n - 2)
 print(fib(10))
-# A first line over several lines is written on one in the help.
+# A first line over several lines is written on one in the help. Its only `return` is outside any `if`: no base case to move.
 # message at 1: recursion-needs-return-type: `scaled` calls itself before any `return` says what it gives, so write its return type after `->` (6)
 # note at 22:7: x is an f64 in this copy, made by the call (16)
 # help: scaled(x: f64, factor: f64) -> f64 :=
@@ -42,3 +43,13 @@ fact(n) :=
     # note at 28:7: n is an f64 in this copy, made by the call (9)
     return n * fact(n - 1)
 print(fact(5.0))
+# A function giving nothing gets the move hint too: its `return` says it gives nothing.
+# message at 1: recursion-needs-return-type: `countdown` calls itself before any `return` says what it gives, so write its return type after `->` (9)
+# note at 34:1: n is an i64 in this copy, made by the call (12)
+# help: write what it gives after `->`: countdown(n: i64) -> ... :=
+# help: or move the base case, with its `return` on line 32, above the call
+countdown(n) :=
+    countdown(n - 1)
+    if n == 0: return
+    print(n)
+countdown(3)

@@ -19,6 +19,7 @@ while true:
 # note at 15:7: n is an i64 in this copy, made by the call (11)
 # help: allSmall(n: i64) -> bool :=
 # fix maybe: 11 (0) ": i64", 12 (0) " -> bool"
+# help: or move the base case, with its `return` on line 13, above the call
 allSmall(n) :=
     rest := allSmall(n - 1)
     if n < 0: return true

@@ -230,3 +230,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user's choice: the kind `not-true-or-false` renamed `not-a-bool`, to match its words; its test file renamed alike. Nothing outside the repo used it.
 - Seen to fail first: the message files changed before the compiler.
+
+### `recursion-move-return-help` (Dec 6 2026)
+
+- The user's choice: the recursion message gets a second help, "or move the base case, with its `return` on line 14, above the call".
+- First tried with the `return` that said the type; `scaled`'s only `return`, at the body's level, then got the hint, which would kill its recursion. Now only a `return` inside an `if` or a loop counts.
+- The checker notes the first such `return` with a typed value (or none, `return` alone); the copy keeps its line for the help.
+- Planted bug caught: every `return` counted as a base case.

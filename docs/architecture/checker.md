@@ -13,7 +13,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `body.cpp` | The walk over a body's nodes: blocks, definitions, changes |
 | `returns.cpp` | Returns, and a return type worked out from them |
 | `expressions.cpp` | Operands, written numbers, operators, comparisons, calls |
-| `recursion.cpp` | A call of itself before any `return`: its message and the first line that fixes it |
+| `recursion.cpp` | A call of itself before any `return`: its message, the first line that fixes it, and the base case to move up |
 | `tuples.cpp` | Tuples made, a part read or changed |
 | `unpacking.cpp` | `a, (b, _) := t`: each name a variable holding its part |
 | `several_changed.cpp` | `a, b = b, a`: every value worked out, then every variable written |
