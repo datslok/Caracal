@@ -195,7 +195,7 @@ Milestone: a projectile simulation printing a table.
     - [ ] Named arguments and default values
         - [x] Researched ([NAMED_ARGUMENTS.md](docs/research/NAMED_ARGUMENTS.md)); decided: any order, defaults last, untyped: `research-named-arguments`
         - [x] Read: `f(1, b = 2)` and `x = 1`, `x: f64 = 1` in parameters; default-less after defaulted refused: `named-arguments-parse`
-        - [ ] Matched by place then name; unnamed after named, unknown, twice, missing, too many: each a message
+        - [x] Matched by place then name; unnamed after named, unknown, twice, missing, too many: each a message: `named-arguments-match`
         - [ ] Defaults checked at definition; left out, filled by a small function per call shape, hidden from the stack
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`

@@ -210,6 +210,15 @@ void Context::reportUnknown(base::NameId name, base::Span span) {
     report(diagnostics::Kind::unknownName, span, std::format("`{}` isn't defined", names.text(name)), std::move(help));
 }
 
+std::string listed(const std::vector<std::string_view>& names) {
+    std::string text;
+    for (std::size_t index = 0; index < names.size(); ++index) {
+        const char* before = index == 0 ? "" : index + 1 == names.size() ? " and " : ", ";
+        text += std::format("{}`{}`", before, names[index]);
+    }
+    return text;
+}
+
 base::Span joined(base::Span first, base::Span last) {
     return {.start = first.start, .length = last.start.value + last.length - first.start.value};
 }

@@ -1190,6 +1190,16 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
         return {.kind = OperandKind::error};
     }
     const Operand& argument = arguments.front();
+    if (argument.argumentName) {
+        // From the name up to its value: `x = ` in `print(x = 1)`.
+        const base::Span label = {.start = argument.argumentNameSpan.start,
+                                  .length = argument.span.start.value - argument.argumentNameSpan.start.value};
+        context.report(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
+                       std::format("`print` has no parameter `{}`", context.names.text(*argument.argumentName)),
+                       {{.text = std::format("take out `{} =`", context.names.text(*argument.argumentName)),
+                         .fix = diagnostics::Fix{.edits = {{.span = label, .text = ""}}}}});
+        return {.kind = OperandKind::error};
+    }
     if (argument.kind == OperandKind::error || !isValue(argument)) {
         return {.kind = OperandKind::error};
     }
@@ -1276,16 +1286,15 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
     return key;
 }
 
-Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan) {
+Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& written, base::Span callSpan) {
     const FunctionInfo& called = context.functions[callee.id];
     const std::string_view name = context.names.text(called.name);
     const std::size_t count = called.parameterTypes.size();
-    if (arguments.size() != count) {
-        context.report(diagnostics::Kind::wrongArgumentCount, callee.span,
-                       std::format("`{}` takes {} argument{}, but was given {}", name, count, count == 1 ? "" : "s",
-                                   arguments.size()));
+    const std::optional<std::vector<Operand>> matched = matchArguments(called, callee, written);
+    if (!matched) {
         return {.kind = OperandKind::error};
     }
+    const std::vector<Operand>& arguments = *matched;
     bool fine = !called.signatureBroken;
     for (std::size_t index = 0; index < count; ++index) {
         const Operand& argument = arguments[index];

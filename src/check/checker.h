@@ -92,6 +92,9 @@ float nearestF32(std::string_view digits);
 // "an i64", "an f64", "true or false": how a message names a type.
 std::string describe(program::Type type);
 
+// "`low` and `high`", "`a`, `b` and `c`": names as a sentence lists them.
+std::string listed(const std::vector<std::string_view>& names);
+
 // The words and types built in, the same in every file.
 struct BuiltIn {
     std::string_view text;
@@ -193,6 +196,9 @@ struct Operand {
     base::Span partNameSpan = {};
     // Whether that name came with `:`, as a type's part does, `low: f64`, rather than `:=`.
     bool partTyped = false;
+    // A call's argument given by name, `damping = 0.3`: the name and where it is written, until the call matches it.
+    std::optional<base::NameId> argumentName = std::nullopt;
+    base::Span argumentNameSpan = {};
     // A writtenTuple's parts, each a value or a written number or tuple itself.
     std::vector<Operand> writtenParts = {};
     // A part read from a variable's tuple, `pair[1][0]`: the variable's LocalId and the parts' numbers, outermost
@@ -528,6 +534,11 @@ private:
     std::optional<std::string> unprintable(program::Type type) const;
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
+    // A call's arguments in its parameters' order, matched by place, then by name; none after telling a mistake.
+    std::optional<std::vector<Operand>> matchArguments(const FunctionInfo& called, const Operand& callee,
+                                                       const std::vector<Operand>& arguments);
+    void reportUnnamedAfterNamed(const Operand& argument, const FunctionInfo& called, std::vector<bool>& settled);
+    void reportUnknownParameter(const Operand& argument, const FunctionInfo& called, std::vector<bool>& settled);
     // The parameter types of the copy a call needs: each as written, or its argument's where left out; none when an
     // argument is missing or is no value (the call reports it).
     std::optional<std::vector<program::Type>> copyKey(const FunctionInfo& called,

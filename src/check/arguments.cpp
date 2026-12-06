@@ -1,0 +1,137 @@
+#include "check/checker.h"
+#include "check/suggest.h"
+
+#include <algorithm>
+#include <format>
+#include <optional>
+#include <vector>
+
+namespace check {
+
+namespace {
+
+std::optional<std::size_t> parameterNamed(const FunctionInfo& called, base::NameId name) {
+    for (std::size_t index = 0; index < called.parameterNames.size(); ++index) {
+        if (called.parameterNames[index].value == name.value) {
+            return index;
+        }
+    }
+    return std::nullopt;
+}
+
+} // namespace
+
+/*
+ * Unnamed arguments fill the parameters from the left, then each named one its parameter (docs/design/functions.md).
+ * Every mistake is told; a parameter a message's fix would fill counts as given, so one mistake gives one message.
+ * The values were already worked out left to right as written; only their order changes here.
+ */
+std::optional<std::vector<Operand>> BodyChecker::matchArguments(const FunctionInfo& called, const Operand& callee,
+                                                                const std::vector<Operand>& arguments) {
+    const std::string_view name = context.names.text(called.name);
+    const std::size_t count = called.parameterNames.size();
+    std::size_t placed = 0;
+    while (placed < arguments.size() && !arguments[placed].argumentName) {
+        ++placed;
+    }
+    bool fine = true;
+    if (placed > count) {
+        context.report(diagnostics::Kind::wrongArgumentCount, callee.span,
+                       std::format("`{}` takes {} argument{}, but was given {}", name, count, count == 1 ? "" : "s",
+                                   arguments.size()));
+        fine = false;
+    }
+    std::vector<std::optional<std::size_t>> given(count);
+    std::vector<bool> settled(count, false);
+    for (std::size_t index = 0; index < placed && index < count; ++index) {
+        given[index] = index;
+        settled[index] = true;
+    }
+    // A name written further on settles its parameter before an unnamed argument's help picks one.
+    for (std::size_t index = placed; index < arguments.size(); ++index) {
+        if (arguments[index].argumentName) {
+            if (const std::optional<std::size_t> parameter = parameterNamed(called, *arguments[index].argumentName)) {
+                settled[*parameter] = true;
+            }
+        }
+    }
+    for (std::size_t index = placed; index < arguments.size(); ++index) {
+        const Operand& argument = arguments[index];
+        if (!argument.argumentName) {
+            reportUnnamedAfterNamed(argument, called, settled);
+            fine = false;
+            continue;
+        }
+        const std::optional<std::size_t> parameter = parameterNamed(called, *argument.argumentName);
+        if (!parameter) {
+            reportUnknownParameter(argument, called, settled);
+            fine = false;
+            continue;
+        }
+        if (given[*parameter]) {
+            context.report(diagnostics::Kind::givenTwice, argument.argumentNameSpan,
+                           std::format("`{}` is given twice", context.names.text(*argument.argumentName)));
+            fine = false;
+            continue;
+        }
+        given[*parameter] = index;
+    }
+    std::vector<std::string_view> missing;
+    for (std::size_t index = 0; index < count; ++index) {
+        if (!settled[index]) {
+            missing.push_back(context.names.text(called.parameterNames[index]));
+        }
+    }
+    if (!missing.empty()) {
+        const std::string_view what = missing.size() == 1 ? "an argument" : "arguments";
+        context.report(diagnostics::Kind::missingArgument, callee.span,
+                       std::format("`{}` needs {} for {}", name, what, listed(missing)));
+        fine = false;
+    }
+    if (!fine) {
+        return std::nullopt;
+    }
+    std::vector<Operand> ordered;
+    for (const std::optional<std::size_t>& argument : given) {
+        ordered.push_back(arguments[*argument]);
+    }
+    return ordered;
+}
+
+// Named for the first parameter still to be given, the one it would fill once named: `damping = 0.3`.
+void BodyChecker::reportUnnamedAfterNamed(const Operand& argument, const FunctionInfo& called,
+                                          std::vector<bool>& settled) {
+    std::vector<diagnostics::Help> help;
+    const auto open = std::ranges::find(settled, false);
+    if (open != settled.end()) {
+        *open = true;
+        const auto parameter = static_cast<std::size_t>(open - settled.begin());
+        const std::string named =
+            std::format("{} = {}", context.names.text(called.parameterNames[parameter]), context.textOf(argument.span));
+        help.push_back({.text = std::format("name this one too: `{}`", named),
+                        .fix = diagnostics::Fix{.edits = {{.span = argument.span, .text = named}}}});
+    }
+    context.report(diagnostics::Kind::unnamedAfterNamed, argument.span, "an unnamed argument can't follow a named one",
+                   std::move(help));
+}
+
+// The nearest parameter's name suggested, as for an unknown name; the parameter it suggests counts as given.
+void BodyChecker::reportUnknownParameter(const Operand& argument, const FunctionInfo& called,
+                                         std::vector<bool>& settled) {
+    const std::string_view typed = context.names.text(*argument.argumentName);
+    std::vector<std::string_view> candidates;
+    for (const base::NameId parameter : called.parameterNames) {
+        candidates.push_back(context.names.text(parameter));
+    }
+    std::vector<diagnostics::Help> help;
+    if (const std::optional<std::size_t> closest = closestName(typed, candidates)) {
+        settled[*closest] = true;
+        help.push_back({.text = std::format("did you mean `{}`?", candidates[*closest]),
+                        .fix = diagnostics::Fix{.edits = {{.span = argument.argumentNameSpan,
+                                                           .text = std::string(candidates[*closest])}}}});
+    }
+    context.report(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
+                   std::format("`{}` has no parameter `{}`", context.names.text(called.name), typed), std::move(help));
+}
+
+} // namespace check
