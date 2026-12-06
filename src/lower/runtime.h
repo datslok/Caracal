@@ -82,6 +82,10 @@ public:
     // "… 1e30 doesn't fit in i64", a decimal of its own type made whole (docs/design/maths.md).
     void decimalDoesntFit(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type decimalType,
                           program::Type type, std::string_view place);
+    // "… can't clamp to an empty interval, 10 .. 3", each end in its own type, a whole one widened to an i64; the
+    // interval's form from its two flags.
+    void emptyClamp(llvm::IRBuilder<>& builder, llvm::Value* start, llvm::Value* end, program::Type element,
+                    llvm::Value* openStart, llvm::Value* openEnd, std::string_view place);
     void divisionByZero(llvm::IRBuilder<>& builder, std::string_view place);
     // "… a range's step can't be 0".
     void zeroStep(llvm::IRBuilder<>& builder, std::string_view place);
@@ -142,6 +146,10 @@ private:
     // caracal.decimalDoesntFit, one for each decimal type, as its writer is.
     llvm::Function* decimalError = nullptr;
     llvm::Function* f32Error = nullptr;
+    // caracal.emptyClamp, one for whole ends and one for each decimal type.
+    llvm::Function* emptyClampWhole = nullptr;
+    llvm::Function* emptyClampDecimal = nullptr;
+    llvm::Function* emptyClampF32 = nullptr;
     llvm::Function* divisionError = nullptr;
     llvm::Function* zeroStepError = nullptr;
     llvm::Function* errorTextWriter = nullptr;

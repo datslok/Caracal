@@ -31,6 +31,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81`, which takes the type it meets, as `9.81` would) | names.md, syntax.md |
 | `.5`, `5.` | `0.5`, `5.0`: digits on both sides of the dot; `3e8` is a decimal | numbers.md |
 | `int(x)`, `float(x)` | `x -> f32`; decimal to whole only by `floor`, `round`, `trunc` | numbers.md |
+| `np.clip(x, 0, 255)`, `max(0, min(x, 255))` | `clamp(x, 0 .. 255)`, an interval (built in, no import); `clamp(x, 0.0 ..< 1.0)` gives the last decimal below 1; an empty interval stops | maths.md |
 | ints grow without limit | a whole number that overflows stops the program; `wrap(a * b + c)` wraps instead | numbers.md |
 | `1.0 / 0.0`, `math.sqrt(-1.0)` raise; `float("inf")`, `math.nan` | gives `inf` (`0.0 / 0.0` and `sqrt(-1.0)` are `nan`; a written `0.0` warns); `inf`, `∞` and `nan` are built-in names; dividing by a whole `0` stops the program | numbers.md, maths.md |
 | `f32 * f64` mixes | an error until one side converts; comparing them is fine, by true value; a whole number with a decimal is fine, as in Python (`n * 0.5`) | numbers.md, comparisons.md |

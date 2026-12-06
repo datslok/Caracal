@@ -553,6 +553,65 @@ void Runtime::decimalDoesntFit(llvm::IRBuilder<>& builder, llvm::Value* number, 
               place);
 }
 
+/*
+ * caracal.emptyClamp, caracal.emptyClampDecimal or caracal.emptyClampF32(start, end[, isSigned], form, formLength,
+ * place, placeLength): "… can't clamp to an empty interval, 10 .. 3". The form, ` .. ` or one with a `<`, is picked
+ * while running, as a variable holds any of the four.
+ */
+void Runtime::emptyClamp(llvm::IRBuilder<>& builder, llvm::Value* start, llvm::Value* end, program::Type element,
+                         llvm::Value* openStart, llvm::Value* openEnd, std::string_view place) {
+    const bool decimal = program::isDecimal(element);
+    llvm::Function*& function = !decimal                        ? emptyClampWhole
+                                : element == program::Type::f32 ? emptyClampF32
+                                                                : emptyClampDecimal;
+    llvm::Type* pointer = builder.getPtrTy();
+    llvm::Type* i32 = builder.getInt32Ty();
+    if (!function) {
+        std::vector<llvm::Type*> parameters = {start->getType(), end->getType()};
+        if (!decimal) {
+            parameters.push_back(builder.getInt1Ty());
+        }
+        const std::size_t form = parameters.size();
+        parameters.insert(parameters.end(), {pointer, i32, pointer, i32});
+        function = errorFunction(!decimal                        ? "caracal.emptyClamp"
+                                 : element == program::Type::f32 ? "caracal.emptyClampF32"
+                                                                 : "caracal.emptyClampDecimal",
+                                 parameters);
+        llvm::IRBuilder<> body(&function->getEntryBlock());
+        llvm::Value* stream = windows.streamNumber(body, Stream::error);
+        writeText(body, std::string(errorStart) + "can't clamp to an empty interval, ");
+        const auto writeEnd = [&](llvm::Value* number) {
+            if (decimal) {
+                body.CreateCall(writeDecimal(element), {stream, number, body.getFalse()});
+            } else {
+                body.CreateCall(writeInteger(), {stream, number, body.getFalse(), function->getArg(2)});
+            }
+        };
+        writeEnd(function->getArg(0));
+        writeText(body, function->getArg(static_cast<unsigned>(form)),
+                  function->getArg(static_cast<unsigned>(form + 1)));
+        writeEnd(function->getArg(1));
+        writeText(body, "\n");
+        printStack(body, function->getArg(static_cast<unsigned>(form + 2)),
+                   function->getArg(static_cast<unsigned>(form + 3)));
+        stop(body);
+    }
+    const auto picked = [&](std::string_view open, std::string_view closed, llvm::Value* isOpen) {
+        return std::pair{builder.CreateSelect(isOpen, text(open), text(closed)),
+                         builder.CreateSelect(isOpen, builder.getInt32(static_cast<std::uint32_t>(open.size())),
+                                              builder.getInt32(static_cast<std::uint32_t>(closed.size())))};
+    };
+    const auto [leftOut, leftOutLength] = picked(" <..< ", " <.. ", openEnd);
+    const auto [keptIn, keptInLength] = picked(" ..< ", " .. ", openEnd);
+    std::vector<llvm::Value*> arguments = {start, end};
+    if (!decimal) {
+        arguments.push_back(builder.getInt1(!program::isUnsigned(element)));
+    }
+    arguments.push_back(builder.CreateSelect(openStart, leftOut, keptIn));
+    arguments.push_back(builder.CreateSelect(openStart, leftOutLength, keptInLength));
+    callError(builder, function, arguments, place);
+}
+
 // name(place, placeLength).
 void Runtime::plainError(llvm::IRBuilder<>& builder, llvm::Function*& function, const char* name,
                          std::string_view message, std::string_view place) {

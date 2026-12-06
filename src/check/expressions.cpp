@@ -1248,29 +1248,32 @@ Operand BodyChecker::call(std::uint32_t node) {
     return result;
 }
 
-bool BodyChecker::oneUnnamedArgument(std::string_view name, const Operand& callee,
-                                     const std::vector<Operand>& arguments) {
-    if (arguments.size() != 1) {
+bool BodyChecker::unnamedArguments(std::string_view name, const Operand& callee, const std::vector<Operand>& arguments,
+                                   std::size_t count) {
+    if (arguments.size() != count) {
         context.report(diagnostics::Kind::wrongArgumentCount, callee.span,
-                       std::format("`{}` takes 1 argument, but was given {}", name, arguments.size()));
+                       std::format("`{}` takes {} argument{}, but was given {}", name, count, count == 1 ? "" : "s",
+                                   arguments.size()));
         return false;
     }
-    const Operand& argument = arguments.front();
-    if (argument.argumentName) {
-        // From the name up to its value: `x = ` in `print(x = 1)`.
-        const base::Span label = {.start = argument.argumentNameSpan.start,
-                                  .length = argument.span.start.value - argument.argumentNameSpan.start.value};
-        context.report(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
-                       std::format("`{}` has no parameter `{}`", name, context.names.text(*argument.argumentName)),
-                       {{.text = std::format("take out `{} =`", context.names.text(*argument.argumentName)),
-                         .fix = diagnostics::Fix{.edits = {{.span = label, .text = ""}}}}});
-        return false;
+    for (const Operand& argument : arguments) {
+        if (argument.argumentName) {
+            // From the name up to its value: `x = ` in `print(x = 1)`.
+            const base::Span label = {.start = argument.argumentNameSpan.start,
+                                      .length = argument.span.start.value - argument.argumentNameSpan.start.value};
+            context.report(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
+                           std::format("`{}` has no parameter `{}`", name, context.names.text(*argument.argumentName)),
+                           {{.text = std::format("take out `{} =`", context.names.text(*argument.argumentName)),
+                             .fix = diagnostics::Fix{.edits = {{.span = label, .text = ""}}}}});
+            return false;
+        }
     }
-    return argument.kind != OperandKind::error && isValue(argument);
+    return std::ranges::all_of(
+        arguments, [&](const Operand& argument) { return argument.kind != OperandKind::error && isValue(argument); });
 }
 
 Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>& arguments) {
-    if (!oneUnnamedArgument("print", callee, arguments)) {
+    if (!unnamedArguments("print", callee, arguments, 1)) {
         return {.kind = OperandKind::error};
     }
     const Operand& argument = arguments.front();

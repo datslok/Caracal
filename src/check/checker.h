@@ -599,14 +599,20 @@ private:
     // Why a value of this type can't be printed yet, or nothing if it can.
     std::optional<std::string> unprintable(program::Type type) const;
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
-    // One argument, not named, for a built-in function taking one; false after telling a mistake.
-    bool oneUnnamedArgument(std::string_view name, const Operand& callee, const std::vector<Operand>& arguments);
+    // So many arguments, none named, for a built-in function; false after telling a mistake.
+    bool unnamedArguments(std::string_view name, const Operand& callee, const std::vector<Operand>& arguments,
+                          std::size_t count);
     // maths.cpp: the built-in maths functions (docs/design/maths.md).
     Operand callMaths(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     Operand decimalAnswer(program::MathsFunction function, const Operand& argument, base::Span callSpan);
     void warnNegativeSquareRoot(const Operand& argument, base::Span callSpan);
     Operand madeWhole(program::MathsFunction function, const Operand& argument, base::Span callSpan);
     Operand wholeFromWritten(double rounded, const Operand& argument, base::Span callSpan);
+    // clamp.cpp: `clamp(x, interval)` (docs/design/maths.md).
+    Operand callClamp(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
+    bool reportThreeNumbers(const Operand& callee, const std::vector<Operand>& arguments);
+    std::optional<program::Type> clampType(const Operand& number, const Operand& interval);
+    Operand clampWritten(const Operand& number, const Operand& interval, base::Span callSpan);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     // A call's arguments in its parameters' order, matched by place, then by name; none after telling a mistake.
     std::optional<OrderedArguments> matchArguments(const FunctionInfo& called, const Operand& callee,
