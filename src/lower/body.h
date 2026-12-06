@@ -86,6 +86,8 @@ private:
     llvm::Value* negate(const program::Instruction& instruction);
     // A built-in maths function (lower/maths.cpp).
     llvm::Value* maths(const program::Instruction& instruction);
+    llvm::Value* madeWhole(const program::Instruction& instruction, llvm::Value* value,
+                           program::MathsFunction function);
     llvm::Value* convert(const program::Instruction& instruction);
     llvm::Value* convertWhole(llvm::Value* value, program::Type from, program::Type to, base::Position at);
     llvm::Value* compare(const program::Instruction& instruction);

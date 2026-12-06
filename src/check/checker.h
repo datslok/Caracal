@@ -596,6 +596,8 @@ private:
     // maths.cpp: the built-in maths functions (docs/design/maths.md).
     Operand callMaths(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     Operand squareRoot(const Operand& argument, base::Span callSpan);
+    Operand madeWhole(program::MathsFunction function, const Operand& argument, base::Span callSpan);
+    Operand wholeFromWritten(double rounded, const Operand& argument, base::Span callSpan);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     // A call's arguments in its parameters' order, matched by place, then by name; none after telling a mistake.
     std::optional<OrderedArguments> matchArguments(const FunctionInfo& called, const Operand& callee,

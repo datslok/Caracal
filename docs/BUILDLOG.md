@@ -253,3 +253,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A written argument is worked out by `std::sqrt` in both decimal types: exact by IEEE, so the same bits as the program's `llvm.sqrt`.
 - A written negative warns `negative-square-root` with the sure fix `nan`, as a written `0.0` divisor does; a const's doesn't.
 - Planted bugs caught: lowering skipping the root (4 tests); a const's negative warned (the message file).
+
+### `maths-rounding` (Dec 6 2026)
+
+- `floor`, `round`, `trunc`: three rows and one lowering, `llvm.floor`, `llvm.roundeven`, `llvm.trunc`, then a range check before `fptosi`, since LLVM's answer for a value outside is poison.
+- The check is [-2⁶³, 2⁶³), both ends exact in f32 and f64; ordered compares are false for nan, so nan stops too, at no extra cost.
+- A new run-time error writes the decimal as `print` does, one function per decimal type: 2⁶³ reads "9.223372036854776e18 doesn't fit in i64".
+- A written decimal rounds while compiling (`std::nearbyint`, ties to even in the default mode) to an exact written whole number, through its digits past 2⁶³.
+- Surprise: `q: f32 = nan` and `f32 = inf` stored 0.0, the built-in names carrying no f32 value: fixed on its own branch.
+- Planted bugs caught: ties away from zero (`llvm.round`); the top limit at 2⁶⁴, where the poisoned conversion even printed differently at -O0 and -O2.

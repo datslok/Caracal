@@ -28,6 +28,11 @@ using DecimalId = base::Index<struct DecimalTag>;
 enum class MathsFunction : std::uint8_t {
     // Exact by IEEE; nan for a negative.
     squareRoot,
+    // To an i64: down, to the nearest (a tie to the even one), toward 0. One that doesn't fit, nan among them, stops
+    // the program at `at`.
+    floor,
+    round,
+    truncate,
 };
 
 enum class Op : std::uint8_t {
@@ -79,8 +84,8 @@ enum class Op : std::uint8_t {
     call,
     // `first` is the value; gives nothing.
     print,
-    // A built-in maths function, `second` the MathsFunction, of `first`, a decimal of the instruction's type
-    // (docs/design/maths.md).
+    // A built-in maths function, `second` the MathsFunction, of `first`, a decimal; the instruction's type is the
+    // answer's (docs/design/maths.md).
     maths,
     // An interval (docs/design/intervals.md) of its ends `first` and `second`, values of its element type, with
     // `openStart` and `openEnd` kept in it, as a variable may hold any of the four forms.

@@ -511,6 +511,30 @@ void Runtime::conversionOverflow(llvm::IRBuilder<>& builder, llvm::Value* number
         place);
 }
 
+// caracal.decimalDoesntFit or caracal.f32DoesntFit(number, ending, endingLength, place, placeLength): "… 1e30 doesn't
+// fit in i64", the decimal written as `print` writes it.
+void Runtime::decimalDoesntFit(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type decimalType,
+                               program::Type type, std::string_view place) {
+    const bool isF32 = decimalType == program::Type::f32;
+    llvm::Function*& function = isF32 ? f32Error : decimalError;
+    if (!function) {
+        llvm::Type* pointer = builder.getPtrTy();
+        llvm::Type* i32 = builder.getInt32Ty();
+        function = errorFunction(isF32 ? "caracal.f32DoesntFit" : "caracal.decimalDoesntFit",
+                                 {number->getType(), pointer, i32, pointer, i32});
+        llvm::IRBuilder<> body(&function->getEntryBlock());
+        writeText(body, errorStart);
+        body.CreateCall(writeDecimal(decimalType),
+                        {windows.streamNumber(body, Stream::error), function->getArg(0), body.getFalse()});
+        writeText(body, function->getArg(1), function->getArg(2));
+        printStack(body, function->getArg(3), function->getArg(4));
+        stop(body);
+    }
+    const std::string ending = doesNotFit(type);
+    callError(builder, function, {number, text(ending), builder.getInt32(static_cast<std::uint32_t>(ending.size()))},
+              place);
+}
+
 // name(place, placeLength).
 void Runtime::plainError(llvm::IRBuilder<>& builder, llvm::Function*& function, const char* name,
                          std::string_view message, std::string_view place) {
