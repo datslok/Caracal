@@ -22,7 +22,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 
 | Check | Event | Does |
 |---|---|---|
-| `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, a heredoc with a backslash, a copy into /tmp or above the repo, breaks of the branch flow, and a commit on a feature branch changing code but not `ROADMAP.md`; asks before slow runs; reminds of the docs before a commit |
+| `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, a heredoc with a backslash, a copy into /tmp or above the repo, a command throwing work away (`git checkout --`, `restore`, `stash`, `reset --hard`, `clean`) in a chain with others, breaks of the branch flow, and a commit on a feature branch changing code but not `ROADMAP.md`; asks before slow runs; reminds of the docs before a commit |
 | `build-files` | PreToolUse, Edit and Write | Blocks a forbidden flag written into a build file |
 | `format` | PostToolUse, Edit and Write | Formats the C++ file just written with `.clang-format` |
 | `changed-format` | PostToolUse, Bash and PowerShell | Formats the C++ files git sees changed or new, as a script's edit skips `format` |
