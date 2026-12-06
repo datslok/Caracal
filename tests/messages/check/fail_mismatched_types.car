@@ -14,10 +14,10 @@ doubled := single + g
 # message at 8: unknown-name: `small` isn't defined (5)
 print(-small)
 small := count < 4
-# message at 14: mismatched-types: `==` can't mix true or false and an f64 (2)
+# message at 14: mismatched-types: `==` can't mix a bool and an f64 (2)
 odd := small == g
-# message at 7: mismatched-types: `+` takes numbers, but this is true or false (5)
+# message at 7: mismatched-types: `+` takes numbers, but this is a bool (5)
 print(small + 1)
-# message at 11: not-true-or-false: `count` is an i64, not true or false (5)
+# message at 11: not-true-or-false: `count` is an i64, not a bool (5)
 # help: compare it, as in `count != 0`
 print(not count)

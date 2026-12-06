@@ -57,7 +57,7 @@ TEST(aTupleTypeIsNamedByItsParts) {
     const Type named = types.intern(
         {.kind = BuiltKind::tuple, .parts = {Type::f64, pair}, .names = {names.intern("low"), names.intern("rest")}});
     CHECK_EQUAL(types.name(named, names), "(low: f64, rest: (i64, f64))");
-    CHECK_EQUAL(types.name(Type::boolean, names), "true or false");
+    CHECK_EQUAL(types.name(Type::boolean, names), "bool");
 }
 
 // One shape is one type, asked for again or not; names, and their order, make another (the user's rule).

@@ -26,6 +26,8 @@ constexpr std::array keywordList{
     Keyword{.text = "and", .kind = TokenKind::andKeyword},
     Keyword{.text = "or", .kind = TokenKind::orKeyword},
     Keyword{.text = "not", .kind = TokenKind::notKeyword},
+    Keyword{.text = "true", .kind = TokenKind::trueKeyword},
+    Keyword{.text = "false", .kind = TokenKind::falseKeyword},
     Keyword{.text = "const", .kind = TokenKind::constKeyword},
     Keyword{.text = "mut", .kind = TokenKind::mutKeyword},
     Keyword{.text = "struct", .kind = TokenKind::structKeyword},

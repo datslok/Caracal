@@ -1,7 +1,7 @@
 # A mistake inside a copy: the failing line, then a note for each call that made the copy (docs/design/functions.md).
-# message at 18: mismatched-types: `*` takes numbers, but this is true or false (1)
-# note at 3:24: x is true or false in this copy, made by the call (9)
-# note at 4:7: y is true or false in this copy of `quadruple`, made by the call (16)
+# message at 18: mismatched-types: `*` takes numbers, but this is a bool (1)
+# note at 3:24: x is a bool in this copy, made by the call (9)
+# note at 4:7: y is a bool in this copy of `quadruple`, made by the call (16)
 double(x) := 2 * x
 quadruple(y) := double(double(y))
 print(quadruple(1 < 2))
@@ -17,8 +17,8 @@ print(f(1))
 print(f(2.5))
 
 # Different words at the same place stay two messages.
-# message at 18: mismatched-types: `*` takes numbers, but this is true or false (1)
-# note at 15:7: x is true or false in this copy, made by the call (13)
+# message at 18: mismatched-types: `*` takes numbers, but this is a bool (1)
+# note at 15:7: x is a bool in this copy, made by the call (13)
 # message at 18: mismatched-types: `*` takes numbers, but this is an Interval[i64] (1)
 # note at 16:6: x is an Interval[i64] in this copy, made by the call (14)
 triple(x) := 3 * x
@@ -26,8 +26,8 @@ print(triple(1 < 2))
 r := triple(1 .. 2)
 
 # Only the parameters whose type was left out are named.
-# message at 27: mismatched-types: `*` takes numbers, but this is true or false (1)
-# note at 20:7: a is an i64 and b is true or false in this copy, made by the call (19)
+# message at 27: mismatched-types: `*` takes numbers, but this is a bool (1)
+# note at 20:7: a is an i64 and b is a bool in this copy, made by the call (19)
 pick(a, scale: f64, b) := b * scale
 print(pick(1, 2.0, 1 < 2))
 # A copy asking for ever bigger copies of itself stops at 128 deep (docs/design/functions.md).

@@ -201,10 +201,10 @@ Milestone: a projectile simulation printing a table.
         - [x] Left out, filled by a small function per call shape, always inlined, hidden from the stack: `defaults-filled-in`
 - [x] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, typed from the returns below: `recursion-exact-fix`
 - [x] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`): came with `recursion-exact-fix`
-- [ ] `true` and `false` built in, printed, and their type's spelling: researched, then decided
+- [x] `true` and `false` built in, printed, and their type's spelling: researched, then decided
     - [x] Researched and decided: `bool`, `true` and `false`, messages say "a bool": `booleans-research`
-    - [ ] Keywords, values and `bool` as a type; never warned always true; consts and defaults: `true-false`
-    - [ ] Printed as written; `True` and `False` get the sure fix "write `true`"; the lesson on conditions
+    - [x] Keywords, values and `bool` as a type; never warned always true; consts and defaults: `true-false`
+    - [x] Printed as written; `True` and `False` get the sure fix "write `true`"; the lesson on conditions: `true-false`
 - [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower`; researched first
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
 

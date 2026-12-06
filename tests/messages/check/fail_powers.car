@@ -23,5 +23,5 @@ print(2.0^(2^64))
 # message at 9: number-doesnt-fit: `(2^64)` is too large for a u64; the largest is 18446744073709551615 (6)
 print(d^(2^64))
 ok := n < 3
-# message at 7: mismatched-types: `^` takes numbers, but this is true or false (2)
+# message at 7: mismatched-types: `^` takes numbers, but this is a bool (2)
 print(ok^2)

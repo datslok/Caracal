@@ -96,6 +96,10 @@ bool Parser::parseOperand(bool& callJustOpened) {
         case lex::TokenKind::decimal:
             take(NodeKind::decimal);
             return true;
+        case lex::TokenKind::trueKeyword:
+        case lex::TokenKind::falseKeyword:
+            take(NodeKind::boolean);
+            return true;
         case lex::TokenKind::underscore:
             fail(diagnostics::Kind::underscoreHoldsNothing, "`_` means 'don't care', so it holds nothing");
             return false;

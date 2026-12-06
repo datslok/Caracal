@@ -234,6 +234,9 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::decimal:
         operands.push_back(decimalOperand(context.textOf(span), span));
         return;
+    case parse::NodeKind::boolean:
+        operands.push_back(boolOperand(context.tokenKind(node) == lex::TokenKind::trueKeyword, span));
+        return;
     case parse::NodeKind::bindingName:
         // `second` marks where its value's instructions begin, so a const's can be taken back out.
         operands.push_back({.kind = OperandKind::binding,

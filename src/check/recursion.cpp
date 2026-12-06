@@ -21,17 +21,12 @@ struct Insertion {
     std::string text;
 };
 
-// As Caracal writes it; nothing for a type with no spelling yet: nothing, and true or false, alone or in a tuple,
-// until the booleans' decision (ROADMAP.md) spells them.
+// As Caracal writes it; none for nothing, which has no spelling yet (docs/DESIGN.md "Still open").
 std::optional<std::string> spelling(const Context& context, Type type) {
     if (type == Type::nothing) {
         return std::nullopt;
     }
-    std::string name = context.program.types.name(type, context.names);
-    if (name.contains("true or false")) {
-        return std::nullopt;
-    }
-    return name;
+    return context.program.types.name(type, context.names);
 }
 
 // Each parameter left untyped gets the copy's type, and `-> returns` follows the `)`; nothing when a parameter's type

@@ -23,7 +23,7 @@ h := simulate(dt = 0.1)
 i := simulate()
 # message at 6: wrong-argument-count: `simulate` takes 3 arguments, but was given 4 (8)
 j := simulate(1, 0.1, 0.2, 0.3)
-# message at 31: wrong-argument-type: `simulate` takes an f64 here, but this is true or false (5)
+# message at 31: wrong-argument-type: `simulate` takes an f64 here, but this is a bool (5)
 k := simulate(1000, damping = 1 < 2, dt = 0.1)
 # message at 7: unknown-parameter: `print` has no parameter `x` (1)
 # help: take out `x =`

@@ -12,7 +12,7 @@ written := 2.7 -> i64
 too := 300 -> u8
 # message at 10: number-doesnt-fit: `-1` is too small for a u64; the smallest is 0 (2)
 under := -1 -> u64
-# message at 13: cant-convert: `->` turns a number into another type, but this is true or false (4)
+# message at 13: cant-convert: `->` turns a number into another type, but this is a bool (4)
 asNumber := flag -> i64
 # message at 17: not-a-type: expected a type, such as i64 or f64 (4)
 notType := x -> fine

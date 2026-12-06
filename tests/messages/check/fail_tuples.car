@@ -31,7 +31,6 @@ r.low = 1.0
 pair[1] = pair
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (9)
 (1, 2)[0] = 5
-# message at 7: not-built-yet: printing true or false isn't built yet; it waits for their spelling (10)
 print((1, 1 < 2))
 # message at 1: mismatched-types: `+` takes numbers, but this is a tuple (low: f64, high: f64) (1)
 r + 1

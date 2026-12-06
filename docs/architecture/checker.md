@@ -53,7 +53,8 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 - **Intervals** (`docs/design/intervals.md`): `a .. b` and its open forms are a `makeInterval` value, its ends in the type a sum of them would have (`arithmeticType`, `meets`, `widened`). `Interval[f64]` is a type wherever one is written: `[ ]` after `Interval` or `Range` (`Context::boxType`, in signatures through `typeAt`, in bodies through `index`). A `for` loop takes an interval of whole numbers, its variable in their type (`loopElement`); `x in r` (`membership`) works a written `x` out in the ends' type when it fits it there, else as it would on its own. `a .. b by c` (`range`) is a `makeRange` of the interval and its step, which keeps its own whole type, a written one an i64 or a u64 past it; a written 0 is `zero-step`, decimal ends or steps not built yet; a `for` loop and `in` take it as they take an interval (`inRange`).
 - **Empty intervals** (`empty_intervals.cpp`, the user's rule): an interval whose ends are both typed in place, not from a const, warns `empty-interval` when it holds nothing; one a `by` makes into a range (`noteRangeInterval` marks it before the line is read, through brackets) waits for its step and warns `empty-range`, its help turning the step round. A loop over written whole ends with no whole number between them warns too (`5 <..< 6`).
 - **Tuples**, their types, `==`, unpacking and several changed at once: [tuples.md](tuples.md).
-- **A condition, and each side of `and`, `or` and `not`, takes true or false** (`not-true-or-false`, with the fix `count != 0`).
+- **A condition, and each side of `and`, `or` and `not`, takes a bool** (`not-true-or-false`, with the fix `count != 0`).
+- **`true` and `false`** (`boolean` nodes) are bools known while compiling (`boolOperand`), so a const holds one, as 1 or 0 (`constant`). Python's `True` and `False` are told with a sure fix and taken as meant.
 
 ## Returns
 
@@ -66,7 +67,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 
 - **No cascades:** a failed part is an error operand that every later check accepts in silence, so `print(prnt(1))` gives one message. A local whose definition failed is broken, and its uses are silent too.
 - **Its messages:** `unknown-name`, `already-defined`, `defined-in-some-branches`, `script-variable-in-function`, `not-a-type`, `not-a-value`, `no-value`, `not-callable`, `wrong-argument-count`, `wrong-argument-type`, `unnamed-after-named`, `unknown-parameter`, `given-twice`, `missing-argument`, `default-uses-later-parameter`, `mismatched-types`, `cant-convert`, `not-true-or-false`, `number-doesnt-fit`, `division-by-zero`, `decimal-division-by-zero` (a warning), `zero-step`, `empty-interval` and `empty-range` (warnings), `not-assignable`, `parameter-cant-change`, `return-outside-function`, `outside-loop`, `return-types-differ`, `missing-return`, `recursion-needs-return-type`, `copies-too-deep`, `const-loop`, `not-constant` (naming the call, variable or parameter, or the script's variable, that needs the program running), `const-cant-change`, `not-built-yet`.
-- **Not built yet:** printing true or false, an interval or a range, changing a `for` loop's variable (an open question), functions inside blocks, decimal ranges and indexing. Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
+- **Not built yet:** printing an interval or a range, changing a `for` loop's variable (an open question), functions inside blocks, decimal ranges and indexing. Each gives `not-built-yet`; everything else the checker accepts, lowering runs.
 
 ## Speed
 

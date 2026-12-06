@@ -9,6 +9,8 @@
 CARACAL_NODE(name, 0, name)
 CARACAL_NODE(integer, 0, integer)
 CARACAL_NODE(decimal, 0, decimal)
+// `true` or `false`: its token says which.
+CARACAL_NODE(boolean, 0, boolean)
 // A name being defined here: a variable, a loop variable, a parameter. Never looked up.
 CARACAL_NODE(bindingName, 0, bindingName)
 CARACAL_NODE(breakStatement, 0, breakStatement)

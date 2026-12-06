@@ -158,6 +158,17 @@ void Runtime::printText(llvm::IRBuilder<>& builder, std::string_view bytes) {
                   builder.getInt32(static_cast<std::uint32_t>(bytes.size())));
 }
 
+// One write of either text, picked by the value: no branch, no helper function.
+void Runtime::printBool(llvm::IRBuilder<>& builder, llvm::Value* value, bool lineEnd) {
+    const std::string_view ending = lineEnd ? "\n" : "";
+    const std::string yes = std::string("true") + std::string(ending);
+    const std::string no = std::string("false") + std::string(ending);
+    llvm::Value* bytes = builder.CreateSelect(value, text(yes), text(no));
+    llvm::Value* length = builder.CreateSelect(value, builder.getInt32(static_cast<std::uint32_t>(yes.size())),
+                                               builder.getInt32(static_cast<std::uint32_t>(no.size())));
+    windows.write(builder, windows.streamNumber(builder, Stream::output), bytes, length);
+}
+
 llvm::Function* Runtime::libraryFunction(const char* name, llvm::FunctionType* type) {
     usesLibrary = true;
     return llvm::cast<llvm::Function>(module.getOrInsertFunction(name, type).getCallee());
