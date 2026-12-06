@@ -28,3 +28,7 @@ Part of [Caracal's design](../DESIGN.md): `sqrt`, `sin`, `cos`, `floor`, `round`
 ## The fast whole power
 
 - **`fastPower(x, 3)`,** multiplying by repeated squaring, may be a last digit off where `x^3` is exact: its name and why in [powers.md](powers.md) (the user's choice, Dec 6 2026).
+
+## Built in
+
+- **The everyday maths functions are built in, no import** (the user's choice, Dec 6 2026): `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower` and their like, as `print` is. **Why:** a formula should just work, as `+` does; `√x` is built in already, so `sqrt(x)` must be; Python's `from math import sqrt` is boilerplate atop nearly every scientific script. Rare maths (`erf`, Bessel functions) may live in a module later. A function of one's own by the same name, and whether it warns, is settled with phase 7's modules.
