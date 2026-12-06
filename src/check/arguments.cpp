@@ -22,8 +22,7 @@ std::optional<std::size_t> parameterNamed(const FunctionInfo& called, base::Name
 
 } // namespace
 
-std::optional<std::vector<Operand>> argumentsInOrder(const FunctionInfo& called,
-                                                     const std::vector<Operand>& arguments) {
+std::optional<OrderedArguments> argumentsInOrder(const FunctionInfo& called, const std::vector<Operand>& arguments) {
     std::vector<std::optional<std::size_t>> given(called.parameterNames.size());
     bool namedSeen = false;
     for (std::size_t index = 0; index < arguments.size(); ++index) {
@@ -39,12 +38,14 @@ std::optional<std::vector<Operand>> argumentsInOrder(const FunctionInfo& called,
         }
         given[*parameter] = index;
     }
-    std::vector<Operand> ordered;
-    for (const std::optional<std::size_t>& argument : given) {
-        if (!argument) {
+    OrderedArguments ordered;
+    for (std::size_t parameter = 0; parameter < given.size(); ++parameter) {
+        ordered.given.push_back(given[parameter].has_value());
+        if (given[parameter]) {
+            ordered.values.push_back(arguments[*given[parameter]]);
+        } else if (!called.defaults[parameter]) {
             return std::nullopt;
         }
-        ordered.push_back(arguments[*argument]);
     }
     return ordered;
 }
@@ -54,9 +55,9 @@ std::optional<std::vector<Operand>> argumentsInOrder(const FunctionInfo& called,
  * Every mistake is told; a parameter a message's fix would fill counts as given, so one mistake gives one message.
  * The values were already worked out left to right as written; only their order changes here.
  */
-std::optional<std::vector<Operand>> BodyChecker::matchArguments(const FunctionInfo& called, const Operand& callee,
-                                                                const std::vector<Operand>& arguments) {
-    if (std::optional<std::vector<Operand>> ordered = argumentsInOrder(called, arguments)) {
+std::optional<OrderedArguments> BodyChecker::matchArguments(const FunctionInfo& called, const Operand& callee,
+                                                            const std::vector<Operand>& arguments) {
+    if (std::optional<OrderedArguments> ordered = argumentsInOrder(called, arguments)) {
         return ordered;
     }
     const std::string_view name = context.names.text(called.name);
@@ -108,21 +109,10 @@ std::optional<std::vector<Operand>> BodyChecker::matchArguments(const FunctionIn
         given[*parameter] = index;
     }
     std::vector<std::string_view> missing;
-    bool leavesDefaultOut = false;
     for (std::size_t index = 0; index < count; ++index) {
-        if (settled[index]) {
-            continue;
-        }
-        if (!called.defaults[index]) {
+        if (!settled[index] && !called.defaults[index]) {
             missing.push_back(context.names.text(called.parameterNames[index]));
-        } else if (!called.brokenDefaults[index]) {
-            leavesDefaultOut = true;
         }
-        fine = false;
-    }
-    if (leavesDefaultOut) {
-        // Until a call fills its left-out defaults in (ROADMAP.md, named arguments).
-        context.report(diagnostics::Kind::notBuiltYet, callee.span, "filling in a left-out default isn't built yet");
     }
     if (!missing.empty()) {
         const std::string_view what = missing.size() == 1 ? "an argument" : "arguments";

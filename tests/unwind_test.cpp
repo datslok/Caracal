@@ -196,3 +196,27 @@ TEST(theLeafCheckKnowsALeaf) {
     CHECK(!isLeaf(disassembler, pushesAndPops));
     CHECK(!isLeaf(disassembler, calls));
 }
+
+namespace {
+
+// How many functions a program's object holds, built at -O0, where only an always-inlined function is inlined.
+std::size_t functionCountAtO0(const std::string& testName, const std::string& source) {
+    const Built built = build(testName, source, 0);
+    REQUIRE_EQUAL(built.messages, std::vector<std::string>{});
+    auto buffer = llvm::MemoryBuffer::getFile((built.executable.parent_path() / "program.obj").string());
+    REQUIRE(static_cast<bool>(buffer));
+    std::unique_ptr<llvm::object::ObjectFile> file =
+        llvm::cantFail(llvm::object::ObjectFile::createObjectFile((*buffer)->getMemBufferRef()));
+    return functionsOf(*llvm::cast<llvm::object::COFFObjectFile>(file.get())).size();
+}
+
+} // namespace
+
+// The filling in of a left-out default is always inlined, even at -O0: no function of its own is left, so it costs
+// no call and the call stack can't show it (docs/design/functions.md).
+TEST(aDefaultsFillingInLeavesNoFunction) {
+    const std::string definition = "add(x: i64, y: i64 = 1) -> i64 := x + y\n";
+    const std::size_t leftOut = functionCountAtO0("fillerInlined", definition + "print(add(2))\n");
+    const std::size_t given = functionCountAtO0("fillerAbsent", definition + "print(add(2, 1))\n");
+    CHECK_EQUAL(leftOut, given);
+}

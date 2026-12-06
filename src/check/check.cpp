@@ -293,8 +293,11 @@ std::unique_ptr<BodyChecker> startBody(Context& context, std::uint32_t copy) {
     context.copies[copy].state = BodyState::open;
     context.openBodies.push_back(copy);
     auto checker = std::make_unique<BodyChecker>(context, context.copies[copy].function, copy);
-    const FunctionInfo& info = context.functions[context.copies[copy].definition];
-    checker->queue({.begin = info.bodyBegin, .end = info.nodes.end - 1});
+    // A filler queued its defaults itself.
+    if (context.copies[copy].given.empty()) {
+        const FunctionInfo& info = context.functions[context.copies[copy].definition];
+        checker->queue({.begin = info.bodyBegin, .end = info.nodes.end - 1});
+    }
     return checker;
 }
 

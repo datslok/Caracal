@@ -195,3 +195,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A default whose check told an error is marked; a call leaving it out is silent, so one mistake gives one message.
 - The stopgap moved from the definition to the call: "filling in a left-out default isn't built yet".
 - Plants caught: the mark never set; the later-parameter check off; "itself" and "after it" swapped; the typed fit tested on untyped ones.
+
+### `defaults-filled-in` (Dec 6 2026)
+
+- A call leaving defaults out calls a filler, one per call shape (which parameters were given, and their types): its parameters the given ones, its body the left-out defaults, then the call of the definition's copy. Not a whole copy per shape, as Julia's methods would be; not the caller's own body, where a default's names would be looked up in the wrong place.
+- The filler is a `CopyInfo` too, so it pauses and is paused like any body, and its mistakes are held with a note naming the call ("x is an f64 where the call leaves out `y`"). It is never seen: a copy it calls counts as made by its own call, and depth counts copies only.
+- Lowering: `alwaysinline` and no debug place. LLVM's inliner gives a place-less callee's code the call's place, so the stack shows the caller at its call line, and a run-time error in a default still names the default's own column. Checked at `-O0`, where only always-inline inlines: the object holds as many functions as with every argument given.
+- Surprise: a recursive call through a still-open filler had no guess for its return type; the filler now settles the copy it fills (`CopyInfo::fills`), as a call of itself would.
+- Surprise: the pause check made a filler for a broken default before the call could stay silent, repeating its message.
+- Plants caught: given parameters never brought in reach; a typed default given its value's type; the filler seen as the copy's caller (two notes); the open filler settling itself; `noinline`; a broken default's filler made; every default queued as the last.
+- The functions lesson gained "Defaults and names".

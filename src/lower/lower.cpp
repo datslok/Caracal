@@ -34,6 +34,11 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, l
         functions.push_back(llvm::Function::Create(
             llvm::FunctionType::get(typeOf(function.returnType, program.types, context), parameters, false),
             llvm::Function::InternalLinkage, isScript ? "caracal.script" : "caracal.function", module));
+        if (function.fillsDefaults) {
+            // Inlined at -O0 too, by LLVM's always-inliner; with no debug data of its own, its code takes the
+            // call's place, so the call stack never shows it.
+            functions.back()->addFnAttr(llvm::Attribute::AlwaysInline);
+        }
     }
     return functions;
 }

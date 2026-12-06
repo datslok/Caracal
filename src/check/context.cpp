@@ -25,41 +25,54 @@ std::string_view Context::textOf(base::Span span) const {
 // definition among the copies whose calls led here, or 1. The walk grows with that chain, which the limit bounds.
 std::uint32_t Context::copyDepth(std::uint32_t definition, std::optional<std::uint32_t> caller) const {
     for (std::optional<std::uint32_t> at = caller; at; at = copies[*at].madeIn) {
-        if (copies[*at].definition == definition) {
+        if (copies[*at].definition == definition && copies[*at].given.empty()) {
             return copies[*at].depth + 1;
         }
     }
     return 1;
 }
 
-// Found among the definition's own copies, so the search grows with how many types it is called with, not with the
-// program.
+// Found among the definition's own copies, or its fillers, so the search grows with how many types and shapes it is
+// called with, not with the program.
 std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
                                               const std::vector<program::Type>& parameterTypes,
-                                              std::optional<base::Span> call, std::optional<std::uint32_t> caller) {
+                                              std::optional<base::Span> call, std::optional<std::uint32_t> caller,
+                                              const std::vector<bool>& given) {
+    // A filler is never seen: a copy it calls counts as made by the filler's own call.
+    if (caller && !copies[*caller].given.empty()) {
+        call = copies[*caller].madeBy;
+        caller = copies[*caller].madeIn;
+    }
     FunctionInfo& info = functions[definition];
-    for (const std::uint32_t id : info.copies) {
-        if (copies[id].parameterTypes == parameterTypes) {
+    const bool filler = !given.empty();
+    for (const std::uint32_t id : filler ? info.fillers : info.copies) {
+        if (copies[id].parameterTypes == parameterTypes && copies[id].given == given) {
             return id;
         }
     }
     const bool namedByTypes = std::ranges::any_of(
         info.parameterTypes, [](const std::optional<program::Type>& type) { return !type.has_value(); });
-    const std::uint32_t depth = namedByTypes ? copyDepth(definition, caller) : 1;
+    // A filler's depth is its copy's, checked when the filler calls it.
+    const std::uint32_t depth = namedByTypes && !filler ? copyDepth(definition, caller) : 1;
     if (depth > static_cast<std::uint64_t>(checkOptions.maxCopyDepth)) {
         return std::nullopt;
     }
-    const program::FunctionId function =
-        program.functions.push({.name = info.name, .at = info.nameSpan.start, .namedByTypes = namedByTypes});
+    const program::FunctionId function = program.functions.push({.name = info.name,
+                                                                 .at = info.nameSpan.start,
+                                                                 .namedByTypes = namedByTypes && !filler,
+                                                                 .fillsDefaults = filler});
     const auto id = static_cast<std::uint32_t>(copies.size());
+    // A filler's mistakes, in a default, are held with a note naming its call even with every type written.
+    const bool held = namedByTypes || filler;
     copies.push_back({.definition = definition,
                       .function = function,
                       .parameterTypes = parameterTypes,
                       .returnType = info.writtenReturnType,
-                      .madeBy = namedByTypes ? call : std::nullopt,
-                      .madeIn = namedByTypes ? caller : std::nullopt,
-                      .depth = depth});
-    info.copies.push_back(id);
+                      .madeBy = held ? call : std::nullopt,
+                      .madeIn = held ? caller : std::nullopt,
+                      .depth = depth,
+                      .given = given});
+    (filler ? info.fillers : info.copies).push_back(id);
     return id;
 }
 
@@ -86,14 +99,20 @@ void Context::report(diagnostics::Kind kind, base::Span span, std::string messag
 
 namespace {
 
-// "x is an i64 and y is true or false": each parameter whose type was left out, as this copy has it.
+// "x is an i64 and y is true or false": each parameter whose type was left out, as this copy has it; a filler's given
+// ones only.
 std::string untypedParameters(const Context& context, const CopyInfo& copy) {
     const FunctionInfo& info = context.functions[copy.definition];
     std::vector<std::string> parts;
+    std::size_t next = 0;
     for (std::size_t index = 0; index < info.parameterTypes.size(); ++index) {
+        if (!copy.given.empty() && !copy.given[index]) {
+            continue;
+        }
+        const program::Type type = copy.parameterTypes[next++];
         if (!info.parameterTypes[index]) {
-            parts.push_back(std::format("{} is {}", context.names.text(info.parameterNames[index]),
-                                        context.describe(copy.parameterTypes[index])));
+            parts.push_back(
+                std::format("{} is {}", context.names.text(info.parameterNames[index]), context.describe(type)));
         }
     }
     std::string text;
@@ -105,12 +124,30 @@ std::string untypedParameters(const Context& context, const CopyInfo& copy) {
     return text;
 }
 
+// "x is an f64 where the call leaves out `y`": a filler's note, its given parameters' types left out named.
+std::string fillerNote(const Context& context, const CopyInfo& filler) {
+    const FunctionInfo& info = context.functions[filler.definition];
+    std::vector<std::string_view> leftOut;
+    for (std::size_t index = 0; index < filler.given.size(); ++index) {
+        if (!filler.given[index]) {
+            leftOut.push_back(context.names.text(info.parameterNames[index]));
+        }
+    }
+    const std::string untyped = untypedParameters(context, filler);
+    const std::string leaves = std::format("the call leaves out {}", listed(leftOut));
+    return untyped.empty() ? leaves : std::format("{} where {}", untyped, leaves);
+}
+
 // A note for each call from the copy out to the script, nearest first; past the limit, the nearest half and the
 // furthest half with a note counting those between, as Clang's (docs/design/functions.md).
 std::vector<diagnostics::Note> callNotes(const Context& context, std::uint32_t failing) {
     std::vector<diagnostics::Note> chain;
     for (std::optional<std::uint32_t> at = failing; at && context.copies[*at].madeBy; at = context.copies[*at].madeIn) {
         const CopyInfo& copy = context.copies[*at];
+        if (!copy.given.empty()) {
+            chain.push_back({.text = fillerNote(context, copy), .span = copy.madeBy});
+            continue;
+        }
         const std::string which =
             chain.empty()
                 ? "this copy"
@@ -163,7 +200,9 @@ void Context::reportCopyMessages() {
         if (holdsOnlyIfEveryCopy(held.message.kind)) {
             const base::Span span = *held.message.span;
             const std::size_t warned = warning.at({span.start.value, span.length}).size();
-            if (warned < functions[copies[held.copies.front()].definition].copies.size()) {
+            const CopyInfo& first = copies[held.copies.front()];
+            const FunctionInfo& definition = functions[first.definition];
+            if (warned < (first.given.empty() ? definition.copies : definition.fillers).size()) {
                 continue;
             }
         }

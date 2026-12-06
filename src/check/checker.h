@@ -51,6 +51,8 @@ struct FunctionInfo {
     bool bound = false;
     // Its copies, in the order made, each a CopyInfo.
     std::vector<std::uint32_t> copies = {};
+    // Its fillers (CopyInfo::given), apart: a filler's body is its defaults, never the definition's own.
+    std::vector<std::uint32_t> fillers = {};
 };
 
 /*
@@ -76,6 +78,12 @@ struct CopyInfo {
     // How many copies of its definition the chain of calls that made it holds, itself included: at most
     // maxCopyDepth (docs/design/functions.md).
     std::uint32_t depth = 1;
+    // Empty for a copy of the definition; for a filler, which parameters the call gave. A filler is a small function
+    // per call shape, taking the given arguments (`parameterTypes`, theirs only), working out the left-out defaults
+    // and calling the definition's copy; always inlined, so the call stack never shows it (docs/design/functions.md).
+    std::vector<bool> given = {};
+    // A filler's: the copy it calls, once found.
+    std::optional<std::uint32_t> fills = std::nullopt;
 };
 
 // A mistake inside copies a call made, held until every body is checked, so copies failing alike give one message
@@ -212,8 +220,15 @@ struct Operand {
 };
 
 // A call's arguments in its parameters' order, unnamed from the left, then each named one in its parameter; none if
-// any is wrong. Silent: a call's own matching tells the mistakes (BodyChecker::matchArguments).
-std::optional<std::vector<Operand>> argumentsInOrder(const FunctionInfo& called, const std::vector<Operand>& arguments);
+// any is wrong; a parameter with a default may be left out. Silent: a call's own matching tells the mistakes
+// (BodyChecker::matchArguments).
+struct OrderedArguments {
+    // The given ones, in their parameters' order.
+    std::vector<Operand> values;
+    // For each parameter, whether it was given.
+    std::vector<bool> given;
+};
+std::optional<OrderedArguments> argumentsInOrder(const FunctionInfo& called, const std::vector<Operand>& arguments);
 
 // A written number as an f64, a whole one rounded once to the nearest; and as an f32, rounded once from its exact
 // value, as when it meets one.
@@ -295,7 +310,8 @@ struct Context {
     // `call`, in the copy `caller` (none for the script); none if that would hold more copies of it than maxCopyDepth.
     std::optional<std::uint32_t> copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes,
                                          std::optional<base::Span> call = std::nullopt,
-                                         std::optional<std::uint32_t> caller = std::nullopt);
+                                         std::optional<std::uint32_t> caller = std::nullopt,
+                                         const std::vector<bool>& given = {});
     std::uint32_t copyDepth(std::uint32_t definition, std::optional<std::uint32_t> caller) const;
 
     // A mistake in the body being checked; inside a copy a call made, held to be merged with its alike.
@@ -550,17 +566,23 @@ private:
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     // A call's arguments in its parameters' order, matched by place, then by name; none after telling a mistake.
-    std::optional<std::vector<Operand>> matchArguments(const FunctionInfo& called, const Operand& callee,
-                                                       const std::vector<Operand>& arguments);
+    std::optional<OrderedArguments> matchArguments(const FunctionInfo& called, const Operand& callee,
+                                                   const std::vector<Operand>& arguments);
     void reportUnnamedAfterNamed(const Operand& argument, const FunctionInfo& called, std::vector<bool>& settled);
     void reportUnknownParameter(const Operand& argument, const FunctionInfo& called, std::vector<bool>& settled);
     // The parameter types of the copy a call needs: each as written, or its argument's where left out; none when an
     // argument is missing or is no value (the call reports it).
     std::optional<std::vector<program::Type>> copyKey(const FunctionInfo& called,
-                                                      const std::vector<Operand>& arguments) const;
+                                                      const OrderedArguments& arguments) const;
     void reportRecursion(std::uint32_t called);
     // While a default is checked: a parameter named that isn't to its left, reported; false for any other name.
     bool reportedLaterParameter(base::NameId name, base::Span span);
+    // A filler's body (defaults.cpp): its given parameters bound in order up to a default, each default defined as its
+    // parameter once worked out, then the call of the definition's copy, which may pause for it.
+    void startFilling();
+    void bindGivenBefore(std::size_t parameter);
+    void takeDefault(std::size_t parameter);
+    std::optional<std::uint32_t> callFilled();
 
     Context& context;
     program::FunctionId function;
@@ -601,6 +623,14 @@ private:
     std::vector<base::NameId> clashingParameters;
     // The parameter whose default is being checked.
     std::optional<std::size_t> defaultOf;
+    // A filler's: the parameter of each queued default; each parameter's local once in reach; how many are bound; the
+    // call made, and its type (none if a mistake left it unknown).
+    bool filling = false;
+    std::vector<std::size_t> fillingParameters;
+    std::vector<std::optional<std::uint32_t>> parameterLocals;
+    std::size_t boundParameters = 0;
+    bool filledCalled = false;
+    std::optional<program::Type> filledReturn;
     // The script's const being worked out, when this checker works them out.
     std::optional<std::uint32_t> scriptConst;
 };

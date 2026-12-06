@@ -71,8 +71,10 @@ std::string stackName(const ProgramParts& parts, const program::Function& functi
 
 BodyLowerer::BodyLowerer(const ProgramParts& parts, program::FunctionId function)
     : parts(parts), function(parts.program.functions[function]), target(parts.functions[function.value]),
-      subprogram(parts.debug.describe(*target, this->function,
-                                      function == parts.program.script ? "" : stackName(parts, this->function))),
+      subprogram(this->function.fillsDefaults
+                     ? nullptr
+                     : parts.debug.describe(*target, this->function,
+                                            function == parts.program.script ? "" : stackName(parts, this->function))),
       builder(target->getContext()), values(this->function.instructions.size(), nullptr) {}
 
 void BodyLowerer::lower() {
@@ -960,7 +962,11 @@ std::string BodyLowerer::place(base::Position at) const {
 }
 
 // Only calls and arithmetic carry a position; the code between keeps the last one, which no stack line points at.
+// A filler has no place of its own: its code takes the call's once inlined.
 void BodyLowerer::locate(base::Position at) {
+    if (subprogram == nullptr) {
+        return;
+    }
     builder.SetCurrentDebugLocation(parts.debug.at(at, subprogram));
 }
 

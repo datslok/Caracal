@@ -157,6 +157,9 @@ struct Function {
     // A copy made for the types a call gave, a parameter's type left out: named with its parameters' types,
     // `double(f64)`, as there may be several of one name (docs/design/functions.md).
     bool namedByTypes = false;
+    // A filler of left-out defaults (docs/design/functions.md): always inlined and with no place of its own, so the
+    // call stack never shows it; its code takes the place of the call it is inlined into.
+    bool fillsDefaults = false;
     // Its parameters are its first locals, in order.
     std::uint32_t parameterCount = 0;
     // Its own, numbered from 0, so bodies may be checked in any order, one paused while another is checked
