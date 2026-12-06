@@ -16,6 +16,8 @@ CARACAL_NODE(continueStatement, 0, continueStatement)
 CARACAL_NODE(returnNothing, 0, returnNothing)
 // A tuple part's name, before its `:=` or `:`: `low` in `(low := 2.0, high := 9.5)` and `(low: f64, high: f64)`.
 CARACAL_NODE(partName, 0, partName)
+// A named argument's name, before its `=`: `damping` in `simulate(1000, damping = 0.3)`.
+CARACAL_NODE(argumentName, 0, argumentName)
 // A name an `=` changes in `a, b = b, a`: looked up by the statement, not defined.
 CARACAL_NODE(targetName, 0, targetName)
 // A `_` in an unpacking: a part not wanted, never stored (docs/design/names.md).
@@ -53,6 +55,8 @@ CARACAL_NODE(tuple, untilStart, parenStart)
 CARACAL_NODE(namedPart, 2, namedPart)
 // At the `:`: the part's name and its type, `low: f64` in `(low: f64, high: f64)`.
 CARACAL_NODE(typedPart, 2, typedPart)
+// At the `=`: a named argument's name and its value.
+CARACAL_NODE(namedArgument, 2, namedArgument)
 // `r.low`, at the name after the `.`: the value whose part it reads.
 CARACAL_NODE(dotName, 1, dotName)
 // At the `)`: the callee's call start, then the arguments.
@@ -104,6 +108,10 @@ CARACAL_NODE(forStatement, untilStart, forStart)
 CARACAL_NODE(parameter, 1, parameter)
 // The binding name and the type annotation.
 CARACAL_NODE(typedParameter, 2, typedParameter)
+// At the `=`: the binding name and the default value.
+CARACAL_NODE(defaultedParameter, 2, defaultedParameter)
+// At the `=`: the binding name, the type annotation and the default value.
+CARACAL_NODE(typedDefaultedParameter, 3, typedDefaultedParameter)
 // At the `)`: the parameters.
 CARACAL_NODE(parameters, untilStart, parametersStart)
 // At the `->`: the type.

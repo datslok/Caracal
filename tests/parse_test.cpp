@@ -60,6 +60,22 @@ TEST(callsNestAndChain) {
     CHECK_EQUAL(expression("f(a + 1, -b)"), "(call f (+ a 1) (- b))");
 }
 
+TEST(anArgumentMayBeNamed) {
+    CHECK_EQUAL(expression("simulate(1000, damping = 0.3)"), "(call simulate 1000 (namedArgument damping 0.3))");
+    CHECK_EQUAL(expression("f(a = g(b = 1), c = x + 1)"),
+                "(call f (namedArgument a (call g (namedArgument b 1))) (namedArgument c (+ x 1)))");
+}
+
+// Which parameter an unnamed one after a named one meant is known only to the checker, which names it in its fix.
+TEST(anUnnamedArgumentAfterANamedOneIsReadForTheChecker) {
+    CHECK_EQUAL(expression("f(a = 1, 2)"), "(call f (namedArgument a 1) 2)");
+}
+
+TEST(onlyACallsArgumentIsNamedWithEqual) {
+    CHECK_EQUAL(refused("print((a = 1))"), "expected-closing-bracket");
+    CHECK_EQUAL(refused("print(a[b = 1])"), "expected-closing-bracket");
+}
+
 // Maths order
 
 TEST(timesComesBeforePlus) {
@@ -479,6 +495,28 @@ TEST(aFunctionWithNoParameters) {
                 "(function main (parameters) (block (expressionStatement (call print 1))))");
     CHECK_EQUAL(parsed("area(w, h) := w * h\n").tree,
                 "(function area (parameters (parameter w) (parameter h)) (* w h))");
+}
+
+TEST(aParameterMayHaveADefault) {
+    const std::string steps = "(typedParameter steps (typeAnnotation i64))";
+    const std::string dt = "(typedDefaultedParameter dt (typeAnnotation f64) (/ 1 120))";
+    const std::string damping = "(defaultedParameter damping 0.0)";
+    CHECK_EQUAL(parsed("simulate(steps: i64, dt: f64 = 1 / 120, damping = 0.0) := steps\n").tree,
+                "(function simulate (parameters " + steps + " " + dt + " " + damping + ") steps)");
+    const std::string sides = "(parameters (parameter width) (defaultedParameter height width))";
+    CHECK_EQUAL(parsed("rectangle(width, height = width) := width * height\n").tree,
+                "(function rectangle " + sides + " (* width height))");
+}
+
+// A named argument's `=` changes nothing, so the body is still the call's value.
+TEST(aOneLineBodyMayNameArguments) {
+    CHECK_EQUAL(parsed("f() := g(x = 1)\n").tree, "(function f (parameters) (call g (namedArgument x 1)))");
+}
+
+TEST(aParameterWithoutADefaultMayNotFollowOneWithIt) {
+    const Parsed result = parsed("line(start = 0, stop) := stop\n");
+    CHECK_EQUAL(result.messages, Messages{"defaults-last"});
+    CHECK_EQUAL(result.tree, "(function line (parameters (defaultedParameter start 0) (parameter stop)) stop)");
 }
 
 TEST(aCallLineIsNotADefinition) {

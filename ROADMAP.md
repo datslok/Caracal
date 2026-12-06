@@ -194,9 +194,9 @@ Milestone: a projectile simulation printing a table.
             - [x] Decided and built: a message names a written tuple's numbers "whole number": `written-tuple-wording`
     - [ ] Named arguments and default values
         - [x] Researched ([NAMED_ARGUMENTS.md](docs/research/NAMED_ARGUMENTS.md)); decided: any order, defaults last, untyped: `research-named-arguments`
-        - [ ] Read: `f(1, b = 2)` and `x = 1`, `x: f64 = 1` in parameters; unnamed after named, default-less after defaulted refused
-        - [ ] Matched by place then by name; unknown, twice, missing, too many each a message; defaults checked at definition
-        - [ ] Left-out defaults filled by a small function per call shape, folded by LLVM, hidden from the call stack
+        - [x] Read: `f(1, b = 2)` and `x = 1`, `x: f64 = 1` in parameters; default-less after defaulted refused: `named-arguments-parse`
+        - [ ] Matched by place then name; unnamed after named, unknown, twice, missing, too many: each a message
+        - [ ] Defaults checked at definition; left out, filled by a small function per call shape, hidden from the stack
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
 - [ ] `true` and `false` built in, printed, and their type's spelling: researched, then decided

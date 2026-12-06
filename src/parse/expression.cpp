@@ -82,6 +82,12 @@ bool Parser::parseOperand(bool& callJustOpened) {
                 ++current;
                 continue;
             }
+            if (startsNamedArgument()) {
+                take(NodeKind::argumentName);
+                pending.push_back({.kind = Pending::Kind::namedArgument, .token = here()});
+                ++current;
+                continue;
+            }
             take(NodeKind::name);
             return true;
         case lex::TokenKind::integer:
@@ -199,8 +205,19 @@ bool Parser::startsNamedPart() const {
            pending.back().kind == Pending::Kind::paren;
 }
 
-// Ends a named part's value or type at its comma or `)`, if the part was named.
+// A name and `=` at the start of a call's argument: `damping` in `simulate(1000, damping = 0.3)`.
+bool Parser::startsNamedArgument() const {
+    return kindAt(current + 1) == lex::TokenKind::equal && !pending.empty() &&
+           pending.back().kind == Pending::Kind::call;
+}
+
+// Ends a named part's value or type, or a named argument's value, at its comma or `)`, if it was named.
 void Parser::finishNamedPart() {
+    if (pending.back().kind == Pending::Kind::namedArgument) {
+        add(NodeKind::namedArgument, pending.back().token);
+        pending.pop_back();
+        return;
+    }
     if (pending.back().kind == Pending::Kind::namedPart) {
         const bool typed = tokens.tokens[pending.back().token].kind() == lex::TokenKind::colon;
         add(typed ? NodeKind::typedPart : NodeKind::namedPart, pending.back().token);
@@ -264,8 +281,11 @@ bool Parser::insideBrackets() const {
 }
 
 void Parser::failUnclosed() {
-    const auto innermost =
-        std::find_if(pending.rbegin(), pending.rend(), [](const Pending& entry) { return !isOperator(entry); });
+    // A named part or argument waits inside its bracket, which the message names.
+    const auto innermost = std::find_if(pending.rbegin(), pending.rend(), [](const Pending& entry) {
+        return !isOperator(entry) && entry.kind != Pending::Kind::namedPart &&
+               entry.kind != Pending::Kind::namedArgument;
+    });
     const char* message = innermost->kind == Pending::Kind::call    ? "expected `,` or `)` after the call's argument"
                           : innermost->kind == Pending::Kind::index ? "expected `,` or `]` to go on or close the `[`"
                                                                     : "expected `)` to close the bracket";

@@ -205,16 +205,26 @@ void readSignature(Context& context, FunctionInfo& info) {
     }
     for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
         const parse::NodeKind kind = context.node(node).kind;
-        if (kind != parse::NodeKind::parameter && kind != parse::NodeKind::typedParameter) {
+        const bool defaulted =
+            kind == parse::NodeKind::defaultedParameter || kind == parse::NodeKind::typedDefaultedParameter;
+        const bool typed = kind == parse::NodeKind::typedParameter || kind == parse::NodeKind::typedDefaultedParameter;
+        if (kind != parse::NodeKind::parameter && !typed && !defaulted) {
             continue;
         }
         const std::uint32_t nameNode = shape.subtreeBegin(node);
         const base::Span span = context.nodeSpan(nameNode);
+        // The type annotation's node comes just before the default's subtree, if there is one.
+        const std::uint32_t annotation = defaulted ? shape.subtreeBegin(node - 1) - 1 : node - 1;
         std::optional<Type> type;
-        if (kind == parse::NodeKind::typedParameter) {
-            type = typeAt(context, shape, node - 2);
+        if (typed) {
+            type = typeAt(context, shape, annotation - 1);
             info.signatureBroken = info.signatureBroken || !type;
             type = type.value_or(Type::nothing);
+        }
+        if (defaulted) {
+            // Until calls fill defaults in (ROADMAP.md, named arguments).
+            context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(node), "default values aren't built yet");
+            info.signatureBroken = true;
         }
         info.parameterNames.push_back(context.nameAt(nameNode));
         info.parameterSpans.push_back(span);
