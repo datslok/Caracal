@@ -60,6 +60,7 @@
 | [research/COMPILE_TIME.md](research/COMPILE_TIME.md) | Measuring compile time: Clang's reports and timeline, LLVM's profiler, rustc-perf, Zig, Go's compilebench |
 | [research/LESSONS.md](research/LESSONS.md) | Lessons: how Rust, Go, Gleam, w3schools and Python shape them, how docs' code is tested, PRIMM |
 | [research/BACKEND_WINDOWS.md](research/BACKEND_WINDOWS.md) | LLVM to a Windows .exe with no C library: objects, runtime helpers, lld, determinism, `caracal run`, printing numbers |
+| [research/BOOLEANS.md](research/BOOLEANS.md) | True and false: the type's name and values in eight languages, printing, `i1` and `i8` in LLVM |
 | [research/FROM_SIBLINGS.md](research/FROM_SIBLINGS.md) | What Caracal takes from Mewton, Ocelot and ClowderOS: rules, tools, their mistakes |
 | [architecture/personal-check.md](architecture/personal-check.md) | How the personal-info check in git's hooks works |
 | [architecture/docs-check.md](architecture/docs-check.md) | How the docs check works: budgets, paths, the index, layers, the clock, repeats |
