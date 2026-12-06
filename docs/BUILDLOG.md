@@ -187,3 +187,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found while planning defaults: a call pausing for the copy it needs (`bodyNeededAt`) keyed it by the arguments in written order. `h(b = 2.5, a = 1)` on untyped parameters made a wrong copy and a false error; `print(f(b = 2.0, a = 1))` printed nothing and exited 0, its own copy never checked.
 - `argumentsInOrder`, silent, now matches for both the pause and the call; `matchArguments` runs its reporting only when that fails, and a failure with no message is a compiler bug (thrown).
 - Test: a run test with named arguments out of order on untyped parameters, failing before the fix.
+
+### `defaults-at-definition` (Dec 6 2026)
+
+- Each default is checked once, where it is written, by a scratch body defining the parameters left to right, so a default sees only those to its left; a later one or itself gets its own kind, `default-uses-later-parameter`, rather than "isn't defined".
+- Untyped parameters are silent there, as in an uncalled body; their type-dependent mistakes wait for the wrapper per call shape (next step), with call notes.
+- A default whose check told an error is marked; a call leaving it out is silent, so one mistake gives one message.
+- The stopgap moved from the definition to the call: "filling in a left-out default isn't built yet".
+- Plants caught: the mark never set; the later-parameter check off; "itself" and "after it" swapped; the typed fit tested on untyped ones.

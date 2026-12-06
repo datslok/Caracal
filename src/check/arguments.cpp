@@ -108,10 +108,21 @@ std::optional<std::vector<Operand>> BodyChecker::matchArguments(const FunctionIn
         given[*parameter] = index;
     }
     std::vector<std::string_view> missing;
+    bool leavesDefaultOut = false;
     for (std::size_t index = 0; index < count; ++index) {
-        if (!settled[index]) {
-            missing.push_back(context.names.text(called.parameterNames[index]));
+        if (settled[index]) {
+            continue;
         }
+        if (!called.defaults[index]) {
+            missing.push_back(context.names.text(called.parameterNames[index]));
+        } else if (!called.brokenDefaults[index]) {
+            leavesDefaultOut = true;
+        }
+        fine = false;
+    }
+    if (leavesDefaultOut) {
+        // Until a call fills its left-out defaults in (ROADMAP.md, named arguments).
+        context.report(diagnostics::Kind::notBuiltYet, callee.span, "filling in a left-out default isn't built yet");
     }
     if (!missing.empty()) {
         const std::string_view what = missing.size() == 1 ? "an argument" : "arguments";
