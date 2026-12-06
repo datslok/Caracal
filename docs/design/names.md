@@ -34,6 +34,10 @@ Part of [Caracal's design](../DESIGN.md): how names are written and which maths 
 
 **Why:** a program never breaks later because its variable became a keyword, and examples never pick these as names; `end` too, so `u[end]` can't mean a variable. A new feature's word joins the list with its decision. `true`, `false` and a "nothing" value wait for the booleans' decision.
 
+## True and false
+
+**The type of true and false is `bool`** (the user's choice, Dec 6 2026): `found: bool = false`, `isInside(p: f64) -> bool :=`. **Why:** it belongs with the short lowercase built-in types, `i64` and `f64`: languages with lowercase number types spell it lowercase (Rust, Zig, Odin, Go, Nim, C++), those with `Int64` capitalize it (Swift, Julia, Mojo); and it is Python's name for the type. `Bool` follows the PascalCase rule for types but would sit oddly beside `i64`; `boolean` is the whole word but the longest, breaking the short pattern ([research](../research/BOOLEANS.md)). How the values are written and printed is still to decide.
+
 ## Maths symbols, typed either way
 
 **Rule (the user's): a small, fixed list of maths symbols means exactly the same as their typed spelling.**
