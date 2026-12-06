@@ -1,0 +1,22 @@
+# Defaults checked once, at the definition (docs/design/functions.md): each may use only the parameters to its left.
+const g := 9.81
+height := 2.0
+rectangle(width: f64, tall: f64 = width) := width * tall
+fall(time: f64, pull: f64 = g) := pull * time
+# message at 11: default-uses-later-parameter: `a`'s default can't use `b`, which comes after it (1)
+# help: a default may use only the parameters to its left
+early(a = b, b = 1) := a + b
+# message at 12: default-uses-later-parameter: `n`'s default can't use `n` itself (1)
+# help: a default may use only the parameters to its left
+itself(n = n) := n
+# message at 16: mismatched-types: `n` is an i64, but this is a decimal (3)
+whole(n: i64 = 0.5) := n
+# message at 13: unknown-name: `undefinedValue` isn't defined (14)
+unknown(x = undefinedValue) := x
+# message at 10: script-variable-in-function: `seen` can't see the script's variable `height`, defined on line 3 (6)
+# help: pass it in as a parameter
+seen(x = height) := x
+fine(x: i64, y = x * 2, z = x + y) := z
+print(fine(1, 2, 3))
+# A broken default left out: the call stays silent.
+print(whole())

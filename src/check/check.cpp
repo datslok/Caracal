@@ -221,14 +221,15 @@ void readSignature(Context& context, FunctionInfo& info) {
             info.signatureBroken = info.signatureBroken || !type;
             type = type.value_or(Type::nothing);
         }
+        std::optional<parse::NodeRange> defaultNodes;
         if (defaulted) {
-            // Until calls fill defaults in (ROADMAP.md, named arguments).
-            context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(node), "default values aren't built yet");
-            info.signatureBroken = true;
+            defaultNodes = parse::NodeRange{.begin = shape.subtreeBegin(node - 1), .end = node};
         }
         info.parameterNames.push_back(context.nameAt(nameNode));
         info.parameterSpans.push_back(span);
         info.parameterTypes.push_back(type);
+        info.defaults.push_back(defaultNodes);
+        info.brokenDefaults.push_back(false);
     }
 }
 
@@ -417,6 +418,10 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
         makeWrittenCopy(context, id);
     }
     workOutScriptConsts(context);
+    // After the consts, which a default may use; before any call, which may leave one out.
+    for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
+        BodyChecker(context, BodyChecker::DefinitionDefaults{.definition = id}).checkDefaults();
+    }
     // The script's function follows the functions with every type written, so each of theirs is its place in the
     // file; copies made for calls come after.
     context.program.script = context.program.functions.push({.name = {}, .at = files.position(tokens.file, 0)});

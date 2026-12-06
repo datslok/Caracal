@@ -254,6 +254,9 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
     case BindingKind::none:
         break;
     }
+    if (reportedLaterParameter(name, span)) {
+        return {.kind = OperandKind::error, .span = span};
+    }
     const std::optional<base::Position> scriptVariable = context.scriptVariables[name.value];
     if (scriptConst && scriptVariable) {
         context.report(diagnostics::Kind::notConstant, span,

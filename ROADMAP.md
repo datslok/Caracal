@@ -197,7 +197,8 @@ Milestone: a projectile simulation printing a table.
         - [x] Read: `f(1, b = 2)` and `x = 1`, `x: f64 = 1` in parameters; default-less after defaulted refused: `named-arguments-parse`
         - [x] Matched by place then name; unnamed after named, unknown, twice, missing, too many: each a message: `named-arguments-match`
         - [x] A call pausing for its copy matches its arguments first, so names out of order pick the right copy: `named-arguments-copy-key`
-        - [ ] Defaults checked at definition; left out, filled by a small function per call shape, hidden from the stack
+        - [x] Defaults checked at definition, once: a later parameter refused, a typed one must fit: `defaults-at-definition`
+        - [ ] Left out, filled by a small function per call shape, always inlined, hidden from the stack
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`
 - [ ] `true` and `false` built in, printed, and their type's spelling: researched, then decided

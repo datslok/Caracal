@@ -38,6 +38,10 @@ struct FunctionInfo {
     std::vector<base::Span> parameterSpans = {};
     // Each as written; none where it is left out, so each call's argument gives it; nothing where it is wrong.
     std::vector<std::optional<program::Type>> parameterTypes = {};
+    // Each parameter's default's nodes, none where it has none; and whether checking it at the definition found a
+    // mistake (reported), so a call leaving it out is accepted in silence (docs/design/functions.md).
+    std::vector<std::optional<parse::NodeRange>> defaults = {};
+    std::vector<bool> brokenDefaults = {};
     // A parameter had a wrong type: its calls are accepted in silence.
     bool signatureBroken = false;
     bool returnWritten = false;
@@ -335,6 +339,13 @@ public:
         std::uint32_t definition = 0;
     };
     BodyChecker(Context& context, UncalledDefinition uncalled);
+    // A definition's defaults, checked once where they are written; nothing of them joins the program.
+    struct DefinitionDefaults {
+        std::uint32_t definition = 0;
+    };
+    BodyChecker(Context& context, DefinitionDefaults defaults);
+    // defaults.cpp: checks each default with the parameters to its left in reach, marking those that told a mistake.
+    void checkDefaults();
 
     // Checks these nodes at once; for a checker that never pauses, as the script's consts'.
     void checkNodes(parse::NodeRange range);
@@ -548,6 +559,8 @@ private:
     std::optional<std::vector<program::Type>> copyKey(const FunctionInfo& called,
                                                       const std::vector<Operand>& arguments) const;
     void reportRecursion(std::uint32_t called);
+    // While a default is checked: a parameter named that isn't to its left, reported; false for any other name.
+    bool reportedLaterParameter(base::NameId name, base::Span span);
 
     Context& context;
     program::FunctionId function;
@@ -586,6 +599,8 @@ private:
     bool brokenReturn = false;
     // Parameters whose name was already taken, reported once: their uses are accepted in silence.
     std::vector<base::NameId> clashingParameters;
+    // The parameter whose default is being checked.
+    std::optional<std::size_t> defaultOf;
     // The script's const being worked out, when this checker works them out.
     std::optional<std::uint32_t> scriptConst;
 };
