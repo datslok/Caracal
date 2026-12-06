@@ -39,6 +39,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Names and maths symbols](design/names.md) | How names are written (Greek, subscripts, primes), maths symbols and superscripts |
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Powers](design/powers.md) | `^`: whole and decimal powers, correctly rounded, the exponent's types |
+| [Maths functions](design/maths.md) | `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, the fast power: ties, what doesn't fit, negatives |
 | [Comparisons](design/comparisons.md) | Numbers of different types and written numbers compared by true value; always-true warnings |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance, `private`, reflection |

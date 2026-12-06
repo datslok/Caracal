@@ -57,6 +57,7 @@ count := 3                      # nothing decides: i64
   ```
 
   **Why:** cutting the decimals, as C, C++ and Rust do, silently puts a point at `x = -0.5` in grid cell 0 instead of -1, a classic bug with negative coordinates; one word says exactly what's meant.
+  How they round and what doesn't fit: [maths.md](maths.md).
 
 ### Printing a decimal
 

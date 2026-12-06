@@ -1,0 +1,21 @@
+# Maths functions
+
+Part of [Caracal's design](../DESIGN.md): `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp` and the fast whole power. That `floor`, `round` and `trunc` give whole numbers, and `->` never does: [numbers.md](numbers.md); `√` for `sqrt`: [names.md](names.md); `^`: [powers.md](powers.md). Research: [MATHS_FUNCTIONS.md](../research/MATHS_FUNCTIONS.md).
+
+## Decimals to whole numbers
+
+- **`round` breaks a tie toward the even neighbour** (the user's choice, Dec 6 2026): `round(0.5)` is 0, `round(1.5)` and `round(2.5)` are 2, `round(-2.5)` is -2. **Why:** no bias, halves going up as often as down, so sums of rounded values don't drift; IEEE 754's default, and Python's, numpy's and Julia's, so a Python habit gives the right answer. Away from zero (Rust, C) is school's way but biased; both are one instruction.
+- **`floor`, `round` and `trunc` of a decimal that doesn't fit stop the program,** as `->` does (the user's choice, Dec 6 2026): `floor(1e30)` and `round(nan)` give "error at run time: 1e30 doesn't fit in i64"; a written one is an error while compiling. **Why:** the rule every whole number already keeps, a sum's overflow and `300 -> u8` alike; Rust's saturating, `nan` becoming 0, hides the bug behind a believable answer, and `clamp` asks for the edges by name.
+
+## Square roots
+
+- **`sqrt` of a negative decimal is `nan`; a written one warns** (the user's choice, Dec 6 2026), as `1.0 / 0.0` does:
+
+  ```
+  sqrt(-4.0)              # nan, with a warning: it's written
+  sqrt(d)                 # nan when d < 0, the program carrying on
+  sqrt(complex(-4.0))     # 2i, once complex numbers exist (spelling decided in phase 4)
+  ```
+
+  **Why:** decimals follow IEEE everywhere in Caracal, `0.0 / z` being `nan`, so no decimal operation stops; whole arrays keep working with one `nan` where one value was bad; `floor(nan)` and printing still show it. Python and Julia stop the program, a check on every call.
+- **One `sqrt` for every kind of number: the type going in decides** (the user's choice, Dec 6 2026). A decimal gives a decimal, a complex number a complex one; the imaginary root is asked for by turning the number complex. **Why:** a type is known while compiling, a value's sign isn't, so `sqrt` can't give a decimal sometimes and a complex number other times; always complex would make every length and distance complex, twice the memory and slower. Two names, Python's `math.sqrt` and `cmath.sqrt`, would double every function with complex answers (`log`, `asin`, `^`); one name per maths idea is how maths writes it, and Julia's way.

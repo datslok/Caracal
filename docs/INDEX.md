@@ -12,6 +12,7 @@
 | [design/names.md](design/names.md) | Names and maths symbols |
 | [design/numbers.md](design/numbers.md) | Numbers and units of measure |
 | [design/powers.md](design/powers.md) | Powers, `^`: whole and decimal, correctly rounded, the exponent's types |
+| [design/maths.md](design/maths.md) | Maths functions: `round`'s ties, decimals that don't fit a whole number, `sqrt` of negatives and complex roots |
 | [design/comparisons.md](design/comparisons.md) | Comparisons between numbers of different types |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
 | [design/structs.md](design/structs.md) | Structs, methods and interfaces |
