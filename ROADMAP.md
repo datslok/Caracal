@@ -208,6 +208,8 @@ Milestone: a projectile simulation printing a table.
 - [x] The message kind `not-true-or-false` renamed `not-a-bool`, as its words say: `rename-not-a-bool`
 - [x] The recursion help also suggests moving the base case, a `return` in an `if` below the call, above it: `recursion-move-return-help`
 - [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower`; researched first
+    - [x] Researched ([MATHS_FUNCTIONS.md](docs/research/MATHS_FUNCTIONS.md)); `sin` and `cos` measured: `maths-functions-research`
+    - [ ] Decided: `round`'s ties, what doesn't fit, `sqrt(-1.0)`, `clamp`'s shape, the fast power's name, imports
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
 
 ## Phase 4: Ownership and structs
