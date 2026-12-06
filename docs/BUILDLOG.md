@@ -237,3 +237,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - First tried with the `return` that said the type; `scaled`'s only `return`, at the body's level, then got the hint, which would kill its recursion. Now only a `return` inside an `if` or a loop counts.
 - The checker notes the first such `return` with a typed value (or none, `return` alone); the copy keeps its line for the help.
 - Planted bug caught: every `return` counted as a base case.
+
+### `maths-functions-research` (Dec 6 2026)
+
+- Researched in three parts at once (LLVM libc; rounding and `sqrt`; `clamp`, powers, imports); LangRef, Swift's and Zig's pages wouldn't load, so those facts stay from memory, listed in TO_CHECK.md.
+- Measured `sin` and `cos` against Windows' as for `pow`: 15 ns against 9 plain, 6 with FMA; Windows' miss the nearest in 3%.
+- Surprise: a bare `-DLIBC_MATH_SKIP_ACCURATE_PASS` does nothing, the headers reading a bit of `LIBC_MATH`; measured properly, skipping gains 10%.
+- Eight decisions of the user's, in the new maths.md; the user asked for an imaginary `sqrt`, then two `sqrt`s: one `sqrt`, the type deciding.
+- `clamp`'s example in numbers.md rewritten to the interval form.
