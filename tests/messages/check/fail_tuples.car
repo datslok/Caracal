@@ -1,4 +1,4 @@
-# Tuples (docs/design/functions.md): a part read by its name or its written number.
+# Tuples (docs/design/tuples.md): a part read by its name or its written number.
 r := (low := 2.0, high := 9.5)
 pair := (1, 2.5)
 i := 0

@@ -435,7 +435,7 @@ private:
     std::optional<program::InstructionId> condition(const Operand& operand);
     Operand call(std::uint32_t node);
     Operand index(base::Span closeSpan);
-    // Tuples (docs/design/functions.md): made from the parts on the stack; a part read by its written number or name.
+    // Tuples (docs/design/tuples.md): made from the parts on the stack; a part read by its written number or name.
     Operand tuple(base::Span closeSpan);
     bool tupleNames(const std::vector<Operand>& parts, std::vector<base::NameId>& names);
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);

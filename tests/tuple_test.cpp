@@ -2,7 +2,7 @@
 
 #include "build_helpers.h"
 
-// Tuples as values (docs/design/functions.md): made, kept, printed, and read by a part's name or written number.
+// Tuples as values (docs/design/tuples.md): made, kept, printed, and read by a part's name or written number.
 
 TEST(aTuplePrintsItsPartsInBrackets) {
     const ProgramRun run = buildAndRun("tuplePrints", R"(print((1, 2.5))

@@ -231,12 +231,12 @@ void Parser::fail(diagnostics::Kind messageKind, std::string message, std::vecto
 
 void Parser::report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message,
                     std::vector<diagnostics::Help> help) {
-    const lex::Token& token = tokens.tokens[at];
     collector.report(
-        {.kind = messageKind,
-         .span = base::Span{.start = files.position(tokens.file, token.offset()), .length = tokens.lengths[at]},
-         .message = std::move(message),
-         .help = std::move(help)});
+        {.kind = messageKind, .span = tokenSpan(at), .message = std::move(message), .help = std::move(help)});
+}
+
+base::Span Parser::tokenSpan(lex::TokenIndex token) const {
+    return {.start = files.position(tokens.file, tokens.tokens[token].offset()), .length = tokens.lengths[token]};
 }
 
 Tree parseFile(const lex::TokenizedFile& tokens, const source::SourceFiles& files, diagnostics::Collector& collector) {

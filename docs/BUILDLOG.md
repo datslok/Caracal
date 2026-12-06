@@ -258,3 +258,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A failed line used to leave one `invalidDefinition`; it now leaves one per name read, so after `a, b := 1 +` both `a` and `b` stay quiet.
 - New messages: `wrong-part-count`, naming a nested part as `pair[1]`; `underscore-holds-nothing` for reading `_`, names.md's rule.
 - Plants caught: the count check removed; a broken line naming only its first name; names taking their parts in reverse. "Every name takes part 0" crashed LLVM instead, its types disagreeing, as MISTAKES.md warns.
+
+### `bare-unpacking-names` (Dec 6 2026)
+
+- The user chose B: names go bare, `(x, _) := pair` an error whose sure fix takes the brackets out; the line is then read as if they weren't there, so its names work and no second message follows.
+- A line starting `(` is looked along once to its matching `)`; a `:=` right after it means brackets round all the names.
+- The tuple rules moved from functions.md (19.6 of its 20 KB) to their own topic file, `docs/design/tuples.md`, with the new rule; the code's comments citing them point there.
+- The `add-test` skill now says a plant keeps every type (MISTAKES.md reached 3).
+- Plant caught: the bracket check skipped, so the line failed as names it couldn't read.

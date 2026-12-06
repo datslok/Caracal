@@ -1,4 +1,4 @@
-# Unpacking's lines (docs/design/functions.md), and `_`, which means "don't care" and is never read (names.md).
+# Unpacking's lines (docs/design/tuples.md), and `_`, which means "don't care" and is never read (names.md).
 pair := (1, 2)
 # message at 7: underscore-holds-nothing: `_` means 'don't care', so it holds nothing (1)
 print(_)
@@ -10,3 +10,8 @@ a, (b) := pair
 c, 1 := pair
 # message at 6: not-built-yet: changing several variables at once isn't built yet (1)
 d, e = pair
+# message at 1: names-in-brackets: unpacking's names go without brackets round them all (1)
+# help: take out the brackets
+# fix sure: 1 (1) "", 6 (1) ""
+(x, _) := pair
+print(x)

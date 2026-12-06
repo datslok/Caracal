@@ -1,6 +1,6 @@
 # Tuples: building them
 
-Research for phase 3's step "Tuples, unpacking and `_`" (ROADMAP.md). What a tuple is was decided earlier ([functions](../design/functions.md), [names](../design/names.md); first research in [NUMBER_RULES.md](NUMBER_RULES.md) §8). This file covers what's left: reading one part, printing, comparing, reassigning by unpacking, nesting, wrong counts, a limit on nested copies, and LLVM. Checked Dec 5 2026 against official docs, compiler source and test files; *(unconfirmed)* marks what no official source showed, *(from memory)* what wasn't re-read.
+Research for phase 3's step "Tuples, unpacking and `_`" (ROADMAP.md). What a tuple is was decided earlier ([tuples](../design/tuples.md), [functions](../design/functions.md), [names](../design/names.md); first research in [NUMBER_RULES.md](NUMBER_RULES.md) §8). This file covers what's left: reading one part, printing, comparing, reassigning by unpacking, nesting, wrong counts, a limit on nested copies, and LLVM. Checked Dec 5 2026 against official docs, compiler source and test files; *(unconfirmed)* marks what no official source showed, *(from memory)* what wasn't re-read.
 
 ## 1. One part by position
 

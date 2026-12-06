@@ -255,9 +255,13 @@ bool Parser::changesSomething() const {
     }
 }
 
-// Whether a line starting `(` unpacks, `(a, b), c := t`: a comma outside every bracket before a `:=` outside them.
-// Read only for lines starting with a bracket, once, so parsing still grows with the tokens.
+// Whether a line starting `(` unpacks, `(a, b), c := t`: a comma outside every bracket before a `:=` outside them;
+// or brackets round all the names, `(x, _) := pair`, which are reported. Read only for lines starting with a bracket,
+// once, so parsing still grows with the tokens.
 bool Parser::startsUnpacking() const {
+    if (namesInBrackets()) {
+        return true;
+    }
     int depth = 0;
     bool comma = false;
     for (std::uint32_t index = current;; ++index) {
@@ -287,12 +291,63 @@ bool Parser::startsUnpacking() const {
     }
 }
 
+// Whether the line's first token is a `(` whose `)` comes right before a `:=`, as in `(x, _) := pair`.
+bool Parser::namesInBrackets() const {
+    if (kind() != lex::TokenKind::leftParen) {
+        return false;
+    }
+    int depth = 0;
+    for (std::uint32_t index = current;; ++index) {
+        const lex::TokenKind token = kindAt(index);
+        if (token == lex::TokenKind::leftParen || token == lex::TokenKind::leftSquare) {
+            ++depth;
+        } else if (token == lex::TokenKind::rightParen || token == lex::TokenKind::rightSquare) {
+            --depth;
+        } else if (token == lex::TokenKind::endOfLine || token == lex::TokenKind::endOfFile) {
+            return false;
+        }
+        if (depth == 0) {
+            return kindAt(index + 1) == lex::TokenKind::colonEqual;
+        }
+    }
+}
+
 // `a, b := pair`, `x, (y, _) := t`: names, `_` and brackets of them, split by commas, then `:=` and the value.
 bool Parser::parseUnpacking() {
     add(NodeKind::unpackStart, here());
+    if (namesInBrackets()) {
+        return parseNamesInBrackets();
+    }
     if (!parseUnpackParts(false)) {
         return false;
     }
+    return parseUnpackedValue();
+}
+
+// `(x, _) := pair`: names go bare, without brackets round them all (the user's choice, docs/design/tuples.md).
+// Reported, with a sure fix taking them out, and read as if they weren't there.
+bool Parser::parseNamesInBrackets() {
+    const lex::TokenIndex open = here();
+    ++current;
+    if (!parseUnpackParts(false)) {
+        return false;
+    }
+    if (kind() != lex::TokenKind::rightParen) {
+        fail(diagnostics::Kind::expectedClosingBracket, "expected `,` or `)` after a name");
+        return false;
+    }
+    const lex::TokenIndex close = here();
+    ++current;
+    report(diagnostics::Kind::namesInBrackets, open, "unpacking's names go without brackets round them all",
+           {{.text = "take out the brackets",
+             .fix = diagnostics::Fix{
+                 .sureness = diagnostics::Sureness::sure,
+                 .edits = {{.span = tokenSpan(open), .text = ""}, {.span = tokenSpan(close), .text = ""}}}}});
+    return parseUnpackedValue();
+}
+
+// After the names: `:=` and the value.
+bool Parser::parseUnpackedValue() {
     if (kind() == lex::TokenKind::equal) {
         // Its own step (ROADMAP.md).
         fail(diagnostics::Kind::notBuiltYet, "changing several variables at once isn't built yet");
@@ -311,7 +366,7 @@ bool Parser::parseUnpacking() {
     return endLine();
 }
 
-// Two or more parts split by commas, as a tuple has (docs/design/functions.md).
+// Two or more parts split by commas, as a tuple has (docs/design/tuples.md).
 bool Parser::parseUnpackParts(bool inBrackets) {
     const lex::TokenIndex first = here();
     std::uint32_t count = 0;
