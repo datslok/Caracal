@@ -116,3 +116,39 @@ print(inside(2.0 ..< 2.0))
     CHECK_EQUAL(run.output, "2\n3\n5\n3\n3\n4\n0\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// An interval of two written ends takes the type it meets, as a written number does (docs/design/intervals.md): in a
+// variable, an argument, a return, a tuple's part; a whole end may meet a decimal type, and a range is made from it.
+TEST(anIntervalOfWrittenEndsTakesTheTypeItMeets) {
+    const ProgramRun run = buildAndRun("writtenIntervalTypes", R"(top: Interval[u8] = 254 .. 255
+for i in top:
+    print(i)
+const last := 127
+signed: Interval[i8] = 126 <.. last
+for i in signed:
+    print(i)
+holds(box: Interval[f32]) -> bool := 1.5 in box
+print(holds(1.0 .. 2.0))
+print(holds(1 .. 2))
+print(holds(0 <..< 1.5))
+edge() -> Interval[u16] := 65535 .. 65535
+for i in edge():
+    print(i)
+pick(n: u8, wide: bool) :=
+    if wide:
+        return 254 .. 255
+    return n .. n
+for i in pick(7, false):
+    print(i)
+for i in pick(7, true):
+    print(i)
+pair: (box: Interval[u8], n: i64) = (box := 1 .. 2, n := 9)
+for i in pair.box:
+    print(i)
+for i in 0 .. 4 by 2:
+    print(i)
+)");
+    CHECK_EQUAL(run.output, "254\n255\n127\ntrue\ntrue\nfalse\n65535\n7\n254\n255\n1\n2\n0\n2\n4\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}

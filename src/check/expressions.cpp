@@ -183,6 +183,11 @@ bool isConstant(const Operand& operand) {
     return operand.kind == OperandKind::wholeNumber || operand.kind == OperandKind::decimalNumber;
 }
 
+bool isWritten(const Operand& operand) {
+    return isConstant(operand) || operand.kind == OperandKind::writtenTuple ||
+           operand.kind == OperandKind::writtenInterval;
+}
+
 double asDouble(const Operand& operand) {
     return operand.kind == OperandKind::wholeNumber ? operand.whole.toDouble() : operand.decimal;
 }
@@ -318,6 +323,7 @@ bool BodyChecker::isValue(const Operand& operand) {
     case OperandKind::wholeNumber:
     case OperandKind::decimalNumber:
     case OperandKind::writtenTuple:
+    case OperandKind::writtenInterval:
         return true;
     case OperandKind::nothing:
         context.report(diagnostics::Kind::noValue, operand.span, "this call gives no value");
@@ -344,6 +350,7 @@ std::optional<Type> BodyChecker::typeOf(const Operand& operand) const {
     case OperandKind::value:
     case OperandKind::local:
     case OperandKind::writtenTuple:
+    case OperandKind::writtenInterval:
         return operand.type;
     default:
         return std::nullopt;
@@ -374,6 +381,13 @@ bool BodyChecker::fits(const Operand& operand, Type type) const {
             }
         }
         return true;
+    }
+    case OperandKind::writtenInterval: {
+        if (!program::isBuilt(type) || context.program.types.shape(type).kind != program::BuiltKind::interval) {
+            return false;
+        }
+        const Type element = context.program.types.shape(type).element;
+        return fits(operand.writtenParts[0], element) && fits(operand.writtenParts[1], element);
     }
     default:
         return context.fitsExceptNames(operand.type, type);
@@ -487,6 +501,12 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
         return emit({.op = Op::readLocal, .type = operand.type, .first = operand.id});
     case OperandKind::writtenTuple:
         return makeTuple(operand.writtenParts, type);
+    case OperandKind::writtenInterval: {
+        const Type element = context.program.types.shape(type).element;
+        const program::InstructionId start = materialize(operand.writtenParts[0], element);
+        const program::InstructionId end = materialize(operand.writtenParts[1], element);
+        return makeInterval(operand.id, start, end, type);
+    }
     default:
         // A tuple taking another's names, or dropping them, is the same value: LLVM's struct has no names.
         return {.value = operand.id};
@@ -971,10 +991,10 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
 
 /*
  * `a .. b` and its open forms (docs/design/intervals.md): an interval whose ends have the one type a sum of them would
- * be worked out in, a written end taking the other's (the user's rule); its open ends kept in the value.
+ * be worked out in, a written end taking the other's (the user's rule); its open ends kept in the value. Two written
+ * ends wait to take the type the interval meets, as a written number does.
  */
 Operand BodyChecker::interval(std::uint32_t node, const Operand& left, const Operand& right) {
-    const lex::TokenKind op = context.tokenKind(node);
     const base::Span opSpan = context.nodeSpan(node);
     const base::Span span = joined(left.span, right.span);
     const Operand broken = {.kind = OperandKind::error, .span = span};
@@ -996,18 +1016,29 @@ Operand BodyChecker::interval(std::uint32_t node, const Operand& left, const Ope
                        {{.text = "convert one or both with `->`, so they have one type"}});
         return broken;
     }
-    const program::InstructionId start = widened(left, element, opSpan);
-    const program::InstructionId end = widened(right, element, opSpan);
     const Type type = context.program.types.intern({.kind = program::BuiltKind::interval, .element = element});
-    Operand made = valueOperand(emit({.op = Op::makeInterval,
-                                      .type = type,
-                                      .openStart = opensStart(op),
-                                      .openEnd = opensEnd(op),
-                                      .first = start.value,
-                                      .second = end.value}),
-                                type, span);
+    Operand made = {.kind = OperandKind::writtenInterval, .span = span, .type = type, .id = node};
+    if (isConstant(left) && isConstant(right)) {
+        made.writtenParts = {left, right};
+    } else {
+        const program::InstructionId start = widened(left, element, opSpan);
+        const program::InstructionId end = widened(right, element, opSpan);
+        made = valueOperand(makeInterval(node, start, end, type), type, span);
+    }
     noteWrittenEnds(made, node, left, right);
     return made;
+}
+
+// The interval of `type` from its ends, values of its element type; `node` its operator, which may leave ends out.
+program::InstructionId BodyChecker::makeInterval(std::uint32_t node, program::InstructionId start,
+                                                 program::InstructionId end, Type type) {
+    const lex::TokenKind op = context.tokenKind(node);
+    return emit({.op = Op::makeInterval,
+                 .type = type,
+                 .openStart = opensStart(op),
+                 .openEnd = opensEnd(op),
+                 .first = start.value,
+                 .second = end.value});
 }
 
 /*

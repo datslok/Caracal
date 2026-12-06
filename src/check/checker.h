@@ -194,6 +194,9 @@ enum class OperandKind : std::uint8_t {
     // parts as a written number takes the type it meets (docs/design/numbers.md): its parts in `writtenParts`; `type`
     // is the one it takes alone, `(i64, f64)`.
     writtenTuple,
+    // An interval of two written ends, `0 .. 10`, made only when it meets a type, as a written tuple: its ends in
+    // `writtenParts`, `id` its operator's node; `type` is the one it takes alone, `Interval[i64]`.
+    writtenInterval,
 };
 
 struct Operand {
@@ -255,6 +258,8 @@ double asDouble(const Operand& operand);
 float asF32(const Operand& operand);
 // A whole or decimal number with no type of its own yet: written, or from a const.
 bool isConstant(const Operand& operand);
+// A written number, tuple or interval: no type of its own until it meets one.
+bool isWritten(const Operand& operand);
 // Whether an interval's operator leaves out its start (`<..`, `<..<`) or its end (`..<`, `<..<`).
 bool opensStart(lex::TokenKind op);
 bool opensEnd(lex::TokenKind op);
@@ -469,6 +474,7 @@ private:
     program::Type pendingGuess();
     std::optional<Operand> joinedReturns(const Operand& left, const Operand& right);
     std::optional<Operand> joinedTuples(const Operand& left, const Operand& right);
+    Operand joinedIntervals(const Operand& left, const Operand& right);
     // A call of itself, made since the last return, settled its type from the written numbers returned so far.
     void takeSettledReturnType();
     void statementReturns(bool returns);
@@ -531,6 +537,8 @@ private:
     static bool holds(program::Op operation, const base::BigInteger& left, const base::BigInteger& right);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand interval(std::uint32_t node, const Operand& left, const Operand& right);
+    program::InstructionId makeInterval(std::uint32_t node, program::InstructionId start, program::InstructionId end,
+                                        program::Type type);
     Operand range(base::Span opSpan, const Operand& interval, const Operand& step);
     Operand membership(const Operand& number, const Operand& interval);
     // empty_intervals.cpp: the warnings for an interval or range whose written ends give nothing.

@@ -281,3 +281,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The stray-command mistake reached 3; the user chose a hook over a rule. `git checkout --`, `restore`, `stash`, `reset --hard` and `clean` are blocked in a chain of two or more commands; alone they pass, as does a branch switch.
 - Built on the hook's existing `commands_run`, so quoted words (a commit message naming `git checkout --`) don't count.
 - Planted bug caught: `stash` left off the list.
+
+### `written-intervals` (Dec 6 2026)
+
+- Found planning `clamp`: `r: Interval[u8] = 0 .. 10` and an `Interval[f32]` argument `0.0 .. 2.0` were errors, a written interval made at once as an `Interval[i64]` or `[f64]`, against the rule that written numbers take the type they meet.
+- Two written ends now make a `writtenInterval` operand, made by `materialize` in the type it meets, the path written tuples take; mixed ends (`0 ..< n`) are made at once as before. Returns before the type is settled are redone end by end.
+- Planted bugs: skipping a returned interval's type was caught by LLVM's verifier; skipping only its end's retyping went uncaught, the run's values being the same.

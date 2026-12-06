@@ -31,3 +31,8 @@ inside := 2 .. 2.5
 # message at 4: not-built-yet: comparing intervals isn't built yet (20)
 if (0 .. 3) == (0 .. 3):
     print(1)
+# A written interval takes the type it meets, so its ends must fit it.
+# message at 28: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+bytes: Interval[u8] = 0 .. 300
+# message at 25: mismatched-types: `halves` is an Interval[i64], but this is an Interval[f64] (8)
+halves: Interval[i64] = 0 .. 2.5
