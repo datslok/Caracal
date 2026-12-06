@@ -40,6 +40,7 @@ print(boxed(2.5))
 # Calling itself through its filling in, with no return above, needs its return type written.
 # message at 1: recursion-needs-return-type: `forever` calls itself before any `return` says what it gives, so write its return type after `->` (7)
 # note at 31:7: n is an i64 and unit is an i64 in this copy, made by the call (10)
+# help: write what it gives after `->`: forever(n: i64, unit: i64 = 1) -> ... :=
 forever(n, unit = 1) :=
     return unit + forever(n - 1)
 print(forever(3))

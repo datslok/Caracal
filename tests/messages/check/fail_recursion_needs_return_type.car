@@ -1,20 +1,44 @@
 # message at 1: recursion-needs-return-type: `down` calls itself before any `return` says what it gives, so write its return type after `->` (4)
+# help: write what it gives after `->`: down(n: i64) -> ... :=
 down(n: i64) :=
     below := down(n - 1)
     return below
 # message at 1: recursion-needs-return-type: `forever` calls itself before any `return` says what it gives, so write its return type after `->` (7)
+# help: write what it gives after `->`: forever(n: i64) -> ... :=
 forever(n: i64) := forever(n)
 # message at 1: recursion-needs-return-type: `isEven` calls itself through `isOdd` before any `return` says what it gives, so write its return type after `->` (6)
+# help: write what it gives after `->`: isEven(n: i64) -> ... :=
 isEven(n: i64) :=
     other := isOdd(n - 1)
     return other
 isOdd(n: i64) :=
     return isEven(n - 1)
+# A `return` below the call says the type: the help writes it, and the type of the copy's parameter.
+# message at 1: recursion-needs-return-type: `fib` calls itself before any `return` says what it gives, so write its return type after `->` (3)
+# note at 16:7: n is an i64 in this copy, made by the call (7)
+# help: fib(n: i64) -> i64 :=
+# fix maybe: 6 (0) ": i64", 7 (0) " -> i64"
+fib(n) :=
+    x := fib(n - 1)
+    if n < 2:
+        return n
+    return x + fib(n - 2)
+print(fib(10))
+# A first line over several lines is written on one in the help.
+# message at 1: recursion-needs-return-type: `scaled` calls itself before any `return` says what it gives, so write its return type after `->` (6)
+# note at 22:7: x is an f64 in this copy, made by the call (16)
+# help: scaled(x: f64, factor: f64) -> f64 :=
+# fix maybe: 9 (0) ": f64", 19:20 (0) " -> f64"
+scaled(x,
+       factor: f64) :=
+    smaller := scaled(x, factor) - 1.0
+    return x * factor
+print(scaled(2.0, 3.0))
 # A written number returned above settles the type as an i64, so a decimal returned below it clashes.
 fact(n) :=
     if n < 2:
         return 1
-    # message at 12: return-types-differ: `fact` returns an i64 on line 13 but an f64 on line 14 (15)
-    # note at 15:7: n is an f64 in this copy, made by the call (9)
+    # message at 12: return-types-differ: `fact` returns an i64 on line 26 but an f64 on line 27 (15)
+    # note at 28:7: n is an f64 in this copy, made by the call (9)
     return n * fact(n - 1)
 print(fact(5.0))

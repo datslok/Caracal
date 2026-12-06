@@ -1243,31 +1243,6 @@ std::optional<std::string> BodyChecker::unprintable(Type type) const {
     return std::nullopt;
 }
 
-/*
- * A call of a function still open, so its return type is still to be worked out: it calls itself, directly or through
- * the functions paused above it (docs/design/functions.md). Told once for each caller and called function.
- */
-void BodyChecker::reportRecursion(std::uint32_t called) {
-    const CopyInfo& calledCopy = context.copies[called];
-    const std::optional<std::uint32_t> caller = copy ? std::optional(context.copies[*copy].definition) : std::nullopt;
-    const std::pair<std::optional<std::uint32_t>, std::uint32_t> pair = {caller, calledCopy.definition};
-    if (std::ranges::find(context.reportedRecursion, pair) != context.reportedRecursion.end()) {
-        return;
-    }
-    context.reportedRecursion.push_back(pair);
-    const auto at = std::ranges::find(context.openBodies, called);
-    const std::uint32_t through = std::next(at) == context.openBodies.end() ? called : *std::next(at);
-    const FunctionInfo& info = context.functions[calledCopy.definition];
-    const FunctionInfo& throughInfo = context.functions[context.copies[through].definition];
-    const std::string_view name = context.names.text(info.name);
-    const std::string throughText =
-        &throughInfo == &info ? std::string() : std::format(" through `{}`", context.names.text(throughInfo.name));
-    const std::string message =
-        std::format("`{}` calls itself{} before any `return` says what it gives, so write its return type after `->`",
-                    name, throughText);
-    context.report(diagnostics::Kind::recursionNeedsReturnType, info.nameSpan, message);
-}
-
 std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called,
                                                       const OrderedArguments& arguments) const {
     std::vector<Type> key;
@@ -1353,7 +1328,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         }
         calledCopy.returnType = settled.returnType;
         if (!calledCopy.returnType) {
-            reportRecursion(copied);
+            holdRecursion(copied);
         }
     }
     if (!calledCopy.returnType) {
