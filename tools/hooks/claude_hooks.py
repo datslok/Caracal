@@ -40,6 +40,12 @@ FORBIDDEN_FLAG = re.compile(r"-D\s*NDEBUG\b|-ffast-math\b|-Ofast\b")
 BUILDERS = {"cmake", "ninja", "make", "g++", "gcc", "c++", "cc", "clang", "clang++"}
 SETS_FLAGS = re.compile(r"FLAGS\w*\s*=")
 
+# What runs at low priority besides the builders (the user's rule, Dec 6 2026): the compiler, its tests and speed
+# tools, and the Python scripts that build them.
+TEST_PROGRAMS = {"tests", "caracal", "compile_speed", "front_speed", "lex_speed", "every_f32"}
+PYTHONS = {"python", "python3", "py"}
+BUILDING_SCRIPTS = ("update_messages.py", "plant.py")
+
 # Build files whose text must not hold a forbidden flag, and the ones whose comments start with #.
 BUILD_FILE = re.compile(r"(^CMakeLists\.txt|^CMakePresets\.json|\.cmake)$")
 HASH_COMMENTS = re.compile(r"(^CMakeLists\.txt|\.cmake)$")
@@ -85,6 +91,8 @@ class Command:
     words: list
     text: str
     after_success: bool = False
+    # Run through nice, below normal priority.
+    low_priority: bool = False
 
 
 # The programs a command line runs, heredoc bodies left out. Quoted text is masked while splitting, so a ; inside a
@@ -108,14 +116,51 @@ def commands_run(command_line):
         masked_words = part.split()
         while masked_words and BEFORE_PROGRAM.match(masked_words[0]):
             masked_words.pop(0)
+        low_priority = strip_wrappers(masked_words)
         if not masked_words:
             continue
         # The program's name from its original word: a quoted path names a program, not a message.
         words = [re.sub(r"\x00\d+\x00", '""', word) for word in masked_words]
         after_success = index > 0 and pieces[index - 1] == "&&"
         commands.append(Command(program=program_name(unmask(masked_words[0])), words=words, text=unmask(part).strip(),
-                                after_success=after_success))
+                                after_success=after_success, low_priority=low_priority))
     return commands
+
+
+# Takes `timeout 600` and `nice -n 10` off the front of a command's words, so the program they run is its program;
+# whether a nice was among them.
+def strip_wrappers(words):
+    low_priority = False
+    while words:
+        wrapper = program_name(words[0])
+        if wrapper == "timeout":
+            words.pop(0)
+            while words and words[0].startswith("-"):
+                words.pop(0)
+            if words:
+                words.pop(0)
+        elif wrapper == "nice":
+            low_priority = True
+            words.pop(0)
+            if words and words[0] == "-n":
+                del words[:2]
+            elif words and re.fullmatch(r"-\d+", words[0]):
+                words.pop(0)
+        else:
+            return low_priority
+    return low_priority
+
+
+# Why a command line must not run, or None: a build or test at normal priority, which takes every core from the
+# user's calls and games (the user's rule, Dec 6 2026). The suite's script lowers its own priority.
+def normal_priority_run(command_line):
+    for command in commands_run(command_line):
+        heavy = (command.program in BUILDERS or command.program in TEST_PROGRAMS or
+                 (command.program in PYTHONS and any(word.endswith(BUILDING_SCRIPTS) for word in command.words)))
+        if heavy and not command.low_priority:
+            return (f"Builds and tests run at low priority (the user's rule): in Bash, 'nice -n 10 {command.text}'; "
+                    f"the whole suite through tools/visible_tests.ps1, which lowers its own.")
+    return None
 
 
 # Why a command line must not run, or None: a heredoc whose body holds a backslash. The Bash tool turns \n in a
@@ -460,7 +505,7 @@ def commit_reminders():
 def check_commands(event):
     command_line = event.get("tool_input", {}).get("command", "")
     problem = (forbidden_flags(command_line) or untagged_run(command_line) or heredoc_backslash(command_line) or
-               backup_outside(command_line))
+               backup_outside(command_line) or normal_priority_run(command_line))
     subcommands = [name for name, _ in git_subcommands(command_line)]
     if problem is None and ("commit" in subcommands or "merge" in subcommands):
         branch = git("rev-parse", "--abbrev-ref", "HEAD")
