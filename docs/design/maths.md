@@ -5,6 +5,7 @@ Part of [Caracal's design](../DESIGN.md): `sqrt`, `sin`, `cos`, `floor`, `round`
 ## Decimals to whole numbers
 
 - **`round` breaks a tie toward the even neighbour** (the user's choice, Dec 6 2026): `round(0.5)` is 0, `round(1.5)` and `round(2.5)` are 2, `round(-2.5)` is -2. **Why:** no bias, halves going up as often as down, so sums of rounded values don't drift; IEEE 754's default, and Python's, numpy's and Julia's, so a Python habit gives the right answer. Away from zero (Rust, C) is school's way but biased; both are one instruction.
+- **A decimal variable made whole is an `i64`; a whole number comes back as it is, its type kept; a written decimal gives a written whole number,** exact, taking the type it meets as any written number does (`tiny: u8 = round(2.5)` is 2). These follow from the rules for written numbers ([numbers.md](numbers.md)) and Python's `floor(5)` being 5.
 - **`floor`, `round` and `trunc` of a decimal that doesn't fit stop the program,** as `->` does (the user's choice, Dec 6 2026): `floor(1e30)` and `round(nan)` give "error at run time: 1e30 doesn't fit in i64"; a written one is an error while compiling. **Why:** the rule every whole number already keeps, a sum's overflow and `300 -> u8` alike; Rust's saturating, `nan` becoming 0, hides the bug behind a believable answer, and `clamp` asks for the edges by name.
 
 ## Square roots

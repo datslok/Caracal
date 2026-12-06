@@ -32,3 +32,18 @@ print(sqrt(x = 2.0))
 # message at 6: not-a-value: `sqrt` is a function, not a value (4)
 # help: call it with `()`
 f := sqrt
+# A written decimal rounded is a written whole number: worked out while compiling, so what can't be whole is an
+# error there, and the answer must fit the type it meets.
+# message at 13: number-doesnt-fit: nan doesn't fit in any whole number (3)
+print(floor(nan))
+# message at 13: number-doesnt-fit: -inf doesn't fit in any whole number (4)
+print(round(-inf))
+# message at 13: number-doesnt-fit: `floor(300.5)` is too large for a u8; the largest is 255 (12)
+small: u8 = floor(300.5)
+# message at 7: number-doesnt-fit: `trunc(1e30)` is too large for an i64; the largest is 9223372036854775807 (11)
+print(trunc(1e30))
+# floor, round and trunc take one number too.
+# message at 7: wrong-argument-count: `round` takes 1 argument, but was given 2 (5)
+print(round(2.5, 1))
+# message at 13: mismatched-types: `trunc` takes a number, but this is a bool (5)
+print(trunc(1 < 2))

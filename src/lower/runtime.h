@@ -76,6 +76,9 @@ public:
     // "… 300 doesn't fit in u8", a conversion's value read with its own type's sign.
     void conversionOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, program::Type type,
                             std::string_view place);
+    // "… 1e30 doesn't fit in i64", a decimal of its own type made whole (docs/design/maths.md).
+    void decimalDoesntFit(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type decimalType,
+                          program::Type type, std::string_view place);
     void divisionByZero(llvm::IRBuilder<>& builder, std::string_view place);
     // "… a range's step can't be 0".
     void zeroStep(llvm::IRBuilder<>& builder, std::string_view place);
@@ -132,6 +135,9 @@ private:
     llvm::Function* binaryErrorFunction = nullptr;
     llvm::Function* negationError = nullptr;
     llvm::Function* conversionError = nullptr;
+    // caracal.decimalDoesntFit, one for each decimal type, as its writer is.
+    llvm::Function* decimalError = nullptr;
+    llvm::Function* f32Error = nullptr;
     llvm::Function* divisionError = nullptr;
     llvm::Function* zeroStepError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
