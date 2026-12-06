@@ -1,12 +1,12 @@
 count := 3
-# message at 7: not-true-or-false: `count` is an i64, not a bool (5)
+# message at 7: not-a-bool: `count` is an i64, not a bool (5)
 # help: compare it, as in `count != 0`
 while count:
     count -= 1
-# message at 4: not-true-or-false: `count + 1` is an i64, not a bool (9)
+# message at 4: not-a-bool: `count + 1` is an i64, not a bool (9)
 # help: compare it, as in `count + 1 != 0`
 if count + 1:
     print(1)
-# message at 7: not-true-or-false: `count` is an i64, not a bool (5)
+# message at 7: not-a-bool: `count` is an i64, not a bool (5)
 # help: compare it, as in `count != 0`
 print(count and count < 2)

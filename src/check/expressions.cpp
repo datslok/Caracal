@@ -1137,7 +1137,7 @@ std::optional<program::InstructionId> BodyChecker::condition(const Operand& oper
     }
     if (!fits(operand, Type::boolean)) {
         const std::string_view text = context.textOf(operand.span);
-        context.report(diagnostics::Kind::notTrueOrFalse, operand.span,
+        context.report(diagnostics::Kind::notABool, operand.span,
                        std::format("`{}` is {}, not a bool", text, describeOperand(operand)),
                        {{.text = std::format("compare it, as in `{} != 0`", text)}});
         return std::nullopt;

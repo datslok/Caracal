@@ -225,3 +225,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `True` and `False` are told as unknown names, then taken as meant, so their fix is `sure` and the next line sees a bool.
 - The message kind keeps its name, `not-true-or-false`; only the words changed.
 - Planted bugs caught: the two printed texts swapped; the `True` fix marked `maybe`; a lesson's expected `True`.
+
+### `rename-not-a-bool` (Dec 6 2026)
+
+- The user's choice: the kind `not-true-or-false` renamed `not-a-bool`, to match its words; its test file renamed alike. Nothing outside the repo used it.
+- Seen to fail first: the message files changed before the compiler.

@@ -18,6 +18,6 @@ small := count < 4
 odd := small == g
 # message at 7: mismatched-types: `+` takes numbers, but this is a bool (5)
 print(small + 1)
-# message at 11: not-true-or-false: `count` is an i64, not a bool (5)
+# message at 11: not-a-bool: `count` is an i64, not a bool (5)
 # help: compare it, as in `count != 0`
 print(not count)
