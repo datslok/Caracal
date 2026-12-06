@@ -211,3 +211,116 @@ print(sin(q))
     CHECK_EQUAL(run.output, "-0.0\n1.0\nnan\nnan\nnan\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// `clamp(x, interval)` (the user's choice, docs/design/maths.md): below the start gives the start, past the end the
+// end; the number and the ends have one type, as a sum's sides do, so a written end takes the number's type.
+TEST(clampKeepsANumberInsideAnInterval) {
+    const ProgramRun run = buildAndRun("clamp", R"(x := 300
+print(clamp(x, 0 .. 255))
+n := -5
+print(clamp(n, 0 .. 255))
+m := 100
+print(clamp(m, 0 .. 255))
+small: u8 = 200
+print(clamp(small, 0 .. 100))
+p := 900.0
+screen := 0.0 .. 800.0
+print(clamp(p, screen))
+print(clamp(-3.5, screen))
+h: f32 = 2.5
+print(clamp(h, 0 .. 1))
+whole := 3
+print(clamp(whole, 0.0 .. 1.5))
+w := 10
+print(clamp(p, 0 .. w))
+low := -2
+print(clamp(n, low .. 7))
+)");
+    CHECK_EQUAL(run.output, "255\n0\n100\n100\n800.0\n0.0\n1.0\n1.5\n10.0\n-2\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A left-out end gives the nearest number of the type inside (the user's choice, docs/design/maths.md): the whole
+// number next to it, or the next decimal, so `floor` of a clamp to `0.0 ..< 800.0` is always a pixel of 800.
+TEST(clampToALeftOutEndGivesTheNearestNumberInside) {
+    const ProgramRun run = buildAndRun("clampOpenEnds", R"(x := 300
+print(clamp(x, 0 ..< 256))
+print(clamp(x - 400, 0 <.. 10))
+top: u8 = 255
+print(clamp(top, 0 ..< top))
+p := 900.0
+screen := 0.0 ..< 800.0
+print(clamp(p, screen))
+print(floor(clamp(p, screen)))
+q := -5.0
+print(clamp(q, 0.0 <.. 1.0))
+h: f32 = 9.0
+print(clamp(h, 0.0 ..< 1.0))
+w := 10
+print(clamp(p, 0 ..< w))
+print(clamp(q, -1.0 <..< 1.0))
+)");
+    CHECK_EQUAL(run.output,
+                "255\n1\n254\n799.9999999999999\n799\n5e-324\n0.99999994\n9.999999999999998\n" "-0.9999999999999999\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// IEEE's answers: nan in gives nan, the infinities are clamped as any number, and an infinite open end gives the
+// largest decimal.
+TEST(clampOfSpecialValues) {
+    const ProgramRun run = buildAndRun("clampSpecial", R"(d := nan
+print(clamp(d, 0.0 .. 1.0))
+i := inf
+print(clamp(i, 0.0 .. 1.0))
+print(clamp(-i, 0.0 .. 1.0))
+print(clamp(i, 0.0 ..< inf))
+z := -0.0
+print(clamp(z, 0.0 .. 1.0))
+)");
+    CHECK_EQUAL(run.output, "nan\n1.0\n0.0\n1.7976931348623157e308\n-0.0\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// All written, it is worked out while compiling: a written number out, taking the type it meets.
+TEST(aWrittenClampIsWorkedOutWhileCompiling) {
+    const ProgramRun run = buildAndRun("clampWritten", R"(print(clamp(300, 0 .. 255))
+tiny: u8 = clamp(300, 0 .. 255)
+print(tiny)
+print(clamp(2.5, 0 .. 1))
+print(clamp(9.0, 0.0 ..< 1.0))
+f: f32 = clamp(9.0, 0.0 ..< 1.0)
+print(f)
+print(clamp(5, 0 <.. 3))
+print(clamp(-5, 0 <.. 3))
+print(clamp(nan, 0.0 .. 1.0))
+)");
+    CHECK_EQUAL(run.output, "255\n255\n1.0\n0.9999999999999999\n0.99999994\n3\n1\nnan\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Limits the wrong way round, or holding nothing of the type, stop the program (the user's choice,
+// docs/design/maths.md), each end shown in its own type.
+TEST(clampToAnEmptyIntervalStopsTheProgram) {
+    const ProgramRun reversed = buildAndRun("clampReversed", R"(low := 10
+high := 3
+x := 5
+print(clamp(x, low .. high))
+)");
+    CHECK_EQUAL(reversed.errors, runtimeError("can't clamp to an empty interval, 10 .. 3", 4, 7));
+    CHECK_EQUAL(reversed.exitCode, runtimeErrorExitCode);
+    const ProgramRun open = buildAndRun("clampOpenEmpty", R"(a := 1.0
+x := 5.0
+print(clamp(x, a <..< a))
+)");
+    CHECK_EQUAL(open.errors, runtimeError("can't clamp to an empty interval, 1.0 <..< 1.0", 3, 7));
+    const ProgramRun edge = buildAndRun("clampEdgeEmpty", R"(top: u8 = 255
+print(clamp(top, top <.. top))
+)");
+    CHECK_EQUAL(edge.errors, runtimeError("can't clamp to an empty interval, 255 <.. 255", 2, 7));
+    const ProgramRun nanEnd = buildAndRun("clampNanEnd", R"(q := nan
+small: f32 = 2.0
+print(clamp(small, 0 ..< (q -> f32)))
+)");
+    CHECK_EQUAL(nanEnd.errors, runtimeError("can't clamp to an empty interval, 0.0 ..< nan", 3, 7));
+}

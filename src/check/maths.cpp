@@ -28,6 +28,7 @@ constexpr std::array maths = {
     MathsName{.text = "floor", .function = MathsFunction::floor},
     MathsName{.text = "round", .function = MathsFunction::round},
     MathsName{.text = "trunc", .function = MathsFunction::truncate},
+    MathsName{.text = "clamp", .function = MathsFunction::clamp},
 };
 
 // A written number's answer as the program works it out, in the decimal type it may meet.
@@ -71,7 +72,10 @@ std::span<const MathsName> mathsNames() {
 Operand BodyChecker::callMaths(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan) {
     const auto function = static_cast<MathsFunction>(callee.id);
     const auto row = std::ranges::find(maths, function, &MathsName::function);
-    if (!oneUnnamedArgument(row->text, callee, arguments)) {
+    if (function == MathsFunction::clamp) {
+        return callClamp(callee, arguments, callSpan);
+    }
+    if (!unnamedArguments(row->text, callee, arguments, 1)) {
         return {.kind = OperandKind::error};
     }
     const Operand& argument = arguments.front();
@@ -89,6 +93,8 @@ Operand BodyChecker::callMaths(const Operand& callee, const std::vector<Operand>
     case MathsFunction::round:
     case MathsFunction::truncate:
         return madeWhole(function, argument, callSpan);
+    case MathsFunction::clamp:
+        break;
     }
     throw std::logic_error("an unknown maths function");
 }

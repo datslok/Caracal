@@ -47,3 +47,37 @@ print(trunc(1e30))
 print(round(2.5, 1))
 # message at 13: mismatched-types: `trunc` takes a number, but this is a bool (5)
 print(trunc(1 < 2))
+# clamp takes a number and an interval (the user's choice); three numbers, the usual habit, get a sure fix.
+v := 7
+# message at 7: wrong-argument-count: `clamp` takes a number and an interval, but was given 3 numbers (5)
+# help: write the limits as an interval, `0 .. 255`
+# fix sure: 16 (6) "0 .. 255"
+print(clamp(v, 0, 255))
+# message at 7: wrong-argument-count: `clamp` takes 2 arguments, but was given 1 (5)
+print(clamp(v))
+# message at 16: mismatched-types: `clamp` keeps a number inside an interval, such as `0 .. 255`, but this is a whole number (1)
+print(clamp(v, 5))
+# message at 16: mismatched-types: `clamp` keeps a number inside an interval, such as `0 .. 255`, but this is a Range[i64] (12)
+print(clamp(v, 0 .. 10 by 2))
+# message at 13: mismatched-types: `clamp` takes a number, but this is a bool (5)
+print(clamp(1 < 2, 0 .. 1))
+# message at 16: unknown-parameter: `clamp` has no parameter `to` (2)
+# help: take out `to =`
+# fix maybe: 16 (5) ""
+print(clamp(v, to = 0 .. 1))
+# A written end takes the number's type, so it must fit it; two typed apart are an error offering `->`.
+byte: u8 = 7
+# message at 24: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+print(clamp(byte, 0 .. 300))
+single: f32 = 1.0
+wide := 0.0 .. 2.0
+# message at 21: mismatched-types: `clamp`'s number and the interval's ends have one type, but these are an f32 and an Interval[f64] (4)
+# help: convert one with `->`, so they have one type
+print(clamp(single, wide))
+# All written and empty: it would surely stop, so an error while compiling.
+# message at 16: empty-interval: this interval is empty (6)
+# help: to count down, write `3 .. 1 by -1`
+# message at 16: empty-clamp: can't clamp to an empty interval, 3 .. 1 (6)
+print(clamp(5, 3 .. 1))
+# message at 16: empty-clamp: can't clamp to an empty interval, 2 <..< 3 (8)
+print(clamp(5, 2 <..< 3))

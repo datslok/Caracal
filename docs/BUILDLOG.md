@@ -8,92 +8,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 | [buildlog/phase-2.md](buildlog/phase-2.md) | 2, the first program |
 | [buildlog/phase-3-part-1.md](buildlog/phase-3-part-1.md) | 3, numbers and functions: its Dec 3 entries |
 | [buildlog/phase-3-part-2.md](buildlog/phase-3-part-2.md) | 3, numbers and functions: its Dec 4 entries |
+| [buildlog/phase-3-part-3.md](buildlog/phase-3-part-3.md) | 3, numbers and functions: its Dec 5 entries |
 
 ---
 
 ## Phase 3: Numbers and functions
-
-### `function-copies` (Dec 5 2026)
-
-- Groundwork for untyped parameters, whose bodies can only be checked once a call says what each parameter is: bodies are now checked when a call needs them, not in an order fixed up front (`checkingOrder` and its walk over the calls are gone).
-- Each function holds its own instructions and locals, numbered from 0: with one shared list, a paused body's instructions would mix with the one checked meanwhile. Lowering and the tests' printout read them per function.
-- A body pauses at the call itself, before popping anything: `run` stops with its place kept (range, node, next short circuit) and resumes there. A call never starts a short circuit's right side, so stopping before the short-circuit step is safe.
-- A paused body's names are hidden and shown again (`Scopes::hide`, `show`), each once per pause, so the cost grows with the pauses, not with the program. Without hiding, the called body saw the caller's locals and indexed past its own: a crash, not a wrong message.
-- `recursion-needs-return-type` now comes from the call that finds its callee still open, once for each caller and callee, its "through" the next function on the stack: the same messages as the old walk gave.
-- Measured: 100,000 functions in a chain, each waiting for the next, check in the test's 0.5 s (with the rest of its 13 tests).
-- Plants caught: names not hidden (the message files crash); resuming from the range's start (three tests); never pausing (both new tests).
-
-### `copies-per-argument-types` (Dec 5 2026)
-
-- A parameter's type may be left out: each call's argument types key a copy of the body, a written number an i64 or an f64. Definitions (`FunctionInfo`) and copies (`CopyInfo`) are split; each copy is one function of the program, the call naming the copy.
-- A function with every type written gets its copy with its first line, so it keeps its place in file order before the script; copies made for calls follow. A function nothing calls, its types left out, makes no copy yet: its names are checked in the next step.
-- A call finds its copy in its definition's own list, so the search grows with the types that function is called with, not with the program.
-- `recursion-needs-return-type` is told once per pair of definitions, so two copies of one function calling themselves give one message.
-- Plants caught: a copy never reused (copies made without end, the test stopped at its 10 s limit); a written number always keying an i64.
-
-### `uncalled-names-checked` (Dec 5 2026)
-
-- A definition nothing called, a type left out, has its body checked once at the end, in file order: each untyped parameter is a local already reported, so what is built on it stays silent and the rest is reported (the user's choice, A over names only: the C++ way, and no second walk to keep in step).
-- That check's body is a scratch one, joining no program; a call in it needing a copy makes none and gives an error operand, while a call of a fully typed function finds the copy made with its first line.
-- `finish` keeps the return-type checks (a missing return or two return types still show) but writes nothing back for a body with no copy.
-- Plant caught: calls in an uncalled body making copies (3 functions, not 2).
-
-### `format-hooks` (Dec 5 2026)
-
-- Two mistakes at count 3, the user's yes to both: C++ edited by a script skipped the Edit hook's formatting; clang-format split long string literals mid-word, differently on each run.
-- A PostToolUse hook on Bash and PowerShell formats the C++ files git sees changed or new (`changed-format`); committed files untouched cost nothing.
-- The format check refuses a word split across adjacent literals, naming the line and pointing to a raw string; escapes before the quote pass. No such split was in the repo.
-- Plants caught: escapes not skipped (the passing cases refused); new files left out of the hook (a new header stayed unformatted).
-
-### `return-above-self-call` (Dec 5 2026)
-
-- A `return` above a function's call to itself settles its type (the Dec 3 rule), so `fib(n)` with no types runs for `fib(20)` and `fib(10.0)`; through another function too.
-- A written number returned above settles it as the type it takes anywhere (the user's choice, A): `fact(5)` works, `fact(5.0)` clashes, "returns an i64 on line 13 but an f64 on line 14".
-- The open body publishes on its copy as it goes: the settled type, or the written numbers' guess; a call of itself turns the guess into the type, and the body takes it at its next return or its end, so one pass, no re-checking.
-- The message now says why: "calls itself before any `return` says what it gives"; its exact fix (`fib(n: i64) -> i64 :=`) is still its own roadmap step.
-- `true` and `false` aren't built in yet: the even/odd test returns 1 and 0.
-- Plants caught: the guess not taken by the call (`fact` refused); a settled type not published (`fib` refused).
-
-### `errors-in-copies` (Dec 5 2026)
-
-- A mistake inside a copy points at the failing line, with a note per call that made the copy, out to the script; the user's choice of note shape, B: each call shown as a message shows its line, best for learners and agents alike.
-- Messages gained notes: printed with their own ` --> ` and underline, a line each in the short form, a `notes` list in JSON (always there, empty for none).
-- Copies failing at one place with the same kind and words give one message; held until every body is checked, then given their notes, so the order stays the file's.
-- Past `maxCallNotes` (10, 0 for all) a chain keeps its 5 nearest and 5 furthest calls, as Clang; a new `check::Options` holds it.
-- The recursion test now names the `fact(5.0)` call too.
-- Plant caught: alike messages never merged (the merge test and a message file failed).
-
-### `always-true-every-copy` (Dec 5 2026)
-
-- "Always true" inside a copy goes out only when every copy of its function warned at that place (the Dec 3 rule): `isAlive(health) := health >= 0` is quiet when called with a u8 and an i64, and warns with its call when only u8s call it.
-- Built on the held copy messages: grouped by place, whatever the words, then counted against the function's copies, so the cost grows with the warnings held.
-- Printing true or false isn't built yet, so the tests keep the answers in variables.
-- Plant caught: warning when one copy warned (the quiet test failed).
-
-### `copy-names-in-stack` (Dec 5 2026)
-
-- Copies were already one machine function each, in the order their calls made them; the step left was the name.
-- The call stack names a copy by its parameters as a definition writes them (the user's choice, B): `in grow(x: i64, n: i64)`; a function with every type written keeps `in grow`.
-- The name is the function's entry in LLVM's debug data, which the stack table already reads, so nothing in the runtime changed.
-- True or false has no spelling yet, so a copy taking one is named with those words until it has one.
-- `twoBuildsAreIdentical` now builds a program with several copies, so their order is held byte for byte.
-- Seen to fail first: the stack said `in grow`.
-
-### `tuple-values` (Dec 5 2026)
-
-- Tuples are a third kind of built type: a row of the TypeTable holding the part types and names, keyed by all of them in an ordered map, so `(x: f64, y: f64)` and `(y: f64, x: f64)` are two types and the cost grows with the shapes used.
-- The parser counts commas on a bracket's stack entry, so `(a)` stays a `paren` and `(a, b)` is a `tuple` with no look-ahead; a named part waits on the same stack as an operator does, till its `,` or `)`.
-- Lowered as LLVM's literal struct, `insertvalue` and `extractvalue`, as intervals are; LLVM's tip to keep aggregates in memory one field at a time waits for a measurement that shows it matters.
-- Printing writes each piece on its own, `(`, the parts, `, `, `)`: the number printers now take whether to end the line. Each piece is a system call, as every print is until output is buffered.
-- The first plant of "read part 0" crashed LLVM rather than failing a test (the types disagree); a plant keeping the types, the wrong part by name, showed a test missed by the filter `Tuple` (MISTAKES.md).
-- Found on the way: `==` on intervals and ranges crashed lowering; now `not-built-yet`, with tuples' (MISTAKES.md).
-- Mixing named and unnamed parts became an error (`all-or-no-names`), changing one part was built (`change-one-part`); passing and returning tuples wait for their substep, `copyKey` making no copy for one.
-
-### `change-one-part` (Dec 5 2026)
-
-- `r.low = 1.0` and `pair[1][0] = 5`: a part read from a variable remembers the variable and the parts' numbers, so the assignment reads each tuple on the way, rebuilds it with the new part (`withPart`, LLVM's `insertvalue`) innermost first, and writes the variable back. LLVM folds that into one store.
-- `+=` and the rest come free: the part is an ordinary value to the arithmetic, then written back the same way.
-- Planting "change part 0 instead" crashed the checker (part 0 had another type); planting "write back the old value", which keeps every type, failed the test cleanly.
 
 ### `unpacking` (Dec 6 2026)
 
@@ -287,3 +206,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found planning `clamp`: `r: Interval[u8] = 0 .. 10` and an `Interval[f32]` argument `0.0 .. 2.0` were errors, a written interval made at once as an `Interval[i64]` or `[f64]`, against the rule that written numbers take the type they meet.
 - Two written ends now make a `writtenInterval` operand, made by `materialize` in the type it meets, the path written tuples take; mixed ends (`0 ..< n`) are made at once as before. Returns before the type is settled are redone end by end.
 - Planted bugs: skipping a returned interval's type was caught by LLVM's verifier; skipping only its end's retyping went uncaught, the run's values being the same.
+
+### `maths-clamp` (Dec 6 2026)
+
+- `clamp(x, interval)` in `check/clamp.cpp`: the number and the ends take one type as a sum's sides do; written ends are made in it (the `writtenInterval` of `written-intervals`), typed whole ends meeting a decimal are converted while running. All written, it is worked out while compiling, whole numbers exactly.
+- A left-out end gives the nearest number inside: a whole end plus or minus one, a decimal end IEEE's nextUp by its bits (no LLVM intrinsic does it), the same `std::nextafter` folding written ones. At the type's edge, `255 <.. 255` in a u8, moving would wrap, so it counts as empty.
+- An empty interval stops the program, the ends in their own type and the form picked while running (`caracal.emptyClamp`, one per end type); all written, `empty-clamp` while compiling. `clamp(x, 0, 255)` gets the sure fix "write `0 .. 255`".
+- Planted bugs caught: nextUp stepping the wrong way (2 tests), the edge check dropped, a written open start ignored. The one-argument check became `unnamedArguments(…, count)`.

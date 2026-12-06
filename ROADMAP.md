@@ -216,7 +216,7 @@ Milestone: a projectile simulation printing a table.
     - [x] `floor`, `round`, `trunc` to `i64`, stopping when it doesn't fit; written ones worked out while compiling: `maths-rounding`
     - [x] `sin` and `cos` from LLVM libc in the runtime, correctly rounded, folded alike while compiling: `maths-sin-cos`
     - [x] An interval of two written ends takes the type it meets, as a written tuple does: `written-intervals`
-    - [ ] `clamp(x, interval)`: empty stops, an open end the nearest inside; `clamp(x, 0, 255)` gets the sure fix
+    - [x] `clamp(x, interval)`: empty stops, an open end the nearest inside; `clamp(x, 0, 255)` gets the sure fix
     - [ ] `fastPower(x, n)` by repeated squaring, decimals with a whole exponent
     - [ ] The lesson's section on maths functions; the projectile example uses them
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built

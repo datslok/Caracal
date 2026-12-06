@@ -86,4 +86,5 @@
 | [buildlog/phase-2.md](buildlog/phase-2.md) | The build log's part for phase 2, the first program |
 | [buildlog/phase-3-part-1.md](buildlog/phase-3-part-1.md) | The build log's first part for phase 3, numbers and functions: its Dec 3 entries |
 | [buildlog/phase-3-part-2.md](buildlog/phase-3-part-2.md) | The build log's second part for phase 3: its Dec 4 entries |
+| [buildlog/phase-3-part-3.md](buildlog/phase-3-part-3.md) | The build log's third part for phase 3: its Dec 5 entries |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

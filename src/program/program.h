@@ -36,6 +36,9 @@ enum class MathsFunction : std::uint8_t {
     floor,
     round,
     truncate,
+    // `first` kept inside the interval `third`, of its type or whole ends meeting a decimal; a left-out end gives the
+    // nearest number of the type inside; an empty interval stops the program at `at` (the user's choices).
+    clamp,
 };
 
 enum class Op : std::uint8_t {

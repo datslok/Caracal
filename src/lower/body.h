@@ -88,6 +88,18 @@ private:
     llvm::Value* maths(const program::Instruction& instruction);
     llvm::Value* madeWhole(const program::Instruction& instruction, llvm::Value* value,
                            program::MathsFunction function);
+    // The lowest and highest numbers of a type inside an interval's ends, and whether there are none.
+    struct Limits {
+        llvm::Value* low;
+        llvm::Value* high;
+        llvm::Value* empty;
+    };
+    llvm::Value* clamp(const program::Instruction& instruction, llvm::Value* number);
+    Limits wholeLimits(llvm::Value* start, llvm::Value* end, llvm::Value* openStart, llvm::Value* openEnd,
+                       program::Type type);
+    Limits decimalLimits(llvm::Value* start, llvm::Value* end, llvm::Value* openStart, llvm::Value* openEnd);
+    // The next decimal above the value, or below it; an infinity past which there is none stays as it is.
+    llvm::Value* nextDecimal(llvm::Value* value, bool up);
     llvm::Value* convert(const program::Instruction& instruction);
     llvm::Value* convertWhole(llvm::Value* value, program::Type from, program::Type to, base::Position at);
     llvm::Value* compare(const program::Instruction& instruction);
