@@ -23,9 +23,17 @@ bool isAssignment(lex::TokenKind kind) {
 
 } // namespace
 
-// The line's first token picks its kind, a keyword or a name followed by `:=`, `:` or a function's brackets.
+// The line's first token picks its kind: a keyword, a name followed by `:=`, `:`, `,` or a function's brackets, or
+// what starts an unpacking.
 bool Parser::parseStatement() {
     switch (kind()) {
+    case lex::TokenKind::underscore: {
+        const lex::TokenKind next = kindAt(current + 1);
+        const bool unpacks = next == lex::TokenKind::comma || next == lex::TokenKind::colonEqual;
+        return unpacks ? parseUnpacking() : parseExpressionLine();
+    }
+    case lex::TokenKind::leftParen:
+        return startsUnpacking() ? parseUnpacking() : parseExpressionLine();
     case lex::TokenKind::ifKeyword:
         return parseIf();
     case lex::TokenKind::elifKeyword:
@@ -54,6 +62,9 @@ bool Parser::parseStatement() {
     }
     if (next == lex::TokenKind::colon) {
         return parseTypedDefinition();
+    }
+    if (next == lex::TokenKind::comma) {
+        return parseUnpacking();
     }
     if (next == lex::TokenKind::leftParen && startsFunction()) {
         return parseFunction();
@@ -139,7 +150,7 @@ bool Parser::parseBare(NodeKind nodeKind) {
 
 // `x := value`
 bool Parser::parseDefinition(NodeKind nodeKind) {
-    definedName = here();
+    definedNames = {here()};
     take(NodeKind::bindingName);
     const lex::TokenIndex define = here();
     ++current;
@@ -164,7 +175,7 @@ bool Parser::parseConst() {
     if (next == lex::TokenKind::colon) {
         return parseTypedDefinition(NodeKind::typedConstDefinition);
     }
-    definedName = here();
+    definedNames = {here()};
     ++current;
     fail(diagnostics::Kind::expectedEqual, "a const needs `:=` and its value, as in `const g := 9.81`");
     return false;
@@ -172,7 +183,7 @@ bool Parser::parseConst() {
 
 // `x: Type = value`
 bool Parser::parseTypedDefinition(NodeKind nodeKind) {
-    definedName = here();
+    definedNames = {here()};
     take(NodeKind::bindingName);
     const lex::TokenIndex colon = here();
     ++current;
@@ -244,10 +255,117 @@ bool Parser::changesSomething() const {
     }
 }
 
+// Whether a line starting `(` unpacks, `(a, b), c := t`: a comma outside every bracket before a `:=` outside them.
+// Read only for lines starting with a bracket, once, so parsing still grows with the tokens.
+bool Parser::startsUnpacking() const {
+    int depth = 0;
+    bool comma = false;
+    for (std::uint32_t index = current;; ++index) {
+        switch (kindAt(index)) {
+        case lex::TokenKind::leftParen:
+        case lex::TokenKind::leftSquare:
+            ++depth;
+            break;
+        case lex::TokenKind::rightParen:
+        case lex::TokenKind::rightSquare:
+            --depth;
+            break;
+        case lex::TokenKind::comma:
+            comma = comma || depth == 0;
+            break;
+        case lex::TokenKind::colonEqual:
+            if (depth == 0) {
+                return comma;
+            }
+            break;
+        case lex::TokenKind::endOfLine:
+        case lex::TokenKind::endOfFile:
+            return false;
+        default:
+            break;
+        }
+    }
+}
+
+// `a, b := pair`, `x, (y, _) := t`: names, `_` and brackets of them, split by commas, then `:=` and the value.
+bool Parser::parseUnpacking() {
+    add(NodeKind::unpackStart, here());
+    if (!parseUnpackParts(false)) {
+        return false;
+    }
+    if (kind() == lex::TokenKind::equal) {
+        // Its own step (ROADMAP.md).
+        fail(diagnostics::Kind::notBuiltYet, "changing several variables at once isn't built yet");
+        return false;
+    }
+    if (kind() != lex::TokenKind::colonEqual) {
+        fail(diagnostics::Kind::expectedEqual, "expected `:=` and a value after the names, as in `a, b := pair`");
+        return false;
+    }
+    const lex::TokenIndex define = here();
+    ++current;
+    if (!parseExpression()) {
+        return false;
+    }
+    add(NodeKind::unpacking, define);
+    return endLine();
+}
+
+// Two or more parts split by commas, as a tuple has (docs/design/functions.md).
+bool Parser::parseUnpackParts(bool inBrackets) {
+    const lex::TokenIndex first = here();
+    std::uint32_t count = 0;
+    while (true) {
+        if (!parseUnpackPart()) {
+            return false;
+        }
+        ++count;
+        if (kind() != lex::TokenKind::comma) {
+            break;
+        }
+        ++current;
+    }
+    if (inBrackets && kind() != lex::TokenKind::rightParen) {
+        fail(diagnostics::Kind::expectedClosingBracket, "expected `,` or `)` after a name");
+        return false;
+    }
+    if (count >= 2) {
+        return true;
+    }
+    report(diagnostics::Kind::tooFewParts, first,
+           inBrackets ? "brackets here hold two or more names split by commas, as in `(b, c)`"
+                      : "`_` alone keeps nothing; unpacking takes two or more names, as in `a, _ := pair`");
+    failed = true;
+    return false;
+}
+
+// A name, `_`, or brackets holding more of them.
+bool Parser::parseUnpackPart() {
+    switch (kind()) {
+    case lex::TokenKind::name:
+        definedNames.push_back(here());
+        take(NodeKind::bindingName);
+        return true;
+    case lex::TokenKind::underscore:
+        take(NodeKind::ignoredPart);
+        return true;
+    case lex::TokenKind::leftParen:
+        take(NodeKind::parenStart);
+        if (!parseUnpackParts(true)) {
+            return false;
+        }
+        take(NodeKind::unpackGroup);
+        return true;
+    default:
+        fail(diagnostics::Kind::expectedName, "expected a name, `_` or brackets of them, as in `a, (b, _) := pair`");
+        return false;
+    }
+}
+
 // `name(parameters) -> Type :=` then a value on the line, an instruction on the line (a block of that one line,
 // giving nothing), or a block below it.
 bool Parser::parseFunction() {
-    definedName = here();
+    definedNames = {here()};
     take(NodeKind::functionStart);
     take(NodeKind::parametersStart);
     while (kind() != lex::TokenKind::rightParen) {

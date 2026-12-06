@@ -1,0 +1,17 @@
+# Unpacking (docs/design/functions.md): one name or `_` per part, by position, brackets for a part that is a tuple.
+pair := (1, (2.5, 3))
+# message at 1: wrong-part-count: `pair` has 2 parts, so it unpacks into 2 names, not 3 (7)
+a, b, c := pair
+# message at 5: wrong-part-count: `pair[1]` has 2 parts, so it unpacks into 2 names, not 3 (7)
+d, (e, f, g) := pair
+# message at 1: mismatched-types: only a tuple unpacks into `(h, i)`, but `pair[0]` is an i64 (6)
+(h, i), j := pair
+# message at 9: mismatched-types: only a tuple unpacks into several names, but this is a whole number (1)
+k, l := 5
+# The names of a failed unpacking are defined, so their uses give no second message.
+print(a + d + h + k)
+# message at 4: already-defined: `m` is already defined on line 9 (1)
+m, m := (1, 2)
+x := 1
+# message at 1: already-defined: `x` is already defined on line 10 (1)
+x, y := (1, 2)

@@ -91,6 +91,10 @@ private:
     bool parseFunction();
     bool parseParameter();
     bool parseExpressionLine();
+    bool parseUnpacking();
+    bool parseUnpackParts(bool inBrackets);
+    bool parseUnpackPart();
+    bool startsUnpacking() const;
     bool startsFunction() const;
     bool startsHeader() const;
     bool changesSomething() const;
@@ -148,8 +152,8 @@ private:
     std::uint32_t current = 0;
     // A failed line has reported its one message.
     bool failed = false;
-    // The name the line defines, so a failure leaves an invalid definition at it rather than an error statement.
-    std::optional<lex::TokenIndex> definedName;
+    // The names the line defines, so a failure leaves an invalid definition at each rather than an error statement.
+    std::vector<lex::TokenIndex> definedNames;
     // An `if` line failed: its `elif` and `else` lines are skipped in silence, with their blocks.
     bool skippingClauses = false;
 };

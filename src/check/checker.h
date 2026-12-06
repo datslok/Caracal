@@ -135,6 +135,8 @@ enum class OperandKind : std::uint8_t {
     shortCircuit,
     // A tuple part's name before its `:=`: `id` is the NameId.
     partName,
+    // Where an unpacking's names begin.
+    unpackStart,
 };
 
 struct Operand {
@@ -441,6 +443,13 @@ private:
     Operand readPart(const Operand& tuple, std::uint32_t part, base::Span span);
     program::InstructionId withPartChanged(std::uint32_t local, const std::vector<std::uint32_t>& path,
                                            program::InstructionId value);
+    // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
+    void unpack(std::uint32_t node);
+    void unpackInto(const std::vector<std::uint32_t>& targets, std::optional<program::InstructionId> whole,
+                    program::Type type, const std::string& written);
+    void definePart(std::uint32_t node, std::optional<program::InstructionId> part, program::Type type);
+    std::vector<std::uint32_t> subtreeRoots(std::uint32_t first, std::uint32_t end) const;
+    base::Span spanOfTargets(const std::vector<std::uint32_t>& targets) const;
     // Why a value of this type can't be printed yet, or nothing if it can.
     std::optional<std::string> unprintable(program::Type type) const;
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);

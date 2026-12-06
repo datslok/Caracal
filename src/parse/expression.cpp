@@ -90,6 +90,9 @@ bool Parser::parseOperand(bool& callJustOpened) {
         case lex::TokenKind::decimal:
             take(NodeKind::decimal);
             return true;
+        case lex::TokenKind::underscore:
+            fail(diagnostics::Kind::underscoreHoldsNothing, "`_` means 'don't care', so it holds nothing");
+            return false;
         case lex::TokenKind::leftParen:
             pending.push_back({.kind = Pending::Kind::paren, .token = here()});
             take(NodeKind::parenStart);

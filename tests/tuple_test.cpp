@@ -68,6 +68,44 @@ print(total)
     CHECK_EQUAL(run.output, "(3, 4.5)\n(3, 4.5)\n9\n");
 }
 
+// Unpacking gives each part a name by position, nested in brackets; `_` keeps nothing; each name is a variable of
+// its own, holding a copy.
+TEST(unpackingNamesEachPart) {
+    const ProgramRun run = buildAndRun("tupleUnpacking", R"(r := (low := 2.0, high := 9.5)
+low, high := r
+print(high - low)
+pair := (7, (8, 9.5))
+x, (y, z) := pair
+print(x + y)
+print(z)
+_, (_, w) := pair
+print(w)
+(p, q), s := ((1, 2), 3)
+print(p + q + s)
+x = 0
+print(pair[0])
+small: u8 = 250
+n, _ := (small, 0)
+n += 5
+print(n)
+)");
+    CHECK_EQUAL(run.output, "7.5\n15\n9.5\n9.5\n6\n7\n255\n");
+}
+
+TEST(unpackingWorksInFunctionsAndLoops) {
+    const ProgramRun run = buildAndRun("tupleUnpackingInBodies", R"(sum(n: i64) -> i64 :=
+    a, b := (n, n * 2)
+    return a + b
+print(sum(3))
+total := 0
+for i in 0 ..< 3:
+    p, q := (i, i * 10)
+    total += p + q
+print(total)
+)");
+    CHECK_EQUAL(run.output, "9\n33\n");
+}
+
 // A part of a tuple in a variable changes like the variable (the user's rule), by name or written number, nested too,
 // with `+=` and the rest; a copy made before keeps its own value.
 TEST(aTuplesPartChangesInPlace) {
