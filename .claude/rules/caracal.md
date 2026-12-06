@@ -24,6 +24,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `a < b > c` chains any way | chains only one way: `0 < x ≤ 1`, `a == b == c`; mixed directions are errors | syntax.md |
 | `a and b or c`, `i + 1 % n`, `x / 2 * pi`, `not a == b` | maths order as usual; brackets needed: `and` with `or`; `%` with `+ - * / //`; after `/`, `//` (`a * b / c` is fine); `not` before a comparison (`a != b`) | syntax.md |
 | `if items:`, `while n:` | conditions, `and`, `or`, `not` take true or false: `while n != 0:` | syntax.md |
+| `True`, `False` | `true`, `false`, of type `bool`; printed `true` | names.md |
 | `lambda x: x*x` | `x => x^2` | syntax.md |
 | `class C:` | `C := struct`, `I := interface`; no inheritance, `use Body` embeds | structs.md |
 | `_private` | `private` keyword; public by default; a name starting with `_` is an error | structs.md |
@@ -39,7 +40,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls":` | tests.md |
 
-**Keywords:** Python's spellings plus `const mut struct interface private use raises test shared weak where end by`, all reserved now (names.md).
+**Keywords:** Python's spellings (but `true false`) plus `const mut struct interface private use raises test shared weak where end by`, all reserved now (names.md).
 
 **Same as Python:** indentation (spaces only; tabs are errors; only brackets join lines, no `\` at a line's end), `#` comments, `//` floor division, `%` remainder, `/` real division (also on integers), `if`/`for`/`while`, `try:`/`except`, tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
 

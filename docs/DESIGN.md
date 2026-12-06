@@ -66,7 +66,7 @@ To decide, roughly in this order:
 - Whether an empty slice still checks its ends lie inside the array (`u[7 .. 6]` on five elements): Python never checks a slice's ends, Julia lets any empty one through *(from memory)*; phase 4, with lists ([intervals](design/intervals.md))
 - Changing a `for` loop's variable inside the loop (`for i in 0 ..< n:` then `i = 2`): Python allows it, for the next round only; until decided it is `not-built-yet`
 - A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects
-- Smaller ones kept in their topic files: `true`, `false` and a "nothing" value ([names](design/names.md)); the GPU call's spelling ([building](design/building.md))
+- Smaller ones kept in their topic files: a "nothing" value ([names](design/names.md)); the GPU call's spelling ([building](design/building.md))
 - The function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))
 - Smaller ones from the number rules ([research](research/NUMBER_RULES.md)), for when they're built: unpacking a tuple by name (Julia's `(; high, low) = r`); Python's `/` and `*` marking parameters only unnamed or only named; whether a function passed as a value keeps its defaults (C++ and Swift drop them); a decimal range by its number of points (numpy's `linspace`)
 - Whether a call also writes `mut` (`move(mut ball)`), so a change shows at the call too, as Swift's `&` does *(from memory)*

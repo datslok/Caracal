@@ -30,9 +30,17 @@ Part of [Caracal's design](../DESIGN.md): how names are written and which maths 
 
 **Rule (the user's, Dec 2 2026): every word of a decided feature is a keyword from the start,** in Python's spelling where Python has one, so it can't be a name (`if := 3` is an error):
 
-`if elif else for in while break continue return and or not const mut struct interface private use import from try except raises test shared weak where end by`
+`if elif else for in while break continue return and or not true false const mut struct interface private use import from try except raises test shared weak where end by`
 
-**Why:** a program never breaks later because its variable became a keyword, and examples never pick these as names; `end` too, so `u[end]` can't mean a variable. A new feature's word joins the list with its decision. `true`, `false` and a "nothing" value wait for the booleans' decision.
+**Why:** a program never breaks later because its variable became a keyword, and examples never pick these as names; `end` too, so `u[end]` can't mean a variable. A new feature's word joins the list with its decision. A "nothing" value waits for its own decision.
+
+## True and false
+
+**The type of true and false is `bool`** (the user's choice, Dec 6 2026): `found: bool = false`, `isInside(p: f64) -> bool :=`. **Why:** it belongs with the short lowercase built-in types, `i64` and `f64`: languages with lowercase number types spell it lowercase (Rust, Zig, Odin, Go, Nim, C++), those with `Int64` capitalize it (Swift, Julia, Mojo); and it is Python's name for the type. `Bool` follows the PascalCase rule for types but would sit oddly beside `i64`; `boolean` is the whole word but the longest, breaking the short pattern ([research](../research/BOOLEANS.md)).
+
+**Its values are `true` and `false`, printed as written** (the user's choice, Dec 6 2026), both keywords. Python's `True` and `False` are errors with the sure fix "write `true`". **Why:** they match `bool` and the other lowercase built-in words (`inf`, `nan`, `and`), and a capitalized value would read as a type's name under the PascalCase rule, the reason Swift kept them lowercase; Python's `bool` beside `True` is the mismatch left behind. Printing them otherwise than written has no gain ([research](../research/BOOLEANS.md)).
+
+**Messages name the type "a bool"** (the user's choice, Dec 6 2026), as they name "an i64": "`count` is an i64, not a bool". **Why:** the type has a name now, and messages use every other type's; "true or false" would read oddly inside a tuple's type, `(true or false, f64)`, so messages would mix both.
 
 ## Maths symbols, typed either way
 
