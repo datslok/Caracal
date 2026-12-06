@@ -221,6 +221,8 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return {.kind = OperandKind::function, .span = span, .id = binding.id};
     case BindingKind::print:
         return {.kind = OperandKind::print, .span = span};
+    case BindingKind::maths:
+        return {.kind = OperandKind::maths, .span = span, .id = binding.id};
     case BindingKind::infinity:
         return {.kind = OperandKind::decimalNumber, .span = span, .decimal = std::numeric_limits<double>::infinity()};
     case BindingKind::notANumber:
@@ -315,6 +317,7 @@ bool BodyChecker::isValue(const Operand& operand) {
         return false;
     case OperandKind::function:
     case OperandKind::print:
+    case OperandKind::maths:
         context.report(diagnostics::Kind::notAValue, operand.span,
                        std::format("`{}` is a function, not a value", context.textOf(operand.span)),
                        {{.text = "call it with `()`"}});
@@ -1191,6 +1194,9 @@ Operand BodyChecker::call(std::uint32_t node) {
     case OperandKind::print:
         result = callPrint(callee, arguments);
         break;
+    case OperandKind::maths:
+        result = callMaths(callee, arguments, span);
+        break;
     case OperandKind::function:
         result = callFunction(callee, arguments, span);
         break;
@@ -1204,11 +1210,12 @@ Operand BodyChecker::call(std::uint32_t node) {
     return result;
 }
 
-Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>& arguments) {
+bool BodyChecker::oneUnnamedArgument(std::string_view name, const Operand& callee,
+                                     const std::vector<Operand>& arguments) {
     if (arguments.size() != 1) {
         context.report(diagnostics::Kind::wrongArgumentCount, callee.span,
-                       std::format("`print` takes 1 argument, but was given {}", arguments.size()));
-        return {.kind = OperandKind::error};
+                       std::format("`{}` takes 1 argument, but was given {}", name, arguments.size()));
+        return false;
     }
     const Operand& argument = arguments.front();
     if (argument.argumentName) {
@@ -1216,14 +1223,19 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
         const base::Span label = {.start = argument.argumentNameSpan.start,
                                   .length = argument.span.start.value - argument.argumentNameSpan.start.value};
         context.report(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
-                       std::format("`print` has no parameter `{}`", context.names.text(*argument.argumentName)),
+                       std::format("`{}` has no parameter `{}`", name, context.names.text(*argument.argumentName)),
                        {{.text = std::format("take out `{} =`", context.names.text(*argument.argumentName)),
                          .fix = diagnostics::Fix{.edits = {{.span = label, .text = ""}}}}});
+        return false;
+    }
+    return argument.kind != OperandKind::error && isValue(argument);
+}
+
+Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>& arguments) {
+    if (!oneUnnamedArgument("print", callee, arguments)) {
         return {.kind = OperandKind::error};
     }
-    if (argument.kind == OperandKind::error || !isValue(argument)) {
-        return {.kind = OperandKind::error};
-    }
+    const Operand& argument = arguments.front();
     if (typeOf(argument)) {
         if (const std::optional<std::string> why = unprintable(argument.type)) {
             context.report(diagnostics::Kind::notBuiltYet, argument.span, *why);

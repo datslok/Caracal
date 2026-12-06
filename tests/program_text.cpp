@@ -59,6 +59,8 @@ const char* opName(Op op) {
         return "call";
     case Op::print:
         return "print";
+    case Op::maths:
+        return "maths";
     case Op::ifStart:
         return "ifStart";
     case Op::elseStart:

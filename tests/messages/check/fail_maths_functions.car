@@ -1,0 +1,34 @@
+# The built-in maths functions' mistakes (docs/design/maths.md).
+# A written negative's square root is nan, as at run time, with a warning naming the clearer spelling.
+# message at 12: negative-square-root: the square root of a written -4.0 is nan (4)
+# help: write `nan` if you mean it
+# fix sure: 7 (10) "nan"
+print(sqrt(-4.0))
+# message at 12: negative-square-root: the square root of a written -2 is nan (2)
+# help: write `nan` if you mean it
+# fix sure: 7 (8) "nan"
+print(sqrt(-2))
+# message at 9: negative-square-root: the square root of a written -1.0 is nan (4)
+# help: write `nan` if you mean it
+# fix sure: 7 (9) "nan"
+print(√(-1.0))
+# From a const, no warning: only a negative typed in place.
+const below := -1.0
+print(sqrt(below))
+# -0.0's square root is -0.0, not nan: no warning.
+print(sqrt(-0.0))
+# One argument, a number, unnamed.
+# message at 7: wrong-argument-count: `sqrt` takes 1 argument, but was given 0 (4)
+print(sqrt())
+# message at 7: wrong-argument-count: `sqrt` takes 1 argument, but was given 2 (4)
+print(sqrt(1.0, 2.0))
+# message at 12: mismatched-types: `sqrt` takes a number, but this is a bool (5)
+print(sqrt(1 < 2))
+# message at 12: unknown-parameter: `sqrt` has no parameter `x` (1)
+# help: take out `x =`
+# fix maybe: 12 (4) ""
+print(sqrt(x = 2.0))
+# A function, not a value.
+# message at 6: not-a-value: `sqrt` is a function, not a value (4)
+# help: call it with `()`
+f := sqrt

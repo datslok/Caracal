@@ -245,3 +245,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Surprise: a bare `-DLIBC_MATH_SKIP_ACCURATE_PASS` does nothing, the headers reading a bit of `LIBC_MATH`; measured properly, skipping gains 10%.
 - Eight decisions of the user's, in the new maths.md; the user asked for an imaginary `sqrt`, then two `sqrt`s: one `sqrt`, the type deciding.
 - `clamp`'s example in numbers.md rewritten to the interval form.
+
+### `maths-sqrt` (Dec 6 2026)
+
+- One list of the maths functions' names (`check/maths.cpp`), bound as built-ins; one `maths` instruction whose second field names the function, so each new function adds a row and a case, not an instruction.
+- `print`'s argument checks (one, unnamed, a value) shared as `oneUnnamedArgument`, not copied.
+- A written argument is worked out by `std::sqrt` in both decimal types: exact by IEEE, so the same bits as the program's `llvm.sqrt`.
+- A written negative warns `negative-square-root` with the sure fix `nan`, as a written `0.0` divisor does; a const's doesn't.
+- Planted bugs caught: lowering skipping the root (4 tests); a const's negative warned (the message file).

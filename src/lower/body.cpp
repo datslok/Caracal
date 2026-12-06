@@ -147,6 +147,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::print:
         print(valueOf(instruction.first), operandType(instruction), true);
         return nullptr;
+    case Op::maths:
+        return maths(instruction);
     case Op::makeTuple:
         return makeTuple(instruction);
     case Op::tuplePart:

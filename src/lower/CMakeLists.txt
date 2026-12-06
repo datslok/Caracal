@@ -2,6 +2,7 @@ add_library(lower STATIC
     body.cpp
     debug_locations.cpp
     lower.cpp
+    maths.cpp
     options.cpp
     runtime.cpp
     windows_calls.cpp
