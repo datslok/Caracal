@@ -52,7 +52,11 @@ BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> fu
         return;
     }
     info = &context.functions[context.copies[*copy].definition];
-    defineParameters(context.copies[*copy].parameterTypes);
+    if (context.copies[*copy].given.empty()) {
+        defineParameters(context.copies[*copy].parameterTypes);
+    } else {
+        startFilling();
+    }
 }
 
 BodyChecker::BodyChecker(Context& context, UncalledDefinition uncalled)
@@ -100,6 +104,9 @@ std::optional<std::uint32_t> BodyChecker::run() {
     for (; nextRange < queued.size(); ++nextRange) {
         const parse::NodeRange range = queued[nextRange];
         if (!rangeStarted) {
+            if (filling) {
+                bindGivenBefore(fillingParameters[nextRange]);
+            }
             startRange(range);
         }
         for (; cursor < range.end; ++cursor) {
@@ -121,6 +128,12 @@ std::optional<std::uint32_t> BodyChecker::run() {
             visit(cursor);
         }
         rangeStarted = false;
+        if (filling) {
+            takeDefault(fillingParameters[nextRange]);
+        }
+    }
+    if (filling) {
+        return callFilled();
     }
     return std::nullopt;
 }
@@ -169,18 +182,26 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
         return std::nullopt;
     }
     const FunctionInfo& called = context.functions[callee.id];
-    const std::optional<std::vector<Operand>> arguments =
+    const std::optional<OrderedArguments> arguments =
         argumentsInOrder(called, std::vector<Operand>(start.base(), operands.end()));
     if (!arguments) {
         return std::nullopt;
     }
+    bool leavesDefaultOut = false;
+    bool leavesBrokenOut = false;
+    for (std::size_t index = 0; index < arguments->given.size(); ++index) {
+        leavesDefaultOut = leavesDefaultOut || !arguments->given[index];
+        leavesBrokenOut = leavesBrokenOut || (!arguments->given[index] && called.brokenDefaults[index]);
+    }
     const std::optional<std::vector<Type>> key = copyKey(called, *arguments);
-    if (!key) {
+    // A broken default's calls stay silent, so no filler is made for them (callFunction).
+    if (!key || leavesBrokenOut || (leavesDefaultOut && uncalledBody)) {
         return std::nullopt;
     }
     // A copy too deep isn't made: the call reports it.
     const std::optional<std::uint32_t> needed =
-        context.copyFor(callee.id, *key, joined(callee.span, context.nodeSpan(node)), copy);
+        context.copyFor(callee.id, *key, joined(callee.span, context.nodeSpan(node)), copy,
+                        leavesDefaultOut ? arguments->given : std::vector<bool>{});
     if (!needed || called.returnWritten || context.copies[*needed].state != BodyState::unchecked) {
         return std::nullopt;
     }
@@ -714,7 +735,13 @@ void BodyChecker::loopJump(std::uint32_t node) {
 }
 
 void BodyChecker::finish() {
-    if (info != nullptr) {
+    if (filling) {
+        // A filler gives what the definition's copy gives.
+        context.copies[*copy].returnType = filledReturn;
+        program::Function& filler = context.program.functions[function];
+        filler.returnType = filledReturn.value_or(Type::nothing);
+        filler.parameterCount = static_cast<std::uint32_t>(context.copies[*copy].parameterTypes.size());
+    } else if (info != nullptr) {
         takeSettledReturnType();
         const bool oneLine = context.node(info->bodyBegin).kind != parse::NodeKind::blockStart;
         if (oneLine) {

@@ -71,6 +71,26 @@ print(fib(90))
 
 Ninety steps instead of about 10¹⁹ calls. A better method beats a faster computer.
 
+## Defaults and names
+
+A parameter can have a default, the value it takes when a call leaves it out. Name an argument to skip the ones before it:
+
+```car
+speed(time: f64, start: f64 = 0.0, pull: f64 = 9.81) := start + pull * time
+
+print(speed(2.0))
+print(speed(2.0, 5.0))
+print(speed(2.0, pull = 1.62))
+```
+
+```output
+19.62
+24.62
+3.24
+```
+
+The last one falls on the Moon. A default is worked out at each call that leaves it out, as if you had written it there, and it may use the parameters to its left: `rectangle(width: f64, height: f64 = width)` makes `rectangle(3.0)` a square. Parameters with defaults come last, and once you name an argument, name the ones after it too.
+
 ## Try it
 
 - Write `cube(x: i64)` and print `cube(3)`.

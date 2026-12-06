@@ -20,3 +20,26 @@ fine(x: i64, y = x * 2, z = x + y) := z
 print(fine(1, 2, 3))
 # A broken default left out: the call stays silent.
 print(whole())
+# A mistake depending on the types a call gives waits for that call, which a note names.
+# message at 18: mismatched-types: `y` is an i64, but this is an f64 (1)
+# note at 17:7: x is an f64 where the call leaves out `y` (9)
+half(x, y: i64 = x) := y
+print(half(2.5))
+print(half(3))
+print(fine(1))
+# A mistake in the copy a filled-in call needs names the call once: the filling in is never seen.
+needsWhole(x: i64) := x
+# message at 34: wrong-argument-type: `needsWhole` takes an i64 here, but this is an f64 (1)
+# note at 23:7: x is an f64 and scale is an i64 in this copy, made by the call (9)
+pass(x, scale = 1) := needsWhole(x)
+print(pass(2.5))
+# A default may leave out another function's default.
+square(width, height = width) := width * height
+boxed(side, area = square(side)) := area
+print(boxed(2.5))
+# Calling itself through its filling in, with no return above, needs its return type written.
+# message at 1: recursion-needs-return-type: `forever` calls itself before any `return` says what it gives, so write its return type after `->` (7)
+# note at 31:7: n is an i64 and unit is an i64 in this copy, made by the call (10)
+forever(n, unit = 1) :=
+    return unit + forever(n - 1)
+print(forever(3))

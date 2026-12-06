@@ -29,7 +29,7 @@ void BodyChecker::checkDefaults() {
             checkNodes(*info->defaults[index]);
             defaultOf.reset();
             const Operand value = pop();
-            if (type != Type::nothing && value.kind != OperandKind::error && isValue(value) && !fits(value, type)) {
+            if (value.kind != OperandKind::error && isValue(value) && type != Type::nothing && !fits(value, type)) {
                 reportMisfit(value, type, info->parameterSpans[index],
                              std::format("`{}` is {}, but this is {}", context.names.text(name), describe(type),
                                          describeOperand(value)));
@@ -46,6 +46,105 @@ void BodyChecker::checkDefaults() {
                  type == Type::nothing ? LocalRole::broken : LocalRole::parameter);
     }
     context.scopes.close();
+}
+
+// The given parameters become the filler's first locals, in order, out of reach until a default to their right is
+// worked out; the left-out ones' defaults are queued, each to be defined as its parameter.
+void BodyChecker::startFilling() {
+    filling = true;
+    const CopyInfo& filler = context.copies[*copy];
+    parameterLocals.assign(info->parameterNames.size(), std::nullopt);
+    std::size_t next = 0;
+    for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
+        if (!filler.given[index]) {
+            fillingParameters.push_back(index);
+            queue(*info->defaults[index]);
+            continue;
+        }
+        const auto local = static_cast<std::uint32_t>(body().locals.size());
+        body().locals.push({.name = info->parameterNames[index],
+                            .type = filler.parameterTypes[next++],
+                            .storage = program::LocalId{.value = local}});
+        roles.push_back(LocalRole::parameter);
+        parameterLocals[index] = local;
+    }
+}
+
+// The parameters left of `parameter` brought in reach, given or worked out; a name taken twice stays out, as the
+// definition's check did.
+void BodyChecker::bindGivenBefore(std::size_t parameter) {
+    for (; boundParameters < parameter; ++boundParameters) {
+        const base::NameId name = info->parameterNames[boundParameters];
+        const std::optional<std::uint32_t> local = parameterLocals[boundParameters];
+        if (!local || context.scopes.find(name).kind != BindingKind::none) {
+            continue;
+        }
+        context.scopes.define(
+            name, {.kind = BindingKind::local, .id = *local, .definedAt = info->parameterSpans[boundParameters].start});
+    }
+}
+
+// A default's value, as if the caller had written it: its parameter's written type, else its own (a written number
+// an i64 or an f64). One that is no value, or doesn't fit, leaves its parameter without a local, so no call is made.
+void BodyChecker::takeDefault(std::size_t parameter) {
+    const Operand value = pop();
+    const base::NameId name = info->parameterNames[parameter];
+    const std::optional<Type> declared = info->parameterTypes[parameter];
+    if (value.kind == OperandKind::error || !isValue(value)) {
+        return;
+    }
+    if (declared && !fits(value, *declared)) {
+        reportMisfit(value, *declared, info->parameterSpans[parameter],
+                     std::format("`{}` is {}, but this is {}", context.names.text(name), describe(*declared),
+                                 describeOperand(value)));
+        return;
+    }
+    const Type type = declared.value_or(defaultType(value));
+    const program::InstructionId stored = materialize(value, type);
+    const auto local = static_cast<std::uint32_t>(body().locals.size());
+    body().locals.push({.name = name, .type = type, .storage = program::LocalId{.value = local}});
+    roles.push_back(LocalRole::parameter);
+    emit({.op = program::Op::writeLocal, .first = local, .second = stored.value});
+    parameterLocals[parameter] = local;
+}
+
+/*
+ * The definition's copy called with every parameter, its value returned. The copy is found first, so a filler pauses
+ * for one whose return type must be worked out, as a call in a body does (bodyNeededAt); a parameter left without a
+ * local was reported, and the filler's type stays unknown, so its calls are silent.
+ */
+std::optional<std::uint32_t> BodyChecker::callFilled() {
+    if (filledCalled) {
+        return std::nullopt;
+    }
+    const auto definition = context.copies[*copy].definition;
+    const base::Span callSpan = context.copies[*copy].madeBy.value();
+    std::vector<Operand> arguments;
+    std::vector<Type> key;
+    for (const std::optional<std::uint32_t> local : parameterLocals) {
+        if (!local) {
+            filledCalled = true;
+            return std::nullopt;
+        }
+        const Type type = body().locals[program::LocalId{.value = *local}].type;
+        arguments.push_back({.kind = OperandKind::local, .span = callSpan, .type = type, .id = *local});
+        key.push_back(type);
+    }
+    const std::optional<std::uint32_t> needed = context.copyFor(definition, key, callSpan, copy);
+    context.copies[*copy].fills = needed;
+    if (needed && !info->returnWritten && context.copies[*needed].state == BodyState::unchecked) {
+        return needed;
+    }
+    filledCalled = true;
+    const Operand callee = {.kind = OperandKind::function, .span = callSpan, .id = definition};
+    const Operand result = callFunction(callee, arguments, callSpan);
+    if (result.kind == OperandKind::nothing) {
+        filledReturn = Type::nothing;
+    } else if (result.kind != OperandKind::error) {
+        filledReturn = result.type;
+        emit({.op = program::Op::returnValue, .type = result.type, .first = result.id});
+    }
+    return std::nullopt;
 }
 
 // A default naming its own parameter or one after it: out of reach, since only those to its left are known when it

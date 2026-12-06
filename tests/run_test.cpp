@@ -250,6 +250,78 @@ print(first(b = 2.5, a = 7))
     CHECK_EQUAL(run.exitCode, 0);
 }
 
+// A left-out argument takes its default, which may use the parameters to its left; an untyped one takes its value's
+// type, as if the caller had written it (docs/design/functions.md).
+TEST(defaultsFillInLeftOutArguments) {
+    const ProgramRun run =
+        buildAndRun("defaults", R"(simulate(steps: i64, dt: f64 = 0.5, damping: f64 = 0.0) := steps * dt - damping
+rectangle(width, height = width) := width * height
+step(x, dt = 0.5) := x + dt
+ratio(x: f64, over: f64 = 2) := x / over
+print(ratio(3.0))
+print(simulate(10))
+print(simulate(10, damping = 1.0))
+print(simulate(10, 0.25))
+print(rectangle(3))
+print(rectangle(2.5))
+print(step(1.0))
+print(step(1, 2))
+)");
+    CHECK_EQUAL(run.output, "1.5\n5.0\n4.0\n2.5\n9\n6.25\n1.5\n3\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Each call works its defaults out anew, after the arguments it was given, left to right (docs/design/functions.md).
+TEST(defaultsAreWorkedOutAtEachCall) {
+    const ProgramRun run = buildAndRun("defaultsPerCall", R"(tell(x: i64) -> i64 :=
+    print(x)
+    return x
+digits(a, b = tell(a + 1), c = tell(b + 1)) := 100 * a + 10 * b + c
+print(digits(1))
+print(digits(1, c = tell(9)))
+print(digits(4, 5))
+)");
+    CHECK_EQUAL(run.output, "2\n3\n123\n9\n2\n129\n6\n456\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A function leaving out its own default calls itself through the filling in.
+TEST(defaultsFillInRecursiveCalls) {
+    const ProgramRun run = buildAndRun("defaultsRecursive", R"(depth(n: i64, unit: i64 = 1) -> i64 :=
+    if n == 0:
+        return 0
+    return unit + depth(n - 1)
+count(n, unit = 1) -> i64 :=
+    if n == 0:
+        return 0
+    return unit + count(n - 1)
+steps(n, unit = 1) :=
+    if n == 0:
+        return 0
+    return unit + steps(n - 1)
+print(depth(5))
+print(count(4))
+print(steps(3))
+)");
+    CHECK_EQUAL(run.output, "5\n4\n3\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A default stopping the program does so at its own place, as if the caller had written it there: the call stack
+// shows no frame for the filling in.
+TEST(aDefaultsRunTimeErrorShowsNoFillingIn) {
+    const ProgramRun run = buildAndRun("defaultError", R"(grow(x: i64, big: i64 = x * 1000000000000) -> i64 := big
+update(x: i64) -> i64 := grow(x) + 1
+print(update(10000000))
+)");
+    CHECK_EQUAL(run.errors, textLines({"error at run time: 10000000 * 1000000000000 doesn't fit in i64",
+                                       " --> program.car:1:27 in update", "called from program.car:3:7"}));
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
 // A parameter with no type: each call runs the copy made for its argument types.
 TEST(untypedParametersRunPerArgumentTypes) {
     const ProgramRun run = buildAndRun("untypedParameters", R"(double(x) := 2 * x
