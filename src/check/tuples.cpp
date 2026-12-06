@@ -36,8 +36,7 @@ Operand BodyChecker::tuple(base::Span closeSpan) {
         shape.parts.push_back(defaultType(part));
     }
     const Type type = context.program.types.intern(std::move(shape));
-    const bool written = std::ranges::any_of(
-        parts, [](const Operand& part) { return isConstant(part) || part.kind == OperandKind::writtenTuple; });
+    const bool written = std::ranges::any_of(parts, isWritten);
     if (!written) {
         return valueOperand(makeTuple(parts, type), type, span);
     }

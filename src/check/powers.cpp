@@ -16,12 +16,8 @@ using program::isNumber;
 using program::Op;
 using program::Type;
 
-bool isWritten(const Operand& operand) {
-    return operand.kind == OperandKind::wholeNumber || operand.kind == OperandKind::decimalNumber;
-}
-
 bool isDecimalSide(const Operand& operand) {
-    return operand.kind == OperandKind::decimalNumber || (!isWritten(operand) && isDecimal(operand.type));
+    return operand.kind == OperandKind::decimalNumber || (!isConstant(operand) && isDecimal(operand.type));
 }
 
 // A negative power written in the code, `10^-3`: its answer is a decimal (the user's rule, docs/design/powers.md).
@@ -45,7 +41,7 @@ Operand BodyChecker::power(base::Span opSpan, const Operand& number, const Opera
     const base::Span span = joined(number.span, exponent.span);
     const Operand broken = {.kind = OperandKind::error, .span = span};
     for (const Operand* side : {&number, &exponent}) {
-        if (!isWritten(*side) && !isNumber(side->type)) {
+        if (!isConstant(*side) && !isNumber(side->type)) {
             context.report(diagnostics::Kind::mismatchedTypes, side->span,
                            std::format("`^` takes numbers, but this is {}", describe(side->type)));
             return broken;
@@ -94,7 +90,7 @@ Operand BodyChecker::decimalPower(base::Span opSpan, const Operand& number, cons
                        {{.text = std::format("write `{}`", fix)}});
         return {.kind = OperandKind::error, .span = span};
     }
-    if (isWritten(number) && isWritten(exponent)) {
+    if (isConstant(number) && isConstant(exponent)) {
         Operand folded = foldDecimalPower(number, exponent, span);
         folded.span = span;
         return folded;
@@ -114,7 +110,7 @@ Operand BodyChecker::decimalPower(base::Span opSpan, const Operand& number, cons
 // A whole exponent as a value of its own type; a written one in the widest type holding it, checked to fit as any
 // written number is.
 program::InstructionId BodyChecker::wholeExponent(const Operand& exponent) {
-    if (isWritten(exponent)) {
+    if (isConstant(exponent)) {
         return materialize(exponent, writtenExponentType(exponent.whole));
     }
     return materialize(exponent, exponent.type);

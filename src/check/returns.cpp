@@ -32,7 +32,7 @@ void BodyChecker::returnValue(const Operand& value) {
     }
     takeSettledReturnType();
     const std::uint32_t line = context.lineOf(value.span.start);
-    if (!returnType && (isConstant(value) || value.kind == OperandKind::writtenTuple)) {
+    if (!returnType && isWritten(value)) {
         // Its type waits for a return that decides one: a written number takes the type it meets, as do a written
         // tuple's numbers.
         const Type guess = defaultType(value);
@@ -139,13 +139,21 @@ void BodyChecker::settleReturnType(Type type) {
 }
 
 // A written number made again in the type it met, in the place of the one made before; a written tuple's numbers each
-// so, and its tuples given their types. Its parts already typed stay as they are.
+// so, and its tuples given their types; a written interval's ends alike. Its parts already typed stay as they are.
 void BodyChecker::redoPending(const Operand& written, program::InstructionId at, Type type) {
     if (isConstant(written)) {
         const std::size_t end = body().instructions.size();
         const program::InstructionId redone = materialize(written, type);
         body().instructions[at] = body().instructions[redone];
         body().instructions.truncate(end);
+        return;
+    }
+    if (written.kind == OperandKind::writtenInterval) {
+        body().instructions[at].type = type;
+        const Type element = context.program.types.shape(type).element;
+        const program::Instruction made = body().instructions[at];
+        redoPending(written.writtenParts[0], program::InstructionId{.value = made.first}, element);
+        redoPending(written.writtenParts[1], program::InstructionId{.value = made.second}, element);
         return;
     }
     if (written.kind != OperandKind::writtenTuple) {
@@ -172,7 +180,7 @@ Type BodyChecker::pendingGuess() {
 }
 
 // Two returns as one: written numbers to a decimal if either is one, a typed side if the other fits it, tuples part by
-// part; none when they clash.
+// part, intervals end by end; none when they clash.
 std::optional<Operand> BodyChecker::joinedReturns(const Operand& left, const Operand& right) {
     if (isConstant(left) && isConstant(right)) {
         return left.kind == OperandKind::decimalNumber ? left : right;
@@ -184,8 +192,11 @@ std::optional<Operand> BodyChecker::joinedReturns(const Operand& left, const Ope
         }
         return std::nullopt;
     }
+    if (left.kind == OperandKind::writtenInterval && right.kind == OperandKind::writtenInterval) {
+        return joinedIntervals(left, right);
+    }
     for (const auto& [typed, other] : {std::pair(&left, &right), std::pair(&right, &left)}) {
-        if (typed->kind != OperandKind::writtenTuple && typeOf(*typed) && fits(*other, typed->type)) {
+        if (!isWritten(*typed) && typeOf(*typed) && fits(*other, typed->type)) {
             Operand joined = *typed;
             joined.type = context.joinNames(typed->type, other->type);
             return joined;
@@ -209,6 +220,21 @@ std::optional<Operand> BodyChecker::joinedTuples(const Operand& left, const Oper
         shape.parts[part] = defaultType(joined.writtenParts[part]);
     }
     joined.type = context.program.types.intern(std::move(shape));
+    return joined;
+}
+
+// Two written intervals' ends as one element type: an f64 if any end is a decimal.
+Operand BodyChecker::joinedIntervals(const Operand& left, const Operand& right) {
+    Operand joined = left;
+    for (std::size_t end = 0; end < joined.writtenParts.size(); ++end) {
+        if (right.writtenParts[end].kind == OperandKind::decimalNumber) {
+            joined.writtenParts[end] = right.writtenParts[end];
+        }
+    }
+    const bool decimal = std::ranges::any_of(joined.writtenParts,
+                                             [](const Operand& end) { return end.kind == OperandKind::decimalNumber; });
+    joined.type = context.program.types.intern(
+        {.kind = program::BuiltKind::interval, .element = decimal ? program::Type::f64 : program::Type::i64});
     return joined;
 }
 
