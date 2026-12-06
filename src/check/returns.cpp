@@ -1,0 +1,215 @@
+#include "check/checker.h"
+
+#include <algorithm>
+#include <format>
+
+namespace check {
+
+using program::Op;
+using program::Type;
+
+void BodyChecker::returnValue(const Operand& value) {
+    statementReturns(true);
+    if (value.kind == OperandKind::error || !isValue(value)) {
+        brokenReturn = true;
+        return;
+    }
+    const std::string_view name = context.names.text(info->name);
+    if (info->returnWritten) {
+        if (!info->writtenReturnType) {
+            return;
+        }
+        if (!fits(value, *info->writtenReturnType)) {
+            context.report(diagnostics::Kind::mismatchedTypes, value.span,
+                           std::format("`{}` returns {}, but this is {}", name, describe(*info->writtenReturnType),
+                                       describeOperand(value)));
+            return;
+        }
+        const program::InstructionId result = materialize(value, *info->writtenReturnType);
+        emit({.op = Op::returnValue, .type = *info->writtenReturnType, .first = result.value});
+        return;
+    }
+    takeSettledReturnType();
+    const std::uint32_t line = context.lineOf(value.span.start);
+    if (!returnType && (isConstant(value) || value.kind == OperandKind::writtenTuple)) {
+        // Its type waits for a return that decides one: a written number takes the type it meets, as do a written
+        // tuple's numbers.
+        const Type guess = defaultType(value);
+        const program::InstructionId placeholder = materialize(value, guess);
+        const program::InstructionId returned =
+            emit({.op = Op::returnValue, .type = guess, .first = placeholder.value});
+        pendingReturns.push_back({.constant = value, .value = placeholder, .returnInstruction = returned});
+        if (copy) {
+            context.copies[*copy].returnGuess = pendingGuess();
+        }
+        return;
+    }
+    if (!returnType) {
+        returnTypeLine = line;
+        settleReturnType(value.type);
+    }
+    if (!fits(value, *returnType)) {
+        context.report(diagnostics::Kind::returnTypesDiffer, value.span,
+                       std::format("`{}` returns {} on line {} but {} on line {}", name, describe(*returnType),
+                                   returnTypeLine, describeOperand(value), line));
+        return;
+    }
+    // A tuple's names join those of the returns before (the user's choice, docs/design/tuples.md).
+    returnType = context.joinNames(*returnType, value.type);
+    if (copy) {
+        context.copies[*copy].returnType = returnType;
+    }
+    const program::InstructionId result = materialize(value, *returnType);
+    emit({.op = Op::returnValue, .type = *returnType, .first = result.value});
+}
+
+void BodyChecker::returnNothing(base::Span span) {
+    statementReturns(true);
+    if (info == nullptr) {
+        context.report(diagnostics::Kind::returnOutsideFunction, span, "`return` is only for inside a function");
+        return;
+    }
+    takeSettledReturnType();
+    const std::string_view name = context.names.text(info->name);
+    const std::uint32_t line = context.lineOf(span.start);
+    if (info->returnWritten) {
+        if (info->writtenReturnType) {
+            context.report(diagnostics::Kind::mismatchedTypes, span,
+                           std::format("`{}` returns {}, so this `return` needs a value", name,
+                                       describe(*info->writtenReturnType)));
+        }
+        return;
+    }
+    if (!returnType && !pendingReturns.empty()) {
+        const Operand& first = pendingReturns.front().constant;
+        context.report(diagnostics::Kind::returnTypesDiffer, span,
+                       std::format("`{}` returns {} on line {} but nothing on line {}", name, describeOperand(first),
+                                   context.lineOf(first.span.start), line));
+        return;
+    }
+    if (!returnType) {
+        returnType = Type::nothing;
+        returnTypeLine = line;
+        if (copy) {
+            context.copies[*copy].returnType = Type::nothing;
+        }
+    }
+    if (*returnType != Type::nothing) {
+        context.report(diagnostics::Kind::returnTypesDiffer, span,
+                       std::format("`{}` returns {} on line {} but nothing on line {}", name, describe(*returnType),
+                                   returnTypeLine, line));
+        return;
+    }
+    emit({.op = Op::returnValue});
+}
+
+// The return type is decided: the written numbers and tuples returned before now take it, their names joining it,
+// and calls of itself below it.
+void BodyChecker::settleReturnType(Type type) {
+    for (const PendingReturn& pending : pendingReturns) {
+        if (fits(pending.constant, type)) {
+            type = context.joinNames(type, pending.constant.type);
+        }
+    }
+    returnType = type;
+    if (copy) {
+        context.copies[*copy].returnType = type;
+    }
+    for (const PendingReturn& pending : pendingReturns) {
+        if (!fits(pending.constant, type)) {
+            context.report(diagnostics::Kind::returnTypesDiffer, pending.constant.span,
+                           std::format("`{}` returns {} on line {} but {} on line {}", context.names.text(info->name),
+                                       describe(type), returnTypeLine, describeOperand(pending.constant),
+                                       context.lineOf(pending.constant.span.start)));
+            continue;
+        }
+        redoPending(pending.constant, pending.value, type);
+        body().instructions[pending.returnInstruction].type = type;
+    }
+    pendingReturns.clear();
+}
+
+// A written number made again in the type it met, in the place of the one made before; a written tuple's numbers each
+// so, and its tuples given their types. Its parts already typed stay as they are.
+void BodyChecker::redoPending(const Operand& written, program::InstructionId at, Type type) {
+    if (isConstant(written)) {
+        const std::size_t end = body().instructions.size();
+        const program::InstructionId redone = materialize(written, type);
+        body().instructions[at] = body().instructions[redone];
+        body().instructions.truncate(end);
+        return;
+    }
+    if (written.kind != OperandKind::writtenTuple) {
+        return;
+    }
+    body().instructions[at].type = type;
+    const std::uint32_t firstPart = body().instructions[at].first;
+    const std::vector<Type> partTypes = context.program.types.shape(type).parts;
+    for (std::size_t part = 0; part < partTypes.size(); ++part) {
+        redoPending(written.writtenParts[part], context.program.arguments[firstPart + part], partTypes[part]);
+    }
+}
+
+// The type the written returns so far take together: a decimal among them makes them all f64s, part by part in
+// tuples, and their names join. One that doesn't join leaves it as it was, for the settling to report.
+Type BodyChecker::pendingGuess() {
+    Operand joined = pendingReturns.front().constant;
+    for (const PendingReturn& pending : pendingReturns) {
+        if (std::optional<Operand> both = joinedReturns(joined, pending.constant)) {
+            joined = std::move(*both);
+        }
+    }
+    return defaultType(joined);
+}
+
+// Two returns as one: written numbers to a decimal if either is one, a typed side if the other fits it, tuples part by
+// part; none when they clash.
+std::optional<Operand> BodyChecker::joinedReturns(const Operand& left, const Operand& right) {
+    if (isConstant(left) && isConstant(right)) {
+        return left.kind == OperandKind::decimalNumber ? left : right;
+    }
+    if (left.kind == OperandKind::writtenTuple && right.kind == OperandKind::writtenTuple) {
+        if (!context.namesClash(left.type, right.type).has_value() &&
+            left.writtenParts.size() == right.writtenParts.size()) {
+            return joinedTuples(left, right);
+        }
+        return std::nullopt;
+    }
+    for (const auto& [typed, other] : {std::pair(&left, &right), std::pair(&right, &left)}) {
+        if (typed->kind != OperandKind::writtenTuple && typeOf(*typed) && fits(*other, typed->type)) {
+            Operand joined = *typed;
+            joined.type = context.joinNames(typed->type, other->type);
+            return joined;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<Operand> BodyChecker::joinedTuples(const Operand& left, const Operand& right) {
+    Operand joined = left;
+    program::BuiltType shape = context.program.types.shape(left.type);
+    if (shape.names.empty()) {
+        shape.names = context.program.types.shape(right.type).names;
+    }
+    for (std::size_t part = 0; part < left.writtenParts.size(); ++part) {
+        std::optional<Operand> both = joinedReturns(left.writtenParts[part], right.writtenParts[part]);
+        if (!both) {
+            return std::nullopt;
+        }
+        joined.writtenParts[part] = std::move(*both);
+        shape.parts[part] = defaultType(joined.writtenParts[part]);
+    }
+    joined.type = context.program.types.intern(std::move(shape));
+    return joined;
+}
+
+void BodyChecker::takeSettledReturnType() {
+    // A written return type is the copy's from the start, with nothing pending.
+    if (!copy || returnType || pendingReturns.empty() || !context.copies[*copy].returnType) {
+        return;
+    }
+    returnTypeLine = context.lineOf(pendingReturns.front().constant.span.start);
+    settleReturnType(*context.copies[*copy].returnType);
+}
+
+} // namespace check

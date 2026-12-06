@@ -45,11 +45,35 @@ point < b
 # message at 8: tuples-unordered: `<=` doesn't compare tuples: their order waits for sorting (2)
 # help: compare a part, like `a[0] < b[0]`
 (1, 2) <= (3, 4)
-# In a function's first line: read as types; passing and returning tuples are their own step.
-# message at 54: not-built-yet: returning a tuple isn't built yet (8)
+# In a function's first line: read as types; a tuple passed and returned fits as in assigning.
 bounds(lo: f64, hi: f64) -> (low: f64, high: f64) := (lo, hi)
 area(box: (f64, f64)) -> f64 := box[0] * box[1]
-# message at 6: not-built-yet: passing a tuple to a function isn't built yet (10)
 area((1.0, 2.0))
+# message at 6: wrong-argument-type: `area` takes a tuple (f64, f64) here, but this is a tuple (f64, f64, f64) (15)
+area((1.0, 2.0, 3.0))
+middle(r: (low: f64, high: f64)) := (r.low + r.high) / 2
+# message at 8: part-names-differ: `r` has parts `low` and `high`; `point` has `x` and `y` (5)
+middle(point)
+# message at 8: wrong-argument-type: `middle` takes a tuple (low: f64, high: f64) here, but this is a tuple ((i64, i64), i64) (11)
+middle(((1, 2), 3))
+# message at 43: mismatched-types: `named` returns a tuple (low: f64, high: f64), but this is a tuple (x: f64, y: f64) (16)
+named(x: f64) -> (low: f64, high: f64) := (x := x, y := x)
+# Returns' names join; clashing ones are told with both lines.
+clash(x: f64) :=
+    # message at 22: return-types-differ: `clash` returns a tuple (a: f64, b: f64) on line 39 but a tuple (low: i64, high: i64) on line 38 (21)
+    if x < 0: return (low := 0, high := 0)
+    return (a := x, b := x)
+clashTyped(x: f64) :=
+    if x < 0: return (low := x, high := x)
+    # message at 12: return-types-differ: `clashTyped` returns a tuple (low: f64, high: f64) on line 41 but a tuple (a: f64, b: f64) on line 42 (16)
+    return (a := x, b := x)
+counts(x: f64) :=
+    # message at 22: return-types-differ: `counts` returns a tuple (f64, f64, f64) on line 45 but a tuple (i64, i64) on line 44 (6)
+    if x < 0: return (0, 0)
+    return (x, x, x)
+numberThenTuple(x: f64) :=
+    # message at 22: return-types-differ: `numberThenTuple` returns a tuple (f64, f64) on line 48 but a whole number on line 47 (1)
+    if x < 0: return 0
+    return (x, x)
 # message at 19: not-a-type: expected a type, such as i64 or f64 (1)
 broken(box: (f64, 3)) := 1

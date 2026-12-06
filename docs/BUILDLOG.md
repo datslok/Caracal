@@ -137,3 +137,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `==` materializes both sides and compares parts by `comparison`, so numbers keep their true-value rule; written parts lose their always-true warnings there, a fair price for one path.
 - Passing and returning tuples still say "not built yet": a tuple type in a function's first line is read, the call or return stops.
 - Plants caught: `and` and `or` swapped in `==`; a written part fitting any type; names ignored in `fits`; a written tuple made in its own type.
+
+### `tuples-in-calls` (Dec 6 2026)
+
+- The user chose A: a function's returned tuples join their names; `(nan, nan)` above `(low := -d, high := d)` gives the names.
+- Lowering needed nothing: a tuple is LLVM's literal struct, passed and returned as one value, LLVM splitting it into registers.
+- A returned written number waited by being made again and copied into its placeholder, one instruction; a written tuple is several, so `redoPending` walks its `makeTuple`'s parts and redoes each number in its own place.
+- The guess of written returns alone (`pendingGuess`) replaced "any decimal makes an f64" with a join part by part, so `(0, 1)` and `(0.5, 1)` give `(f64, i64)`.
+- The return functions moved from body.cpp to returns.cpp, one idea per file.
+- Messages for a written tuple describe it with its numbers as i64 and f64, as assigning already did; to review with the user.
+- Plants caught: names not joined; a pending tuple not redone (LLVM's verifier caught the return type).

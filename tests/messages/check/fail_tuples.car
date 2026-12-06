@@ -37,9 +37,9 @@ print((1, 1 < 2))
 r + 1
 # message at 8: mismatched-types: `pair` is a tuple (i64, f64), but this is a tuple (i64, i64, i64) (9)
 pair = (1, 2, 3)
+# message at 12: mismatched-types: `/` takes numbers, but this is a tuple (i64, f64) (1)
+# note at 24:1: x is a tuple (i64, f64) in this copy, made by the call (10)
 half(x) := x / 2
-# message at 6: not-built-yet: passing a tuple to a function isn't built yet (4)
 half(pair)
-# message at 11: not-built-yet: returning a tuple isn't built yet (6)
 both() := (1, 2)
 both()
