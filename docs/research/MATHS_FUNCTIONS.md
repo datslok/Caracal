@@ -57,7 +57,7 @@ As for `pow` ([POWERS.md](POWERS.md) §7): LLVM libc at `llvmorg-23.1.3`, Clang 
 
 - **Windows' answers differ in the last bit** for 31,962 `sin` and 32,999 `cos` inputs of 2²⁰ (3%), 1,280 `sinf` and 1,317 `cosf` (0.1%): Windows' aren't correctly rounded. LLVM's give the same bits with FMA and without.
 - **So:** correctly rounded `sin` costs about 1.7 times Windows' on plain x86-64, and is faster than it where FMA is (x86-64-v3, processors from about 2013 *(from memory)*); `sinf` is faster either way. Large angles cost more (25 ns): reducing them exactly is the work.
-- The `LIBC_MATH_SKIP_ACCURATE_PASS` build wasn't measured: `sin.h` reads `LIBC_MATH_HAS_SKIP_ACCURATE_PASS`, set from a bit of `LIBC_MATH`, so a bare define did nothing. For `pow` it gained nothing.
+- **Skipping the accurate pass gains about 10%:** with `LIBC_MATH_SKIP_ACCURATE_PASS` in `LIBC_MATH` (a bare define does nothing: `sin.h` reads `LIBC_MATH_HAS_SKIP_ACCURATE_PASS`, set from that bit), `sin` and `cos` take 13.7 and 13.8 ns plain, 5.6 and 5.7 ns with FMA, against 15.2 and 14.9, 6.2 and 6.2; `cos` then misses the nearest on 2 inputs of 2²⁰ more. As for `pow`, the cost is the careful fast path, not the rare accurate one.
 
 ## 5. `clamp`
 
