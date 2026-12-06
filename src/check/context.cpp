@@ -21,10 +21,22 @@ std::string_view Context::textOf(base::Span span) const {
     return files.text(location.file).substr(span.start.value - fileStart.value, span.length);
 }
 
+// The depth a new copy of the definition, made in `caller`, would have: one more than the nearest copy of the same
+// definition among the copies whose calls led here, or 1. The walk grows with that chain, which the limit bounds.
+std::uint32_t Context::copyDepth(std::uint32_t definition, std::optional<std::uint32_t> caller) const {
+    for (std::optional<std::uint32_t> at = caller; at; at = copies[*at].madeIn) {
+        if (copies[*at].definition == definition) {
+            return copies[*at].depth + 1;
+        }
+    }
+    return 1;
+}
+
 // Found among the definition's own copies, so the search grows with how many types it is called with, not with the
 // program.
-std::uint32_t Context::copyFor(std::uint32_t definition, const std::vector<program::Type>& parameterTypes,
-                               std::optional<base::Span> call, std::optional<std::uint32_t> caller) {
+std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
+                                              const std::vector<program::Type>& parameterTypes,
+                                              std::optional<base::Span> call, std::optional<std::uint32_t> caller) {
     FunctionInfo& info = functions[definition];
     for (const std::uint32_t id : info.copies) {
         if (copies[id].parameterTypes == parameterTypes) {
@@ -33,6 +45,10 @@ std::uint32_t Context::copyFor(std::uint32_t definition, const std::vector<progr
     }
     const bool namedByTypes = std::ranges::any_of(
         info.parameterTypes, [](const std::optional<program::Type>& type) { return !type.has_value(); });
+    const std::uint32_t depth = namedByTypes ? copyDepth(definition, caller) : 1;
+    if (depth > static_cast<std::uint64_t>(checkOptions.maxCopyDepth)) {
+        return std::nullopt;
+    }
     const program::FunctionId function =
         program.functions.push({.name = info.name, .at = info.nameSpan.start, .namedByTypes = namedByTypes});
     const auto id = static_cast<std::uint32_t>(copies.size());
@@ -41,7 +57,8 @@ std::uint32_t Context::copyFor(std::uint32_t definition, const std::vector<progr
                       .parameterTypes = parameterTypes,
                       .returnType = info.writtenReturnType,
                       .madeBy = namedByTypes ? call : std::nullopt,
-                      .madeIn = namedByTypes ? caller : std::nullopt});
+                      .madeIn = namedByTypes ? caller : std::nullopt,
+                      .depth = depth});
     info.copies.push_back(id);
     return id;
 }
@@ -163,7 +180,7 @@ std::string Context::describe(program::Type type) const {
     if (!program::isBuilt(type)) {
         return check::describe(type);
     }
-    const std::string name = program.types.name(type, names);
+    const std::string name = program.types.name(type, names, static_cast<std::size_t>(checkOptions.maxTypeDepth));
     if (program.types.isTuple(type)) {
         return "a tuple " + name;
     }

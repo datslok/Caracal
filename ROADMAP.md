@@ -187,10 +187,10 @@ Milestone: a projectile simulation printing a table.
         - [x] Several changed at once, `a, b = b, a`, the whole right side first; `x, v := 0.0, 1.0`: `several-changed-at-once`
         - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
         - [x] Tuple types written, `-> (low: f64, high: f64)`; swapped names an error; `==` and `!=`: `tuple-types`
-        - [ ] Tuples passed and returned, copies per tuple type, the limit of 128 nested copies
+        - [x] Tuples passed and returned, copies per tuple type, the limit of 128 nested copies
             - [x] Decided: returned tuples join their names; types past 3 deep shortened `…`: `decide-tuple-return-names`
             - [x] Passed and returned, one LLVM value; copies per tuple type; returns join names: `tuples-in-calls`
-            - [ ] The limit of 128 nested copies, a setting; types in messages cut at depth 3: `nested-copy-limit`
+            - [x] The limit of 128 nested copies, a setting; types in messages cut at depth 3: `nested-copy-limit`
     - [ ] Named arguments and default values
 - [ ] The recursion message's exact fix, `fib(n: i64) -> i64 :=`, as functions.md shows; built without it so far
 - [ ] A missing parameter type's help guesses from the calls (`n: i64` for `fib(i)`), not always `n: f64`

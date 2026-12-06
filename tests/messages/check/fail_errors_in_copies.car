@@ -30,3 +30,18 @@ r := triple(1 .. 2)
 # note at 20:7: a is an i64 and b is true or false in this copy, made by the call (19)
 pick(a, scale: f64, b) := b * scale
 print(pick(1, 2.0, 1 < 2))
+# A copy asking for ever bigger copies of itself stops at 128 deep (docs/design/functions.md).
+# message at 12: copies-too-deep: `grow` keeps asking for a bigger copy of itself: 128 deep (12)
+# note at 12: x is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy, made by the call (12)
+# note at 12: x is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy of `grow`, made by the call (12)
+# note at 12: x is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy of `grow`, made by the call (12)
+# note at 12: x is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy of `grow`, made by the call (12)
+# note at 12: x is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy of `grow`, made by the call (12)
+# note: 118 more calls between these; `--set maxCallNotes=0` shows every one
+# note at 12: x is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy of `grow`, made by the call (12)
+# note at 12: x is a tuple (((i64, i64), (i64, i64)), ((i64, i64), (i64, i64))) in this copy of `grow`, made by the call (12)
+# note at 12: x is a tuple ((i64, i64), (i64, i64)) in this copy of `grow`, made by the call (12)
+# note at 12: x is a tuple (i64, i64) in this copy of `grow`, made by the call (12)
+# note at 23:1: x is an i64 in this copy of `grow`, made by the call (7)
+grow(x) := grow((x, x))
+grow(1)

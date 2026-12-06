@@ -170,6 +170,40 @@ b := isAlive(tiny)
                 shown({{.text = "health is a u16 in this copy, made by the call", .place = "5:6 (13)"}}));
 }
 
+// A copy asking for ever bigger copies of itself stops at 128 deep (the user's rule, docs/design/functions.md), at the
+// growing call, its notes the usual ten, each type past 3 deep cut to `…`.
+TEST(copiesAskingForBiggerCopiesStopAt128Deep) {
+    auto front = runFrontEnd("grow(x) := grow((x, x))\ngrow(1)\n");
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(diagnostics::stableName(messages[0].kind), "copies-too-deep");
+    CHECK_EQUAL(messages[0].message, "`grow` keeps asking for a bigger copy of itself: 128 deep");
+    const source::Location at = front->files.locate(messages[0].span->start);
+    CHECK_EQUAL(std::format("{}:{} ({})", at.line, at.column, messages[0].span->length), "1:12 (12)");
+    const std::vector<SeenNote> notes = notesOf(*front, messages[0]);
+    REQUIRE_EQUAL(notes.size(), 11);
+    CHECK_EQUAL(notes[0].text, "x is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy, made by the call");
+    CHECK_EQUAL(notes[5].text, "118 more calls between these; `--set maxCallNotes=0` shows every one");
+    CHECK_EQUAL(notes[8].text, "x is a tuple ((i64, i64), (i64, i64)) in this copy of `grow`, made by the call");
+    CHECK_EQUAL(notes[10].text, "x is an i64 in this copy of `grow`, made by the call");
+    CHECK_EQUAL(notes[10].place, "2:1 (7)");
+}
+
+// The depth counts copies of one function: a chain through other functions grows as far as they go, and a growing
+// pair stops alike, the function told the one whose copies ran out. Both limits are settings.
+TEST(theCopyDepthCountsCopiesOfOneFunction) {
+    auto chain = runFrontEnd(chainOfTwelve(), Through::check, {}, {.maxCopyDepth = 2});
+    REQUIRE_EQUAL(chain->collector.sorted().size(), 1);
+    CHECK_EQUAL(chain->collector.sorted()[0].message, "`*` takes numbers, but this is true or false");
+    auto pair = runFrontEnd("ping(x) := pong((x, 1))\npong(x) := ping((x, 2))\nping(0)\n", Through::check, {},
+                            {.maxCallNotes = 0, .maxCopyDepth = 3, .maxTypeDepth = 2});
+    const std::vector<diagnostics::Diagnostic> messages = pair->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(messages[0].message, "`ping` keeps asking for a bigger copy of itself: 3 deep");
+    REQUIRE_EQUAL(messages[0].notes.size(), 6);
+    CHECK_EQUAL(messages[0].notes[0].text, "x is a tuple ((…, i64), i64) in this copy, made by the call");
+}
+
 // A function with every type written has one copy, so it warns as any line does.
 TEST(aWarningInAFunctionWithEveryTypeWrittenStays) {
     auto front = runFrontEnd("isAlive(health: u8) := health >= 0\n");
