@@ -101,3 +101,5 @@ Background only: no decision rests on these.
 | Python unpacks `(a, b) = t` and `a, b = t` alike; Rust's `let (a, b) = t` and Swift's `let (a, b) = t` need the brackets; MSYS2's `nice -n 10` maps to Windows' below-normal class (measured, its mapping table unread) (Dec 6 2026, from memory) | tuples.md, unpacking's names; hooks.md, low priority |
 | Swift converts a named tuple to an unnamed type and back, `let t: (Int, Int) = (x: 1, y: 2)` (Dec 6 2026) | design/tuples.md, names part of the type |
 | Swift, Rust and C++ want every return of an inferred function alike or its type written, none joining tuple names across returns; Rust shortens long types in messages as `Cons<Cons<…>>` (Dec 6 2026, from memory) | design/tuples.md, returned names join; design/functions.md, types cut past 3 |
+| Rust's help for `fn f() -> _` suggests the type the body gives (Dec 6 2026, from memory) | design/functions.md, the recursion help's return type |
+| Python's `bool` beside `int` and `float`; Zig, Jai, Nim, Go and C++ spell `bool` with lowercase numbers; Python prints `True`, Rust, Swift and Julia `true` (Dec 6 2026, from memory) | BOOLEANS.md |
