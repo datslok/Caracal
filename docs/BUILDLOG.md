@@ -275,3 +275,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Surprise: the accurate pass zeroes a block, and clang made that a `memset` call: "undefined symbol: memset". Added `memory.cpp` to the machine-code library only, never GCC's compiler build, whose C library has one.
 - Surprise: the runtime's bitcode was read whole for every program using any of it; sine's 44 KB cost 1.7 ms of lowering (4.3 to 6.0 ms). Reading it lazily (`getLazyBitcodeModule`, debug info stripped per merged function) brought lowering to 3.4 ms, below where it started.
 - Planted bug caught: `sin` and `cos` swapped (3 tests). The unwind test counts the library's members, now 3.
+
+### `hook-discarding-commands` (Dec 6 2026)
+
+- The stray-command mistake reached 3; the user chose a hook over a rule. `git checkout --`, `restore`, `stash`, `reset --hard` and `clean` are blocked in a chain of two or more commands; alone they pass, as does a branch switch.
+- Built on the hook's existing `commands_run`, so quoted words (a commit message naming `git checkout --`) don't count.
+- Planted bug caught: `stash` left off the list.

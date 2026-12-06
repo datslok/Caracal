@@ -245,6 +245,26 @@ class Heredocs(unittest.TestCase):
             self.assertIsNone(claude_hooks.heredoc_backslash(line), line)
 
 
+class DiscardingCommands(unittest.TestCase):
+    # A command that throws work away, slipped into a chain, three times so far (docs/MISTAKES.md): it must run alone.
+    def test_discarding_in_a_chain_is_blocked(self):
+        for line in ["cd x && git checkout -- src/a.cpp", "nice ninja; git checkout -- .",
+                     "git stash -q && git stash pop -q", "make && git restore src/a.cpp", "ls || git reset --hard", "git clean -fd && ls",
+                     "nice -n 10 ninja -C build && git checkout -- 2>/dev/null; ls"]:
+            self.assertIsNotNone(claude_hooks.discarding_in_chain(line), line)
+
+    # The refusal says to run it alone.
+    def test_refusal_says_alone(self):
+        self.assertIn("alone", claude_hooks.discarding_in_chain("ls && git restore a.cpp"))
+
+    # Alone it passes, as do a branch switch, a soft reset, and the words inside a message.
+    def test_alone_or_harmless_passes(self):
+        for line in ["git checkout -- src/a.cpp", "git stash", "git restore a.cpp",
+                     "git checkout -q main && git merge x", "git commit -qm 'undo with git checkout -- x' && git log", "git status && git diff",
+                     "git reset HEAD~1 && git status"]:
+            self.assertIsNone(claude_hooks.discarding_in_chain(line), line)
+
+
 class Backups(unittest.TestCase):
     # A copy made into /tmp or above the repo outlives the session's scratchpad, three times so far
     # (docs/MISTAKES.md).

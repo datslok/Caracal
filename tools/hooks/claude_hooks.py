@@ -173,6 +173,28 @@ def heredoc_backslash(command_line):
     return None
 
 
+# Whether a command throws away work git hasn't kept: a checkout of paths, restore, stash, a hard reset, clean.
+def discards_work(command):
+    if command.program != "git" or len(command.words) < 2:
+        return False
+    action = command.words[1]
+    return (action in ("restore", "stash", "clean") or (action == "checkout" and "--" in command.words) or
+            (action == "reset" and "--hard" in command.words))
+
+
+# Why a command line must not run, or None: a command that throws work away, in a chain with others. Slipped into a
+# chain three times, once where a path would have lost the work (docs/MISTAKES.md); alone, it is seen.
+def discarding_in_chain(command_line):
+    commands = commands_run(command_line)
+    if len(commands) < 2:
+        return None
+    for command in commands:
+        if discards_work(command):
+            return (f"'{command.text}' throws work away: run it alone, as its own call, never in a chain with "
+                    f"other commands.")
+    return None
+
+
 # Why a command line must not run, or None: a copy whose destination, its last word, is /tmp or above the repo.
 # Backups go in the session's scratchpad; three went elsewhere (docs/MISTAKES.md).
 def backup_outside(command_line):
@@ -505,7 +527,7 @@ def commit_reminders():
 def check_commands(event):
     command_line = event.get("tool_input", {}).get("command", "")
     problem = (forbidden_flags(command_line) or untagged_run(command_line) or heredoc_backslash(command_line) or
-               backup_outside(command_line) or normal_priority_run(command_line))
+               backup_outside(command_line) or discarding_in_chain(command_line) or normal_priority_run(command_line))
     subcommands = [name for name, _ in git_subcommands(command_line)]
     if problem is None and ("commit" in subcommands or "merge" in subcommands):
         branch = git("rev-parse", "--abbrev-ref", "HEAD")
