@@ -127,18 +127,7 @@ Sources: the Zig and Swift books above; [Rust's u32](https://doc.rust-lang.org/s
 
 ## 9. Named arguments and defaults
 
-| Language | Positional after named | Default using an earlier parameter | When a default is worked out |
-|---|---|---|---|
-| Python | no; `/` and `*` mark positional-only and named-only | *(unchecked)* | **once, at definition**: the `L=[]` pitfall ([tutorial](https://docs.python.org/3/tutorial/controlflow.html)) |
-| Swift | labels required, in order | — | at each call ([declarations](https://github.com/swiftlang/swift-book/blob/main/TSPL.docc/ReferenceManual/Declarations.md)) |
-| Kotlin | since 1.4, if in the right place ([1.4](https://kotlinlang.org/docs/whatsnew14.html)) | *(unconfirmed)* | at each call *(unconfirmed)* |
-| Julia | named after `;`, not used to choose a method | **yes**, "only previous arguments are in scope" | when left out |
-| Nim | yes, the rest bound in order | — | "reevaluated every time" |
-| C# | only in the right place | no: constants only | **written into the caller's program**: changing a default needs every caller rebuilt ([Lippert](https://ericlippert.com/2011/05/19/optional-argument-corner-cases-part-four/)) |
-| C++ | no names; defaults only at the end | no | at the call |
-
-- **A function as a value loses its defaults:** "default arguments are not part of the function type" in C++ ([cppreference](https://en.cppreference.com/w/cpp/language/default_arguments.html)); Swift's argument names aren't part of a function's type either.
-- **Three ways to compile a default:** the caller fills it in (C++, C#: free, a versioning hazard for libraries built apart); the callee as extra methods (Julia); one hidden function with a mask (Kotlin *(unconfirmed)*). Caracal compiles a whole program at once, so the caller fills it in; a library cached apart would need its defaults recorded with it.
+Moved to [NAMED_ARGUMENTS.md](NAMED_ARGUMENTS.md).
 
 ## 10. What's open for Caracal
 
