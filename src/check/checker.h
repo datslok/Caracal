@@ -107,7 +107,7 @@ base::Span joined(base::Span first, base::Span last);
 // f64 first, a number just past the halfway point between two f32s can land on it and round the wrong way.
 float nearestF32(std::string_view digits);
 
-// "an i64", "an f64", "true or false": how a message names a type.
+// "an i64", "an f64", "a bool": how a message names a type.
 std::string describe(program::Type type);
 
 // "`low` and `high`", "`a`, `b` and `c`": names as a sentence lists them.
@@ -481,6 +481,8 @@ private:
     // Whether a written whole number is outside the type, reported if so.
     bool reportIfOutside(const Operand& operand, program::Type type);
     Operand valueOperand(program::InstructionId id, program::Type type, base::Span span) const;
+    // `true` or `false`: a bool known while compiling, so a const may hold it.
+    Operand boolOperand(bool value, base::Span span);
     Operand prefix(std::uint32_t node, const Operand& operand);
     Operand infix(std::uint32_t node, const Operand& left, const Operand& right);
     Operand arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);

@@ -721,6 +721,10 @@ void BodyLowerer::print(llvm::Value* value, Type type, bool lineEnd) {
         parts.runtime.printDecimal(builder, value, type, lineEnd);
         return;
     }
+    if (type == Type::boolean) {
+        parts.runtime.printBool(builder, value, lineEnd);
+        return;
+    }
     if (!parts.program.types.isTuple(type)) {
         parts.runtime.printInteger(builder, widened(value, type), !isUnsigned(type), lineEnd);
         return;

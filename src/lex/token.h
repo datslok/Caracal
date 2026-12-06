@@ -74,6 +74,9 @@ enum class TokenKind : std::uint8_t {
     andKeyword,
     orKeyword,
     notKeyword,
+    // The two values of a bool (docs/design/names.md).
+    trueKeyword,
+    falseKeyword,
     constKeyword,
     mutKeyword,
     structKeyword,

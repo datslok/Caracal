@@ -199,6 +199,11 @@ Operand BodyChecker::valueOperand(program::InstructionId id, Type type, base::Sp
     return {.kind = OperandKind::value, .span = span, .type = type, .id = id.value};
 }
 
+Operand BodyChecker::boolOperand(bool value, base::Span span) {
+    const program::IntegerId id = context.program.integers.push(value ? 1 : 0);
+    return valueOperand(emit({.op = Op::integer, .type = Type::boolean, .first = id.value}), Type::boolean, span);
+}
+
 Operand BodyChecker::resolve(base::NameId name, base::Span span) {
     if (std::ranges::find(clashingParameters, name) != clashingParameters.end()) {
         return {.kind = OperandKind::error, .span = span};
@@ -267,6 +272,14 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
                         context.names.text(name), context.lineOf(*scriptVariable));
         context.report(diagnostics::Kind::scriptVariableInFunction, span, unseen,
                        {{.text = "pass it in as a parameter"}});
+    } else if (const std::string_view text = context.names.text(name); text == "True" || text == "False") {
+        // Python's spelling: told, then taken as meant, so the fix is sure (docs/design/names.md).
+        const std::string written = text == "True" ? "true" : "false";
+        context.report(diagnostics::Kind::unknownName, span, std::format("`{}` isn't defined", text),
+                       {{.text = std::format("write `{}`", written),
+                         .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                                 .edits = {{.span = span, .text = written}}}}});
+        return boolOperand(text == "True", span);
     } else {
         context.reportUnknown(name, span);
     }
@@ -416,6 +429,11 @@ Type BodyChecker::defaultType(const Operand& operand) const {
 // reported here, the one place every written number passes (docs/design/numbers.md).
 program::InstructionId BodyChecker::constant(const Operand& operand, Type type) {
     program::Program& program = context.program;
+    if (type == Type::boolean) {
+        // A bool const's value, held as 1 or 0 (constants.cpp).
+        const program::IntegerId id = program.integers.push(operand.whole.lowBits() != 0 ? 1 : 0);
+        return emit({.op = Op::integer, .type = type, .first = id.value});
+    }
     if (isWhole(type)) {
         reportIfOutside(operand, type);
         // An unsigned value past an int64's largest is held as its bits, as the machine holds it.
@@ -1120,7 +1138,7 @@ std::optional<program::InstructionId> BodyChecker::condition(const Operand& oper
     if (!fits(operand, Type::boolean)) {
         const std::string_view text = context.textOf(operand.span);
         context.report(diagnostics::Kind::notTrueOrFalse, operand.span,
-                       std::format("`{}` is {}, not true or false", text, describeOperand(operand)),
+                       std::format("`{}` is {}, not a bool", text, describeOperand(operand)),
                        {{.text = std::format("compare it, as in `{} != 0`", text)}});
         return std::nullopt;
     }
@@ -1217,12 +1235,9 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
     return {.kind = OperandKind::nothing};
 }
 
-// True or false waits for its spelling; intervals and ranges for their decision (ROADMAP.md, the intervals' step); a
-// tuple prints if each of its parts does.
+// Intervals and ranges wait for their decision (ROADMAP.md, the intervals' step); a tuple prints if each of its parts
+// does.
 std::optional<std::string> BodyChecker::unprintable(Type type) const {
-    if (type == Type::boolean) {
-        return "printing true or false isn't built yet; it waits for their spelling";
-    }
     if (!program::isBuilt(type)) {
         return std::nullopt;
     }

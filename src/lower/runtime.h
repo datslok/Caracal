@@ -35,6 +35,9 @@ public:
     // Prints text fixed while compiling, such as a tuple's `(` and `, `.
     void printText(llvm::IRBuilder<>& builder, std::string_view bytes);
 
+    // Prints a bool as written, `true` or `false` (docs/design/names.md), and a line's end if asked.
+    void printBool(llvm::IRBuilder<>& builder, llvm::Value* value, bool lineEnd);
+
     // Python's `//` and `%` on decimals, from the runtime's C++ (docs/architecture/runtime.md).
     llvm::Value* floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);
     llvm::Value* remainderDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);

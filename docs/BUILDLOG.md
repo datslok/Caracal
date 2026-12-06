@@ -214,3 +214,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Types with no spelling yet (nothing; true or false, alone or in a tuple): such a return type is written `...`; such a parameter type leaves the help out, rather than write a wrong line.
 - A planted bug caught: a multi-line first line keeping its line break.
 - checker.md was at its budget: the checked program's section split out into program.md, its own commit.
+
+### `booleans-research`, `true-false` (Dec 6 2026)
+
+- Researched first (BOOLEANS.md), then three choices of the user's: the type `bool`, the values `true` and `false` written and printed so, messages saying "a bool".
+- Most of a bool was already there: comparisons, `and`, `or`, `not`, variables, tuples and parameters. The step added the words: two keywords, a `boolean` leaf node, `bool` as a built-in type name, printing.
+- A written `true` is a bool known while compiling, one `integer` instruction, so `const debug := false` and `verbose = false` work as numbers' do. The always-true warning comes only from comparisons, so `while true:` stays quiet.
+- Surprise: a bool const crashed the compiler. `constant()` took any type not whole for a decimal, so the const became a decimal typed bool; a bool now has its own case.
+- Printing is one write of either text, picked by a select: no branch, no runtime function.
+- `True` and `False` are told as unknown names, then taken as meant, so their fix is `sure` and the next line sees a bool.
+- The message kind keeps its name, `not-true-or-false`; only the words changed.
+- Planted bugs caught: the two printed texts swapped; the `True` fix marked `maybe`; a lesson's expected `True`.

@@ -551,3 +551,33 @@ add(total)
     CHECK_EQUAL(run.output, "40\n4\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// `true` and `false`, of type `bool`, printed as written (docs/design/names.md): in variables, consts, defaults,
+// tuples, returns, `not`, `==`, and `while true:`.
+TEST(trueAndFalseRunAndPrintAsWritten) {
+    const ProgramRun run = buildAndRun("trueAndFalse", R"(const debug := false
+const shown: bool = true
+isSmall(n: i64) -> bool := n < 10
+greet(loud: bool = false) :=
+    if loud: print(1)
+    else: print(0)
+found: bool = false
+print(found)
+print(true)
+print(not debug)
+print(isSmall(3) == true)
+print((found, 2.5, shown))
+print((ok := true, n := 3))
+greet()
+greet(loud = true)
+count := 0
+while true:
+    count += 1
+    if count == 3: break
+print(count)
+print((true and false) or true)
+)");
+    CHECK_EQUAL(run.output, "false\ntrue\ntrue\ntrue\n(false, 2.5, true)\n(ok := true, n := 3)\n0\n1\n3\ntrue\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}

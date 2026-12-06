@@ -46,9 +46,9 @@ TEST(anErrorInACopyNamesTheCallThatMadeIt) {
     auto front = runFrontEnd("double(x) := 2 * x\nprint(double(1 < 2))\n");
     const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
     REQUIRE_EQUAL(messages.size(), 1);
-    CHECK_EQUAL(messages[0].message, "`*` takes numbers, but this is true or false");
+    CHECK_EQUAL(messages[0].message, "`*` takes numbers, but this is a bool");
     CHECK_EQUAL(shown(notesOf(*front, messages[0])),
-                shown({{.text = "x is true or false in this copy, made by the call", .place = "2:7 (13)"}}));
+                shown({{.text = "x is a bool in this copy, made by the call", .place = "2:7 (13)"}}));
 }
 
 // A copy made inside another copy names that copy's call too, nearest first, out to the script.
@@ -56,10 +56,9 @@ TEST(aChainOfCopiesNamesEveryCall) {
     auto front = runFrontEnd("double(x) := 2 * x\nquadruple(y) := double(double(y))\nprint(quadruple(1 < 2))\n");
     const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
     REQUIRE_EQUAL(messages.size(), 1);
-    CHECK_EQUAL(
-        shown(notesOf(*front, messages[0])),
-        shown({{.text = "x is true or false in this copy, made by the call", .place = "2:24 (9)"},
-               {.text = "y is true or false in this copy of `quadruple`, made by the call", .place = "3:7 (16)"}}));
+    CHECK_EQUAL(shown(notesOf(*front, messages[0])),
+                shown({{.text = "x is a bool in this copy, made by the call", .place = "2:24 (9)"},
+                       {.text = "y is a bool in this copy of `quadruple`, made by the call", .place = "3:7 (16)"}}));
 }
 
 // The same words at the same place, from two copies, are one message naming both calls; its error counted once.
@@ -78,9 +77,9 @@ TEST(copiesFailingInDifferentWordsStaySeparate) {
     auto front = runFrontEnd("double(x) := 2 * x\nprint(double(1 < 2))\nr := double(1 .. 2)\n");
     const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
     REQUIRE_EQUAL(messages.size(), 2);
-    CHECK_EQUAL(messages[0].message, "`*` takes numbers, but this is true or false");
+    CHECK_EQUAL(messages[0].message, "`*` takes numbers, but this is a bool");
     CHECK_EQUAL(shown(notesOf(*front, messages[0])),
-                shown({{.text = "x is true or false in this copy, made by the call", .place = "2:7 (13)"}}));
+                shown({{.text = "x is a bool in this copy, made by the call", .place = "2:7 (13)"}}));
     CHECK_EQUAL(messages[1].message, "`*` takes numbers, but this is an Interval[i64]");
     CHECK_EQUAL(shown(notesOf(*front, messages[1])),
                 shown({{.text = "x is an Interval[i64] in this copy, made by the call", .place = "3:6 (14)"}}));
@@ -91,9 +90,8 @@ TEST(aNoteNamesEachUntypedParameter) {
     auto front = runFrontEnd("pick(a, scale: f64, b) := b * scale\nprint(pick(1, 2.0, 1 < 2))\n");
     const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
     REQUIRE_EQUAL(messages.size(), 1);
-    CHECK_EQUAL(
-        shown(notesOf(*front, messages[0])),
-        shown({{.text = "a is an i64 and b is true or false in this copy, made by the call", .place = "2:7 (19)"}}));
+    CHECK_EQUAL(shown(notesOf(*front, messages[0])),
+                shown({{.text = "a is an i64 and b is a bool in this copy, made by the call", .place = "2:7 (19)"}}));
 }
 
 // A mistake in a function with every type written is no copy's: no note.
@@ -124,13 +122,13 @@ TEST(aLongChainShowsItsNearestAndFurthestCalls) {
     REQUIRE_EQUAL(messages.size(), 1);
     const std::vector<SeenNote> notes = notesOf(*front, messages[0]);
     REQUIRE_EQUAL(notes.size(), 11);
-    CHECK_EQUAL(notes[0].text, "x is true or false in this copy, made by the call");
+    CHECK_EQUAL(notes[0].text, "x is a bool in this copy, made by the call");
     CHECK_EQUAL(notes[0].place, "11:11 (6)");
-    CHECK_EQUAL(notes[4].text, "x is true or false in this copy of `f8`, made by the call");
+    CHECK_EQUAL(notes[4].text, "x is a bool in this copy of `f8`, made by the call");
     CHECK_EQUAL(notes[5].text, "2 more calls between these; `--set maxCallNotes=0` shows every one");
     CHECK_EQUAL(notes[5].place, "");
-    CHECK_EQUAL(notes[6].text, "x is true or false in this copy of `f5`, made by the call");
-    CHECK_EQUAL(notes[10].text, "x is true or false in this copy of `f1`, made by the call");
+    CHECK_EQUAL(notes[6].text, "x is a bool in this copy of `f5`, made by the call");
+    CHECK_EQUAL(notes[10].text, "x is a bool in this copy of `f1`, made by the call");
     CHECK_EQUAL(notes[10].place, "13:7 (9)");
 }
 
@@ -194,7 +192,7 @@ TEST(copiesAskingForBiggerCopiesStopAt128Deep) {
 TEST(theCopyDepthCountsCopiesOfOneFunction) {
     auto chain = runFrontEnd(chainOfTwelve(), Through::check, {}, {.maxCopyDepth = 2});
     REQUIRE_EQUAL(chain->collector.sorted().size(), 1);
-    CHECK_EQUAL(chain->collector.sorted()[0].message, "`*` takes numbers, but this is true or false");
+    CHECK_EQUAL(chain->collector.sorted()[0].message, "`*` takes numbers, but this is a bool");
     auto pair = runFrontEnd("ping(x) := pong((x, 1))\npong(x) := ping((x, 2))\nping(0)\n", Through::check, {},
                             {.maxCallNotes = 0, .maxCopyDepth = 3, .maxTypeDepth = 2});
     const std::vector<diagnostics::Diagnostic> messages = pair->collector.sorted();

@@ -1,0 +1,32 @@
+# Python's spellings: the checker goes on as if `true` and `false` were written, so the fix is sure.
+# message at 9: unknown-name: `True` isn't defined (4)
+# help: write `true`
+# fix sure: 9 (4) "true"
+done := True
+# message at 9: unknown-name: `False` isn't defined (5)
+# help: write `false`
+# fix sure: 9 (5) "false"
+more := False
+both := done and not more
+# A bool is no number, nor a number a bool.
+# message at 14: mismatched-types: `flag` is a bool, but this is a whole number (1)
+flag: bool = 1
+# A written `true` is meant: no always-true warning.
+while true:
+    break
+# The recursion help writes `bool`.
+# message at 1: recursion-needs-return-type: `allSmall` calls itself before any `return` says what it gives, so write its return type after `->` (8)
+# note at 15:7: n is an i64 in this copy, made by the call (11)
+# help: allSmall(n: i64) -> bool :=
+# fix maybe: 11 (0) ": i64", 12 (0) " -> bool"
+allSmall(n) :=
+    rest := allSmall(n - 1)
+    if n < 0: return true
+    return rest and n < 10
+print(allSmall(3))
+# A const holds a bool as it holds a number, yet stays a bool.
+# message at 25: mismatched-types: `wrongWhole` is an i64, but this is a bool (4)
+const wrongWhole: i64 = true
+const on := true
+# message at 7: mismatched-types: `+` takes numbers, but this is a bool (2)
+print(on + 1)

@@ -7,7 +7,7 @@ n := 5
 # message at 1: mismatched-types: `by` makes a range from an interval, such as `0 .. 10 by 2`, but this is an i64 (1)
 n by 2
 yes := 1 < 2
-# message at 11: mismatched-types: a range's step is a whole number, but this is true or false (3)
+# message at 11: mismatched-types: a range's step is a whole number, but this is a bool (3)
 0 .. 3 by yes
 # message at 1: not-built-yet: a range with a decimal step or decimal ends isn't built yet (13)
 0 .. 3 by 0.5

@@ -99,7 +99,7 @@ void Context::report(diagnostics::Kind kind, base::Span span, std::string messag
 
 namespace {
 
-// "x is an i64 and y is true or false": each parameter whose type was left out, as this copy has it; a filler's given
+// "x is an i64 and y is a bool": each parameter whose type was left out, as this copy has it; a filler's given
 // ones only.
 std::string untypedParameters(const Context& context, const CopyInfo& copy) {
     const FunctionInfo& info = context.functions[copy.definition];
@@ -267,7 +267,7 @@ std::string describe(program::Type type) {
     case program::Type::nothing:
         return "nothing";
     case program::Type::boolean:
-        return "true or false";
+        return "a bool";
     default:
         break;
     }
@@ -287,6 +287,9 @@ std::vector<BuiltIn> builtIns() {
         words.push_back(
             {.text = program::nameOf(static_cast<program::Type>(type)), .kind = BindingKind::type, .id = type});
     }
+    words.push_back({.text = program::nameOf(program::Type::boolean),
+                     .kind = BindingKind::type,
+                     .id = static_cast<std::uint32_t>(program::Type::boolean)});
     words.push_back(
         {.text = "Interval", .kind = BindingKind::box, .id = static_cast<std::uint32_t>(program::BuiltKind::interval)});
     words.push_back(

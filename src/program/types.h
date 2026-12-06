@@ -26,7 +26,7 @@ enum class Type : std::uint16_t {
     u64,
     f32,
     f64,
-    // True or false: what comparisons give and conditions take. Its spelling waits for the booleans' decision.
+    // `bool`, true or false: what comparisons give and conditions take (docs/design/names.md).
     boolean,
     // The first type built from others, such as an interval of u8; each is a row of the program's TypeTable
     // (below), from here up.
@@ -57,7 +57,7 @@ constexpr bool isNumber(Type type) {
     return isWhole(type) || isDecimal(type);
 }
 
-// A number type's size in bits; 1 for true or false.
+// A number type's size in bits; 1 for a bool.
 constexpr unsigned bitsOf(Type type) {
     switch (type) {
     case Type::i8:
@@ -79,9 +79,12 @@ constexpr unsigned bitsOf(Type type) {
     }
 }
 
-// Its name as Caracal writes it: `u8`, `f32`. Nothing and true or false have no spelling yet.
+// Its name as Caracal writes it: `u8`, `f32`, `bool`. Nothing has no spelling yet.
 constexpr std::string_view nameOf(Type type) {
     constexpr std::string_view numberNames[] = {"i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f32", "f64"};
+    if (type == Type::boolean) {
+        return "bool";
+    }
     if (!isNumber(type)) {
         return "";
     }
@@ -145,14 +148,10 @@ public:
     }
 
     // As Caracal writes it: a box's label in `[ ]`, as `List[Particle]` (docs/design/syntax.md); a tuple's parts in
-    // brackets, each name before its type as a parameter's, `(low: f64, high: f64)`. True or false has no spelling yet:
-    // its words stand in. With `tupleDepth`, tuples nested deeper than that are `…`, so a huge type is written in
-    // bounded time (docs/design/functions.md).
+    // brackets, each name before its type as a parameter's, `(low: f64, high: f64)`. With `tupleDepth`, tuples nested
+    // deeper than that are `…`, so a huge type is written in bounded time (docs/design/functions.md).
     std::string name(Type type, const base::Interner& partNames,
                      std::optional<std::size_t> tupleDepth = std::nullopt) const {
-        if (type == Type::boolean) {
-            return "true or false";
-        }
         if (!isBuilt(type)) {
             return std::string(nameOf(type));
         }
