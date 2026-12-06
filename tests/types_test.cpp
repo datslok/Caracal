@@ -48,7 +48,7 @@ TEST(aBuiltTypeIsNamedAsCaracalWritesIt) {
     CHECK_EQUAL(types.name(Type::f32, names), "f32");
 }
 
-// A tuple is its parts in brackets, each name before its type as a parameter's (docs/design/functions.md).
+// A tuple is its parts in brackets, each name before its type as a parameter's (docs/design/tuples.md).
 TEST(aTupleTypeIsNamedByItsParts) {
     TypeTable types;
     base::Interner names;

@@ -43,7 +43,7 @@ CARACAL_NODE(unpackStart, 0, unpackStart)
 
 // Expressions. An operator's token says which it is.
 CARACAL_NODE(paren, untilStart, parenStart)
-// Brackets holding parts split by commas, two or more (docs/design/functions.md); at the `)`.
+// Brackets holding parts split by commas, two or more (docs/design/tuples.md); at the `)`.
 CARACAL_NODE(tuple, untilStart, parenStart)
 // At the `:=`: the part's name and its value.
 CARACAL_NODE(namedPart, 2, namedPart)

@@ -84,13 +84,13 @@ enum class Op : std::uint8_t {
     makeRange,
     // `first`, a number of any type, a point of the range `second`, by true value; the instruction's type is boolean.
     inRange,
-    // A tuple of the instruction's type (docs/design/functions.md): its parts' values start at `first` in
+    // A tuple of the instruction's type (docs/design/tuples.md): its parts' values start at `first` in
     // Program::arguments, as many as the type has parts.
     makeTuple,
     // Part `second` of the tuple `first`, counted from 0; the instruction's type is the part's.
     tuplePart,
     // The tuple `first` with part `second` replaced by the value `third`, of the part's type; the instruction's type is
-    // the tuple's. A part changing is a new tuple written back (docs/design/functions.md).
+    // the tuple's. A part changing is a new tuple written back (docs/design/tuples.md).
     withPart,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,

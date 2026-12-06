@@ -610,7 +610,7 @@ void BodyChecker::assign(std::uint32_t node) {
                        std::format("`{}` is a const, which can't change", context.textOf(target.span)));
         return;
     }
-    // A part of a variable's tuple changes as the variable does (the user's rule, docs/design/functions.md).
+    // A part of a variable's tuple changes as the variable does (the user's rule, docs/design/tuples.md).
     const bool isPart = target.placeLocal.has_value();
     if (target.kind != OperandKind::local && !isPart) {
         context.report(diagnostics::Kind::notAssignable, target.span,

@@ -76,6 +76,7 @@ private:
     void fail(diagnostics::Kind messageKind, std::string message, std::vector<diagnostics::Help> help = {});
     void report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message,
                 std::vector<diagnostics::Help> help = {});
+    base::Span tokenSpan(lex::TokenIndex token) const;
 
     // statements.cpp
     bool parseStatement();
@@ -92,6 +93,9 @@ private:
     bool parseParameter();
     bool parseExpressionLine();
     bool parseUnpacking();
+    bool parseNamesInBrackets();
+    bool parseUnpackedValue();
+    bool namesInBrackets() const;
     bool parseUnpackParts(bool inBrackets);
     bool parseUnpackPart();
     bool startsUnpacking() const;

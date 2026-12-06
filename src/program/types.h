@@ -99,7 +99,7 @@ constexpr std::uint64_t largestOf(Type type) {
 }
 
 // What a type built from others is: an interval `a .. b` or a range `a .. b by c` (docs/design/intervals.md), or a
-// tuple `(a, b)` (docs/design/functions.md).
+// tuple `(a, b)` (docs/design/tuples.md).
 enum class BuiltKind : std::uint8_t {
     interval,
     range,

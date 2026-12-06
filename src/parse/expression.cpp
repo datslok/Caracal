@@ -216,7 +216,7 @@ bool Parser::parseDotName() {
     return true;
 }
 
-// A tuple has two or more parts (docs/design/functions.md): `()`, `(5,)` and `(low := 5)` aren't tuples.
+// A tuple has two or more parts (docs/design/tuples.md): `()`, `(5,)` and `(low := 5)` aren't tuples.
 void Parser::failTooFewParts(const Pending& paren, bool trailingComma) {
     if (!trailingComma && !paren.named) {
         report(diagnostics::Kind::tooFewParts, paren.token, "`()` holds nothing; a tuple has two or more parts");

@@ -302,13 +302,22 @@ TEST(aConstNeedsANameAndAValue) {
     CHECK_EQUAL(parsed("const g := 1 +\n").tree, "invalidDefinition!");
 }
 
-// Unpacking: names, `_` and brackets of them, two or more, before `:=` (docs/design/functions.md).
+// Unpacking: names, `_` and brackets of them, two or more, before `:=` (docs/design/tuples.md).
 TEST(unpackingNamesThePartsOfATuple) {
     CHECK_EQUAL(parsed("a, b := r\n").tree, "(unpacking a b r)");
     CHECK_EQUAL(parsed("x, (y, _) := pair\n").tree, "(unpacking x (unpackGroup y ignoredPart) pair)");
     CHECK_EQUAL(parsed("(a, b), c := t\n").tree, "(unpacking (unpackGroup a b) c t)");
     CHECK_EQUAL(parsed("_, z := t[1]\n").tree, "(unpacking ignoredPart z (index t 1))");
     CHECK_EQUAL(parsed("(a + b) * c\n").tree, "(expressionStatement (* (paren (+ a b)) c))");
+}
+
+// Names go bare, without brackets around them all (the user's choice): the brackets are reported, with a sure fix
+// taking them out, and the line is read as if they weren't there.
+TEST(unpackingNamesGoWithoutBracketsAroundThemAll) {
+    CHECK_EQUAL(parsed("(x, _) := pair\n").messages, (Messages{"names-in-brackets"}));
+    CHECK_EQUAL(parsed("(x, _) := pair\n").tree, "(unpacking x ignoredPart pair)");
+    CHECK_EQUAL(parsed("(x, (y, z)) := t\n").tree, "(unpacking x (unpackGroup y z) t)");
+    CHECK_EQUAL(parsed("(a, b), c := t\n").messages, (Messages{}));
 }
 
 // A broken unpacking still names what it defines, so later uses of them stay silent; `_` is never read.

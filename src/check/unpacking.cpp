@@ -10,7 +10,7 @@ using program::Type;
 
 /*
  * `a, (b, _) := t`: each name becomes a new variable holding its part, found by position, nested brackets taking a
- * part that is a tuple itself; `_` keeps nothing (docs/design/functions.md, names.md). When the value can't unpack,
+ * part that is a tuple itself; `_` keeps nothing (docs/design/tuples.md, names.md). When the value can't unpack,
  * the names are still defined, broken, so their later uses stay silent.
  */
 void BodyChecker::unpack(std::uint32_t node) {

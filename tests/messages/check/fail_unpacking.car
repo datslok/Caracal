@@ -1,4 +1,4 @@
-# Unpacking (docs/design/functions.md): one name or `_` per part, by position, brackets for a part that is a tuple.
+# Unpacking (docs/design/tuples.md): one name or `_` per part, by position, brackets for a part that is a tuple.
 pair := (1, (2.5, 3))
 # message at 1: wrong-part-count: `pair` has 2 parts, so it unpacks into 2 names, not 3 (7)
 a, b, c := pair
