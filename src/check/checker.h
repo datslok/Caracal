@@ -207,6 +207,10 @@ struct Operand {
     std::vector<std::uint32_t> placePath = {};
 };
 
+// A call's arguments in its parameters' order, unnamed from the left, then each named one in its parameter; none if
+// any is wrong. Silent: a call's own matching tells the mistakes (BodyChecker::matchArguments).
+std::optional<std::vector<Operand>> argumentsInOrder(const FunctionInfo& called, const std::vector<Operand>& arguments);
+
 // A written number as an f64, a whole one rounded once to the nearest; and as an f32, rounded once from its exact
 // value, as when it meets one.
 double asDouble(const Operand& operand);

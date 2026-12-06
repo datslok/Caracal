@@ -169,8 +169,12 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
         return std::nullopt;
     }
     const FunctionInfo& called = context.functions[callee.id];
-    const std::vector<Operand> arguments(start.base(), operands.end());
-    const std::optional<std::vector<Type>> key = copyKey(called, arguments);
+    const std::optional<std::vector<Operand>> arguments =
+        argumentsInOrder(called, std::vector<Operand>(start.base(), operands.end()));
+    if (!arguments) {
+        return std::nullopt;
+    }
+    const std::optional<std::vector<Type>> key = copyKey(called, *arguments);
     if (!key) {
         return std::nullopt;
     }
