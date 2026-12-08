@@ -154,6 +154,7 @@ The whole table, tightest first; operators on one row mix freely, left to right 
   ```
 
   **Why:** the natural reading is the one you get, and on several lines it looks like a piecewise function on paper; Python, Mojo and Julia group it so ([research](../research/CONDITIONAL_VALUES.md)). Weighed: brackets always, the grouping seen, but they pile up with each case.
+- **Rule (the user's, Dec 8 2026): in `a if c else b`, a whole number beside a decimal becomes that decimal's type:** with `n := 3`, `n if ready else 0.5` is `3.0` or `0.5`; an `f32` beside an `f64` stays an error. Only the chosen side is worked out, so `(1 // n) if n != 0 else 0` is safe. **Why:** as in `n + 0.5`, converting is the only sensible thing to do ([numbers](numbers.md)). Weighed: an error until `n -> f64` is written, the conversion seen, as two `return`s of different types ask.
 - **Why (the user's):** as in maths, an expression with two possible readings is always written so only one is left. Python's single ladder answers every mix, but nobody remembers the rare ones, and a misread line in a simulation gives a plausible wrong number with no warning.
 
 ## Comparisons chain one way

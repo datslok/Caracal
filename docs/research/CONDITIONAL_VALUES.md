@@ -28,7 +28,7 @@ How other languages do `a if c else b`, read on Dec 8 2026 before building it. I
 
 - Whether arithmetic beside it needs brackets (section 1; decided Dec 8 2026, yes, [syntax](../design/syntax.md)).
 - Whether several in a row need brackets (section 2; decided Dec 8 2026, no, but best practice, [syntax](../design/syntax.md)).
-- What a whole number beside a decimal gives (section 3).
+- What a whole number beside a decimal gives (section 3; decided Dec 8 2026, the decimal's type, [syntax](../design/syntax.md)).
 
 Running only the chosen side isn't a choice: working out both would make the guard above stop the program.
 
