@@ -1,7 +1,7 @@
 # Runs every test and check in a window of its own, so the run shows on the screen even when Claude starts it (its
 # shell has no visible console): builds, runs tests.exe in a new window that draws the progress bar, then the Python
 # tests and the checks, prints what they wrote and exits with their code. On a failure the window shows what failed
-# and stays open until closed or a minute passes (never forever: a run Claude started would hang).
+# and stays open until closed or 10 seconds pass (never forever: a run Claude started would hang).
 #   powershell -File tools/visible_tests.ps1 [-Build release|debug] [-Arguments "--times name ..."]
 # -InWindow and -Log are this script's own, for the part that runs inside the window.
 param(
@@ -30,7 +30,7 @@ $folder = Join-Path $root "build\$Build"
 
 # How long the window stays open on a failure. No key closes it: the window takes the keyboard when it opens, so
 # someone typing elsewhere would close it by accident. Its close button ends it early.
-$failureSeconds = 60
+$failureSeconds = 10
 
 # The Python scripts run after tests.exe: the two checks, then every test_*.py under tools/, found rather than listed
 # so a new test file runs without being added anywhere. Sorted by path, the same order every run (rule 9).
