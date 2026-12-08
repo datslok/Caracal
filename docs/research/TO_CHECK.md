@@ -113,3 +113,4 @@ Background only: no decision rests on these.
 | Mojo's `Comparable` asks only for `<`, the other three given and replaceable (Dec 8 2026, from a search's summary) | ORDERED.md |
 | Go's and Swift's unnamed functions share the variable, Nim's too; Python changes it only with `nonlocal`, its `lambda` one expression; Rust refuses `k = 10.0` while a closure using `k` is still used; captures behind one type need `Box<dyn Fn>` or `std::function` (Dec 8 2026, from memory or unconfirmed) | FUNCTION_VALUES.md |
 | Hylo's `let row = grid[1]` looks and its `inout` changes the element in place; Julia's `f(p::Pair)` takes a `Pair` of any types, and its `+(a::P{T}, b::P{T}) where T` names `T` only at the end (Dec 9 2026, from memory) | DESIGN.md, "Still open"; design/structs.md |
+| Rust and Swift let a method of a generic type have a `where` of its own (Dec 9 2026, from memory) | design/structs.md |

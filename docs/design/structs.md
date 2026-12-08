@@ -85,6 +85,20 @@ A long condition goes in a `where` before the `:=`, as in functions: `[T](a: Pai
 
 **Why:** it's a function's first line with the name left out, `T` named before it's used, and reads like maths' "for every T that adds: a + b ≔ …". `(a: Pair) + (b: Pair)` isn't enough, as the two could be two kinds. Weighed: only a `where T: Adds` at the end, much as Julia *(from memory)*, the line starting the way it's used, but `T` is met before it's explained and `where` gets a second job; and inside the first side, `(a: Pair[T: Adds]) + (b: Pair[T])`, the shortest, but two sides of one kind look different. Against it: the line starts with the blank, before the operator is seen.
 
+**Rule (the user's, Dec 9 2026): a method may ask more of `T` than its struct does, with a `where` of its own:**
+
+```
+Pair[T] := struct
+    first: T
+    second: T
+
+    total(self) where T: Adds := self.first + self.second
+```
+
+`Pair(true, false)` is fine, and `Pair(true, false).total()` is an error: a bool has no `+`. A condition on the whole struct, `Pair[T: Adds] := struct`, is for when a pair of anything else makes no sense.
+
+**Why:** all a pair can do stays in one place, called like any method, with the `where` functions have; `numbers.sort()` needs a `<`, while a list of things without one is still allowed. Rust and Swift allow it too *(from memory)*. Weighed: no conditions on methods, a function outside instead, `total[T: Adds](p: Pair[T])`, so every method works on every pair, but then some things are `p.swapped()` and others `total(p)`, and a function's name has one version, so pairs would take `total`, and lists `sort`, from everything else. Against it: some methods work only for some pairs.
+
 ## Printing and `==`
 
 **Every struct prints by itself, as it is written** (told to the user with the rule below, Dec 8 2026): `Particle(mass = 2.0, charge = 0.5)`, so it can be pasted back, as a [tuple](tuples.md) can. Whether private fields show is still open.
