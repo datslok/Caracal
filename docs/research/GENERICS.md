@@ -42,7 +42,7 @@ Research for phase 4's steps "a function taking an interface uses only what it a
 - **Printing** (decided Dec 8 2026, anything, [structs](../design/structs.md)): works on anything (Swift), or asked for (Rust). `==` is already settled by the decided rule: it is asked for.
 - **A written number, `2 * x`** (decided Dec 8 2026, one line for all operators, [structs](../design/structs.md); `writtenWhole -> ThisType`; open: `300 * x` when `x` is a u8): how `Numeric` says that a `2` may meet its type; without it the decided `double(x: Numeric) := 2 * x` can't pass the check.
 - **An untyped helper** (decided Dec 8 2026, checked too, [structs](../design/structs.md)): `describe(shape: HasArea) := helper(shape)`, where `helper(x)` has no type written. Refused, or `helper` checked with "something with an area" as its `x`, the error then at its line.
-- **`biggest(1, 2.5)`:** 1 becoming 1.0, as in a sum (Go), or an error (Rust); then the same for `Pair(1, 2.5)` ([STRUCTS.md](STRUCTS.md)). And `biggest(n, 2.5)` with `n` an i64.
+- **`biggest(1, 2.5)`** (decided Dec 8 2026, 1.0, and `n` too, [numbers](../design/numbers.md)): 1 becoming 1.0, as in a sum (Go), or an error (Rust); then the same for `Pair(1, 2.5)` ([STRUCTS.md](STRUCTS.md)). And `biggest(n, 2.5)` with `n` an i64.
 
 [carbon]: https://raw.githubusercontent.com/carbon-language/carbon-lang/trunk/docs/design/generics/overview.md
 [e0277]: https://doc.rust-lang.org/error_codes/E0277.html

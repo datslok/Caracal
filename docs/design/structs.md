@@ -88,7 +88,7 @@ c.moveBy(Vec2(1, 0))
 - **A version that fits as it is wins:** with one for `i64` too, `v * n` is that one.
 - **Only an `f32` and an `f64` version:** an error, asking which. An `f32` never becomes an `f64`, as between numbers.
 
-**Why:** 3**v** is fine in maths whether 3 is a count or a measurement, operators keep one rule, and `start + step * i` is everyday simulation code. It costs what a written `->` costs. Weighed: writing `v * (n -> f64)`, every conversion visible as at a function's call, but then `n * 0.5` works and `v * n` doesn't.
+**Why:** 3**v** is fine in maths whether 3 is a count or a measurement, operators keep one rule, and `start + step * i` is everyday simulation code. It costs what a written `->` costs. Weighed: writing `v * (n -> f64)`, every conversion visible, but then `n * 0.5` works and `v * n` doesn't.
 
 **As built** (told to the user, Dec 8 2026):
 

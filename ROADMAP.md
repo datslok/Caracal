@@ -165,7 +165,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] `print` takes anything, also where an interface doesn't ask for it (structs.md): `decide-print-anything`
     - [x] An interface may ask that a written number can be its type, for `2 * x` (structs.md): `decide-written-number-interface`
     - [x] An untyped helper may be called there, and is checked too (structs.md): `decide-untyped-helper`
-    - [ ] Its other questions decided (its last section), before the next lines
+    - [x] A whole number becomes a decimal wherever one is expected, `biggest(n, 2.5)` (numbers.md): `decide-whole-to-decimal`
+    - [ ] That built: calls, variables, returns, fields, defaults
+    - [ ] Its last question decided, `300 * x` with a u8 (its last section), before the next lines
     - [x] It is written `writtenWhole -> ThisType`, or `writtenDecimal` (structs.md): `decide-written-whole`
     - [ ] That line of an interface, built with the check below
     - [ ] A function taking an interface uses only what it asks for, and `print`, its untyped helpers too (structs.md); with generics
