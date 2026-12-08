@@ -8,7 +8,8 @@
 | [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, brackets |
 | [design/intervals.md](design/intervals.md) | Intervals and ranges: `..`, open ends, `by`, `in`, empty ones, their type; slices and `end` |
 | [design/tuples.md](design/tuples.md) | Tuples: parts named or not, read, changed, compared, unpacked |
-| [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped and `mut` parameters |
+| [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped parameters |
+| [design/parameters.md](design/parameters.md) | Parameters: look, `mut`, `keep`, and the overlap rule |
 | [design/names.md](design/names.md) | Names and maths symbols |
 | [design/numbers.md](design/numbers.md) | Numbers and units of measure |
 | [design/powers.md](design/powers.md) | Powers, `^`: whole and decimal, correctly rounded, the exponent's types |

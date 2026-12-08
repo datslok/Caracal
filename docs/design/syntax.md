@@ -67,7 +67,7 @@ omega := 0.0
 omega += alpha * dt        # fine: locals can change
 ```
 
-The compiler sees every line of a function, so a "can't change" mark on locals would only help the reader, at the cost of friction in quick scripts. Function parameters are different: [`mut`](functions.md).
+The compiler sees every line of a function, so a "can't change" mark on locals would only help the reader, at the cost of friction in quick scripts. Function parameters are different: [`mut`](parameters.md).
 
 **Rule (the user's, Dec 2 2026): functions see a script's `const`s, never its variables.** A top-level `const` is worked out while compiling, as Zig does, so like a function it is ready before anything runs, in any order (only a loop, `const a := b` with `const b := a`, is an error); for now from numbers, formulas of them with the built-in maths functions, and `true` or `false`. A script's variables are set top to bottom as its lines run, and only those lines see them:
 

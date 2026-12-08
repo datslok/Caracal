@@ -37,7 +37,8 @@ It has three jobs, and every decision is weighed against all three:
 | [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, brackets |
 | [Intervals](design/intervals.md) | Intervals `a .. b` and ranges `a .. b by c`: open ends, `in`, empty ones, their type; slices and `end` |
 | [Tuples](design/tuples.md) | Several values in one: parts named or not, read, changed, compared, unpacked |
-| [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters, `mut` parameters |
+| [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters |
+| [Parameters](design/parameters.md) | What a function may do with what it is given: look, `mut`, `keep`, and the overlap rule |
 | [Names and maths symbols](design/names.md) | How names are written (Greek, subscripts, primes), maths symbols and superscripts |
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Powers](design/powers.md) | `^`: whole and decimal powers, correctly rounded, the exponent's types |

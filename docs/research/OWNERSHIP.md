@@ -1,6 +1,6 @@
 # Ownership of structs, in detail
 
-Research for phase 4's structs and moves (ROADMAP.md). What is decided: [memory](../design/memory.md), [structs](../design/structs.md), [functions](../design/functions.md). Why stored borrows were left out, and Mojo's history: [Swift and Rust](COMPARE_SWIFT_RUST.md), [Mojo](COMPARE_MOJO_CODON.md). Checked Dec 8 2026 against language references, proposals and compiler source; *(unconfirmed)* marks what no official source showed, *(from memory)* what wasn't re-read.
+Research for phase 4's structs and moves (ROADMAP.md). What is decided: [memory](../design/memory.md), [structs](../design/structs.md), [parameters](../design/parameters.md). Why stored borrows were left out, and Mojo's history: [Swift and Rust](COMPARE_SWIFT_RUST.md), [Mojo](COMPARE_MOJO_CODON.md). Checked Dec 8 2026 against language references, proposals and compiler source; *(unconfirmed)* marks what no official source showed, *(from memory)* what wasn't re-read.
 
 ## 1. A function that keeps what it is given
 
@@ -131,8 +131,8 @@ Sources: [E0382](https://doc.rust-lang.org/error_codes/E0382.html), [SE-0377][37
 
 ## What it leaves Caracal to decide
 
-- **A function that keeps its argument** (decided Dec 8 2026, the first, [functions](../design/functions.md)): a word on the parameter, nothing at the call (Swift, Hylo); a word at both (C++, Mojo: the hand-over shows); or worked out from the body (but a changed body breaks callers, and interfaces still need it written).
-- **A small value both read and changed by one call** (`ball.moveBy(ball.velocity)`): an error, by the rule as written; or the small one copied first (Rust, Swift).
+- **A function that keeps its argument** (decided Dec 8 2026, the first, [parameters](../design/parameters.md)): a word on the parameter, nothing at the call (Swift, Hylo); a word at both (C++, Mojo: the hand-over shows); or worked out from the body (but a changed body breaks callers, and interfaces still need it written).
+- **A small value both read and changed by one call** (decided: copied first) (`ball.moveBy(ball.velocity)`): an error, by the rule as written; or the small one copied first (Rust, Swift).
 - **Files and GPU handles:** how cleanup is written, and that such a type can't be copied, though it holds no list. `close()` that can fail: optional, or required as Mojo can.
 - **When cleanup runs:** block's end (guards work, memory held longer), last use (least memory, guards break), or memory at last use and custom cleanup at the block's end.
 - **Naming a big element or field** (`mesh := world.meshes[3]`): a window, as a slice is; or an error offering `.copy()`. For a field also a move, if the struct isn't used again whole.
