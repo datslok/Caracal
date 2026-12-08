@@ -193,9 +193,10 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 The top open step is the next one; a change of order is made here first (the user's ask, Dec 8 2026).
 
-- [ ] Two possible bugs looked into
-    - [ ] GCC warns of a dangling pointer at the end of `BodyChecker::call` (`src/check/expressions.cpp`): a real bug or not
-    - [ ] A generic function giving back an unnamed function that keeps a `T`, called from another generic one: untested
+- [x] Two possible bugs looked into: `two-possible-bugs`
+    - [x] GCC's dangling pointer warning in `BodyChecker::call`: no bug found, the line rewritten, the warning gone
+    - [x] A generic function giving back `x => k * x`, called from another generic one: was refused, fixed
+    - [x] Found by it: `grow(x) := (() => grow((x, 1)))()` kept the compiler running forever; stopped at the limit
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [ ] Structs with a blank, `Pair[T]` (syntax.md); lists reuse it for `List[T]`
     - [ ] A `T` inside another type, `p: (T, T)`; a default for a `T`

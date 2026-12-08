@@ -210,3 +210,31 @@ TEST(aWarningInAFunctionWithEveryTypeWrittenStays) {
     CHECK_EQUAL(messages[0].message, "always true: a u8 is at least 0");
     CHECK(messages[0].notes.empty());
 }
+
+// An unnamed function with no inputs is a link in the chain of calls, though it has no note of its own: the depth is
+// counted through it.
+TEST(theCopyDepthCountsThroughAnUnnamedFunctionWithNoInputs) {
+    auto front = runFrontEnd("grow(x) := (() => grow((x, 1)))()\ngrow(1)\n", Through::check, {},
+                             {.maxCallNotes = 0, .maxCopyDepth = 3});
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(messages[0].message, "`grow` keeps asking for a bigger copy of itself: 3 deep");
+    CHECK_EQUAL(messages[0].notes.size(), 3);
+}
+
+// A function value a generic function gave back, its `T` made bigger each time, counts as one function.
+TEST(theCopyDepthCountsFunctionsAGenericOneGaveBack) {
+    auto front = runFrontEnd("box[T](k: T) := () => box((k, k))()\nuse1[S](k: S) := box(k)()\n", Through::check, {},
+                             {.maxCopyDepth = 3});
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(diagnostics::stableName(messages[0].kind), "copies-too-deep");
+}
+
+TEST(aMistakeInAnUnnamedFunctionWithNoInputsNamesTheCallsToIt) {
+    auto front = runFrontEnd("add(x) := (() => x + (1 < 2))()\nadd(1)\n");
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(shown(notesOf(*front, messages[0])),
+                shown({{.text = "x is an i64 in this copy of `add`, made by the call", .place = "2:1 (6)"}}));
+}

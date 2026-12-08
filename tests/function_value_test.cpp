@@ -198,3 +198,40 @@ print(apply(x => x + 1, 1), x)
 2 100
 )");
 }
+
+// A function value given back by a generic function, its `T` another function's `T` or a written type: each is checked
+// where it is written (docs/architecture/interface-check.md), then run.
+TEST(functionValueFromAGenericFunctionInAnother) {
+    const ProgramRun run = buildAndRun("functionValueFromGeneric", R"(Times := interface
+    (a: ThisType) * (b: ThisType) -> ThisType
+    writtenWhole -> ThisType
+
+scaled[T: Times](k: T) := x => k * x
+passedOn[A: Times](k: A) := scaled(k)
+twice[S: Times](k: S, x: S) -> S :=
+    f := scaled(k)
+    return f(f(x))
+either[S: Times](k: S, first: bool) -> S :=
+    f := scaled(k) if first else passedOn(k)
+    return f(k)
+typed[S: Times](k: S) -> f64 := scaled(2.5)(4.0)
+keeper[T](k: T) := () => k
+inTuple[U](k: U) := (keeper(k), 1)
+fromTuple[S](k: S) -> S := inTuple(k)[0]()
+three[T: Times](k: T) :=
+    const c: T = 3
+    return () => c * (2 -> T)
+useThree[S: Times](k: S) -> S := k * three(k)()
+nested[T: Times](k: T) := x => (y => k * x * y)
+useNested[S: Times](k: S) -> S := nested(k)(k)(k)
+before(f: f64 -> f64) := x => f(x)
+useBefore(g: f64 -> f64) -> f64 := before(g)(2.0)
+print(twice(3, 2), twice(1.5, 2.0), either(3, true), either(0.5, false), typed(1))
+print(fromTuple(7), fromTuple(2.5), useThree(2), useThree(0.5), useNested(2), useNested(0.5))
+print(passedOn(4)(5), useBefore(x => x + 1))
+)");
+    CHECK_EQUAL(run.output, R"(18 4.5 9 0.25 10.0
+7 2.5 12 3.0 8 0.125
+20 3.0
+)");
+}

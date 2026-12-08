@@ -302,3 +302,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user asked for the roadmap to be reordered rather than worked out of order: phase 4's open steps, scattered among the done ones, are now one list in working order.
 - The rest of structs comes before lists, as `List[T]` reuses `Pair[T]`'s filled-in blanks; the benchmark comes right after the particle box it times.
+
+### `two-possible-bugs` (Dec 8 2026)
+
+- A generic function's `x => k * x`, used in another generic function, was refused ("`useIt` returns a T, but this is a T"): `T` was replaced inside tuples, not inside function values. Replacing the kept types alone isn't enough, as the body also rests on each `T` and const it names, so each set of types gets a definition of its own.
+- Found while fixing it: a function with no inputs, `() => x`, cut the chain of calls that made a copy, so the 128-deep limit never counted and `grow(x) := (() => grow((x, 1)))()` compiled forever. A mistake inside one lost its notes the same way.
+- GCC's dangling-pointer warning pointed at a list of help lines made inside `a ? b : c`; C++ keeps such a list alive to the end of the call, so no bug was found in our code. Filling a named list instead ended the warning.

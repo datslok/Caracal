@@ -83,6 +83,68 @@ Type Context::anyFunction(Type signature) {
     return known->second;
 }
 
+// The types an unnamed function's body rests on: of each variable it kept, then of each `T` and const.
+std::vector<Type> Context::typesUsed(const FunctionInfo& unnamed) const {
+    std::vector<Type> types = program.types.shape(*unnamed.parameterTypes.front()).parts;
+    for (const auto& [name, binding] : unnamed.keptMeanings) {
+        if (binding.kind == BindingKind::type) {
+            types.push_back(static_cast<Type>(binding.id));
+        } else if (binding.kind == BindingKind::constant) {
+            types.push_back(constants[binding.id].type.value_or(Type::nothing));
+        }
+    }
+    return types;
+}
+
+/*
+ * A function value with each of `from` made its `to`: a generic function's `x => k * x`, checked where it is written
+ * with `T`s, at a call whose types are others. That is a definition of its own, as its body means something else, made
+ * once for the types it uses, so two ways to the same function give one type.
+ */
+Type Context::replacedInFunction(Type type, const std::vector<Type>& from, const std::vector<Type>& to) {
+    const program::BuiltType value = program.types.shape(type);
+    if (value.definition >= firstMathsDefinition || !functions[value.definition].isUnnamed) {
+        return type;
+    }
+    const std::uint32_t origin = functions[value.definition].madeFrom.value_or(value.definition);
+    std::vector<Type> types = typesUsed(functions[value.definition]);
+    for (Type& used : types) {
+        used = replaced(used, from, to);
+    }
+    if (types == typesUsed(functions[origin])) {
+        return withSignature(*functions[origin].parameterTypes.front(), value.element);
+    }
+    if (const auto known = functionsMadeFrom.find({origin, types}); known != functionsMadeFrom.end()) {
+        return withSignature(known->second, value.element);
+    }
+    FunctionInfo made = functions[origin];
+    made.madeFrom = origin;
+    made.copies.clear();
+    made.failedWhereWritten = false;
+    const auto keptEnd = types.begin() + static_cast<std::ptrdiff_t>(value.parts.size());
+    const Type own = program.types.intern({.kind = program::BuiltKind::function,
+                                           .parts = std::vector<Type>(types.begin(), keptEnd),
+                                           .definition = static_cast<std::uint32_t>(functions.size())});
+    made.parameterTypes.front() = own;
+    auto next = keptEnd;
+    for (auto& [name, binding] : made.keptMeanings) {
+        if (binding.kind == BindingKind::type) {
+            binding.id = static_cast<std::uint32_t>(*next++);
+        } else if (binding.kind == BindingKind::constant) {
+            const Type constType = *next++;
+            if (constType != constants[binding.id].type.value_or(Type::nothing)) {
+                ConstInfo constant = constants[binding.id];
+                constant.type = constType;
+                binding.id = static_cast<std::uint32_t>(constants.size());
+                constants.push_back(std::move(constant));
+            }
+        }
+    }
+    functions.push_back(std::move(made));
+    functionsMadeFrom.emplace(std::pair(origin, std::move(types)), own);
+    return withSignature(own, value.element);
+}
+
 void Context::reportFunctionType(base::Span span) {
     report(diagnostics::Kind::notBuiltYet, span,
            "so far a function's type goes only after a parameter's name, as in `f: f64 -> f64`");

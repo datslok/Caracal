@@ -1472,10 +1472,12 @@ Operand BodyChecker::call(std::uint32_t node) {
         }
         [[fallthrough]];
     default:
+        std::vector<diagnostics::Help> help;
+        if (typeOf(callee) && arguments.empty()) {
+            help.push_back({.text = "it's a value: take out the `()`"});
+        }
         context.report(diagnostics::Kind::notCallable, callee.span, "this can't be called; it isn't a function",
-                       typeOf(callee) && arguments.empty()
-                           ? std::vector<diagnostics::Help>{{.text = "it's a value: take out the `()`"}}
-                           : std::vector<diagnostics::Help>{});
+                       std::move(help));
         break;
     }
     if (callee.gives && result.kind != OperandKind::error) {
