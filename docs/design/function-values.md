@@ -16,3 +16,14 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
   - **It can't change a variable outside itself:** `x => total += x` is an error. Allowing it later breaks no program.
   - **A big value is never copied for it** ([memory](memory.md)): `integrate(t => heights[t], …)` looks at `heights` during the call. One that is kept comes with lists.
   - **An unnamed function sees a script's variables, a named one only its `const`s** ([syntax](syntax.md)): the unnamed one is made at its own line, when they are set; a named one may be called above it.
+- **Rule (the user's, Dec 8 2026): an unnamed function's body is one value, never a block.** A longer one gets a name, and a short `=>` fills in the rest:
+
+  ```
+  damped(t, k, ω) :=
+      decay := exp(-k * t)
+      return decay * cos(ω * t)
+
+  integrate(t => damped(t, k, ω), 0 .. 10)
+  ```
+
+  **Why:** there is one way to write a long function, and its first line shows all it depends on, maths' f(t; k, ω); calls stay short. Weighed: a block too, `damped := t =>` with lines below. `k` and `ω` come along unwritten, handy for an app's "when clicked, do this", but two ways to write a long function look almost the same and see different variables. Allowing it later breaks no program; to look at again with ClowderOS's apps.
