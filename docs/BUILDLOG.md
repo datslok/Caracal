@@ -325,3 +325,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `session-end-68` (Dec 9 2026)
 
 - Two questions asked and not answered are in DESIGN.md's "Still open" with their options: `row := grid[1]` and `f(p: Pair)`.
+
+### `plant-tool` (Dec 9 2026)
+
+- `tests.exe` not starting from MSYS2's Python had happened 8 times; the user approved one shared plant tool, ported from ClowderOS's, and the same fix in the message updater. Both now run from either Python.
+- Changed from ClowderOS's: each set of test words is tried by itself first, a crash is no catch, and Python tools can be planted in.
+- Its first run on itself, 9 plants, missed one: a test that passed for another reason than the one it names; fixed, then all caught.
