@@ -43,7 +43,9 @@ void BodyChecker::checkDefaults() {
             continue;
         }
         newLocal(name, type, info->parameterSpans[index].start,
-                 type == Type::nothing ? LocalRole::broken : LocalRole::parameter);
+                 type == Type::nothing        ? LocalRole::broken
+                 : info->parameterMuts[index] ? LocalRole::variable
+                                              : LocalRole::parameter);
     }
     context.scopes.close();
 }
@@ -62,10 +64,13 @@ void BodyChecker::startFilling() {
             continue;
         }
         const auto local = static_cast<std::uint32_t>(body().locals.size());
+        // A `mut` one is handed on by its address, so the definition's copy changes the caller's own.
+        const bool isMut = info->parameterMuts[index];
         body().locals.push({.name = info->parameterNames[index],
                             .type = filler.parameterTypes[next++],
-                            .storage = program::LocalId{.value = local}});
-        roles.push_back(LocalRole::parameter);
+                            .storage = program::LocalId{.value = local},
+                            .byAddress = isMut});
+        roles.push_back(isMut ? LocalRole::variable : LocalRole::parameter);
         parameterLocals[index] = local;
     }
 }
@@ -103,7 +108,8 @@ void BodyChecker::takeDefault(std::size_t parameter) {
     const program::InstructionId stored = materialize(value, type);
     const auto local = static_cast<std::uint32_t>(body().locals.size());
     body().locals.push({.name = name, .type = type, .storage = program::LocalId{.value = local}});
-    roles.push_back(LocalRole::parameter);
+    // A `mut` one with a default was reported; as a variable its call says nothing more.
+    roles.push_back(info->parameterMuts[parameter] ? LocalRole::variable : LocalRole::parameter);
     emit({.op = program::Op::writeLocal, .first = local, .second = stored.value});
     parameterLocals[parameter] = local;
 }

@@ -75,6 +75,9 @@ enum class Op : std::uint8_t {
     readPlace,
     // `first` is the local, `second` the value, `third` the part's place in Program::paths; gives nothing.
     writePlace,
+    // Where a local or a part of it is, as readPlace names it, for a `mut` parameter: only ever a call's argument. The
+    // instruction's type is what lies there.
+    addressOf,
     // Arithmetic on two values of the instruction's type, `first` and `second`. On whole numbers, a result that doesn't
     // fit and a whole zero divisor stop the program, at `at` (docs/design/numbers.md).
     add,
@@ -198,10 +201,14 @@ struct Local {
     // The local whose storage it shares: itself, unless it was defined in every branch of an `if` and so lives on
     // after it as one variable (docs/design/syntax.md), when every branch's local shares the first branch's storage.
     LocalId storage;
+    // A `mut` parameter: the function is given the caller's own variable, by its address (docs/design/parameters.md).
+    bool byAddress = false;
 };
 
 struct Function {
     base::NameId name;
+    // A method's struct, which the call stack names before it, `Ball.step`.
+    std::optional<base::NameId> structName = std::nullopt;
     // Where it is defined: its name; for the script, its file's first byte.
     base::Position at = {};
     Type returnType = Type::nothing;

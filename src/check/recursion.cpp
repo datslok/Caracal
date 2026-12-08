@@ -49,8 +49,12 @@ std::optional<std::vector<Insertion>> typesWritten(const Context& context, const
         if (!name) {
             return std::nullopt;
         }
-        const base::Span span = info.parameterSpans[index];
-        insertions.push_back({.after = {.value = span.start.value + span.length}, .text = ": " + *name});
+        // `x` becomes `x: i64`, and `x: mut` becomes `x: mut i64`.
+        const bool isMut = info.parameterMuts[index];
+        const base::Span span =
+            isMut ? context.spanOf({.value = info.parameterTokens[index].value + 2}) : info.parameterSpans[index];
+        insertions.push_back(
+            {.after = {.value = span.start.value + span.length}, .text = (isMut ? " " : ": ") + *name});
     }
     for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
         if (context.node(node).kind == parse::NodeKind::parameters) {

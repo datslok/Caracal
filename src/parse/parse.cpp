@@ -87,10 +87,10 @@ bool Parser::insideStruct() const {
     return !opens.empty() && opens.back().kind == Opened::structBlock;
 }
 
-// Lines indented under a field: one message, then skipped, as they may be no fields at all.
+// Lines indented under a field or a one-line method: one message, then skipped, as they may be no fields at all.
 void Parser::skipIndentedInStruct() {
     report(diagnostics::Kind::unexpectedIndent, {.value = current + 1},
-           "this line is indented more than the field above it");
+           "this line is indented more than the line above it");
     add(NodeKind::errorStatement, {.value = current + 1}, true);
     skipBlock();
 }

@@ -54,7 +54,8 @@ namespace {
 // How the call stack names a function: a copy by its parameters as a definition writes them, `half(x: i64)`, so the
 // copies of one name are told apart (docs/design/errors.md).
 std::string stackName(const ProgramParts& parts, const program::Function& function) {
-    std::string name(parts.names.text(function.name));
+    std::string name = function.structName ? std::string(parts.names.text(*function.structName)) + "." : "";
+    name += parts.names.text(function.name);
     if (!function.namedByTypes) {
         return name;
     }
@@ -84,7 +85,10 @@ void BodyLowerer::lower() {
     slots.assign(function.locals.size(), nullptr);
     for (std::uint32_t index = 0; index < function.locals.size(); ++index) {
         const program::Local& local = function.locals[program::LocalId{.value = index}];
-        if (local.storage.value == index) {
+        if (local.byAddress) {
+            // The caller's own variable, changed where it lies.
+            slots[index] = target->getArg(index);
+        } else if (local.storage.value == index) {
             slots[index] = builder.CreateAlloca(typeOf(local.type, parts.program.types, target->getContext()));
         }
     }
@@ -92,7 +96,9 @@ void BodyLowerer::lower() {
         slots[index] = slots[function.locals[program::LocalId{.value = index}].storage.value];
     }
     for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
-        builder.CreateStore(target->getArg(parameter), slots[parameter]);
+        if (!function.locals[program::LocalId{.value = parameter}].byAddress) {
+            builder.CreateStore(target->getArg(parameter), slots[parameter]);
+        }
     }
     for (std::uint32_t index = 0; index < function.instructions.size(); ++index) {
         values[index] = lowerInstruction(function.instructions[program::InstructionId{.value = index}]);
@@ -120,6 +126,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::writePlace:
         builder.CreateStore(valueOf(instruction.second), placeOf(instruction.first, instruction.third));
         return nullptr;
+    case Op::addressOf:
+        return placeOf(instruction.first, instruction.second);
     case Op::add:
     case Op::subtract:
     case Op::multiply:

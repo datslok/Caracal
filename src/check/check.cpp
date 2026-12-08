@@ -59,6 +59,37 @@ bool changesName(const Context& context, std::uint32_t node) {
            (kind == parse::NodeKind::name && parse::isAssignment(context.tokens.tokens[next].kind()));
 }
 
+// The roots of a struct's lines, in order: its fields, its methods, and lines that couldn't be read.
+std::vector<std::uint32_t> structLines(const TreeShape& shape, const parse::NodeRange& structure) {
+    // The struct's start and its block's come first, the block's end and the struct's node last.
+    const auto blockStart = static_cast<std::uint32_t>(structure.begin + 1);
+    std::vector<std::uint32_t> lines;
+    for (auto root = static_cast<std::uint32_t>(structure.end - 3); root > blockStart;
+         root = shape.subtreeBegin(root) - 1) {
+        lines.push_back(root);
+    }
+    std::ranges::reverse(lines);
+    return lines;
+}
+
+// A struct's methods, each a definition of its own after the struct's; their names belong to the struct, not the file.
+void collectMethods(Context& context, std::uint32_t structId) {
+    const parse::NodeRange structure = context.functions[structId].nodes;
+    const TreeShape shape(context.tree, structure);
+    for (const std::uint32_t line : structLines(shape, structure)) {
+        if (context.node(line).kind != parse::NodeKind::function) {
+            continue;
+        }
+        const std::uint32_t begin = shape.subtreeBegin(line);
+        context.functions[structId].methods.push_back(static_cast<std::uint32_t>(context.functions.size()));
+        context.functions.push_back({.methodOf = context.functions[structId].builds,
+                                     .nodes = {.begin = begin, .end = line + 1},
+                                     .name = context.nameAt(begin),
+                                     .nameSpan = context.nodeSpan(begin),
+                                     .bound = true});
+    }
+}
+
 // Every function, struct and const of the script gets its name before any body is read, so they may be used above where
 // they are defined.
 std::vector<parse::NodeRange> collectDefinitions(Context& context) {
@@ -87,6 +118,7 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
                                  .writtenReturnType = type};
             info.bound = bindGlobal(context, name, info.nameSpan, BindingKind::type, static_cast<std::uint32_t>(type));
             context.functions.push_back(std::move(info));
+            collectMethods(context, id);
             continue;
         }
         if (context.node(last).kind != parse::NodeKind::function) {
@@ -230,35 +262,91 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
     }
 }
 
-// The parameters, or a struct's fields, from the definition's first node to `end`.
-void readParameters(Context& context, const TreeShape& shape, FunctionInfo& info, std::uint32_t end) {
-    for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < end; ++node) {
-        const parse::NodeKind kind = context.node(node).kind;
-        const bool defaulted =
-            kind == parse::NodeKind::defaultedParameter || kind == parse::NodeKind::typedDefaultedParameter;
-        const bool typed = kind == parse::NodeKind::typedParameter || kind == parse::NodeKind::typedDefaultedParameter;
-        if (kind != parse::NodeKind::parameter && !typed && !defaulted) {
-            continue;
-        }
-        const std::uint32_t nameNode = shape.subtreeBegin(node);
-        const base::Span span = context.nodeSpan(nameNode);
-        // The type annotation's node comes just before the default's subtree, if there is one.
-        const std::uint32_t annotation = defaulted ? shape.subtreeBegin(node - 1) - 1 : node - 1;
-        std::optional<Type> type;
-        if (typed) {
-            type = typeAt(context, shape, annotation - 1);
-            info.signatureBroken = info.signatureBroken || !type;
-            type = type.value_or(Type::nothing);
-        }
-        std::optional<parse::NodeRange> defaultNodes;
-        if (defaulted) {
-            defaultNodes = parse::NodeRange{.begin = shape.subtreeBegin(node - 1), .end = node};
-        }
-        info.parameterNames.push_back(context.nameAt(nameNode));
-        info.parameterSpans.push_back(span);
-        info.parameterTypes.push_back(type);
-        info.defaults.push_back(defaultNodes);
-        info.brokenDefaults.push_back(false);
+// Reads the node if it is a parameter, or a struct's field; whether it was one.
+bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info, std::uint32_t node) {
+    const parse::NodeKind kind = context.node(node).kind;
+    const bool defaulted =
+        kind == parse::NodeKind::defaultedParameter || kind == parse::NodeKind::typedDefaultedParameter;
+    const bool typed = kind == parse::NodeKind::typedParameter || kind == parse::NodeKind::typedDefaultedParameter;
+    if (kind != parse::NodeKind::parameter && !typed && !defaulted) {
+        return false;
+    }
+    const std::uint32_t nameNode = shape.subtreeBegin(node);
+    // The type annotation's node comes just before the default's subtree, if there is one.
+    const std::uint32_t annotation = defaulted ? shape.subtreeBegin(node - 1) - 1 : node - 1;
+    std::optional<Type> type;
+    if (typed) {
+        type = typeAt(context, shape, annotation - 1);
+        info.signatureBroken = info.signatureBroken || !type;
+        type = type.value_or(Type::nothing);
+    }
+    std::optional<parse::NodeRange> defaultNodes;
+    if (defaulted) {
+        defaultNodes = parse::NodeRange{.begin = shape.subtreeBegin(node - 1), .end = node};
+    }
+    const lex::TokenIndex token = context.node(nameNode).token;
+    // `x: mut` or `x: mut f64`: the word after the name's colon.
+    const bool isMut = context.tokens.tokens[{.value = token.value + 1}].kind() == lex::TokenKind::colon &&
+                       context.tokens.tokens[{.value = token.value + 2}].kind() == lex::TokenKind::mutKeyword;
+    context.anyMut = context.anyMut || isMut;
+    info.parameterNames.push_back(context.nameAt(nameNode));
+    info.parameterSpans.push_back(context.nodeSpan(nameNode));
+    info.parameterTokens.push_back(token);
+    info.parameterMuts.push_back(isMut);
+    info.parameterTypes.push_back(type);
+    info.defaults.push_back(defaultNodes);
+    info.brokenDefaults.push_back(false);
+    return true;
+}
+
+// A method without `self` first: told, with the fix; its calls are then accepted in silence, and its body still knows
+// `self`, if any method in the file writes it.
+void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base::NameId> self) {
+    info.signatureBroken = true;
+    const std::string_view name = context.names.text(info.name);
+    const lex::TokenIndex token = context.node(static_cast<std::uint32_t>(info.nodes.begin)).token;
+    if (self && std::ranges::contains(info.parameterNames, *self)) {
+        context.report(diagnostics::Kind::methodNeedsSelf, info.nameSpan,
+                       std::format("`self` comes first in a method, before `{}`'s other parameters", name));
+        return;
+    }
+    const base::Span bracket = context.spanOf({.value = token.value + 1});
+    const base::Position inside = {.value = bracket.start.value + bracket.length};
+    const std::string added = info.parameterNames.empty() ? "self" : "self, ";
+    context.report(diagnostics::Kind::methodNeedsSelf, info.nameSpan,
+                   std::format("a method's first parameter is `self`, what it is called on, as in `{}({}", name,
+                               info.parameterNames.empty() ? "self)`" : "self, ...)`"),
+                   {{.text = "add `self`",
+                     .fix = diagnostics::Fix{.edits = {{.span = {.start = inside, .length = 0}, .text = added}}}}});
+    if (!self) {
+        return;
+    }
+    info.parameterNames.insert(info.parameterNames.begin(), *self);
+    info.parameterSpans.insert(info.parameterSpans.begin(), info.nameSpan);
+    info.parameterTokens.insert(info.parameterTokens.begin(), token);
+    info.parameterMuts.insert(info.parameterMuts.begin(), true);
+    info.parameterTypes.insert(info.parameterTypes.begin(), info.methodOf);
+    info.defaults.insert(info.defaults.begin(), std::nullopt);
+    info.brokenDefaults.insert(info.brokenDefaults.begin(), false);
+}
+
+// A method's `self`: first, of its struct's type whether that is written or not, and never with a default.
+void readSelf(Context& context, FunctionInfo& info) {
+    const std::optional<base::NameId> self = context.names.find("self");
+    if (!self || info.parameterNames.empty() || info.parameterNames.front() != *self) {
+        reportMissingSelf(context, info, self);
+        return;
+    }
+    const std::optional<Type> written = info.parameterTypes.front();
+    if (written && *written != Type::nothing && *written != *info.methodOf) {
+        context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
+                       std::format("`self` is always {} here, so it needs no type", context.describe(*info.methodOf)));
+    }
+    info.parameterTypes.front() = info.methodOf;
+    if (info.defaults.front()) {
+        context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
+                       "`self` is what the method is called on, so it takes no default");
+        info.defaults.front() = std::nullopt;
     }
 }
 
@@ -270,27 +358,64 @@ void readSignature(Context& context, FunctionInfo& info) {
         info.returnWritten = true;
         info.writtenReturnType = typeAt(context, shape, info.bodyBegin - 2);
     }
-    readParameters(context, shape, info, info.bodyBegin);
+    for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
+        readParameter(context, shape, info, node);
+    }
+    if (info.methodOf) {
+        readSelf(context, info);
+    }
+}
+
+// A name a struct's line gives a field or a method.
+struct Member {
+    base::NameId name;
+    bool isMethod;
+};
+
+// One name means one thing in a struct (the user's rule): told where a line gives a name again.
+void addMember(Context& context, FunctionInfo& info, std::vector<Member>& members, Member added, base::Span span) {
+    const auto earlier = std::ranges::find(members, added.name, &Member::name);
+    if (earlier == members.end()) {
+        members.push_back(added);
+        return;
+    }
+    std::vector<diagnostics::Help> help;
+    if (earlier->isMethod != added.isMethod) {
+        help.push_back({.text = "a field and a method can't share a name; rename one of them"});
+    }
+    context.report(diagnostics::Kind::alreadyDefined, span,
+                   std::format("`{}` already has a {} `{}`", context.names.text(info.name),
+                               earlier->isMethod ? "method" : "field", context.names.text(added.name)),
+                   std::move(help));
+    info.signatureBroken = true;
 }
 
 // A struct's fields, which also become its type's; a line that couldn't be read may be a field, so its struct's
-// mistakes stay silent.
+// mistakes stay silent. A mistake inside a method's body is the method's own.
 void readFields(Context& context, FunctionInfo& info) {
     const TreeShape shape(context.tree, info.nodes);
-    readParameters(context, shape, info, static_cast<std::uint32_t>(info.nodes.end));
-    for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.nodes.end; ++node) {
-        info.signatureBroken = info.signatureBroken || context.node(node).hasError;
-    }
-    std::vector<Type> fields;
-    for (std::size_t field = 0; field < info.parameterNames.size(); ++field) {
-        const auto earlier = info.parameterNames.begin() + static_cast<std::ptrdiff_t>(field);
-        if (std::find(info.parameterNames.begin(), earlier, *earlier) != earlier) {
-            context.report(diagnostics::Kind::alreadyDefined, info.parameterSpans[field],
-                           std::format("`{}` already has a field `{}`", context.names.text(info.name),
-                                       context.names.text(*earlier)));
+    std::vector<Member> members;
+    for (const std::uint32_t line : structLines(shape, info.nodes)) {
+        if (readParameter(context, shape, info, line)) {
+            addMember(context, info, members, {.name = info.parameterNames.back(), .isMethod = false},
+                      info.parameterSpans.back());
+        } else if (context.node(line).kind == parse::NodeKind::function) {
+            const std::uint32_t start = shape.subtreeBegin(line);
+            addMember(context, info, members, {.name = context.nameAt(start), .isMethod = true},
+                      context.nodeSpan(start));
+        } else {
             info.signatureBroken = true;
         }
-        fields.push_back(info.parameterTypes[field].value_or(Type::nothing));
+    }
+    if (info.parameterNames.empty() && !info.signatureBroken) {
+        context.report(diagnostics::Kind::expectedBlock, info.nameSpan,
+                       std::format("`{}` has no fields; a struct needs at least one, as in `x: f64`",
+                                   context.names.text(info.name)));
+        info.signatureBroken = true;
+    }
+    std::vector<Type> fields;
+    for (const std::optional<Type>& field : info.parameterTypes) {
+        fields.push_back(field.value_or(Type::nothing));
     }
     context.program.types.setFields(*info.builds, std::move(fields), info.parameterNames);
 }

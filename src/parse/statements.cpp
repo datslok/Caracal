@@ -172,6 +172,7 @@ bool Parser::parseTypedDefinition(NodeKind nodeKind) {
     take(NodeKind::bindingName);
     const lex::TokenIndex colon = here();
     ++current;
+    skipMisplacedMut("`mut` is for a function's parameters; a variable can always change");
     if (!parseExpression()) {
         return false;
     }
@@ -550,26 +551,64 @@ bool Parser::parseFunction() {
     return endLine();
 }
 
-// `x`, `x: Type`, `x = default` or `x: Type = default`. A parameter without a default never follows one with a default
+// A `mut` where none goes: told, then read as if it weren't there, so the fix is sure.
+void Parser::skipMisplacedMut(const char* message) {
+    if (kind() != lex::TokenKind::mutKeyword) {
+        return;
+    }
+    const base::Span word = tokenSpan(here());
+    const base::Span next = tokenSpan({.value = current + 1});
+    const base::Span upToNext = {.start = word.start, .length = next.start.value - word.start.value};
+    report(diagnostics::Kind::misplacedMut, here(), message,
+           {{.text = "take out the `mut`",
+             .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                     .edits = {{.span = upToNext, .text = ""}}}}});
+    ++current;
+}
+
+// `x`, `x: Type`, `x = default` or `x: Type = default`; `x: mut` or `x: mut Type` for one the function may change
+// (docs/design/parameters.md). A parameter without a default never follows one with a default
 // (docs/design/functions.md); `firstDefault` is the first one's name.
 bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
+    if (kind() == lex::TokenKind::mutKeyword) {
+        fail(diagnostics::Kind::misplacedMut, "`mut` goes after the parameter's name, as in `x: mut f64`");
+        return false;
+    }
     if (kind() != lex::TokenKind::name) {
         fail(diagnostics::Kind::expectedName, "expected a parameter's name, as in `x` or `x: f64`");
         return false;
     }
     const lex::TokenIndex name = here();
     take(NodeKind::bindingName);
-    const bool typed = kind() == lex::TokenKind::colon;
+    bool typed = kind() == lex::TokenKind::colon;
+    bool isMut = false;
     if (typed) {
         const lex::TokenIndex colon = here();
         ++current;
-        if (!parseExpression()) {
+        if (kind() == lex::TokenKind::keepKeyword) {
+            fail(diagnostics::Kind::notBuiltYet, "`keep` isn't built yet");
             return false;
         }
-        add(NodeKind::typeAnnotation, colon);
+        isMut = kind() == lex::TokenKind::mutKeyword;
+        if (isMut) {
+            ++current;
+            typed = kind() != lex::TokenKind::comma && kind() != lex::TokenKind::rightParen &&
+                    kind() != lex::TokenKind::equal;
+        }
+        if (typed && !parseExpression()) {
+            return false;
+        }
+        if (typed) {
+            add(NodeKind::typeAnnotation, colon);
+        }
     }
     if (kind() == lex::TokenKind::equal) {
         const lex::TokenIndex equal = here();
+        if (isMut) {
+            report(diagnostics::Kind::mutWithDefault, equal,
+                   std::format("`{}` is `mut`, so it can't have a default: the function changes the caller's variable",
+                               tokenText(name)));
+        }
         ++current;
         if (!parseExpression()) {
             return false;
@@ -590,7 +629,7 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
     return true;
 }
 
-// `Vec2 := struct`, then its fields on the lines below, indented (docs/design/structs.md).
+// `Vec2 := struct`, then its fields and methods on the lines below, indented (docs/design/structs.md).
 bool Parser::parseStruct() {
     const lex::TokenIndex name = here();
     definedNames = {name};
@@ -626,7 +665,7 @@ bool Parser::parseStruct() {
     return true;
 }
 
-// A struct's line: `x: f64` or `x: f64 = 0.0`, read as a parameter is.
+// A struct's line: `x: f64` or `x: f64 = 0.0`, read as a parameter is, or a method, read as a function is.
 bool Parser::parseField() {
     statementStart = here();
     if (kind() == lex::TokenKind::privateKeyword || kind() == lex::TokenKind::useKeyword) {
@@ -638,12 +677,17 @@ bool Parser::parseField() {
         return false;
     }
     if (kindAt(current + 1) == lex::TokenKind::leftParen && startsFunction()) {
-        fail(diagnostics::Kind::notBuiltYet, "a method in a struct isn't built yet");
-        return false;
+        return parseFunction();
     }
     if (kindAt(current + 1) != lex::TokenKind::colon) {
         fail(diagnostics::Kind::fieldNeedsType,
              std::format("a field needs its type, as in `{}: f64`", tokenText(here())));
+        return false;
+    }
+    if (kindAt(current + 2) == lex::TokenKind::mutKeyword) {
+        report(diagnostics::Kind::misplacedMut, {.value = current + 2},
+               "`mut` is for a function's parameters; a field changes as the variable holding it does");
+        failed = true;
         return false;
     }
     return parseParameter(opens.back().firstDefault) && endLine();

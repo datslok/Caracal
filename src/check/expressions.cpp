@@ -309,6 +309,8 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
     if (scriptConst && scriptVariable) {
         context.report(diagnostics::Kind::notConstant, span,
                        knownOnlyRunning(context.names.text(name), "the script's variable"));
+    } else if (info != nullptr && info->methodOf && reportedLonePart(name, span)) {
+        // In a method, a name its struct has too is its own, `self.` forgotten, rather than the script's variable.
     } else if (info != nullptr && scriptVariable) {
         reportScriptVariable(name, span, *scriptVariable);
     } else if (const std::string_view text = context.names.text(name); text == "True" || text == "False") {
@@ -360,6 +362,9 @@ bool BodyChecker::isValue(const Operand& operand) {
         context.report(diagnostics::Kind::notAValue, operand.span,
                        std::format("`{}` is a function, not a value", context.textOf(operand.span)),
                        {{.text = "call it with `()`"}});
+        return false;
+    case OperandKind::method:
+        reportUncalledMethod(operand);
         return false;
     case OperandKind::type:
     case OperandKind::box:
@@ -571,6 +576,9 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
     case OperandKind::decimalNumber:
         return constant(operand, type);
     case OperandKind::local:
+        if (operand.readAs) {
+            return {.value = *operand.readAs};
+        }
         return emit({.op = Op::readLocal, .type = operand.type, .first = operand.id});
     case OperandKind::writtenTuple:
         return makeTuple(operand.writtenParts, type);
@@ -1277,6 +1285,9 @@ void BodyChecker::startShortCircuit(std::uint32_t logicNode) {
         operands.push_back({.kind = OperandKind::error, .span = left.span});
         return;
     }
+    if (context.anyMut) {
+        readWaitingVariables();
+    }
     emit({.op = isOr ? Op::orStart : Op::andStart, .first = value->value});
     Operand started = left;
     started.kind = OperandKind::shortCircuit;
@@ -1360,7 +1371,8 @@ Operand BodyChecker::call(std::uint32_t node) {
     }
     pop();
     const Operand callee = pop();
-    const base::Span span = joined(callee.span, context.nodeSpan(node));
+    const base::Span span = joined(callee.kind == OperandKind::method ? callee.writtenParts.front().span : callee.span,
+                                   context.nodeSpan(node));
     Operand result = {.kind = OperandKind::error, .span = span};
     switch (callee.kind) {
     case OperandKind::print:
@@ -1374,7 +1386,8 @@ Operand BodyChecker::call(std::uint32_t node) {
         result = callMaths(callee, arguments, span);
         break;
     case OperandKind::function:
-        result = callFunction(callee, arguments, span);
+    case OperandKind::method:
+        result = callFunction(callee, withReceiver(callee, std::move(arguments)), span);
         break;
     case OperandKind::error:
         break;
@@ -1387,7 +1400,10 @@ Operand BodyChecker::call(std::uint32_t node) {
         }
         [[fallthrough]];
     default:
-        context.report(diagnostics::Kind::notCallable, callee.span, "this can't be called; it isn't a function");
+        context.report(diagnostics::Kind::notCallable, callee.span, "this can't be called; it isn't a function",
+                       typeOf(callee) && arguments.empty()
+                           ? std::vector<diagnostics::Help>{{.text = "it's a value: take out the `()`"}}
+                           : std::vector<diagnostics::Help>{});
         break;
     }
     result.span = span;
@@ -1481,8 +1497,11 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                                std::format("{}, but this is {}", takes, describeOperand(argument)));
             }
             fine = false;
+        } else if (!called.signatureBroken && called.parameterMuts[index] && !called.builds) {
+            fine = changeableLocal(argument, false, name).has_value() && fine;
         }
     }
+    fine = fine && (called.builds || mutArgumentsApart(called, arguments));
     // An uncalled body makes no copy or filler: a call needing one gives a value whose type waits for a call.
     const bool needsCopy =
         leavesDefaultOut ||
@@ -1520,9 +1539,19 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     if (!calledCopy.returnType) {
         return {.kind = OperandKind::error};
     }
+    std::vector<bool> muts;
+    for (std::size_t index = 0; index < count; ++index) {
+        if (arguments.given[index]) {
+            muts.push_back(called.parameterMuts[index]);
+        }
+    }
+    if (std::ranges::contains(muts, true)) {
+        readWaitingVariables();
+    }
     std::vector<program::InstructionId> values;
     for (std::size_t index = 0; index < arguments.values.size(); ++index) {
-        values.push_back(materialize(arguments.values[index], key[index]));
+        const Operand& argument = arguments.values[index];
+        values.push_back(muts[index] ? addressOf(argument) : materialize(argument, key[index]));
     }
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());

@@ -108,7 +108,7 @@ CARACAL_NODE(ifStatement, untilStart, ifStart)
 CARACAL_NODE(whileStatement, untilStart, whileStart)
 // The loop variable's binding name or `_`, what it runs over, the block.
 CARACAL_NODE(forStatement, untilStart, forStart)
-// The binding name.
+// The binding name. In each of the four, a `mut` after the name's `:` makes no node: the tokens say it.
 CARACAL_NODE(parameter, 1, parameter)
 // The binding name and the type annotation.
 CARACAL_NODE(typedParameter, 2, typedParameter)
@@ -122,6 +122,6 @@ CARACAL_NODE(parameters, untilStart, parametersStart)
 CARACAL_NODE(returnType, 1, returnType)
 // At the `:=`: the parameters, a return type if written, then the body: one expression or a block.
 CARACAL_NODE(function, untilStart, functionStart)
-// At the `:=`: a block of fields, each a typedParameter or typedDefaultedParameter (docs/design/structs.md); an
-// errorStatement for a line that couldn't be read.
+// At the `:=`: a block of fields, each a typedParameter or typedDefaultedParameter, and methods, each a function
+// (docs/design/structs.md); an errorStatement for a line that couldn't be read.
 CARACAL_NODE(structure, untilStart, structStart)

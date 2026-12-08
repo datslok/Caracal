@@ -31,7 +31,7 @@ Order := struct
 
 Deep := struct
     x: f64
-        # message at 9: unexpected-indent: this line is indented more than the field above it (1)
+        # message at 9: unexpected-indent: this line is indented more than the line above it (1)
         y: f64
     z: f64
 
@@ -40,9 +40,7 @@ Later := struct
     private x: f64
     # message at 5: not-built-yet: `use` in a struct isn't built yet (3)
     use Order
-    # message at 5: not-built-yet: a method in a struct isn't built yet (4)
     area(self) := 1.0
-    # message at 5: not-built-yet: a method in a struct isn't built yet (4)
     long(self) :=
         return 2.0
     # message at 12: expected-end-of-line: expected the end of the line; one statement goes on a line (5)

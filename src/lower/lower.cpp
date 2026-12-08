@@ -27,8 +27,9 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, l
         const program::Function& function = program.functions[program::FunctionId{.value = index}];
         std::vector<llvm::Type*> parameters;
         for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
-            parameters.push_back(
-                typeOf(function.locals[program::LocalId{.value = parameter}].type, program.types, context));
+            const program::Local& local = function.locals[program::LocalId{.value = parameter}];
+            parameters.push_back(local.byAddress ? llvm::PointerType::get(context, 0)
+                                                 : typeOf(local.type, program.types, context));
         }
         const bool isScript = index == program.script.value;
         functions.push_back(llvm::Function::Create(

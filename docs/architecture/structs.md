@@ -10,4 +10,4 @@ How the checker ([checker.md](checker.md)) reads, builds and compares structs, d
 - **A mistake in its own lines** (`signatureBroken`: a field's type wrong, a line unread, a name twice, a loop) keeps its uses silent.
 - **`==`** (`structComparison`): two of one type, field by field through the tuples' `partsComparison`, which stops at the first pair that can't compare, so one mistake gives one message.
 - **Its messages:** `field-needs-type`, `struct-holds-itself`, `no-such-field`; a call's kinds, worded for fields ("`charge` is missing").
-- **Not yet:** a large struct is passed and copied as one LLVM value, field by field; by address and with `memcpy` comes with `mut` parameters (ROADMAP.md).
+- **Not yet:** a large struct is passed and copied as one LLVM value, field by field; by address and with `memcpy` is a step of its own (ROADMAP.md). Methods: [methods.md](methods.md).

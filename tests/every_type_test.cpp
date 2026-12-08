@@ -298,9 +298,11 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
                                                 : value.sort == Sort::tuple     ? Answer("(1, 2.5)")
                                                 : value.sort == Sort::structure ? Answer("Spot(x = 1, y = 2.5)")
                                                                                 : asNumber);
+    // Handed to a `mut` parameter by its address, read and written there.
+    add(std::format("x{0} := {1}\nkept(x{0})\nprint(x{0})\n", cases.size(), value.code), cases.back().answer);
     add(std::format("print(-{})\n", value.code),
         isNumber(value) && !isUnsigned(value.type) ? Answer(shown(-value.number, ownType)) : std::nullopt);
-    add(std::format("print(wrap({}))\n", value.code), cases[cases.size() - 2].answer);
+    add(std::format("print(wrap({}))\n", value.code), cases[cases.size() - 3].answer);
     add(std::format("print(not {})\n", value.code), isBool ? Answer("false") : std::nullopt);
     add(std::format("if {}: print(1)\n", value.code), isBool ? Answer("1") : std::nullopt);
     add(std::format("print({}[0])\n", value.code), value.sort == Sort::tuple ? Answer("1") : std::nullopt);
@@ -351,7 +353,13 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
 
 // The values every line may use, defined first. Consts are worked out while compiling, variables as the program runs.
 struct Values {
-    std::string setup = "double(x: i64) := 2 * x\nquiet() := print(0)\nSpot := struct\n    x: i64\n    y: f64\n";
+    std::string setup = R"(double(x: i64) := 2 * x
+quiet() := print(0)
+kept(x: mut) := x = x
+Spot := struct
+    x: i64
+    y: f64
+)";
     std::vector<Value> left;
     std::vector<Value> right;
 };

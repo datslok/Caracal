@@ -57,7 +57,10 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
     if (depth > static_cast<std::uint64_t>(checkOptions.maxCopyDepth)) {
         return std::nullopt;
     }
+    const std::optional<base::NameId> structName =
+        info.methodOf ? std::optional(program.types.shape(*info.methodOf).structName) : std::nullopt;
     const program::FunctionId function = program.functions.push({.name = info.name,
+                                                                 .structName = structName,
                                                                  .at = info.nameSpan.start,
                                                                  .namedByTypes = namedByTypes && !filler,
                                                                  .fillsDefaults = filler});

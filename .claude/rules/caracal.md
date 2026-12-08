@@ -26,7 +26,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `if items:`, `while n:` | conditions, `and`, `or`, `not` take true or false: `while n != 0:` | syntax.md |
 | `True`, `False` | `true`, `false`, of type `bool`; printed `true` | names.md |
 | `lambda x: x*x` | `x => x^2` | syntax.md |
-| `class C:` | `C := struct`, `I := interface`; no inheritance, `use Body` embeds | structs.md |
+| `class C:`, `def area(self):` | `C := struct`, `I := interface`; no inheritance, `use Body` embeds; methods inside, `area(self) := ...`, `self: mut` to change it; a field and a method never share a name | structs.md |
 | `_private` | `private` keyword; public by default; a name starting with `_` is an error | structs.md |
 | `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81`, which takes the type it meets, as `9.81` would) | names.md, syntax.md |
 | `.5`, `5.` | `0.5`, `5.0`: digits on both sides of the dot; `3e8` is a decimal | numbers.md |

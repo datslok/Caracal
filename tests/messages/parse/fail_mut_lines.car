@@ -1,0 +1,25 @@
+# `mut` is written on a function's parameter, before its type (docs/design/parameters.md).
+Field := struct
+    # message at 8: misplaced-mut: `mut` is for a function's parameters; a field changes as the variable holding it does (3)
+    x: mut f64
+    y: f64
+
+# message at 8: misplaced-mut: `mut` is for a function's parameters; a variable can always change (3)
+# help: take out the `mut`
+# fix sure: 8 (4) ""
+speed: mut f64 = 5.5
+# message at 18: mut-with-default: `x` is `mut`, so it can't have a default: the function changes the caller's variable (1)
+first(x: mut f64 = 1.0) := x += 1
+# message at 15: mut-with-default: `x` is `mut`, so it can't have a default: the function changes the caller's variable (1)
+second(x: mut = 1.0) := x += 1
+# message at 7: misplaced-mut: `mut` goes after the parameter's name, as in `x: mut f64` (3)
+third(mut x: f64) := x += 1
+# message at 19: expected-closing-bracket: expected `,` or `)` after a parameter (1)
+fourth(x: mut f64 y) := x += 1
+# message at 10: not-built-yet: `keep` isn't built yet (4)
+fifth(x: keep f64) := x
+sixth(x: mut, y: mut) := x += y
+# message at 7: misplaced-mut: a call writes nothing for `mut` (3)
+# help: take out the `mut`
+# fix sure: 7 (4) ""
+sixth(mut speed, speed)
