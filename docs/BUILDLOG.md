@@ -276,3 +276,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `session-end-66` (Dec 8 2026)
 
 - `unfinished-lines`' tests were written before its code but not run until after it: counted in `docs/MISTAKES.md`, now at 3, with a rule proposed.
+
+### `research-function-values` (Dec 8 2026)
+
+- Functions as values researched, then decided one at a time. The user asked of the first, "doesn't that make k a constant rather than a variable?": inside the function it does, so a warning was added for a `k` changed after the function was made.
+- A long unnamed function needs no block: `t => damped(t, k, ω)` hands the variables on to a named one.
