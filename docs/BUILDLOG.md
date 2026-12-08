@@ -188,6 +188,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user chose D, decided only, not built: an interface asks once that a written whole number can be its type, not once for each operator.
 
+### `decide-whole-to-decimal` (Dec 8 2026)
+
+- Asked whether `biggest(n, 2.5)` should convert `n`, the user asked why not, "when that's the only solution anyway". The recommendation had rested on "function calls don't convert", which was only built so, never decided; so the question became the bigger one, and the user chose M: it converts everywhere. Decided only, not built.
+
 ### `decide-untyped-helper` (Dec 8 2026)
 
 - The user chose H, decided only, not built: a function taking an interface may call a helper with no types written, which is then checked as if given "something with an area".

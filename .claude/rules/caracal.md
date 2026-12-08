@@ -36,7 +36,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `f"{x:8.2f}"`, `print(a, b, sep=",")` | `print(a, b, decimals = 2, width = 8)`; no `sep` or `end`, no text yet | numbers.md |
 | ints grow without limit | a whole number that overflows stops the program; `wrap(a * b + c)` goes round instead (only the text in its brackets; `wrap(300 -> u8)` is 44) | numbers.md, wrapping.md |
 | `1.0 / 0.0`, `math.sqrt(-1.0)` raise; `float("inf")`, `math.nan` | gives `inf` (`0.0 / 0.0` and `sqrt(-1.0)` are `nan`; a written `0.0` warns); `inf`, `∞`, `nan`, `pi` and `π` are built-in names; dividing by a whole `0` stops the program | numbers.md, maths.md |
-| `f32 * f64` mixes | an error until one side converts; comparing them is fine, by true value; a whole number with a decimal is fine, as in Python (`n * 0.5`) | numbers.md, comparisons.md |
+| `f32 * f64` mixes | an error until one side converts; comparing them is fine, by true value; a whole number is fine wherever a decimal is expected, as in Python (`n * 0.5`; `half(n)`, not built yet) | numbers.md, comparisons.md |
 | untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | functions.md |
 | raising quietly | `try` before a failing call; public failing functions say `raises` (warnings in projects) | errors.md |
 | changing an argument | only if the parameter says `mut` (the call writes nothing); loop with `for p in mut ps:`; a `mut` argument can't also be passed through another parameter, unless small: that is copied | parameters.md |

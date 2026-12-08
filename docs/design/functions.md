@@ -91,6 +91,7 @@ help: fib(n: i64) -> i64 :=
   ```
 
   The condition is an [interface](structs.md), "what the type can do"; `biggest(cat1, cat2)` is an error if cats can't be compared. Both ways mean the same, so pick whichever reads cleaner: brackets for one short condition, `where` when there are many. **Why:** `:` already means "is of type", so `T: Ordered` reads "T is something ordered", like maths' x ∈ S, as in Python 3.12, Rust and Swift; `where` reads like maths' "…where T is ordered" and keeps a long list out of the name, as in Rust and Swift.
+- **A whole number and a decimal for one `T` make it the decimal's type** (following the user's rule in [numbers](numbers.md), Dec 8 2026): `biggest(1, 2.5)` and `biggest(n, 2.5)` are an `f64`.
 - **Default values and named arguments:**
 
   ```
