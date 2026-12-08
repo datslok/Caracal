@@ -3,6 +3,8 @@
 #include "progress.h"
 #include "watchdog.h"
 
+#include <windows.h>
+
 #include <algorithm>
 #include <cctype>
 #include <charconv>
@@ -148,14 +150,14 @@ std::optional<int> takeTimeout(std::vector<std::string_view>& words) {
     return seconds;
 }
 
-// What a hang does: names the test, then ends the whole run as a failure. _Exit skips the rest of the exit, which
-// may be what hangs.
+// What a hang does: names the test, then ends the whole run as a failure. TerminateProcess, as _Exit still lets each
+// library tidy up, and LLVM's then waits for ever for threads Windows has already stopped.
 void endHungRun(std::string_view name, int seconds) {
     const std::string message =
         std::format("\nTIMED OUT {} after {} s; the run is stopped (--timeout sets the limit)\n", name, seconds);
     std::fputs(message.c_str(), stdout);
     std::fflush(stdout);
-    std::_Exit(1);
+    TerminateProcess(GetCurrentProcess(), 1);
 }
 
 // The test runner's own clock: timing tests is not the compiler, so rule 9's clock interface does not apply here.
