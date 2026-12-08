@@ -97,3 +97,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `mut` at the call was first recommended. The user asked whether a function's logic doesn't already show it; a call alone on a line does, so the recommendation changed.
 - `keep` is reserved now. Its test failed before the word was added to the list.
 - `mut` and `keep` moved from functions.md, near its budget, to parameters.md.
+
+### `memory-copies` (Dec 8 2026)
+
+- `memcpy` and `memmove` are one copy, right for any overlap: LLVM may copy a value onto itself, and one comparison costs little. Speed waits for phase 4's benchmark.
+- Planted bugs caught: always copying upwards, the last block read late, a lone byte lost, a helper calling another. Without `-ffreestanding` the runtime doesn't build at all, as LLVM libc's headers then want `stdlib.h`.
+- No Caracal program calls them yet; the first large struct will.

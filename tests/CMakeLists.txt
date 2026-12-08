@@ -55,6 +55,8 @@ add_executable(tests
     nfc_test.cpp
     utf8_test.cpp
     runtime_library_test.cpp
+    memory_test.cpp
+    ${CMAKE_SOURCE_DIR}/src/runtime/memory.cpp
     unwind_test.cpp
     machine_code.cpp
     debug_locations_test.cpp
@@ -66,7 +68,10 @@ add_executable(tests
     learn_test.cpp
     lesson_examples.cpp
 )
-target_link_libraries(tests PRIVATE test_framework driver unicode runtime)
+target_link_libraries(tests PRIVATE test_framework driver unicode runtime runtime_machine_code)
+# The C library has these names, so the tests' own build of the runtime's helpers takes others (memory_test.cpp).
+set_source_files_properties(${CMAKE_SOURCE_DIR}/src/runtime/memory.cpp PROPERTIES COMPILE_OPTIONS
+    "-ffreestanding;-Dmemset=testedMemset;-Dmemcpy=testedMemcpy;-Dmemmove=testedMemmove")
 # The end-to-end tests run caracal.exe itself (tests/run_command_test.cpp).
 add_dependencies(tests caracal)
 
