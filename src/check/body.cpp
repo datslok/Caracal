@@ -60,6 +60,7 @@ BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> fu
         return;
     }
     info = &context.functions[context.copies[*copy].definition];
+    uncalledBody = context.copies[*copy].makesNoCopies;
     defineBlanks(context.blankTypes(*info, context.copies[*copy].parameterTypes, context.copies[*copy].given));
     if (context.copies[*copy].given.empty()) {
         defineParameters(context.copies[*copy].parameterTypes);
@@ -206,7 +207,7 @@ void BodyChecker::startRange(parse::NodeRange range) {
  * never waits: a const can't call anything, and says so; an uncalled body makes no copies.
  */
 std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
-    if (scratch && !copy) {
+    if ((scratch && !copy) || uncalledBody) {
         return std::nullopt;
     }
     if (context.node(node).kind != parse::NodeKind::call) {

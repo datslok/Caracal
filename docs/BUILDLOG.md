@@ -312,3 +312,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `suite-output-hook` (Dec 8 2026)
 
 - Claude cut the suite's output short a third time; the user approved the hook. It blocks every pipe, not only `tail`, `head` and `grep`: any of them hides the exit code.
+
+### `asked-in-unnamed` (Dec 8 2026)
+
+- `adder[T: Times](k: T) := x => k + x` was accepted though `Times` asks for no `+`; so were `<`, `==`, `^` and a helper's `k + 1`. A function given back and never called had only the light check of an uncalled body, where an unknown input silences its operator.
+- It is now a scratch copy with unknown inputs. That also ended a repeated message: such a function is a definition of its own for each body that makes it, and each told the same mistake.

@@ -126,6 +126,9 @@ bool toldWhereWritten(const Context& context, std::uint32_t failing) {
     for (std::optional<std::uint32_t> at = failing; at; at = context.copies[*at].madeIn) {
         const FunctionInfo& definition = context.functions[context.copies[*at].definition];
         failed = failed || definition.failedWhereWritten;
+        if (definition.isUnnamed && context.unnamedFailedWhereWritten.contains(definition.nodes.begin)) {
+            return true;
+        }
         if (failed && definition.writtenCopy && !isWrittenCopy(context.copies[*at])) {
             return true;
         }
@@ -152,8 +155,15 @@ void Context::report(diagnostics::Kind kind, base::Span span, std::string messag
         if (toldThere || (copies[copy].madeBy && holdsOnlyIfEveryCopy(kind))) {
             return;
         }
-        definition.failedWhereWritten =
-            definition.failedWhereWritten || diagnostics::severity(kind) == diagnostics::Severity::error;
+        // An uncalled unnamed function of the program's own bodies is told of here too, but not where it is written.
+        const std::optional<std::uint32_t> maker = definition.madeInCopy;
+        const bool whereWritten = !copies[copy].inputsUnknown || (maker && copies[*maker].scratch);
+        if (whereWritten && diagnostics::severity(kind) == diagnostics::Severity::error) {
+            definition.failedWhereWritten = true;
+            if (copies[copy].inputsUnknown && !copies[copy].madeBy) {
+                unnamedFailedWhereWritten.insert(definition.nodes.begin);
+            }
+        }
     }
     const auto [at, added] =
         copyMessageAt.try_emplace({span.start.value, span.length, kind, diagnostic.message}, copyMessages.size());
@@ -180,7 +190,8 @@ std::string untypedParameters(const Context& context, const CopyInfo& copy) {
             continue;
         }
         const program::Type type = copy.parameterTypes[next++];
-        if (!info.parameterTypes[index]) {
+        // Nothing for an input of an unnamed function no call gave one.
+        if (!info.parameterTypes[index] && type != program::Type::nothing) {
             parts.push_back(
                 std::format("{} is {}", context.names.text(info.parameterNames[index]), context.describe(type)));
         }

@@ -231,6 +231,44 @@ Operand BodyChecker::ownOperator(lex::TokenKind op, base::Span opSpan, const std
     return result;
 }
 
+// `x => k + x`, called by nothing: whatever `x` is, a `k` of type `T` needs a `+` asked for. The first one only, as the
+// rest may follow from it.
+void BodyChecker::reportNotAskedForAny(lex::TokenKind op, base::Span opSpan, const Operand& left,
+                                       const Operand& right) {
+    if (!copy || !context.copies[*copy].inputsUnknown || toldNotAskedForAny ||
+        (left.kind == OperandKind::error) == (right.kind == OperandKind::error)) {
+        return;
+    }
+    const std::optional<Type> placeholder = placeholderAmong({left, right});
+    if (!placeholder) {
+        return;
+    }
+    const auto asks = [&](lex::TokenKind symbol) { return !context.versionsOf(symbol, 2, *placeholder).empty(); };
+    switch (op) {
+    case lex::TokenKind::less:
+    case lex::TokenKind::greater:
+    case lex::TokenKind::lessEqual:
+    case lex::TokenKind::greaterEqual:
+        if (!asks(lex::TokenKind::less) && !asks(lex::TokenKind::lessEqual)) {
+            reportNoOrder(op, opSpan, left, right);
+            toldNotAskedForAny = true;
+        }
+        return;
+    case lex::TokenKind::equalEqual:
+    case lex::TokenKind::notEqual:
+        if (!asks(lex::TokenKind::equalEqual)) {
+            reportOperatorNotAsked(lex::TokenKind::equalEqual, opSpan, {left, right});
+            toldNotAskedForAny = true;
+        }
+        return;
+    default:
+        if (const std::optional<lex::TokenKind> symbol = definedSymbol(op); symbol && !asks(*symbol)) {
+            reportOperatorNotAsked(*symbol, opSpan, {left, right});
+            toldNotAskedForAny = true;
+        }
+    }
+}
+
 // None of the versions fits, or several do: the types it has, and the nearest way on.
 void BodyChecker::reportNoVersion(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides,
                                   const std::vector<std::uint32_t>& fitting) {

@@ -677,6 +677,7 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
 Operand BodyChecker::infix(std::uint32_t node, const Operand& left, const Operand& right) {
     const lex::TokenKind op = context.tokenKind(node);
     const base::Span opSpan = context.nodeSpan(node);
+    reportNotAskedForAny(op, opSpan, left, right);
     switch (op) {
     case lex::TokenKind::dotDot:
     case lex::TokenKind::dotDotLess:
