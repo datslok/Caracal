@@ -158,4 +158,21 @@ bool comparisonsChain(lex::TokenKind left, lex::TokenKind right) {
     return direction != Direction::none && direction == directionOf(right);
 }
 
+bool isAssignment(lex::TokenKind kind) {
+    switch (kind) {
+    case lex::TokenKind::equal:
+    case lex::TokenKind::plusEqual:
+    case lex::TokenKind::minusEqual:
+    case lex::TokenKind::starEqual:
+    case lex::TokenKind::slashEqual:
+    case lex::TokenKind::slashSlashEqual:
+    case lex::TokenKind::caretEqual:
+    case lex::TokenKind::atEqual:
+    case lex::TokenKind::percentEqual:
+        return true;
+    default:
+        return false;
+    }
+}
+
 } // namespace parse

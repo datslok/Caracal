@@ -1,6 +1,7 @@
 #include "check/check.h"
 
 #include "check/checker.h"
+#include "parse/precedence.h"
 
 #include <algorithm>
 #include <format>
@@ -45,6 +46,19 @@ bool isConstStatement(const Context& context, const parse::NodeRange& statement)
     return last == parse::NodeKind::constDefinition || last == parse::NodeKind::typedConstDefinition;
 }
 
+bool isPlainDefinition(const Context& context, std::uint32_t node) {
+    const parse::NodeKind kind = context.node(node).kind;
+    return kind == parse::NodeKind::definition || kind == parse::NodeKind::typedDefinition;
+}
+
+// Whether the node is a name its line changes: before `=`, `+=` and the like, or one of several.
+bool changesName(const Context& context, std::uint32_t node) {
+    const parse::NodeKind kind = context.node(node).kind;
+    const lex::TokenIndex next{.value = context.node(node).token.value + 1};
+    return kind == parse::NodeKind::targetName ||
+           (kind == parse::NodeKind::name && parse::isAssignment(context.tokens.tokens[next].kind()));
+}
+
 // Every function and const of the script gets its name before any body is read, so they may be used above where
 // they are defined.
 std::vector<parse::NodeRange> collectDefinitions(Context& context) {
@@ -66,7 +80,13 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
                 const parse::NodeKind kind = context.node(node).kind;
                 const base::NameId name = context.nameAt(node);
                 if (kind == parse::NodeKind::bindingName && !context.scriptVariables[name.value]) {
-                    context.scriptVariables[name.value] = context.nodeSpan(node).start;
+                    context.scriptVariables[name.value] = {
+                        .definedAt = context.nodeSpan(node).start,
+                        .definition = node == first && isPlainDefinition(context, last) ? std::optional(statement)
+                                                                                        : std::nullopt};
+                }
+                if (changesName(context, node) && context.scriptVariables[name.value]) {
+                    context.scriptVariables[name.value]->changes = true;
                 }
                 if (kind == parse::NodeKind::invalidDefinition && node + 1 == statement.end) {
                     brokenDefinitions.push_back(node);
@@ -415,7 +435,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
                        .reportedRecursion = {},
                        .pendingRecursion = {},
                        .constants = {},
-                       .scriptVariables = std::vector<std::optional<base::Position>>(names.size())};
+                       .scriptVariables = std::vector<std::optional<ScriptVariable>>(names.size())};
     defineBuiltIns(context);
     const std::vector<parse::NodeRange> scriptStatements = collectDefinitions(context);
     for (std::uint32_t id = 0; id < context.functions.size(); ++id) {

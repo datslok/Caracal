@@ -68,3 +68,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Twelve decided features had no line of their own: `memcpy` and `memmove`, `a if c else b` and functions as values, generics, `caracal check`, `assert`, layers, `fieldsOf`, the formatter, debug files, the rest of the maths functions, sets.
 - `memcpy` can't be met yet: tuples of 400 decimals, copied, swapped and returned, built and ran at `-O0` and `-O2`.
 - The user's rule from `wrap` went into DESIGN.md: a behaviour asked for by name isn't a mistake there.
+
+### `help-lines` (Dec 8 2026)
+
+- A lone `low` is told it's a part of `r`, with `r.low` as its fix, before any close name: the first tuple in reach with such a part.
+- A script's variable used in a function is offered as `const g := 9.81` only when that would work: defined on a plain line, never changed, its formula made of what a const may hold. Otherwise only the parameter is offered, as before.
+- Planted bugs caught: a changed variable offered as a const, by `+=` and by a swap; any name counted as fit for a const; the wrong tuple named.

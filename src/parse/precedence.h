@@ -33,6 +33,9 @@ std::optional<Group> binaryGroup(lex::TokenKind kind);
 // The group of a token standing before an operand, or nothing when it isn't a prefix operator.
 std::optional<Group> prefixGroup(lex::TokenKind kind);
 
+// `=`, `+=` and the like, which change a variable.
+bool isAssignment(lex::TokenKind kind);
+
 enum class Order : std::uint8_t {
     // The operator on the left takes the operand between them.
     leftFirst,

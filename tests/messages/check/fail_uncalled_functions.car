@@ -9,7 +9,9 @@ grow(x) :=
     # message at 13: missing-argument: `area` needs an argument for `h` (4)
     size := area(x)
     # message at 20: script-variable-in-function: `grow` can't see the script's variable `g`, defined on line 1 (1)
-    # help: pass it in as a parameter
+    # help: it never changes, so it can be a const: `const g := 9.81`
+    # fix maybe: 1:1 (0) "const "
+    # help: or pass it in as a parameter
     return total + g
 # Nothing here depends on anything but x, so nothing is reported.
 fine(x) :=

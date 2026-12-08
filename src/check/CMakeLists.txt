@@ -20,5 +20,6 @@ add_library(check STATIC
     tuples.cpp
     several_changed.cpp
     unpacking.cpp
+    unseen_names.cpp
 )
 target_link_libraries(check PUBLIC parse program PRIVATE unicode runtime)
