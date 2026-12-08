@@ -137,6 +137,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [x] `docs/design/` read rule by rule: what was decided but had no line here now has one: `design-audit`
 - [x] Decimals, `sin` and powers as machine code made once: `projectile.car` builds in 22 ms, not 137 ([RUNTIME_OBJECTS.md](docs/research/RUNTIME_OBJECTS.md)): `runtime-build-time`
 - [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
+    - [ ] Researched ([STRUCTS.md](docs/research/STRUCTS.md), [OWNERSHIP.md](docs/research/OWNERSHIP.md)), the open questions decided one at a time: `research-structs`
     - [ ] Our own `memcpy` and `memmove`, which LLVM calls to copy a large struct (building.md), before the first one
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
 - [ ] Generics: `biggest[T: Ordered](a: T, b: T)` and `where` (functions.md), with interfaces
