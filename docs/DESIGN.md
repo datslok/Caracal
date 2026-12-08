@@ -66,7 +66,7 @@ To decide, roughly in this order:
   - "Never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
   - Swapping big elements, `ps[i], ps[j] = ps[j], ps[i]`, moves out of a list, `i == j` included
 - **Structs' open questions** ([research](research/STRUCTS.md), its last section), in phase 4, with what the decided rules don't fit yet (Dec 8 2026):
-  - "A name is defined once while it lives" leaves no room for operators: `v * 2` and `v * w` need two bodies for one `*`
+  - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted
   - `Ordered` and `Numeric` need a way to say "the same type as me", and operators listed in an interface
   - Interfaces matched by shape: Mojo had them and removed them, Go praises them; with `use`, a lent method can make a struct fit an interface by accident
 - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))

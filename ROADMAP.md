@@ -139,6 +139,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
     - [ ] Researched ([STRUCTS.md](docs/research/STRUCTS.md), [OWNERSHIP.md](docs/research/OWNERSHIP.md)), the open questions decided one at a time: `research-structs`
         - [x] A function that stores a big value says `keep` on the parameter (functions.md); the word reserved: `research-structs`
+        - [x] An operator may have several versions, picked by type; a function has one (structs.md): `research-structs`
     - [ ] Our own `memcpy` and `memmove`, which LLVM calls to copy a large struct (building.md), before the first one
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
 - [ ] Generics: `biggest[T: Ordered](a: T, b: T)` and `where` (functions.md), with interfaces

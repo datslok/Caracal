@@ -41,6 +41,12 @@ c.moveBy(Vec2(1, 0))
 
 **Why no inheritance:** inheritance is best at "this is a kind of that"; interfaces are best at "this can do that", which is what games and simulations mostly ask. A `FlyingEnemy` is simply both `Flies` and `Enemy`, with no single parent to choose. It's also how Mewton's ECS and Whisker's driver tables already work.
 
+## Operators on your own types
+
+**Rule (the user's, Dec 8 2026): an operator may have several versions, picked by the types beside it; a function's name never does.** `v * 2` and `v * w` are two versions of `*`, while a second `area(...)` in a file is "`area` is already defined on line 3"; each shape has its own method, `c.area()` and `s.area()`.
+
+**Why:** vectors need more than one `*`, while a function's name keeps meaning one thing, so a reader or an agent finds its one definition, an accidental second one is caught, and errors stay short. Versions of every function (Julia, C++) were weighed: `area(c)` reads like maths and anyone can teach `sqrt` a type of their own, but a reader must know `x`'s type to find the `area(x)` that runs, "none of the 9 versions of `area` fits" is a long error, and rules are needed for which wins when two fit. Moving to it later breaks no program; moving back would. One `*` asking the type inside itself was left out: a new type could join only by editing someone else's code ([research](../research/STRUCTS.md)).
+
 ## Reflection while compiling
 
 **Rule (the user's): code can loop over a struct's fields, and the compiler unrolls the loop while compiling.**
