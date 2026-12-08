@@ -231,3 +231,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `ordered-before-private` (Dec 8 2026)
 
 - The user chose A: `<` with `Ordered` comes next, and `private` waits for phase 5's `import`, as in one file it hides nothing.
+
+### `research-ordered` (Dec 8 2026)
+
+- Swift and Julia make `<=` from `<` in two ways, which disagree on `nan` and on two values level in order but not equal; so it is the user's to choose.
