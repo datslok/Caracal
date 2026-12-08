@@ -749,6 +749,8 @@ bool Parser::failUndefinable(lex::TokenIndex symbol, bool isPrefix) {
     case lex::TokenKind::percent:
     case lex::TokenKind::caret:
     case lex::TokenKind::equalEqual:
+    case lex::TokenKind::less:
+    case lex::TokenKind::lessEqual:
         if (!isPrefix) {
             return false;
         }
@@ -757,18 +759,20 @@ bool Parser::failUndefinable(lex::TokenIndex symbol, bool isPrefix) {
     case lex::TokenKind::notEqual:
         message = "`!=` is always the opposite of `==`, so define `==`";
         break;
-    case lex::TokenKind::at:
-    case lex::TokenKind::less:
-    case lex::TokenKind::lessEqual:
     case lex::TokenKind::greater:
+        message = "`a > b` is always `b < a`, so define `<`";
+        break;
     case lex::TokenKind::greaterEqual:
+        message = "`a >= b` is always `b <= a`, which comes from `<`, so define `<`";
+        break;
+    case lex::TokenKind::at:
         messageKind = diagnostics::Kind::notBuiltYet;
         message = "defining `" + text + "` isn't built yet";
         break;
     default:
         message = isAssignment(symbolKind) ? std::format("`a {0} b` is always `a = a {1} b`, so define `{1}`", text,
                                                          std::string_view(text).substr(0, text.size() - 1))
-                                           : std::format("`{}` can't be defined; `+ - * / // % ^ ==` can", text);
+                                           : std::format("`{}` can't be defined; `+ - * / // % ^ == < <=` can", text);
         break;
     }
     report(messageKind, symbol, std::move(message));

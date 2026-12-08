@@ -326,6 +326,8 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
     addFit("takesWhole", isNumber(value));
     addFit("takesDecimal", isNumber(value) && isDecimal(ownType));
     addFit("compares", comparison("==", own, own).has_value());
+    addFit("ordered", comparison("<", own, own).has_value());
+    addFit("atMost", comparison("<=", own, own).has_value());
 
     const bool loops = value.sort == Sort::range || (value.sort == Sort::interval && value.type != "Interval[f64]");
     const std::size_t id = cases.size();
@@ -388,6 +390,8 @@ Negates := interface
     -(a: ThisType) -> ThisType
 Compares := interface
     (a: ThisType) == (b: ThisType) -> bool
+AtMost := interface
+    (a: ThisType) <= (b: ThisType) -> bool
 WrittenWhole := interface
     writtenWhole -> ThisType
 WrittenDecimal := interface
@@ -400,6 +404,8 @@ powers(x: Powers) := print(1)
 meetsDecimal(x: MeetsDecimal) := print(1)
 negates(x: Negates) := print(1)
 compares(x: Compares) := print(1)
+ordered(x: Ordered) := print(1)
+atMost(x: AtMost) := print(1)
 Spot := struct
     x: i64
     y: f64

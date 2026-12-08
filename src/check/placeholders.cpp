@@ -171,7 +171,7 @@ std::string Context::doesntAsk(Type type, std::string_view what) const {
                        one ? "doesn't" : "don't", what, one ? "it" : "them");
 }
 
-// Where to ask for it: the interface, or a condition on a `T` that has none.
+// Where to ask for it: the interface, one of the file's own, or a condition on a `T` that has none.
 diagnostics::Help Context::askHelp(Type type, std::string_view line) const {
     const Placeholder& stands = placeholder(type);
     if (stands.interfaces.empty()) {
@@ -179,8 +179,12 @@ diagnostics::Help Context::askHelp(Type type, std::string_view line) const {
                     std::format("give `{0}` a condition, as in `[{0}: Asks]`, with an interface `Asks` holding `{1}`",
                                 names.text(stands.like.name), line)};
     }
-    return {.text = std::format("ask for it in `{1}`, as in `{0}`", line,
-                                names.text(interfaces[stands.interfaces.front()].name))};
+    const auto own = std::ranges::find_if(stands.interfaces, [&](std::uint32_t id) { return !interfaces[id].builtIn; });
+    if (own == stands.interfaces.end()) {
+        return {.text = std::format("`{}` is built in, so ask for it in an interface of your own, as in `{}`",
+                                    names.text(interfaces[stands.interfaces.front()].name), line)};
+    }
+    return {.text = std::format("ask for it in `{1}`, as in `{0}`", line, names.text(interfaces[*own].name))};
 }
 
 // `x.radius` or `x.area()`, not asked for: the closest thing that is, as a fix.
@@ -221,14 +225,22 @@ std::optional<Type> BodyChecker::placeholderAmong(const std::vector<Operand>& si
 void BodyChecker::reportOperatorNotAsked(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides) {
     const Type type = placeholderAmong(sides).value();
     const Placeholder& stands = context.placeholder(type);
-    const std::string_view text = lex::spelling(symbol);
+    // `a > b` asks for a `<`, but is told as written.
+    const bool inOrder = symbol == lex::TokenKind::less || symbol == lex::TokenKind::lessEqual;
+    const std::string_view text = inOrder ? context.textOf(opSpan) : lex::spelling(symbol);
     const std::vector<std::uint32_t>& versions = context.versionsOf(symbol, sides.size(), type);
     if (versions.empty()) {
-        const std::string result = symbol == lex::TokenKind::equalEqual ? "bool" : "ThisType";
-        const std::string line = sides.size() == 1 ? std::format("{}(a: ThisType) -> {}", text, result)
-                                                   : std::format("(a: ThisType) {} (b: ThisType) -> {}", text, result);
+        const std::string result = inOrder || symbol == lex::TokenKind::equalEqual ? "bool" : "ThisType";
+        const std::string line =
+            sides.size() == 1 ? std::format("{}(a: ThisType) -> {}", text, result)
+                              : std::format("(a: ThisType) {} (b: ThisType) -> {}", lex::spelling(symbol), result);
+        const diagnostics::Help help =
+            inOrder && stands.interfaces.empty()
+                ? diagnostics::Help{.text = std::format("give `{0}` a condition: `[{0}: Ordered]`",
+                                                        context.names.text(stands.like.name))}
+                : context.askHelp(type, line);
         context.report(diagnostics::Kind::notAskedFor, opSpan, context.doesntAsk(type, std::format("`{}`", text)),
-                       {context.askHelp(type, line)});
+                       {help});
         return;
     }
     // Two sides: with one, the one version fits.

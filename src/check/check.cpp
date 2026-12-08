@@ -17,8 +17,8 @@ using program::Type;
 void defineBuiltIns(Context& context) {
     for (const BuiltIn& builtIn : builtIns()) {
         if (const std::optional<base::NameId> name = context.names.find(builtIn.text)) {
-            context.scopes.defineGlobal(*name,
-                                        {.kind = builtIn.kind, .id = builtIn.id, .builtIn = true, .definedAt = {}});
+            const std::uint32_t id = builtIn.kind == BindingKind::interface ? context.addOrdered(*name) : builtIn.id;
+            context.scopes.defineGlobal(*name, {.kind = builtIn.kind, .id = id, .builtIn = true, .definedAt = {}});
         }
     }
 }
@@ -975,7 +975,9 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     }
     reportStructsHoldingThemselves(context);
     for (InterfaceInfo& interface : context.interfaces) {
-        readInterface(context, interface);
+        if (!interface.builtIn) {
+            readInterface(context, interface);
+        }
     }
     for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
         if (!context.functions[id].builds) {

@@ -22,8 +22,8 @@ Wrong := interface
     draw(self
     # message at 34: interface-line: say what `+` gives, as in `-> ThisType` (0)
     (a: ThisType) + (b: ThisType)
-    # message at 19: not-built-yet: defining `<` isn't built yet (1)
-    (a: ThisType) < (b: ThisType) -> bool
+    # message at 19: operator-definition: `a > b` is always `b < a`, so define `<` (1)
+    (a: ThisType) > (b: ThisType) -> bool
     # message at 19: operator-definition: `a += b` is always `a = a + b`, so define `+` (2)
     (a: ThisType) += (b: ThisType) -> ThisType
     good(self) -> ThisType

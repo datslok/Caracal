@@ -372,6 +372,7 @@ std::vector<BuiltIn> builtIns() {
         {.text = "Interval", .kind = BindingKind::box, .id = static_cast<std::uint32_t>(program::BuiltKind::interval)});
     words.push_back(
         {.text = "Range", .kind = BindingKind::box, .id = static_cast<std::uint32_t>(program::BuiltKind::range)});
+    words.push_back({.text = "Ordered", .kind = BindingKind::interface});
     return words;
 }
 

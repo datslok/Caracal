@@ -82,14 +82,15 @@ square(a: Powers) := a^2
 bare[T](a: T, b: T) := a * b
 noPlus(Circle(1))
 
-# `==` must be asked for, in a tuple too; `<` can't be yet.
+# `==` must be asked for, in a tuple too, and `<`.
 # message at 32: not-asked-for: `Adds` doesn't ask for `==`, so not every type that implements it has one (2)
 # help: ask for it in `Adds`, as in `(a: ThisType) == (b: ThisType) -> bool`
 same[T: Adds](a: T, b: T) := a == b
 # message at 37: not-asked-for: `T` can be any type, so it may have no `==` (2)
 # help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `(a: ThisType) == (b: ThisType) -> bool`
 sameInside[T](a: T, b: T) := (a, 1) != (b, 1)
-# message at 38: not-built-yet: comparing a T with `<` isn't built yet, as no interface can ask for it (1)
+# message at 38: not-asked-for: `Numeric` doesn't ask for `<`, so not every type that implements it has one (1)
+# help: ask for it in `Numeric`, as in `(a: ThisType) < (b: ThisType) -> bool`
 ordered[T: Numeric](a: T, b: T) := a < b
 
 # Other things a type may not be.

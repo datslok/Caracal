@@ -35,3 +35,9 @@ help: write `(a: Player) <= (b: Player) := a.score <= b.score`
 ```
 
 **Why:** the one silent mistake of this `<=` is seen before the program runs. It can't see every case: with something calculated, `a.length() < b.length()`, the compiler can't always tell. Sorting needs only `<`, so it is never affected.
+
+**As built** (Claude's choices, told to the user Dec 8 2026):
+
+- **`<` and `<=` are defined between two of one struct,** as `==` is, giving a bool; `>` and `>=` can't be, as they are always the other two turned round.
+- **The warning goes by whole fields:** a `<` looking at `position.x` counts as comparing `position`. It comes at each `<=` and `>=`, also inside a `[T: Ordered]` function, with a note at the call that brings the type.
+- **It stays quiet when a whole side is used,** as in `a.area()` or `f(a)`, and goes by the fields of an `==` written by hand.

@@ -58,7 +58,8 @@ print(a + n)
 # `+=` is `+`, so what it gives must fit.
 # message at 1: mismatched-types: `v` is a Vec2, but this gives an f64 (6)
 v *= v
-# message at 7: mismatched-types: `<` takes numbers, but this is a Vec2 (1)
+# message at 9: no-such-operator: `<` isn't defined for a Vec2 and a Vec2 (1)
+# help: define `<` on a line of its own: `(a: Vec2) < (b: Vec2) := ...`
 print(v < v)
 # message at 16: not-constant: a const is worked out while compiling, but `v` is the script's variable, known only as the program runs (1)
 const twice := v * 2

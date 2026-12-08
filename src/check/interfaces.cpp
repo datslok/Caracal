@@ -96,6 +96,9 @@ std::optional<Type> BodyChecker::builtInResult(lex::TokenKind symbol, const std:
     if (symbol == lex::TokenKind::equalEqual) {
         return comparesEqual(sides[0].type, sides[1].type) ? std::optional(Type::boolean) : std::nullopt;
     }
+    if (symbol == lex::TokenKind::less || symbol == lex::TokenKind::lessEqual) {
+        return comparesInOrder(symbol, sides[0].type, sides[1].type) ? std::optional(Type::boolean) : std::nullopt;
+    }
     if (!std::ranges::all_of(sides, [](const Operand& side) { return program::isNumber(side.type); })) {
         return std::nullopt;
     }
@@ -189,7 +192,7 @@ void BodyChecker::checkOperatorAsked(const FunctionInfo& asked, Type actual, bas
             checkGiven(givenBy(versions.front(), types, at), asked, actual, text, fit);
             return;
         }
-        if (context.unreadOperator || std::ranges::contains(context.brokenOperators, symbol)) {
+        if (context.mayBeUnread(symbol)) {
             fit.unknown = true;
             return;
         }
@@ -376,11 +379,14 @@ std::vector<diagnostics::Help> BodyChecker::misfitHelp(std::uint32_t interface,
         if (!misfit.hint.empty()) {
             helps.push_back({.text = misfit.hint});
         }
-        const parse::NodeRange nodes = misfit.asked->nodes;
-        // A field's line ends with its type's root, before the annotation's node and its own, both at the `:`.
-        const std::size_t last = nodes.end - (misfit.asked->asksField ? 3 : 1);
-        const std::string_view line = context.textOf(joined(context.nodeSpan(static_cast<std::uint32_t>(nodes.begin)),
-                                                            context.nodeSpan(static_cast<std::uint32_t>(last))));
+        std::string_view line = misfit.asked->builtInLine;
+        if (line.empty()) {
+            const parse::NodeRange nodes = misfit.asked->nodes;
+            // A field's line ends with its type's root, before the annotation's node and its own, both at the `:`.
+            const std::size_t last = nodes.end - (misfit.asked->asksField ? 3 : 1);
+            line = context.textOf(joined(context.nodeSpan(static_cast<std::uint32_t>(nodes.begin)),
+                                         context.nodeSpan(static_cast<std::uint32_t>(last))));
+        }
         if (!line.contains('\n')) {
             helps.push_back({.text = std::format("`{}` asks for `{}`",
                                                  context.names.text(context.interfaces[interface].name), line)});

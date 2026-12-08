@@ -8,6 +8,7 @@ add_library(check STATIC
     context.cpp
     options.cpp
     own_operators.cpp
+    own_order.cpp
     expressions.cpp
     generics.cpp
     interfaces.cpp
