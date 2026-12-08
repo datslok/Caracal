@@ -219,3 +219,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-written-whole` (Dec 8 2026)
 
 - The user chose F, decided only, not built: the line is `writtenWhole -> ThisType`, by name, not by the example `2 -> ThisType`.
+
+### `interface-check` (Dec 8 2026)
+
+- The type standing for "anything that fits" is to the checker a struct with just the members asked for, so fields, methods, `mut` and passing it on worked at once; only operators, written numbers and messages needed code.
+- Checked after the whole program, on copies thrown away, so nothing it makes reaches the .exe.
+- Found while building: `x^-1` is a decimal for a whole `x`, so an interface's `^ -> ThisType` can't be trusted there; and a struct may name a method's parameters otherwise than the interface, so an argument by name is refused.
+- `design/structs.md` was full, so the interfaces' rules moved to `design/interfaces.md`, whole.
+- Planted bugs caught: two parameters sharing one type, a decimal where only whole numbers are asked for, a mistake told again in the copies, types not put in at a call, copies joining the program, defaults' helpers unchecked, a negative power let through, first-line messages swallowed. `==` taken as given when handing a value on had no test; now it has.

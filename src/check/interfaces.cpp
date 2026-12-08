@@ -5,8 +5,8 @@
 #include <format>
 #include <vector>
 
-// Interfaces (docs/design/structs.md): whether a type fits one, and what it lacks. A parameter taking an interface is
-// one with its type left out, its argument checked here first (docs/architecture/interfaces.md).
+// Interfaces (docs/design/interfaces.md): whether a type fits one, and what it lacks. A parameter taking an interface
+// is one with its type left out, its argument checked here first (docs/architecture/interfaces.md).
 
 namespace check {
 
@@ -14,13 +14,13 @@ using program::Type;
 
 // The type with `ThisType` made the type that should fit.
 Type Context::withThisType(Type type, Type actual) {
-    return replaced(type, thisType(), actual);
+    return replaced(type, {thisType()}, {actual});
 }
 
-// The type with `from` made `to`, inside tuples too.
-Type Context::replaced(Type type, Type from, Type to) {
-    if (type == from) {
-        return to;
+// The type with each of `from` made its `to`, all at once, inside tuples too.
+Type Context::replaced(Type type, const std::vector<Type>& from, const std::vector<Type>& to) {
+    if (const auto found = std::ranges::find(from, type); found != from.end()) {
+        return to[static_cast<std::size_t>(found - from.begin())];
     }
     if (!program.types.isTuple(type)) {
         return type;
@@ -66,7 +66,7 @@ BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vec
     if (context.copies[*made].state == BodyState::unchecked) {
         return {.needs = made};
     }
-    return {.type = returnTypeOf(*made)};
+    return {.type = returnTypeOf(*made, types)};
 }
 
 // Whether `==` compares the two: what `comparison` would accept.
@@ -79,6 +79,9 @@ bool BodyChecker::comparesEqual(Type left, Type right) const {
         const Operand side = {.kind = OperandKind::value, .type = left};
         if (!fittingVersions(lex::TokenKind::equalEqual, {side, side}).empty()) {
             return true;
+        }
+        if (context.isPlaceholder(left)) {
+            return false;
         }
     } else if (!types.isTuple(left) || !types.isTuple(right) || context.namesClash(left, right) ||
                types.shape(left).parts.size() != types.shape(right).parts.size()) {
@@ -157,6 +160,16 @@ void BodyChecker::checkFieldAsked(const FunctionInfo& asked, Type actual, Fit& f
         {.asked = &asked,
          .why = std::format("it has no field `{}`", name),
          .hint = closest ? std::format("is `{}` meant to be `{}`?", candidates[*closest], name) : ""});
+}
+
+// A written number can be a number of any type, a decimal only a decimal.
+void BodyChecker::checkWrittenAsked(const FunctionInfo& asked, Type actual, Fit& fit) {
+    if (!context.takesWritten(actual, *asked.asksWritten)) {
+        const bool whole = *asked.asksWritten == OperandKind::wholeNumber;
+        fit.misfits.push_back(
+            {.asked = &asked,
+             .why = std::format("a written {} can't be {}", whole ? "whole number" : "decimal", describe(actual))});
+    }
 }
 
 void BodyChecker::checkOperatorAsked(const FunctionInfo& asked, Type actual, base::Span at, Fit& fit) {
@@ -296,7 +309,9 @@ BodyChecker::Fit BodyChecker::fitOf(Type type, std::uint32_t interface, base::Sp
     open.push_back(question);
     Fit fit;
     for (const FunctionInfo& asked : info.asked) {
-        if (asked.asksField) {
+        if (asked.asksWritten) {
+            checkWrittenAsked(asked, type, fit);
+        } else if (asked.asksField) {
             checkFieldAsked(asked, type, fit);
         } else if (asked.symbol) {
             checkOperatorAsked(asked, type, at, fit);

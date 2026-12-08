@@ -12,7 +12,7 @@ BodyChecker::BodyChecker(Context& context, DefinitionDefaults defaults)
     scratch.emplace();
     context.scopes.open();
     blocks.push_back({.owner = BlockOwner::body});
-    defineBlanks({});
+    defineBlanks(info->standIns.empty() ? std::vector<Type>{} : context.blankTypes(*info, info->standIns));
 }
 
 /*
@@ -24,6 +24,8 @@ void BodyChecker::checkDefaults() {
     for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
         const base::NameId name = info->parameterNames[index];
         const Type type = info->parameterTypes[index].value_or(Type::nothing);
+        // One taking an interface can do what that asks for, in the defaults after it too.
+        const Type inReach = info->standIns.empty() ? type : info->standIns[index];
         if (info->defaults[index]) {
             const std::size_t errorsBefore = context.collector.errorCount();
             defaultOf = index;
@@ -48,8 +50,8 @@ void BodyChecker::checkDefaults() {
             clashingParameters.push_back(name);
             continue;
         }
-        newLocal(name, type, info->parameterSpans[index].start,
-                 type == Type::nothing        ? LocalRole::broken
+        newLocal(name, inReach, info->parameterSpans[index].start,
+                 inReach == Type::nothing     ? LocalRole::broken
                  : info->parameterMuts[index] ? LocalRole::variable
                                               : LocalRole::parameter);
     }

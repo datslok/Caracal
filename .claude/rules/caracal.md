@@ -26,7 +26,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `if items:`, `while n:` | conditions, `and`, `or`, `not` take true or false: `while n != 0:` | syntax.md |
 | `True`, `False` | `true`, `false`, of type `bool`; printed `true` | names.md |
 | `lambda x: x*x` | `x => x^2` | syntax.md |
-| `class C:`, `def area(self):` | `C := struct`, `I := interface`, fitted by having its methods and fields; a line `implements I` inside has it checked; `ThisType` in an interface is Python's `Self`; no inheritance, `use Body` embeds; methods inside, `area(self) := ...`, `self: mut` to change it; a field and a method never share a name | structs.md |
+| `class C:`, `def area(self):` | `C := struct`, `I := interface`, fitted by having its methods and fields; a line `implements I` inside has it checked; `ThisType` in an interface is Python's `Self`; no inheritance, `use Body` embeds; methods inside, `area(self) := ...`, `self: mut` to change it; a field and a method never share a name | structs.md, interfaces.md |
 | `_private` | `private` keyword; public by default; a name starting with `_` is an error | structs.md |
 | `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81`, which takes the type it meets, as `9.81` would) | names.md, syntax.md |
 | `.5`, `5.` | `0.5`, `5.0`: digits on both sides of the dot; `3e8` is a decimal | numbers.md |
@@ -37,7 +37,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | ints grow without limit | a whole number that overflows stops the program; `wrap(a * b + c)` goes round instead (only the text in its brackets; `wrap(300 -> u8)` is 44) | numbers.md, wrapping.md |
 | `1.0 / 0.0`, `math.sqrt(-1.0)` raise; `float("inf")`, `math.nan` | gives `inf` (`0.0 / 0.0` and `sqrt(-1.0)` are `nan`; a written `0.0` warns); `inf`, `∞`, `nan`, `pi` and `π` are built-in names; dividing by a whole `0` stops the program | numbers.md, maths.md |
 | `f32 * f64` mixes | an error until one side converts; comparing them is fine, by true value; a whole number is fine wherever a decimal is expected, as in Python (`n * 0.5`, `half(n)`) | numbers.md, comparisons.md |
-| untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | functions.md |
+| untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)`. Then `f`, or a `[T: Adds]`, uses only what the interface asks for, plus `print`; `2 * x` needs its line `writtenWhole -> ThisType` | functions.md, interfaces.md |
 | raising quietly | `try` before a failing call; public failing functions say `raises` (warnings in projects) | errors.md |
 | changing an argument | only if the parameter says `mut` (the call writes nothing); loop with `for p in mut ps:`; a `mut` argument can't also be passed through another parameter, unless small: that is copied | parameters.md |
 | storing an argument (`world.meshes.append(ship)` in a function) | a big one only if the parameter says `keep`: `mesh: keep Mesh`; the caller then no longer has it, or passes `ship.copy()` | parameters.md |

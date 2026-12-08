@@ -186,11 +186,11 @@ void BodyChecker::startRange(parse::NodeRange range) {
 
 /*
  * At a call of a copy whose return type is left out and whose body no one has started: that copy, made here if it is
- * the first call with these types, which must be checked before this call can be. The scratch checker for the
- * script's consts never waits: a const can't call anything, and says so.
+ * the first call with these types, which must be checked before this call can be. A checker with no copy of its own
+ * never waits: a const can't call anything, and says so; an uncalled body makes no copies.
  */
 std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
-    if (scratch) {
+    if (scratch && !copy) {
         return std::nullopt;
     }
     if (context.node(node).kind != parse::NodeKind::call) {
@@ -205,6 +205,9 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
         return std::nullopt;
     }
     const FunctionInfo& called = context.functions[callee.id];
+    if (called.isAsked) {
+        return std::nullopt;
+    }
     const std::optional<OrderedArguments> arguments =
         argumentsInOrder(called, withReceiver(callee, std::vector<Operand>(start.base(), operands.end())));
     if (!arguments) {
@@ -817,7 +820,7 @@ void BodyChecker::finish() {
     if (filling) {
         // A filler gives what the definition's copy gives.
         context.copies[*copy].returnType = filledReturn;
-        program::Function& filler = context.program.functions[function];
+        program::Function& filler = body();
         filler.returnType = filledReturn.value_or(Type::nothing);
         filler.parameterCount = static_cast<std::uint32_t>(context.copies[*copy].parameterTypes.size());
     } else if (info != nullptr) {
@@ -849,9 +852,8 @@ void BodyChecker::finish() {
         if (copy) {
             context.copies[*copy].returnType = returns;
             context.copies[*copy].baseCaseLine = baseCaseLine;
-            context.program.functions[function].returnType = returns.value_or(Type::nothing);
-            context.program.functions[function].parameterCount =
-                static_cast<std::uint32_t>(info->parameterNames.size());
+            body().returnType = returns.value_or(Type::nothing);
+            body().parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());
         }
     }
     context.scopes.close();

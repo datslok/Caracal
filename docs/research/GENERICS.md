@@ -1,5 +1,7 @@
 # Generics: checking a function where it is written
 
+Built Dec 8 2026: [interface-check.md](../architecture/interface-check.md).
+
 Research for phase 4's steps "a function taking an interface uses only what it asks for" and `[T: Ordered]` (ROADMAP.md). Both are decided ([structs](../design/structs.md), [functions](../design/functions.md)); this file is about building them, and the questions that raises. Checked Dec 8 2026; **[local test]** marks what was run on MSYS2's GCC.
 
 ## 1. Who checks the body where it is written

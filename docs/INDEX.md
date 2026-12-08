@@ -17,7 +17,8 @@
 | [design/comparisons.md](design/comparisons.md) | Comparisons between numbers of different types |
 | [design/wrapping.md](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping the program |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
-| [design/structs.md](design/structs.md) | Structs, methods and interfaces |
+| [design/structs.md](design/structs.md) | Structs and methods |
+| [design/interfaces.md](design/interfaces.md) | Interfaces: fitting one, and what a function taking one may use |
 | [design/modules.md](design/modules.md) | Modules and imports |
 | [design/tests.md](design/tests.md) | Tests |
 | [design/plotting.md](design/plotting.md) | Plotting |
@@ -89,6 +90,7 @@
 | [architecture/structs.md](architecture/structs.md) | Structs in the checker: a type of its own, built by a call's rules, its fields, `==`, its messages |
 | [architecture/methods.md](architecture/methods.md) | Methods and `mut` parameters: calls on a struct, changes by address, the overlap rule, reading left to right |
 | [architecture/generics.md](architecture/generics.md) | Generics: how `[T: Adds]` is read, and how a call knows what `T` is |
+| [architecture/interface-check.md](architecture/interface-check.md) | A function taking an interface checked where it is written: placeholders, scratch copies |
 | [architecture/interfaces.md](architecture/interfaces.md) | Interfaces: how a call knows its argument fits, `ThisType`, `implements` |
 | [architecture/own-operators.md](architecture/own-operators.md) | Operators on your own types: read as functions, found by their sides' types, `==` by hand |
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |

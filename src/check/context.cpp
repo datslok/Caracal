@@ -45,6 +45,11 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
     }
     FunctionInfo& info = functions[definition];
     const bool filler = !given.empty();
+    // A function with every type or interface written is checked where it is written, for every call at once.
+    if (checkingWritten && !filler && info.writtenCopy &&
+        !std::ranges::contains(info.standIns, program::Type::nothing)) {
+        return info.writtenCopy;
+    }
     for (const std::uint32_t id : filler ? info.fillers : info.copies) {
         if (copies[id].parameterTypes == parameterTypes && copies[id].given == given) {
             return id;
@@ -59,17 +64,20 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
     }
     const std::optional<base::NameId> structName =
         info.methodOf ? std::optional(program.types.shape(*info.methodOf).structName) : std::nullopt;
-    const program::FunctionId function =
-        program.functions.push({.name = info.name,
-                                .structName = structName,
-                                .symbol = info.symbol ? lex::spelling(*info.symbol) : "",
-                                .at = info.nameSpan.start,
-                                .namedByTypes = namedByTypes && !filler,
-                                .fillsDefaults = filler});
+    program::FunctionId function;
+    if (!checkingWritten) {
+        function = program.functions.push({.name = info.name,
+                                           .structName = structName,
+                                           .symbol = info.symbol ? lex::spelling(*info.symbol) : "",
+                                           .at = info.nameSpan.start,
+                                           .namedByTypes = namedByTypes && !filler,
+                                           .fillsDefaults = filler});
+    }
     const auto id = static_cast<std::uint32_t>(copies.size());
     // A filler's mistakes, in a default, are held with a note naming its call even with every type written.
     const bool held = namedByTypes || filler;
     copies.push_back({.definition = definition,
+                      .scratch = checkingWritten,
                       .function = function,
                       .parameterTypes = parameterTypes,
                       .returnType = writtenReturn(info, parameterTypes, given),
@@ -81,15 +89,67 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
     return id;
 }
 
+namespace {
+
+// A warning whose truth depends on the type, so a copy alone can't say the line is wrong: "always true" for a u8 is a
+// real test for an i64 (docs/design/comparisons.md).
+bool holdsOnlyIfEveryCopy(diagnostics::Kind kind) {
+    return kind == diagnostics::Kind::alwaysTrueOrFalse;
+}
+
+// Whether the place is in a parameter's default: after its name, before the next one's or the `:=`.
+bool inDefault(const FunctionInfo& info, base::Position at) {
+    for (std::size_t index = 0; index < info.defaults.size(); ++index) {
+        const base::Position end =
+            index + 1 < info.defaults.size() ? info.parameterSpans[index + 1].start : info.bodyStart;
+        if (info.defaults[index] && at > info.parameterSpans[index].start && at < end) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Checked where its function is written, so what it tells holds for every call.
+bool isWrittenCopy(const CopyInfo& copy) {
+    return copy.scratch && !copy.madeBy;
+}
+
+// Whether a mistake in this copy comes of one told where a function is written: on the way out to the script there is a
+// call of that function, and it, or a helper below it, failed there.
+bool toldWhereWritten(const Context& context, std::uint32_t failing) {
+    bool failed = false;
+    for (std::optional<std::uint32_t> at = failing; at; at = context.copies[*at].madeIn) {
+        const FunctionInfo& definition = context.functions[context.copies[*at].definition];
+        failed = failed || definition.failedWhereWritten;
+        if (failed && definition.writtenCopy && !isWrittenCopy(context.copies[*at])) {
+            return true;
+        }
+    }
+    return false;
+}
+
+} // namespace
+
 void Context::report(diagnostics::Kind kind, base::Span span, std::string message,
                      std::vector<diagnostics::Help> help) {
     diagnostics::Diagnostic diagnostic = {
         .kind = kind, .span = span, .message = std::move(message), .help = std::move(help)};
-    if (openBodies.empty() || !copies[openBodies.back()].madeBy) {
+    if (openBodies.empty() || (!copies[openBodies.back()].madeBy && !copies[openBodies.back()].scratch)) {
         collector.report(std::move(diagnostic));
         return;
     }
     const std::uint32_t copy = openBodies.back();
+    if (copies[copy].scratch) {
+        FunctionInfo& definition = functions[copies[copy].definition];
+        // A default's own mistakes were told when the defaults were checked; what depends on one copy's types is the
+        // program's copies' to tell.
+        const bool toldThere = !copies[copy].madeBy && inDefault(definition, span.start);
+        if (toldThere || (copies[copy].madeBy && holdsOnlyIfEveryCopy(kind))) {
+            return;
+        }
+        definition.failedWhereWritten =
+            definition.failedWhereWritten || diagnostics::severity(kind) == diagnostics::Severity::error;
+    }
     const auto [at, added] =
         copyMessageAt.try_emplace({span.start.value, span.length, kind, diagnostic.message}, copyMessages.size());
     if (added) {
@@ -177,12 +237,6 @@ std::vector<diagnostics::Note> callNotes(const Context& context, std::uint32_t f
 
 namespace {
 
-// A warning whose truth depends on the type, so a copy alone can't say the line is wrong: "always true" for a u8 is a
-// real test for an i64 (docs/design/comparisons.md).
-bool holdsOnlyIfEveryCopy(diagnostics::Kind kind) {
-    return kind == diagnostics::Kind::alwaysTrueOrFalse;
-}
-
 // For each place a type-dependent warning was held: the copies warning there, whatever their words.
 std::map<std::pair<std::uint32_t, std::uint32_t>, std::vector<std::uint32_t>>
 copiesWarningAt(const std::vector<CopyMessage>& held) {
@@ -201,12 +255,23 @@ copiesWarningAt(const std::vector<CopyMessage>& held) {
 void Context::reportCopyMessages() {
     const auto warning = copiesWarningAt(copyMessages);
     for (CopyMessage& held : copyMessages) {
+        // Told where its function is written, it holds whatever the call: no notes.
+        if (std::ranges::any_of(held.copies, [&](std::uint32_t copy) { return isWrittenCopy(copies[copy]); })) {
+            collector.report(std::move(held.message));
+            continue;
+        }
+        std::erase_if(held.copies, [&](std::uint32_t copy) { return toldWhereWritten(*this, copy); });
+        if (held.copies.empty()) {
+            continue;
+        }
         if (holdsOnlyIfEveryCopy(held.message.kind)) {
             const base::Span span = *held.message.span;
             const std::size_t warned = warning.at({span.start.value, span.length}).size();
             const CopyInfo& first = copies[held.copies.front()];
             const FunctionInfo& definition = functions[first.definition];
-            if (warned < (first.given.empty() ? definition.copies : definition.fillers).size()) {
+            const auto made = std::ranges::count_if(first.given.empty() ? definition.copies : definition.fillers,
+                                                    [&](std::uint32_t copy) { return !copies[copy].scratch; });
+            if (std::cmp_less(warned, made)) {
                 continue;
             }
         }

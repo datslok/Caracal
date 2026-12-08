@@ -396,9 +396,8 @@ std::optional<Type> BodyChecker::typeOf(const Operand& operand) const {
 bool BodyChecker::fits(const Operand& operand, Type type) const {
     switch (operand.kind) {
     case OperandKind::wholeNumber:
-        return isNumber(type);
     case OperandKind::decimalNumber:
-        return isDecimal(type);
+        return context.takesWritten(type, operand.kind);
     case OperandKind::writtenTuple: {
         if (!program::isBuilt(type) || !context.program.types.isTuple(type)) {
             return false;
@@ -507,6 +506,11 @@ program::InstructionId BodyChecker::constant(const Operand& operand, Type type) 
     if (type == Type::boolean) {
         // A bool const's value, held as 1 or 0 (constants.cpp).
         const program::IntegerId id = program.integers.push(operand.whole.lowBits() != 0 ? 1 : 0);
+        return emit({.op = Op::integer, .type = type, .first = id.value});
+    }
+    if (context.isPlaceholder(type) && operand.kind == OperandKind::wholeNumber) {
+        // Whether it fits is told at the call that brings the type (the user's choice, docs/design/functions.md).
+        const program::IntegerId id = program.integers.push(static_cast<std::int64_t>(operand.whole.lowBits()));
         return emit({.op = Op::integer, .type = type, .first = id.value});
     }
     if (isWhole(type)) {
@@ -791,7 +795,17 @@ Operand BodyChecker::convert(base::Span arrowSpan, const Operand& value, const O
         return broken;
     }
     const Type to = target.type;
-    if (!isNumber(to)) {
+    if (context.isPlaceholder(to) && !fits(value, to)) {
+        context.report(
+            diagnostics::Kind::cantConvert, target.span,
+            std::format("`->` can't turn {} into any {}", describeOperand(value), context.textOf(target.span)),
+            isConstant(value) ? std::vector{context.askHelp(to, value.kind == OperandKind::wholeNumber
+                                                                    ? "writtenWhole -> ThisType"
+                                                                    : "writtenDecimal -> ThisType")}
+                              : std::vector<diagnostics::Help>{});
+        return broken;
+    }
+    if (!isNumber(to) && !(context.isPlaceholder(to) && isConstant(value))) {
         context.report(diagnostics::Kind::cantConvert, target.span,
                        std::format("`->` turns a number into another number type, but this is {}", describe(to)));
         return broken;
@@ -901,6 +915,12 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
             context.report(diagnostics::Kind::notBuiltYet, span,
                            std::format("comparing {} isn't built yet",
                                        kind == program::BuiltKind::interval ? "intervals" : "ranges"));
+            return broken;
+        }
+        if (!isEquality(op) && typeOf(*side) && context.isPlaceholder(side->type)) {
+            context.report(diagnostics::Kind::notBuiltYet, opSpan,
+                           std::format("comparing {} with `{}` isn't built yet, as no interface can ask for it",
+                                       describe(side->type), operatorText(op)));
             return broken;
         }
         if (!isEquality(op) && !isConstant(*side) && !isNumber(side->type)) {
@@ -1370,6 +1390,10 @@ Operand BodyChecker::index(base::Span closeSpan) {
     if (typeOf(base) && context.program.types.isTuple(base.type)) {
         return partAt(base, inside, span);
     }
+    if (typeOf(base) && context.isPlaceholder(base.type)) {
+        context.report(diagnostics::Kind::notAskedFor, span, context.doesntAsk(base.type, "`[ ]`"));
+        return {.kind = OperandKind::error, .span = span};
+    }
     if (typeOf(base) && context.program.types.isStruct(base.type)) {
         const std::vector<base::NameId>& fields = context.program.types.shape(base.type).names;
         context.report(diagnostics::Kind::noSuchField, span,
@@ -1422,7 +1446,7 @@ Operand BodyChecker::call(std::uint32_t node) {
     case OperandKind::error:
         break;
     case OperandKind::type:
-        if (context.program.types.isStruct(callee.type)) {
+        if (context.program.types.isStruct(callee.type) && !context.isPlaceholder(callee.type)) {
             const std::uint32_t definition = context.program.types.shape(callee.type).definition;
             result =
                 callFunction({.kind = OperandKind::function, .span = callee.span, .id = definition}, arguments, span);
@@ -1514,6 +1538,12 @@ std::optional<Type> BodyChecker::returnTypeOf(std::uint32_t called) {
     return copied.returnType;
 }
 
+std::optional<Type> BodyChecker::returnTypeOf(std::uint32_t called, const std::vector<Type>& types) {
+    const std::optional<Type> given = returnTypeOf(called);
+    const std::vector<Type>& own = context.copies[called].parameterTypes;
+    return given && own != types ? context.replaced(*given, own, types) : given;
+}
+
 // Whether the parameter, its type written, takes the value; a `mut` one only its own type, as it changes the variable.
 bool BodyChecker::takes(const FunctionInfo& called, std::size_t parameter, const Operand& value) const {
     const Type type = *called.parameterTypes[parameter];
@@ -1524,6 +1554,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     const FunctionInfo& called = context.functions[callee.id];
     const std::string_view name = context.nameOf(called);
     const std::size_t count = called.parameterTypes.size();
+    if (const std::optional<Operand> named = reportedNamedForAsked(called, written)) {
+        return *named;
+    }
     const std::optional<OrderedArguments> matched = matchArguments(called, callee, written);
     if (!matched) {
         return {.kind = OperandKind::error};
@@ -1584,6 +1617,12 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     if (!fine || (uncalledBody && needsCopy)) {
         return {.kind = OperandKind::error};
     }
+    if (called.isAsked) {
+        // What an interface asks for, in a body that joins no program: only its type matters.
+        const Type type = *called.writtenReturnType;
+        return type == Type::nothing ? Operand{.kind = OperandKind::nothing}
+                                     : valueOperand(emit({.op = Op::call, .type = type}), type, {});
+    }
     if (called.builds && !leavesDefaultOut) {
         return buildStruct(called, arguments.values);
     }
@@ -1598,7 +1637,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return {.kind = OperandKind::error};
     }
     const std::uint32_t copied = *made;
-    const std::optional<Type> given = returnTypeOf(copied);
+    const std::optional<Type> given = returnTypeOf(copied, key);
     if (!given) {
         return {.kind = OperandKind::error};
     }

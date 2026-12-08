@@ -169,8 +169,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] That built: calls, variables, returns, fields, defaults, tuples: `whole-to-decimal`
     - [x] `300 * x` with a u8 is an error at the call that brings the u8 (functions.md): `decide-number-too-big`
     - [x] It is written `writtenWhole -> ThisType`, or `writtenDecimal` (structs.md): `decide-written-whole`
-    - [ ] That line of an interface, built with the check below
-    - [ ] A function taking an interface uses only what it asks for, and `print`, its untyped helpers too (structs.md); with generics
+    - [x] That line of an interface, built with the check below: `interface-check`
+    - [x] A function taking an interface, or with a `T`, uses only what is asked for ([how](docs/architecture/interface-check.md)): `interface-check`
     - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (structs.md)
     - [ ] Defining `<` on your own types, with `Ordered`; `@`, with matrices
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)

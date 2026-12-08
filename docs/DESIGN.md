@@ -47,6 +47,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Wrapping](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping; written numbers inside it |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance, `private`, reflection |
+| [Interfaces](design/interfaces.md) | Fitting one, `implements`, `ThisType`, what a function taking one may use |
 | [Modules](design/modules.md) | One file is one module; `import` and `from … import`; layers |
 | [Tests](design/tests.md) | `test` blocks that register themselves |
 | [Plotting](design/plotting.md) | Our own plotting library |
