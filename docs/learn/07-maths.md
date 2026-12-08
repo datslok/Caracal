@@ -24,18 +24,18 @@ The second is the height of a kite on a tight 50 m string, 60 degrees up from th
 
 ## Making a decimal whole
 
-There are three ways to turn 2.7 into a whole number, so you say which one you mean. Round brackets put several values on one line. Predict all nine numbers:
+There are three ways to turn 2.7 into a whole number, so you say which one you mean. Predict all nine numbers:
 
 ```car
-print((floor(2.7), round(2.7), trunc(2.7)))
-print((floor(-2.7), round(-2.7), trunc(-2.7)))
-print((round(0.5), round(1.5), round(2.5)))
+print(floor(2.7), round(2.7), trunc(2.7))
+print(floor(-2.7), round(-2.7), trunc(-2.7))
+print(round(0.5), round(1.5), round(2.5))
 ```
 
 ```output
-(2, 3, 2)
-(-3, -3, -2)
-(0, 2, 2)
+2 3 2
+-3 -3 -2
+0 2 2
 ```
 
 - **`floor` goes down,** so -2.7 becomes -3.

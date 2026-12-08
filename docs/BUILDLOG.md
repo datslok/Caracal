@@ -239,3 +239,15 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by a test: `print(1, 2)` in a program with no decimals failed to link at `-O0`, `_fltused` missing.
 - Size at `-O2`: `print(1, 2)` the same 8,192 bytes as `print(1)`; `print(x, decimals = 2)` 10,240 against `print(x)`'s 8,192.
 - Planted bugs caught: a tie rounded up, the bits below the half ignored, zeros for the padding, a negative option let through, a space for the line's end.
+
+### `docs-review-phase3` (Dec 8 2026)
+
+- Two agents, read-only as in phase 2, checked the architecture docs against the code and the design files and lessons against the compiler; every fix applied by hand, the worst bugs run again first.
+- Compile time, `compile_speed.exe`, best of ten, the same on two runs: `fib.car` 14.8 ms at phase 2's end, now 19.5 (LLVM 7.1 → 9.3, linking 7.3 → 8.4, the stack table new at 0.8); `fib_fast.car` 15.3 → 19.6. Caracal's own stages stay near 0.2 ms.
+- `projectile.car`, new, takes 136 ms, 120 in LLVM: the runtime's C++ merged as bitcode is optimised again on every build, as the stack printer once was (`stack-measure`).
+- Which piece, LLVM's time at `-O2`, one run each: `print(1)` 11 ms; a decimal printed 63; with `decimals = 2` 79; `floor(sqrt(a))` 39 (its error writes a decimal); `a^2.5` 75; `sin` 105; `sin` and `cos` 112. At `-O0` all stay under 14.
+- Bugs found: `x -> bool` crashes the compiler, `1e400` is 0.0, a call stack says `0:0`, a setting missing from the cache's key, no JSON summary after a clean build. All on the roadmap, not fixed here.
+- Decided but never built, and on no roadmap line: `wrap`, `for _ in`, two help lines and links to lessons. The steps under "Number rules" had ticked the deciding, and nothing listed the building.
+- The README's pendulum and arrays.md's heat equation broke the rule on brackets after `/`; no test reads either until arrays are built.
+- Lesson 7 printed tuples to get several values on a line, from before `print` took several.
+- Moved to phase 4: tuple parts changed together, waiting on `i, x[i] = 1, 2`; length, equality, printing, indexing and decimal steps of intervals.

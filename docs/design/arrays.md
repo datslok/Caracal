@@ -5,7 +5,7 @@ Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, mad
 ```
 x := linspace(-5, 5, 1000)
 y := gaussian(x, 1.0)                  # gaussian's x: f64 takes one number: applied to all 1000
-u[1 .. end - 1] += alpha * dt / dx^2 * (u[2 ..] - 2 * u[1 .. end - 1] + u[.. end - 2])
+u[1 .. end - 1] += (alpha * dt / dx^2) * (u[2 ..] - 2 * u[1 .. end - 1] + u[.. end - 2])
 rotated := points @ R.T
 ```
 

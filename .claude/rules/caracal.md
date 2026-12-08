@@ -19,7 +19,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `range(n)`, `range(0, 10, 2)` | `0 ..< n`; `1 .. n` includes n; `0 <.. 1` leaves 0 out; `0 .. 10 by 2`; spaces round `..` and `..<`; `a .. b` is an interval (`2.5 in 0 .. 10` true), `a .. b by c` a range of points; `5 .. 1` empty, warned when written; counting down needs `by -1` | intervals.md |
 | `u[-1]`, `u[1:-1]` | `u[end]`, `u[1 .. end - 1]`; `end` is the last position; negatives are errors | intervals.md |
 | `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | memory.md |
-| `b = a` shares a list | `b = a` moves it (if `a` is unused after) or is an error: `b = a.copy()` | memory.md |
+| `b = a` shares a list | `b := a` moves it (if `a` is unused after) or is an error: `b := a.copy()` | memory.md |
 | `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` means "is of type" (and ends a block's first line) | syntax.md |
 | `a < b > c` chains any way | chains only one way: `0 < x ≤ 1`, `a == b == c`; mixed directions are errors | syntax.md |
 | `a and b or c`, `i + 1 % n`, `x / 2 * pi`, `not a == b` | maths order as usual; brackets needed: `and` with `or`; `%` with `+ - * / //`; after `/`, `//` (`a * b / c` is fine); `not` before a comparison (`a != b`) | syntax.md |
@@ -34,7 +34,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `np.clip(x, 0, 255)`, `max(0, min(x, 255))` | `clamp(x, 0 .. 255)`, an interval (built in, no import); `clamp(x, 0.0 ..< 1.0)` gives the last decimal below 1; an empty interval stops | maths.md |
 | `x*x*x` for speed | `fastPower(x, 3)`: whole powers, decimals maybe a few last digits off; `x^3` is the nearest | maths.md |
 | `f"{x:8.2f}"`, `print(a, b, sep=",")` | `print(a, b, decimals = 2, width = 8)`; no `sep` or `end`, no text yet | numbers.md |
-| ints grow without limit | a whole number that overflows stops the program; `wrap(a * b + c)` wraps instead | numbers.md |
+| ints grow without limit | a whole number that overflows stops the program; `wrap(a * b + c)` wraps instead (not built yet) | numbers.md |
 | `1.0 / 0.0`, `math.sqrt(-1.0)` raise; `float("inf")`, `math.nan` | gives `inf` (`0.0 / 0.0` and `sqrt(-1.0)` are `nan`; a written `0.0` warns); `inf`, `∞`, `nan`, `pi` and `π` are built-in names; dividing by a whole `0` stops the program | numbers.md, maths.md |
 | `f32 * f64` mixes | an error until one side converts; comparing them is fine, by true value; a whole number with a decimal is fine, as in Python (`n * 0.5`) | numbers.md, comparisons.md |
 | untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | functions.md |

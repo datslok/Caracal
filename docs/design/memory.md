@@ -6,14 +6,14 @@ Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, mad
 
 Every value has exactly one owner, and it's freed when its owner goes away. You never write `free`, and nothing runs in the background to clean up.
 
-- **Values by default.** `b = a` on a `Vec3` copies 12 bytes. A list of particles sits packed in memory like a C++ `std::vector`.
+- **Values by default.** `b := a` on a `Vec3` copies 12 bytes. A list of particles sits packed in memory like a C++ `std::vector`.
 - **The compiler moves instead of copying** when a value is used for the last time, so passing a big list around costs nothing. A move hands over the list's small label ("my numbers are over there, this many"); the numbers stay put, and the old name is gone.
-- **Rule (the user's, Dec 1 2026): a big value is copied only with `.copy()`.** "Big" means it holds a list, dictionary, set or text, or is a struct with one inside (even empty); everything else (numbers, `Vec3`, a `Mat4`, structs made only of those) is small and `b = a` copies it silently. On a big value, `b = a` is a move if `a` is never used again, and an error otherwise:
+- **Rule (the user's, Dec 1 2026): a big value is copied only with `.copy()`.** "Big" means it holds a list, dictionary, set or text, or is a struct with one inside (even empty); everything else (numbers, `Vec3`, a `Mat4`, structs made only of those) is small and `b := a` copies it silently. On a big value, `b := a` is a move if `a` is never used again, and an error otherwise:
 
   ```
   a := List of a million particles
-  b = a
-  print(a)     # error: write b = a.copy() if you want a copy
+  b := a
+  print(a)     # error: write b := a.copy() if you want a copy
   ```
 
   **Why:** a small value is its numbers in one place, one quick copy; a big one has its contents elsewhere, possibly millions, so a silent copy is a hidden cost, and in a 120 Hz loop a hard one to find. The fix is one word, and the error names it. Mojo made the same change ([Mojo](../research/COMPARE_MOJO_CODON.md)).

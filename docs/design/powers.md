@@ -8,7 +8,7 @@ how it reads in a formula ([syntax.md](syntax.md)). Moved from [numbers.md](numb
   | Base | Power | Result |
   |---|---|---|
   | decimal | any whole number | a decimal: `2.0^-1` is `0.5`, `x⁻¹` for a decimal `x` |
-  | decimal | a decimal | a decimal: `x^0.5` is `√x` |
+  | decimal | a decimal | a decimal: `x^0.5` is `√(x)` |
   | whole | 0 or more | whole: `2^10` is `1024`, stopping if it overflows |
   | whole | a negative number written in the code | a decimal, an `f64` (see the rule below): `10^-3` is `0.001`, `n^-1` is `0.5` for `n := 2` |
   | whole | a variable that is negative at run time | an error: with `k := -3`, `10^k` stops, "make the base a decimal"; `10.0^k` is `0.001` |
