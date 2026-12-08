@@ -142,6 +142,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [x] An operator may have several versions, picked by type; a function has one (structs.md): `research-structs`
         - [x] An operator is defined as it is used, `(v: Vec2) * (k: f64) := ...` (structs.md): `research-structs`
         - [x] Building a struct follows a call's rules: by name or position, defaults, none left out (structs.md): `research-structs`
+        - [x] `==` and printing work on every struct by themselves (structs.md): `research-structs`
     - [ ] Our own `memcpy` and `memmove`, which LLVM calls to copy a large struct (building.md), before the first one
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
 - [ ] Generics: `biggest[T: Ordered](a: T, b: T)` and `where` (functions.md), with interfaces

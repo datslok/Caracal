@@ -47,6 +47,14 @@ c.moveBy(Vec2(1, 0))
 
 **Why:** one rule for functions and structs, and `Vec2(1, 2)` stays short; names are there whenever they help. Python and Mojo do the same. Names required unless the struct is marked (near Swift's and Nim's always) was weighed: mass and charge can't be mixed up silently, nor change meaning when the struct's lines are swapped, but it needs a mark for types like `Vec2`, and functions would still allow the same mix-up ([research](../research/STRUCTS.md)).
 
+## Printing and `==`
+
+**Every struct prints by itself, as it is written** (told to the user with the rule below, Dec 8 2026): `Particle(mass = 2.0, charge = 0.5)`, so it can be pasted back, as a [tuple](tuples.md) can. Whether private fields show is still open.
+
+**Rule (the user's, Dec 8 2026): `==` works on every struct by itself, field by field;** one written by hand, `(a: Account) == (b: Account) := a.number == b.number`, is used instead. `!=` always follows from `==`.
+
+**Why:** two vectors are equal when their components are, as in maths and as tuples already compare; there is nothing to write, and it never forgets a field added later. Python's dataclasses and Nim do the same. Asking for it (Swift, Rust) was weighed: `==` exists only where someone thought about what "equal" means, as two accounts with one balance aren't the same account, but nearly every struct would write it, and one written by hand goes quietly wrong when a field is added. A struct holding `nan` isn't equal to itself, as `nan` isn't ([research](../research/STRUCTS.md)).
+
 ## Operators on your own types
 
 **Rule (the user's, Dec 8 2026): an operator may have several versions, picked by the types beside it; a function's name never does.** `v * 2` and `v * w` are two versions of `*`, while a second `area(...)` in a file is "`area` is already defined on line 3"; each shape has its own method, `c.area()` and `s.area()`.

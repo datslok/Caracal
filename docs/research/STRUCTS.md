@@ -129,7 +129,7 @@ Left out, worse in every case: a forgotten field silently zero; a field holding 
 - **By position** (decided Dec 8 2026, always, as any call, [structs](../design/structs.md)): always, as any call (Python), or across files only where the struct allows it, as `Vec2` would.
 - **Checking values:** a check after every build (Python), a constructor replacing the automatic one (Julia, Swift), or private fields and a function (Rust).
 - **A private field, built from another file:** closed (Rust), or open when it has a default (Swift 6.4).
-- **`==`, printing, hashing:** automatic (Nim, Python), or only printing, `==` asked for (Swift). Printed with names or without; private fields shown or hidden.
+- **`==`, printing, hashing** (decided Dec 8 2026, `==` and printing automatic, with names, [structs](../design/structs.md); hashing and private fields still open): automatic (Nim, Python), or only printing, `==` asked for (Swift). Printed with names or without; private fields shown or hidden.
 - **A list of mixed types:** `List[HasArea]` (Go), or a word marking the cost (Swift's `any`).
 - **Embedding:** a clash an error in the struct (Odin) or where used (Go); lent methods count for interfaces or not; the part named by its type (Go) or a field name (Odin).
 - **Methods:** only in the struct, or added elsewhere too; `x.f()` finding a free `f(x)` (D), or not.
