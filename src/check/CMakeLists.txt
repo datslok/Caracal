@@ -7,6 +7,7 @@ add_library(check STATIC
     empty_intervals.cpp
     context.cpp
     options.cpp
+    own_operators.cpp
     expressions.cpp
     clamp.cpp
     maths.cpp

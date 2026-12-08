@@ -1,0 +1,43 @@
+# An operator's definition (docs/design/structs.md): each side in brackets, a name and its type.
+Vec2 := struct
+    x: f64
+    # message at 5: operator-definition: an operator is defined outside its struct, on a line of its own (1)
+    (a: Vec2) + (b: Vec2) := a
+    y: f64
+
+# message at 13: operator-definition: each side of an operator's definition is a name and its type, as in `(v: Vec2)` (1)
+(a: Vec2) + b := a
+# message at 13: operator-definition: each side of an operator's definition is a name and its type, as in `(v: Vec2)` (1)
+(a: Vec2) + (b) := a
+# message at 1: operator-definition: each side of an operator's definition is a name and its type, as in `(v: Vec2)` (1)
+(a) + (b: Vec2) := a
+# message at 22: operator-definition: each side of an operator's definition is a name and its type, as in `(v: Vec2)` (1)
+(a: Vec2) + (b: Vec2 = 1) := a
+# message at 5: misplaced-mut: an operator only looks at its sides, so neither is `mut` (3)
+# help: take out the `mut`
+# fix sure: 5 (4) ""
+(a: mut Vec2) + (b: Vec2) := a
+# message at 9: operator-definition: each side of an operator's definition is a name and its type, as in `(v: Vec2)` (1)
+(a: Vec2, c: Vec2) + (b: Vec2) := a
+# message at 23: expected-equal: expected `:=`, then what the operator gives (1)
+(a: Vec2) + (b: Vec2) = a
+# message at 2: operator-definition: each side of an operator's definition is a name and its type, as in `(v: Vec2)` (1)
+-(a) := a
+# message at 11: not-built-yet: defining `<` isn't built yet (1)
+(a: Vec2) < (b: Vec2) := true
+# message at 11: operator-definition: `!=` is always the opposite of `==`, so define `==` (2)
+(a: Vec2) != (b: Vec2) := true
+# message at 11: operator-definition: `and` can't be defined; `+ - * / // % ^ ==` can (3)
+(a: Vec2) and (b: Vec2) := true
+# message at 11: not-built-yet: defining `@` isn't built yet (1)
+(a: Vec2) @ (b: Vec2) := 1.0
+# message at 11: operator-definition: `a += b` is always `a = a + b`, so define `+` (2)
+(a: Vec2) += (b: Vec2) := a
+# message at 1: operator-definition: `not` can't be defined; `+ - * / // % ^ ==` can (3)
+not (a: Vec2) := true
+# message at 1: operator-definition: only `-` can be defined before one value (1)
++(a: Vec2) := a
+# message at 10: header-after-colon: an operator's definition can't share a line with the `:` before it; start it on the line below, indented (1)
+if true: (a: Vec2) + (b: Vec2) := a
+# A definition that couldn't be read may be this one.
+print(Vec2(1, 2) + Vec2(3, 4))

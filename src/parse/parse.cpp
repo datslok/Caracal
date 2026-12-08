@@ -178,8 +178,9 @@ bool Parser::openBlock(Opened opened, lex::TokenIndex token) {
 bool Parser::parseLineBody(Opened opened, lex::TokenIndex token) {
     const std::string colon(lex::spelling(kindAt(current - 1)));
     if (startsHeader()) {
-        const std::string header =
-            kind() == lex::TokenKind::name ? "a function" : "`" + std::string(lex::spelling(kind())) + "`";
+        const std::string header = kind() == lex::TokenKind::name ? "a function"
+                                   : operatorDefined()            ? "an operator's definition"
+                                                                  : "`" + std::string(lex::spelling(kind())) + "`";
         fail(diagnostics::Kind::headerAfterColon,
              header + " can't share a line with the `" + colon + "` before it; start it on the line below, indented");
         return false;

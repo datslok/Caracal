@@ -10,6 +10,9 @@ namespace parse {
 // what starts an unpacking.
 bool Parser::parseStatement() {
     statementStart = here();
+    if (const std::optional<lex::TokenIndex> symbol = operatorDefined()) {
+        return parseOperatorDefinition(*symbol);
+    }
     switch (kind()) {
     case lex::TokenKind::underscore: {
         const lex::TokenKind next = kindAt(current + 1);
@@ -224,7 +227,7 @@ bool Parser::startsHeader() const {
     case lex::TokenKind::name:
         return kindAt(current + 1) == lex::TokenKind::leftParen && startsFunction();
     default:
-        return false;
+        return operatorDefined().has_value();
     }
 }
 
@@ -527,7 +530,13 @@ bool Parser::parseFunction() {
         }
     }
     take(NodeKind::parameters);
-    if (kind() == lex::TokenKind::arrow) {
+    return parseFunctionBody();
+}
+
+// After the parameters, or an operator's sides: `-> Type` if written, `:=` and the body.
+bool Parser::parseFunctionBody() {
+    const bool returnWritten = kind() == lex::TokenKind::arrow;
+    if (returnWritten) {
         const lex::TokenIndex arrow = here();
         ++current;
         if (!parseExpression()) {
@@ -536,7 +545,9 @@ bool Parser::parseFunction() {
         add(NodeKind::returnType, arrow);
     }
     if (kind() != lex::TokenKind::colonEqual) {
-        fail(diagnostics::Kind::expectedEqual, "expected `:=` after the return type, then the function's body");
+        fail(diagnostics::Kind::expectedEqual, returnWritten
+                                                   ? "expected `:=` after the return type, then the function's body"
+                                                   : "expected `:=`, then what the operator gives");
         return false;
     }
     const lex::TokenIndex define = here();
@@ -564,6 +575,144 @@ void Parser::skipMisplacedMut(const char* message) {
              .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
                                      .edits = {{.span = upToNext, .text = ""}}}}});
     ++current;
+}
+
+// The token after the bracket opened at `index` closes, or the line's end.
+std::uint32_t Parser::afterBrackets(std::uint32_t index) const {
+    int depth = 0;
+    for (;; ++index) {
+        const lex::TokenKind token = kindAt(index);
+        if (token == lex::TokenKind::endOfLine || token == lex::TokenKind::endOfFile) {
+            return index;
+        }
+        depth += token == lex::TokenKind::leftParen ? 1 : token == lex::TokenKind::rightParen ? -1 : 0;
+        if (depth == 0) {
+            return index + 1;
+        }
+    }
+}
+
+/*
+ * The operator a line defines, `(v: Vec2) * (k: f64) := ...` or `-(v: Vec2) := ...`: its brackets end at a `:=`, a
+ * return type between them or not; or its first side is written `(v: ...)`, as no value is. One look along a line that
+ * starts with a bracket or a sign, so parsing still grows with the tokens.
+ */
+std::optional<lex::TokenIndex> Parser::operatorDefined() const {
+    const bool isPrefix = prefixGroup(kind()).has_value();
+    const std::uint32_t first = isPrefix ? current + 1 : current;
+    if (kindAt(first) != lex::TokenKind::leftParen) {
+        return std::nullopt;
+    }
+    const std::uint32_t symbol = isPrefix ? current : afterBrackets(first);
+    const lex::TokenKind symbolKind = kindAt(symbol);
+    if (!isPrefix && !binaryGroup(symbolKind) && symbolKind != lex::TokenKind::at &&
+        (symbolKind == lex::TokenKind::equal || !isAssignment(symbolKind))) {
+        return std::nullopt;
+    }
+    if (kindAt(first + 1) == lex::TokenKind::name && kindAt(first + 2) == lex::TokenKind::colon) {
+        return lex::TokenIndex{.value = symbol};
+    }
+    const std::uint32_t second = isPrefix ? first : symbol + 1;
+    if (kindAt(second) != lex::TokenKind::leftParen) {
+        return std::nullopt;
+    }
+    std::uint32_t after = afterBrackets(second);
+    if (kindAt(after) == lex::TokenKind::arrow) {
+        while (kindAt(after) != lex::TokenKind::colonEqual && kindAt(after) != lex::TokenKind::endOfLine &&
+               kindAt(after) != lex::TokenKind::endOfFile) {
+            ++after;
+        }
+    }
+    return kindAt(after) == lex::TokenKind::colonEqual ? std::optional(lex::TokenIndex{.value = symbol}) : std::nullopt;
+}
+
+// An operator's definition, read as a function whose parameters are its sides (docs/design/structs.md).
+bool Parser::parseOperatorDefinition(lex::TokenIndex symbol) {
+    const bool isPrefix = symbol == here();
+    if (failUndefinable(symbol, isPrefix)) {
+        return false;
+    }
+    add(NodeKind::functionStart, here());
+    add(NodeKind::parametersStart, symbol);
+    if (!isPrefix && !parseOperatorSide()) {
+        return false;
+    }
+    current = symbol.value + 1;
+    if (!parseOperatorSide()) {
+        return false;
+    }
+    add(NodeKind::parameters, {.value = current - 1});
+    return parseFunctionBody();
+}
+
+// Which operators can be defined, and why another can't.
+bool Parser::failUndefinable(lex::TokenIndex symbol, bool isPrefix) {
+    const lex::TokenKind symbolKind = tokens.tokens[symbol].kind();
+    const std::string text(lex::spelling(symbolKind));
+    std::string message;
+    diagnostics::Kind messageKind = diagnostics::Kind::operatorDefinition;
+    switch (symbolKind) {
+    case lex::TokenKind::minus:
+        return false;
+    case lex::TokenKind::plus:
+    case lex::TokenKind::star:
+    case lex::TokenKind::slash:
+    case lex::TokenKind::slashSlash:
+    case lex::TokenKind::percent:
+    case lex::TokenKind::caret:
+    case lex::TokenKind::equalEqual:
+        if (!isPrefix) {
+            return false;
+        }
+        message = "only `-` can be defined before one value";
+        break;
+    case lex::TokenKind::notEqual:
+        message = "`!=` is always the opposite of `==`, so define `==`";
+        break;
+    case lex::TokenKind::at:
+    case lex::TokenKind::less:
+    case lex::TokenKind::lessEqual:
+    case lex::TokenKind::greater:
+    case lex::TokenKind::greaterEqual:
+        messageKind = diagnostics::Kind::notBuiltYet;
+        message = "defining `" + text + "` isn't built yet";
+        break;
+    default:
+        message = isAssignment(symbolKind) ? std::format("`a {0} b` is always `a = a {1} b`, so define `{1}`", text,
+                                                         std::string_view(text).substr(0, text.size() - 1))
+                                           : std::format("`{}` can't be defined; `+ - * / // % ^ ==` can", text);
+        break;
+    }
+    report(messageKind, symbol, std::move(message));
+    failed = true;
+    return true;
+}
+
+// `(v: Vec2)`: one side of an operator's definition.
+bool Parser::parseOperatorSide() {
+    const bool named = kind() == lex::TokenKind::leftParen && kindAt(current + 1) == lex::TokenKind::name &&
+                       kindAt(current + 2) == lex::TokenKind::colon;
+    const std::string message = "each side of an operator's definition is a name and its type, as in `(v: Vec2)`";
+    if (!named) {
+        fail(diagnostics::Kind::operatorDefinition, message);
+        return false;
+    }
+    ++current;
+    take(NodeKind::bindingName);
+    const lex::TokenIndex colon = here();
+    ++current;
+    skipMisplacedMut("an operator only looks at its sides, so neither is `mut`");
+    if (!parseExpression()) {
+        return false;
+    }
+    add(NodeKind::typeAnnotation, colon);
+    add(NodeKind::typedParameter, colon);
+    if (kind() != lex::TokenKind::rightParen) {
+        fail(diagnostics::Kind::operatorDefinition, message);
+        return false;
+    }
+    ++current;
+    return true;
 }
 
 // `x`, `x: Type`, `x = default` or `x: Type = default`; `x: mut` or `x: mut Type` for one the function may change
@@ -670,6 +819,10 @@ bool Parser::parseField() {
     statementStart = here();
     if (kind() == lex::TokenKind::privateKeyword || kind() == lex::TokenKind::useKeyword) {
         fail(diagnostics::Kind::notBuiltYet, std::format("`{}` in a struct isn't built yet", lex::spelling(kind())));
+        return false;
+    }
+    if (operatorDefined()) {
+        fail(diagnostics::Kind::operatorDefinition, "an operator is defined outside its struct, on a line of its own");
         return false;
     }
     if (kind() != lex::TokenKind::name) {

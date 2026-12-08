@@ -97,6 +97,12 @@ private:
     bool parseTypedDefinition(NodeKind nodeKind = NodeKind::typedDefinition);
     bool parseConst();
     bool parseFunction();
+    bool parseFunctionBody();
+    std::optional<lex::TokenIndex> operatorDefined() const;
+    std::uint32_t afterBrackets(std::uint32_t index) const;
+    bool parseOperatorDefinition(lex::TokenIndex symbol);
+    bool parseOperatorSide();
+    bool failUndefinable(lex::TokenIndex symbol, bool isPrefix);
     bool parseParameter(std::optional<lex::TokenIndex>& firstDefault);
     void skipMisplacedMut(const char* message);
     bool parseStruct();

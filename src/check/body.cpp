@@ -185,8 +185,11 @@ void BodyChecker::startRange(parse::NodeRange range) {
  * script's consts never waits: a const can't call anything, and says so.
  */
 std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
-    if (scratch || context.node(node).kind != parse::NodeKind::call) {
+    if (scratch) {
         return std::nullopt;
+    }
+    if (context.node(node).kind != parse::NodeKind::call) {
+        return operatorNeededAt(node);
     }
     const auto start = std::ranges::find(operands.rbegin(), operands.rend(), OperandKind::callStart, &Operand::kind);
     if (start == operands.rend() || std::next(start) == operands.rend()) {
@@ -832,7 +835,7 @@ void BodyChecker::finish() {
         const std::optional<Type> returns = info->returnWritten ? info->writtenReturnType : returnType;
         if (returns && *returns != Type::nothing && !blocks.front().returns) {
             context.report(diagnostics::Kind::missingReturn, info->nameSpan,
-                           std::format("`{}` doesn't return a value on every path", context.names.text(info->name)));
+                           std::format("`{}` doesn't return a value on every path", context.nameOf(*info)));
         }
         if (copy) {
             context.copies[*copy].returnType = returns;

@@ -32,6 +32,7 @@ add_executable(tests
     range_test.cpp
     tuple_test.cpp
     method_test.cpp
+    own_operator_test.cpp
     struct_test.cpp
     program_text.cpp
     suggest_test.cpp

@@ -59,11 +59,13 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
     }
     const std::optional<base::NameId> structName =
         info.methodOf ? std::optional(program.types.shape(*info.methodOf).structName) : std::nullopt;
-    const program::FunctionId function = program.functions.push({.name = info.name,
-                                                                 .structName = structName,
-                                                                 .at = info.nameSpan.start,
-                                                                 .namedByTypes = namedByTypes && !filler,
-                                                                 .fillsDefaults = filler});
+    const program::FunctionId function =
+        program.functions.push({.name = info.name,
+                                .structName = structName,
+                                .symbol = info.symbol ? lex::spelling(*info.symbol) : "",
+                                .at = info.nameSpan.start,
+                                .namedByTypes = namedByTypes && !filler,
+                                .fillsDefaults = filler});
     const auto id = static_cast<std::uint32_t>(copies.size());
     // A filler's mistakes, in a default, are held with a note naming its call even with every type written.
     const bool held = namedByTypes || filler;
@@ -152,9 +154,8 @@ std::vector<diagnostics::Note> callNotes(const Context& context, std::uint32_t f
             continue;
         }
         const std::string which =
-            chain.empty()
-                ? "this copy"
-                : std::format("this copy of `{}`", context.names.text(context.functions[copy.definition].name));
+            chain.empty() ? "this copy"
+                          : std::format("this copy of `{}`", context.nameOf(context.functions[copy.definition]));
         chain.push_back({.text = std::format("{} in {}, made by the call", untypedParameters(context, copy), which),
                          .span = copy.madeBy});
     }

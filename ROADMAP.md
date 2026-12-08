@@ -151,7 +151,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] A field and a method never share a name (structs.md): `methods-and-mut`
     - [x] Methods and `mut` parameters, with the overlap rule (parameters.md): `methods-and-mut`
     - [ ] A large struct passed by address and copied with `memcpy`, not field by field (OWNERSHIP.md)
-    - [ ] Operators on your own types (structs.md)
+    - [x] `a += b` is always `a = a + b`, for your own types too (structs.md): `own-operators`
+    - [x] Operators on your own types (structs.md): `own-operators`
+    - [ ] Defining `<` on your own types, with `Ordered`; `@`, with matrices
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
 - [ ] Generics: `biggest[T: Ordered](a: T, b: T)` and `where` (functions.md), with interfaces
 - [ ] Lists, windows and `end`; `shared` and `weak`; arenas

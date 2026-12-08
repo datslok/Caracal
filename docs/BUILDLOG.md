@@ -121,3 +121,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The "can't change a parameter" message now offers `mut` too, beside copying into a variable.
 - A function's or method's name alone on a line, its brackets forgotten, did nothing in silence; it is an error now.
 - Planted bugs caught: no early read before a changing call, nor before `and`, nor of what a method is called on; a `mut` parameter made a copy; overlapping parts let through; a changed part read first; the call stack without the struct; a field and a method sharing a name.
+
+### `own-operators` (Dec 8 2026)
+
+- The user chose T: `a += b` is always `a = a + b`. It came free, as `+=` already went through the same code as `+`.
+- A definition is a function with a symbol instead of a name, so bodies, return types and the call stack were there already. An operator can now pause the body using it, as a call does, when the version's return type is left out.
+- Versions are listed under each struct they take, not in one list by symbol: a program with many structs would otherwise search all their `+`s at every `+`.
+- One mistaken definition first silenced every "isn't defined" message; now only its own symbol's.
+- Planted bugs caught: the exact version not preferred, an operator not waiting for its body, `!=` made `==`, the swapped line offered for `/`, a version defined twice, `==` by hand ignored inside other structs. One got through, a chain going on from its left side: with an ordinary `==` the two can't be told apart, so a "near enough" one tests it.
