@@ -24,7 +24,7 @@ CARACAL_NODE(argumentName, 0, argumentName)
 CARACAL_NODE(targetName, 0, targetName)
 // A `_` in an unpacking or as a loop's variable: a value not wanted, never read (docs/design/names.md).
 CARACAL_NODE(ignoredPart, 0, ignoredPart)
-// `ThisType` in an interface's line: the type that fits it (docs/design/structs.md).
+// `ThisType` in an interface's line: the type that fits it (docs/design/interfaces.md).
 CARACAL_NODE(thisType, 0, thisType)
 // A line that couldn't be read, its nodes dropped; at its first token.
 CARACAL_NODE(errorStatement, 0, errorStatement)
@@ -143,7 +143,8 @@ CARACAL_NODE(function, untilStart, functionStart)
 CARACAL_NODE(structure, untilStart, structStart)
 // `implements HasArea, Drawable`: each interface's name; at the last.
 CARACAL_NODE(implementsLine, untilStart, implementsStart)
-// A method or an operator an interface asks for, as a function without its `:=` and body; at its last token.
+// A method or an operator an interface asks for, as a function without its `:=` and body; at its last token. For
+// `writtenWhole -> ThisType`, its name and return type alone.
 CARACAL_NODE(requirement, untilStart, functionStart)
 // At the `:=`: a block of requirements and fields, each a typedParameter; an errorStatement for a line that couldn't be read.
 CARACAL_NODE(interfaceDefinition, untilStart, interfaceStart)

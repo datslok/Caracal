@@ -1,0 +1,232 @@
+# A function taking an interface, or with a `T`, uses only what is asked for (docs/design/interfaces.md), told where it is
+# written, called or not.
+HasArea := interface
+    area(self) -> f64
+
+HasSize := interface
+    size: f64
+    grow(self: mut, by_: f64)
+
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Numeric := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+    (a: ThisType) * (b: ThisType) -> ThisType
+    (a: ThisType) == (b: ThisType) -> bool
+    writtenWhole -> ThisType
+
+Half := interface
+    (a: ThisType) * (b: ThisType) -> ThisType
+    writtenDecimal -> ThisType
+
+Circle := struct
+    radius: f64
+    area(self) := 3 * self.radius^2
+
+Square := struct
+    side: f64
+    area(self) := self.side^2
+
+# A field or a method not asked for: told once, though a Circle has it and a Square hasn't.
+describe(shape: HasArea) :=
+    print(shape.area())
+    # message at 17: not-asked-for: `HasArea` doesn't ask for `radius`, so not every type that implements it has one (6)
+    # help: ask for it in `HasArea`, as in `radius: f64`
+    print(shape.radius)
+describe(Circle(1))
+describe(Square(1))
+# message at 35: not-asked-for: `HasArea` doesn't ask for `perimeter`, so not every type that implements it has one (9)
+# help: ask for it in `HasArea`, as in `perimeter(self) -> f64`
+uncalled(shape: HasArea) := shape.perimeter()
+# message at 35: not-asked-for: `HasArea` doesn't ask for `aera`, so not every type that implements it has one (4)
+# help: did you mean `area`?
+# fix maybe: 35 (4) "area"
+misspelt(shape: HasArea) := shape.aera()
+# message at 24: not-asked-for: `T` can be any type, so it may have no `radius` (6)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `radius: f64`
+anything[T](a: T) := a.radius
+# message at 55: not-asked-for: `HasArea` and `Adds` don't ask for `radius`, so not every type that implements them has one (6)
+# help: ask for it in `HasArea`, as in `radius: f64`
+several[T: HasArea, U](a: T, b: U) where T: Adds := a.radius
+
+# Operators: what is asked for, between the types it is asked for.
+# message at 33: not-asked-for: `HasArea` doesn't ask for `+`, so not every type that implements it has one (1)
+# help: ask for it in `HasArea`, as in `(a: ThisType) + (b: ThisType) -> ThisType`
+noPlus(shape: HasArea) := shape + shape
+# message at 33: not-asked-for: `Adds` doesn't ask for `+` between an Adds and an Adds (1)
+# help: they may be two types; one type for both is `[T: Adds](a: T, b: T)`
+twoTypes(a: Adds, b: Adds) := a + b
+oneType[T: Adds](a: T, b: T) := a + b
+# message at 46: not-asked-for: `Adds` doesn't ask for `+` between a T and a U (1)
+# help: they may be two types; one type for both is `[T: Adds](a: T, b: T)`
+twoBlanks[T: Adds, U: Adds](a: T, b: U) := a + b
+# message at 33: not-asked-for: `Adds` doesn't ask for `+` between an Adds and an i64 (1)
+withTyped(a: Adds, n: i64) := a + n
+# message at 24: not-asked-for: `Adds` doesn't ask for `+` between an Adds and a whole number (1)
+# help: ask for it in `Adds`, as in `writtenWhole -> ThisType`
+noNumber(a: Adds) := a + 1
+# message at 29: not-asked-for: `Numeric` doesn't ask for `*` between a Numeric and a decimal (1)
+# help: ask for it in `Numeric`, as in `writtenDecimal -> ThisType`
+decimalToo(a: Numeric) := a * 0.5
+# message at 24: not-asked-for: `Numeric` doesn't ask for `-`, so not every type that implements it has one (1)
+# help: ask for it in `Numeric`, as in `-(a: ThisType) -> ThisType`
+negated(a: Numeric) := -a
+Powers := interface
+    (a: ThisType) ^ (n: i64) -> ThisType
+# message at 25: not-asked-for: a whole number to a negative power is a decimal, so this may not be a Powers (2)
+inverse(a: Powers) := a^-1
+square(a: Powers) := a^2
+# message at 26: not-asked-for: `T` can be any type, so it may have no `*` (1)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `(a: ThisType) * (b: ThisType) -> ThisType`
+bare[T](a: T, b: T) := a * b
+noPlus(Circle(1))
+
+# `==` must be asked for, in a tuple too; `<` can't be yet.
+# message at 32: not-asked-for: `Adds` doesn't ask for `==`, so not every type that implements it has one (2)
+# help: ask for it in `Adds`, as in `(a: ThisType) == (b: ThisType) -> bool`
+same[T: Adds](a: T, b: T) := a == b
+# message at 37: not-asked-for: `T` can be any type, so it may have no `==` (2)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `(a: ThisType) == (b: ThisType) -> bool`
+sameInside[T](a: T, b: T) := (a, 1) != (b, 1)
+# message at 38: not-built-yet: comparing a T with `<` isn't built yet, as no interface can ask for it (1)
+ordered[T: Numeric](a: T, b: T) := a < b
+
+# Other things a type may not be.
+# message at 21: not-asked-for: `T` can be any type, so it may have no `[ ]` (4)
+indexed[T](a: T) := a[0]
+# message at 26: mismatched-types: `sqrt` takes a number, but this is a Numeric (1)
+root(a: Numeric) := sqrt(a)
+# message at 28: not-callable: this can't be called; it isn't a function (1)
+built[T: Numeric](a: T) := T(1)
+# message at 45: cant-convert: `->` can't turn an i64 into any T (1)
+converted[T: Numeric](a: T, n: i64) := n -> T
+# message at 26: cant-convert: `->` can't turn a whole number into any T (1)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `writtenWhole -> ThisType`
+written[T](a: T) := 1 -> T
+started[T](a: T) :=
+    # message at 16: mismatched-types: `total` is a T, but this is a whole number (1)
+    total: T = 0
+    return total
+# message at 33: mismatched-types: `asDecimal` returns an f64, but this is a Numeric (1)
+asDecimal(a: Numeric) -> f64 := a
+condition(a: Numeric) :=
+    # message at 8: not-a-bool: `a` is a Numeric, not a bool (1)
+    # help: compare it, as in `a != 0`
+    if a: print(1)
+
+# Passed on: what takes it must ask for no more.
+needsSize(x: HasSize) := x.size
+# message at 37: doesnt-implement: a HasArea doesn't implement `HasSize`: it has no field `size`, and it has no `grow` (5)
+# help: `HasSize` asks for `size: f64`
+# help: `HasSize` asks for `grow(self: mut, by_: f64)`
+passes(shape: HasArea) := needsSize(shape)
+passesSame(shape: HasArea) := describe(shape)
+Compares := interface
+    (a: ThisType) == (b: ThisType) -> bool
+needsEqual(x: Compares) := x == x
+# message at 43: doesnt-implement: a HasArea doesn't implement `Compares`: `==` isn't defined for a HasArea and a HasArea (5)
+# help: `Compares` asks for `(a: ThisType) == (b: ThisType) -> bool`
+passesEqual(shape: HasArea) := needsEqual(shape)
+passesNumber(x: Numeric) := needsEqual((x, 1))
+# message at 35: not-asked-for: each type names `grow`'s parameters itself, so this can't be given by name (3)
+# help: take out `by_ =`
+noNames(x: mut HasSize) := x.grow(by_ = 1.0)
+# message at 22: parameter-cant-change: `grow` changes `x`, a parameter, which can't change (1)
+# help: copy it into a variable first, such as `remaining := x`
+# help: to change the caller's own, write `x: mut HasSize`
+# fix maybe: 10 (0) "mut "
+noMut(x: HasSize) := x.grow(1)
+
+# A helper with no types written is checked too, its message at its line with a note at the call.
+# message at 24: not-asked-for: `HasArea` doesn't ask for `radius`, so not every type that implements it has one (6)
+# note at 90:27: x is a HasArea in this copy, made by the call (15)
+# help: ask for it in `HasArea`, as in `radius: f64`
+showSize(x) := print(x.radius)
+helped(shape: HasArea) := showSize(shape)
+helped(Circle(1))
+helped(Square(1))
+helpedAgain(shape: HasArea) := showSize(shape)
+helpedAgain(Square(2))
+deeper(x) := showRadius(x)
+# message at 20: not-asked-for: `HasArea` doesn't ask for `width`, so not every type that implements it has one (5)
+# note at 95:14: x is a T in this copy, made by the call (13)
+# note at 97:37: x is a T in this copy of `deeper`, made by the call (13)
+# help: ask for it in `HasArea`, as in `width: f64`
+showRadius(x) := x.width
+helpedDeep[T: HasArea](shape: T) := deeper(shape)
+# message at 18: unknown-name: `offest` isn't defined (6)
+# note at 99:31: x is an i64 in this copy, made by the call (13)
+onlyHelped(x) := offest + x
+helpedOnly(shape: HasArea) := onlyHelped(2)
+
+# In a default too.
+# message at 17: not-asked-for: `HasArea` doesn't ask for `wide`, so not every type that implements it has one (4)
+# note at 104:35: x is a HasArea in this copy, made by the call (14)
+# help: ask for it in `HasArea`, as in `wide: f64`
+widthOf(x) := x.wide
+# message at 42: not-asked-for: `HasArea` doesn't ask for `radius`, so not every type that implements it has one (6)
+# help: ask for it in `HasArea`, as in `radius: f64`
+defaulted(shape: HasArea, r: f64 = shape.radius) := r
+helpedDefault(shape: HasArea, r = widthOf(shape)) := r
+
+# What depends on the type is told at the call that brings it.
+# message at 22: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+# note at 110:7: x is a u8 in this copy, made by the call (12)
+scale(x: Numeric) := 300 * x
+small: u8 = 2
+print(scale(2))
+print(scale(small))
+
+# A mistake or warning of no type's is told once, with no note, however many types it is called with.
+plain(x: Numeric) :=
+    # message at 13: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+    n: u8 = 300
+    # message at 16: decimal-division-by-zero: dividing by a written 0.0 gives inf (3)
+    # help: write `inf` if you mean it
+    # fix sure: 10 (9) "inf"
+    y := 1.0 / 0.0
+    return x
+plain(1)
+plain(2.5)
+
+# Written numbers as an interface's line.
+double(x: Numeric) := 2 * x
+half(x: Half) := 0.5 * x
+# message at 8: doesnt-implement: a Circle doesn't implement `Numeric`: `+` isn't defined for a Circle and a Circle, and `*` isn't defined for a Circle and a Circle, and a written whole number can't be a Circle (9)
+# help: `Numeric` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+# help: `Numeric` asks for `(a: ThisType) * (b: ThisType) -> ThisType`
+# help: `Numeric` asks for `writtenWhole -> ThisType`
+double(Circle(1))
+# message at 8: doesnt-implement: a bool doesn't implement `Numeric`: `+` isn't defined for a bool and a bool, and `*` isn't defined for a bool and a bool, and a written whole number can't be a bool (4)
+# help: `Numeric` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+# help: `Numeric` asks for `(a: ThisType) * (b: ThisType) -> ThisType`
+# help: `Numeric` asks for `writtenWhole -> ThisType`
+double(true)
+# message at 6: doesnt-implement: an i64 doesn't implement `Half`: a written decimal can't be an i64 (1)
+# help: `Half` asks for `writtenDecimal -> ThisType`
+half(1)
+Lines := interface
+    # message at 5: interface-line: this line says what can be a `ThisType`: `writtenWhole -> ThisType` (12)
+    writtenWhole -> i64
+Again := interface
+    writtenWhole -> ThisType
+    # message at 5: interface-line: `Again` already asks for `writtenWhole` (12)
+    writtenWhole -> ThisType
+
+# What depends on a parameter with no type written waits for a call.
+mixed(shape: HasArea, y) := shape.area() + y.anything
+# message at 40: not-asked-for: `HasArea` doesn't ask for `radius`, so not every type that implements it has one (6)
+# help: ask for it in `HasArea`, as in `radius: f64`
+mixedWrong(shape: HasArea, y) := shape.radius + y
+
+# What is told at the first line, not called.
+# message at 22: already-defined: `a` is already defined on line 137 (1)
+sameName(a: HasArea, a: HasArea) := a.area()
+# message at 1: missing-return: `pathless` doesn't return a value on every path (8)
+pathless(a: HasArea) -> f64 :=
+    if a.area() == 1: return 2
+# message at 1: recursion-needs-return-type: `round1` calls itself through `round2` before any `return` says what it gives, so write its return type after `->` (6)
+# help: write what it gives after `->`: round1(a: HasArea) -> ... :=
+round1(a: HasArea) := round2(a)
+round2(a: HasArea) := round1(a)

@@ -13,12 +13,20 @@ namespace check {
 using program::Type;
 
 const FunctionInfo& BodyChecker::structInfo(Type type) const {
-    return context.functions[context.program.types.shape(type).definition];
+    return context.isPlaceholder(type) ? context.placeholder(type).like
+                                       : context.functions[context.program.types.shape(type).definition];
 }
 
 // `==` and `!=` work on every struct by themselves, field by field (the user's rule), between two of one type.
 Operand BodyChecker::structComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const Operand broken = {.kind = OperandKind::error, .span = joined(left.span, right.span)};
+    if (placeholderAmong({left, right})) {
+        if (const std::optional<Operand> asked = ownEquality(op, opSpan, left, right)) {
+            return *asked;
+        }
+        reportOperatorNotAsked(lex::TokenKind::equalEqual, opSpan, {left, right});
+        return broken;
+    }
     if (typeOf(left) != typeOf(right)) {
         context.report(diagnostics::Kind::mismatchedTypes, opSpan,
                        std::format("`{}` can't mix {} and {}", context.textOf(opSpan), describeOperand(left),
@@ -50,6 +58,10 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
         return methodOn(whole, *method, nameSpan);
     }
     if (structInfo(whole.type).signatureBroken) {
+        return broken;
+    }
+    if (context.isPlaceholder(whole.type)) {
+        reportFieldNotAsked(whole.type, node);
         return broken;
     }
     std::vector<std::string_view> candidates;

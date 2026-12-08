@@ -1,4 +1,4 @@
-# What an interface's lines may be (docs/design/structs.md).
+# What an interface's lines may be (docs/design/interfaces.md).
 Wrong := interface
     # message at 23: interface-line: an interface only says what a method takes and gives; its body goes in each struct (2)
     # help: end the line before the `:=`

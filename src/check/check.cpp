@@ -393,7 +393,7 @@ void readBlanks(Context& context, FunctionInfo& info) {
             info.signatureBroken = true;
             continue;
         }
-        const Type placeholder = context.blankPlaceholder(name);
+        const Type placeholder = context.newPlaceholder(name);
         current = info.blanks.size();
         info.blanks.push_back({.name = name, .span = span, .placeholder = placeholder});
         context.scopes.define(
@@ -522,6 +522,7 @@ void readSignature(Context& context, FunctionInfo& info) {
     const auto functionNode = static_cast<std::uint32_t>(info.nodes.end - 1);
     // An interface's line ends where a body would begin.
     info.bodyBegin = info.isAsked ? functionNode : shape.subtreeBegin(functionNode - 1);
+    info.bodyStart = context.nodeSpan(functionNode).start;
     context.scopes.open();
     readBlanks(context, info);
     std::uint32_t last = info.bodyBegin - 1;
@@ -614,6 +615,10 @@ void checkAsked(Context& context, InterfaceInfo& interface, FunctionInfo& asked)
     } else if (!asked.signatureBroken && !std::ranges::contains(asked.parameterTypes, context.thisType())) {
         refuse(asked.nameSpan, "an operator in an interface has `ThisType` on some side");
     }
+    if (asked.asksWritten && asked.writtenReturnType && *asked.writtenReturnType != context.thisType()) {
+        refuse(asked.nameSpan, std::format("this line says what can be a `ThisType`: `{} -> ThisType`",
+                                           context.names.text(asked.name)));
+    }
     const bool wrongReturn = asked.returnWritten && !asked.writtenReturnType;
     interface.broken = interface.broken || asked.signatureBroken || wrongReturn;
 }
@@ -631,7 +636,11 @@ void readInterface(Context& context, InterfaceInfo& interface) {
             asked.returnWritten = true;
             asked.writtenReturnType = asked.parameterTypes.front();
         } else if (context.node(line).kind == parse::NodeKind::requirement) {
-            if (isNamed) {
+            if (isNamed &&
+                context.tokens.tokens[{.value = context.node(begin).token.value + 1}].kind() == lex::TokenKind::arrow) {
+                asked.asksWritten = context.names.text(asked.name) == "writtenWhole" ? OperandKind::wholeNumber
+                                                                                     : OperandKind::decimalNumber;
+            } else if (isNamed) {
                 asked.methodOf = context.thisType();
             } else {
                 asked.symbol = context.tokenKind(begin + 1);
@@ -789,10 +798,18 @@ void reportStructsHoldingThemselves(Context& context) {
 std::unique_ptr<BodyChecker> startBody(Context& context, std::uint32_t copy) {
     context.copies[copy].state = BodyState::open;
     context.openBodies.push_back(copy);
-    auto checker = std::make_unique<BodyChecker>(context, context.copies[copy].function, copy);
+    const CopyInfo& opened = context.copies[copy];
+    auto checker =
+        std::make_unique<BodyChecker>(context, opened.scratch ? std::nullopt : std::optional(opened.function), copy);
     // A filler queued its defaults itself.
-    if (context.copies[copy].given.empty()) {
-        const FunctionInfo& info = context.functions[context.copies[copy].definition];
+    if (opened.given.empty()) {
+        const FunctionInfo& info = context.functions[opened.definition];
+        // Where it is written its defaults come too, for the helpers they call; their values are left unused.
+        for (std::size_t index = 0; info.writtenCopy == copy && index < info.defaults.size(); ++index) {
+            if (info.defaults[index] && !info.brokenDefaults[index]) {
+                checker->queue(*info.defaults[index]);
+            }
+        }
         checker->queue({.begin = info.bodyBegin, .end = info.nodes.end - 1});
     }
     return checker;
@@ -854,12 +871,30 @@ void checkImplements(Context& context) {
     checkWaitingCopies(context);
 }
 
+/*
+ * Each function taking an interface, or with blanks, checked once where it is written, called or not, with the types
+ * standing for any that fit (docs/architecture/interface-check.md). Last, so a copy the program needs is already made:
+ * every copy made here is scratch.
+ */
+void checkWhereWritten(Context& context) {
+    context.checkingWritten = true;
+    for (std::uint32_t definition = 0; definition < context.functions.size(); ++definition) {
+        if (!context.functions[definition].standIns.empty()) {
+            const std::vector<Type> standIns = context.functions[definition].standIns;
+            const std::optional<std::uint32_t> made = context.copyFor(definition, standIns);
+            context.functions[definition].writtenCopy = made;
+        }
+    }
+    checkWaitingCopies(context);
+    context.checkingWritten = false;
+}
+
 // Each definition no call made a copy of, in file order: its body checked once for what doesn't wait for a call. It
 // never pauses, as its calls make no copies.
 void checkUncalledDefinitions(Context& context) {
     for (std::uint32_t definition = 0; definition < context.functions.size(); ++definition) {
         const FunctionInfo& info = context.functions[definition];
-        if (info.builds || !info.copies.empty()) {
+        if (info.builds || info.isAsked || !info.copies.empty()) {
             continue;
         }
         BodyChecker body(context, BodyChecker::UncalledDefinition{.definition = definition});
@@ -951,6 +986,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
             makeWrittenCopy(context, id);
         }
     }
+    context.givePlaceholders();
     workOutScriptConsts(context);
     // After the consts, which a default may use; before any call, which may leave one out.
     for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
@@ -967,6 +1003,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     checkFrom(context, std::move(script), std::nullopt);
     checkWaitingCopies(context);
     checkImplements(context);
+    checkWhereWritten(context);
     checkUncalledDefinitions(context);
     context.reportCopyMessages();
     return std::move(context.program);

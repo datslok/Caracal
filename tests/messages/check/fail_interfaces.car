@@ -1,4 +1,4 @@
-# Interfaces (docs/design/structs.md): what doesn't fit one, told at the call or at `implements`.
+# Interfaces (docs/design/interfaces.md): what doesn't fit one, told at the call or at `implements`.
 HasArea := interface
     area(self) -> f64
 
@@ -116,9 +116,9 @@ shown()
 # help: `HasArea` asks for `area(self) -> f64`
 uncalled(x) := show(true)
 
-# A body still uses only what the argument's own type has.
-# message at 32: no-such-field: `Twice` has no field or method `width`; it has `x` and `area` (5)
-# note at 80:1: shape is a Twice in this copy, made by the call (15)
+# A body uses only what the interface asks for (fail_interface_check.car).
+# message at 32: not-asked-for: `HasArea` doesn't ask for `width`, so not every type that implements it has one (5)
+# help: ask for it in `HasArea`, as in `width: f64`
 wrong(shape: HasArea) := shape.width
 wrong(Twice(1))
 
@@ -139,17 +139,18 @@ Holds := struct
 HasArea := 5
 
 # A parameter changed without `mut`, its interface kept in the help.
-# message at 25: parameter-cant-change: `shape` is a parameter, which can't change (7)
-# note at 94:1: shape is a Twice in this copy, made by the call (14)
+HasX := interface
+    x: f64
+# message at 22: parameter-cant-change: `shape` is a parameter, which can't change (7)
 # help: copy it into a variable first, such as `remaining := shape`
-# help: to change the caller's own, write `shape: mut HasArea`
+# help: to change the caller's own, write `shape: mut HasX`
 # fix maybe: 13 (0) "mut "
-grow(shape: HasArea) := shape.x = 1.0
+grow(shape: HasX) := shape.x = 1.0
 grow(Twice(1))
 
 # Calling itself before any return.
 # message at 1: recursion-needs-return-type: `count` calls itself before any `return` says what it gives, so write its return type after `->` (5)
-# note at 100:1: shape is a Twice in this copy, made by the call (15)
+# note at 102:1: shape is a Twice in this copy, made by the call (15)
 # help: count(shape: HasArea) -> i64 :=
 # fix maybe: 22 (0) " -> i64"
 count(shape: HasArea) :=

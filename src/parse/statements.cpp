@@ -873,7 +873,7 @@ bool Parser::parseStruct() {
                        "has no fields; they go on the lines below, indented, each as in `x: f64`");
 }
 
-// `HasArea := interface`, then what it asks for on the lines below, indented (docs/design/structs.md).
+// `HasArea := interface`, then what it asks for on the lines below, indented (docs/design/interfaces.md).
 bool Parser::parseInterface() {
     return openMembers(NodeKind::interfaceStart, Opened::interfaceBlock,
                        "what an interface asks for goes on the lines below, indented, each as in `area(self) -> f64`",
@@ -939,8 +939,12 @@ bool Parser::parseRequirement() {
         fail(diagnostics::Kind::notBuiltYet, "an interface made of other interfaces isn't built yet");
         return false;
     }
+    // `writtenWhole -> ThisType`: a written number can be one (docs/design/interfaces.md).
+    const bool asksWritten = kind() == lex::TokenKind::name && kindAt(current + 1) == lex::TokenKind::arrow &&
+                             (tokenText(here()) == "writtenWhole" || tokenText(here()) == "writtenDecimal");
     const std::optional<lex::TokenIndex> symbol = operatorDefined();
-    if (!symbol && (kind() != lex::TokenKind::name || kindAt(current + 1) != lex::TokenKind::leftParen)) {
+    if (!asksWritten && !symbol &&
+        (kind() != lex::TokenKind::name || kindAt(current + 1) != lex::TokenKind::leftParen)) {
         if (kind() == lex::TokenKind::name && kindAt(current + 1) == lex::TokenKind::colon) {
             return parseTypedField();
         }
@@ -948,7 +952,9 @@ bool Parser::parseRequirement() {
              "expected a method, as in `area(self) -> f64`, or a field, as in `radius: f64`");
         return false;
     }
-    if (!(symbol ? parseOperatorSides(*symbol) : parseParameters())) {
+    if (asksWritten) {
+        take(NodeKind::functionStart);
+    } else if (!(symbol ? parseOperatorSides(*symbol) : parseParameters())) {
         return false;
     }
     if (kind() == lex::TokenKind::arrow) {

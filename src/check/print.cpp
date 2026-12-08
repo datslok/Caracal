@@ -138,7 +138,7 @@ bool BodyChecker::printable(const Operand& value, bool hasWidth) {
         context.report(diagnostics::Kind::notBuiltYet, value.span, *why);
         return false;
     }
-    if (hasWidth && context.program.types.hasParts(type)) {
+    if (hasWidth && context.program.types.hasParts(type) && !context.isPlaceholder(type)) {
         const bool isTuple = context.program.types.isTuple(type);
         context.report(
             diagnostics::Kind::mismatchedTypes, value.span,
@@ -152,7 +152,8 @@ bool BodyChecker::printable(const Operand& value, bool hasWidth) {
 // Intervals and ranges wait for their decision (ROADMAP.md, the intervals' step); a tuple or struct prints if each of
 // its parts does.
 std::optional<std::string> BodyChecker::unprintable(Type type) const {
-    if (!program::isBuilt(type)) {
+    // `print` takes anything, whatever an interface asks for (the user's rule, docs/design/interfaces.md).
+    if (!program::isBuilt(type) || context.isPlaceholder(type)) {
         return std::nullopt;
     }
     const program::BuiltType& shape = context.program.types.shape(type);

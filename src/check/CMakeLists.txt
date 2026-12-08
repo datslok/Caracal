@@ -14,6 +14,7 @@ add_library(check STATIC
     clamp.cpp
     maths.cpp
     methods.cpp
+    placeholders.cpp
     powers.cpp
     print.cpp
     recursion.cpp

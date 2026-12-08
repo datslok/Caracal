@@ -63,21 +63,21 @@ withDefault[T](a: T = 1) := a
 unused(1)
 twice(1)
 
-# What doesn't wait for a call is told without one; nothing built on `T` is.
+# What doesn't wait for a call is told without one, and what `T` isn't asked to do.
 uncalled[T: Adds](a: T) -> T :=
+    # message at 12: mismatched-types: `b` is a T, but this is a whole number (1)
     b: T = 0
     # message at 13: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
     c: u8 = 300
     # message at 20: unknown-name: `offest` isn't defined (6)
     return a + b + offest
-# message at 30: mismatched-types: `wrongReturn` returns an i64, but this is a bool (4)
-# note at 48:1: a is an i64 in this copy, made by the call (14)
+# message at 30: mismatched-types: `wrongReturn` returns a T, but this is a bool (4)
 wrongReturn[T](a: T) -> T := true
 wrongReturn(1)
 # message at 1: recursion-needs-return-type: `before` calls itself before any `return` says what it gives, so write its return type after `->` (6)
 # note at 50:1: n is an i64 in this copy, made by the call (9)
 # help: write what it gives after `->`: before[T](n: T) -> ... :=
-before[T](n: T) := before(n - 1) + 1
+before[T](n: T) := before(n) + 1
 before(1)
 
 # `T` is only known inside its function.

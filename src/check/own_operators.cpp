@@ -118,8 +118,11 @@ std::optional<lex::TokenKind> definedSymbol(lex::TokenKind op) {
 
 } // namespace
 
-// The first side that is a struct.
+// The first side that is a struct; a placeholder before any other, as only it has the operators it is asked for.
 std::optional<Type> BodyChecker::structAmong(const std::vector<Operand>& sides) const {
+    if (const std::optional<Type> placeholder = placeholderAmong(sides)) {
+        return placeholder;
+    }
     for (const Operand& side : sides) {
         if (typeOf(side) && context.program.types.isStruct(side.type)) {
             return side.type;
@@ -196,6 +199,9 @@ std::optional<std::uint32_t> BodyChecker::operatorNeededAt(std::uint32_t node) {
 Operand BodyChecker::ownOperator(lex::TokenKind op, base::Span opSpan, const std::vector<Operand>& sides) {
     const lex::TokenKind symbol = definedSymbol(op).value_or(op);
     const base::Span span = joined(sides.size() == 1 ? opSpan : sides.front().span, sides.back().span);
+    if (reportedNegativePower(symbol, sides)) {
+        return {.kind = OperandKind::error, .span = span};
+    }
     const std::vector<std::uint32_t> fitting = fittingVersions(symbol, sides);
     if (fitting.size() != 1) {
         reportNoVersion(symbol, opSpan, sides, fitting);
@@ -217,7 +223,12 @@ Operand BodyChecker::ownOperator(lex::TokenKind op, base::Span opSpan, const std
 // None of the versions fits, or several do: the types it has, and the nearest way on.
 void BodyChecker::reportNoVersion(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides,
                                   const std::vector<std::uint32_t>& fitting) {
-    if (fitting.empty() && (context.unreadOperator || std::ranges::contains(context.brokenOperators, symbol))) {
+    if (fitting.empty() && !placeholderAmong(sides) &&
+        (context.unreadOperator || std::ranges::contains(context.brokenOperators, symbol))) {
+        return;
+    }
+    if (fitting.empty() && placeholderAmong(sides)) {
+        reportOperatorNotAsked(symbol, opSpan, sides);
         return;
     }
     const std::string_view text = lex::spelling(symbol);
@@ -296,9 +307,12 @@ std::optional<Operand> BodyChecker::ownEquality(lex::TokenKind op, base::Span op
     if (fitting.empty()) {
         return std::nullopt;
     }
-    // Read once each: the right side may go on in a chain.
-    const Operand leftValue = valueOperand(materialize(left, left.type), left.type, left.span);
-    const Operand rightValue = valueOperand(materialize(right, right.type), right.type, right.span);
+    // Read once each: the right side may go on in a chain. A written number beside a placeholder is of the type asked.
+    const std::vector<std::optional<Type>>& asked = context.functions[fitting.front()].parameterTypes;
+    const Type leftType = isConstant(left) ? *asked[0] : left.type;
+    const Type rightType = isConstant(right) ? *asked[1] : right.type;
+    const Operand leftValue = valueOperand(materialize(left, leftType), leftType, left.span);
+    const Operand rightValue = valueOperand(materialize(right, rightType), rightType, right.span);
     Operand answer = ownOperator(lex::TokenKind::equalEqual, opSpan, {leftValue, rightValue});
     if (answer.kind != OperandKind::value) {
         return answer;
@@ -308,7 +322,7 @@ std::optional<Operand> BodyChecker::ownEquality(lex::TokenKind op, base::Span op
     }
     answer.chains = true;
     answer.chainRight = rightValue.id;
-    answer.chainType = right.type;
+    answer.chainType = rightType;
     return answer;
 }
 

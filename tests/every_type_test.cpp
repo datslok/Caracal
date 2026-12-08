@@ -323,6 +323,8 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
     addFit("powers", gives("^", ownType));
     addFit("meetsDecimal", isNumber(value) && ownType != "f32");
     addFit("negates", isNumber(value) && !isUnsigned(value.type));
+    addFit("takesWhole", isNumber(value));
+    addFit("takesDecimal", isNumber(value) && isDecimal(ownType));
     addFit("compares", comparison("==", own, own).has_value());
 
     const bool loops = value.sort == Sort::range || (value.sort == Sort::interval && value.type != "Interval[f64]");
@@ -386,6 +388,12 @@ Negates := interface
     -(a: ThisType) -> ThisType
 Compares := interface
     (a: ThisType) == (b: ThisType) -> bool
+WrittenWhole := interface
+    writtenWhole -> ThisType
+WrittenDecimal := interface
+    writtenDecimal -> ThisType
+takesWhole(x: WrittenWhole) := print(1)
+takesDecimal(x: WrittenDecimal) := print(1)
 adds(x: Adds) := print(1)
 divides(x: Divides) := print(1)
 powers(x: Powers) := print(1)

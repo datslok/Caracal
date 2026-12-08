@@ -43,6 +43,8 @@ struct Blank {
     std::vector<std::uint32_t> interfaces = {};
 };
 
+enum class OperandKind : std::uint8_t;
+
 // What the checker knows of a function's definition, read from its first line; or of a struct's, which is built by the
 // rules of a call, its fields the parameters (docs/design/structs.md).
 struct FunctionInfo {
@@ -57,12 +59,16 @@ struct FunctionInfo {
     bool isAsked = false;
     // Such a line asking for a field: `writtenReturnType` is the field's type.
     bool asksField = false;
+    // Such a line asking that a written number can be the type: a whole one or a decimal.
+    std::optional<OperandKind> asksWritten = std::nullopt;
     // An operator's definition: its symbol, `*`, which `nameSpan` points at; it has no `name` (Context::nameOf).
     std::optional<lex::TokenKind> symbol = std::nullopt;
     // Its statement's nodes: functionStart first, the function node last; structStart and structure for a struct.
     parse::NodeRange nodes;
     // Where its body's nodes begin: a block, or one expression.
     std::uint32_t bodyBegin = 0;
+    // Where its first line ends, at the `:=`.
+    base::Position bodyStart = {};
     base::NameId name;
     base::Span nameSpan;
     std::vector<base::NameId> parameterNames = {};
@@ -72,11 +78,18 @@ struct FunctionInfo {
     std::vector<bool> parameterMuts = {};
     // Each as written; none where it is left out, so each call's argument gives it; nothing where it is wrong.
     std::vector<std::optional<program::Type>> parameterTypes = {};
-    // The interface a parameter takes, its type then left out: any argument's that fits (docs/design/structs.md).
+    // The interface a parameter takes, its type then left out: any argument's that fits (docs/design/interfaces.md).
     std::vector<std::optional<std::uint32_t>> parameterInterfaces = {};
     // Its blanks, and the one a parameter is, `a: T`, its type then left out.
     std::vector<Blank> blanks = {};
     std::vector<std::optional<std::size_t>> parameterBlanks = {};
+    // Its parameters' types when it is checked where it is written: placeholders for those taking an interface or a
+    // blank, nothing for one with no type written. Empty for a function asking for nothing (placeholders.cpp).
+    std::vector<program::Type> standIns = {};
+    // Its copy with those types; and whether a copy made for such checks told a mistake, so the program's copies need
+    // not tell it again.
+    std::optional<std::uint32_t> writtenCopy = std::nullopt;
+    bool failedWhereWritten = false;
     // Each parameter's default's nodes, none where it has none; and whether checking it at the definition found a
     // mistake (reported), so a call leaving it out is accepted in silence (docs/design/functions.md).
     std::vector<std::optional<parse::NodeRange>> defaults = {};
@@ -92,6 +105,15 @@ struct FunctionInfo {
     std::vector<std::uint32_t> copies = {};
     // Its fillers (CopyInfo::given), apart: a filler's body is its defaults, never the definition's own.
     std::vector<std::uint32_t> fillers = {};
+};
+
+// A type standing for any type that fits its interfaces: what it can do, held as a struct's definition is.
+struct Placeholder {
+    FunctionInfo like;
+    std::vector<std::uint32_t> interfaces = {};
+    // Whether a written number can be one.
+    bool takesWhole = false;
+    bool takesDecimal = false;
 };
 
 // An interface's definition, and its lines; one with a mistake in them is fitted in silence.
@@ -130,6 +152,8 @@ struct Fit {
 struct CopyInfo {
     // Its FunctionInfo.
     std::uint32_t definition = 0;
+    // Made only to check functions where they are written: no function of the program.
+    bool scratch = false;
     program::FunctionId function;
     std::vector<program::Type> parameterTypes;
     // Known once written, or once a return settles it, or once its body is checked; unknown when it couldn't be worked
@@ -462,16 +486,26 @@ struct Context {
     static constexpr std::uint32_t noDefinition = ~std::uint32_t{0};
     program::Type thisType();
     program::Type withThisType(program::Type type, program::Type actual);
-    program::Type replaced(program::Type type, program::Type from, program::Type to);
+    program::Type replaced(program::Type type, const std::vector<program::Type>& from,
+                           const std::vector<program::Type>& to);
     // generics.cpp: a function's blanks; `given` is a filler's, else empty.
-    std::uint32_t blankCount = 0;
-    program::Type blankPlaceholder(base::NameId name);
     bool holdsBlank(const FunctionInfo& info, program::Type type) const;
     std::vector<program::Type> blankTypes(const FunctionInfo& info, const std::vector<program::Type>& parameterTypes,
                                           const std::vector<bool>& given = {}) const;
     std::optional<program::Type> writtenReturn(const FunctionInfo& info,
                                                const std::vector<program::Type>& parameterTypes,
                                                const std::vector<bool>& given = {});
+    // placeholders.cpp: the types standing for any type that fits.
+    std::vector<Placeholder> placeholders = {};
+    // Whether functions are being checked where they are written, after the whole program: copies are then scratch.
+    bool checkingWritten = false;
+    program::Type newPlaceholder(base::NameId name);
+    void givePlaceholders();
+    bool isPlaceholder(program::Type type) const;
+    const Placeholder& placeholder(program::Type type) const;
+    bool takesWritten(program::Type type, OperandKind number) const;
+    std::string doesntAsk(program::Type type, std::string_view what) const;
+    diagnostics::Help askHelp(program::Type type, std::string_view line) const;
     // An interface's name where a type or a value goes.
     void reportInterfaceAsType(base::Span span);
 
@@ -788,6 +822,13 @@ private:
     void reportBlankClash(const FunctionInfo& called, const Blank& blank, const std::vector<BlankArgument>& arguments);
     bool blanksFine(const FunctionInfo& called, const OrderedArguments& arguments);
     Fit blanksFit(const FunctionInfo& called, const OrderedArguments& arguments);
+    void checkWrittenAsked(const FunctionInfo& asked, program::Type actual, Fit& fit);
+    // placeholders.cpp: what a placeholder isn't asked to do.
+    void reportFieldNotAsked(program::Type type, std::uint32_t node);
+    bool reportedNegativePower(lex::TokenKind symbol, const std::vector<Operand>& sides);
+    std::optional<program::Type> placeholderAmong(const std::vector<Operand>& sides) const;
+    void reportOperatorNotAsked(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides);
+    std::optional<Operand> reportedNamedForAsked(const FunctionInfo& called, const std::vector<Operand>& arguments);
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
     UnpackedLine takeUnpackedLine(std::uint32_t node);
@@ -851,6 +892,8 @@ private:
                                                       const OrderedArguments& arguments) const;
     // What a checked or open copy gives; none when a mistake left it unknown, a call of itself too early told here.
     std::optional<program::Type> returnTypeOf(std::uint32_t called);
+    // The same for a call with these types, which the copy a function is checked with where it is written stands for.
+    std::optional<program::Type> returnTypeOf(std::uint32_t called, const std::vector<program::Type>& types);
     void holdRecursion(std::uint32_t called);
     // While a default is checked: a parameter named that isn't to its left, reported; false for any other name.
     bool reportedLaterParameter(base::NameId name, base::Span span);
@@ -872,7 +915,7 @@ private:
     FunctionInfo* info = nullptr;
     // An uncalled definition's body, checked for what doesn't wait for a call.
     bool uncalledBody = false;
-    // The script's consts' body, or an uncalled definition's, when there is no function.
+    // The script's consts' body, an uncalled definition's or a scratch copy's, when there is no function.
     std::optional<program::Function> scratch;
     std::optional<TreeShape> shape;
     // What `run` has queued, and how far it got: the range, its node, and the next short circuit to start.

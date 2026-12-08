@@ -57,15 +57,18 @@ print(both((1, 2.5), (n, n)), both((n, n), (0.5, 1)))
 
 // `T` is a type inside the function too, and in what it gives.
 TEST(genericTypeIsATypeInTheBody) {
-    const ProgramRun run = buildAndRun("genericInBody", R"(swapped[T, U](a: T, b: U) -> (U, T) := (b, a)
-total[T](a: T, count: i64) -> T :=
+    const ProgramRun run = buildAndRun("genericInBody", R"(Sums := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+    writtenWhole -> ThisType
+swapped[T, U](a: T, b: U) -> (U, T) := (b, a)
+total[T: Sums](a: T, count: i64) -> T :=
     sum: T = 0
     for _ in 0 ..< count: sum += a
     return sum
-asT[T](a: T, n: i64) := n -> T
-zero[T](a: T) -> T := 0
+asT[T: Sums](a: T) := 7 -> T
+zero[T: Sums](a: T) -> T := 0
 print(swapped(1, 2.5), total(3, 4), total(0.5, 3))
-print(asT(2.5, 7), asT(1, 7), zero(1.5), zero(9))
+print(asT(2.5), asT(1), zero(1.5), zero(9))
 )");
     CHECK_EQUAL(run.output, R"((2.5, 1) 12 1.5
 7.0 7 0.0 0
@@ -78,9 +81,11 @@ TEST(genericFunctionsWorkWithTheRest) {
 scaled[T: Adds](a: T, times: i64 = 2) -> T :=
     if times <= 1: return a
     return a + scaled(a, times - 1)
+Scales := interface
+    (k: f64) * (x: ThisType) -> f64
 Box := struct
     size: f64
-    grown[T](self, first: T, second: T) := self.size * first * second
+    grown[T: Scales](self, first: T, second: T) := self.size * first * second
     area(self) := self.size^2
 area[S: HasArea](shape: S, other: S) := shape.area() + other.area()
 x := 1

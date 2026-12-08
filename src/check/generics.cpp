@@ -12,13 +12,6 @@ namespace check {
 
 using program::Type;
 
-// A type no value has, standing for a blank in its function's first line, as ThisType does in an interface.
-Type Context::blankPlaceholder(base::NameId name) {
-    ++blankCount;
-    return program.types.intern(
-        {.kind = program::BuiltKind::structure, .structName = name, .definition = noDefinition - blankCount});
-}
-
 bool Context::holdsBlank(const FunctionInfo& info, Type type) const {
     if (std::ranges::contains(info.blanks, type, &Blank::placeholder)) {
         return true;
@@ -47,12 +40,14 @@ std::vector<Type> Context::blankTypes(const FunctionInfo& info, const std::vecto
 // The return type as written, each blank in it made the copy's type.
 std::optional<Type> Context::writtenReturn(const FunctionInfo& info, const std::vector<Type>& parameterTypes,
                                            const std::vector<bool>& given) {
-    std::optional<Type> type = info.writtenReturnType;
-    const std::vector<Type> types = blankTypes(info, parameterTypes, given);
-    for (std::size_t blank = 0; type && blank < types.size(); ++blank) {
-        type = replaced(*type, info.blanks[blank].placeholder, types[blank]);
+    if (!info.writtenReturnType || info.blanks.empty()) {
+        return info.writtenReturnType;
     }
-    return type;
+    std::vector<Type> placeholdersHere;
+    for (const Blank& blank : info.blanks) {
+        placeholdersHere.push_back(blank.placeholder);
+    }
+    return replaced(*info.writtenReturnType, placeholdersHere, blankTypes(info, parameterTypes, given));
 }
 
 // The return type this body's returns must meet; none when unknown, as a `T` is in a body nothing called.

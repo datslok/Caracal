@@ -3,7 +3,7 @@
 #include "build_helpers.h"
 #include "compile_helpers.h"
 
-// Interfaces (docs/design/structs.md), `interface` in every name.
+// Interfaces (docs/design/interfaces.md), `interface` in every name.
 
 TEST(interfaceTakesEveryStructWithItsMethods) {
     const ProgramRun run = buildAndRun("interfaceTakes", R"(HasArea := interface
@@ -84,7 +84,7 @@ Vec2 := struct
 (a: Vec2) * (k: f64) := Vec2(a.x * k, a.y * k)
 -(a: Vec2) := a * -1
 
-middle(a: Adds, b: Adds) := (a + b) * 0.5
+middle[T: Adds](a: T, b: T) := (a + b) * 0.5
 twice(a: Flips) := a.flipped().flipped()
 
 print(middle(Vec2(0, 2), Vec2(4, 4)))
@@ -162,4 +162,137 @@ show(b)
 print(xOf(Vec2(5, 6)), xOf((x := 8.5, y := 1)))
 )");
     CHECK_EQUAL(run.output, "7 Vec2(x = 3.0, y = 4.0)\n7 Vec2(x = 0.0, y = 0.0)\n5.0 8.5\n");
+}
+
+// Everything asked for may be used, a written number too, and handed on to functions asking for no more.
+TEST(interfaceCheckAllowsWhatIsAskedFor) {
+    const ProgramRun run = buildAndRun("interfaceCheckAllows", R"(Numeric := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+    (a: ThisType) * (b: ThisType) -> ThisType
+    (a: ThisType) ^ (n: i64) -> ThisType
+    (a: ThisType) == (b: ThisType) -> bool
+    writtenWhole -> ThisType
+
+Halves := interface
+    (a: ThisType) * (b: ThisType) -> ThisType
+    writtenDecimal -> ThisType
+
+double(x: Numeric) := 2 * x
+half(x: Halves) := 0.5 * x * 1
+square(x: Numeric) := x^2 + 1
+quad(x: Numeric) := double(double(x))
+tests(x: Numeric) := (1 == x, x != 1, x == x == 1, (x, 2) == (x, 2))
+early(x: Numeric) :=
+    if x == 0: return 0
+    const one := 1 -> i64
+    return x + x
+
+print(double(3), double(0.5), half(3.0), square(3), square(1.5), quad(2))
+print(tests(1), tests(2.0), early(0.0), early(4))
+)");
+    CHECK_EQUAL(run.output, R"(6 1.0 1.5 10 3.25 8
+(true, false, true, true) (false, true, false, true) 0.0 8
+)");
+}
+
+// `print` takes anything; untyped helpers work; what a function gives is worked out from what it is given.
+TEST(interfaceCheckFollowsCalls) {
+    const ProgramRun run = buildAndRun("interfaceCheckFollows", R"(HasArea := interface
+    area(self) -> f64
+
+Circle := struct
+    radius: f64
+    area(self) := 3 * self.radius^2
+
+same(shape: HasArea) := shape
+pair(a: HasArea, b: HasArea) := (b, a)
+helper(x) := (x, x.area())
+swapped[T, U](a: T, b: U, again: bool) -> (U, T) :=
+    if again:
+        c, d := swapped(b, a, false)
+        return (d, c)
+    return (b, a)
+turned[T, U](a: T, b: U) -> (T, U) := swapped(b, a, false)
+show(shape: HasArea, times: i64 = 2, total = shape.area()) :=
+    copy, area := helper(same(shape))
+    print(pair(shape, copy)[1].area() * times, area, total)
+    print(shape, (shape, 1))
+    print(shape, decimals = 1)
+late(shape: HasArea) := later(shape).area()
+later(shape: HasArea) := pair(shape, Circle(1))[1]
+
+show(Circle(1))
+print(swapped(1, 2.5, true), turned(true, 2), late(Circle(2)))
+)");
+    CHECK_EQUAL(run.output, R"(6.0 3.0 3.0
+Circle(radius = 1.0) (Circle(radius = 1.0), 1)
+Circle(radius = 1.0)
+(2.5, 1) (true, 2) 12.0
+)");
+}
+
+// The check makes nothing of its own: a function only it calls leaves no function in the program.
+TEST(interfaceCheckAddsNothingToTheProgram) {
+    const std::string program = R"(HasArea := interface
+    area(self) -> f64
+helper(x) := (x, twice(2))
+twice(x) := 2 * x
+show(shape: HasArea, k = 1) := helper(shape)
+calls(shape: HasArea) := show(shape)
+print(1)
+)";
+    auto front = runFrontEnd(program);
+    CHECK(front->collector.empty());
+    CHECK_EQUAL(front->program.functions.size(), 1U);
+}
+
+// Recursion, through an untyped function too; methods, defaults left out, loops and `mut`, all on what is asked for.
+TEST(interfaceCheckGoesThroughTheRest) {
+    const ProgramRun run = buildAndRun("interfaceCheckRest", R"(HasArea := interface
+    area(self) -> f64
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+    writtenWhole -> ThisType
+Box := struct
+    side: f64
+    depth: f64 = 2 * side
+    area(self) := self.side * self.depth
+    plus[T: Adds](self, x: T, y: T) := (x + y, self.side)
+    against(self, other: HasArea) := self.area() - other.area()
+countDown(shape: HasArea, n: i64) :=
+    if n == 0: return shape.area()
+    return countDown(shape, n - 1)
+ping(x: HasArea, n: i64) :=
+    if n == 0: return (x, n)
+    return pong(x, n - 1)
+pong(y, n) :=
+    if n == 0: return (y, n)
+    return ping(y, n - 1)
+made(shape: HasArea) := Box(shape.area()).area() + Box(1).against(shape)
+grown[T: Adds](a: T) := Box(1).plus(a, 1)
+fill(x: HasArea, k = 2, b = Box(k)) := b.against(x) + k
+useFill(x: HasArea) := fill(x) + fill(x, 3) + fill(b = x, x = Box(1))
+total[T: Adds](a: T, n: i64) :=
+    sum: T = 0
+    for i in 0 ..< n:
+        if i == 2: continue
+        sum += a
+    return sum
+swap[T](a: mut T, b: mut T) := a, b = b, a
+swapAll[T: Adds](a: mut T, b: mut T) :=
+    swap(a, b)
+    a += 1
+    c, (d, _) := a, (b, 3)
+    b = c + d
+print(countDown(Box(2), 3), ping(Box(1), 3), made(Box(1)), grown(2), grown(2.5))
+print(useFill(Box(1)), total(2, 5), total(0.5, 3))
+x := 1
+y := 5
+swapAll(x, y)
+print(x, y)
+)");
+    CHECK_EQUAL(run.output, R"(8.0 (Box(side = 1.0, depth = 2.0), 0) 8.0 (3, 1.0) (3.5, 1.0)
+29.0 8 1.0
+6 7
+)");
 }
