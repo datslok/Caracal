@@ -153,6 +153,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] A large struct passed by address and copied with `memcpy`, not field by field (OWNERSHIP.md)
     - [x] `a += b` is always `a = a + b`, for your own types too (structs.md): `own-operators`
     - [x] Operators on your own types (structs.md): `own-operators`
+    - [x] A typed whole number meets a decimal in them, `v * n` (structs.md): `whole-meets-own-operator`
     - [ ] Defining `<` on your own types, with `Ordered`; `@`, with matrices
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
 - [ ] Generics: `biggest[T: Ordered](a: T, b: T)` and `where` (functions.md), with interfaces

@@ -86,6 +86,33 @@ print(m * 2, m * 2.0, m * n, m * s, s * m, s * 0.1, s * half, m // (7, 8))
     CHECK_EQUAL(run.output, "1 2 1 3 4 0.1 0.1 7\n");
 }
 
+// The user's rule: a typed whole number meets a decimal here as in `n * 0.5`, on either side and in `*=` too; a version
+// for its own type still wins, wherever it is written.
+TEST(ownOperatorsTakeAWholeNumberAsADecimal) {
+    const ProgramRun run = buildAndRun("ownOperatorsWhole", vectors + R"(Money := struct
+    cents: i64
+(m: Money) * (k: f64) := k / 2
+(m: Money) * (n: i64) := n
+(m: Money) / (k: f32) := k / 2
+
+n := 3
+small: u8 = 5
+v := Vec2(1, 2)
+print(v * n, n * v, v * small)
+print(v / (n + 1))
+v *= n
+print(v, Money(1) * n, Money(1) * small, Money(1) / n)
+for i in 0 .. 1:
+    print(v + i * Vec2(1, 1))
+)");
+    CHECK_EQUAL(run.output, R"(Vec2(x = 3.0, y = 6.0) Vec2(x = 3.0, y = 6.0) Vec2(x = 5.0, y = 10.0)
+Vec2(x = 0.25, y = 0.5)
+Vec2(x = 3.0, y = 6.0) 3 2.5 1.5
+Vec2(x = 3.0, y = 6.0)
+Vec2(x = 4.0, y = 7.0)
+)");
+}
+
 // Written by hand, `==` is used everywhere two of them are compared, inside other structs and tuples too; `!=` follows.
 TEST(ownOperatorsEqualityIsUsedEverywhere) {
     const ProgramRun run = buildAndRun("ownOperatorsEqual", R"(Account := struct
