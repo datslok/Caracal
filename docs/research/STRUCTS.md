@@ -125,7 +125,7 @@ Research for phase 4's step "Structs, interfaces, `private`" (ROADMAP.md). Alrea
 Left out, worse in every case: a forgotten field silently zero; a field holding anything, slow; no operators, as `Vec2` is core.
 
 - **Several versions of one operator** (decided Dec 8 2026, operators only, [structs](../design/structs.md)): a name is defined once ([syntax](../design/syntax.md)), yet `v * 2` and `v * w` need two bodies. Versions by type for operators only; for every function; or one body asking the type while compiling.
-- **Declaring an operator, and `2 * v`:** a definition naming both sides (Julia, Swift), or methods plus a right-hand one (Python, Mojo). `+=` always from `+`, or replaceable for big values.
+- **Declaring an operator, and `2 * v`** (decided Dec 8 2026, as it is used, [structs](../design/structs.md); `+=` still open): a definition naming both sides (Julia, Swift), or methods plus a right-hand one (Python, Mojo). `+=` always from `+`, or replaceable for big values.
 - **By position:** always, as any call (Python), or across files only where the struct allows it, as `Vec2` would.
 - **Checking values:** a check after every build (Python), a constructor replacing the automatic one (Julia, Swift), or private fields and a function (Rust).
 - **A private field, built from another file:** closed (Rust), or open when it has a default (Swift 6.4).
