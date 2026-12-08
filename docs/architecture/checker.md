@@ -23,6 +23,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `generics.cpp` | What each `T` is at a call ([generics.md](generics.md)) |
 | `interfaces.cpp` | Whether a type fits an interface ([interfaces.md](interfaces.md)) |
 | `placeholders.cpp` | What a function taking an interface may do ([interface-check.md](interface-check.md)) |
+| `own_operators.cpp`, `own_order.cpp` | Operators on your own types, and `<` with the three it gives ([own-operators.md](own-operators.md)) |
 | `recursion.cpp` | A call of itself before any `return`: its message, the first line that fixes it, and the base case to move up |
 | `tuples.cpp` | Tuples made, a part read or changed |
 | `unpacking.cpp` | `a, (b, _) := t`: each name a variable holding its part |
