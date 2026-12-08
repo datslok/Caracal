@@ -115,6 +115,8 @@ Milestone ✔: a projectile simulation printing a table (`examples/projectile.ca
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
+### Done
+
 - [x] The README rewritten: a program that runs, the lessons listed (checked), what works today: `readme-rewrite`
 - [x] Mistakes split: those that can still happen, and those something automatic stops, uncounted: `mistakes-split`
 - [x] A hung test ends at its limit: the watchdog ends `tests.exe` at once, skipping LLVM's exit (testing.md): `watchdog-exit`
@@ -136,8 +138,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] `caracal`'s own text to a console as characters, so Greek letters show (building.md): `learn-command`
 - [x] `docs/design/` read rule by rule: what was decided but had no line here now has one: `design-audit`
 - [x] Decimals, `sin` and powers as machine code made once: `projectile.car` builds in 22 ms, not 137 ([RUNTIME_OBJECTS.md](docs/research/RUNTIME_OBJECTS.md)): `runtime-build-time`
-- [ ] GCC warns of a dangling pointer at the end of `BodyChecker::call` (`src/check/expressions.cpp`): a real bug or not
-- [ ] Structs, interfaces; moves, `.copy()`, `mut` and its overlap rule
+- [x] Structs, interfaces, `mut` and its overlap rule
     - [x] Researched ([STRUCTS.md](docs/research/STRUCTS.md), [OWNERSHIP.md](docs/research/OWNERSHIP.md)) and the first questions decided: `research-structs`
         - [x] A function that stores a big value says `keep` on the parameter (parameters.md); the word reserved: `research-structs`
         - [x] An operator may have several versions, picked by type; a function has one (structs.md): `research-structs`
@@ -149,7 +150,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [x] A struct fits an interface by its methods; it may say so, and is then checked (structs.md): `decide-interfaces`
         - [x] It says so on a line of its own inside, `implements HasArea`; the word reserved (structs.md): `decide-interfaces`
         - [x] `ThisType` in an interface is the type that fits it; the word reserved (structs.md): `this-type`
-    - [ ] The rest of both files' open questions, each decided before the part that needs it (DESIGN.md "Still open")
     - [x] Our own `memcpy` and `memmove`, which LLVM calls to copy a large struct (building.md): `memory-copies`
     - [x] Small structs: fields, building, reading, changing, copying, printing, `==` (structs.md): `small-structs`
     - [x] A field and a method never share a name (structs.md): `methods-and-mut`
@@ -175,10 +175,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] Ordering researched ([ORDERED.md](docs/research/ORDERED.md)): `research-ordered`
     - [x] `<` gives `>`, and `<=` as "`<` or `==`", with a warning for missed ties (comparisons.md): `decide-less-or-equal`
     - [x] Defining `<` on your own types, with `Ordered` built in (comparisons.md, interfaces.md): `own-order`
-    - [ ] Defining `@`, with matrices
-    - [ ] `use Body` inside a struct, lending its fields and methods (structs.md); its open questions first (STRUCTS.md)
-    - [ ] Structs with a blank, `Pair[T]` (syntax.md); their open questions first (STRUCTS.md)
-    - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
 - [x] `a if c else b` (syntax.md), researched ([CONDITIONAL_VALUES.md](docs/research/CONDITIONAL_VALUES.md)): `conditional-values`
 - [x] A formula goes on to an indented line, the operator last or first (lines.md): `unfinished-lines`
     - [x] A line that only works out a value, `- p`, is an error (lines.md)
@@ -190,20 +186,37 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] Its body is one value, never a block (function-values.md): `research-function-values`
     - [x] A function's type is written `f: f64 -> f64` (function-values.md): `research-function-values`
     - [x] Passed by name, unnamed, kept in a variable, the types written; the warning; lesson 9: `function-values`
-    - [ ] The rest of its open questions (FUNCTION_VALUES.md); another function in a variable, with lists
 - [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](docs/architecture/generics.md): `generic-blanks`
-    - [ ] A `T` inside another type, `p: (T, T)`, with lists; a default for a `T`
 - [x] The last position is `last`, not `end`, which is free as a name (intervals.md): `last-for-end`
-- [ ] Lists, windows and `last`; `shared` and `weak`; arenas
+
+### Next, in this order
+
+The top open step is the next one; a change of order is made here first (the user's ask, Dec 8 2026).
+
+- [ ] Two possible bugs looked into
+    - [ ] GCC warns of a dangling pointer at the end of `BodyChecker::call` (`src/check/expressions.cpp`): a real bug or not
+    - [ ] A generic function giving back an unnamed function that keeps a `T`, called from another generic one: untested
+- [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
+    - [ ] Structs with a blank, `Pair[T]` (syntax.md); lists reuse it for `List[T]`
+    - [ ] A `T` inside another type, `p: (T, T)`; a default for a `T`
+    - [ ] `use Body` inside a struct, lending its fields and methods (structs.md)
+    - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
+- [ ] Lists, windows and `last`
+    - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
+    - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
     - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps
-- [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
-- [ ] Complex numbers and quaternions, small vectors and matrices for games; researched, then decided (DESIGN.md "Still open")
+    - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
+- [ ] The milestone: the particle box in `examples/`, the leak report empty (memory.md)
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
+- [ ] `shared` and `weak`; arenas (memory.md)
+- [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
+- [ ] Complex numbers and quaternions, small vectors and matrices for games; researched, then decided (DESIGN.md "Still open")
+    - [ ] Defining `@`, with matrices
 - [ ] `caracal check`: the messages without building or running (building.md)
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
