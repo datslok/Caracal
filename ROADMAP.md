@@ -133,8 +133,12 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] Decided, never built: `wrap(a * b + c)`; written numbers inside go round too (wrapping.md): `wrap`
     - [ ] Decided, never built: help naming `r.low` for a lone `low`, and `const g := 9.81` for a script's variable
     - [ ] Decided, never built: a message links to its lesson (errors.md)
+- [x] `docs/design/` read rule by rule: what was decided but had no line here now has one: `design-audit`
 - [ ] Printing a decimal and `sin` add 50 to 95 ms to every build, LLVM redoing the runtime's C++: researched, decided, fixed
 - [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
+    - [ ] Our own `memcpy` and `memmove`, which LLVM calls to copy a large struct (building.md), before the first one
+- [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
+- [ ] Generics: `biggest[T: Ordered](a: T, b: T)` and `where` (functions.md), with interfaces
 - [ ] Lists, windows and `end`; `shared` and `weak`; arenas
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
@@ -145,6 +149,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
+- [ ] `caracal check`: the messages without building or running (building.md)
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
 
@@ -153,6 +158,11 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 Milestone: a project of several files whose tests pass with `caracal test`.
 
 - [ ] `try` and `raises`, `import`, `test` blocks, scripts against projects
+- [ ] `assert`, stopping with the call stack (errors.md, tests.md)
+- [ ] A project's layers, checked by the compiler (modules.md)
+- [ ] Looping over a struct's fields while compiling, `fieldsOf` (structs.md)
+- [ ] The formatter (syntax.md, names.md)
+- [ ] Debug files, DWARF or PDB, to step through Caracal lines in a debugger (building.md, errors.md)
 - [ ] Basic editor support: highlighting, `\theta` + Tab
 - [ ] Compile time as a timeline file for the browser, LLVM's own profiler ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md))
 
@@ -161,6 +171,7 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 Milestone: the README's pendulum and the heat equation run, their speed measured against numpy and C++.
 
 - [ ] Whole-array maths, broadcasting, fusion and its three rules, `@`
+- [ ] The rest of the everyday maths functions, built in: `exp`, `log`, `tan`, `abs`, `min`, `max` and their like (maths.md)
 
 ## Phase 7: REPL, notebooks and hot reloading
 
@@ -181,7 +192,7 @@ Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" run
 Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 
 - [ ] Calling C researched and decided first: Vulkan through NVIDIA's driver, for ClowderOS's apps and compositor
-- [ ] Files, dictionaries; Linux system calls; ClowderOS
+- [ ] Files, dictionaries, sets (syntax.md); Linux system calls; ClowderOS
 - [ ] The call stack's walker on Linux and ClowderOS: `.eh_frame` read by us, or frame pointers; researched first
 
 ## Later and optional
