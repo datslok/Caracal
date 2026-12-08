@@ -61,8 +61,8 @@ scale(1.0)          # 2.0, the k of then, or 10.0, the k of now?
 
 ## Open questions, in the order they're needed
 
-- Whether a captured variable is the value of then or the variable itself
-- What that leaves of "`square(x) := x^2` means the same as giving `square` an unnamed function", as only the unnamed one sees a script's variables
+Decided so far: [functions as values](../design/function-values.md).
+
 - `=>`'s place among the operators, two parameters, none, written types, and whether a body may be a block
 - Writing a function's type, `f: f64 -> f64`, and whether it fits any function of that shape
 - Whether a function in a variable may be replaced by another, `f = cos` after `f := sin`, which needs the pointer form

@@ -121,6 +121,6 @@ help: fib(n: i64) -> i64 :=
   ```
 
   A tuple's own rules, writing, reading, changing, comparing and unpacking one: [tuples](tuples.md).
-- **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0 .. 10)`. They use `=>`, "maps to" (x ↦ x²); `->` belongs to types.
+- **A function is a value,** and may go unnamed, `integrate(x => exp(-x^2), 0 .. 10)`: [functions as values](function-values.md).
 
 What a function may do with what it is given, look, change it (`mut`) or keep it (`keep`): [parameters](parameters.md).
