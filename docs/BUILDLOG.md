@@ -192,6 +192,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Asked whether `biggest(n, 2.5)` should convert `n`, the user asked why not, "when that's the only solution anyway". The recommendation had rested on "function calls don't convert", which was only built so, never decided; so the question became the bigger one, and the user chose M: it converts everywhere. Decided only, not built.
 
+### `generic-blanks` (Dec 8 2026)
+
+- A parameter that is a `T` is one with its type left out, as one taking an interface is, so copies, defaults, `mut` and the call stack worked at once. The day's rule for whole numbers decides `T`: `sum(n, 2.5)` is a sum.
+- Planted bugs caught: a misfit let through, only `mut` arguments converted, `where` defining blanks, a generic method's joined types unused. That last had no test that could see it; now it has. A fifth, written numbers deciding first, changed nothing, so the order went.
+
 ### `decide-number-too-big` (Dec 8 2026)
 
 - The user chose P: `300 * x` is fine for any `Numeric`, and an error where a `u8` is passed. Their reason is better than the one offered: too small isn't the same as not numeric.

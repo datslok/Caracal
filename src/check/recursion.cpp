@@ -42,7 +42,7 @@ std::optional<std::vector<Insertion>> typesWritten(const Context& context, const
             continue;
         }
         const Type type = copy.parameterTypes[next++];
-        if (info.parameterTypes[index] || info.parameterInterfaces[index]) {
+        if (info.parameterTypes[index] || info.parameterInterfaces[index] || info.parameterBlanks[index]) {
             continue;
         }
         const std::optional<std::string> name = spelling(context, type);
@@ -100,8 +100,14 @@ std::string firstLine(const Context& context, const FunctionInfo& info, const st
 
 // The first line with every type written; the return type `...` when no `return` gave one, then not a fix.
 std::optional<diagnostics::Help> typesHelp(const Context& context, const CopyInfo& copy) {
-    const std::optional<std::string> returns =
+    std::optional<std::string> returns =
         copy.returnType ? spelling(context, *copy.returnType) : std::optional<std::string>();
+    // What a blank is in this copy goes by the blank's name, so the line holds for every call.
+    const FunctionInfo& definition = context.functions[copy.definition];
+    const std::vector<Type> blanks = context.blankTypes(definition, copy.parameterTypes, copy.given);
+    if (const auto blank = std::ranges::find(blanks, copy.returnType.value_or(Type::nothing)); blank != blanks.end()) {
+        returns = context.names.text(definition.blanks[static_cast<std::size_t>(blank - blanks.begin())].name);
+    }
     const std::optional<std::vector<Insertion>> insertions = typesWritten(context, copy, returns.value_or("..."));
     if (!insertions) {
         return std::nullopt;

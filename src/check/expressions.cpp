@@ -1481,6 +1481,12 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
         const bool isNumber = argument.kind == OperandKind::wholeNumber || argument.kind == OperandKind::decimalNumber;
         if (called.parameterTypes[index]) {
             key.push_back(*called.parameterTypes[index]);
+        } else if (const std::optional<std::size_t> blank = called.parameterBlanks[index]) {
+            const std::optional<Type> shared = sharedType(called, argumentsOf(called, arguments, *blank));
+            if (!shared) {
+                return std::nullopt;
+            }
+            key.push_back(*shared);
         } else if (typeOf(argument) || isNumber) {
             // A written number with nothing to decide its type: an i64 or an f64 (docs/design/functions.md).
             key.push_back(defaultType(argument));
@@ -1569,6 +1575,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             fine = fine && taken && mayChange;
         }
     }
+    fine = fine && blanksFine(called, arguments);
     fine = fine && (called.builds || mutArgumentsApart(called, arguments));
     // An uncalled body makes no copy or filler: a call needing one gives a value whose type waits for a call.
     const bool needsCopy =

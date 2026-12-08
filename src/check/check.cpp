@@ -317,6 +317,104 @@ std::optional<std::uint32_t> interfaceAt(const Context& context, const FunctionI
     return binding.kind == BindingKind::interface ? std::optional(binding.id) : std::nullopt;
 }
 
+// The blank a parameter of this type is; one inside another type, or with a default, isn't built yet.
+std::optional<std::size_t> blankTaken(Context& context, FunctionInfo& info, Type type, base::Span nameSpan,
+                                      bool defaulted) {
+    if (!context.holdsBlank(info, type)) {
+        return std::nullopt;
+    }
+    const auto found = std::ranges::find(info.blanks, type, &Blank::placeholder);
+    if (found == info.blanks.end() || defaulted) {
+        context.report(diagnostics::Kind::notBuiltYet, nameSpan,
+                       defaulted ? "a default for a blank's parameter isn't built yet"
+                                 : "a blank inside another type isn't built yet, only a parameter that is one");
+        info.signatureBroken = true;
+    }
+    return found == info.blanks.end() ? std::nullopt : std::optional<std::size_t>(found - info.blanks.begin());
+}
+
+// A condition on a blank, `Adds` in `T: Adds`: an interface's name.
+void readCondition(Context& context, FunctionInfo& info, std::size_t blank, std::uint32_t node) {
+    const base::NameId name = context.nameAt(node);
+    const base::Span span = context.nodeSpan(node);
+    const Binding& binding = context.scopes.find(name);
+    if (binding.kind == BindingKind::interface) {
+        if (!std::ranges::contains(info.blanks[blank].interfaces, binding.id)) {
+            info.blanks[blank].interfaces.push_back(binding.id);
+        }
+        return;
+    }
+    info.signatureBroken = true;
+    if (binding.kind == BindingKind::none) {
+        context.reportUnknown(name, span);
+    } else if (binding.kind != BindingKind::broken) {
+        context.report(diagnostics::Kind::blankDefinition, span,
+                       std::format("a condition is an interface, but `{}` isn't one", context.names.text(name)));
+    }
+}
+
+// `[T: Adds, U]` and `where U: HasArea`: each blank defined, for the rest of the first line, with its conditions.
+void readBlanks(Context& context, FunctionInfo& info) {
+    bool afterWhere = false;
+    std::optional<std::size_t> current;
+    for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
+        const parse::NodeKind kind = context.node(node).kind;
+        afterWhere = afterWhere || kind == parse::NodeKind::whereStart;
+        if (kind == parse::NodeKind::condition && current) {
+            readCondition(context, info, *current, node);
+        }
+        if (kind != parse::NodeKind::blank) {
+            continue;
+        }
+        const base::NameId name = context.nameAt(node);
+        const base::Span span = context.nodeSpan(node);
+        const auto known = std::ranges::find(info.blanks, name, &Blank::name);
+        if (afterWhere) {
+            current =
+                known == info.blanks.end() ? std::nullopt : std::optional<std::size_t>(known - info.blanks.begin());
+            if (!current) {
+                context.report(
+                    diagnostics::Kind::blankDefinition, span,
+                    std::format("`{0}` isn't a blank here; blanks go after the function's name, as in `{1}[{0}]`",
+                                context.names.text(name), context.names.text(info.name)));
+                info.signatureBroken = true;
+            }
+            continue;
+        }
+        const Binding& existing = context.scopes.find(name);
+        current = std::nullopt;
+        if (existing.kind != BindingKind::none) {
+            const std::string_view text = context.names.text(name);
+            context.report(diagnostics::Kind::alreadyDefined, span,
+                           existing.builtIn ? std::format("`{}` is built in", text)
+                                            : std::format("`{}` is already defined on line {}", text,
+                                                          context.lineOf(existing.definedAt)),
+                           {{.text = "pick another name"}});
+            info.signatureBroken = true;
+            continue;
+        }
+        const Type placeholder = context.blankPlaceholder(name);
+        current = info.blanks.size();
+        info.blanks.push_back({.name = name, .span = span, .placeholder = placeholder});
+        context.scopes.define(
+            name, {.kind = BindingKind::type, .id = static_cast<std::uint32_t>(placeholder), .definedAt = span.start});
+    }
+}
+
+// A blank no parameter is: a call couldn't say what it stands for.
+void reportUnusedBlanks(Context& context, FunctionInfo& info) {
+    for (std::size_t index = 0; index < info.blanks.size(); ++index) {
+        if (info.signatureBroken || std::ranges::contains(info.parameterBlanks, std::optional(index))) {
+            continue;
+        }
+        const std::string_view name = context.names.text(info.blanks[index].name);
+        context.report(diagnostics::Kind::blankDefinition, info.blanks[index].span,
+                       std::format("no parameter is a `{0}`, so a call can't say what `{0}` is", name),
+                       {{.text = std::format("give it to one, as in `x: {}`, or take it out", name)}});
+        info.signatureBroken = true;
+    }
+}
+
 // Reads the node if it is a parameter, or a struct's field; whether it was one.
 bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info, std::uint32_t node) {
     const parse::NodeKind kind = context.node(node).kind;
@@ -331,10 +429,12 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     const std::uint32_t annotation = defaulted ? shape.subtreeBegin(node - 1) - 1 : node - 1;
     const std::optional<std::uint32_t> interface = typed ? interfaceAt(context, info, annotation - 1) : std::nullopt;
     std::optional<Type> type;
+    std::optional<std::size_t> blank;
     if (typed && !interface) {
         type = typeAt(context, shape, annotation - 1);
         info.signatureBroken = info.signatureBroken || !type;
-        type = type.value_or(Type::nothing);
+        blank = type ? blankTaken(context, info, *type, context.nodeSpan(nameNode), defaulted) : std::nullopt;
+        type = blank ? std::nullopt : std::optional(type.value_or(Type::nothing));
     }
     std::optional<parse::NodeRange> defaultNodes;
     if (defaulted) {
@@ -351,6 +451,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     info.parameterMuts.push_back(isMut);
     info.parameterTypes.push_back(type);
     info.parameterInterfaces.push_back(interface);
+    info.parameterBlanks.push_back(blank);
     info.defaults.push_back(defaultNodes);
     info.brokenDefaults.push_back(false);
     return true;
@@ -367,7 +468,11 @@ void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base:
                        std::format("`self` comes first in a method, before `{}`'s other parameters", name));
         return;
     }
-    const base::Span bracket = context.spanOf({.value = token.value + 1});
+    lex::TokenIndex open = {.value = token.value + 1};
+    while (context.tokens.tokens[open].kind() != lex::TokenKind::leftParen) {
+        ++open.value;
+    }
+    const base::Span bracket = context.spanOf(open);
     const base::Position inside = {.value = bracket.start.value + bracket.length};
     const std::string added = info.parameterNames.empty() ? "self" : "self, ";
     context.report(diagnostics::Kind::methodNeedsSelf, info.nameSpan,
@@ -384,6 +489,7 @@ void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base:
     info.parameterMuts.insert(info.parameterMuts.begin(), true);
     info.parameterTypes.insert(info.parameterTypes.begin(), info.methodOf);
     info.parameterInterfaces.insert(info.parameterInterfaces.begin(), std::nullopt);
+    info.parameterBlanks.insert(info.parameterBlanks.begin(), std::nullopt);
     info.defaults.insert(info.defaults.begin(), std::nullopt);
     info.brokenDefaults.insert(info.brokenDefaults.begin(), false);
 }
@@ -397,12 +503,13 @@ void readSelf(Context& context, FunctionInfo& info) {
     }
     const std::optional<Type> written = info.parameterTypes.front();
     const bool otherType = written && *written != Type::nothing && *written != *info.methodOf;
-    if (otherType || info.parameterInterfaces.front()) {
+    if (otherType || info.parameterInterfaces.front() || info.parameterBlanks.front()) {
         context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
                        std::format("`self` is always {} here, so it needs no type", context.describe(*info.methodOf)));
     }
     info.parameterTypes.front() = info.methodOf;
     info.parameterInterfaces.front() = std::nullopt;
+    info.parameterBlanks.front() = std::nullopt;
     if (info.defaults.front()) {
         context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
                        "`self` is what the method is called on, so it takes no default");
@@ -415,16 +522,24 @@ void readSignature(Context& context, FunctionInfo& info) {
     const auto functionNode = static_cast<std::uint32_t>(info.nodes.end - 1);
     // An interface's line ends where a body would begin.
     info.bodyBegin = info.isAsked ? functionNode : shape.subtreeBegin(functionNode - 1);
-    if (context.node(info.bodyBegin - 1).kind == parse::NodeKind::returnType) {
+    context.scopes.open();
+    readBlanks(context, info);
+    std::uint32_t last = info.bodyBegin - 1;
+    if (context.node(last).kind == parse::NodeKind::whereConditions) {
+        last = shape.subtreeBegin(last) - 1;
+    }
+    if (context.node(last).kind == parse::NodeKind::returnType) {
         info.returnWritten = true;
-        info.writtenReturnType = typeAt(context, shape, info.bodyBegin - 2);
+        info.writtenReturnType = typeAt(context, shape, last - 1);
     }
     for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
         readParameter(context, shape, info, node);
     }
+    context.scopes.close();
     if (info.methodOf) {
         readSelf(context, info);
     }
+    reportUnusedBlanks(context, info);
 }
 
 // A name a struct's line gives a field or a method.

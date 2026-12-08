@@ -17,17 +17,18 @@ void BodyChecker::returnValue(const Operand& value) {
     noteBaseCase(value.span);
     const std::string_view name = context.nameOf(*info);
     if (info->returnWritten) {
-        if (!info->writtenReturnType) {
+        const std::optional<Type> written = writtenReturn();
+        if (!written) {
             return;
         }
-        if (!meets(value, *info->writtenReturnType)) {
-            context.report(diagnostics::Kind::mismatchedTypes, value.span,
-                           std::format("`{}` returns {}, but this is {}", name, describe(*info->writtenReturnType),
-                                       describeOperand(value)));
+        if (!meets(value, *written)) {
+            context.report(
+                diagnostics::Kind::mismatchedTypes, value.span,
+                std::format("`{}` returns {}, but this is {}", name, describe(*written), describeOperand(value)));
             return;
         }
-        const program::InstructionId result = widened(value, *info->writtenReturnType, value.span);
-        emit({.op = Op::returnValue, .type = *info->writtenReturnType, .first = result.value});
+        const program::InstructionId result = widened(value, *written, value.span);
+        emit({.op = Op::returnValue, .type = *written, .first = result.value});
         return;
     }
     takeSettledReturnType();
@@ -75,10 +76,9 @@ void BodyChecker::returnNothing(base::Span span) {
     const std::string_view name = context.nameOf(*info);
     const std::uint32_t line = context.lineOf(span.start);
     if (info->returnWritten) {
-        if (info->writtenReturnType) {
+        if (const std::optional<Type> written = writtenReturn()) {
             context.report(diagnostics::Kind::mismatchedTypes, span,
-                           std::format("`{}` returns {}, so this `return` needs a value", name,
-                                       describe(*info->writtenReturnType)));
+                           std::format("`{}` returns {}, so this `return` needs a value", name, describe(*written)));
         }
         return;
     }

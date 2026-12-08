@@ -47,6 +47,12 @@ CARACAL_NODE(forStart, 0, forStart)
 // parametersStart at the operator.
 CARACAL_NODE(functionStart, 0, functionStart)
 CARACAL_NODE(parametersStart, 0, parametersStart)
+// At the `[` of a function's blanks, `[T: Adds]`, and at its `where`; a blank at its name, then each condition on it at
+// the interface's name (docs/design/functions.md).
+CARACAL_NODE(blanksStart, 0, blanksStart)
+CARACAL_NODE(whereStart, 0, whereStart)
+CARACAL_NODE(blank, 0, blank)
+CARACAL_NODE(condition, 0, condition)
 // At the struct's name.
 CARACAL_NODE(structStart, 0, structStart)
 // At the interface's name; and at the `implements` of a struct's line.
@@ -124,9 +130,13 @@ CARACAL_NODE(defaultedParameter, 2, defaultedParameter)
 CARACAL_NODE(typedDefaultedParameter, 3, typedDefaultedParameter)
 // At the `)`: the parameters.
 CARACAL_NODE(parameters, untilStart, parametersStart)
+// At the `]`: the blanks and their conditions; and at a `where`'s last token.
+CARACAL_NODE(blanks, untilStart, blanksStart)
+CARACAL_NODE(whereConditions, untilStart, whereStart)
 // At the `->`: the type.
 CARACAL_NODE(returnType, 1, returnType)
-// At the `:=`: the parameters, a return type if written, then the body: one expression or a block.
+// At the `:=`: the blanks if any, the parameters, a return type and whereConditions if written, then the body: one
+// expression or a block.
 CARACAL_NODE(function, untilStart, functionStart)
 // At the `:=`: a block of fields, each a typedParameter or typedDefaultedParameter, and methods, each a function
 // (docs/design/structs.md), and implementsLines; an errorStatement for a line that couldn't be read.
