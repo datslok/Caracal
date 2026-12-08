@@ -272,3 +272,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Lines are joined in the lexer, not the parser, so every look along a line in the parser works unchanged.
 - A body that was one call gave nothing; it now gives what the call gives, as on the `:=` line.
 - Planted bugs: 11, ten caught at once. The eleventh, lines joining at the same indent outside a function's first line, got a test of its own.
+
+### `session-end-66` (Dec 8 2026)
+
+- `unfinished-lines`' tests were written before its code but not run until after it: counted in `docs/MISTAKES.md`, now at 3, with a rule proposed.
