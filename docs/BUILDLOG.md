@@ -251,3 +251,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The README's pendulum and arrays.md's heat equation broke the rule on brackets after `/`; no test reads either until arrays are built.
 - Lesson 7 printed tuples to get several values on a line, from before `print` took several.
 - Moved to phase 4: tuple parts changed together, waiting on `i, x[i] = 1, 2`; length, equality, printing, indexing and decimal steps of intervals.
+
+## Phase 4: Ownership and structs
+
+### `readme-rewrite` (Dec 8 2026)
+
+- The user asked whether the README was up to date and as well written as it could be. Its only program needed arrays and plots, so nothing in it ran; its status was a history by phase; the lessons were one link inside a paragraph.
+- Phase 3's review had missed `caracal.exe run fib.car`, which fails from the repo root: it read the README's words but ran none of its commands.
+- It opens with a short projectile program, run before committing; the pendulum stays, marked as not running yet. New: the lessons, an error message, what works today, how memory will work, and that there is no licence yet.
+- The docs check now fails when the README misses a lesson. Planted bug caught: the last lesson skipped.
