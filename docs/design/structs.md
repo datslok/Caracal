@@ -37,7 +37,7 @@ c.moveBy(Vec2(1, 0))
   acct.logChange(5)         # error: logChange is private
   ```
 
-  A private field or method can be used only in its struct's file, which is its [module](modules.md). **Why:** the code that uses the field stays clean (`self.balance`, not Python's `self._balance`), as in C++, Java and Swift; public by default keeps the Python feel; one keyword for fields and methods means one rule to learn, and a struct shows the outside only what's meant to be used.
+  A private field or method can be used only in its struct's file, which is its [module](modules.md). **Why:** the code that uses the field stays clean (`self.balance`, not Python's `self._balance`), as in C++, Java and Swift; public by default keeps the Python feel; one keyword for fields and methods means one rule to learn, and a struct shows the outside only what's meant to be used. Built in phase 5, with `import` (the user's choice, Dec 8 2026): until there is a second file it has nothing to refuse.
 
 - **Rule (the user's, Dec 8 2026): a field and a method never share a name.** With a field `area`, a method `area(self)` is an error, "`Circle` already has a field `area`".
 

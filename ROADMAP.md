@@ -136,7 +136,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] `caracal`'s own text to a console as characters, so Greek letters show (building.md): `learn-command`
 - [x] `docs/design/` read rule by rule: what was decided but had no line here now has one: `design-audit`
 - [x] Decimals, `sin` and powers as machine code made once: `projectile.car` builds in 22 ms, not 137 ([RUNTIME_OBJECTS.md](docs/research/RUNTIME_OBJECTS.md)): `runtime-build-time`
-- [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
+- [ ] Structs, interfaces; moves, `.copy()`, `mut` and its overlap rule
     - [x] Researched ([STRUCTS.md](docs/research/STRUCTS.md), [OWNERSHIP.md](docs/research/OWNERSHIP.md)) and the first questions decided: `research-structs`
         - [x] A function that stores a big value says `keep` on the parameter (parameters.md); the word reserved: `research-structs`
         - [x] An operator may have several versions, picked by type; a function has one (structs.md): `research-structs`
@@ -171,7 +171,6 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] It is written `writtenWhole -> ThisType`, or `writtenDecimal` (structs.md): `decide-written-whole`
     - [x] That line of an interface, built with the check below: `interface-check`
     - [x] A function taking an interface, or with a `T`, uses only what is asked for ([how](docs/architecture/interface-check.md)): `interface-check`
-    - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (structs.md)
     - [ ] Defining `<` on your own types, with `Ordered`; `@`, with matrices
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
 - [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](docs/architecture/generics.md): `generic-blanks`
@@ -196,6 +195,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 Milestone: a project of several files whose tests pass with `caracal test`.
 
 - [ ] `try` and `raises`, `import`, `test` blocks, scripts against projects
+- [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (interfaces.md)
 - [ ] `assert`, stopping with the call stack (errors.md, tests.md)
 - [ ] A project's layers, checked by the compiler (modules.md)
 - [ ] Looping over a struct's fields while compiling, `fieldsOf` (structs.md)
