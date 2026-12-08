@@ -68,7 +68,7 @@ To decide, roughly in this order:
   - Swapping big elements, `ps[i], ps[j] = ps[j], ps[i]`, moves out of a list, `i == j` included
 - **Structs' open questions** ([research](research/STRUCTS.md), its last section), in phase 4, with what the decided rules don't fit yet (Dec 8 2026):
   - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted
-  - Whether a function taking a `HasArea` may use more than `HasArea` asks for: as built it may, the mistake told inside the function for the type that lacks it (C++'s concepts); Rust and Swift refuse it at once, called or not
+  - Whether an interface may ask for a field, `radius: f64`, now that a function uses only what is asked for ([structs](design/structs.md))
   - With `use`, a lent method can make a struct fit an interface by accident ([structs](design/structs.md))
 - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
 - What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built
