@@ -184,6 +184,8 @@ Milestone: a running simulation picks up an edited function.
 
 Milestone: the pendulum plotted live while it swings.
 
+- [ ] After it: maths animations inspired by 3Blue1Brown's and by Jupyter notebooks; researched, then decided (plotting.md)
+
 ## Phase 9: Learn website
 
 Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" running in the browser.
