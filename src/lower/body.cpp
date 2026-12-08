@@ -236,17 +236,27 @@ llvm::Value* BodyLowerer::wholeArithmetic(const program::Instruction& instructio
     const bool isSigned = !isUnsigned(type);
     switch (instruction.op) {
     case Op::add:
+        if (instruction.wraps) {
+            return builder.CreateAdd(left, right);
+        }
         return checked(isSigned ? llvm::Intrinsic::sadd_with_overflow : llvm::Intrinsic::uadd_with_overflow, left,
                        right, type, "+", instruction.at);
     case Op::subtract:
+        if (instruction.wraps) {
+            return builder.CreateSub(left, right);
+        }
         return checked(isSigned ? llvm::Intrinsic::ssub_with_overflow : llvm::Intrinsic::usub_with_overflow, left,
                        right, type, "-", instruction.at);
     case Op::multiply:
+        if (instruction.wraps) {
+            return builder.CreateMul(left, right);
+        }
         return checked(isSigned ? llvm::Intrinsic::smul_with_overflow : llvm::Intrinsic::umul_with_overflow, left,
                        right, type, "*", instruction.at);
     case Op::floorDivide:
         if (isSigned) {
-            return floorDivide(left, right, type, instruction.at);
+            return instruction.wraps ? wrappedFloorDivide(left, right, instruction.at)
+                                     : floorDivide(left, right, type, instruction.at);
         }
         failIfZero(right, instruction.at);
         return builder.CreateUDiv(left, right);
@@ -297,7 +307,6 @@ void BodyLowerer::failIfZero(llvm::Value* divisor, base::Position at) {
 llvm::Value* BodyLowerer::floorDivide(llvm::Value* left, llvm::Value* right, Type type, base::Position at) {
     failIfZero(right, at);
     llvm::Type* wholeType = left->getType();
-    llvm::Value* zero = llvm::ConstantInt::get(wholeType, 0);
     llvm::Value* minusOne = llvm::ConstantInt::getSigned(wholeType, -1);
     llvm::Value* smallest = llvm::ConstantInt::getSigned(wholeType, program::smallestOf(type));
     llvm::Value* tooLarge =
@@ -305,6 +314,22 @@ llvm::Value* BodyLowerer::floorDivide(llvm::Value* left, llvm::Value* right, Typ
     llvm::BasicBlock* fine = startFailure(tooLarge);
     parts.runtime.overflow(builder, widened(left, type), "//", widened(right, type), type, place(at));
     enter(fine);
+    return roundedDown(left, right);
+}
+
+// Inside `wrap`, by -1 is negating, which goes round; dividing by 1 instead keeps LLVM's division defined there.
+llvm::Value* BodyLowerer::wrappedFloorDivide(llvm::Value* left, llvm::Value* right, base::Position at) {
+    failIfZero(right, at);
+    llvm::Type* wholeType = left->getType();
+    llvm::Value* byMinusOne = builder.CreateICmpEQ(right, llvm::ConstantInt::getSigned(wholeType, -1));
+    llvm::Value* divisor = builder.CreateSelect(byMinusOne, llvm::ConstantInt::get(wholeType, 1), right);
+    return builder.CreateSelect(byMinusOne, builder.CreateNeg(left), roundedDown(left, divisor));
+}
+
+// The signed quotient rounded down, its divisor neither 0 nor, for the type's smallest, -1.
+llvm::Value* BodyLowerer::roundedDown(llvm::Value* left, llvm::Value* right) {
+    llvm::Type* wholeType = left->getType();
+    llvm::Value* zero = llvm::ConstantInt::get(wholeType, 0);
     llvm::Value* quotient = builder.CreateSDiv(left, right);
     llvm::Value* rest = builder.CreateSRem(left, right);
     llvm::Value* signsDiffer = builder.CreateICmpSLT(builder.CreateXor(rest, right), zero);
@@ -357,6 +382,10 @@ llvm::Value* BodyLowerer::power(const program::Instruction& instruction) {
         llvm::BasicBlock* fine = startFailure(builder.CreateICmpSLT(exponent, builder.getInt64(0)));
         parts.runtime.negativePower(builder, number, exponent, type, place(instruction.at));
         enter(fine);
+    }
+    if (instruction.wraps) {
+        return builder.CreateTrunc(parts.runtime.wrappedPower(builder, number, exponent),
+                                   typeOf(type, parts.program.types, target->getContext()));
     }
     const auto [result, fits] = parts.runtime.wholePower(builder, number, exponent, type);
     llvm::BasicBlock* fine = startFailure(builder.CreateNot(fits));
@@ -431,6 +460,9 @@ llvm::Value* BodyLowerer::negate(const program::Instruction& instruction) {
     if (isDecimal(instruction.type)) {
         return builder.CreateFNeg(value);
     }
+    if (instruction.wraps) {
+        return builder.CreateNeg(value);
+    }
     llvm::Value* both = builder.CreateBinaryIntrinsic(llvm::Intrinsic::ssub_with_overflow,
                                                       llvm::ConstantInt::get(value->getType(), 0), value);
     llvm::BasicBlock* fine = startFailure(builder.CreateExtractValue(both, 1));
@@ -450,6 +482,9 @@ llvm::Value* BodyLowerer::convert(const program::Instruction& instruction) {
     }
     if (isDecimal(instruction.type)) {
         return isUnsigned(from) ? builder.CreateUIToFP(value, toType) : builder.CreateSIToFP(value, toType);
+    }
+    if (instruction.wraps) {
+        return builder.CreateIntCast(value, toType, !isUnsigned(from));
     }
     return convertWhole(value, from, instruction.type, instruction.at);
 }

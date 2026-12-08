@@ -279,6 +279,7 @@ std::string describe(program::Type type) {
 std::vector<BuiltIn> builtIns() {
     std::vector<BuiltIn> words = {
         {.text = "print", .kind = BindingKind::print},
+        {.text = "wrap", .kind = BindingKind::wrap},
         {.text = "inf", .kind = BindingKind::infinity},
         {.text = "nan", .kind = BindingKind::notANumber},
         {.text = "pi", .kind = BindingKind::pi},

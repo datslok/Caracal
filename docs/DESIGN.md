@@ -41,6 +41,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Powers](design/powers.md) | `^`: whole and decimal powers, correctly rounded, the exponent's types |
 | [Maths functions](design/maths.md) | `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, the fast power: ties, what doesn't fit, negatives |
 | [Comparisons](design/comparisons.md) | Numbers of different types and written numbers compared by true value; always-true warnings |
+| [Wrapping](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping; written numbers inside it |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance, `private`, reflection |
 | [Modules](design/modules.md) | One file is one module; `import` and `from … import`; layers |

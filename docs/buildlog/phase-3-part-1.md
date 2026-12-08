@@ -1,6 +1,6 @@
 # Build log: phase 3, numbers and functions, part 1
 
-Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, what was measured, and what was tried and dropped. Phase 3's entries from Dec 3 2026; the rest stay in the build log.
+Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, what was measured, and what was tried and dropped. Phase 3's entries from Dec 3 2026; later parts hold the rest.
 
 ### `whole-compare-decimal` (Dec 3 2026)
 

@@ -1,0 +1,36 @@
+# `wrap(...)` lets whole-number sums go round (docs/design/wrapping.md), but not everything.
+small: u8 = 200
+# Dividing doesn't work mod 256, so there a written number must fit.
+# message at 21: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+print(wrap(small // 300))
+# message at 20: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+print(wrap(small % 300))
+# message at 20: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+print(wrap(small / 300))
+# No type inside the brackets to go round in.
+# message at 9: number-doesnt-fit: `wrap(200 + 100)` is too large for a u8; the largest is 255 (15)
+y: u8 = wrap(200 + 100)
+# message at 12: mismatched-types: a u8 can't be negative; to go round, write `0 - small` (6)
+print(wrap(-small))
+# message at 7: wrong-argument-count: `wrap` takes 1 argument, but was given 2 (4)
+print(wrap(small + 1, 2))
+# message at 7: wrong-argument-count: `wrap` takes 1 argument, but was given 0 (4)
+print(wrap())
+# message at 12: unknown-parameter: `wrap` has no parameter `n` (1)
+# help: take out `n =`
+# fix maybe: 12 (4) ""
+print(wrap(n = small))
+# message at 7: not-a-value: `wrap` is a function, not a value (4)
+# help: call it with `()`
+print(wrap)
+# message at 12: not-a-value: `print` is a function, not a value (5)
+# help: call it with `()`
+print(wrap(print))
+# message at 12: cant-convert: `->` doesn't turn a decimal into a whole number (9)
+# help: say how it rounds: `floor(2.5)`, `round(2.5)` or `trunc(2.5)`
+print(wrap(2.5 -> u8))
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (11)
+wrap(small) = 5
+pair := (1, 2)
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (13)
+wrap(pair)[0] = 5

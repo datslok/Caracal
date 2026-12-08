@@ -32,11 +32,12 @@ Decimal powerOfWhole(Decimal base, Whole exponent, Decimal (*power)(Decimal, Dec
     return magnitudeOf(exponent) > exactWholes<Decimal> ? -result : result;
 }
 
-// Squaring and multiplying, the exponent's lowest bit first; the 1 it starts from multiplies exactly.
-template <typename Decimal>
-Decimal squaredPower(Decimal base, unsigned long long exponent) {
-    Decimal result = 1;
-    for (Decimal square = base; exponent != 0; exponent >>= 1, square *= square) {
+// Squaring and multiplying, the exponent's lowest bit first; the 1 it starts from multiplies exactly. Of a decimal, or
+// an unsigned whole number, which goes round.
+template <typename Number>
+Number squaredPower(Number base, unsigned long long exponent) {
+    Number result = 1;
+    for (Number square = base; exponent != 0; exponent >>= 1, square *= square) {
         if ((exponent & 1) != 0) {
             result *= square;
         }
@@ -111,6 +112,10 @@ int caracalUnsignedPower(unsigned long long base, unsigned long long exponent, u
         return 1;
     }
     return powerWithin(base, exponent, 0ULL, largest, power);
+}
+
+unsigned long long caracalWrappedPower(unsigned long long base, unsigned long long exponent) {
+    return squaredPower(base, exponent);
 }
 
 double caracalPower(double base, double exponent) {

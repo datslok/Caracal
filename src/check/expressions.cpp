@@ -215,6 +215,7 @@ std::optional<base::Span> tooLargeForF32(std::initializer_list<const Operand*> n
 }
 
 program::InstructionId BodyChecker::emit(program::Instruction instruction) {
+    instruction.wraps = wrapDepth > 0;
     return body().instructions.push(instruction);
 }
 
@@ -244,6 +245,8 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return {.kind = OperandKind::function, .span = span, .id = binding.id};
     case BindingKind::print:
         return {.kind = OperandKind::print, .span = span};
+    case BindingKind::wrap:
+        return {.kind = OperandKind::wrap, .span = span};
     case BindingKind::maths:
         return {.kind = OperandKind::maths, .span = span, .id = binding.id};
     // Both decimal types' values, as a written decimal has: it takes the type it meets.
@@ -356,6 +359,7 @@ bool BodyChecker::isValue(const Operand& operand) {
         return false;
     case OperandKind::function:
     case OperandKind::print:
+    case OperandKind::wrap:
     case OperandKind::maths:
         context.report(diagnostics::Kind::notAValue, operand.span,
                        std::format("`{}` is a function, not a value", context.textOf(operand.span)),
@@ -536,6 +540,34 @@ bool BodyChecker::reportIfOutside(const Operand& operand, Type type) {
     return false;
 }
 
+// `wrap(formula)` gives the formula's value: its sums went round as they were emitted. A variable is read, so that
+// `wrap(x) = 5` changes nothing; a written number stays one.
+Operand BodyChecker::callWrap(const Operand& callee, const std::vector<Operand>& arguments) {
+    if (!unnamedArguments("wrap", callee, arguments, 1)) {
+        return {.kind = OperandKind::error};
+    }
+    const Operand& formula = arguments.front();
+    if (isWritten(formula)) {
+        return formula;
+    }
+    return valueOperand(materialize(formula, formula.type), formula.type, formula.span);
+}
+
+// Inside `wrap`, a written whole number as the one of the whole type it is equal to mod 2^bits, 300 as a u8's 44 (the
+// user's choice, docs/design/wrapping.md); anything else, or outside `wrap`, as it is.
+Operand BodyChecker::goneRound(const Operand& operand, Type type) const {
+    if (wrapDepth == 0 || operand.kind != OperandKind::wholeNumber || !isWhole(type)) {
+        return operand;
+    }
+    // Shifting up and back down drops the bits the type doesn't have, copying the sign's into a signed one.
+    const unsigned unused = 64 - program::bitsOf(type);
+    const std::uint64_t top = operand.whole.lowBits() << unused;
+    Operand round = operand;
+    round.whole = isUnsigned(type) ? base::BigInteger::fromUnsigned(top >> unused)
+                                   : base::BigInteger(static_cast<std::int64_t>(top) >> unused);
+    return round;
+}
+
 // The operand as a value of the given type, which it fits.
 program::InstructionId BodyChecker::materialize(const Operand& operand, Type type) {
     switch (operand.kind) {
@@ -597,9 +629,11 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
     }
     // Its answer fits only when it is 0, so it is a mistake in the code (the user's choice, docs/design/numbers.md).
     if (isUnsigned(operand.type)) {
+        const std::string_view text = context.textOf(operand.span);
+        const std::string instead = wrapDepth > 0 ? std::format("to go round, write `0 - {}`", text)
+                                                  : std::format("convert first: `-({} -> i64)`", text);
         context.report(diagnostics::Kind::mismatchedTypes, span,
-                       std::format("{} can't be negative; convert first: `-({} -> i64)`", describe(operand.type),
-                                   context.textOf(operand.span)));
+                       std::format("{} can't be negative; {}", describe(operand.type), instead));
         return {.kind = OperandKind::error, .span = span};
     }
     const program::InstructionId value = materialize(operand, operand.type);
@@ -665,8 +699,10 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
         return broken;
     }
     const Op operation = arithmeticOp(op);
-    const program::InstructionId leftValue = widened(left, type, opSpan);
-    const program::InstructionId rightValue = widened(right, type, opSpan);
+    // Dividing doesn't work mod 2^bits, so there a written number must fit.
+    const bool mayGoRound = !isDivision(op);
+    const program::InstructionId leftValue = widened(mayGoRound ? goneRound(left, type) : left, type, opSpan);
+    const program::InstructionId rightValue = widened(mayGoRound ? goneRound(right, type) : right, type, opSpan);
     // `/` is always real division (docs/design/numbers.md): whole numbers give an f64.
     const Type result = operation == Op::divide && isWhole(type) ? Type::f64 : type;
     return valueOperand(emit({.op = operation,
@@ -739,7 +775,7 @@ Operand BodyChecker::convert(base::Span arrowSpan, const Operand& value, const O
         return broken;
     }
     if (isConstant(value)) {
-        return valueOperand(constant(value, to), to, span);
+        return valueOperand(constant(goneRound(value, to), to), to, span);
     }
     if (value.type == to) {
         Operand same = value;
@@ -1322,6 +1358,10 @@ Operand BodyChecker::call(std::uint32_t node) {
     switch (callee.kind) {
     case OperandKind::print:
         result = callPrint(callee, arguments);
+        break;
+    case OperandKind::wrap:
+        --wrapDepth;
+        result = callWrap(callee, arguments);
         break;
     case OperandKind::maths:
         result = callMaths(callee, arguments, span);

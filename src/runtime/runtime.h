@@ -82,6 +82,9 @@ int caracalWholePower(long long base, unsigned long long exponent, long long sma
 int caracalUnsignedPower(unsigned long long base, unsigned long long exponent, unsigned long long largest,
                          unsigned long long* power);
 
+// base^exponent mod 2^64, for a power inside `wrap(...)`: its low bits are right for every whole type.
+unsigned long long caracalWrappedPower(unsigned long long base, unsigned long long exponent);
+
 // A decimal to a decimal power, correctly rounded: the one nearest decimal to the true value, by LLVM libc
 // (docs/design/powers.md), so the same bits on every machine and in folding.
 double caracalPower(double base, double exponent);
