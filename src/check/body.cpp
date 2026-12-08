@@ -630,7 +630,7 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
         newLocal(name, declared.value_or(Type::nothing), at, declared ? LocalRole::variable : LocalRole::broken);
         return;
     }
-    if (declared && !fits(value, *declared)) {
+    if (declared && !meets(value, *declared)) {
         reportMisfit(value, *declared, binding.span,
                      std::format("`{}` is {}, but this is {}", context.names.text(name), describe(*declared),
                                  describeOperand(value)));
@@ -638,7 +638,7 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
         return;
     }
     const Type type = declared.value_or(defaultType(value));
-    const program::InstructionId stored = materialize(value, type);
+    const program::InstructionId stored = widened(value, type, value.span);
     const program::LocalId local = newLocal(name, type, at, LocalRole::variable);
     emit({.op = Op::writeLocal, .first = local.value, .second = stored.value});
 }
@@ -726,7 +726,7 @@ void BodyChecker::assign(std::uint32_t node) {
     if (result.kind == OperandKind::error || !isValue(result)) {
         return;
     }
-    if (!fits(result, target.type)) {
+    if (!meets(result, target.type)) {
         Operand misfit = result;
         misfit.span = plain ? value.span : joined(target.span, value.span);
         reportMisfit(misfit, target.type, target.span,
@@ -734,7 +734,7 @@ void BodyChecker::assign(std::uint32_t node) {
                                  describeOperand(result)));
         return;
     }
-    const program::InstructionId stored = materialize(result, target.type);
+    const program::InstructionId stored = widened(result, target.type, value.span);
     if (isPart) {
         emit({.op = Op::writePlace, .first = local, .second = stored.value, .third = addPath(target.placePath)});
         return;

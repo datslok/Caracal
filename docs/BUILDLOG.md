@@ -192,6 +192,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Asked whether `biggest(n, 2.5)` should convert `n`, the user asked why not, "when that's the only solution anyway". The recommendation had rested on "function calls don't convert", which was only built so, never decided; so the question became the bigger one, and the user chose M: it converts everywhere. Decided only, not built.
 
+### `whole-to-decimal` (Dec 8 2026)
+
+- The user asked for it "everywhere sensible". Sums already had the conversion, so each place asks `meets` instead of `fits`; tuples were new, converted part by part.
+- Left strict: a `mut` parameter, which changes the variable itself (its message now says so), what a method gives an interface, and two `return`s of different types with no `->` written, the user's own rule of Dec 2.
+- Planted bugs caught: a tuple's parts all the first, `mut` taking anything, clashing part names let through, in a kept tuple and a written one.
+
 ### `decide-untyped-helper` (Dec 8 2026)
 
 - The user chose H, decided only, not built: a function taking an interface may call a helper with no types written, which is then checked as if given "something with an area".

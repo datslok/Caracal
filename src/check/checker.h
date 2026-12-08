@@ -471,6 +471,7 @@ struct Context {
     // A tuple's names, in a value or in a type (`inType`), checked by the user's rules and reported when broken.
     bool partNamesFine(const std::vector<PartName>& parts, bool inType, std::vector<base::NameId>& found);
     bool fitsExceptNames(program::Type from, program::Type to) const;
+    bool widens(program::Type from, program::Type to) const;
     // Where two tuple types' names clash, `x` and `y` against `y` and `x`, nested ones too; none if at every level
     // they are the same or one side has none (docs/design/tuples.md).
     std::optional<NamesClash> namesClash(program::Type left, program::Type right) const;
@@ -630,8 +631,9 @@ private:
     Operand infix(std::uint32_t node, const Operand& left, const Operand& right);
     Operand arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     program::Type arithmeticType(const Operand& left, const Operand& right) const;
-    bool meets(const Operand& side, program::Type type) const;
-    program::InstructionId widened(const Operand& side, program::Type type, base::Span opSpan);
+    bool meets(const Operand& value, program::Type type) const;
+    program::InstructionId widened(const Operand& value, program::Type type, base::Span at);
+    bool takes(const FunctionInfo& called, std::size_t parameter, const Operand& value) const;
     // powers.cpp: `^` and `fastPower`.
     Operand power(base::Span opSpan, const Operand& number, const Operand& exponent);
     Operand wholePower(base::Span opSpan, const Operand& number, const Operand& exponent, base::Span span);

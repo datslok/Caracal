@@ -32,6 +32,7 @@ grow(wrap(x))
 grow(Vec2(1, 2).x)
 # No type changes on the way.
 # message at 6: wrong-argument-type: `grow` takes an f64 here, but this is an i64 (1)
+# help: `grow` changes it, so nothing is converted
 grow(n)
 # message at 6: wrong-argument-type: `grow` takes an f64 here, but this is a Ball (1)
 grow(b)

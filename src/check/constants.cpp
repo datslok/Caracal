@@ -173,14 +173,15 @@ void BodyChecker::reportNotConstant(const Operand& value, std::uint32_t definiti
 Operand BodyChecker::typedConstNumber(const Operand& number, std::optional<Type> numberType, Type declared,
                                       const Operand& binding) {
     const std::string_view name = context.names.text({.value = binding.id});
-    const bool agrees = numberType ? *numberType == declared : fits(number, declared);
+    // A typed whole number takes a decimal type as a written one does, the nearest decimal.
+    const bool agrees = numberType ? context.widens(*numberType, declared) : fits(number, declared);
     if (!agrees) {
         context.report(diagnostics::Kind::mismatchedTypes, number.span,
                        std::format("`{}` is {}, but this is {}", name, describe(declared),
                                    numberType ? describe(*numberType) : describeOperand(number)));
         return {.kind = OperandKind::error, .span = number.span};
     }
-    if (numberType) {
+    if (numberType == declared) {
         return number;
     }
     if (isWhole(declared) && reportIfOutside(number, declared)) {

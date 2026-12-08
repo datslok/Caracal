@@ -20,13 +20,13 @@ void BodyChecker::returnValue(const Operand& value) {
         if (!info->writtenReturnType) {
             return;
         }
-        if (!fits(value, *info->writtenReturnType)) {
+        if (!meets(value, *info->writtenReturnType)) {
             context.report(diagnostics::Kind::mismatchedTypes, value.span,
                            std::format("`{}` returns {}, but this is {}", name, describe(*info->writtenReturnType),
                                        describeOperand(value)));
             return;
         }
-        const program::InstructionId result = materialize(value, *info->writtenReturnType);
+        const program::InstructionId result = widened(value, *info->writtenReturnType, value.span);
         emit({.op = Op::returnValue, .type = *info->writtenReturnType, .first = result.value});
         return;
     }

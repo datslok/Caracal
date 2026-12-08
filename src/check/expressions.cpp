@@ -743,18 +743,39 @@ Type BodyChecker::arithmeticType(const Operand& left, const Operand& right) cons
     return leftType.value_or(rightType.value_or(Type::i64));
 }
 
-// Whether a side can be worked out in the sum's type: it fits it, or it is a typed whole number meeting a decimal.
-bool BodyChecker::meets(const Operand& side, Type type) const {
-    return fits(side, type) || (isDecimal(type) && typeOf(side) && isWhole(side.type));
+// Whether a value can be taken as the type expected: it fits it, or it is a typed whole number where a decimal is
+// expected (the user's rule, docs/design/numbers.md), a tuple's parts alike.
+bool BodyChecker::meets(const Operand& value, Type type) const {
+    if (fits(value, type)) {
+        return true;
+    }
+    if (value.kind != OperandKind::writtenTuple) {
+        return typeOf(value) && context.widens(value.type, type);
+    }
+    const program::TypeTable& types = context.program.types;
+    return types.isTuple(type) && !context.namesClash(value.type, type) &&
+           std::ranges::equal(value.writtenParts, types.shape(type).parts,
+                              [&](const Operand& part, Type partType) { return meets(part, partType); });
 }
 
-// The side as a value of the sum's type, a typed whole number converted to the decimal as `->` converts it.
-program::InstructionId BodyChecker::widened(const Operand& side, Type type, base::Span opSpan) {
-    if (fits(side, type)) {
-        return materialize(side, type);
+// The value as one of the type it meets, a typed whole number converted to the decimal as `->` converts it.
+program::InstructionId BodyChecker::widened(const Operand& value, Type type, base::Span at) {
+    // A written tuple's parts are each widened as it is made.
+    if (value.kind == OperandKind::writtenTuple || fits(value, type)) {
+        return materialize(value, type);
     }
-    const program::InstructionId value = materialize(side, side.type);
-    return emit({.op = Op::convert, .type = type, .first = value.value, .at = opSpan.start});
+    const program::InstructionId whole = materialize(value, value.type);
+    if (!context.program.types.isTuple(type)) {
+        return emit({.op = Op::convert, .type = type, .first = whole.value, .at = at.start});
+    }
+    const std::vector<Type> partTypes = context.program.types.shape(value.type).parts;
+    std::vector<Operand> parts;
+    for (std::uint32_t part = 0; part < partTypes.size(); ++part) {
+        const program::InstructionId read =
+            emit({.op = Op::tuplePart, .type = partTypes[part], .first = whole.value, .second = part});
+        parts.push_back(valueOperand(read, partTypes[part], at));
+    }
+    return makeTuple(parts, type);
 }
 
 /*
@@ -1487,6 +1508,12 @@ std::optional<Type> BodyChecker::returnTypeOf(std::uint32_t called) {
     return copied.returnType;
 }
 
+// Whether the parameter, its type written, takes the value; a `mut` one only its own type, as it changes the variable.
+bool BodyChecker::takes(const FunctionInfo& called, std::size_t parameter, const Operand& value) const {
+    const Type type = *called.parameterTypes[parameter];
+    return called.parameterMuts[parameter] ? fits(value, type) : meets(value, type);
+}
+
 Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& written, base::Span callSpan) {
     const FunctionInfo& called = context.functions[callee.id];
     const std::string_view name = context.nameOf(called);
@@ -1516,7 +1543,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const std::optional<Type> parameterType = called.parameterTypes[index];
         if (argument.kind == OperandKind::error || !isValue(argument)) {
             fine = false;
-        } else if (!called.signatureBroken && parameterType && !fits(argument, *parameterType)) {
+        } else if (!called.signatureBroken && parameterType && !takes(called, index, argument)) {
             // Clashing tuple names are told as in assigning, the parameter taking the value.
             if (const std::optional<NamesClash> clash = context.namesClash(*parameterType, argument.type)) {
                 context.report(diagnostics::Kind::partNamesDiffer, argument.span,
@@ -1526,8 +1553,12 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                     called.builds ? std::format("`{}` is {}", context.names.text(called.parameterNames[index]),
                                                 describe(*parameterType))
                                   : std::format("`{}` takes {} here", name, describe(*parameterType));
+                std::vector<diagnostics::Help> help;
+                if (meets(argument, *parameterType)) {
+                    help.push_back({.text = std::format("`{}` changes it, so nothing is converted", name)});
+                }
                 context.report(diagnostics::Kind::wrongArgumentType, argument.span,
-                               std::format("{}, but this is {}", takes, describeOperand(argument)));
+                               std::format("{}, but this is {}", takes, describeOperand(argument)), std::move(help));
             }
             fine = false;
         } else if (!called.signatureBroken && !called.builds) {
@@ -1576,7 +1607,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     std::vector<program::InstructionId> values;
     for (std::size_t index = 0; index < arguments.values.size(); ++index) {
         const Operand& argument = arguments.values[index];
-        values.push_back(muts[index] ? addressOf(argument) : materialize(argument, key[index]));
+        values.push_back(muts[index] ? addressOf(argument) : widened(argument, key[index], argument.span));
     }
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());

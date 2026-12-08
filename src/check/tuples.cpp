@@ -54,7 +54,7 @@ program::InstructionId BodyChecker::makeTuple(const std::vector<Operand>& parts,
     const std::vector<Type> partTypes = context.program.types.shape(type).parts;
     std::vector<program::InstructionId> values;
     for (std::size_t part = 0; part < parts.size(); ++part) {
-        values.push_back(materialize(parts[part], partTypes[part]));
+        values.push_back(widened(parts[part], partTypes[part], parts[part].span));
     }
     const auto firstPart = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());
@@ -139,6 +139,16 @@ bool Context::fitsExceptNames(Type from, Type to) const {
         }
     }
     return true;
+}
+
+// Whether a value of `from` becomes one of `to` with only whole numbers made decimals, in tuples part by part.
+bool Context::widens(Type from, Type to) const {
+    if (fitsExceptNames(from, to) || (program::isWhole(from) && program::isDecimal(to))) {
+        return true;
+    }
+    return program.types.isTuple(from) && program.types.isTuple(to) && !namesClash(from, to) &&
+           std::ranges::equal(program.types.shape(from).parts, program.types.shape(to).parts,
+                              [&](Type part, Type toPart) { return widens(part, toPart); });
 }
 
 std::optional<NamesClash> Context::namesClash(Type left, Type right) const {
