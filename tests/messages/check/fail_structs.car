@@ -1,0 +1,144 @@
+# Structs (docs/design/structs.md): building one, its fields, `==`, and a struct's own mistakes.
+Vec2 := struct
+    x: f64
+    y: f64
+
+Particle := struct
+    mass: f64
+    charge: f64
+    age: f64 = 0.0
+
+Account := struct
+    number: i64
+
+v := Vec2(1, 2)
+
+# Building follows a call's rules.
+# message at 6: missing-argument: `y` is missing (4)
+a := Vec2(1)
+# message at 6: missing-argument: `x` and `y` are missing (4)
+b := Vec2()
+# message at 6: wrong-argument-count: `Vec2` has 2 fields, but was given 3 (4)
+c := Vec2(1, 2, 3)
+# message at 27: unknown-parameter: `Particle` has no field `chrge` (5)
+# help: did you mean `charge`?
+# fix maybe: 27 (5) "charge"
+d := Particle(mass = 1.0, chrge = 2.0)
+# message at 14: wrong-argument-type: `y` is an f64, but this is a bool (4)
+e := Vec2(1, true)
+# message at 18: unnamed-after-named: an unnamed argument can't follow a named one (1)
+# help: name this one too: `y = 2`
+# fix maybe: 18 (1) "y = 2"
+f := Vec2(x = 1, 2)
+# message at 6: missing-argument: `y` is missing (4)
+# message at 14: given-twice: `x` is given twice (1)
+g := Vec2(1, x = 2)
+
+# Fields.
+# message at 9: no-such-field: `Vec2` has no field `z`; it has `x` and `y` (1)
+print(v.z)
+p := Particle(1, 2)
+# message at 9: no-such-field: `Particle` has no field `mas`; it has `mass`, `charge` and `age` (3)
+# help: did you mean `mass`?
+# fix maybe: 9 (3) "mass"
+print(p.mas)
+# message at 7: no-such-field: a struct's field is read by its name, as in `v.x` (4)
+print(v[0])
+# message at 7: mismatched-types: `v.x` is an f64, but this is a bool (4)
+v.x = true
+# message at 5: mismatched-types: `v` is a Vec2, but this is an Account (10)
+v = Account(1)
+# message at 14: mismatched-types: `w` is an Account, but this is a Vec2 (1)
+w: Account = v
+# message at 7: unknown-name: `mass` isn't defined (4)
+# help: it's a field of `p`: write `p.mass`
+# fix maybe: 7 (4) "p.mass"
+print(mass)
+
+# Only two of one struct compare, and only by `==` and `!=`.
+# message at 9: mismatched-types: `==` can't mix a Vec2 and a Particle (2)
+print(v == p)
+# message at 9: mismatched-types: `==` can't mix a Vec2 and a whole number (2)
+print(v == 1)
+# message at 9: mismatched-types: `==` can't mix a Vec2 and a tuple (decimal, decimal) (2)
+print(v == (1.0, 2.0))
+# message at 7: mismatched-types: `<` takes numbers, but this is a Vec2 (1)
+print(v < v)
+# message at 7: mismatched-types: `+` takes numbers, but this is a Vec2 (1)
+print(v + v)
+# message at 7: mismatched-types: `width` lines up single values, but this is a Vec2 (1)
+# help: give its fields apart, as in `print(a, b, width = 8)`
+print(v, width = 8)
+
+# A type, not a value; a name already taken.
+# message at 7: not-a-value: `Vec2` is a type, not a value (4)
+print(Vec2)
+# message at 1: already-defined: `Vec2` is already defined on line 2 (4)
+Vec2 := 3
+# message at 1: already-defined: `Vec2` is already defined on line 2 (4)
+Vec2 := struct
+    z: f64
+# message at 1: already-defined: `i64` is built in (3)
+# help: pick another name
+i64 := struct
+    z: f64
+# message at 9: mismatched-types: only a tuple unpacks into several names, but this is a Vec2 (1)
+x, y := v
+# message at 10: not-built-yet: so far a `for` loop runs over an interval or a range, such as `0 ..< n` (1)
+for i in v: print(i)
+# message at 17: not-constant: a const is worked out from numbers and other consts, but this calls `Vec2` (10)
+const origin := Vec2(0, 0)
+
+# A parameter's struct can't change; a script's struct gets no const offered.
+# message at 22: parameter-cant-change: `q` is a parameter, which can't change (6)
+# help: copy it into a variable first, such as `remaining := q`
+stop(q: Particle) := q.mass = 0.0
+start := Vec2(0, 0)
+# message at 16: script-variable-in-function: `usesStart` can't see the script's variable `start`, defined on line 56 (5)
+# help: pass it in as a parameter
+usesStart() := start.x
+
+# Mistakes in a struct's own lines: told once, its uses silent.
+Broken := struct
+    # message at 8: unknown-name: `Vec3` isn't defined (4)
+    # help: did you mean `Vec2`? It's defined on line 2
+    # fix maybe: 8 (4) "Vec2"
+    x: Vec3
+    # message at 5: already-defined: `Broken` already has a field `x` (1)
+    x: f64
+    # message at 17: default-uses-later-parameter: `late`'s default can't use `later`, which comes after it (5)
+    # help: a default may use only the fields above it
+    late: f64 = later
+    later: f64 = 2.0
+print(Broken(1, 2).x)
+
+Wrong := struct
+    # message at 14: mismatched-types: `x` is an f64, but this is a bool (4)
+    x: f64 = true
+print(Wrong())
+
+Node := struct
+    value: i64
+    # message at 5: struct-holds-itself: `Node` would hold itself, without end (4)
+    next: Node
+print(Node(1, 2).next.value)
+grow(n: Node) := n == n
+
+Egg := struct
+    hen: (i64, Hen)
+Hen := struct
+    # message at 5: struct-holds-itself: `Egg` would hold itself, through `Hen`, without end (3)
+    egg: Egg
+
+Span := struct
+    ends: Interval[i64]
+    more: Interval[i64]
+# message at 7: not-built-yet: comparing intervals isn't built yet (44)
+print(Span(1 .. 2, 1 .. 2) == Span(1 .. 2, 1 .. 2))
+# message at 7: not-built-yet: printing an interval isn't built yet (20)
+print(Span(1 .. 2, 1 .. 2))
+
+if true:
+    # message at 5: not-built-yet: a struct inside a block isn't built yet (5)
+    Inner := struct
+        x: f64

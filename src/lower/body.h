@@ -162,6 +162,7 @@ private:
     void enter(llvm::BasicBlock* block);
     llvm::Value* valueOf(std::uint32_t instruction) const;
     llvm::Value* slotOf(std::uint32_t local) const;
+    llvm::Value* placeOf(std::uint32_t local, std::uint32_t path);
     program::Type operandType(const program::Instruction& instruction) const;
     program::Type typeOfValue(std::uint32_t instruction) const;
     // "file:line:column", for a run-time error at the position.

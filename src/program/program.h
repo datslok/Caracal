@@ -70,6 +70,11 @@ enum class Op : std::uint8_t {
     readLocal,
     // `first` is the local, `second` the value; gives nothing.
     writeLocal,
+    // A part of a local's tuple or struct, read and written where it lies, so its cost grows with the part: `first` is
+    // the local, `second` the part's place in Program::paths; the instruction's type is the part's.
+    readPlace,
+    // `first` is the local, `second` the value, `third` the part's place in Program::paths; gives nothing.
+    writePlace,
     // Arithmetic on two values of the instruction's type, `first` and `second`. On whole numbers, a result that doesn't
     // fit and a whole zero divisor stop the program, at `at` (docs/design/numbers.md).
     add,
@@ -128,14 +133,12 @@ enum class Op : std::uint8_t {
     makeRange,
     // `first`, a number of any type, a point of the range `second`, by true value; the instruction's type is boolean.
     inRange,
-    // A tuple of the instruction's type (docs/design/tuples.md): its parts' values start at `first` in
+    // A tuple or struct of the instruction's type (docs/design/tuples.md): its parts' values start at `first` in
     // Program::arguments, as many as the type has parts.
     makeTuple,
-    // Part `second` of the tuple `first`, counted from 0; the instruction's type is the part's.
+    // Part `second` of the tuple or struct `first`, a value not in a local, counted from 0; the instruction's type is
+    // the part's.
     tuplePart,
-    // The tuple `first` with part `second` replaced by the value `third`, of the part's type; the instruction's type is
-    // the tuple's. A part changing is a new tuple written back (docs/design/tuples.md).
-    withPart,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,
     elseStart,
@@ -224,6 +227,8 @@ struct Program {
     TypeTable types;
     // Every call's arguments and every tuple's parts, each an instruction's value, in order.
     std::vector<InstructionId> arguments;
+    // Where parts lie in a local, for readPlace and writePlace: how many steps, then each step's part, outermost first.
+    std::vector<std::uint32_t> paths;
     std::vector<PrintStyle> printStyles;
     // The script's own lines, run top to bottom when the program starts: a function with no parameters.
     FunctionId script;

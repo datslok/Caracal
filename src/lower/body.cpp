@@ -18,8 +18,8 @@ using program::Op;
 using program::Type;
 
 llvm::Type* typeOf(Type type, const program::TypeTable& types, llvm::LLVMContext& context) {
-    if (types.isTuple(type)) {
-        // A tuple: its parts in order, as LLVM's literal struct, one per shape.
+    if (types.hasParts(type)) {
+        // A tuple or a struct: its parts in order, as LLVM's literal struct, one per shape.
         std::vector<llvm::Type*> parts;
         for (const Type part : types.shape(type).parts) {
             parts.push_back(typeOf(part, types, context));
@@ -114,6 +114,12 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::writeLocal:
         builder.CreateStore(valueOf(instruction.second), slotOf(instruction.first));
         return nullptr;
+    case Op::readPlace:
+        return builder.CreateLoad(typeOf(instruction.type, parts.program.types, target->getContext()),
+                                  placeOf(instruction.first, instruction.second));
+    case Op::writePlace:
+        builder.CreateStore(valueOf(instruction.second), placeOf(instruction.first, instruction.third));
+        return nullptr;
     case Op::add:
     case Op::subtract:
     case Op::multiply:
@@ -155,8 +161,6 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return makeTuple(instruction);
     case Op::tuplePart:
         return builder.CreateExtractValue(valueOf(instruction.first), instruction.second);
-    case Op::withPart:
-        return builder.CreateInsertValue(valueOf(instruction.first), valueOf(instruction.third), instruction.second);
     case Op::ifStart:
         startIf(valueOf(instruction.first));
         return nullptr;
@@ -755,12 +759,13 @@ llvm::Value* BodyLowerer::makeTuple(const program::Instruction& instruction) {
     return tuple;
 }
 
-// A number as docs/design/numbers.md writes it; a tuple as it is written, `(low := 2.0, high := 9.5)`, each part in
-// turn (docs/design/functions.md). The checker lets through only what prints.
+// A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or
+// `Vec2(x = 1.0, y = 2.0)`, each part in turn (docs/design/tuples.md, structs.md). The checker lets through only what
+// prints.
 void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) {
     const bool lineEnd = layout.ending == '\n';
     const bool plain = !layout.decimals && !layout.width && layout.ending != ' ';
-    if (!plain && !parts.program.types.isTuple(type)) {
+    if (!plain && !parts.program.types.hasParts(type)) {
         parts.runtime.printCell(builder, isWhole(type) ? widened(value, type) : value, type, layout.decimals,
                                 layout.width, layout.ending);
         return;
@@ -773,15 +778,17 @@ void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) 
         parts.runtime.printBool(builder, value, lineEnd);
         return;
     }
-    if (!parts.program.types.isTuple(type)) {
+    if (!parts.program.types.hasParts(type)) {
         parts.runtime.printInteger(builder, widened(value, type), !isUnsigned(type), lineEnd);
         return;
     }
     const program::BuiltType& shape = parts.program.types.shape(type);
+    const bool isStruct = shape.kind == program::BuiltKind::structure;
+    const std::string open = isStruct ? std::format("{}(", parts.names.text(shape.structName)) : "(";
     for (std::size_t part = 0; part < shape.parts.size(); ++part) {
-        std::string before = part == 0 ? "(" : ", ";
+        std::string before = part == 0 ? open : ", ";
         if (!shape.names.empty()) {
-            before += std::format("{} := ", parts.names.text(shape.names[part]));
+            before += std::format("{} {} ", parts.names.text(shape.names[part]), isStruct ? "=" : ":=");
         }
         parts.runtime.printText(builder, before);
         print(builder.CreateExtractValue(value, static_cast<unsigned>(part)), shape.parts[part],
@@ -1020,6 +1027,16 @@ llvm::Value* BodyLowerer::valueOf(std::uint32_t instruction) const {
 
 llvm::Value* BodyLowerer::slotOf(std::uint32_t local) const {
     return slots[local];
+}
+
+// The address of a part of a local, its path in Program::paths.
+llvm::Value* BodyLowerer::placeOf(std::uint32_t local, std::uint32_t path) {
+    std::vector<llvm::Value*> steps = {builder.getInt32(0)};
+    for (std::uint32_t step = 0; step < parts.program.paths[path]; ++step) {
+        steps.push_back(builder.getInt32(parts.program.paths[path + 1 + step]));
+    }
+    const Type whole = function.locals[program::LocalId{.value = local}].type;
+    return builder.CreateInBoundsGEP(typeOf(whole, parts.program.types, target->getContext()), slotOf(local), steps);
 }
 
 // The type of an instruction's first operand, which division shares with its second, and comparisons unless both are

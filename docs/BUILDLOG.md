@@ -103,3 +103,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `memcpy` and `memmove` are one copy, right for any overlap: LLVM may copy a value onto itself, and one comparison costs little. Speed waits for phase 4's benchmark.
 - Planted bugs caught: always copying upwards, the last block read late, a lone byte lost, a helper calling another. Without `-ffreestanding` the runtime doesn't build at all, as LLVM libc's headers then want `stdlib.h`.
 - No Caracal program calls them yet; the first large struct will.
+
+### `small-structs` (Dec 8 2026)
+
+- A struct is a type with named parts, as a tuple, and a definition called as a function, so fields by name, defaults and their messages came almost free from the user's choice that building follows a call's rules.
+- A part of a variable was read by loading the whole tuple, and changed by rebuilding it and storing it whole: the cost grew with the struct, not the field. Both are one step to the part now, for tuples too; `withPart` is gone.
+- A loop of structs is broken at the field that closes it. Taking out the first step instead could leave another way round.
+- A struct's message says "`y` is missing", as decided; a function's still says "`f` needs an argument for `y`".
+- Planted bugs caught: the path read back to front, `:=` printed for `=`, the whole read kept, only the first field compared, two structs made one type, a loop of structs let through.

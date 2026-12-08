@@ -223,7 +223,8 @@ std::string Context::describe(program::Type type) const {
     if (program.types.isTuple(type)) {
         return "a tuple " + name;
     }
-    return std::string(name.front() == 'I' ? "an " : "a ") + name;
+    // "an Interval[f64]", "an Account", "a Unit".
+    return (std::string_view("AEIOaeio").contains(name.front()) ? "an " : "a ") + name;
 }
 
 void Context::reportUnknown(base::NameId name, base::Span span) {

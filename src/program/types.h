@@ -103,21 +103,26 @@ constexpr std::uint64_t largestOf(Type type) {
 }
 
 // What a type built from others is: an interval `a .. b` or a range `a .. b by c` (docs/design/intervals.md), or a
-// tuple `(a, b)` (docs/design/tuples.md).
+// tuple `(a, b)` (docs/design/tuples.md), or a struct (docs/design/structs.md).
 enum class BuiltKind : std::uint8_t {
     interval,
     range,
     tuple,
+    structure,
 };
 
 struct BuiltType {
     BuiltKind kind;
-    // An interval's ends and a range's points: a number type. Unused by a tuple.
+    // An interval's ends and a range's points: a number type. Unused by a tuple and a struct.
     Type element = Type::nothing;
     // A tuple's parts, two or more, in order; and their names, as many, or none if its parts have none. A name is
     // part of the type (the user's rule), so `(x: f64, y: f64)` and `(y: f64, x: f64)` are two types.
     std::vector<Type> parts = {};
     std::vector<base::NameId> names = {};
+    // A struct's name and its definition's number, which makes it a type of its own whatever its fields; those are its
+    // `parts` and `names`, given once every struct has its type (TypeTable::setFields).
+    base::NameId structName = {};
+    std::uint32_t definition = 0;
 };
 
 /*
@@ -143,19 +148,39 @@ public:
         return isBuilt(type) && shape(type).kind == BuiltKind::tuple;
     }
 
+    bool isStruct(Type type) const {
+        return isBuilt(type) && shape(type).kind == BuiltKind::structure;
+    }
+
+    // Whether it is made of parts read one by one: a tuple or a struct.
+    bool hasParts(Type type) const {
+        return isTuple(type) || isStruct(type);
+    }
+
+    // A struct's fields, which are no part of what makes it one type, so it stays the same Type.
+    void setFields(Type type, std::vector<Type> fields, std::vector<base::NameId> names) {
+        BuiltType& built = shapes[static_cast<std::size_t>(type) - static_cast<std::size_t>(Type::firstBuilt)];
+        built.parts = std::move(fields);
+        built.names = std::move(names);
+    }
+
     std::size_t size() const {
         return shapes.size();
     }
 
     // As Caracal writes it: a box's label in `[ ]`, as `List[Particle]` (docs/design/syntax.md); a tuple's parts in
-    // brackets, each name before its type as a parameter's, `(low: f64, high: f64)`. With `tupleDepth`, tuples nested
-    // deeper than that are `…`, so a huge type is written in bounded time (docs/design/functions.md).
+    // brackets, each name before its type as a parameter's, `(low: f64, high: f64)`; a struct by its name. With
+    // `tupleDepth`, tuples nested deeper than that are `…`, so a huge type is written in bounded time
+    // (docs/design/functions.md).
     std::string name(Type type, const base::Interner& partNames,
                      std::optional<std::size_t> tupleDepth = std::nullopt) const {
         if (!isBuilt(type)) {
             return std::string(nameOf(type));
         }
         const BuiltType& built = shape(type);
+        if (built.kind == BuiltKind::structure) {
+            return std::string(partNames.text(built.structName));
+        }
         if (built.kind != BuiltKind::tuple) {
             return std::format("{}[{}]", built.kind == BuiltKind::interval ? "Interval" : "Range",
                                name(built.element, partNames, tupleDepth));
@@ -180,8 +205,12 @@ private:
         return static_cast<Type>(static_cast<std::size_t>(Type::firstBuilt) + row);
     }
 
-    // The whole shape as numbers: its kind, element, parts and names, the part count first so no two shapes meet.
+    // The whole shape as numbers: its kind, element, parts and names, the part count first so no two shapes meet; a
+    // struct's definition alone.
     static std::vector<std::uint32_t> keyOf(const BuiltType& shape) {
+        if (shape.kind == BuiltKind::structure) {
+            return {static_cast<std::uint32_t>(shape.kind), shape.definition};
+        }
         std::vector<std::uint32_t> key = {static_cast<std::uint32_t>(shape.kind),
                                           static_cast<std::uint32_t>(shape.element),
                                           static_cast<std::uint32_t>(shape.parts.size())};

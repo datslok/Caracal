@@ -85,6 +85,7 @@
 | [architecture/checker.md](architecture/checker.md) | The checker: the passes, one binding per name, did you mean, types, returns, its speed |
 | [architecture/calls.md](architecture/calls.md) | Calls in the checker: arguments matched, defaults filled in, a copy per argument types, the bodies' order |
 | [architecture/program.md](architecture/program.md) | The checked program: plain data, a body's flat run of instructions, blocks, `elif`, short-circuits, locals, the script |
+| [architecture/structs.md](architecture/structs.md) | Structs in the checker: a type of its own, built by a call's rules, its fields, `==`, its messages |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/runtime.md](architecture/runtime.md) | The runtime: freestanding C++ built twice (clang's bitcode for programs, GCC for the compiler), merged on use |

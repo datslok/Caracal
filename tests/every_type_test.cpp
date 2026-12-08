@@ -22,7 +22,7 @@
  */
 namespace {
 
-enum class Sort { whole, decimal, boolean, interval, range, tuple, notAValue };
+enum class Sort { whole, decimal, boolean, interval, range, tuple, structure, notAValue };
 
 struct Value {
     std::string code;
@@ -185,11 +185,12 @@ Answer changeAnswer(const std::string& op, Value left, const Value& right) {
     return number && number->type == left.type ? std::optional(shown(number->value, number->type)) : std::nullopt;
 }
 
-// Numbers of any two types compare by their true values (comparisons.md); bools and tuples only as equal or not. Every
-// bool here is true, and every tuple the same.
+// Numbers of any two types compare by their true values (comparisons.md); bools, tuples and structs only as equal or
+// not. Every bool here is true, and every tuple and struct the same.
 Answer comparison(const std::string& op, const Value& left, const Value& right) {
     const bool equality = op == "==" || op == "!=";
-    if (equality && left.sort == right.sort && (left.sort == Sort::boolean || left.sort == Sort::tuple)) {
+    if (equality && left.sort == right.sort &&
+        (left.sort == Sort::boolean || left.sort == Sort::tuple || left.sort == Sort::structure)) {
         return shownBool(op == "==");
     }
     if (!isNumber(left) || !isNumber(right)) {
@@ -293,9 +294,10 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
     const bool isBool = value.sort == Sort::boolean;
     const std::string ownType = !isWritten(value) ? value.type : value.sort == Sort::decimal ? "f64" : "i64";
     const Answer asNumber = isNumber(value) ? Answer(shown(value.number, ownType)) : std::nullopt;
-    add(std::format("print({})\n", value.code), isBool                      ? Answer("true")
-                                                : value.sort == Sort::tuple ? Answer("(1, 2.5)")
-                                                                            : asNumber);
+    add(std::format("print({})\n", value.code), isBool                          ? Answer("true")
+                                                : value.sort == Sort::tuple     ? Answer("(1, 2.5)")
+                                                : value.sort == Sort::structure ? Answer("Spot(x = 1, y = 2.5)")
+                                                                                : asNumber);
     add(std::format("print(-{})\n", value.code),
         isNumber(value) && !isUnsigned(value.type) ? Answer(shown(-value.number, ownType)) : std::nullopt);
     add(std::format("print(wrap({}))\n", value.code), cases[cases.size() - 2].answer);
@@ -337,7 +339,7 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
         add(std::format("print({} -> {})\n", value.code, type),
             allowed ? Answer(shown(value.number, type)) : std::nullopt);
     }
-    for (const std::string type : {"bool", "Interval[i64]", "Interval[f64]", "Range[i64]", "(i64, f64)"}) {
+    for (const std::string type : {"bool", "Interval[i64]", "Interval[f64]", "Range[i64]", "(i64, f64)", "Spot"}) {
         add(std::format("{} -> {}\n", value.code, type), std::nullopt);
         types.push_back(type);
     }
@@ -349,7 +351,7 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
 
 // The values every line may use, defined first. Consts are worked out while compiling, variables as the program runs.
 struct Values {
-    std::string setup = "double(x: i64) := 2 * x\nquiet() := print(0)\n";
+    std::string setup = "double(x: i64) := 2 * x\nquiet() := print(0)\nSpot := struct\n    x: i64\n    y: f64\n";
     std::vector<Value> left;
     std::vector<Value> right;
 };
@@ -381,7 +383,7 @@ Values valuesWith(const std::string& keyword) {
                                              {.code = "3.0", .sort = Sort::decimal, .number = 3}});
 
     values.setup += keyword + "yes := true\nwholes := 0 .. 5\ndecimals := 0.0 .. 5.0\nthrees := 0 .. 6 by 3\n";
-    values.setup += "pair := (1, 2.5)\n";
+    values.setup += "pair := (1, 2.5)\nspot := Spot(1, 2.5)\n";
     const std::vector<Value> others = {{.code = "yes", .sort = Sort::boolean, .type = "bool"},
                                        {.code = "true", .sort = Sort::boolean, .type = "bool"},
                                        {.code = "wholes", .sort = Sort::interval, .type = "Interval[i64]"},
@@ -391,6 +393,9 @@ Values valuesWith(const std::string& keyword) {
                                        {.code = "(0 .. 6 by 3)", .sort = Sort::range, .type = "Range[i64]"},
                                        {.code = "pair", .sort = Sort::tuple, .type = "(i64, f64)"},
                                        {.code = "(1, 2.5)", .sort = Sort::tuple, .type = "(i64, f64)"},
+                                       {.code = "spot", .sort = Sort::structure, .type = "Spot"},
+                                       {.code = "Spot(1, 2.5)", .sort = Sort::structure, .type = "Spot"},
+                                       {.code = "Spot", .sort = Sort::notAValue},
                                        {.code = "double", .sort = Sort::notAValue},
                                        {.code = "quiet()", .sort = Sort::notAValue},
                                        {.code = "print", .sort = Sort::notAValue},

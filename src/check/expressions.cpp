@@ -852,6 +852,10 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
             return tupleComparison(op, opSpan, left, right);
         }
     }
+    if (isEquality(op) && ((typeOf(left) && context.program.types.isStruct(left.type)) ||
+                           (typeOf(right) && context.program.types.isStruct(right.type)))) {
+        return structComparison(op, opSpan, left, right);
+    }
     for (const Operand* side : {&left, &right}) {
         if (isEquality(op) && typeOf(*side) && program::isBuilt(side->type)) {
             // Intervals' and ranges' equality waits for its decision (ROADMAP.md, the intervals' step).
@@ -1223,7 +1227,7 @@ Operand BodyChecker::membership(const Operand& number, const Operand& interval) 
         return broken;
     }
     const std::optional<Type> intervalType = typeOf(interval);
-    if (!intervalType || !program::isBuilt(*intervalType) || context.program.types.isTuple(*intervalType)) {
+    if (!intervalType || !program::isBuilt(*intervalType) || context.program.types.hasParts(*intervalType)) {
         context.report(diagnostics::Kind::mismatchedTypes, interval.span,
                        std::format("`in` tests against an interval or a range, such as `0 .. 10`, but this is {}",
                                    describeOperand(interval)));
@@ -1325,6 +1329,13 @@ Operand BodyChecker::index(base::Span closeSpan) {
     if (typeOf(base) && context.program.types.isTuple(base.type)) {
         return partAt(base, inside, span);
     }
+    if (typeOf(base) && context.program.types.isStruct(base.type)) {
+        const std::vector<base::NameId>& fields = context.program.types.shape(base.type).names;
+        context.report(diagnostics::Kind::noSuchField, span,
+                       std::format("a struct's field is read by its name, as in `{}.{}`", context.textOf(base.span),
+                                   fields.empty() ? "x" : context.names.text(fields.front())));
+        return {.kind = OperandKind::error, .span = span};
+    }
     if (base.kind != OperandKind::box) {
         context.report(diagnostics::Kind::notBuiltYet, span, "indexing isn't built yet");
         return {.kind = OperandKind::error, .span = span};
@@ -1367,6 +1378,14 @@ Operand BodyChecker::call(std::uint32_t node) {
         break;
     case OperandKind::error:
         break;
+    case OperandKind::type:
+        if (context.program.types.isStruct(callee.type)) {
+            const std::uint32_t definition = context.program.types.shape(callee.type).definition;
+            result =
+                callFunction({.kind = OperandKind::function, .span = callee.span, .id = definition}, arguments, span);
+            break;
+        }
+        [[fallthrough]];
     default:
         context.report(diagnostics::Kind::notCallable, callee.span, "this can't be called; it isn't a function");
         break;
@@ -1454,9 +1473,12 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                 context.report(diagnostics::Kind::partNamesDiffer, argument.span,
                                context.clashMessage(*clash, called.parameterSpans[index], argument.span));
             } else {
+                const std::string takes =
+                    called.builds ? std::format("`{}` is {}", context.names.text(called.parameterNames[index]),
+                                                describe(*parameterType))
+                                  : std::format("`{}` takes {} here", name, describe(*parameterType));
                 context.report(diagnostics::Kind::wrongArgumentType, argument.span,
-                               std::format("`{}` takes {} here, but this is {}", name, describe(*parameterType),
-                                           describeOperand(argument)));
+                               std::format("{}, but this is {}", takes, describeOperand(argument)));
             }
             fine = false;
         }
@@ -1467,6 +1489,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         std::ranges::any_of(called.parameterTypes, [](const std::optional<Type>& type) { return !type.has_value(); });
     if (!fine || (uncalledBody && needsCopy)) {
         return {.kind = OperandKind::error};
+    }
+    if (called.builds && !leavesDefaultOut) {
+        return buildStruct(called, arguments.values);
     }
     const std::vector<Type> key = copyKey(called, arguments).value();
     const std::optional<std::uint32_t> made =

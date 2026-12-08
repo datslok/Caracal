@@ -1,0 +1,49 @@
+# A struct's lines: its fields below it, indented, each with its type (docs/design/structs.md).
+# message at 16: expected-end-of-line: `struct` takes no `:` after it (1)
+# help: take out the `:`
+# fix sure: 16 (1) ""
+Colon := struct:
+    x: f64
+
+# message at 20: expected-end-of-line: a struct's fields go on the lines below, indented, each as in `x: f64` (1)
+SameLine := struct x: f64
+
+# message at 1: expected-block: `Empty` has no fields; they go on the lines below, indented, each as in `x: f64` (5)
+Empty := struct
+print(1)
+
+Untyped := struct
+    # message at 5: field-needs-type: a field needs its type, as in `x: f64` (1)
+    x
+    # message at 5: field-needs-type: a field needs its type, as in `y: f64` (1)
+    y = 2.0
+    # message at 5: field-needs-type: a field needs its type, as in `mass: f64` (4)
+    mass := 1.0
+    # message at 5: expected-name: expected a field, as in `x: f64` (1)
+    5: f64
+    z: f64
+
+Order := struct
+    x: f64 = 1.0
+    # message at 5: defaults-last: `y` has no default but follows `x`, which has one (1)
+    # help: move `y` before `x`, or give it a default
+    y: f64
+
+Deep := struct
+    x: f64
+        # message at 9: unexpected-indent: this line is indented more than the field above it (1)
+        y: f64
+    z: f64
+
+Later := struct
+    # message at 5: not-built-yet: `private` in a struct isn't built yet (7)
+    private x: f64
+    # message at 5: not-built-yet: `use` in a struct isn't built yet (3)
+    use Order
+    # message at 5: not-built-yet: a method in a struct isn't built yet (4)
+    area(self) := 1.0
+    # message at 5: not-built-yet: a method in a struct isn't built yet (4)
+    long(self) :=
+        return 2.0
+    # message at 12: expected-end-of-line: expected the end of the line; one statement goes on a line (5)
+    y: f64 extra
