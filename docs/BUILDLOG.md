@@ -143,3 +143,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Our own `memcpy` had never been called by a program, and crashed on addresses not a multiple of 16 (MISTAKES.md); fixed.
 - The whole suite also passed once with every tuple and struct by address, but for the two tests of the limits themselves.
 - Planted bugs caught: a read never copied, a call's own change not counted, parts apart copied, a copy half as long. One got through, a part outliving the struct it lies in; it has a test now.
+
+### `decide-interfaces` (Dec 8 2026)
+
+- The user chose fitting by methods with an optional, checked line. `Square: HasArea := struct` was recommended first; the user asked about long lists, and it can't be split over lines, so the line went inside the struct.
+- The user chose `implements` over the recommended `fits`. It is a keyword now; in a struct it says "isn't built yet".

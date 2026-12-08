@@ -96,6 +96,25 @@ c.moveBy(Vec2(1, 0))
 - **A written number takes the version's type:** `v * 2`.
 - **A written number fitting two versions** takes the one for its own type, `2` an i64 and `2.0` an f64; if neither is that, it's an error.
 
+## Fitting an interface
+
+**Rule (the user's, Dec 8 2026): a struct with the right methods fits an interface, nothing written; it may also say so, and then it's checked at the struct.** A `Square` that says it is `HasArea` but spells its method `aera` is an error there, "`Square` implements `HasArea`, but has no `area`".
+
+**Why:** scripts stay as light as Python, and a new interface fits structs already written, in other people's files too (Go); where it's written, a typo is caught at the struct, and a reader or an agent sees what the struct is for. All of it is checked while compiling, so it costs nothing at run time. Weighed: never written, one way only, but the typo shows only where the struct is used; and always written (Rust, Swift, and Mojo, which removed fitting by shape), where nothing fits by accident, but there is more to write and someone else's struct can't fit your interface without one more feature. Against it: two ways to write a struct, and a chance fit stays possible, a `Card` whose `draw()` draws from the deck fitting `Drawable`; rare, as the parameters and the result must match too ([research](../research/STRUCTS.md)).
+
+**Rule (the user's, Dec 8 2026): a struct says it with `implements`, on a line of its own inside,** commas between several, or more lines:
+
+```
+Player := struct
+    implements Drawable, Movable
+    implements Saveable
+    health: f64
+```
+
+**Why:** it stays readable however long the list grows, and sits beside `use Body`, a line of the same kind; Elixir's `@behaviour` is near it *(from memory)*. Weighed: `Player := struct(Drawable, Movable)`, which Python's readers know and brackets can split, but which there means inheritance; and `Player: Drawable, Movable := struct`, the `:` of `T: Ordered`, but only brackets join lines, so a long list couldn't be split, and `(A, B)` after a `:` is a tuple.
+
+**Why `implements`:** it's descriptive and honest (the user's reason), Java, TypeScript and PHP use it for just this, and nobody wants it as a variable's name. Weighed: `fits`, shorter and plainer, but a name for curve fits; `is`, the shortest, but Python's "the same object", and `is HasArea` reads badly; `promises`, but JavaScript's are something else.
+
 ## Reflection while compiling
 
 **Rule (the user's): code can loop over a struct's fields, and the compiler unrolls the loop while compiling.**

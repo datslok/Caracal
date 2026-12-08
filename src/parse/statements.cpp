@@ -817,7 +817,8 @@ bool Parser::parseStruct() {
 // A struct's line: `x: f64` or `x: f64 = 0.0`, read as a parameter is, or a method, read as a function is.
 bool Parser::parseField() {
     statementStart = here();
-    if (kind() == lex::TokenKind::privateKeyword || kind() == lex::TokenKind::useKeyword) {
+    if (kind() == lex::TokenKind::privateKeyword || kind() == lex::TokenKind::useKeyword ||
+        kind() == lex::TokenKind::implementsKeyword) {
         fail(diagnostics::Kind::notBuiltYet, std::format("`{}` in a struct isn't built yet", lex::spelling(kind())));
         return false;
     }

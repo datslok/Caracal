@@ -95,6 +95,7 @@ enum class TokenKind : std::uint8_t {
     endKeyword,
     byKeyword,
     keepKeyword,
+    implementsKeyword,
 };
 
 // How a symbol or keyword is written (`+`, `and`), for messages; empty for names, numbers and the rest.

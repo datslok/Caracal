@@ -145,6 +145,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
         - [x] `==` and printing work on every struct by themselves (structs.md): `research-structs`
         - [x] A small value read and changed by one call is copied first, `ball.moveBy(ball.velocity)` (parameters.md): `research-structs`
         - [x] A call writes nothing for `mut`, as for `keep` (parameters.md): `research-structs`
+        - [x] A struct fits an interface by its methods; it may say so, and is then checked (structs.md): `decide-interfaces`
+        - [x] It says so on a line of its own inside, `implements HasArea`; the word reserved (structs.md): `decide-interfaces`
     - [ ] The rest of both files' open questions, each decided before the part that needs it (DESIGN.md "Still open")
     - [x] Our own `memcpy` and `memmove`, which LLVM calls to copy a large struct (building.md): `memory-copies`
     - [x] Small structs: fields, building, reading, changing, copying, printing, `==` (structs.md): `small-structs`
