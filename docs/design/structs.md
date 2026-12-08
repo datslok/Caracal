@@ -75,6 +75,16 @@ total[T: Adds](p: Pair[T]) := p.first + p.second
 
 **Why:** it's short and reads as it is said, "p is a pair", as `double(x: Numeric)` does; Julia does the same *(from memory)*. Both forms are equally fast, one version made per type, and may do only what every type can. Weighed: always `swapped[T](p: Pair[T])`, one way, the line always showing that the pair holds some type, but with `T` written twice even when never used again. Against it: two ways to say "any pair".
 
+**Rule (the user's, Dec 9 2026): an operator's blank comes first on its line,** as it has no name to put it after:
+
+```
+[T: Adds](a: Pair[T]) + (b: Pair[T]) := Pair(a.first + b.first, a.second + b.second)
+```
+
+A long condition goes in a `where` before the `:=`, as in functions: `[T](a: Pair[T]) + (b: Pair[T]) where T: Adds := …`.
+
+**Why:** it's a function's first line with the name left out, `T` named before it's used, and reads like maths' "for every T that adds: a + b ≔ …". `(a: Pair) + (b: Pair)` isn't enough, as the two could be two kinds. Weighed: only a `where T: Adds` at the end, much as Julia *(from memory)*, the line starting the way it's used, but `T` is met before it's explained and `where` gets a second job; and inside the first side, `(a: Pair[T: Adds]) + (b: Pair[T])`, the shortest, but two sides of one kind look different. Against it: the line starts with the blank, before the operator is seen.
+
 ## Printing and `==`
 
 **Every struct prints by itself, as it is written** (told to the user with the rule below, Dec 8 2026): `Particle(mass = 2.0, charge = 0.5)`, so it can be pasted back, as a [tuple](tuples.md) can. Whether private fields show is still open.

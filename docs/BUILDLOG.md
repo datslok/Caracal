@@ -335,3 +335,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-any-pair` (Dec 9 2026)
 
 - A parameter `p: Pair` takes a `Pair` of anything, the user's choice: it reads as it is said, like `x: Numeric`.
+
+### `decide-operator-blank` (Dec 9 2026)
+
+- An operator's blank comes first on its line, the user's choice: a function's first line with the name left out.
