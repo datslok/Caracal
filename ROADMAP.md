@@ -171,6 +171,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] It is written `writtenWhole -> ThisType`, or `writtenDecimal` (structs.md): `decide-written-whole`
     - [x] That line of an interface, built with the check below: `interface-check`
     - [x] A function taking an interface, or with a `T`, uses only what is asked for ([how](docs/architecture/interface-check.md)): `interface-check`
+    - [x] Ordering researched ([ORDERED.md](docs/research/ORDERED.md)): `research-ordered`
     - [ ] Defining `<` on your own types, with `Ordered`; `@`, with matrices
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
 - [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](docs/architecture/generics.md): `generic-blanks`
