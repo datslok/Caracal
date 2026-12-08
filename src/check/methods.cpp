@@ -127,7 +127,7 @@ bool BodyChecker::mutArgumentsApart(const FunctionInfo& called, const OrderedArg
                                     : firstDepth < secondDepth ? std::format("`{}` is part of `{}`", second, first)
                                                                : std::format("`{}` is part of `{}`", first, second);
             context.report(diagnostics::Kind::mutOverlap, argument.span,
-                           std::format("`{}` changes both `{}` and `{}`, but here {}", context.names.text(called.name),
+                           std::format("`{}` changes both `{}` and `{}`, but here {}", context.nameOf(called),
                                        context.names.text(called.parameterNames[earlier]),
                                        context.names.text(called.parameterNames[index]), how));
             return false;
@@ -148,7 +148,8 @@ program::InstructionId BodyChecker::addressOf(const Operand& argument) {
 std::optional<diagnostics::Help> BodyChecker::mutHelp(base::NameId name) const {
     const auto found = std::ranges::find(info->parameterNames, name);
     const auto index = static_cast<std::size_t>(found - info->parameterNames.begin());
-    if (found == info->parameterNames.end() || info->defaults[index]) {
+    if (found == info->parameterNames.end() || info->isUnnamed || info->defaults[index] ||
+        info->parameterSignatures[index]) {
         return std::nullopt;
     }
     const std::string_view text = context.names.text(name);

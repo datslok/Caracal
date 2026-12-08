@@ -100,6 +100,11 @@ bool Parser::finishValue() {
              {{.text = "write `a if c else b`"}});
         return false;
     }
+    // Then the unnamed functions whose value it is, the innermost first.
+    while (!pending.empty() && pending.back().kind == Pending::Kind::mapsTo) {
+        add(NodeKind::unnamedFunction, pending.back().token);
+        pending.pop_back();
+    }
     return true;
 }
 

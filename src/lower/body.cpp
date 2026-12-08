@@ -22,6 +22,9 @@ namespace {
 // How the call stack names a function: a copy by its parameters as a definition writes them, `half(x: i64)`, so the
 // copies of one name are told apart (docs/design/errors.md).
 std::string stackName(const ProgramParts& parts, const program::Function& function) {
+    if (!function.written.empty()) {
+        return function.written;
+    }
     if (!function.symbol.empty()) {
         const auto side = [&](std::uint32_t parameter) {
             const program::Local& local = function.locals[program::LocalId{.value = parameter}];

@@ -60,7 +60,7 @@ std::optional<OrderedArguments> BodyChecker::matchArguments(const FunctionInfo& 
     if (std::optional<OrderedArguments> ordered = argumentsInOrder(called, arguments)) {
         return ordered;
     }
-    const std::string_view name = context.names.text(called.name);
+    const std::string_view name = context.nameOf(called);
     const std::size_t count = called.parameterNames.size();
     std::size_t placed = 0;
     while (placed < arguments.size() && !arguments[placed].argumentName) {
@@ -68,8 +68,8 @@ std::optional<OrderedArguments> BodyChecker::matchArguments(const FunctionInfo& 
     }
     bool fine = true;
     if (placed > count) {
-        // A method's `self` isn't written in the brackets, so it isn't counted.
-        const std::size_t unwritten = called.methodOf ? 1 : 0;
+        // A method's `self`, or an unnamed function's own value, isn't written in the brackets, so it isn't counted.
+        const std::size_t unwritten = called.methodOf || called.isUnnamed ? 1 : 0;
         const std::size_t takes = count - unwritten;
         context.report(diagnostics::Kind::wrongArgumentCount, callee.span,
                        std::format("`{}` {} {}{}, but was given {}", name, called.builds ? "has" : "takes", takes,

@@ -1,8 +1,8 @@
 #pragma once
 
 // The parser's insides, shared by its source files, one idea each: parse.cpp the loop over lines, blocks and
-// recovery; statements.cpp each kind of line; expression.cpp expressions; choice.cpp `a if c else b`; precedence.cpp
-// the operator table.
+// recovery; statements.cpp each kind of line; expression.cpp expressions; choice.cpp `a if c else b`; unnamed.cpp
+// `x => x^2`; precedence.cpp the operator table.
 // Everything else uses parse/parse.h.
 
 #include "parse/parse.h"
@@ -23,6 +23,7 @@ struct Pending {
     // `namedArgument`: a call's `name =`, waiting for its value; at the `=`.
     // `choiceIf` and `choiceElse`: an `a if` waiting for its condition's `else`, then for its second value; at the
     // `if`.
+    // `mapsTo`: an unnamed function's `=>`, waiting for its value.
     enum class Kind : std::uint8_t {
         binary,
         prefix,
@@ -32,7 +33,8 @@ struct Pending {
         namedPart,
         namedArgument,
         choiceIf,
-        choiceElse
+        choiceElse,
+        mapsTo
     };
     Kind kind;
     Group group = Group::power;
@@ -175,6 +177,8 @@ private:
     void failUnclosed();
     void failBrackets(const Pending& left);
     void failChain(const Pending& left);
+    bool endsNoInputs() const;
+    bool parseType();
 
     // choice.cpp
     const Pending* looseOperator() const;
@@ -184,6 +188,12 @@ private:
     bool reportedInSecondValue(Group group);
     void failFirstValue(const Pending& loose);
     bool finishValue();
+
+    // unnamed.cpp
+    bool startsUnnamed() const;
+    bool parseUnnamedStart();
+    void parseInput();
+    bool reportedChangeInUnnamed();
 
     lex::TokenKind kind() const {
         return tokens.tokens[here()].kind();
@@ -224,6 +234,8 @@ private:
     // The expression is a function body's first line, so an operator or `else` starting the next line at the same
     // indent goes on with it (the user's rule, docs/design/lines.md).
     bool linesUp = false;
+    // The expression is a type, which may be a function's.
+    bool readingType = false;
     // A failed line has reported its one message.
     bool failed = false;
     // The names the line defines, so a failure leaves an invalid definition at each rather than an error statement.

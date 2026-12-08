@@ -156,7 +156,10 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
             for (auto node = static_cast<std::uint32_t>(statement.begin); node < statement.end; ++node) {
                 const parse::NodeKind kind = context.node(node).kind;
                 const base::NameId name = context.nameAt(node);
-                if (kind == parse::NodeKind::bindingName && !context.scriptVariables[name.value]) {
+                // An unnamed function's input is no variable of the script's.
+                const bool isInput =
+                    node + 1 < statement.end && context.node(node + 1).kind == parse::NodeKind::parameter;
+                if (kind == parse::NodeKind::bindingName && !isInput && !context.scriptVariables[name.value]) {
                     context.scriptVariables[name.value] = {
                         .definedAt = context.nodeSpan(node).start,
                         .definition = node == first && isPlainDefinition(context, last) ? std::optional(statement)
@@ -281,6 +284,10 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
     }
     const std::uint32_t begin = shape.subtreeBegin(typeRoot);
     const base::Span span = context.nodeSpan(begin);
+    if (context.node(typeRoot).kind == parse::NodeKind::conversion) {
+        context.reportFunctionType(joined(span, context.nodeSpan(typeRoot - 1)));
+        return std::nullopt;
+    }
     if (begin != typeRoot || context.node(typeRoot).kind != parse::NodeKind::name) {
         context.report(diagnostics::Kind::notAType, span, "expected a type, such as i64 or f64");
         return std::nullopt;
@@ -305,6 +312,46 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
         context.report(diagnostics::Kind::notAType, span, "expected a type, such as i64 or f64");
         return std::nullopt;
     }
+}
+
+// `(f64, i64) -> f64`, a function's type in a first line: its inputs, brackets round several, and what it gives.
+std::optional<Type> signatureAt(Context& context, const TreeShape& shape, const FunctionInfo& info,
+                                std::uint32_t typeRoot) {
+    const std::uint32_t inputsRoot = shape.subtreeBegin(typeRoot - 1) - 1;
+    const std::uint32_t begin = shape.subtreeBegin(inputsRoot);
+    std::vector<std::uint32_t> roots = {inputsRoot};
+    const parse::NodeKind kind = context.node(inputsRoot).kind;
+    if (kind == parse::NodeKind::tuple || kind == parse::NodeKind::paren) {
+        roots.clear();
+        // The inputs' roots, last first: each subtree ends just before the next.
+        for (std::uint32_t node = inputsRoot - 1; node > begin; node = shape.subtreeBegin(node) - 1) {
+            roots.insert(roots.begin(), node);
+        }
+    }
+    program::BuiltType built = {.kind = program::BuiltKind::signature};
+    roots.push_back(typeRoot - 1);
+    bool fine = true;
+    for (const std::uint32_t root : roots) {
+        const base::Span span = joined(context.nodeSpan(shape.subtreeBegin(root)), context.nodeSpan(root));
+        if (context.node(root).kind == parse::NodeKind::typedPart) {
+            context.report(diagnostics::Kind::notBuiltYet, span, "a name in a function's type isn't built yet");
+            fine = false;
+            continue;
+        }
+        const std::optional<Type> type = typeAt(context, shape, root);
+        const bool isBlank = type && context.holdsBlank(info, *type);
+        if (isBlank) {
+            context.report(diagnostics::Kind::notBuiltYet, span, "a blank in a function's type isn't built yet");
+        }
+        fine = fine && type && !isBlank;
+        built.parts.push_back(type.value_or(Type::nothing));
+    }
+    if (!fine) {
+        return std::nullopt;
+    }
+    built.element = built.parts.back();
+    built.parts.pop_back();
+    return context.program.types.intern(std::move(built));
 }
 
 // The interface a function's parameter takes, if its type is one's name; a field, an operator's side and an interface's
@@ -430,7 +477,13 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     const std::optional<std::uint32_t> interface = typed ? interfaceAt(context, info, annotation - 1) : std::nullopt;
     std::optional<Type> type;
     std::optional<std::size_t> blank;
-    if (typed && !interface) {
+    std::optional<Type> signature;
+    if (typed && !info.builds && !info.symbol && !info.isAsked &&
+        context.node(annotation - 1).kind == parse::NodeKind::conversion) {
+        signature = signatureAt(context, shape, info, annotation - 1);
+        info.signatureBroken = info.signatureBroken || !signature;
+        type = signature ? std::nullopt : std::optional(Type::nothing);
+    } else if (typed && !interface) {
         type = typeAt(context, shape, annotation - 1);
         info.signatureBroken = info.signatureBroken || !type;
         blank = type ? blankTaken(context, info, *type, context.nodeSpan(nameNode), defaulted) : std::nullopt;
@@ -451,6 +504,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     info.parameterMuts.push_back(isMut);
     info.parameterTypes.push_back(type);
     info.parameterInterfaces.push_back(interface);
+    info.parameterSignatures.push_back(signature);
     info.parameterBlanks.push_back(blank);
     info.defaults.push_back(defaultNodes);
     info.brokenDefaults.push_back(false);
@@ -489,6 +543,7 @@ void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base:
     info.parameterMuts.insert(info.parameterMuts.begin(), true);
     info.parameterTypes.insert(info.parameterTypes.begin(), info.methodOf);
     info.parameterInterfaces.insert(info.parameterInterfaces.begin(), std::nullopt);
+    info.parameterSignatures.insert(info.parameterSignatures.begin(), std::nullopt);
     info.parameterBlanks.insert(info.parameterBlanks.begin(), std::nullopt);
     info.defaults.insert(info.defaults.begin(), std::nullopt);
     info.brokenDefaults.insert(info.brokenDefaults.begin(), false);
@@ -503,12 +558,14 @@ void readSelf(Context& context, FunctionInfo& info) {
     }
     const std::optional<Type> written = info.parameterTypes.front();
     const bool otherType = written && *written != Type::nothing && *written != *info.methodOf;
-    if (otherType || info.parameterInterfaces.front() || info.parameterBlanks.front()) {
+    if (otherType || info.parameterInterfaces.front() || info.parameterSignatures.front() ||
+        info.parameterBlanks.front()) {
         context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
                        std::format("`self` is always {} here, so it needs no type", context.describe(*info.methodOf)));
     }
     info.parameterTypes.front() = info.methodOf;
     info.parameterInterfaces.front() = std::nullopt;
+    info.parameterSignatures.front() = std::nullopt;
     info.parameterBlanks.front() = std::nullopt;
     if (info.defaults.front()) {
         context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
@@ -534,6 +591,10 @@ void readSignature(Context& context, FunctionInfo& info) {
         info.writtenReturnType = typeAt(context, shape, last - 1);
     }
     for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
+        // An unnamed function in a default has inputs of its own.
+        if (context.node(node).kind == parse::NodeKind::unnamedStart) {
+            node = shape.closingOf(node);
+        }
         readParameter(context, shape, info, node);
     }
     context.scopes.close();
@@ -992,7 +1053,10 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     workOutScriptConsts(context);
     // After the consts, which a default may use; before any call, which may leave one out.
     for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
-        BodyChecker(context, BodyChecker::DefinitionDefaults{.definition = id}).checkDefaults();
+        // An unnamed function, made in a const's formula, has none.
+        if (!context.functions[id].isUnnamed) {
+            BodyChecker(context, BodyChecker::DefinitionDefaults{.definition = id}).checkDefaults();
+        }
     }
     // The script's function follows the functions with every type written, so each of theirs is its place in the
     // file; copies made for calls come after.

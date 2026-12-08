@@ -183,12 +183,13 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] A line that only works out a value, `- p`, is an error (lines.md)
     - [x] Long `if`, `while` and `for` lines, indented one level more than their block (lines.md)
     - [x] The piecewise form: `else` on the next line, one value below `:=` without `return` (lines.md)
-- [ ] Functions as values, `x => x^2` (function-values.md)
+- [x] Functions as values, `x => x^2` (function-values.md), [how](docs/architecture/function-values.md): `function-values`
     - [x] Researched ([FUNCTION_VALUES.md](docs/research/FUNCTION_VALUES.md)): `research-function-values`
     - [x] A variable inside one keeps the value of then, with a warning (function-values.md): `research-function-values`
     - [x] Its body is one value, never a block (function-values.md): `research-function-values`
     - [x] A function's type is written `f: f64 -> f64` (function-values.md): `research-function-values`
-    - [ ] Its open questions decided, then built
+    - [x] Passed by name, unnamed, kept in a variable, the types written; the warning; lesson 9: `function-values`
+    - [ ] The rest of its open questions (FUNCTION_VALUES.md); another function in a variable, with lists
 - [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](docs/architecture/generics.md): `generic-blanks`
     - [ ] A `T` inside another type, `p: (T, T)`, with lists; a default for a `T`
 - [x] The last position is `last`, not `end`, which is free as a name (intervals.md): `last-for-end`

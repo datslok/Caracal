@@ -43,7 +43,7 @@ bool BodyChecker::followChoice() {
         }
         if (open.part == ChoicePart::first && cursor == open.nodes.condition) {
             // Off the stack, so nothing in the second value reads it there, where it may not have run.
-            open.first = pop();
+            open.first = asValue(pop());
             if (open.started) {
                 emit({.op = Op::choiceElse});
             }
@@ -79,7 +79,7 @@ void BodyChecker::startChoice(OpenChoice& open) {
 
 // Both values are known: each is turned into the type they share, in its own branch.
 Operand BodyChecker::endChoice(std::uint32_t node) {
-    const Operand second = pop();
+    const Operand second = asValue(pop());
     const OpenChoice open = std::move(openChoices.back());
     openChoices.pop_back();
     const Operand& first = open.first;

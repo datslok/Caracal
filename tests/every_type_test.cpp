@@ -460,7 +460,7 @@ Values valuesWith(const std::string& keyword) {
                                              {.code = "3.0", .sort = Sort::decimal, .number = 3}});
 
     values.setup += keyword + "yes := true\nwholes := 0 .. 5\ndecimals := 0.0 .. 5.0\nthrees := 0 .. 6 by 3\n";
-    values.setup += "pair := (1, 2.5)\nspot := Spot(1, 2.5)\n";
+    values.setup += "pair := (1, 2.5)\nspot := Spot(1, 2.5)\nsame := x => x\n";
     const std::vector<Value> others = {{.code = "yes", .sort = Sort::boolean, .type = "bool"},
                                        {.code = "true", .sort = Sort::boolean, .type = "bool"},
                                        {.code = "wholes", .sort = Sort::interval, .type = "Interval[i64]"},
@@ -477,6 +477,9 @@ Values valuesWith(const std::string& keyword) {
                                        {.code = "quiet()", .sort = Sort::notAValue},
                                        {.code = "print", .sort = Sort::notAValue},
                                        {.code = "sqrt", .sort = Sort::notAValue},
+                                       // A function as a value: nothing but a call takes it.
+                                       {.code = "same", .sort = Sort::notAValue},
+                                       {.code = "(x => 5)", .sort = Sort::notAValue},
                                        {.code = "i64", .sort = Sort::notAValue},
                                        {.code = "Interval", .sort = Sort::notAValue}};
     values.left.insert(values.left.end(), others.begin(), others.end());

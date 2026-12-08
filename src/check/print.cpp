@@ -162,6 +162,9 @@ std::optional<std::string> BodyChecker::unprintable(Type type) const {
         return "printing an interval isn't built yet";
     case program::BuiltKind::range:
         return "printing a range isn't built yet";
+    case program::BuiltKind::function:
+        return "printing a function isn't built yet";
+    case program::BuiltKind::signature:
     case program::BuiltKind::tuple:
     case program::BuiltKind::structure:
         break;

@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -219,6 +220,8 @@ struct Function {
     // An operator's definition has its symbol instead of a name; the call stack shows it as written,
     // `(v: Vec2) * (k: f64)`.
     std::string_view symbol = {};
+    // An unnamed function as it is written, `x => x^2`, which the call stack shows.
+    std::string written = {};
     // Where it is defined: its name; for the script, its file's first byte.
     base::Position at = {};
     Type returnType = Type::nothing;

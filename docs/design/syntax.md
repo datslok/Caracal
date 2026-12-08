@@ -138,7 +138,7 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 | `and`; `or` | Each with itself; `and` with `or` needs brackets |
 | `a if c else b` | Loosest; brackets round `a` or `b` if it has an operator other than a sign or `^`, but `else not b` is fine (below) |
 
-`@` and `=>` join the table in the phases that build them.
+`=>` is looser than all of them: everything after it is the function's ([functions as values](function-values.md)); after an operator or `else`, an unnamed function needs brackets. `@` joins the table in the phase that builds it.
 
 - **Rule (the user's, Dec 4 2026): `->` sits below arithmetic and above comparisons, and an operator after its type needs brackets.** `a + b -> f64` converts the sum; `speed -> f64 < limit` compares the converted value; `i -> f64 * dt` is an error offering `(i -> f64) * dt`. **Why:** `a + b -> f64 * 2` could be read two ways, and Caracal writes such lines so only one is left; Swift's `as` sits in the same place, while Rust's `as`, tighter than `*`, makes `a * b as f64` convert only `b`, a known trap ([research](../research/PRECEDENCE.md)).
 - **Rule (the user's, Dec 8 2026): in `a if c else b`, a side that is a sum, a product or similar needs brackets.** `10 + bonus if won else 0` is an error offering `10 + (bonus if won else 0)` or `(10 + bonus) if won else 0`; `0 if lost else score + 10` likewise. The condition needs none, nor do `-x if x < 0 else x` and `x^2 if x > 0 else 0`. **Why:** Python gives 0 for the first when you lose, where many expect 10, a known trap ([research](../research/CONDITIONAL_VALUES.md)). Weighed: Python's way, which reads like a piecewise function on paper, `n // 2 if n % 2 == 0 else 3 * n + 1`; allowing it later breaks no program.

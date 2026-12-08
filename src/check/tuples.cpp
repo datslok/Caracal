@@ -15,7 +15,7 @@ using program::Type;
 Operand BodyChecker::tuple(base::Span closeSpan) {
     std::vector<Operand> parts;
     while (operands.back().kind != OperandKind::parenStart) {
-        parts.insert(parts.begin(), pop());
+        parts.insert(parts.begin(), asValue(pop()));
     }
     const base::Span span = joined(pop().span, closeSpan);
     const OperandKind first = parts.front().kind;
@@ -121,6 +121,12 @@ bool Context::partNamesFine(const std::vector<PartName>& parts, bool inType, std
 bool Context::fitsExceptNames(Type from, Type to) const {
     if (from == to) {
         return true;
+    }
+    if (program.types.isFunction(from) && program.types.isFunction(to)) {
+        // The same function, then taken as a written type: one value.
+        const program::BuiltType& one = program.types.shape(from);
+        const program::BuiltType& other = program.types.shape(to);
+        return one.definition == other.definition && one.parts == other.parts && one.element == Type::nothing;
     }
     if (!program.types.isTuple(from) || !program.types.isTuple(to)) {
         return false;

@@ -1,0 +1,155 @@
+Ball := struct
+    mass: f64
+    x: f64
+
+# message at 16: missing-argument: `(x, x) => x` needs an argument for `x` (1)
+# note at 87:1: f is the function `(x, x) => x` and x is an i64 in this copy, made by the call (21)
+apply(f, x) := f(x)
+at(f: f64 -> f64, x: f64) := f(x)
+both(f: (f64, f64) -> f64) := f(1, 2)
+bump(x: mut i64) := x += 1
+positive(x) := x > 0
+show(x) := print(x)
+scaled(x, k = 2) := k * x
+decimal(x: f64) := x
+k := 2
+t := 1.5
+
+# A name is looked up where the function is written, once, whatever the calls.
+# message at 14: unknown-name: `offest` isn't defined (6)
+typo := x => offest * x
+apply(typo, 1)
+apply(typo, 1.5)
+# message at 16: unknown-name: `later` isn't defined (5)
+apply(x => x + later, 1)
+later := 5
+
+# What it keeps can't change, nor can its input.
+# message at 17: outer-cant-change: `bump` changes `k`, but an unnamed function only keeps its value (1)
+# note at 5:16: x is an i64 in this copy, made by the call (4)
+# note at 1: f is the function `x => bump(k)` and x is an i64 in this copy of `apply`, made by the call (22)
+apply(x => bump(k), 1)
+# message at 17: parameter-cant-change: `bump` changes `x`, a parameter, which can't change (1)
+# note at 5:16: x is an i64 in this copy, made by the call (4)
+# note at 1: f is the function `x => bump(x)` and x is an i64 in this copy of `apply`, made by the call (22)
+apply(x => bump(x), 1)
+
+# A mistake inside shows the call.
+# message at 12: not-a-bool: `x` is an i64, not a bool (1)
+# note at 5:16: x is an i64 in this copy, made by the call (4)
+# note at 1: f is the function `x => x and true` and x is an i64 in this copy of `apply`, made by the call (25)
+# help: compare it, as in `x != 0`
+apply(x => x and true, 1)
+# message at 16: not-a-bool: `x` is an i64, not a bool (1)
+# note at 5:16: x is an i64 in this copy, made by the call (4)
+# note at 1: f is the function `x => not x` and x is an i64 in this copy of `apply`, made by the call (20)
+# help: compare it, as in `x != 0`
+apply(x => not x, 1)
+
+# The wrong number of arguments.
+square := x => x^2
+# message at 1: wrong-argument-count: `x => x^2` takes 1 argument, but was given 2 (6)
+square(1, 2)
+# message at 1: missing-argument: `x => x^2` needs an argument for `x` (6)
+square()
+# message at 1: wrong-argument-count: `at` takes 2 arguments, but was given 3 (2)
+at(square, 1, 2)
+three := (p, q, r) => p
+# message at 6: wrong-argument-type: `f` is a function (f64, f64) -> f64, but `(p, q, r) => p` takes 3 arguments, not 2 (5)
+both(three)
+
+# The wrong kind of function, told where it is given.
+# message at 4: wrong-argument-type: `f` is a function f64 -> f64, but `positive` gives a bool, not an f64 (8)
+at(positive, 1)
+# message at 4: wrong-argument-type: `f` is a function f64 -> f64, but `show` gives nothing, not an f64 (4)
+at(show, 1)
+# message at 4: wrong-argument-type: `f` is a function f64 -> f64, but this is a whole number (1)
+at(5, 1)
+# message at 4: wrong-argument-type: `f` is a function f64 -> f64, but `bump` changes `x`, which a function given here can't (4)
+at(bump, 1)
+# message at 4: wrong-argument-type: `f` is a function f64 -> f64, but `clamp` can't be given by name yet; write `(a, b) => clamp(a, b)` (5)
+at(clamp, 1)
+# message at 6: wrong-argument-type: `f` is a function (f64, f64) -> f64, but `sin` takes 1 argument, not 2 (3)
+both(sin)
+both(scaled)
+# message at 6: wrong-argument-type: `f` is a function (f64, f64) -> f64, but `at` can't take what it would be given (2)
+both(at)
+wholes(f: i64 -> i64) := f(1)
+# message at 8: wrong-argument-type: `f` is a function i64 -> i64, but `sqrt` gives an f64, not an i64 (4)
+wholes(sqrt)
+# message at 8: wrong-argument-type: `f` is a function i64 -> i64, but `decimal` gives an f64, not an i64 (7)
+wholes(decimal)
+# message at 31: wrong-argument-type: `f` is a function i64 -> i64, but this is a function f64 -> f64 (1)
+pass(f: f64 -> f64) := wholes(f)
+pass(sin)
+# message at 13: unknown-name: `missing` isn't defined (7)
+at(x => x + missing, 1)
+
+# Checked where it is written, called or not.
+# message at 25: not-a-bool: `f(1)` is an f64, not a bool (4)
+# help: compare it, as in `f(1) != 0`
+never(f: f64 -> f64) := f(1) and true
+# message at 28: wrong-argument-count: `f` takes 1 argument, but was given 2 (1)
+neverTwo(f: f64 -> f64) := f(1, 2)
+# message at 31: wrong-argument-type: `f` takes an f64 here, but this is a bool (4)
+neverBool(f: f64 -> f64) := f(true)
+
+# Not built yet.
+g := sin
+# message at 1: not-built-yet: `g` holds a function, and giving it another isn't built yet (1)
+g = cos
+# message at 7: not-built-yet: printing a function isn't built yet (1)
+print(g)
+# message at 7: not-built-yet: comparing functions isn't built yet (6)
+print(g == g)
+# message at 7: not-built-yet: printing a function isn't built yet (6)
+print((1, g))
+h := scaled
+# message at 1: not-built-yet: leaving out `k` isn't built yet when `scaled` is called through a variable (1)
+h(1)
+# message at 3: not-built-yet: naming an argument isn't built yet when a function is called through a variable (1)
+h(x = 1, k = 2)
+# message at 5: not-built-yet: so far a function's type goes only after a parameter's name, as in `f: f64 -> f64` (10)
+f2: f64 -> f64 = sin
+# message at 13: not-built-yet: so far a function's type goes only after a parameter's name, as in `f: f64 -> f64` (10)
+giver(x) -> f64 -> f64 := sin
+# message at 10: too-few-parts: a tuple has two or more parts, so this can't be one (1)
+# help: take out the name for the type alone
+named(f: (x: f64) -> f64) := 1
+# message at 13: not-built-yet: a blank in a function's type isn't built yet (1)
+# message at 18: not-built-yet: a blank in a function's type isn't built yet (1)
+blank[T](f: T -> T, x: T) := f(x)
+# message at 12: not-constant: a const is worked out while compiling, from numbers and other consts only (3)
+const c := sin
+# message at 12: not-constant: a const is worked out while compiling, from numbers and other consts only (6)
+const d := x => x
+# message at 1: mismatched-types: `+` takes numbers, but this is the function `sin` (1)
+g + 1
+# message at 13: mismatched-types: the two values around `if` and `else` have one type, but these are the function `sin` and the function `cos` (2)
+pick := sin if k > 1 else cos
+two(x) :=
+    if x > 0:
+        return sin
+    # message at 12: return-types-differ: `two` returns the function `sin` on line 79 but the function `y => y` on line 80 (6)
+    return y => y
+
+# Through itself, with no end.
+# message at 10: recursion-needs-return-type: `x => x(x)` calls itself before any `return` says what it gives (1)
+# note at 84:1: x is the function `x => x(x)` in this copy, made by the call (12)
+# help: give it a name, as in `f(x) -> f64 :=`
+again := x => x(x)
+again(again)
+
+# Two inputs of one name, and one taken.
+# message at 11: already-defined: `x` is already defined on line 87 (1)
+apply((x, x) => x, 1)
+# message at 7: already-defined: `sin` is built in (3)
+# note at 5:16: sin is an i64 in this copy, made by the call (4)
+# note at 1: f is the function `sin => sin` and x is an i64 in this copy of `apply`, made by the call (20)
+# help: pick another name
+apply(sin => sin, 1)
+
+# An input is no variable of the script's, so a function using its name hears only that it isn't defined.
+apply(side => side^2, 1)
+# message at 11: unknown-name: `side` isn't defined (4)
+area() := side^2

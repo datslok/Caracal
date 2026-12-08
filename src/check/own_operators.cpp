@@ -12,6 +12,9 @@ namespace check {
 using program::Type;
 
 std::string_view Context::nameOf(const FunctionInfo& info) const {
+    if (!info.written.empty()) {
+        return info.written;
+    }
     return info.symbol ? lex::spelling(*info.symbol) : names.text(info.name);
 }
 

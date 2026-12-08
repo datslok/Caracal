@@ -16,7 +16,7 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 
 ## Files
 
-`parser.h` holds the class; `parse.cpp` the loop over lines, blocks and recovery; `statements.cpp` each kind of line; `expression.cpp` expressions; `choice.cpp` `a if c else b`; `precedence.cpp` the operator table; `tree.cpp` `shapeOf` and `topLevelStatements`; `parse.h` the entry point.
+`parser.h` holds the class; `parse.cpp` the loop over lines, blocks and recovery; `statements.cpp` each kind of line; `expression.cpp` expressions; `choice.cpp` `a if c else b`; `unnamed.cpp` `x => x^2` ([function-values.md](function-values.md)); `precedence.cpp` the operator table; `tree.cpp` `shapeOf` and `topLevelStatements`; `parse.h` the entry point.
 
 ## Lines and blocks
 
@@ -44,7 +44,7 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 - **A forgotten `:` at a header's end** is reported (`expected-colon`) and taken as written, so the block below is still read; its fix, `sure`, puts the `:` right after the line's last token, before any comment.
 - **No block below a header:** `expected-block` and an empty block marked with the error. **A block below no header:** `unexpected-indent` once, its lines read as if they weren't indented.
 - **Its messages:** `expected-expression`, `expected-closing-bracket`, `expected-end-of-line`, `brackets-needed` (both readings shown), `mixed-chain` (the fix with `and`), `expected-colon`, `expected-block`, `header-after-colon`, `body-and-block`, `unexpected-indent`, `misplaced-clause`, `expected-name`, `expected-in`, `expected-equal`, `too-few-parts`, `defaults-last`, `underscore-holds-nothing`, `names-in-brackets`, `tuple-needs-brackets`. An error token from the lexer adds no second message.
-- **Not yet:** a comma after the last argument is refused until decided (`docs/DESIGN.md`, "Still open"); lists, `=>` and `@` come with their phases.
+- **Not yet:** a comma after the last argument is refused until decided (`docs/DESIGN.md`, "Still open"); lists, dictionaries and `@` come with their phases.
 
 ## Speed
 

@@ -255,6 +255,10 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
                 std::format("its `{}` takes {} for `{}`, not {}", name, describe(*taken), parameter, describe(wanted)));
             return;
         }
+        if (method.parameterSignatures[index]) {
+            misfit(std::format("its `{}` takes a function for `{}`, not {}", name, parameter, describe(wanted)));
+            return;
+        }
         if (method.parameterInterfaces[index]) {
             const Fit inner = fitOf(wanted, *method.parameterInterfaces[index], at, open);
             if (inner.needs || inner.unknown) {
@@ -345,6 +349,12 @@ BodyChecker::Fit BodyChecker::argumentsFit(const FunctionInfo& called, const Ord
             continue;
         }
         const Operand& argument = arguments.values[next++];
+        if (called.parameterSignatures[index]) {
+            Fit fit = signatureFit(argument, *called.parameterSignatures[index]);
+            if (!fit.fits()) {
+                return fit;
+            }
+        }
         if (!called.parameterInterfaces[index]) {
             continue;
         }

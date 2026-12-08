@@ -1,0 +1,42 @@
+# Functions as values, in the compiler
+
+Covers: `src/check/function_values.cpp`, `src/check/changed_since.cpp`, `src/parse/unnamed.cpp`, `tests/function_value_test.cpp`
+
+How `integrate(x => k * x, 0, 1)` is read, checked and run. Decided in `docs/design/function-values.md`.
+
+## Reading
+
+- **`x => value`** is an `unnamedStart`, a `parameters` node holding the inputs, the value, then `unnamedFunction` at the `=>`. The `=>` waits on the expression's stack (`mapsTo`) until the value ends at a comma, a closing bracket or the line's end, so everything after it is the function's.
+- **A `(` starts one** if its `)` is followed by `=>`; the look stops at the next bracket, so no token is looked at by two.
+- **A type** (`parseType`) may be a function's: `f64 -> f64` is the `conversion` node that `->` makes anywhere, `()` before the `->` a `tuple` node with no parts.
+
+## The value
+
+- **Its type says which function it is** (`BuiltKind::function`): the definition's number, or a built-in function's past `firstMathsDefinition`. So a function taking one gets a copy per function it is given, as for any type left out ([calls.md](calls.md)), and `f(x)` inside is a direct call. Compiling grows with the functions passed in; running costs nothing.
+- **The value holds only what an unnamed function kept,** the type's parts. A named one is an empty LLVM struct. A large one goes by address, as any struct does ([large-structs.md](large-structs.md)).
+- **A function's name becomes a value** (`asValue`) where one is given, defined, returned, chosen or put in a tuple; anywhere else it is still `not-a-value`, "call it with `()`".
+
+## An unnamed function
+
+- **`makeUnnamed`** makes a definition (`FunctionInfo::isUnnamed`) for each body it is made in, so the types it keeps are known, and the walk jumps over its nodes. `Context::functions` is a deque, so a definition being read stays where it is.
+- **Its first parameter is the function value,** as a method's is `self`, and a call of it goes the way of a method's. `defineKept` reads each kept variable out of it, as a local that can't change.
+- **Every name it uses is looked up where it is written** (`namesUsed`), so an unknown one is told once, with no notes about copies. Its inputs may have the name of a variable outside. A const or a `T` keeps its meaning (`keptMeanings`).
+
+## Calling one
+
+- **`prepareCall`** runs before each call is checked: a callee that is a function value is replaced by the function it is (`calledThrough`). A paused body runs it again and finds nothing to do.
+
+## A written type, `f: f64 -> f64`
+
+- **A `signature` type** (`BuiltKind::signature`) is kept in `parameterSignatures`, the parameter's own type left out, as for an interface.
+- **What is given is checked at the call** (`signatureFit`): called with the inputs' types, does it give what is asked? Its body may have to be checked first, as at a call.
+- **Inside, the value's type also holds the signature** (`withSignature`), so a call through it converts the arguments going in and the answer coming out (`Operand::gives`).
+- **The function taking it is checked where it is written,** called or not ([interface-check.md](interface-check.md)), with a stand-in that is any function of that type (`anyFunction`).
+
+## The warning
+
+`changed_since.cpp` follows a finished body's instructions, with what each function variable kept and which of it changed since. Branches join at their end, a `return` or `break` ends its way, and loops are followed again until nothing new comes round. `x => ball.mass * x` watches only `mass`. It runs only for a body that makes a function keeping a variable, and only without errors.
+
+## Not built yet
+
+Another function in a variable that holds one, printing and comparing functions, a left-out default or a named argument through a variable, types for an unnamed function's inputs, a function's type anywhere but after a parameter's name, a `T` in it, and `clamp` and `fastPower` given by name to a written type.

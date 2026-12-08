@@ -53,6 +53,8 @@ CARACAL_NODE(blanksStart, 0, blanksStart)
 CARACAL_NODE(whereStart, 0, whereStart)
 CARACAL_NODE(blank, 0, blank)
 CARACAL_NODE(condition, 0, condition)
+// At an unnamed function's first token (docs/design/function-values.md).
+CARACAL_NODE(unnamedStart, 0, unnamedStart)
 // At the struct's name.
 CARACAL_NODE(structStart, 0, structStart)
 // At the interface's name; and at the `implements` of a struct's line.
@@ -65,7 +67,8 @@ CARACAL_NODE(valuesStart, 0, valuesStart)
 
 // Expressions. An operator's token says which it is.
 CARACAL_NODE(paren, untilStart, parenStart)
-// Brackets holding parts split by commas, two or more (docs/design/tuples.md); at the `)`.
+// Brackets holding parts split by commas, two or more (docs/design/tuples.md); at the `)`. With none, the inputs of a
+// function's type, `() -> f64`.
 CARACAL_NODE(tuple, untilStart, parenStart)
 // At the `:=`: the part's name and its value.
 CARACAL_NODE(namedPart, 2, namedPart)
@@ -88,6 +91,8 @@ CARACAL_NODE(chainedComparison, 2, chainedComparison)
 CARACAL_NODE(conversion, 2, conversion)
 // `a if c else b`, at the `if`: the first value, the condition and the second value, as written.
 CARACAL_NODE(choice, 3, choice)
+// `x => x^2`, at the `=>`: the parameters, each a name alone, then the value.
+CARACAL_NODE(unnamedFunction, untilStart, unnamedStart)
 
 // Statements.
 CARACAL_NODE(expressionStatement, 1, expressionStatement)

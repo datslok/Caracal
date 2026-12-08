@@ -53,8 +53,8 @@ TEST(learnKnowsEveryLessonAMessageNames) {
 TEST(learnAloneListsTheLessons) {
     const driver::RunResult result = learn({});
     CHECK_EQUAL(result.exitCode, 0);
-    CHECK(result.output.contains("  caracal learn first-program  Your first program\n"));
-    CHECK(result.output.contains("  caracal learn loops          Loops\n"));
+    CHECK(result.output.contains("  caracal learn first-program        Your first program\n"));
+    CHECK(result.output.contains("  caracal learn loops                Loops\n"));
 }
 
 TEST(learnShowsALesson) {
