@@ -324,7 +324,7 @@ std::unique_ptr<BodyChecker> startBody(Context& context, std::uint32_t copy) {
 /*
  * Checks a body and every body it needs first: a call of a function whose return type is left out pauses the caller,
  * its names hidden, until that function is checked. The paused bodies wait on a stack of the checker's own, so a long
- * chain of calls can't overflow the compiler's (docs/architecture/checker.md).
+ * chain of calls can't overflow the compiler's (docs/architecture/calls.md).
  */
 void checkFrom(Context& context, std::unique_ptr<BodyChecker> first, std::optional<std::uint32_t> firstCopy) {
     std::vector<std::pair<std::unique_ptr<BodyChecker>, std::optional<std::uint32_t>>> stack;

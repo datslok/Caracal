@@ -28,3 +28,23 @@ Research for phase 3's step "the runtime's large, rarely run pieces as machine c
 - **Clang writes no unwind entries for this code by default** (`--target=x86_64-pc-windows-msvc -ffreestanding -fno-exceptions`, the runtime's flags): `stack_print.obj` had no `.pdata` or `.xdata`, so Windows couldn't walk through the printer. `-fasynchronous-unwind-tables` (or `-funwind-tables`) adds both. As bitcode it never mattered: lowering gives every function `uwtable`.
 - **Sizes at `-O2`:** `stack_print.obj` 2,452 bytes of code, `stack_table.obj` 145, `print_decimal.obj` 3,374 plus its 9.9 KB table, `remainder.obj` 716.
 - **The printer skips frames not in the table,** so its own frames, in an object the table doesn't cover, never print.
+
+## Decimals, sines and powers too (measured Dec 8 2026)
+
+Decided in `docs/design/building.md` from a prototype that moved printing decimals, `sin`, `cos` and decimal powers from bitcode to machine code. Release build, best of 8 builds, `-O2`, on a busy machine (about ±20%); the programs print the same bytes.
+
+| Program | Build before | Build after | Size before | Size, prototype |
+|---|---|---|---|---|
+| `fib.car` (no decimals) | 37 to 59 ms | 37 ms | 9.2 KB | 9.2 KB |
+| `print(x)` in a loop | 119 ms | 32 ms | 21.5 KB | 21.5 KB |
+| `sin(x)` in a loop | 171 ms | 32 ms | 36.9 KB | 37.4 KB |
+| `x^1.7` in a loop | 114 ms | 32 ms | 28.7 KB | 29.7 KB |
+| `print(i, width = 6)` | 64 to 83 ms | 34 ms | 9.7 KB | 26.6 KB |
+| `projectile.car` | 182 to 206 ms | 39 ms | 28.7 KB | 46.6 KB |
+
+- **Run time, the two programs run in turn, 12 times each, medians:** sine 652 and 647 ms, powers 248 and 260, printing 295 and 298, tables 289 and 301.
+- **LLVM must be told the maths functions are pure** (`memory(none)`, `nounwind`, `willreturn`): without it, `cos(angle)` in a loop was worked out every round, 611 ms against 39; with it, 39 again.
+- **`%` and `//` on decimals stay bitcode:** as machine code `x % 6.28` took 353 ms against 252. Small whole-number powers, `fastPower` and comparisons stay too, untried.
+- **A section per function** (`-ffunction-sections -fdata-sections`): the sine program 42.5 to 37.4 KB, powers 46.6 to 29.7.
+- **An entry per kind of value for `print`'s options:** one function for all of them carried every kind into each program. As built, `print(i, width = 6)` is 11.3 KB, not 26.6, and `projectile.car` 31.7, not 46.6.
+- **A version per processor level isn't worth it:** built for x86-64-v3, no program was reliably faster (sine 742 against 752 ms).

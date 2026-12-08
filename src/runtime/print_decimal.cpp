@@ -196,10 +196,7 @@ int formatDecimal(Bits bits, const BinaryFormat& format, char* text) {
     const int field = static_cast<int>((bits >> format.digitBitCount) & format.largestExponentField());
     const bool negative = ((bits >> (format.digitBitCount + format.exponentFieldBits)) & 1) != 0;
     if (field == format.largestExponentField()) {
-        if (storedDigits != 0) {
-            return writeWord("nan", text);
-        }
-        return writeWord(negative ? "-inf" : "inf", text);
+        return writeNotFinite(storedDigits != 0, negative, text);
     }
     int length = 0;
     if (negative) {

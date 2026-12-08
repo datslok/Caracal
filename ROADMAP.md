@@ -135,7 +135,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] Decided, never built: a message names its lesson, `caracal learn loops` (errors.md): `learn-command`
     - [x] `caracal`'s own text to a console as characters, so Greek letters show (building.md): `learn-command`
 - [x] `docs/design/` read rule by rule: what was decided but had no line here now has one: `design-audit`
-- [ ] Printing a decimal and `sin` add 50 to 95 ms to every build, LLVM redoing the runtime's C++: researched, decided, fixed
+- [x] Decimals, `sin` and powers as machine code made once: `projectile.car` builds in 22 ms, not 137 ([RUNTIME_OBJECTS.md](docs/research/RUNTIME_OBJECTS.md)): `runtime-build-time`
 - [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
     - [ ] Our own `memcpy` and `memmove`, which LLVM calls to copy a large struct (building.md), before the first one
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)

@@ -140,30 +140,20 @@ int writeWithPoint(BigWhole& number, int fraction, char* text) {
     return length;
 }
 
-int writeWhole(Bits bits, bool isSigned, char* text) {
-    if (!isSigned || (bits & signBit) == 0) {
-        return writeDigits(bits, text);
+// The value already written, pushed right to the width, then the ending character, unless it is 0; the whole length.
+int finishCell(int length, int width, int ending, char* text) {
+    if (length < width) {
+        const int spaces = width - length;
+        for (int index = length - 1; index >= 0; --index) {
+            text[index + spaces] = text[index];
+        }
+        writeRepeated(' ', spaces, text);
+        length = width;
     }
-    text[0] = '-';
-    return 1 + writeDigits(0 - bits, text + 1);
-}
-
-int writeValue(int kind, Bits bits, int decimals, char* text) {
-    switch (kind) {
-    case signedCell:
-        return writeWhole(bits, true, text);
-    case unsignedCell:
-        return writeWhole(bits, false, text);
-    case boolCell:
-        return writeWord(bits != 0 ? "true" : "false", text);
-    case f32Cell: {
-        const float value = __builtin_bit_cast(float, static_cast<unsigned int>(bits));
-        return decimals < 0 ? caracalFormatF32(value, text) : caracalFormatFixed(value, decimals, text);
+    if (ending != 0) {
+        text[length++] = static_cast<char>(ending);
     }
-    default:
-        return decimals < 0 ? caracalFormatDecimal(decimalOf(bits), text)
-                            : caracalFormatFixed(decimalOf(bits), decimals, text);
-    }
+    return length;
 }
 
 } // namespace
@@ -174,8 +164,8 @@ int caracalFormatFixed(double value, int decimals, char* text) {
     const Bits bits = bitsOf(value);
     const int field = exponentField(bits);
     if (field == exponentField(exponentBits)) {
-        // inf, -inf and nan are words, whatever the digits.
-        return caracalFormatDecimal(value, text);
+        // Words, whatever the digits; not by caracalFormatDecimal, which would bring its table into the program.
+        return writeNotFinite((bits & digitBits) != 0, (bits & signBit) != 0, text);
     }
     int length = 0;
     if ((bits & signBit) != 0) {
@@ -199,20 +189,32 @@ int caracalFormatFixed(double value, int decimals, char* text) {
     return length;
 }
 
-int caracalFormatCell(int kind, unsigned long long bits, int decimals, int width, int ending, char* text) {
-    int length = writeValue(kind, bits, decimals, text);
-    if (length < width) {
-        const int spaces = width - length;
-        for (int index = length - 1; index >= 0; --index) {
-            text[index + spaces] = text[index];
-        }
-        writeRepeated(' ', spaces, text);
-        length = width;
+int caracalSignedCell(long long value, int width, int ending, char* text) {
+    if (value >= 0) {
+        return caracalUnsignedCell(static_cast<Bits>(value), width, ending, text);
     }
-    if (ending != 0) {
-        text[length++] = static_cast<char>(ending);
-    }
-    return length;
+    text[0] = '-';
+    return finishCell(1 + writeDigits(0 - static_cast<Bits>(value), text + 1), width, ending, text);
+}
+
+int caracalUnsignedCell(unsigned long long value, int width, int ending, char* text) {
+    return finishCell(writeDigits(value, text), width, ending, text);
+}
+
+int caracalBoolCell(bool value, int width, int ending, char* text) {
+    return finishCell(writeWord(value ? "true" : "false", text), width, ending, text);
+}
+
+int caracalDecimalCell(double value, int width, int ending, char* text) {
+    return finishCell(caracalFormatDecimal(value, text), width, ending, text);
+}
+
+int caracalF32Cell(float value, int width, int ending, char* text) {
+    return finishCell(caracalFormatF32(value, text), width, ending, text);
+}
+
+int caracalFixedCell(double value, int decimals, int width, int ending, char* text) {
+    return finishCell(caracalFormatFixed(value, decimals, text), width, ending, text);
 }
 }
 

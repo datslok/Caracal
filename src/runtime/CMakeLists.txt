@@ -1,17 +1,18 @@
 # The runtime: code Caracal's programs carry (docs/architecture/runtime.md). Pieces worth inlining go into programs
-# as bitcode; large, rarely run ones as machine code made once, which LLVM never optimises again (the user's choice,
+# as bitcode; large ones as machine code made once, which LLVM never optimises again (the user's choice,
 # docs/design/building.md). GCC builds all of them into the compiler too.
 set(RUNTIME_BITCODE_SOURCES
     compare.cpp
     power.cpp
-    print_cell.cpp
-    print_decimal.cpp
     remainder.cpp
-    trigonometry.cpp
 )
 set(RUNTIME_MACHINE_CODE_SOURCES
+    decimal_power.cpp
+    print_cell.cpp
+    print_decimal.cpp
     stack_print.cpp
     stack_table.cpp
+    trigonometry.cpp
 )
 set(RUNTIME_SOURCES ${RUNTIME_BITCODE_SOURCES} ${RUNTIME_MACHINE_CODE_SOURCES})
 # Only in programs: the compiler's own C library has these.
@@ -25,6 +26,7 @@ set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/write_text.h
     ${CMAKE_CURRENT_SOURCE_DIR}/stack_table.h
     ${CMAKE_CURRENT_SOURCE_DIR}/llvm_libc.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/magnitude.h
 )
 
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -111,7 +113,7 @@ foreach(source ${RUNTIME_MACHINE_CODE_SOURCES} ${RUNTIME_PROGRAM_ONLY_SOURCES})
     get_filename_component(name ${source} NAME_WE)
     add_custom_command(
         OUTPUT ${RUNTIME_GENERATED}/${name}.obj
-        COMMAND ${RUNTIME_CLANG} ${RUNTIME_CLANG_FLAGS} -fasynchronous-unwind-tables -c
+        COMMAND ${RUNTIME_CLANG} ${RUNTIME_CLANG_FLAGS} -fasynchronous-unwind-tables -ffunction-sections -fdata-sections -c
             ${CMAKE_CURRENT_SOURCE_DIR}/${source} -o ${RUNTIME_GENERATED}/${name}.obj
         DEPENDS ${source} ${RUNTIME_HEADERS}
         COMMENT "Compiling the runtime's ${source} to machine code"

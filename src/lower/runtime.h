@@ -39,7 +39,7 @@ public:
     void printBool(llvm::IRBuilder<>& builder, llvm::Value* value, bool lineEnd);
 
     // Prints a number (a whole one widened to an i64) or a bool by `print`'s options, i64s or null for none, and the
-    // ending character, 0 for none: one write (the runtime's caracalFormatCell).
+    // ending character, 0 for none: one write (the runtime's caracalSignedCell and its kin).
     void printCell(llvm::IRBuilder<>& builder, llvm::Value* value, program::Type type, llvm::Value* decimals,
                    llvm::Value* width, char ending);
 
@@ -118,6 +118,8 @@ private:
                      std::string_view ending, std::string_view place);
     // A function of the runtime's C++, declared here and defined when the library is merged.
     llvm::Function* libraryFunction(const char* name, llvm::FunctionType* type);
+    // The same for a number worked out from numbers alone, as bitcode or as machine code, which lld links.
+    llvm::Function* pureFunction(const std::string& name, llvm::FunctionType* type);
     llvm::Value* decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* left, llvm::Value* right);
     llvm::Value* decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* number);
     llvm::Value* wholeExponentCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* number,
@@ -128,7 +130,8 @@ private:
     // A run-time error whose message holds no numbers, its function made on first use into `function`.
     void plainError(llvm::IRBuilder<>& builder, llvm::Function*& function, const char* name, std::string_view message,
                     std::string_view place);
-    llvm::Function* writeCell();
+    // caracal.write and the runtime function's kind: a buffer it lays the cell out in, then one write.
+    llvm::Function* cellWriter(const std::string& kind, llvm::ArrayRef<llvm::Type*> parameters);
     // A run-time error's function: cold, never returning, defined by its body.
     llvm::Function* errorFunction(const char* name, llvm::ArrayRef<llvm::Type*> parameters);
     // Text kept in the program, each distinct text once.
@@ -156,7 +159,6 @@ private:
     llvm::Function* integerWriter = nullptr;
     llvm::Function* decimalWriter = nullptr;
     llvm::Function* f32Writer = nullptr;
-    llvm::Function* cellWriter = nullptr;
     llvm::Function* binaryErrorFunction = nullptr;
     llvm::Function* negationError = nullptr;
     llvm::Function* conversionError = nullptr;
@@ -170,6 +172,8 @@ private:
     llvm::Function* divisionError = nullptr;
     llvm::Function* zeroStepError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
+    // By the runtime function's kind, `SignedCell`; only looked up, as the texts are.
+    std::map<std::string, llvm::Function*> cellWriters;
     // Ordered by text, but only looked up: the program's layout follows the order of first use (rule 9).
     std::map<std::string, llvm::GlobalVariable*, std::less<>> texts;
 };

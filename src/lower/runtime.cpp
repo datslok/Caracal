@@ -133,8 +133,8 @@ llvm::Function* Runtime::writeDecimal(program::Type type) {
     llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", writer));
     // One byte more than the longest text, for the line's end.
     llvm::Value* buffer = builder.CreateAlloca(llvm::ArrayType::get(i8, ::runtime::decimalTextBytes + 1));
-    llvm::Function* format = libraryFunction(isF32 ? "caracalFormatF32" : "caracalFormatDecimal",
-                                             llvm::FunctionType::get(i32, {number, pointer}, false));
+    llvm::Function* format = machineCodeFunction(isF32 ? "caracalFormatF32" : "caracalFormatDecimal",
+                                                 llvm::FunctionType::get(i32, {number, pointer}, false));
     llvm::Value* length = builder.CreateCall(format, {writer->getArg(1), buffer});
     builder.CreateStore(builder.getInt8('\n'), builder.CreateGEP(i8, buffer, length));
     llvm::Value* lineEndBytes = builder.CreateZExt(writer->getArg(2), i32);
@@ -148,50 +148,59 @@ void Runtime::printDecimal(llvm::IRBuilder<>& builder, llvm::Value* number, prog
                        {windows.streamNumber(builder, Stream::output), number, builder.getInt1(lineEnd)});
 }
 
-// caracal.writeCell(stream, kind, bits, decimals, width, ending), a function of its own for its buffer, as
-// caracal.writeDecimal is.
-llvm::Function* Runtime::writeCell() {
-    if (cellWriter) {
-        return cellWriter;
+// A function of its own for its buffer, as caracal.writeDecimal is: the stream, then what the runtime's takes.
+llvm::Function* Runtime::cellWriter(const std::string& kind, llvm::ArrayRef<llvm::Type*> parameters) {
+    llvm::Function*& writer = cellWriters[kind];
+    if (writer) {
+        return writer;
     }
     llvm::LLVMContext& context = module.getContext();
     llvm::Type* i32 = llvm::Type::getInt32Ty(context);
-    llvm::Type* i64 = llvm::Type::getInt64Ty(context);
-    cellWriter = llvm::Function::Create(
-        llvm::FunctionType::get(llvm::Type::getVoidTy(context), {i32, i32, i64, i32, i32, i32}, false),
-        llvm::Function::InternalLinkage, "caracal.writeCell", module);
-    llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", cellWriter));
+    std::vector<llvm::Type*> writerParameters = {i32};
+    writerParameters.insert(writerParameters.end(), parameters.begin(), parameters.end());
+    std::vector<llvm::Type*> formatParameters = parameters.vec();
+    formatParameters.push_back(llvm::PointerType::getUnqual(context));
+    writer = llvm::Function::Create(llvm::FunctionType::get(llvm::Type::getVoidTy(context), writerParameters, false),
+                                    llvm::Function::InternalLinkage, "caracal.write" + kind, module);
+    llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", writer));
     llvm::Value* buffer = builder.CreateAlloca(llvm::ArrayType::get(builder.getInt8Ty(), ::runtime::cellTextBytes));
-    llvm::Function* format = libraryFunction(
-        "caracalFormatCell", llvm::FunctionType::get(i32, {i32, i64, i32, i32, i32, builder.getPtrTy()}, false));
-    llvm::Value* length =
-        builder.CreateCall(format, {cellWriter->getArg(1), cellWriter->getArg(2), cellWriter->getArg(3),
-                                    cellWriter->getArg(4), cellWriter->getArg(5), buffer});
-    windows.write(builder, cellWriter->getArg(0), buffer, length);
+    std::vector<llvm::Value*> arguments;
+    for (llvm::Argument& argument : llvm::drop_begin(writer->args())) {
+        arguments.push_back(&argument);
+    }
+    arguments.push_back(buffer);
+    const std::string name = "caracal" + kind;
+    llvm::Function* format = machineCodeFunction(name.c_str(), llvm::FunctionType::get(i32, formatParameters, false));
+    windows.write(builder, writer->getArg(0), buffer, builder.CreateCall(format, arguments));
     builder.CreateRetVoid();
-    return cellWriter;
+    return writer;
 }
 
 void Runtime::printCell(llvm::IRBuilder<>& builder, llvm::Value* value, program::Type type, llvm::Value* decimals,
                         llvm::Value* width, char ending) {
-    int kind = program::isUnsigned(type) ? ::runtime::unsignedCell : ::runtime::signedCell;
+    std::string kind = program::isUnsigned(type) ? "UnsignedCell" : "SignedCell";
+    std::vector<llvm::Value*> arguments = {windows.streamNumber(builder, Stream::output)};
     if (type == program::Type::boolean) {
-        kind = ::runtime::boolCell;
-    } else if (type == program::Type::f32) {
-        kind = ::runtime::f32Cell;
-        value = builder.CreateBitCast(value, builder.getInt32Ty());
-    } else if (type == program::Type::f64) {
-        kind = ::runtime::decimalCell;
-        value = builder.CreateBitCast(value, builder.getInt64Ty());
+        // As Windows' conventions pass a C++ bool: a byte, 0 or 1.
+        kind = "BoolCell";
+        value = builder.CreateZExt(value, builder.getInt8Ty());
+    } else if (program::isDecimal(type) && decimals) {
+        kind = "FixedCell";
+        value = builder.CreateFPExt(value, builder.getDoubleTy());
+    } else if (program::isDecimal(type)) {
+        kind = type == program::Type::f32 ? "F32Cell" : "DecimalCell";
     }
-    const auto option = [&](llvm::Value* given, int otherwise) -> llvm::Value* {
-        return given ? builder.CreateTrunc(given, builder.getInt32Ty())
-                     : builder.getInt32(static_cast<std::uint32_t>(otherwise));
-    };
-    builder.CreateCall(writeCell(), {windows.streamNumber(builder, Stream::output),
-                                     builder.getInt32(static_cast<std::uint32_t>(kind)),
-                                     builder.CreateZExt(value, builder.getInt64Ty()), option(decimals, -1),
-                                     option(width, 0), builder.getInt32(static_cast<std::uint32_t>(ending))});
+    arguments.push_back(value);
+    if (kind == "FixedCell") {
+        arguments.push_back(builder.CreateTrunc(decimals, builder.getInt32Ty()));
+    }
+    arguments.push_back(width ? builder.CreateTrunc(width, builder.getInt32Ty()) : builder.getInt32(0));
+    arguments.push_back(builder.getInt32(static_cast<std::uint32_t>(ending)));
+    std::vector<llvm::Type*> parameters;
+    for (const llvm::Value* argument : llvm::drop_begin(arguments)) {
+        parameters.push_back(argument->getType());
+    }
+    builder.CreateCall(cellWriter(kind, parameters), arguments);
 }
 
 void Runtime::printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, bool lineEnd) {
@@ -220,19 +229,28 @@ llvm::Function* Runtime::libraryFunction(const char* name, llvm::FunctionType* t
     return llvm::cast<llvm::Function>(module.getOrInsertFunction(name, type).getCallee());
 }
 
+// The same numbers in always give the same number out and nothing else is touched, which LLVM can't see in machine
+// code: told so, it still works `cos(angle)` out once before a loop, not every round (16 times as fast, measured).
+llvm::Function* Runtime::pureFunction(const std::string& name, llvm::FunctionType* type) {
+    llvm::Function* function = libraryFunction(name.c_str(), type);
+    function->setDoesNotAccessMemory();
+    function->setDoesNotThrow();
+    function->setWillReturn();
+    return function;
+}
+
 // The library's f64 or f32 form, by the values' own type.
 llvm::Value* Runtime::decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* left, llvm::Value* right) {
     llvm::Type* type = left->getType();
     const std::string fullName = std::string(name) + (type->isFloatTy() ? "F32" : "");
-    return builder.CreateCall(libraryFunction(fullName.c_str(), llvm::FunctionType::get(type, {type, type}, false)),
+    return builder.CreateCall(pureFunction(fullName, llvm::FunctionType::get(type, {type, type}, false)),
                               {left, right});
 }
 
 llvm::Value* Runtime::decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* number) {
     llvm::Type* type = number->getType();
     const std::string fullName = std::string(name) + (type->isFloatTy() ? "F32" : "");
-    return builder.CreateCall(libraryFunction(fullName.c_str(), llvm::FunctionType::get(type, {type}, false)),
-                              {number});
+    return builder.CreateCall(pureFunction(fullName, llvm::FunctionType::get(type, {type}, false)), {number});
 }
 
 llvm::Value* Runtime::wholeExponentCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* number,
@@ -240,7 +258,7 @@ llvm::Value* Runtime::wholeExponentCall(llvm::IRBuilder<>& builder, const char* 
     llvm::Type* type = number->getType();
     const std::string fullName = std::string(name) + (type->isFloatTy() ? "F32" : "");
     llvm::FunctionType* signature = llvm::FunctionType::get(type, {type, builder.getInt64Ty()}, false);
-    return builder.CreateCall(libraryFunction(fullName.c_str(), signature), {number, exponent});
+    return builder.CreateCall(pureFunction(fullName, signature), {number, exponent});
 }
 
 llvm::Value* Runtime::sine(llvm::IRBuilder<>& builder, llvm::Value* number) {

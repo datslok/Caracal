@@ -2,7 +2,7 @@
 
 /*
  * The code Caracal's programs carry beyond their own lines (docs/architecture/runtime.md): freestanding C++ with no
- * C library and no includes. Clang compiles it to LLVM bitcode that lowering merges into each program using it; GCC
+ * C library and no includes. Clang compiles it to bitcode or machine code that goes into each program using it; GCC
  * compiles the same files into the compiler, so folding written numbers gives exactly what the program would.
  * Each function a program calls is extern "C", so lowering finds it by its plain name.
  */
@@ -16,16 +16,9 @@ inline constexpr int decimalTextBytes = 32;
 inline constexpr int mostDecimals = 1074;
 // The widest column `print` takes, far past any screen, so a width gone wrong can't fill a disk with spaces.
 inline constexpr int mostWidth = 1000;
-// The longest text caracalFormatCell writes: a sign, 309 digits, the point, mostDecimals and the ending, 1386 bytes,
+// The longest text caracalFixedCell writes: a sign, 309 digits, the point, mostDecimals and the ending, 1386 bytes,
 // and the zeros too many it writes first and drops.
 inline constexpr int cellTextBytes = 1400;
-
-// What caracalFormatCell's bits hold: a whole number widened to 64 bits, an f64's or an f32's own bits, or a bool.
-inline constexpr int signedCell = 0;
-inline constexpr int unsignedCell = 1;
-inline constexpr int decimalCell = 2;
-inline constexpr int f32Cell = 3;
-inline constexpr int boolCell = 4;
 
 // value = digits 10^exponent, with no trailing zeros in the digits.
 struct ShortestDecimal {
@@ -51,10 +44,15 @@ int caracalFormatF32(float value, char* text);
 // even digit, never an exponent; inf, -inf and nan stay words. At most cellTextBytes; its length returned.
 int caracalFormatFixed(double value, int decimals, char* text);
 
-// A value as `print` with options lays it out (docs/design/numbers.md): the kind says what the bits hold; decimals is
-// -1 for the shortest digits; pushed right to the width; then the ending character, unless it is 0. Its length
-// returned.
-int caracalFormatCell(int kind, unsigned long long bits, int decimals, int width, int ending, char* text);
+// A value as `print` with options lays it out (docs/design/numbers.md): pushed right to the width, then the ending
+// character, unless it is 0; its length returned. One function for each kind of value, so a program carries only the
+// printing it uses; Fixed for a decimal, an f32 widened, with its `decimals` given.
+int caracalSignedCell(long long value, int width, int ending, char* text);
+int caracalUnsignedCell(unsigned long long value, int width, int ending, char* text);
+int caracalBoolCell(bool value, int width, int ending, char* text);
+int caracalDecimalCell(double value, int width, int ending, char* text);
+int caracalF32Cell(float value, int width, int ending, char* text);
+int caracalFixedCell(double value, int decimals, int width, int ending, char* text);
 
 // Python's `//` on decimals: a // b rounded down, so (a // b) * b + a % b is a, as near as decimals allow. A zero
 // divisor follows IEEE: floor(a / 0.0), so inf, -inf or nan (docs/design/numbers.md).
