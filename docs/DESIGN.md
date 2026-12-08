@@ -71,6 +71,7 @@ To decide, roughly in this order:
   - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted
   - A calculated value that looks like a field, `c.radius` for `c.radius()`, as Python's and Swift's, if wanted
   - With `use`, a lent method can make a struct fit an interface by accident ([structs](design/structs.md))
+- An unfinished line going on to the next without brackets, right after `a if c else b` is built, researched first. The user likes an operator ending the line, `total := kinetic +` with `potential` indented below (Dec 8 2026); it would change "only brackets join lines" ([syntax](design/syntax.md)). With it: whether `1 if x > 0` may go on with `else` on the next line, and stand below a function's `:=` without `return`, as a piecewise function on paper
 - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
 - What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built
 - A function that ends by calling itself, endlessly: at `-O2` LLVM makes it a loop, which hangs instead of running out of stack ([building](design/building.md))

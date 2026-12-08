@@ -176,6 +176,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] Defining `<` on your own types, with `Ordered` built in (comparisons.md, interfaces.md): `own-order`
     - [ ] Defining `@`, with matrices
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
+    - [ ] An unfinished line goes on to the next, `kinetic +`; researched, then decided (DESIGN.md "Still open")
 - [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](docs/architecture/generics.md): `generic-blanks`
     - [ ] A `T` inside another type, `p: (T, T)`, with lists; a default for a `T`
 - [x] The last position is `last`, not `end`, which is free as a name (intervals.md): `last-for-end`
