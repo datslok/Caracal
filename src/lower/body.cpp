@@ -17,38 +17,6 @@ using program::isWhole;
 using program::Op;
 using program::Type;
 
-llvm::Type* typeOf(Type type, const program::TypeTable& types, llvm::LLVMContext& context) {
-    if (types.hasParts(type)) {
-        // A tuple or a struct: its parts in order, as LLVM's literal struct, one per shape.
-        std::vector<llvm::Type*> parts;
-        for (const Type part : types.shape(type).parts) {
-            parts.push_back(typeOf(part, types, context));
-        }
-        return llvm::StructType::get(context, parts);
-    }
-    if (program::isBuilt(type)) {
-        llvm::Type* element = typeOf(types.shape(type).element, types, context);
-        llvm::Type* flag = llvm::Type::getInt1Ty(context);
-        if (types.shape(type).kind == program::BuiltKind::range) {
-            // A range: its first and last points, its step's size, whether it counts down, and whether it has no
-            // points (docs/design/intervals.md). The size fits the element's type whenever there are two points.
-            return llvm::StructType::get(context, {element, element, element, flag, flag});
-        }
-        // An interval: its two ends, then whether each is left out.
-        return llvm::StructType::get(context, {element, element, flag, flag});
-    }
-    switch (type) {
-    case Type::nothing:
-        return llvm::Type::getVoidTy(context);
-    case Type::f32:
-        return llvm::Type::getFloatTy(context);
-    case Type::f64:
-        return llvm::Type::getDoubleTy(context);
-    default:
-        return llvm::Type::getIntNTy(context, program::bitsOf(type));
-    }
-}
-
 namespace {
 
 // How the call stack names a function: a copy by its parameters as a definition writes them, `half(x: i64)`, so the
@@ -85,7 +53,9 @@ BodyLowerer::BodyLowerer(const ProgramParts& parts, program::FunctionId function
                      ? nullptr
                      : parts.debug.describe(*target, this->function,
                                             function == parts.program.script ? "" : stackName(parts, this->function))),
-      builder(target->getContext()), values(this->function.instructions.size(), nullptr) {}
+      builder(target->getContext()), values(this->function.instructions.size(), nullptr),
+      largeValues(findLargeValues(parts.program, this->function, parts.types)),
+      firstParameter(parts.types.isLarge(this->function.returnType) ? 1 : 0) {}
 
 void BodyLowerer::lower() {
     enter(newBlock("entry"));
@@ -94,46 +64,108 @@ void BodyLowerer::lower() {
     slots.assign(function.locals.size(), nullptr);
     for (std::uint32_t index = 0; index < function.locals.size(); ++index) {
         const program::Local& local = function.locals[program::LocalId{.value = index}];
-        if (local.byAddress) {
-            // The caller's own variable, changed where it lies.
-            slots[index] = target->getArg(index);
+        if (givenByAddress(index)) {
+            // The caller's own value: changed where it lies if `mut`, else only looked at.
+            slots[index] = target->getArg(firstParameter + index);
         } else if (local.storage.value == index) {
-            slots[index] = builder.CreateAlloca(typeOf(local.type, parts.program.types, target->getContext()));
+            slots[index] = builder.CreateAlloca(parts.types.of(local.type));
         }
     }
     for (std::uint32_t index = 0; index < function.locals.size(); ++index) {
         slots[index] = slots[function.locals[program::LocalId{.value = index}].storage.value];
     }
     for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
-        if (!function.locals[program::LocalId{.value = parameter}].byAddress) {
-            builder.CreateStore(target->getArg(parameter), slots[parameter]);
+        if (!givenByAddress(parameter)) {
+            builder.CreateStore(target->getArg(firstParameter + parameter), slots[parameter]);
         }
     }
-    for (std::uint32_t index = 0; index < function.instructions.size(); ++index) {
-        values[index] = lowerInstruction(function.instructions[program::InstructionId{.value = index}]);
+    for (current = 0; current < function.instructions.size(); ++current) {
+        values[current] = lowerInstruction(function.instructions[program::InstructionId{.value = current}]);
+        endPlaces();
     }
     finish();
+}
+
+bool BodyLowerer::givenByAddress(std::uint32_t local) const {
+    const program::Local& given = function.locals[program::LocalId{.value = local}];
+    return given.byAddress || (local < function.parameterCount && parts.types.isLarge(given.type));
+}
+
+// A place in the frame for the large value the current instruction makes, the frame's again after its last use.
+llvm::Value* BodyLowerer::newPlace(Type type) {
+    llvm::BasicBlock& entry = target->getEntryBlock();
+    llvm::IRBuilder<> atEntry(&entry, entry.begin());
+    llvm::Value* made = atEntry.CreateAlloca(parts.types.of(type));
+    builder.CreateLifetimeStart(made);
+    openPlaces[largeValues.lastUse[current]].push_back(made);
+    return made;
+}
+
+void BodyLowerer::endPlaces() {
+    const auto ending = openPlaces.find(current);
+    if (ending == openPlaces.end()) {
+        return;
+    }
+    // A return has ended them all.
+    if (function.instructions[program::InstructionId{.value = current}].op != Op::returnValue) {
+        for (llvm::Value* place : ending->second) {
+            builder.CreateLifetimeEnd(place);
+        }
+    }
+    openPlaces.erase(ending);
+}
+
+// A large value is the address it is copied from, in one go.
+void BodyLowerer::store(llvm::Value* value, Type type, llvm::Value* address) {
+    if (!parts.types.isLarge(type)) {
+        builder.CreateStore(value, address);
+        return;
+    }
+    const llvm::Align alignment = target->getDataLayout().getABITypeAlign(parts.types.of(type));
+    builder.CreateMemCpy(address, alignment, value, alignment, parts.types.bytes(type));
+}
+
+// A large value stays where it lies, unless that changes before the value's last use.
+llvm::Value* BodyLowerer::read(Type type, llvm::Value* address) {
+    if (!parts.types.isLarge(type)) {
+        return builder.CreateLoad(parts.types.of(type), address);
+    }
+    if (!largeValues.needsCopy[current]) {
+        return address;
+    }
+    llvm::Value* copy = newPlace(type);
+    store(address, type, copy);
+    return copy;
+}
+
+// Part `part` of a tuple's or struct's value: a large part of a large value is an address inside it.
+llvm::Value* BodyLowerer::partOf(llvm::Value* whole, Type type, std::uint32_t part) {
+    if (!parts.types.isLarge(type)) {
+        return builder.CreateExtractValue(whole, part);
+    }
+    llvm::Value* address = builder.CreateStructGEP(parts.types.of(type), whole, part);
+    const Type partType = parts.program.types.shape(type).parts[part];
+    return parts.types.isLarge(partType) ? address : builder.CreateLoad(parts.types.of(partType), address);
 }
 
 llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instruction) {
     switch (instruction.op) {
     case Op::integer:
-        return llvm::ConstantInt::get(typeOf(instruction.type, parts.program.types, target->getContext()),
+        return llvm::ConstantInt::get(parts.types.of(instruction.type),
                                       parts.program.integers[program::IntegerId{.value = instruction.first}], true);
     case Op::decimal:
-        return llvm::ConstantFP::get(typeOf(instruction.type, parts.program.types, target->getContext()),
+        return llvm::ConstantFP::get(parts.types.of(instruction.type),
                                      parts.program.decimals[program::DecimalId{.value = instruction.first}]);
     case Op::readLocal:
-        return builder.CreateLoad(typeOf(instruction.type, parts.program.types, target->getContext()),
-                                  slotOf(instruction.first));
+        return read(instruction.type, slotOf(instruction.first));
     case Op::writeLocal:
-        builder.CreateStore(valueOf(instruction.second), slotOf(instruction.first));
+        store(valueOf(instruction.second), typeOfValue(instruction.second), slotOf(instruction.first));
         return nullptr;
     case Op::readPlace:
-        return builder.CreateLoad(typeOf(instruction.type, parts.program.types, target->getContext()),
-                                  placeOf(instruction.first, instruction.second));
+        return read(instruction.type, placeOf(instruction.first, instruction.second));
     case Op::writePlace:
-        builder.CreateStore(valueOf(instruction.second), placeOf(instruction.first, instruction.third));
+        store(valueOf(instruction.second), typeOfValue(instruction.second),
+              placeOf(instruction.first, instruction.third));
         return nullptr;
     case Op::addressOf:
         return placeOf(instruction.first, instruction.second);
@@ -177,7 +209,7 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::makeTuple:
         return makeTuple(instruction);
     case Op::tuplePart:
-        return builder.CreateExtractValue(valueOf(instruction.first), instruction.second);
+        return partOf(valueOf(instruction.first), typeOfValue(instruction.first), instruction.second);
     case Op::ifStart:
         startIf(valueOf(instruction.first));
         return nullptr;
@@ -217,6 +249,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return nullptr;
     case Op::returnValue:
         if (instruction.type == Type::nothing) {
+            builder.CreateRetVoid();
+        } else if (parts.types.isLarge(function.returnType)) {
+            store(valueOf(instruction.first), function.returnType, target->getArg(0));
             builder.CreateRetVoid();
         } else {
             builder.CreateRet(valueOf(instruction.first));
@@ -405,14 +440,13 @@ llvm::Value* BodyLowerer::power(const program::Instruction& instruction) {
         enter(fine);
     }
     if (instruction.wraps) {
-        return builder.CreateTrunc(parts.runtime.wrappedPower(builder, number, exponent),
-                                   typeOf(type, parts.program.types, target->getContext()));
+        return builder.CreateTrunc(parts.runtime.wrappedPower(builder, number, exponent), parts.types.of(type));
     }
     const auto [result, fits] = parts.runtime.wholePower(builder, number, exponent, type);
     llvm::BasicBlock* fine = startFailure(builder.CreateNot(fits));
     parts.runtime.powerOverflow(builder, number, exponent, !isUnsigned(exponentType), type, place(instruction.at));
     enter(fine);
-    return builder.CreateTrunc(result, typeOf(type, parts.program.types, target->getContext()));
+    return builder.CreateTrunc(result, parts.types.of(type));
 }
 
 // A decimal power (docs/design/powers.md), never failing: an exact shortcut, or the runtime's correctly rounded
@@ -497,7 +531,7 @@ llvm::Value* BodyLowerer::convert(const program::Instruction& instruction) {
     locate(instruction.at);
     llvm::Value* value = valueOf(instruction.first);
     const Type from = operandType(instruction);
-    llvm::Type* toType = typeOf(instruction.type, parts.program.types, target->getContext());
+    llvm::Type* toType = parts.types.of(instruction.type);
     if (isDecimal(from)) {
         return builder.CreateFPCast(value, toType);
     }
@@ -515,8 +549,7 @@ llvm::Value* BodyLowerer::convert(const program::Instruction& instruction) {
  * negative: one rarely taken jump, as a sum's check. A type holding every value of the other needs none.
  */
 llvm::Value* BodyLowerer::convertWhole(llvm::Value* value, Type from, Type to, base::Position at) {
-    llvm::Value* result =
-        builder.CreateIntCast(value, typeOf(to, parts.program.types, target->getContext()), !isUnsigned(from));
+    llvm::Value* result = builder.CreateIntCast(value, parts.types.of(to), !isUnsigned(from));
     const bool holdsAll =
         program::smallestOf(to) <= program::smallestOf(from) && program::largestOf(to) >= program::largestOf(from);
     if (holdsAll) {
@@ -712,12 +745,22 @@ llvm::Value* BodyLowerer::call(const program::Instruction& instruction) {
     locate(instruction.at);
     const program::Function& called = parts.program.functions[program::FunctionId{.value = instruction.first}];
     std::vector<llvm::Value*> arguments;
+    // Always a fresh place, never the variable the result goes to, which an argument may still be looking at.
+    llvm::Value* place = parts.types.isLarge(called.returnType) ? newPlace(called.returnType) : nullptr;
+    if (place != nullptr) {
+        arguments.push_back(place);
+    }
     for (std::uint32_t index = 0; index < called.parameterCount; ++index) {
         arguments.push_back(valueOf(parts.program.arguments[instruction.second + index].value));
     }
     // Never merged with another call (one in each branch of an `if`), which would lose its line in the call stack.
     llvm::CallInst* result = builder.CreateCall(parts.functions[instruction.first], arguments);
     result->addFnAttr(llvm::Attribute::NoMerge);
+    if (place != nullptr) {
+        result->addParamAttr(
+            0, llvm::Attribute::getWithStructRetType(target->getContext(), parts.types.of(called.returnType)));
+        return place;
+    }
     return called.returnType == Type::nothing ? nullptr : result;
 }
 
@@ -759,7 +802,7 @@ void BodyLowerer::exitUnless(llvm::Value* condition) {
 }
 
 llvm::Value* BodyLowerer::makeInterval(const program::Instruction& instruction) {
-    llvm::Value* interval = llvm::PoisonValue::get(typeOf(instruction.type, parts.program.types, target->getContext()));
+    llvm::Value* interval = llvm::PoisonValue::get(parts.types.of(instruction.type));
     interval = builder.CreateInsertValue(interval, valueOf(instruction.first), 0);
     interval = builder.CreateInsertValue(interval, valueOf(instruction.second), 1);
     interval = builder.CreateInsertValue(interval, builder.getInt1(instruction.openStart), 2);
@@ -767,7 +810,16 @@ llvm::Value* BodyLowerer::makeInterval(const program::Instruction& instruction) 
 }
 
 llvm::Value* BodyLowerer::makeTuple(const program::Instruction& instruction) {
-    llvm::Value* tuple = llvm::PoisonValue::get(typeOf(instruction.type, parts.program.types, target->getContext()));
+    if (parts.types.isLarge(instruction.type)) {
+        llvm::Value* made = newPlace(instruction.type);
+        const std::vector<Type>& partTypes = parts.program.types.shape(instruction.type).parts;
+        for (std::uint32_t part = 0; part < partTypes.size(); ++part) {
+            store(valueOf(parts.program.arguments[instruction.first + part].value), partTypes[part],
+                  builder.CreateStructGEP(parts.types.of(instruction.type), made, part));
+        }
+        return made;
+    }
+    llvm::Value* tuple = llvm::PoisonValue::get(parts.types.of(instruction.type));
     const std::size_t count = parts.program.types.shape(instruction.type).parts.size();
     for (std::size_t part = 0; part < count; ++part) {
         const program::InstructionId value = parts.program.arguments[instruction.first + part];
@@ -808,7 +860,7 @@ void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) 
             before += std::format("{} {} ", parts.names.text(shape.names[part]), isStruct ? "=" : ":=");
         }
         parts.runtime.printText(builder, before);
-        print(builder.CreateExtractValue(value, static_cast<unsigned>(part)), shape.parts[part],
+        print(partOf(value, type, static_cast<std::uint32_t>(part)), shape.parts[part],
               {.decimals = layout.decimals, .ending = 0});
     }
     parts.runtime.printText(builder, layout.ending == 0 ? std::string(")") : std::string(")") + layout.ending);
@@ -885,7 +937,7 @@ llvm::Value* BodyLowerer::makeRange(const program::Instruction& instruction) {
         builder.CreateSelect(down, builder.CreateSub(start, firstOffset), builder.CreateAdd(start, firstOffset));
     llvm::Value* last =
         builder.CreateSelect(down, builder.CreateSub(start, lastOffset), builder.CreateAdd(start, lastOffset));
-    llvm::Value* range = llvm::PoisonValue::get(typeOf(instruction.type, parts.program.types, target->getContext()));
+    llvm::Value* range = llvm::PoisonValue::get(parts.types.of(instruction.type));
     range = builder.CreateInsertValue(range, first, 0);
     range = builder.CreateInsertValue(range, last, 1);
     range = builder.CreateInsertValue(range, builder.CreateTrunc(size, elementType), 2);
@@ -1053,7 +1105,7 @@ llvm::Value* BodyLowerer::placeOf(std::uint32_t local, std::uint32_t path) {
         steps.push_back(builder.getInt32(parts.program.paths[path + 1 + step]));
     }
     const Type whole = function.locals[program::LocalId{.value = local}].type;
-    return builder.CreateInBoundsGEP(typeOf(whole, parts.program.types, target->getContext()), slotOf(local), steps);
+    return builder.CreateInBoundsGEP(parts.types.of(whole), slotOf(local), steps);
 }
 
 // The type of an instruction's first operand, which division shares with its second, and comparisons unless both are

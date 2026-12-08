@@ -1,0 +1,82 @@
+#include "lower/types.h"
+
+#include <llvm/IR/DerivedTypes.h>
+
+namespace lower {
+
+using program::Type;
+
+Types::Types(const program::TypeTable& table, llvm::LLVMContext& context, const llvm::DataLayout& layout,
+             const Options& options)
+    : table(table), context(context), layout(layout), options(options),
+      all(static_cast<std::size_t>(Type::firstBuilt) + table.size()) {}
+
+llvm::Type* Types::of(Type type) {
+    return known(type).type;
+}
+
+bool Types::isLarge(Type type) {
+    return known(type).isLarge;
+}
+
+std::uint64_t Types::bytes(Type type) {
+    return layout.getTypeAllocSize(of(type)).getFixedValue();
+}
+
+const Types::Known& Types::known(Type type) {
+    Known& entry = all[static_cast<std::size_t>(type)];
+    if (entry.type == nullptr) {
+        entry.type = made(type);
+        entry.numbers = numbersIn(type);
+        entry.isLarge =
+            table.hasParts(type) && (bytes(type) > static_cast<std::uint64_t>(options.largestValueBytes) ||
+                                     entry.numbers > static_cast<std::uint64_t>(options.largestValueNumbers));
+    }
+    return entry;
+}
+
+std::uint64_t Types::numbersIn(Type type) {
+    if (table.hasParts(type)) {
+        std::uint64_t numbers = 0;
+        for (const Type part : table.shape(type).parts) {
+            numbers += known(part).numbers;
+        }
+        return numbers;
+    }
+    // An interval's and a range's are LLVM's fields (made).
+    return program::isBuilt(type) ? of(type)->getStructNumElements() : 1;
+}
+
+llvm::Type* Types::made(Type type) {
+    if (table.hasParts(type)) {
+        // A tuple or a struct: its parts in order, as LLVM's literal struct, one per shape.
+        std::vector<llvm::Type*> parts;
+        for (const Type part : table.shape(type).parts) {
+            parts.push_back(of(part));
+        }
+        return llvm::StructType::get(context, parts);
+    }
+    if (program::isBuilt(type)) {
+        llvm::Type* element = of(table.shape(type).element);
+        llvm::Type* flag = llvm::Type::getInt1Ty(context);
+        if (table.shape(type).kind == program::BuiltKind::range) {
+            // A range: its first and last points, its step's size, whether it counts down, and whether it has no
+            // points (docs/design/intervals.md). The size fits the element's type whenever there are two points.
+            return llvm::StructType::get(context, {element, element, element, flag, flag});
+        }
+        // An interval: its two ends, then whether each is left out.
+        return llvm::StructType::get(context, {element, element, flag, flag});
+    }
+    switch (type) {
+    case Type::nothing:
+        return llvm::Type::getVoidTy(context);
+    case Type::f32:
+        return llvm::Type::getFloatTy(context);
+    case Type::f64:
+        return llvm::Type::getDoubleTy(context);
+    default:
+        return llvm::Type::getIntNTy(context, program::bitsOf(type));
+    }
+}
+
+} // namespace lower

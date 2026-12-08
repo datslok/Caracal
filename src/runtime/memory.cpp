@@ -10,20 +10,26 @@ using Byte = unsigned char;
 
 namespace {
 
-// Whole numbers and 16 bytes read from any address, whatever the memory holds.
-using TwoBytes [[gnu::may_alias, gnu::aligned(1)]] = unsigned short;
-using FourBytes [[gnu::may_alias, gnu::aligned(1)]] = unsigned int;
-using EightBytes [[gnu::may_alias, gnu::aligned(1)]] = unsigned long long;
-using Block [[gnu::vector_size(16), gnu::may_alias, gnu::aligned(1)]] = unsigned char;
+using TwoBytes = unsigned short;
+using FourBytes = unsigned int;
+using EightBytes = unsigned long long;
+using Block [[gnu::vector_size(16)]] = unsigned char;
+
+// A piece at any address, whatever the memory holds. A struct, as a template given a type marked `aligned(1)` drops
+// the mark without a word, and Clang then uses moves that crash on an address not a multiple of 16.
+template <typename Piece>
+struct [[gnu::packed, gnu::may_alias]] Anywhere {
+    Piece piece;
+};
 
 template <typename Piece>
 Piece load(const Byte* from) {
-    return *reinterpret_cast<const Piece*>(from);
+    return reinterpret_cast<const Anywhere<Piece>*>(from)->piece;
 }
 
 template <typename Piece>
 void store(Byte* to, Piece piece) {
-    *reinterpret_cast<Piece*>(to) = piece;
+    reinterpret_cast<Anywhere<Piece>*>(to)->piece = piece;
 }
 
 // One to two pieces' worth of bytes: the first piece and the last, which may share bytes, both read before either is

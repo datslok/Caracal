@@ -1,7 +1,9 @@
 #pragma once
 
 #include "lower/debug_locations.h"
+#include "lower/large_values.h"
 #include "lower/runtime.h"
+#include "lower/types.h"
 #include "program/program.h"
 #include "source/source_files.h"
 
@@ -10,13 +12,11 @@
 #include <llvm/IR/IRBuilder.h>
 #include <llvm/IR/Intrinsics.h>
 
+#include <map>
 #include <string>
 #include <vector>
 
 namespace lower {
-
-// The LLVM type a value of the type is.
-llvm::Type* typeOf(program::Type type, const program::TypeTable& types, llvm::LLVMContext& context);
 
 // What every body's lowering shares: the checked program and its names, the files for run-time errors' places, each
 // function's LLVM function, the runtime, and the debug data's places.
@@ -25,6 +25,7 @@ struct ProgramParts {
     const base::Interner& names;
     const source::SourceFiles& files;
     const std::vector<llvm::Function*>& functions;
+    Types& types;
     Runtime& runtime;
     DebugLocations& debug;
 };
@@ -157,6 +158,14 @@ private:
     void afterJump();
     void finish();
 
+    // Whether a local is a parameter given as an address: `mut`, or large.
+    bool givenByAddress(std::uint32_t local) const;
+    llvm::Value* newPlace(program::Type type);
+    void endPlaces();
+    void store(llvm::Value* value, program::Type type, llvm::Value* address);
+    llvm::Value* read(program::Type type, llvm::Value* address);
+    llvm::Value* partOf(llvm::Value* whole, program::Type type, std::uint32_t part);
+
     llvm::BasicBlock* newBlock(const char* name);
     // Puts the block at the function's end and continues there.
     void enter(llvm::BasicBlock* block);
@@ -177,6 +186,13 @@ private:
     llvm::IRBuilder<> builder;
     std::vector<llvm::Value*> values;
     std::vector<llvm::Value*> slots;
+    LargeValues largeValues;
+    // 1 when a large result's place comes before the parameters.
+    unsigned firstParameter;
+    // The instruction being lowered.
+    std::uint32_t current = 0;
+    // Large values' places, by the instruction that uses each last.
+    std::map<std::uint32_t, std::vector<llvm::Value*>> openPlaces;
     std::vector<OpenIf> ifs;
     std::vector<OpenLoop> loops;
     std::vector<OpenShortCircuit> shortCircuits;
