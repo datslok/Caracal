@@ -222,7 +222,9 @@ Milestone: a projectile simulation printing a table.
 - [x] `π` and `pi` built in (decided, [names.md](docs/design/names.md)); one-letter names get no "did you mean": `built-in-pi`
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
     - [x] Researched ([NUMBER_TABLES.md](docs/research/NUMBER_TABLES.md)): `research-number-tables`
-    - [ ] Decide how digits after the dot are asked for, then how a row of values is printed and lined up
+    - [x] Decided: digits after the dot by name, `print(y, decimals = 2)`: `print-decimals-option`
+    - [ ] Decide how a row of several values is printed and lined up
+    - [ ] `print(y, decimals = 2)`: correctly rounded from the true value, ties to even, zeros kept
 
 ## Phase 4: Ownership and structs
 
