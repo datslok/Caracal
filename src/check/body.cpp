@@ -293,6 +293,9 @@ void BodyChecker::visit(std::uint32_t node) {
         return;
     }
     case parse::NodeKind::callStart:
+        if (operands.back().kind == OperandKind::wrap) {
+            ++wrapDepth;
+        }
         operands.push_back({.kind = OperandKind::callStart, .span = span});
         return;
     case parse::NodeKind::indexStart:

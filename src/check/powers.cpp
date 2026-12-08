@@ -74,7 +74,7 @@ Operand BodyChecker::wholePower(base::Span opSpan, const Operand& number, const 
     const Type type = typeOf(number).value_or(Type::i64);
     // A written exponent is 0 or more here, so a u64 holds it.
     const Type exponentType = typeOf(exponent).value_or(Type::u64);
-    const program::InstructionId numberValue = materialize(number, type);
+    const program::InstructionId numberValue = materialize(goneRound(number, type), type);
     const program::InstructionId exponentValue = materialize(exponent, exponentType);
     return valueOperand(emit({.op = Op::power,
                               .type = type,

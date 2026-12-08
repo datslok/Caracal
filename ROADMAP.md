@@ -129,7 +129,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] The JSON form's summary also after a build without messages, as foundations.md says: `review-bugs`
     - [x] Stale comments on powers (`program.h`, `front_speed.cpp`); `lex_speed` out of the hook's list: `review-bugs`
     - [x] Decided, never built: `for _ in 0 ..< 3:` (names.md): `for-underscore`
-    - [ ] Decided, never built: `wrap(a * b + c)` (numbers.md)
+    - [x] Decided, never built: `wrap(a * b + c)`; written numbers inside go round too (wrapping.md): `wrap`
     - [ ] Decided, never built: help naming `r.low` for a lone `low`, and `const g := 9.81` for a script's variable
     - [ ] Decided, never built: a message links to its lesson (errors.md)
 - [ ] Printing a decimal and `sin` add 50 to 95 ms to every build, LLVM redoing the runtime's C++: researched, decided, fixed

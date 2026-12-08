@@ -1,6 +1,6 @@
 # Build log: phase 3, numbers and functions, part 3
 
-Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, what was measured, and what was tried and dropped. Phase 3's entries from Dec 5 2026; parts 1 and 2 hold Dec 3's and Dec 4's, the rest stay in the build log.
+Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, what was measured, and what was tried and dropped. Phase 3's entries from Dec 5 2026; parts 1 and 2 hold Dec 3's and Dec 4's, later parts hold the rest.
 
 ### `function-copies` (Dec 5 2026)
 

@@ -178,6 +178,7 @@ enum class OperandKind : std::uint8_t {
     nothing,
     function,
     print,
+    wrap,
     // A built-in maths function: `id` is the program::MathsFunction.
     maths,
     type,
@@ -443,6 +444,8 @@ private:
         bool returns = false;
     };
     enum class LocalRole : std::uint8_t { variable, parameter, loopVariable, broken };
+    // How many `wrap(...)` brackets the node being checked is inside.
+    std::uint32_t wrapDepth = 0;
     struct PendingReturn {
         Operand constant;
         program::InstructionId value;
@@ -513,6 +516,8 @@ private:
     std::string describe(program::Type type) const;
     std::string describeOperand(const Operand& operand) const;
     std::string writtenTupleName(const Operand& tuple, std::size_t depth) const;
+    Operand callWrap(const Operand& callee, const std::vector<Operand>& arguments);
+    Operand goneRound(const Operand& operand, program::Type type) const;
     program::InstructionId materialize(const Operand& operand, program::Type type);
     program::Type defaultType(const Operand& operand) const;
     program::InstructionId emit(program::Instruction instruction);

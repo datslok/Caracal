@@ -552,6 +552,12 @@ std::pair<llvm::Value*, llvm::Value*> Runtime::wholePower(llvm::IRBuilder<>& bui
     return {builder.CreateLoad(i64, slot), builder.CreateICmpNE(fits, builder.getInt32(0))};
 }
 
+llvm::Value* Runtime::wrappedPower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent) {
+    llvm::Type* i64 = builder.getInt64Ty();
+    return builder.CreateCall(libraryFunction("caracalWrappedPower", llvm::FunctionType::get(i64, {i64, i64}, false)),
+                              {number, exponent});
+}
+
 // caracal.negationOverflow(number, ending, endingLength, place, placeLength): "… -(number) doesn't fit in i8". Only
 // signed types reach it: negating an unsigned one is refused while checking.
 void Runtime::negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type type,

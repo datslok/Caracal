@@ -14,6 +14,7 @@
 | [design/powers.md](design/powers.md) | Powers, `^`: whole and decimal, correctly rounded, the exponent's types |
 | [design/maths.md](design/maths.md) | Maths functions: `round`'s ties, decimals that don't fit a whole number, `sqrt` of negatives and complex roots |
 | [design/comparisons.md](design/comparisons.md) | Comparisons between numbers of different types |
+| [design/wrapping.md](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping the program |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
 | [design/structs.md](design/structs.md) | Structs, methods and interfaces |
 | [design/modules.md](design/modules.md) | Modules and imports |
@@ -92,4 +93,5 @@
 | [buildlog/phase-3-part-1.md](buildlog/phase-3-part-1.md) | The build log's first part for phase 3, numbers and functions: its Dec 3 entries |
 | [buildlog/phase-3-part-2.md](buildlog/phase-3-part-2.md) | The build log's second part for phase 3: its Dec 4 entries |
 | [buildlog/phase-3-part-3.md](buildlog/phase-3-part-3.md) | The build log's third part for phase 3: its Dec 5 entries |
+| [buildlog/phase-3-part-4.md](buildlog/phase-3-part-4.md) | The build log's fourth part for phase 3: its Dec 6 to 8 entries |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

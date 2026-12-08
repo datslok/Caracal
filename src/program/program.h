@@ -177,6 +177,9 @@ struct Instruction {
     // On makeInterval: a `<` beside that end leaves it out.
     bool openStart = false;
     bool openEnd = false;
+    // Written inside `wrap(...)`: a whole-number sum, power, negation or conversion goes round instead of stopping the
+    // program when it doesn't fit (docs/design/wrapping.md).
+    bool wraps = false;
     std::uint32_t first = 0;
     std::uint32_t second = 0;
     std::uint32_t third = 0;

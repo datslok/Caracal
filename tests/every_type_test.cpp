@@ -154,6 +154,28 @@ Answer arithmeticAnswer(const std::string& op, const Value& left, const Value& r
     return number ? std::optional(shown(number->value, number->type)) : std::nullopt;
 }
 
+// A whole number gone round into its type.
+std::string wrappedShown(double number, const std::string& type) {
+    const auto whole = static_cast<long long>(number);
+    const auto bits = static_cast<unsigned long long>(whole);
+    return type == "i8"    ? std::to_string(static_cast<signed char>(whole))
+           : type == "u8"  ? std::to_string(bits % (1ULL << 8))
+           : type == "u16" ? std::to_string(bits % (1ULL << 16))
+           : type == "u32" ? std::to_string(bits % (1ULL << 32))
+           : type == "u64" ? std::to_string(bits)
+                           : shown(number, type);
+}
+
+// `wrap(left op right)`: as without it, but a written negative number goes round into an unsigned type, except when
+// dividing.
+Answer wrapAnswer(const std::string& op, const Value& left, const Value& right) {
+    const bool goesRound = op == "+" || op == "-" || op == "*";
+    if (goesRound && left.sort == Sort::whole && right.sort == Sort::whole && !fitsSign(left, right.type)) {
+        return wrappedShown(workedOut(op, left.number, right.number), right.type);
+    }
+    return arithmeticAnswer(op, left, right);
+}
+
 // `x := left` then `x += right`: x keeps its type, so the answer must have it.
 Answer changeAnswer(const std::string& op, Value left, const Value& right) {
     if (isNumber(left) && isWritten(left)) {
@@ -219,6 +241,7 @@ void addPair(std::vector<Case>& cases, const Value& left, const Value& right) {
     };
     for (const std::string op : {"+", "-", "*", "/", "//", "%", "^"}) {
         add(std::format("{} {} {}", left.code, op, right.code), arithmeticAnswer(op, left, right));
+        add(std::format("wrap({} {} {})", left.code, op, right.code), wrapAnswer(op, left, right));
         if (op != "^") {
             cases.push_back(
                 {.code = changeLine(op, left, right, cases.size()), .answer = changeAnswer(op, left, right)});
@@ -275,6 +298,7 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
                                                                             : asNumber);
     add(std::format("print(-{})\n", value.code),
         isNumber(value) && !isUnsigned(value.type) ? Answer(shown(-value.number, ownType)) : std::nullopt);
+    add(std::format("print(wrap({}))\n", value.code), cases[cases.size() - 2].answer);
     add(std::format("print(not {})\n", value.code), isBool ? Answer("false") : std::nullopt);
     add(std::format("if {}: print(1)\n", value.code), isBool ? Answer("1") : std::nullopt);
     add(std::format("print({}[0])\n", value.code), value.sort == Sort::tuple ? Answer("1") : std::nullopt);
@@ -301,6 +325,10 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
     types.insert(types.end(), unsignedTypes.begin(), unsignedTypes.end());
     types.insert(types.end(), decimalTypes.begin(), decimalTypes.end());
     for (const std::string& type : types) {
+        add(std::format("print(wrap({} -> {}))\n", value.code, type),
+            isDecimal(type) && isNumber(value) ? Answer(shown(value.number, type))
+            : value.sort == Sort::whole        ? Answer(wrappedShown(value.number, type))
+                                               : std::nullopt);
         // A typed negative number stops the program instead, which has tests of its own.
         if (value.number < 0 && !isWritten(value) && isUnsigned(type)) {
             continue;

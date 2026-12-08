@@ -52,6 +52,9 @@ public:
     std::pair<llvm::Value*, llvm::Value*> wholePower(llvm::IRBuilder<>& builder, llvm::Value* number,
                                                      llvm::Value* exponent, program::Type type);
 
+    // The same inside `wrap(...)`: the power mod 2^64, an i64.
+    llvm::Value* wrappedPower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent);
+
     // A decimal to a decimal power of its type, correctly rounded by LLVM libc (docs/design/powers.md).
     llvm::Value* decimalPower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent);
     // A decimal to a whole power widened to an i64, read as unsigned or signed: an odd one past what the decimal
