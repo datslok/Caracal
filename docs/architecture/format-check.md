@@ -28,4 +28,4 @@ A Python script that fails when a C++ file of ours does not match `.clang-format
 
 ## Tests
 
-`tools/test_format_check.py`, built as the docs check's tests are (`docs/architecture/docs-check.md`), its small repos holding the project's `.clang-format`. They cover which files count, finding clang-format on `PATH` or in MSYS2, formatted and unformatted files, skipped folders, a file past the first batch, clang-format missing or failing, and a complaint quoting text beyond Latin.
+`tools/test_format_check.py`, built as the docs check's tests are (`docs/architecture/docs-check.md`), its small repos holding the project's `.clang-format`. They cover which files count, finding clang-format on `PATH` or in MSYS2, formatted and unformatted files, skipped folders, a file past the first batch, clang-format missing or failing, a word split across string literals, and a complaint quoting text beyond Latin.

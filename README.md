@@ -25,7 +25,7 @@ t := linspace(0, 20, 20_000)
 ω := 0.0
 
 for i in 1 ..< len(t):
-    α := -g / length * sin(θ[i - 1]) - damping * ω
+    α := -(g / length) * sin(θ[i - 1]) - damping * ω
     ω += α * dt
     θ[i] = θ[i - 1] + ω * dt
 
@@ -35,7 +35,7 @@ plot(t, θ)
 
 ## Where things stand
 
-The core language is decided (phase 0) and the tooling built (phase 1). Phase 2 made the first programs run: whole numbers and decimals, `:=`, `if`, loops, typed functions and `print`, compiled into a Windows program with no C library and run by `caracal run`. [examples/fib.car](examples/fib.car) prints Fibonacci numbers, a typo gets a clear message with its line and column, and the first lessons are in [docs/learn/](docs/learn/). Phase 3, numbers and functions, is next.
+The core language is decided (phase 0) and the tooling built (phase 1). Phase 2 made the first programs run: whole numbers and decimals, `:=`, `if`, loops, typed functions and `print`, compiled into a Windows program with no C library and run by `caracal run`. [examples/fib.car](examples/fib.car) prints Fibonacci numbers, a typo gets a clear message with its line and column, and the lessons are in [docs/learn/](docs/learn/). Phase 3 added every number type, exact powers, `const`, intervals and ranges, tuples, untyped parameters, named arguments and the everyday maths functions: [examples/projectile.car](examples/projectile.car) follows a thrown ball and prints its path as a table. Phase 4, ownership and structs, is next.
 
 - [docs/DESIGN.md](docs/DESIGN.md): every decision about the language so far, by topic, with examples and reasons
 - [ROADMAP.md](ROADMAP.md): what comes next

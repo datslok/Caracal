@@ -40,4 +40,4 @@ Part of [Caracal's design](../DESIGN.md): `sqrt`, `sin`, `cos`, `floor`, `round`
 
 ## Built in
 
-- **The everyday maths functions are built in, no import** (the user's choice, Dec 6 2026): `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower` and their like, as `print` is. **Why:** a formula should just work, as `+` does; `√x` is built in already, so `sqrt(x)` must be; Python's `from math import sqrt` is boilerplate atop nearly every scientific script. Rare maths (`erf`, Bessel functions) may live in a module later. A function of one's own by the same name, and whether it warns, is settled with phase 5's modules.
+- **The everyday maths functions are built in, no import** (the user's choice, Dec 6 2026): `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower` and their like, as `print` is. **Why:** a formula should just work, as `+` does; `√(x)` is built in already, so `sqrt(x)` must be; Python's `from math import sqrt` is boilerplate atop nearly every scientific script. Rare maths (`erf`, Bessel functions) may live in a module later. A function of one's own by the same name, and whether it warns, is settled with phase 5's modules.

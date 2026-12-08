@@ -4,7 +4,7 @@ A programming language that reads like Python, is written like maths notation an
 
 Same workflow as the user's GameEngine; Ocelot has the freshest setup to copy (local paths: `CLAUDE.local.md`). Read other projects freely, never modify them.
 
-**Status:** phases 0 (design), 1 (tooling) and 2 (the first program: `caracal run fib.car`, a Windows .exe with no C library) done; phase 3, numbers and functions, next. The decided language: `docs/DESIGN.md`, by topic in `docs/design/`. Work order: `ROADMAP.md`. Research: `docs/research/LANGUAGE_PLAN.md`.
+**Status:** phases 0 (design), 1 (tooling), 2 (the first program: `caracal run fib.car`, a Windows .exe with no C library) and 3 (numbers and functions: `examples/projectile.car` prints its table) done; phase 4, ownership and structs, next. The decided language: `docs/DESIGN.md`, by topic in `docs/design/`. Work order: `ROADMAP.md`. Research: `docs/research/LANGUAGE_PLAN.md`.
 
 ## Decided big picture (details and dates: `docs/DESIGN.md`)
 

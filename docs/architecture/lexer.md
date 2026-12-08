@@ -7,7 +7,7 @@ Text into tokens: the first layer of `compiling.md`'s table. What it reads is de
 ## Tokens and files
 
 - **A token** (`token.h`) is Carbon's 8 bytes, checked by a `static_assert`: 8 bits of kind, 1 bit "space before", 23 bits of payload (a name's `NameId`, a number's `IntegerId`), a 32-bit byte offset. Token lengths sit in a vector beside them, for the underline.
-- **Files:** `lexer.h` holds the class, `tokenize.cpp` the loop, `indentation.cpp` blocks and line joining, `names.cpp` names, `numbers.cpp` numbers, `symbols.cpp` operators and superscripts, `keywords.cpp` the keyword list, `spelling.cpp` a token kind's text for messages; `tokenized_file.h` holds `TokenizedFile` and `tokenize()`, the layer's entry point.
+- **Files:** `lexer.h` holds the class, `tokenize.cpp` the loop, `indentation.cpp` blocks and line joining, `names.cpp` names, `numbers.cpp` numbers, `symbols.cpp` operators and superscripts, `keywords.cpp` the keyword list, `spelling.cpp` a token kind's text for messages, `options.cpp` the setting `wholeNumberBits`; `tokenized_file.h` holds `TokenizedFile` and `tokenize()`, the layer's entry point.
 - **Lines:** blank lines and comment lines give no tokens; every line ends with an end of line, the last one too, then the end of file. `\r\n` works; a lone CR is `lone-cr`.
 
 ## Blocks and brackets

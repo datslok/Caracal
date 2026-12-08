@@ -101,4 +101,4 @@ Reference pictures, `--save-references` and `--set` (Caracal draws nothing yet),
 
 ## Tests of the framework
 
-`tests/framework_test.cpp` runs small bodies through the framework and checks what they recorded, using `CHECK` and `REQUIRE` only, never `CHECK_EQUAL` (a test of it must not rely on it). `tests/progress_test.cpp` tests the times file, the expected times, the lines and the slowest list.
+`tests/framework_test.cpp` runs small bodies through the framework and checks what they recorded, using `CHECK` and `REQUIRE` only, never `CHECK_EQUAL` (a test of it must not rely on it). `tests/progress_test.cpp` tests the times file, the expected times, the lines and the slowest list; `tests/watchdog_test.cpp` the timeout.

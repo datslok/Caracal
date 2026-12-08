@@ -120,7 +120,7 @@ inside(x: f64, box: Interval[f64]) -> bool := x in box
 
 **Why:** `[ ]` already labels what a box holds, so it is no new idea; capitalised as `List`, as types built from others, where the number types stay `u8` and `f64`.
 
-**Rule (the user's, Dec 1 2026): no negative indices; `end` is the last position.** It means this only inside `[ ]`; elsewhere `end` is an ordinary name. A negative index is out of range and stops the program, like any other.
+**Rule (the user's, Dec 1 2026): no negative indices; `end` is the last position.** It means this only inside `[ ]`; elsewhere it is an error, `end` being a keyword ([names](names.md)). A negative index is out of range and stops the program, like any other.
 
 ```
 u := [10, 20, 30, 40, 50]     # positions 0 to 4, so end is 4

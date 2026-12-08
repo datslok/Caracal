@@ -1,6 +1,6 @@
 # Tables
 
-`print` takes several values and puts a space between them. Two options turn that into a table.
+You have seen `print` take several values, with a space between them. Two options turn that into a table.
 
 ## `decimals` and `width`
 
