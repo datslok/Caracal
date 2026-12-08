@@ -34,7 +34,7 @@
 | [MISTAKES_FIXED.md](MISTAKES_FIXED.md) | Mistakes a hook, check or test now stops, and which one |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |
 | [research/FACT_CHECK.md](research/FACT_CHECK.md) | The design docs' claims about other languages, each checked with a source |
-| [research/RUNTIME_OBJECTS.md](research/RUNTIME_OBJECTS.md) | The runtime as machine code made once: how Rust, Go, Zig, Swift, Odin, Julia and Roc ship theirs; what lld takes |
+| [research/RUNTIME_OBJECTS.md](research/RUNTIME_OBJECTS.md) | The runtime as machine code made once: how Rust, Go, Zig, Swift, Odin, Julia and Roc ship theirs; what lld takes; what it won for decimals and `sin` |
 | [research/STACK_OVERFLOW.md](research/STACK_OVERFLOW.md) | Running out of stack: how Rust, Go, .NET, Python, Julia, Zig and Nim notice and report it; Windows and Linux mechanics; measured |
 | [research/NUMBER_RULES.md](research/NUMBER_RULES.md) | Number rules: overflow and its cost, wrapping, conversions, powers, `const`, ranges, untyped parameters, tuples |
 | [research/NAMED_ARGUMENTS.md](research/NAMED_ARGUMENTS.md) | Named arguments and defaults: order, evaluation order, where defaults may stand, how they compile |
@@ -80,6 +80,7 @@
 | [architecture/lexer.md](architecture/lexer.md) | The lexer: tokens, blocks and brackets, names, numbers, operators and superscripts, its speed |
 | [architecture/parser.md](architecture/parser.md) | The parser: the flat tree and its shapes, lines and blocks, the shunting yard and operator table, recovery, its speed |
 | [architecture/checker.md](architecture/checker.md) | The checker: the passes, one binding per name, did you mean, types, returns, its speed |
+| [architecture/calls.md](architecture/calls.md) | Calls in the checker: arguments matched, defaults filled in, a copy per argument types, the bodies' order |
 | [architecture/program.md](architecture/program.md) | The checked program: plain data, a body's flat run of instructions, blocks, `elif`, short-circuits, locals, the script |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |

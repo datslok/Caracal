@@ -27,6 +27,13 @@ inline int writeWord(const char* word, char* text) {
     return length;
 }
 
+inline int writeNotFinite(bool isNan, bool negative, char* text) {
+    if (isNan) {
+        return writeWord("nan", text);
+    }
+    return writeWord(negative ? "-inf" : "inf", text);
+}
+
 inline int writeRepeated(char character, int count, char* text) {
     for (int index = 0; index < count; ++index) {
         text[index] = character;

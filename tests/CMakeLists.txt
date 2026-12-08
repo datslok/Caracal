@@ -54,6 +54,7 @@ add_executable(tests
     unicode_test.cpp
     nfc_test.cpp
     utf8_test.cpp
+    runtime_library_test.cpp
     unwind_test.cpp
     machine_code.cpp
     debug_locations_test.cpp

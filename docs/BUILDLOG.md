@@ -80,3 +80,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user chose `lesson: caracal learn choices` under a message, the website's address to follow as a second line in phase 9. GitHub's address was left out: it holds the user's name and would break when the site comes.
 - 24 kinds of message name a lesson. `mismatched-types` and `number-doesnt-fit` name none: no lesson teaches types or overflow yet.
 - Found on the way: `caracal` wrote UTF-8 bytes to a console, which reads them by its old code page, so Greek letters in a message could come out as others. It now writes characters there. Programs' own `print` still writes bytes; that comes with text.
+
+### `runtime-build-time` (Dec 8 2026)
+
+- The user chose machine code made once for printing decimals, `sin`, `cos` and decimal powers, after asking whether programs were compiled more than once and what the 5% on powers meant.
+- `compile_speed.exe`, best of 10: `fib.car` 21.9 ms, `fib_fast.car` 21.8, `projectile.car` 21.7, which had been 137.
+- The first prototype made `cos(angle)` in a loop 16 times slower: LLVM no longer saw that its answer never changes, and is now told. Decimal `%` was 40% slower behind a call, so it stays bitcode.
+- `print`'s options went through one function for every kind of value, which carried 17 KB into a program printing whole numbers in columns; now one function a kind, 1.5 KB.
+- Planted bugs caught: the maths functions not told pure; no section per function; `decimals` bringing the table of powers of ten; a negative cell without its minus worked out; `inf` and `-inf` swapped.
+- checker.md was at its budget: calls, defaults and copies split out into calls.md, and what it had no room for written in.
