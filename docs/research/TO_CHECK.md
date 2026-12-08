@@ -110,3 +110,4 @@ Background only: no decision rests on these.
 | Rust's structs take over what they're built from; Rust forbids `Copy` with `Drop`; `swap_remove` and `mem::take`; Hylo's `a[i]` against `a[j]` and no run-time check; `-ffreestanding` sets `no-builtins` (Dec 8 2026, from memory or unconfirmed) | OWNERSHIP.md |
 | Elixir's `@behaviour` line is checked by its compiler; Java, TypeScript and PHP write `implements`; Swift's protocols ask for properties and its calculated ones look stored; Rust's and Go's interfaces ask for no fields (Dec 8 2026, from memory) | design/structs.md, fitting an interface |
 | Rust and Go ask for `==` on a `T`; Rust's `T::from(2)` for a written number (Dec 8 2026, from memory) | GENERICS.md |
+| MATLAB writes `end` for the last position, as Julia does; in C++ `end` is one past the last (Dec 8 2026, from memory) | design/intervals.md, why `last` |
