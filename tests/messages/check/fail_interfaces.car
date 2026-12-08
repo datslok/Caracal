@@ -17,7 +17,7 @@ Negates := interface
 
 # Told once, at the line that says it.
 Square := struct
-    # message at 16: doesnt-fit-interface: `Square` implements `HasArea`, but it has no `area` (7)
+    # message at 16: doesnt-implement: `Square` implements `HasArea`, but it has no `area` (7)
     # help: is `aera` meant to be `area`?
     # help: `HasArea` asks for `area(self) -> f64`
     implements HasArea
@@ -28,23 +28,23 @@ Plain := struct
     side: f64
 
 Field := struct
-    # message at 16: doesnt-fit-interface: `Field` implements `HasArea`, but its `area` is a field, not a method (7)
+    # message at 16: doesnt-implement: `Field` implements `HasArea`, but its `area` is a field, not a method (7)
     # help: `HasArea` asks for `area(self) -> f64`
     implements HasArea
     area: f64
 
 Whole := struct
-    # message at 16: doesnt-fit-interface: `Whole` implements `HasArea`, but its `area` gives an i64, not an f64 (7)
+    # message at 16: doesnt-implement: `Whole` implements `HasArea`, but its `area` gives an i64, not an f64 (7)
     # help: `HasArea` asks for `area(self) -> f64`
     implements HasArea
     side: i64
     area(self) := self.side^2
 
 Several := struct
-    # message at 16: doesnt-fit-interface: `Several` implements `Moves`, but its `move` takes an i64 for `d`, not an f64, and its `place` takes 1 argument, not 0 (5)
+    # message at 16: doesnt-implement: `Several` implements `Moves`, but its `move` takes an i64 for `d`, not an f64, and its `place` takes 1 argument, not 0 (5)
     # help: `Moves` asks for `move(self: mut, d: f64)`
     # help: `Moves` asks for `place(self) -> f64`
-    # message at 23: doesnt-fit-interface: `Several` implements `Adds`, but `+` isn't defined for a Several and a Several (4)
+    # message at 23: doesnt-implement: `Several` implements `Adds`, but `+` isn't defined for a Several and a Several (4)
     # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
     implements Moves, Adds
     x: f64
@@ -74,45 +74,45 @@ half(a: Divides) := a / a
 minus(a: Negates) := -a
 
 show(Square(1))
-# message at 6: doesnt-fit-interface: a Plain doesn't fit `HasArea`: it has no `area` (8)
+# message at 6: doesnt-implement: a Plain doesn't implement `HasArea`: it has no `area` (8)
 # help: `HasArea` asks for `area(self) -> f64`
 show(Plain(1))
-# message at 6: doesnt-fit-interface: an i64 doesn't fit `HasArea`: it has no `area` (1)
+# message at 6: doesnt-implement: an i64 doesn't implement `HasArea`: it has no `area` (1)
 # help: `HasArea` asks for `area(self) -> f64`
 show(5)
-# message at 6: doesnt-fit-interface: a tuple (i64, f64) doesn't fit `HasArea`: it has no `area` (8)
+# message at 6: doesnt-implement: a tuple (i64, f64) doesn't implement `HasArea`: it has no `area` (8)
 # help: `HasArea` asks for `area(self) -> f64`
 show((1, 2.5))
-# message at 6: doesnt-fit-interface: a Changes doesn't fit `HasArea`: its `area` changes `self`, which the interface only looks at (10)
+# message at 6: doesnt-implement: a Changes doesn't implement `HasArea`: its `area` changes `self`, which the interface only looks at (10)
 # help: `HasArea` asks for `area(self) -> f64`
 show(Changes(1))
-# message at 6: doesnt-fit-interface: an Interval[i64] doesn't fit `HasArea`: it has no `area` (6)
+# message at 6: doesnt-implement: an Interval[i64] doesn't implement `HasArea`: it has no `area` (6)
 # help: `HasArea` asks for `area(self) -> f64`
 show(3 .. 4)
 # message at 6: not-a-value: `print` is a function, not a value (5)
 # help: call it with `()`
 show(print)
-# message at 5: doesnt-fit-interface: a bool doesn't fit `Adds`: `+` isn't defined for a bool and a bool (4)
+# message at 5: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (4)
 # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
 sum(true)
-# message at 12: doesnt-fit-interface: an i64 doesn't fit `Divides`: `/` gives an f64, not an i64 (1)
+# message at 12: doesnt-implement: an i64 doesn't implement `Divides`: `/` gives an f64, not an i64 (1)
 # help: `Divides` asks for `(a: ThisType) / (b: ThisType) -> ThisType`
 print(half(3))
 print(half(3.0))
 u: u8 = 5
-# message at 7: doesnt-fit-interface: a u8 doesn't fit `Negates`: `-` isn't defined for a u8 (1)
+# message at 7: doesnt-implement: a u8 doesn't implement `Negates`: `-` isn't defined for a u8 (1)
 # help: `Negates` asks for `-(a: ThisType) -> ThisType`
 minus(u)
-# message at 5: doesnt-fit-interface: a Plain doesn't fit `Adds`: `+` isn't defined for a Plain and a Plain (8)
+# message at 5: doesnt-implement: a Plain doesn't implement `Adds`: `+` isn't defined for a Plain and a Plain (8)
 # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
 sum(Plain(1))
 
 # A default must fit; an uncalled function's calls are checked too.
-# message at 24: doesnt-fit-interface: an i64 doesn't fit `HasArea`: it has no `area` (1)
+# message at 24: doesnt-implement: an i64 doesn't implement `HasArea`: it has no `area` (1)
 # help: `HasArea` asks for `area(self) -> f64`
 shown(shape: HasArea = 5) := print(shape.area())
 shown()
-# message at 21: doesnt-fit-interface: a bool doesn't fit `HasArea`: it has no `area` (4)
+# message at 21: doesnt-implement: a bool doesn't implement `HasArea`: it has no `area` (4)
 # help: `HasArea` asks for `area(self) -> f64`
 uncalled(x) := show(true)
 
@@ -166,14 +166,14 @@ Takes := interface
     take(self, x: f64) -> f64
 
 Picky := struct
-    # message at 16: doesnt-fit-interface: `Picky` implements `Takes`, but its `take` takes a `HasArea` for `x`, which an f64 doesn't fit (5)
+    # message at 16: doesnt-implement: `Picky` implements `Takes`, but its `take` takes a `HasArea` for `x`, which an f64 doesn't implement (5)
     # help: `Takes` asks for `take(self, x: f64) -> f64`
     implements Takes
     x: f64
     take(self, x: HasArea) -> f64 := 1.0
 
 Open := struct
-    # message at 16: doesnt-fit-interface: `Open` implements `Takes`, but its `take` gives a bool, not an f64 (5)
+    # message at 16: doesnt-implement: `Open` implements `Takes`, but its `take` gives a bool, not an f64 (5)
     # help: `Takes` asks for `take(self, x: f64) -> f64`
     implements Takes
     x: f64
@@ -181,7 +181,7 @@ Open := struct
 
 # A default known not to fit only once its method is checked.
 late(shape: HasArea = Late(1)) := print(shape.area())
-# message at 1: doesnt-fit-interface: a Late doesn't fit `HasArea`: its `area` gives an i64, not an f64 (6)
+# message at 1: doesnt-implement: a Late doesn't implement `HasArea`: its `area` gives an i64, not an f64 (6)
 # note at 1: the call leaves out `shape` (6)
 # help: `HasArea` asks for `area(self) -> f64`
 late()
@@ -203,9 +203,9 @@ show(Round(1))
 
 # Of two wrong arguments, each is told.
 two(a: HasArea, b: mut HasArea) := print(a.area())
-# message at 5: doesnt-fit-interface: an i64 doesn't fit `HasArea`: it has no `area` (1)
+# message at 5: doesnt-implement: an i64 doesn't implement `HasArea`: it has no `area` (1)
 # help: `HasArea` asks for `area(self) -> f64`
-# message at 8: doesnt-fit-interface: an i64 doesn't fit `HasArea`: it has no `area` (1)
+# message at 8: doesnt-implement: an i64 doesn't implement `HasArea`: it has no `area` (1)
 # help: `HasArea` asks for `area(self) -> f64`
 two(1, 2)
 t := Twice(1)
@@ -220,9 +220,9 @@ Left := interface
 Right := interface
     meetLeft(self, other: ThisType) -> i64
 Both := struct
-    # message at 16: doesnt-fit-interface: `Both` implements `Left`, but it has no `gone` (4)
+    # message at 16: doesnt-implement: `Both` implements `Left`, but it has no `gone` (4)
     # help: `Left` asks for `gone(self) -> i64`
-    # message at 22: doesnt-fit-interface: `Both` implements `Right`, but its `meetLeft` takes a `Left` for `other`, which a Both doesn't fit (5)
+    # message at 22: doesnt-implement: `Both` implements `Right`, but its `meetLeft` takes a `Left` for `other`, which a Both doesn't implement (5)
     # help: `Right` asks for `meetLeft(self, other: ThisType) -> i64`
     implements Left, Right
     x: i64
