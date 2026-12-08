@@ -118,11 +118,12 @@ bool Parser::parseWhile() {
 bool Parser::parseFor() {
     const lex::TokenIndex keyword = here();
     take(NodeKind::forStart);
-    if (kind() != lex::TokenKind::name) {
+    const bool ignored = kind() == lex::TokenKind::underscore;
+    if (!ignored && kind() != lex::TokenKind::name) {
         fail(diagnostics::Kind::expectedName, "expected the loop's name after `for`, as in `for i in 1 .. n:`");
         return false;
     }
-    take(NodeKind::bindingName);
+    take(ignored ? NodeKind::ignoredPart : NodeKind::bindingName);
     if (kind() != lex::TokenKind::inKeyword) {
         fail(diagnostics::Kind::expectedIn, "expected `in` after the loop's name, as in `for i in 1 .. n:`");
         return false;

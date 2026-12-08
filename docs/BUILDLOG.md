@@ -274,3 +274,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user's idea: fixed mistakes in a file of their own, so the one in use stays short; fixed means a hook, check or test stops it, and such a stop is no longer counted (heredocs stood at 70, all but 3 blocked by the hook).
 - Lines that were one mistake under several names were merged, which showed three past 3 with nothing proposed: a new type not tried in every operation (3), `tests.exe` not started from a script (6), a find-and-replace matching nothing (5).
+
+### `for-underscore` (Dec 8 2026)
+
+- `for _ in 0 ..< 3:`, decided Dec 2 and never built. The `_` is the node an unpacking's `_` already was; the loop counts in a local never put in scope, so nothing can read it and loops inside each other don't clash.
+- Lowering needed no change, so such a loop costs what any other does.
+- Planted bug caught: the loop counting in the function's first local. It made the test's program loop forever, and `tests.exe` then hung past Bash's `timeout` (MISTAKES.md).

@@ -19,6 +19,8 @@ for i in 1 .. 5:
 
 `1 .. 5` is 1, 2, …, 5, both ends included, as written in maths. `0 ..< 5` stops before 5: 0, 1, 2, 3, 4.
 
+When only the number of rounds matters, write `_` instead of a name: `for _ in 1 .. 3:` runs its block three times.
+
 ## `while`: a loop with a condition
 
 ```car

@@ -186,6 +186,7 @@ struct Instruction {
 };
 
 struct Local {
+    // Means nothing for the counter of a `for _ in`, which has no name.
     base::NameId name;
     Type type;
     // The local whose storage it shares: itself, unless it was defined in every branch of an `if` and so lives on

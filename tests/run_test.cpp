@@ -194,6 +194,31 @@ for i in 0 ..< 10:
     CHECK_EQUAL(run.output, "1\n2\n3\n0\n1\n0\n2\n");
 }
 
+// `_` repeats without a variable (docs/design/names.md): one loop inside another, over a range, left early, and in a
+// function, whose first local is its parameter.
+TEST(forLoopsMayIgnoreTheirNumber) {
+    const ProgramRun run = buildAndRun("forIgnored", R"(count := 100
+for _ in 0 ..< 3:
+    for _ in 1 .. 2:
+        count += 1
+print(count)
+for _ in 10 .. 0 by -5: count += 10
+print(count)
+for _ in 0 ..< 9:
+    count += 1
+    if count == 138: break
+print(count)
+power(x: i64, times: i64) :=
+    result := 1
+    for _ in 0 ..< times: result *= x
+    return result
+print(power(3, 4))
+)");
+    CHECK_EQUAL(run.output, "106\n136\n138\n81\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
 // The last round of `..` must not step past the end: one more would overflow (docs/research/LOWERING.md).
 TEST(aForLoopEndingAtTheLargestWholeNumberStops) {
     const ProgramRun run = buildAndRun("forToLargest", R"(largest := 9223372036854775807
