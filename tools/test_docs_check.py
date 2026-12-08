@@ -134,6 +134,15 @@ class LessonLinks(RepoTest):
                           "docs/learn/03-c.md": "# C\n"})
         self.assertOneProblem(docs_check.check_lesson_links(root), "docs/learn/01-a.md", "02-b.md")
 
+    def test_a_lesson_the_readme_does_not_link_is_named(self):
+        root = self.repo({"README.md": "1. [A](docs/learn/01-a.md)\n",
+                          "docs/learn/01-a.md": "# A\n", "docs/learn/02-b.md": "# B\n"})
+        self.assertOneProblem(docs_check.check_readme_lessons(root), "README.md", "docs/learn/02-b.md")
+
+    def test_a_readme_linking_every_lesson_passes(self):
+        root = self.repo({"README.md": "1. [A](docs/learn/01-a.md)\n", "docs/learn/01-a.md": "# A\n"})
+        self.assertEqual(docs_check.check_readme_lessons(root), [])
+
     def test_a_link_to_the_wrong_lesson_is_named(self):
         root = self.repo({"docs/learn/01-a.md": "# A\n\n**Next:** [C](03-c.md)\n",
                           "docs/learn/02-b.md": "# B\n\n**Next:** [C](03-c.md)\n",

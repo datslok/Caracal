@@ -115,6 +115,7 @@ Milestone ✔: a projectile simulation printing a table (`examples/projectile.ca
 
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
+- [x] The README rewritten: a program that runs, the lessons listed (checked), what works today: `readme-rewrite`
 - [ ] Found by phase 3's review, each with its test
     - [ ] `x -> bool` and `x -> Interval[f64]` crash the compiler or print nonsense: refused, `cant-convert`
     - [ ] `x := 1e400` is 0.0: `inf` or an error, the user's decision (DESIGN.md "Still open")

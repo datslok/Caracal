@@ -186,6 +186,14 @@ def check_lesson_links(root):
     return problems
 
 
+# The README lists every lesson, so a visitor finds them from the front page.
+def check_readme_lessons(root):
+    readme = root / "README.md"
+    text = readme.read_text(encoding="utf-8") if readme.is_file() else ""
+    lessons = [relative(root, lesson) for lesson in sorted((root / "docs" / "learn").glob("*.md"))]
+    return [f"README.md: no link to the lesson {lesson}" for lesson in lessons if f"]({lesson})" not in text]
+
+
 # ---- Paths named in docs ----
 
 
@@ -396,7 +404,7 @@ def check_repeats(root):
 
 def all_problems(root):
     return (check_budgets(root) + check_rule_lines(root) + check_roadmap_steps(root) + check_lesson_links(root)
-            + check_paths(root)
+            + check_readme_lessons(root) + check_paths(root)
             + check_index(root) + check_coverage(root) + check_layers(root) + check_os_clock(root)
             + check_repeats(root))
 

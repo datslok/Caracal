@@ -20,6 +20,7 @@ Every limit is a named constant at the top of the script.
 | Rule lines | A prose line past 400 characters in a file Claude reads as rules (`CLAUDE.md` files, rules, skills); tables and code blocks exempt |
 | Roadmap steps | A `ROADMAP.md` step or substep past 120 characters of prose; code spans and link targets do not count |
 | Lesson links | A lesson in `docs/learn/` other than the last does not end on a link to the next one, by file order (design/lessons.md) |
+| README's lessons | `README.md` does not link a lesson in `docs/learn/` |
 | Paths | A path in backticks in a current doc does not exist (below) |
 | Index | A doc under `docs/` has no link in `docs/INDEX.md`, its target written from there (design/syntax.md) |
 | Coverage | A code file in `src/`, `tests/` or `tools/` is on no architecture file's `Covers:` line |

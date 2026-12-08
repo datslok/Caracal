@@ -1,16 +1,101 @@
 # Caracal
 
-Caracal is a programming language. **Fast and easy:** it reads like Python, is written the way maths is written, and runs like C++.
+Caracal is a programming language that reads like Python and is written like maths, made to run like C++. The motto is *fast and easy*, after the wild cat that leaps straight up and catches birds in mid-air.
 
-Python is the inspiration for how it reads: indentation, no ceremony, quick to pick up. Maths is the model for how it's written: `x := 5` is "x is defined as 5", `square(x: f64) := x^2` is f(x) ≔ x², `1 .. n` counts 1, 2, …, n, and `->` means "becomes this type", as in f: A → B.
+Here is a ball thrown at 45 degrees:
 
-It's made for three things:
+```
+const g := 9.81                 # gravity, m/s²
+const dt := 0.001               # the length of one step, s
 
-- **Games and simulations** that need every bit of speed: packed data, no garbage collector pauses, the CPU's vector instructions.
-- **Apps for ClowderOS,** as its native language. Caracal programs talk to the kernel directly, so they need no C library underneath.
-- **Quick prototyping, the way physicists use Python:** a script with no ceremony, whole-array maths, a plot at the end. Except the prototype is already fast enough to grow into the real simulation.
+speed := 20.0
+angle := 45 * π / 180
+x, y := 0.0, 0.0
+vx, vy := speed * cos(angle), speed * sin(angle)
 
-A taste (the core is decided; details may still change):
+step := 0
+while y >= 0:
+    if step % 500 == 0:
+        print(step * dt, x, y, decimals = 2, width = 6)
+    vy -= g * dt
+    x += vx * dt
+    y += vy * dt
+    step += 1
+
+print(x, speed² * sin(2 * angle) / g, decimals = 2)
+```
+
+It prints the time, how far the ball has flown and how high it is:
+
+```
+  0.00   0.00   0.00
+  0.50   7.07   5.84
+  1.00  14.14   9.23
+  1.50  21.21  10.17
+  2.00  28.28   8.65
+  2.50  35.36   4.69
+40.77 40.77
+```
+
+The last line is where the ball landed, beside where the formula v² sin(2θ) / g says it should. They agree, which is always a relief.
+
+## What makes it different
+
+- **Written like maths:** `x := 5` says "x is defined as 5", and `square(x) := x²` is f(x) ≔ x². `1 .. n` counts 1, 2, …, n, and `0 < x ≤ 1`, `x ∈ 0 .. 10`, `√(x)` and `θ` mean what they mean on paper. Every symbol has a plain way to type it: `<=`, `in`, `sqrt`.
+- **Honest numbers:** a whole number that grows too large for its type stops the program with a message. It never quietly becomes a wrong one.
+- **Correctly rounded maths:** `sin`, `cos` and `^` give the decimal nearest to the true answer.
+- **Small programs:** `print(42)` becomes an 8 KB `.exe` that needs no C library.
+- **Messages that help:** Caracal checks the whole program before it runs, points at each mistake and suggests a fix where it can:
+
+```
+error: `fibb` isn't defined
+ --> fib.car:7:11
+  |
+7 |     print(fibb(i))
+  |           ^^^^
+  |
+help: did you mean `fib`? It's defined on line 1
+  |
+7 |     print(fib(i))
+  |           ~~~
+
+found 1 error
+```
+
+## Learn Caracal
+
+Short lessons, one page each, with programs to predict and then run. To run them, [build Caracal](#build-and-run) first.
+
+1. [Your first program](docs/learn/01-first-program.md): running it, sums, decimals
+2. [Variables](docs/learn/02-variables.md): `:=` makes one, `=` changes it
+3. [Functions](docs/learn/03-functions.md): written as in maths
+4. [Choices](docs/learn/04-choices.md): `if`, `true` and `false`
+5. [Loops](docs/learn/05-loops.md): `for` and `while`
+6. [Reading an error](docs/learn/06-errors.md): what the messages tell you
+7. [Maths functions](docs/learn/07-maths.md): roots, sines, rounding
+8. [Tables](docs/learn/08-tables.md): numbers in neat columns
+
+- **Whole programs:** [examples/](examples/)
+- **Coming from Python?** [What's different, on one page](.claude/rules/caracal.md). It is written for AI agents and includes features that aren't built yet.
+
+## What it's for
+
+- **Games and simulations** that need every bit of speed.
+- **Apps for ClowderOS,** as its native language.
+- **Quick prototyping, the way physicists use Python:** a script with no ceremony and a plot at the end, except that the prototype is already fast enough to grow into the real simulation.
+
+## Where things stand
+
+Caracal is young: good for small programs with numbers, not yet for a game.
+
+- **Works today, on Windows:** whole numbers and decimals of every size from `i8` to `f64`, variables and constants, `if` and loops, functions with default and named arguments, tuples, intervals, the everyday maths functions, and tables of numbers.
+- **Next:** structs, lists and text, with a thousand particles bouncing in a box as the goal.
+- **Later:** modules, whole-array maths, plotting, then Linux and ClowderOS.
+
+Two big ideas are decided but not built:
+
+- **Memory without a garbage collector.** Every value has one owner, and is freed when its owner is done with it. So there are no pauses in the middle of a game, and nothing to free by hand.
+- **Whole-array maths and plots.** This pendulum is the goal, and doesn't run yet:
 
 ```
 # Damped pendulum: a quick look
@@ -29,21 +114,12 @@ for i in 1 ..< len(t):
     ω += α * dt
     θ[i] = θ[i - 1] + ω * dt
 
-envelope := θ[0] * exp(-damping * t / 2)
 plot(t, θ)
 ```
 
-## Where things stand
-
-The core language is decided (phase 0) and the tooling built (phase 1). Phase 2 made the first programs run: whole numbers and decimals, `:=`, `if`, loops, typed functions and `print`, compiled into a Windows program with no C library and run by `caracal run`. [examples/fib.car](examples/fib.car) prints Fibonacci numbers, a typo gets a clear message with its line and column, and the lessons are in [docs/learn/](docs/learn/). Phase 3 added every number type, exact powers, `const`, intervals and ranges, tuples, untyped parameters, named arguments and the everyday maths functions: [examples/projectile.car](examples/projectile.car) follows a thrown ball and prints its path as a table. Phase 4, ownership and structs, is next.
-
-- [docs/DESIGN.md](docs/DESIGN.md): every decision about the language so far, by topic, with examples and reasons
-- [ROADMAP.md](ROADMAP.md): what comes next
-- [docs/INDEX.md](docs/INDEX.md): every doc
-
 ## Build and run
 
-On Windows, with [MSYS2](https://www.msys2.org) and these UCRT64 packages:
+On Windows, with Git, Python, [MSYS2](https://www.msys2.org) and these UCRT64 packages:
 
 ```
 pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-llvm mingw-w64-ucrt-x86_64-clang
@@ -57,23 +133,33 @@ ninja -C build/release
 build/release/caracal.exe --version
 ```
 
-The first command configures once, downloading Unicode's data files (5.7 MB) and, through git, the parts of LLVM's C library the maths uses (about 13 MB), once, so it needs the internet; the second builds `caracal.exe` and `tests.exe`. Building needs Python, which turns Unicode's files into tables. `cmake --preset debug` and `ninja -C build/debug` make a build for the debugger. More in [docs/architecture/build.md](docs/architecture/build.md).
+The first command configures once, downloading Unicode's data files (5.7 MB) and, through git, the parts of LLVM's C library the maths uses (about 13 MB), once, so it needs the internet; the second builds `caracal.exe` and `tests.exe`. Python turns Unicode's files into tables. `cmake --preset debug` and `ninja -C build/debug` make a build for the debugger. More in [docs/architecture/build.md](docs/architecture/build.md).
 
 To run a program, or build one to keep:
 
 ```
-build/release/caracal.exe run fib.car              # builds it, or finds it in the cache, and runs it
-build/release/caracal.exe build fib.car -o fib.exe # writes fib.exe; without -o, into the current folder
-build/release/caracal.exe settings                 # every setting, such as --set timeout=10
+build/release/caracal.exe run examples/fib.car              # builds it, or finds it in the cache, and runs it
+build/release/caracal.exe build examples/fib.car -o fib.exe # writes fib.exe; without -o, into the current folder
+build/release/caracal.exe settings                          # every setting, such as --set timeout=10
 ```
 
 Built programs are kept in `%LOCALAPPDATA%\caracal`, and ones unused for 5 days are deleted by themselves. `caracal run`'s exit code is the program's, 101 after a run-time error, 1 when the code has mistakes, and 124 when `--set timeout` stopped it.
 
-- **Tests:** `powershell -File tools/visible_tests.ps1` builds, then runs every test and check in a window of its own. The tools' tests need Python.
+- **Tests:** `powershell -File tools/visible_tests.ps1` builds, then runs every test and check in a window of its own.
 - **Git's hooks:** run `git config core.hooksPath tools/githooks` once per clone, so every commit is checked for personal details and broken docs.
 
-## How it will be built
+## How it's built
 
-- The first compiler is written in C++23. Once Caracal can carry a program that big, the compiler is rewritten in Caracal itself.
-- LLVM turns Caracal into machine code: for Windows, for Linux and ClowderOS, and later, as a goal, the same functions on the GPU.
-- Source files end in `.car`.
+- **The compiler** is written in C++23. Once Caracal can carry a program that big, the compiler is rewritten in Caracal itself.
+- **LLVM** turns Caracal into machine code, for Windows today. Linux and ClowderOS come later, and the same functions on the GPU are a goal.
+
+## Read more
+
+- [The design](docs/DESIGN.md): every decision about the language, with examples and reasons
+- [The roadmap](ROADMAP.md): what's built and what comes next
+- [How the compiler works](docs/architecture/compiling.md): from a `.car` file to an `.exe`
+- [Every doc](docs/INDEX.md), research included
+
+## Licence
+
+None yet: one is chosen once Caracal is usable. Until then you're welcome to read the code, but there is no permission to reuse it.
