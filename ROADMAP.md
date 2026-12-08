@@ -122,7 +122,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [x] A test trying every operation on every type ([EVERY_TYPE_TEST.md](docs/research/EVERY_TYPE_TEST.md)): right or refused, no crash: `every-type-test`
     - [x] Found by it: `5 in pair`, a tuple, crashed the compiler; refused
     - [x] Found by it: a function with over 4 KB of variables didn't link; our own `__chkstk`, as decided (building.md)
-- [ ] Found by phase 3's review, each with its test
+- [x] Found by phase 3's review, each with its test
     - [x] `x -> bool` and `x -> Interval[f64]` crash the compiler or print nonsense: refused, `cant-convert`: `review-bugs`
     - [x] `x := 1e400` was 0.0; decided and built: an error, `y: f32 = 1e39` too (numbers.md): `review-bugs`
     - [x] A call stack's `file.car:0:0` at `-O2`, where LLVM merged two calls: the real line: `review-bugs`
@@ -132,7 +132,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] Decided, never built: `for _ in 0 ..< 3:` (names.md): `for-underscore`
     - [x] Decided, never built: `wrap(a * b + c)`; written numbers inside go round too (wrapping.md): `wrap`
     - [x] Decided, never built: help naming `r.low` for a lone `low`, and `const g := 9.81` for a script's variable: `help-lines`
-    - [ ] Decided, never built: a message links to its lesson (errors.md)
+    - [x] Decided, never built: a message names its lesson, `caracal learn loops` (errors.md): `learn-command`
+    - [x] `caracal`'s own text to a console as characters, so Greek letters show (building.md): `learn-command`
 - [x] `docs/design/` read rule by rule: what was decided but had no line here now has one: `design-audit`
 - [ ] Printing a decimal and `sin` add 50 to 95 ms to every build, LLVM redoing the runtime's C++: researched, decided, fixed
 - [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
@@ -186,6 +187,8 @@ Milestone: the pendulum plotted live while it swings.
 ## Phase 9: Learn website
 
 Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" running in the browser.
+
+- [ ] A message's second `lesson:` line, the page's address (errors.md)
 
 ## Phase 10: Standard library and other systems
 

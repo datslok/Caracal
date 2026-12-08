@@ -1,6 +1,6 @@
 # The command line and settings
 
-Covers: `src/base/settings.h`, `src/base/settings.cpp`, `src/pipeline/`, `src/driver/`, `tests/process_helpers.cpp`
+Covers: `src/base/settings.h`, `src/base/settings.cpp`, `src/pipeline/`, `src/driver/`, `tests/process_helpers.cpp`, `tools/embed_lessons.py`, `tools/test_embed_lessons.py`
 
 How `caracal` reads its command line and sets its settings: every setting by `--set name=value`, with a few aliases as data (the user's choice, `docs/design/building.md`, "The command line"). The one settings struct is rule 5's.
 
@@ -8,12 +8,15 @@ How `caracal` reads its command line and sets its settings: every setting by `--
 |---|---|
 | `caracal run fib.car` | Builds the program through the cache, or finds it there, and runs it; its exit code is the program's (below) |
 | `caracal build fib.car` | The same build, then the program copied to `fib.exe` in the current folder, or to `--set output=path` (`-o path`) |
+| `caracal learn`, `caracal learn loops` | The lessons' names and titles; one lesson as text (`learn.cpp`) |
 | `caracal --version` | `caracal 0.1.0 (LLVM 23.1.3)`: Caracal's version from CMake's `project()`, LLVM's from the library itself |
 | `caracal --help`, or nothing | The commands, `--set` and each alias with the `--set` it means |
 | `caracal settings` | Every setting as `name = value  (what it takes)  what it does` |
 | `--set name=value` | Sets one setting, with any command; the value is everything after the first `=` |
 
-A problem prints as `caracal: ...` on the error stream, every one of them, not only the first; then the exit code is 1. `main` writes bytes as they are, so caracal's lines end in `\n` alone, as its programs' do, not C's `\r\n` for Windows' text.
+A problem prints as `caracal: ...` on the error stream, every one of them, not only the first; then the exit code is 1. caracal's text goes out through `write_text.cpp`: to a console as characters (`WriteConsoleW`), as its old code page would show other letters for Greek ones; to a file or a pipe as plain bytes, lines ending in `\n` alone, as its programs' do.
+
+**The lessons** are put inside `caracal` when it is built: `tools/embed_lessons.py` turns the files listed in `src/driver/CMakeLists.txt` into a source; a test compares them with `docs/learn/`. `terminalText` knows only the Markdown the lessons use. Which lesson a message names is a column of `diagnostics/kinds.def`; a test checks each exists.
 
 ## How `run` and `build` end
 

@@ -62,6 +62,7 @@ add_executable(tests
     runtime_test.cpp
     print_decimal_test.cpp
     lessons_test.cpp
+    learn_test.cpp
     lesson_examples.cpp
 )
 target_link_libraries(tests PRIVATE test_framework driver unicode runtime)

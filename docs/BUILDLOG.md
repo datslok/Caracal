@@ -74,3 +74,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A lone `low` is told it's a part of `r`, with `r.low` as its fix, before any close name: the first tuple in reach with such a part.
 - A script's variable used in a function is offered as `const g := 9.81` only when that would work: defined on a plain line, never changed, its formula made of what a const may hold. Otherwise only the parameter is offered, as before.
 - Planted bugs caught: a changed variable offered as a const, by `+=` and by a swap; any name counted as fit for a const; the wrong tuple named.
+
+### `learn-command` (Dec 8 2026)
+
+- The user chose `lesson: caracal learn choices` under a message, the website's address to follow as a second line in phase 9. GitHub's address was left out: it holds the user's name and would break when the site comes.
+- 24 kinds of message name a lesson. `mismatched-types` and `number-doesnt-fit` name none: no lesson teaches types or overflow yet.
+- Found on the way: `caracal` wrote UTF-8 bytes to a console, which reads them by its old code page, so Greek letters in a message could come out as others. It now writes characters there. Programs' own `print` still writes bytes; that comes with text.

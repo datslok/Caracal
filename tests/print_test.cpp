@@ -49,7 +49,23 @@ TEST(aMessageIsPrintedInRustsShape) {
     CHECK_EQUAL(printed.print(), std::string("error: `prnt` isn't defined\n") + " --> test.car:1:1\n" + "  |\n" +
                                      "1 | prnt(42)\n" + "  | ^^^^\n" + "  |\n" +
                                      "help: did you mean `print`? It's built in\n" + "  |\n" + "1 | print(42)\n" +
-                                     "  | ~~~~~\n" + "\n" + "found 1 error\n");
+                                     "  | ~~~~~\n" + "lesson: caracal learn variables\n" + "\n" + "found 1 error\n");
+}
+
+// Each lesson once a run, under the first message it teaches about (docs/design/errors.md).
+TEST(aLessonIsNamedOnceARun) {
+    Printed printed("a\nb\nif c: d\n");
+    for (const std::uint32_t offset : {0, 2}) {
+        printed.collector.report(
+            {.kind = diagnostics::Kind::unknownName, .span = printed.span(offset, 1), .message = "no such name"});
+    }
+    printed.collector.report({.kind = diagnostics::Kind::notABool, .span = printed.span(7, 1), .message = "no bool"});
+    const std::string output = printed.print();
+    const std::size_t first = output.find("  |\nlesson: caracal learn variables\n");
+    CHECK(first < output.find("test.car:2:1"));
+    CHECK_EQUAL(output.rfind("learn variables"), output.find("learn variables"));
+    CHECK(output.contains("lesson: caracal learn choices\n"));
+    CHECK(!printed.print(shortForm).contains("lesson"));
 }
 
 TEST(aHelpWithoutAFixIsOneLine) {
@@ -170,7 +186,7 @@ TEST(aNoteShowsItsPlaceAfterTheMessageAndBeforeTheHelp) {
 
 TEST(aNoteAboutNoPlaceIsItsLineAlone) {
     Printed printed("x\n");
-    printed.collector.report({.kind = diagnostics::Kind::unknownName,
+    printed.collector.report({.kind = diagnostics::Kind::mismatchedTypes,
                               .span = printed.span(0, 1),
                               .message = "`x` isn't defined",
                               .notes = {{.text = "3 more calls between these"}}});
@@ -290,7 +306,8 @@ TEST(theJsonFormIsAnObjectALineThenTheSummary) {
     const std::string message = std::string(R"({"type":"message","kind":"unknown-name","severity":"error",)") +
                                 R"("message":"`prnt` isn't defined","span":)" + span +
                                 R"(,"notes":[],"help":[{"message":"did you mean `print`? It's built in","fix":)" +
-                                R"({"sureness":"maybe","edits":[{"span":)" + span + R"(,"text":"print"}]}}]})";
+                                R"({"sureness":"maybe","edits":[{"span":)" + span +
+                                R"(,"text":"print"}]}}],"lesson":"variables"})";
     const std::string summary = R"({"type":"summary","errors":1,"warnings":0,"errorsShown":1})";
     CHECK_EQUAL(printed.print(jsonForm), message + "\n" + summary + "\n");
 }
@@ -302,7 +319,8 @@ TEST(jsonGivesNoPlaceAsNullAndAHelpWithoutAFixAsNull) {
                               .help = {{.text = "check the name"}}});
     CHECK(printed.print(jsonForm).starts_with(
         R"({"type":"message","kind":"cannot-read-file","severity":"error","message":"can't read `gone.car`",)" +
-        std::string(R"("span":null,"notes":[],"help":[{"message":"check the name","fix":null}]})") + "\n"));
+        std::string(R"("span":null,"notes":[],"help":[{"message":"check the name","fix":null}],"lesson":null})") +
+        "\n"));
 }
 
 // Each note its words and its place, or null for none, before the help.
@@ -392,12 +410,13 @@ TEST(colourPaintsEachPartOfAMessage) {
                               .span = printed.span(0, 4),
                               .message = "`prnt` isn't defined",
                               .help = {didYouMeanPrint(printed)}});
-    const std::string expected =
-        red + "error" + reset + bold + ": `prnt` isn't defined" + reset + "\n" + blue + " -->" + reset +
-        " test.car:1:1\n" + blue + "  |" + reset + "\n" + blue + "1 |" + reset + " prnt(42)\n" + blue + "  |" + reset +
-        " " + red + "^^^^" + reset + "\n" + blue + "  |" + reset + "\n" + cyan + "help" + reset +
-        ": did you mean `print`? It's built in\n" + blue + "  |" + reset + "\n" + blue + "1 |" + reset +
-        " print(42)\n" + blue + "  |" + reset + " " + green + "~~~~~" + reset + "\n\nfound 1 error\n";
+    const std::string expected = red + "error" + reset + bold + ": `prnt` isn't defined" + reset + "\n" + blue +
+                                 " -->" + reset + " test.car:1:1\n" + blue + "  |" + reset + "\n" + blue + "1 |" +
+                                 reset + " prnt(42)\n" + blue + "  |" + reset + " " + red + "^^^^" + reset + "\n" +
+                                 blue + "  |" + reset + "\n" + cyan + "help" + reset +
+                                 ": did you mean `print`? It's built in\n" + blue + "  |" + reset + "\n" + blue +
+                                 "1 |" + reset + " print(42)\n" + blue + "  |" + reset + " " + green + "~~~~~" + reset +
+                                 "\n" + cyan + "lesson" + reset + ": caracal learn variables\n\nfound 1 error\n";
     CHECK_EQUAL(printed.print({}, true), expected);
 }
 

@@ -7,7 +7,7 @@ namespace diagnostics {
 enum class Severity { error, warning };
 
 enum class Kind {
-#define CARACAL_DIAGNOSTIC(name, stableName, severity) name,
+#define CARACAL_DIAGNOSTIC(name, stableName, severity, lesson) name,
 #include "diagnostics/kinds.def"
 #undef CARACAL_DIAGNOSTIC
 };
@@ -16,5 +16,8 @@ enum class Kind {
 std::string_view stableName(Kind kind);
 
 Severity severity(Kind kind);
+
+// The lesson that teaches what went wrong, `loops` for `caracal learn loops`; empty for none.
+std::string_view lesson(Kind kind);
 
 } // namespace diagnostics

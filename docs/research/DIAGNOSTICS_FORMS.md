@@ -88,6 +88,10 @@ Where a message's `^^^^` goes when the line holds wide characters or combining m
 - **Rust's `unicode-width`** ([docs](https://docs.rs/unicode-width/latest/unicode_width/), [README](https://raw.githubusercontent.com/unicode-rs/unicode-width/master/README.md)): none for default-ignorables, `Grapheme_Extend` and Hangul V and T; two for W and F, and for emoji sequences (ZWJ, modifiers, emoji presentation); ambiguous two only in an East Asian context.
 - **For Caracal:** GCC's character-by-character rules now, since code outside strings holds no sequences; Rust's sequence rules when strings arrive.
 
+## Pointing to an explanation
+
+- **Rust:** an error's code links to a long explanation with an example, read with `rustc --explain` or in the online index ([rustc dev guide](https://rust.googlesource.com/rust-lang/rustc-dev-guide/+show/refs/heads/main/src/diagnostics.md)). A run ends with "For more information about this error, try `rustc --explain E0308`", or lists the codes when there are several ([a test's output](https://sources.debian.org/src/rustc/1.88.0%2Bdfsg1-1/tests/ui/indexing/indexing-requires-a-uint.stderr)). Checked Dec 8 2026 through a search's summary.
+
 ## What this suggests for Caracal
 
 - **The JSON form:** one object a line, as rustc, with a `type` on each and a summary object last (`{"type":"summary","errors":2,"warnings":1}`) rather than rustc's spanless error found by its text. SARIF can come later as an extra output if a service wants it.

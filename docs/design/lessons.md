@@ -38,6 +38,10 @@ for i in 0 .. 5:
 - **Special cases are a note on the block,** as Rust's and Zig's are: ```` ```car exit=101 ```` for a program that stops with a run-time error.
 - **Why:** the reader sees the output as the terminal shows it; the website can hide the block until "Run" is pressed, PRIMM's predict step; a message of many lines fits whole. Not Go's `# Output:` comment at the end of the code: the answer sits in the code the reader edits, can't be hidden for predicting, and a message of many lines doesn't fit ([research](../research/LESSONS.md)).
 
+## In the terminal too
+
+**`caracal learn` lists the lessons and `caracal learn loops` shows one** (the user's choice, Dec 8 2026), named as its file without the number; the compiler's messages point there ([errors](errors.md)). The lessons are inside `caracal` itself, so they need no internet and match its version.
+
 ## Each lesson leads to the next
 
 **Rule (the user's, Dec 2 2026): a lesson ends on a link to the next one,** after its "Try it" list:

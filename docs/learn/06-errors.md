@@ -27,6 +27,7 @@ help: did you mean `fib`? It's defined on line 1
   |
 7 |     print(fib(i))
   |           ~~~
+lesson: caracal learn variables
 
 found 1 error
 ```
@@ -36,6 +37,7 @@ Read it from the top:
 - **What is wrong:** `fibb` isn't defined, so Caracal doesn't know the name.
 - **Where:** `fib.car:7:11` is the file, line 7, column 11. The line is shown below, and `^^^^` points at the word.
 - **A fix:** `help:` guesses that you meant `fib`, a name close to `fibb`, and shows the line as it would be, `~~~` under the change.
+- **A lesson:** `lesson:` names the page that teaches what went wrong; type `caracal learn variables` to read it.
 - **How many:** the last line counts the mistakes. Caracal reports every one it finds, so you can fix them all in one go.
 
 Nothing ran, so nothing was printed: a program with mistakes is never started.

@@ -11,7 +11,7 @@
 namespace driver {
 
 // What a run of caracal was asked to do. check and test join as they are built.
-enum class Command { Help, Version, Settings, Run, Build };
+enum class Command { Help, Version, Settings, Run, Build, Learn };
 
 // A short flag standing for one --set (the user's choice, docs/design/building.md, "The command line"). An empty
 // value takes the next word as the value: -o game.exe means --set output=game.exe.
@@ -29,6 +29,8 @@ struct CommandLine {
     Command command = Command::Help;
     // The .car file run or built, as typed.
     std::string source = "";
+    // The lesson to show; empty lists them.
+    std::string lesson = "";
     std::vector<base::SettingAssignment> assignments;
     std::vector<std::string> problems;
 };

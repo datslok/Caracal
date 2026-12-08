@@ -58,13 +58,14 @@ help: did you mean `fib`? It's defined on line 1
   |
 7 |     print(fib(i))
   |           ~~~
+lesson: caracal learn variables
 
 found 1 error
 ```
 
 ## Learn Caracal
 
-Short lessons, one page each, with programs to predict and then run. To run them, [build Caracal](#build-and-run) first.
+Short lessons, one page each, with programs to predict and then run. To run them, [build Caracal](#build-and-run) first; `caracal learn` then shows them in your terminal too.
 
 1. [Your first program](docs/learn/01-first-program.md): running it, sums, decimals
 2. [Variables](docs/learn/02-variables.md): `:=` makes one, `=` changes it

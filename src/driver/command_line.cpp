@@ -13,11 +13,12 @@ struct CommandWord {
     Command command;
 };
 
-constexpr std::array<CommandWord, 5> commandWords = {CommandWord{.word = "--help", .command = Command::Help},
+constexpr std::array<CommandWord, 6> commandWords = {CommandWord{.word = "--help", .command = Command::Help},
                                                      CommandWord{.word = "--version", .command = Command::Version},
                                                      CommandWord{.word = "settings", .command = Command::Settings},
                                                      CommandWord{.word = "run", .command = Command::Run},
-                                                     CommandWord{.word = "build", .command = Command::Build}};
+                                                     CommandWord{.word = "build", .command = Command::Build},
+                                                     CommandWord{.word = "learn", .command = Command::Learn}};
 
 bool takesAFile(Command command) {
     return command == Command::Run || command == Command::Build;
@@ -87,6 +88,10 @@ CommandLine parseCommandLine(std::span<const std::string_view> arguments, std::s
             line.source = word;
         } else if (takesAFile(line.command)) {
             line.problems.push_back(std::format("one file at a time: {}, then {}", line.source, word));
+        } else if (line.command == Command::Learn && line.lesson.empty()) {
+            line.lesson = word;
+        } else if (line.command == Command::Learn) {
+            line.problems.push_back(std::format("one lesson at a time: {}, then {}", line.lesson, word));
         } else {
             line.problems.push_back(std::format("unknown command '{}': caracal --help lists them", word));
         }
@@ -106,9 +111,10 @@ struct HelpRow {
     std::string_view meaning;
 };
 
-constexpr std::array<HelpRow, 5> commandRows = {
+constexpr std::array<HelpRow, 6> commandRows = {
     HelpRow{.usage = "caracal run fib.car", .meaning = "Builds the program, kept in the cache, and runs it"},
     HelpRow{.usage = "caracal build fib.car", .meaning = "Builds fib.exe into this folder"},
+    HelpRow{.usage = "caracal learn", .meaning = "The lessons; caracal learn loops shows one"},
     HelpRow{.usage = "caracal --version", .meaning = "Caracal's version and LLVM's"},
     HelpRow{.usage = "caracal --help", .meaning = "This text"},
     HelpRow{.usage = "caracal settings", .meaning = "Every setting, its value and what it does"}};

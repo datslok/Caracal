@@ -9,6 +9,7 @@
 #include <cstddef>
 #include <format>
 #include <map>
+#include <set>
 #include <span>
 
 namespace diagnostics {
@@ -195,7 +196,8 @@ std::string noteLines(const Note& note, const Places& places, const Gutter& gutt
     return text;
 }
 
-std::string humanMessage(const Diagnostic& message, const Places& places, Paint paint) {
+// `newLesson` is the lesson to name under the message, or empty.
+std::string humanMessage(const Diagnostic& message, std::string_view newLesson, const Places& places, Paint paint) {
     const Severity severity = diagnostics::severity(message.kind);
     std::string text = paint.severity(severity) + paint(": " + message.message, Ink::bold) + "\n";
     if (!message.span) {
@@ -214,7 +216,7 @@ std::string humanMessage(const Diagnostic& message, const Places& places, Paint 
     for (const Note& note : message.notes) {
         text += noteLines(note, places, gutter);
     }
-    if (!message.help.empty()) {
+    if (!message.help.empty() || !newLesson.empty()) {
         text += gutter.bar();
     }
     for (const Help& help : message.help) {
@@ -222,6 +224,9 @@ std::string humanMessage(const Diagnostic& message, const Places& places, Paint 
         if (help.fix) {
             text += fixLines(places, *help.fix, gutter);
         }
+    }
+    if (!newLesson.empty()) {
+        text += paint("lesson", Ink::help) + std::format(": caracal learn {}\n", newLesson);
     }
     return text;
 }
@@ -309,8 +314,11 @@ std::string printMessages(const std::vector<Diagnostic>& sorted, const Places& p
     if (sorted.empty()) {
         return text;
     }
+    // Each lesson once a run, under the first message it teaches about.
+    std::set<std::string_view> named;
     for (const Diagnostic& message : shown) {
-        text += humanMessage(message, places, paint) + "\n";
+        const std::string_view lesson = diagnostics::lesson(message.kind);
+        text += humanMessage(message, named.insert(lesson).second ? lesson : "", places, paint) + "\n";
     }
     if (errors > limit) {
         text += tooMany(limit, paint) + "\n";
