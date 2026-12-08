@@ -97,7 +97,7 @@ Pair[T] := struct
 
 `Pair(true, false)` is fine, and `Pair(true, false).total()` is an error: a bool has no `+`. A condition on the whole struct, `Pair[T: Adds] := struct`, is for when a pair of anything else makes no sense.
 
-**Why:** all a pair can do stays in one place, called like any method, with the `where` functions have; `numbers.sort()` needs a `<`, while a list of things without one is still allowed. Rust and Swift allow it too *(from memory)*. Weighed: no conditions on methods, a function outside instead, `total[T: Adds](p: Pair[T])`, so every method works on every pair, but then some things are `p.swapped()` and others `total(p)`, and a function's name has one version, so pairs would take `total`, and lists `sort`, from everything else. Against it: some methods work only for some pairs.
+**Why:** all a pair can do stays in one place, called like any method, with the `where` functions have; `numbers.sort()` needs a `<`, while a list of things without one is still allowed. Swift allows it too ([research](../research/STRUCT_BLANKS.md)), and Rust *(from memory)*. Weighed: no conditions on methods, a function outside instead, `total[T: Adds](p: Pair[T])`, so every method works on every pair, but then some things are `p.swapped()` and others `total(p)`, and a function's name has one version, so pairs would take `total`, and lists `sort`, from everything else. Against it: some methods work only for some pairs.
 
 ## Printing and `==`
 

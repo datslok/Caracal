@@ -207,7 +207,12 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A parameter `p: Pair` takes a `Pair` of anything (structs.md): `decide-any-pair`
         - [x] An operator's blank comes first, `[T: Adds](a: Pair[T]) + (b: Pair[T])`: `decide-operator-blank`
         - [x] A method may ask more of `T`, `total(self) where T: Adds` (structs.md): `decide-method-condition`
-    - [ ] A `T` inside another type, `p: (T, T)`; a default for a `T`
+        - [x] How to build them ([STRUCT_BLANKS.md](docs/research/STRUCT_BLANKS.md)): `research-struct-blanks`
+        - [ ] Defined, built, printed, compared; `Pair[f32](1.5, 2.5)`, and `Pair[f64]` as a type
+        - [ ] A `T` inside a parameter's type, `p: Pair[T]` and `p: (T, T)`; `p: Pair`
+        - [ ] Methods, with a `where` of their own, checked where they are written
+        - [ ] Operators with a blank; a `Pair[f64]` fitting an interface; a lesson
+    - [ ] A default for a `T`
     - [ ] `use Body` inside a struct, lending its fields and methods (structs.md)
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
 - [ ] Lists, windows and `last`
