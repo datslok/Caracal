@@ -10,7 +10,8 @@ Tree Parser::run() {
         }
         if (kind() == lex::TokenKind::blockEnd) {
             closeBlock();
-        } else if (kind() == lex::TokenKind::blockStart && insideStruct()) {
+        } else if (kind() == lex::TokenKind::blockStart &&
+                   (inside(Opened::structBlock) || inside(Opened::interfaceBlock))) {
             skipIndentedInStruct();
         } else if (kind() == lex::TokenKind::blockStart) {
             startStrayBlock(
@@ -68,6 +69,9 @@ void Parser::finishOpened(const OpenBlock& opened) {
     case Opened::structBlock:
         add(NodeKind::structure, opened.token);
         return;
+    case Opened::interfaceBlock:
+        add(NodeKind::interfaceDefinition, opened.token);
+        return;
     case Opened::ifChain:
     case Opened::ifBlock:
     case Opened::strayBlock:
@@ -83,11 +87,12 @@ void Parser::startStrayBlock(diagnostics::Kind messageKind, std::string message)
     opens.push_back({.kind = Opened::strayBlock, .token = here()});
 }
 
-bool Parser::insideStruct() const {
-    return !opens.empty() && opens.back().kind == Opened::structBlock;
+bool Parser::inside(Opened kind) const {
+    return !opens.empty() && opens.back().kind == kind;
 }
 
-// Lines indented under a field or a one-line method: one message, then skipped, as they may be no fields at all.
+// Lines indented under a field, a one-line method or an interface's line: one message, then skipped, as they may be no
+// fields at all.
 void Parser::skipIndentedInStruct() {
     report(diagnostics::Kind::unexpectedIndent, {.value = current + 1},
            "this line is indented more than the line above it");
@@ -107,7 +112,10 @@ void Parser::parseLine() {
     const lex::TokenIndex firstToken = here();
     failed = false;
     definedNames.clear();
-    if (!(insideStruct() ? parseField() : parseStatement())) {
+    const bool parsed = inside(Opened::structBlock)      ? parseField()
+                        : inside(Opened::interfaceBlock) ? parseRequirement()
+                                                         : parseStatement();
+    if (!parsed) {
         recover(lineStart, opensAtLineStart, firstToken);
     }
 }

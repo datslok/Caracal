@@ -157,6 +157,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] `a += b` is always `a = a + b`, for your own types too (structs.md): `own-operators`
     - [x] Operators on your own types (structs.md): `own-operators`
     - [x] A typed whole number meets a decimal in them, `v * n` (structs.md): `whole-meets-own-operator`
+    - [x] Interfaces as a parameter's type, `implements`, `ThisType` ([how](docs/architecture/interfaces.md)): `interfaces`
+    - [x] Found by it: a const calling a function with no types written was left out in silence; refused: `interfaces`
+    - [ ] `private`, with its open questions (STRUCTS.md)
     - [ ] Defining `<` on your own types, with `Ordered`; `@`, with matrices
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
 - [ ] Generics: `biggest[T: Ordered](a: T, b: T)` and `where` (functions.md), with interfaces

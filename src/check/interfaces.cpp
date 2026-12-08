@@ -1,0 +1,351 @@
+#include "check/checker.h"
+#include "check/suggest.h"
+
+#include <algorithm>
+#include <format>
+#include <vector>
+
+// Interfaces (docs/design/structs.md): whether a type fits one, and what it lacks. A parameter taking an interface is
+// one with its type left out, its argument checked here first (docs/architecture/interfaces.md).
+
+namespace check {
+
+using program::Type;
+
+// The type with `ThisType` made the type that should fit, inside tuples too.
+Type Context::withThisType(Type type, Type actual) {
+    if (type == thisType()) {
+        return actual;
+    }
+    if (!program.types.isTuple(type)) {
+        return type;
+    }
+    program::BuiltType built = program.types.shape(type);
+    for (Type& part : built.parts) {
+        part = withThisType(part, actual);
+    }
+    return program.types.intern(std::move(built));
+}
+
+// A type no value has, standing for `ThisType` in an interface's lines: a struct with no definition.
+Type Context::thisType() {
+    return program.types.intern({.kind = program::BuiltKind::structure,
+                                 .structName = names.find("ThisType").value(),
+                                 .definition = noDefinition});
+}
+
+void Context::reportInterfaceAsType(base::Span span) {
+    report(diagnostics::Kind::notBuiltYet, span,
+           std::format("`{0}` is an interface: so far it goes only after a parameter's name, as in `x: {0}`",
+                       textOf(span)));
+}
+
+// What a call of the definition with these types gives, its body checked first if its return type is left out.
+BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vector<Type>& types, base::Span at) {
+    const FunctionInfo& called = context.functions[definition];
+    if (called.signatureBroken) {
+        return {};
+    }
+    if (called.returnWritten) {
+        return {.type = called.writtenReturnType};
+    }
+    const bool everyTypeWritten = std::ranges::all_of(called.parameterTypes, &std::optional<Type>::has_value);
+    // An uncalled body makes no copy, as at its calls.
+    if (uncalledBody && !everyTypeWritten) {
+        return {};
+    }
+    const std::optional<std::uint32_t> made = context.copyFor(definition, types, at, copy);
+    if (!made) {
+        return {};
+    }
+    if (context.copies[*made].state == BodyState::unchecked) {
+        return {.needs = made};
+    }
+    return {.type = returnTypeOf(*made)};
+}
+
+// Whether `==` compares the two: what `comparison` would accept.
+bool BodyChecker::comparesEqual(Type left, Type right) const {
+    if (program::isNumber(left) || left == Type::boolean) {
+        return program::isNumber(left) ? program::isNumber(right) : right == Type::boolean;
+    }
+    const program::TypeTable& types = context.program.types;
+    if (types.isStruct(left) && left == right) {
+        const Operand side = {.kind = OperandKind::value, .type = left};
+        if (!fittingVersions(lex::TokenKind::equalEqual, {side, side}).empty()) {
+            return true;
+        }
+    } else if (!types.isTuple(left) || !types.isTuple(right) || context.namesClash(left, right) ||
+               types.shape(left).parts.size() != types.shape(right).parts.size()) {
+        return false;
+    }
+    return std::ranges::equal(types.shape(left).parts, types.shape(right).parts,
+                              [&](Type one, Type other) { return comparesEqual(one, other); });
+}
+
+// What an operator built in gives for values of these types; none when it refuses them (numbers.md, powers.md).
+std::optional<Type> BodyChecker::builtInResult(lex::TokenKind symbol, const std::vector<Operand>& sides) const {
+    if (symbol == lex::TokenKind::equalEqual) {
+        return comparesEqual(sides[0].type, sides[1].type) ? std::optional(Type::boolean) : std::nullopt;
+    }
+    if (!std::ranges::all_of(sides, [](const Operand& side) { return program::isNumber(side.type); })) {
+        return std::nullopt;
+    }
+    if (sides.size() == 1) {
+        return program::isUnsigned(sides[0].type) ? std::nullopt : std::optional(sides[0].type);
+    }
+    if (symbol == lex::TokenKind::caret && program::isWhole(sides[1].type)) {
+        return sides[0].type;
+    }
+    const Type type = arithmeticType(sides[0], sides[1]);
+    if (!meets(sides[0], type) || !meets(sides[1], type)) {
+        return std::nullopt;
+    }
+    return symbol == lex::TokenKind::slash && program::isWhole(type) ? Type::f64 : type;
+}
+
+// Compares what an operator or a method gives with what the interface asks; `what` is it in a message, "its `area`".
+void BodyChecker::checkGiven(const Given& given, const FunctionInfo& asked, Type actual, const std::string& what,
+                             Fit& fit) {
+    fit.needs = given.needs;
+    if (!given.type) {
+        fit.unknown = true;
+        return;
+    }
+    // Left out in an interface, it gives nothing.
+    const Type wanted = context.withThisType(asked.writtenReturnType.value_or(Type::nothing), actual);
+    if (!fits({.kind = OperandKind::value, .type = *given.type}, wanted)) {
+        fit.misfits.push_back(
+            {.asked = &asked,
+             .why = std::format("{} gives {}, not {}", what, describe(*given.type), describe(wanted))});
+    }
+}
+
+void BodyChecker::checkOperatorAsked(const FunctionInfo& asked, Type actual, base::Span at, Fit& fit) {
+    const lex::TokenKind symbol = *asked.symbol;
+    std::vector<Operand> sides;
+    for (const std::optional<Type>& side : asked.parameterTypes) {
+        sides.push_back({.kind = OperandKind::value, .type = context.withThisType(*side, actual)});
+    }
+    const std::string text = std::format("`{}`", lex::spelling(symbol));
+    if (structAmong(sides)) {
+        const std::vector<std::uint32_t> versions = fittingVersions(symbol, sides);
+        if (versions.size() == 1) {
+            std::vector<Type> types;
+            for (const std::optional<Type>& type : context.functions[versions.front()].parameterTypes) {
+                types.push_back(*type);
+            }
+            checkGiven(givenBy(versions.front(), types, at), asked, actual, text, fit);
+            return;
+        }
+        if (context.unreadOperator || std::ranges::contains(context.brokenOperators, symbol)) {
+            fit.unknown = true;
+            return;
+        }
+    }
+    if (const std::optional<Type> type = builtInResult(symbol, sides)) {
+        checkGiven({.type = type}, asked, actual, text, fit);
+        return;
+    }
+    const std::string between = sides.size() == 1 ? "" : " and " + describe(sides.back().type);
+    fit.misfits.push_back(
+        {.asked = &asked,
+         .why = std::format("{} isn't defined for {}{}", text, describe(sides.front().type), between)});
+}
+
+void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base::Span at, FitsAsked& open, Fit& fit) {
+    const std::string_view name = context.names.text(asked.name);
+    const auto misfit = [&](std::string why, std::string hint = "") {
+        fit.misfits.push_back({.asked = &asked, .why = std::move(why), .hint = std::move(hint)});
+    };
+    const bool isStruct = context.program.types.isStruct(actual);
+    const std::optional<std::uint32_t> found = isStruct ? methodNamed(actual, asked.name) : std::nullopt;
+    if (!found) {
+        if (isStruct && std::ranges::contains(context.program.types.shape(actual).names, asked.name)) {
+            misfit(std::format("its `{}` is a field, not a method", name));
+            return;
+        }
+        std::vector<std::string_view> methods;
+        if (isStruct) {
+            for (const std::uint32_t method : structInfo(actual).methods) {
+                methods.push_back(context.names.text(context.functions[method].name));
+            }
+        }
+        const std::optional<std::size_t> closest = closestName(name, methods);
+        misfit(std::format("it has no `{}`", name),
+               closest ? std::format("is `{}` meant to be `{}`?", methods[*closest], name) : "");
+        return;
+    }
+    const FunctionInfo& method = context.functions[*found];
+    if (method.signatureBroken) {
+        fit.unknown = true;
+        return;
+    }
+    const std::size_t count = asked.parameterTypes.size();
+    if (method.parameterTypes.size() != count) {
+        misfit(std::format("its `{}` takes {} argument{}, not {}", name, method.parameterTypes.size() - 1,
+                           method.parameterTypes.size() == 2 ? "" : "s", count - 1));
+        return;
+    }
+    std::vector<Type> types;
+    for (std::size_t index = 0; index < count; ++index) {
+        const std::string_view parameter = context.names.text(method.parameterNames[index]);
+        if (method.parameterMuts[index] && !asked.parameterMuts[index]) {
+            misfit(std::format("its `{}` changes `{}`, which the interface only looks at", name, parameter));
+            return;
+        }
+        const Type wanted = context.withThisType(*asked.parameterTypes[index], actual);
+        const std::optional<Type> taken = method.parameterTypes[index];
+        if (taken && !fits({.kind = OperandKind::value, .type = wanted}, *taken)) {
+            misfit(
+                std::format("its `{}` takes {} for `{}`, not {}", name, describe(*taken), parameter, describe(wanted)));
+            return;
+        }
+        if (method.parameterInterfaces[index]) {
+            const Fit inner = fitOf(wanted, *method.parameterInterfaces[index], at, open);
+            if (inner.needs || inner.unknown) {
+                fit.needs = inner.needs;
+                fit.unknown = true;
+                return;
+            }
+            if (!inner.misfits.empty()) {
+                misfit(std::format("its `{}` takes a `{}` for `{}`, which {} doesn't fit", name,
+                                   context.names.text(context.interfaces[*method.parameterInterfaces[index]].name),
+                                   parameter, describe(wanted)));
+                return;
+            }
+        }
+        types.push_back(taken.value_or(wanted));
+    }
+    checkGiven(givenBy(*found, types, at), asked, actual, std::format("its `{}`", name), fit);
+}
+
+/*
+ * Whether a type fits an interface: each thing asked for, in order. Worked out once for each type and interface, then
+ * remembered, so a call costs a lookup. A method may take an interface itself, so the question can come back to one
+ * still open (`open`): it is then taken as fitting, and what rests on that is remembered only as part of the outermost.
+ */
+BodyChecker::Fit BodyChecker::fitOf(Type type, std::uint32_t interface, base::Span at, FitsAsked& open) {
+    const std::pair<std::uint32_t, Type> question = {interface, type};
+    if (const auto known = context.fits.find(question); known != context.fits.end()) {
+        return known->second;
+    }
+    const InterfaceInfo& info = context.interfaces[interface];
+    const bool brokenStruct = context.program.types.isStruct(type) && structInfo(type).signatureBroken;
+    if (info.broken || brokenStruct || type == Type::nothing) {
+        return {.unknown = true};
+    }
+    if (std::ranges::contains(open, question)) {
+        return {};
+    }
+    open.push_back(question);
+    Fit fit;
+    for (const FunctionInfo& asked : info.asked) {
+        if (asked.symbol) {
+            checkOperatorAsked(asked, type, at, fit);
+        } else {
+            checkMethodAsked(asked, type, at, open, fit);
+        }
+        if (fit.needs) {
+            break;
+        }
+    }
+    open.pop_back();
+    if (!fit.needs && !fit.unknown && (open.empty() || !fit.misfits.empty())) {
+        context.fits.emplace(question, fit);
+    }
+    return fit;
+}
+
+BodyChecker::Fit BodyChecker::fitOf(Type type, std::uint32_t interface, base::Span at) {
+    FitsAsked open;
+    return fitOf(type, interface, at, open);
+}
+
+// The first argument that doesn't fit its parameter's interface, or may not yet; a fit when all do.
+BodyChecker::Fit BodyChecker::argumentsFit(const FunctionInfo& called, const OrderedArguments& arguments) {
+    std::size_t next = 0;
+    for (std::size_t index = 0; index < arguments.given.size(); ++index) {
+        if (!arguments.given[index]) {
+            continue;
+        }
+        const Operand& argument = arguments.values[next++];
+        if (!called.parameterInterfaces[index]) {
+            continue;
+        }
+        if (!typeOf(argument) && !isConstant(argument)) {
+            return {.unknown = true};
+        }
+        Fit fit = fitOf(defaultType(argument), *called.parameterInterfaces[index], argument.span);
+        if (!fit.fits()) {
+            return fit;
+        }
+    }
+    return {};
+}
+
+namespace {
+
+std::string reasons(const std::vector<Misfit>& misfits) {
+    std::string text;
+    for (const Misfit& misfit : misfits) {
+        text += (text.empty() ? "" : ", and ") + misfit.why;
+    }
+    return text;
+}
+
+} // namespace
+
+// What the interface asks for, each line as it is written, and a misspelt method.
+std::vector<diagnostics::Help> BodyChecker::misfitHelp(std::uint32_t interface,
+                                                       const std::vector<Misfit>& misfits) const {
+    std::vector<diagnostics::Help> helps;
+    for (const Misfit& misfit : misfits) {
+        if (!misfit.hint.empty()) {
+            helps.push_back({.text = misfit.hint});
+        }
+        const parse::NodeRange nodes = misfit.asked->nodes;
+        const std::string_view line =
+            context.textOf(joined(context.nodeSpan(static_cast<std::uint32_t>(nodes.begin)),
+                                  context.nodeSpan(static_cast<std::uint32_t>(nodes.end - 1))));
+        if (!line.contains('\n')) {
+            helps.push_back({.text = std::format("`{}` asks for `{}`",
+                                                 context.names.text(context.interfaces[interface].name), line)});
+        }
+    }
+    return helps;
+}
+
+// Whether the value fits the interface its parameter takes; told if not, but for a struct that says it does, which is
+// told at its `implements`.
+bool BodyChecker::takenByInterface(const Operand& value, std::uint32_t interface) {
+    const Type type = defaultType(value);
+    const Fit fit = fitOf(type, interface, value.span);
+    if (fit.misfits.empty()) {
+        return fit.fits();
+    }
+    const bool saysSo = context.program.types.isStruct(type) &&
+                        std::ranges::contains(structInfo(type).implemented, interface, &Implemented::interface);
+    if (!saysSo) {
+        context.report(diagnostics::Kind::doesntFitInterface, value.span,
+                       std::format("{} doesn't fit `{}`: {}", describe(type),
+                                   context.names.text(context.interfaces[interface].name), reasons(fit.misfits)),
+                       misfitHelp(interface, fit.misfits));
+    }
+    return false;
+}
+
+std::optional<std::uint32_t> BodyChecker::checkImplemented(std::uint32_t definition, const Implemented& implemented) {
+    const FunctionInfo& structure = context.functions[definition];
+    const Fit fit = fitOf(*structure.builds, implemented.interface, implemented.span);
+    if (!fit.needs && !fit.misfits.empty()) {
+        context.report(diagnostics::Kind::doesntFitInterface, implemented.span,
+                       std::format("`{}` implements `{}`, but {}", context.names.text(structure.name),
+                                   context.names.text(context.interfaces[implemented.interface].name),
+                                   reasons(fit.misfits)),
+                       misfitHelp(implemented.interface, fit.misfits));
+    }
+    return fit.needs;
+}
+
+} // namespace check

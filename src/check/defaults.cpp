@@ -34,6 +34,11 @@ void BodyChecker::checkDefaults() {
                              std::format("`{}` is {}, but this is {}", context.names.text(name), describe(type),
                                          describeOperand(value)));
             }
+            const std::optional<std::uint32_t> interface = info->parameterInterfaces[index];
+            if (value.kind != OperandKind::error && interface && isValue(value)) {
+                // One not known before a body is checked is told by the calls leaving it out.
+                takenByInterface(value, *interface);
+            }
             info->brokenDefaults[index] = context.collector.errorCount() > errorsBefore;
         }
         // A name taken twice is the body's to report; its uses here stay silent.
@@ -136,9 +141,13 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
         arguments.push_back({.kind = OperandKind::local, .span = callSpan, .type = type, .id = *local});
         key.push_back(type);
     }
+    const Fit fit = argumentsFit(*info, {.values = arguments, .given = std::vector<bool>(arguments.size(), true)});
+    if (fit.needs) {
+        return fit.needs;
+    }
     // A struct has no copy to call: its fields are put together here.
     const std::optional<std::uint32_t> needed =
-        info->builds ? std::nullopt : context.copyFor(definition, key, callSpan, copy);
+        info->builds || !fit.fits() ? std::nullopt : context.copyFor(definition, key, callSpan, copy);
     context.copies[*copy].fills = needed;
     if (needed && !info->returnWritten && context.copies[*needed].state == BodyState::unchecked) {
         return needed;

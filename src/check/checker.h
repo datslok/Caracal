@@ -28,6 +28,12 @@ namespace check {
 // Where a function's body is in checking: open while checked or paused at a call, until finished.
 enum class BodyState : std::uint8_t { unchecked, open, done };
 
+// An interface a struct's line says it fits, at its name there.
+struct Implemented {
+    std::uint32_t interface;
+    base::Span span;
+};
+
 // What the checker knows of a function's definition, read from its first line; or of a struct's, which is built by the
 // rules of a call, its fields the parameters (docs/design/structs.md).
 struct FunctionInfo {
@@ -36,6 +42,10 @@ struct FunctionInfo {
     // A method's struct; its first parameter is `self`, of that type. A struct's methods, in file order.
     std::optional<program::Type> methodOf = std::nullopt;
     std::vector<std::uint32_t> methods = {};
+    // A struct's `implements` lines, in file order.
+    std::vector<Implemented> implemented = {};
+    // A line of an interface, what it asks for: it has no body and no copies (InterfaceInfo::asked).
+    bool isAsked = false;
     // An operator's definition: its symbol, `*`, which `nameSpan` points at; it has no `name` (Context::nameOf).
     std::optional<lex::TokenKind> symbol = std::nullopt;
     // Its statement's nodes: functionStart first, the function node last; structStart and structure for a struct.
@@ -51,6 +61,8 @@ struct FunctionInfo {
     std::vector<bool> parameterMuts = {};
     // Each as written; none where it is left out, so each call's argument gives it; nothing where it is wrong.
     std::vector<std::optional<program::Type>> parameterTypes = {};
+    // The interface a parameter takes, its type then left out: any argument's that fits (docs/design/structs.md).
+    std::vector<std::optional<std::uint32_t>> parameterInterfaces = {};
     // Each parameter's default's nodes, none where it has none; and whether checking it at the definition found a
     // mistake (reported), so a call leaving it out is accepted in silence (docs/design/functions.md).
     std::vector<std::optional<parse::NodeRange>> defaults = {};
@@ -66,6 +78,35 @@ struct FunctionInfo {
     std::vector<std::uint32_t> copies = {};
     // Its fillers (CopyInfo::given), apart: a filler's body is its defaults, never the definition's own.
     std::vector<std::uint32_t> fillers = {};
+};
+
+// An interface's definition, and its lines; one with a mistake in them is fitted in silence.
+struct InterfaceInfo {
+    parse::NodeRange nodes;
+    base::NameId name;
+    base::Span nameSpan;
+    std::vector<FunctionInfo> asked = {};
+    bool broken = false;
+};
+
+// One thing an interface asks for that a type lacks: "it has no `area`", and a hint, or none.
+struct Misfit {
+    const FunctionInfo* asked;
+    std::string why;
+    std::string hint = "";
+};
+
+// Whether a type fits an interface.
+struct Fit {
+    std::vector<Misfit> misfits = {};
+    // A copy whose body must be checked first, as its return type is left out.
+    std::optional<std::uint32_t> needs = std::nullopt;
+    // A mistake already reported, or a type not known here, leaves the answer open.
+    bool unknown = false;
+
+    bool fits() const {
+        return misfits.empty() && !needs && !unknown;
+    }
 };
 
 /*
@@ -337,6 +378,9 @@ struct Context {
     Scopes scopes;
     // The definitions, in file order.
     std::vector<FunctionInfo> functions;
+    // The interfaces, in file order, and whether each type asked about fits one, by the two's numbers.
+    std::vector<InterfaceInfo> interfaces = {};
+    std::map<std::pair<std::uint32_t, program::Type>, Fit> fits = {};
     // Whether any function has a `mut` parameter, so a call inside a line may change a variable the line reads.
     bool anyMut = false;
     // The operators defined, by symbol, how many sides, and a struct on some side, each in file order. The symbols
@@ -399,6 +443,13 @@ struct Context {
     void reportRecursion(std::uint32_t copy);
     // "an i64", and a built type by its name: "an Interval[f64]".
     std::string describe(program::Type type) const;
+
+    // interfaces.cpp: the type standing for `ThisType`, and a type with another put in its place.
+    static constexpr std::uint32_t noDefinition = ~std::uint32_t{0};
+    program::Type thisType();
+    program::Type withThisType(program::Type type, program::Type actual);
+    // An interface's name where a type or a value goes.
+    void reportInterfaceAsType(base::Span span);
 
     // own_operators.cpp: a definition's name in a message, an operator's its symbol; and the operators defined.
     std::string_view nameOf(const FunctionInfo& info) const;
@@ -463,7 +514,10 @@ public:
     void finish();
     // Works out one of the script's consts, from its statement; for a checker with no body of its own.
     void workOutScriptConst(std::uint32_t id);
-    // Ends a checker used only to work out the script's consts: nothing of it stays in the program.
+    // interfaces.cpp: whether a struct fits an interface it says it does, told if not; or a body to check first. For a
+    // checker with no body of its own.
+    std::optional<std::uint32_t> checkImplemented(std::uint32_t definition, const Implemented& implemented);
+    // Ends a checker with no body of its own, as the script's consts': nothing of it stays in the program.
     void finishConsts();
 
 private:
@@ -527,6 +581,7 @@ private:
     Operand constNumber(const Operand& value, std::uint32_t formulaStart, std::uint32_t definitionNode,
                         std::optional<program::Type>& type);
     void reportNotConstant(const Operand& value, std::uint32_t definitionNode);
+    void reportCallInConst(base::Span span, base::Span calleeName);
     Operand typedConstNumber(const Operand& number, std::optional<program::Type> numberType, program::Type declared,
                              const Operand& binding);
     // returns.cpp: returns, and a return type worked out from them.
@@ -672,6 +727,26 @@ private:
                          const std::vector<std::uint32_t>& fitting);
     diagnostics::Help versionHelp(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
     std::optional<Operand> ownEquality(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    // interfaces.cpp: whether a type fits an interface. `FitsAsked` holds the questions still open.
+    using Fit = check::Fit;
+    using FitsAsked = std::vector<std::pair<std::uint32_t, program::Type>>;
+    // What a call or an operator would give: none when not known, or not until `needs` is checked.
+    struct Given {
+        std::optional<program::Type> type = std::nullopt;
+        std::optional<std::uint32_t> needs = std::nullopt;
+    };
+    Given givenBy(std::uint32_t definition, const std::vector<program::Type>& types, base::Span at);
+    bool comparesEqual(program::Type left, program::Type right) const;
+    std::optional<program::Type> builtInResult(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
+    void checkGiven(const Given& given, const FunctionInfo& asked, program::Type actual, const std::string& what,
+                    Fit& fit);
+    void checkOperatorAsked(const FunctionInfo& asked, program::Type actual, base::Span at, Fit& fit);
+    void checkMethodAsked(const FunctionInfo& asked, program::Type actual, base::Span at, FitsAsked& open, Fit& fit);
+    Fit fitOf(program::Type type, std::uint32_t interface, base::Span at, FitsAsked& open);
+    Fit fitOf(program::Type type, std::uint32_t interface, base::Span at);
+    Fit argumentsFit(const FunctionInfo& called, const OrderedArguments& arguments);
+    std::vector<diagnostics::Help> misfitHelp(std::uint32_t interface, const std::vector<Misfit>& misfits) const;
+    bool takenByInterface(const Operand& value, std::uint32_t interface);
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
     UnpackedLine takeUnpackedLine(std::uint32_t node);
@@ -733,6 +808,8 @@ private:
     // argument is missing or is no value (the call reports it).
     std::optional<std::vector<program::Type>> copyKey(const FunctionInfo& called,
                                                       const OrderedArguments& arguments) const;
+    // What a checked or open copy gives; none when a mistake left it unknown, a call of itself too early told here.
+    std::optional<program::Type> returnTypeOf(std::uint32_t called);
     void holdRecursion(std::uint32_t called);
     // While a default is checked: a parameter named that isn't to its left, reported; false for any other name.
     bool reportedLaterParameter(base::NameId name, base::Span span);

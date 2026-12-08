@@ -269,6 +269,9 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return {.kind = OperandKind::type, .span = span, .type = static_cast<Type>(binding.id)};
     case BindingKind::box:
         return {.kind = OperandKind::box, .span = span, .id = binding.id};
+    case BindingKind::interface:
+        context.reportInterfaceAsType(span);
+        return {.kind = OperandKind::error, .span = span};
     case BindingKind::constant: {
         // One not worked out is in a loop of consts, already reported.
         const ConstInfo& constInfo = context.constants[binding.id];
@@ -1467,6 +1470,23 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
     return key;
 }
 
+// A call of itself: a return above settled the type, or the written numbers returned so far settle it now. A filler
+// still open gives what the copy it calls gives, so that copy is the one settled.
+std::optional<Type> BodyChecker::returnTypeOf(std::uint32_t called) {
+    CopyInfo& copied = context.copies[called];
+    if (copied.state == BodyState::open && !context.functions[copied.definition].returnWritten && !copied.returnType) {
+        CopyInfo& settled = context.copies[copied.fills.value_or(called)];
+        if (!settled.returnType) {
+            settled.returnType = settled.returnGuess;
+        }
+        copied.returnType = settled.returnType;
+        if (!copied.returnType) {
+            holdRecursion(called);
+        }
+    }
+    return copied.returnType;
+}
+
 Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& written, base::Span callSpan) {
     const FunctionInfo& called = context.functions[callee.id];
     const std::string_view name = context.nameOf(called);
@@ -1477,6 +1497,13 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     }
     const OrderedArguments& arguments = *matched;
     const bool leavesDefaultOut = std::ranges::find(arguments.given, false) != arguments.given.end();
+    if (scriptConst && (!called.builds || leavesDefaultOut)) {
+        // No body is checked yet, so what the call gives may not be known: told here, never left to the const.
+        if (!std::ranges::contains(arguments.values, OperandKind::error, &Operand::kind)) {
+            reportCallInConst(callSpan, callee.span);
+        }
+        return {.kind = OperandKind::error};
+    }
     bool fine = !called.signatureBroken;
     std::size_t next = 0;
     for (std::size_t index = 0; index < count; ++index) {
@@ -1503,8 +1530,12 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                                std::format("{}, but this is {}", takes, describeOperand(argument)));
             }
             fine = false;
-        } else if (!called.signatureBroken && called.parameterMuts[index] && !called.builds) {
-            fine = changeableLocal(argument, false, name).has_value() && fine;
+        } else if (!called.signatureBroken && !called.builds) {
+            const std::optional<std::uint32_t> interface = called.parameterInterfaces[index];
+            const bool taken = !interface || takenByInterface(argument, *interface);
+            const bool mayChange =
+                !taken || !called.parameterMuts[index] || changeableLocal(argument, false, name).has_value();
+            fine = fine && taken && mayChange;
         }
     }
     fine = fine && (called.builds || mutArgumentsApart(called, arguments));
@@ -1529,20 +1560,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return {.kind = OperandKind::error};
     }
     const std::uint32_t copied = *made;
-    CopyInfo& calledCopy = context.copies[copied];
-    // A call of itself: a return above settled the type, or the written numbers returned so far settle it now. A
-    // filler still open gives what the copy it calls gives, so that copy is the one settled.
-    if (calledCopy.state == BodyState::open && !called.returnWritten && !calledCopy.returnType) {
-        CopyInfo& settled = context.copies[calledCopy.fills.value_or(copied)];
-        if (!settled.returnType) {
-            settled.returnType = settled.returnGuess;
-        }
-        calledCopy.returnType = settled.returnType;
-        if (!calledCopy.returnType) {
-            holdRecursion(copied);
-        }
-    }
-    if (!calledCopy.returnType) {
+    const std::optional<Type> given = returnTypeOf(copied);
+    if (!given) {
         return {.kind = OperandKind::error};
     }
     std::vector<bool> muts;
@@ -1561,10 +1580,10 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     }
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());
-    const Type returns = *calledCopy.returnType;
+    const Type returns = *given;
     const program::InstructionId result = emit({.op = Op::call,
                                                 .type = returns,
-                                                .first = calledCopy.function.value,
+                                                .first = context.copies[copied].function.value,
                                                 .second = firstArgument,
                                                 .at = callee.span.start});
     if (returns == Type::nothing) {

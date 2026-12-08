@@ -100,6 +100,15 @@ bool Parser::parseOperand(bool& callJustOpened) {
         case lex::TokenKind::falseKeyword:
             take(NodeKind::boolean);
             return true;
+        case lex::TokenKind::thisTypeKeyword:
+            if (inside(Opened::interfaceBlock)) {
+                take(NodeKind::thisType);
+                return true;
+            }
+            fail(diagnostics::Kind::interfaceLine,
+                 "`ThisType` is the type that fits an interface, so only an interface's lines use it",
+                 {{.text = "write the type's own name here"}});
+            return false;
         case lex::TokenKind::mutKeyword:
             if (!pending.empty() && pending.back().kind == Pending::Kind::call) {
                 // Rust's and Swift's habit; only the definition says it (the user's rule, docs/design/parameters.md).

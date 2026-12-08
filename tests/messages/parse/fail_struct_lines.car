@@ -40,8 +40,6 @@ Later := struct
     private x: f64
     # message at 5: not-built-yet: `use` in a struct isn't built yet (3)
     use Order
-    # message at 5: not-built-yet: `implements` in a struct isn't built yet (10)
-    implements Order
     area(self) := 1.0
     long(self) :=
         return 2.0

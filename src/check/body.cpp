@@ -133,10 +133,13 @@ std::optional<std::uint32_t> BodyChecker::run() {
                 startShortCircuit(shortCircuitStarts[nextStart].second);
             }
             const parse::NodeKind kind = context.node(cursor).kind;
-            if (kind == parse::NodeKind::functionStart || kind == parse::NodeKind::structStart) {
+            const std::string_view definition = kind == parse::NodeKind::functionStart    ? "a function"
+                                                : kind == parse::NodeKind::structStart    ? "a struct"
+                                                : kind == parse::NodeKind::interfaceStart ? "an interface"
+                                                                                          : "";
+            if (!definition.empty()) {
                 context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(cursor),
-                               std::format("a {} inside a block isn't built yet",
-                                           kind == parse::NodeKind::structStart ? "struct" : "function"));
+                               std::format("{} inside a block isn't built yet", definition));
                 cursor = shape->closingOf(cursor);
                 continue;
             }
@@ -210,6 +213,10 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
     for (std::size_t index = 0; index < arguments->given.size(); ++index) {
         leavesDefaultOut = leavesDefaultOut || !arguments->given[index];
         leavesBrokenOut = leavesBrokenOut || (!arguments->given[index] && called.brokenDefaults[index]);
+    }
+    // One that doesn't fit its parameter's interface makes no copy: the call reports it.
+    if (const Fit fit = argumentsFit(called, *arguments); !fit.fits()) {
+        return fit.needs;
     }
     const std::optional<std::vector<Type>> key = copyKey(called, *arguments);
     // A broken default's calls stay silent, so no filler is made for them (callFunction).

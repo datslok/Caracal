@@ -130,6 +130,13 @@ For `Mass`, `Ordered` asks for `(a: Mass) < (b: Mass) -> bool`, so a mass never 
 
 **Why:** it's the one that reads as a sentence, "a is of this type", also where it stands once. A capital, as types have. Weighed: `Self` (Rust, Swift, Mojo, newer Python), short and known to agents, but it doesn't say what it means and is one capital from `self`; `SameType`, which names the rule but reads oddly, "a is of same type"; `Type`, short, but read as "any type", and the natural name if a type is ever passed to a function; `type`, also taking `enemy.type`; and a name of your own, `Ordered[T] := interface`, nearest maths (Haskell), but in a `Container[T]` the `T` is what's inside. The interface's own name, `(a: Ordered) < (b: Ordered)`, was left out: it would let a mass meet a length.
 
+**As built** (told to the user, Dec 8 2026):
+
+- **An interface is a parameter's type,** `show(shape: HasArea)` or `grow(shape: mut HasArea)`: one fast version per type. Two such parameters may be two types, a `Circle` and a `Square`. A field, a list or a return type of one waits.
+- **A method fits** with as many parameters as asked, each taking the type asked or any, and giving the type asked. One without `->` in the interface gives nothing. It may only look where the interface allows a change, never the other way.
+- **Numbers, bools and tuples fit too,** by their built-in operators: an `i64` has `+` giving an `i64`, but its `/` gives an `f64`.
+- **An interface's line** has every type written and no default.
+
 ## Reflection while compiling
 
 **Rule (the user's): code can loop over a struct's fields, and the compiler unrolls the loop while compiling.**

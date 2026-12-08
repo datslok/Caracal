@@ -1,0 +1,39 @@
+# What an interface's own lines must say. One with a mistake is fitted in silence.
+Lines := interface
+    # message at 5: method-needs-self: a method's first parameter is `self`, what it is called on, as in `noSelf(self)` (6)
+    # help: add `self`
+    # fix maybe: 12 (0) "self"
+    noSelf() -> f64
+    # message at 19: interface-line: a parameter in an interface has its type, as in `x: f64` (1)
+    untyped(self, x)
+    # message at 21: interface-line: a default goes in each struct's own method, not in an interface (1)
+    defaulted(self, x: f64 = 1.0)
+    # message at 22: unknown-name: `f46` isn't defined (3)
+    # help: did you mean `f64`? It's built in
+    # fix maybe: 22 (3) "f64"
+    unknown(self, x: f46)
+    # message at 24: not-built-yet: `Lines` is an interface: so far it goes only after a parameter's name, as in `x: Lines` (5)
+    takes(self, other: Lines)
+    # message at 11: method-needs-self: `self` is always a ThisType here, so it needs no type (4)
+    typed(self: f64)
+
+Twice := interface
+    area(self) -> f64
+    # message at 5: interface-line: `Twice` already asks for `area` (4)
+    area(self) -> i64
+
+Numbers := interface
+    # message at 14: interface-line: an operator in an interface has `ThisType` on some side (1)
+    (a: f64) + (b: f64) -> f64
+
+Cat := struct
+    implements Lines
+    lives: i64
+
+show(x: Lines) := print(x.noSelf())
+show(Cat(9))
+
+if true:
+    # message at 5: not-built-yet: an interface inside a block isn't built yet (6)
+    Inside := interface
+        area(self) -> f64

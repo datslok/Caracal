@@ -81,8 +81,8 @@ bool mayDefineOperator(const Context& context, std::uint32_t node) {
     }
 }
 
-// The roots of a struct's lines, in order: its fields, its methods, and lines that couldn't be read.
-std::vector<std::uint32_t> structLines(const TreeShape& shape, const parse::NodeRange& structure) {
+// The roots of a struct's or an interface's lines, in order, those that couldn't be read too.
+std::vector<std::uint32_t> memberLines(const TreeShape& shape, const parse::NodeRange& structure) {
     // The struct's start and its block's come first, the block's end and the struct's node last.
     const auto blockStart = static_cast<std::uint32_t>(structure.begin + 1);
     std::vector<std::uint32_t> lines;
@@ -98,7 +98,7 @@ std::vector<std::uint32_t> structLines(const TreeShape& shape, const parse::Node
 void collectMethods(Context& context, std::uint32_t structId) {
     const parse::NodeRange structure = context.functions[structId].nodes;
     const TreeShape shape(context.tree, structure);
-    for (const std::uint32_t line : structLines(shape, structure)) {
+    for (const std::uint32_t line : memberLines(shape, structure)) {
         if (context.node(line).kind != parse::NodeKind::function) {
             continue;
         }
@@ -141,6 +141,13 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
             info.bound = bindGlobal(context, name, info.nameSpan, BindingKind::type, static_cast<std::uint32_t>(type));
             context.functions.push_back(std::move(info));
             collectMethods(context, id);
+            continue;
+        }
+        if (context.node(last).kind == parse::NodeKind::interfaceDefinition) {
+            const auto id = static_cast<std::uint32_t>(context.interfaces.size());
+            context.interfaces.push_back(
+                {.nodes = statement, .name = context.nameAt(first), .nameSpan = context.nodeSpan(first)});
+            bindGlobal(context, context.nameAt(first), context.nodeSpan(first), BindingKind::interface, id);
             continue;
         }
         if (context.node(last).kind != parse::NodeKind::function) {
@@ -196,6 +203,9 @@ LabelPart labelPartAt(Context& context, const TreeShape& shape, std::uint32_t pa
     switch (binding.kind) {
     case BindingKind::type:
         return {.type = static_cast<Type>(binding.id), .span = span};
+    case BindingKind::interface:
+        context.reportInterfaceAsType(span);
+        return {.span = span, .broken = true};
     case BindingKind::none:
         context.reportUnknown(context.nameAt(partRoot), span);
         return {.span = span, .broken = true};
@@ -266,6 +276,9 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
     if (context.node(typeRoot).kind == parse::NodeKind::tuple) {
         return tupleTypeAt(context, shape, typeRoot);
     }
+    if (context.node(typeRoot).kind == parse::NodeKind::thisType) {
+        return context.thisType();
+    }
     const std::uint32_t begin = shape.subtreeBegin(typeRoot);
     const base::Span span = context.nodeSpan(begin);
     if (begin != typeRoot || context.node(typeRoot).kind != parse::NodeKind::name) {
@@ -280,6 +293,9 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
     case BindingKind::box:
         context.reportBareBox(static_cast<program::BuiltKind>(binding.id), span);
         return std::nullopt;
+    case BindingKind::interface:
+        context.reportInterfaceAsType(span);
+        return std::nullopt;
     case BindingKind::none:
         context.reportUnknown(name, span);
         return std::nullopt;
@@ -289,6 +305,16 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
         context.report(diagnostics::Kind::notAType, span, "expected a type, such as i64 or f64");
         return std::nullopt;
     }
+}
+
+// The interface a function's parameter takes, if its type is one's name; a field, an operator's side and an interface's
+// own parameters take none yet.
+std::optional<std::uint32_t> interfaceAt(const Context& context, const FunctionInfo& info, std::uint32_t typeRoot) {
+    if (info.builds || info.symbol || info.isAsked || context.node(typeRoot).kind != parse::NodeKind::name) {
+        return std::nullopt;
+    }
+    const Binding& binding = context.scopes.find(context.nameAt(typeRoot));
+    return binding.kind == BindingKind::interface ? std::optional(binding.id) : std::nullopt;
 }
 
 // Reads the node if it is a parameter, or a struct's field; whether it was one.
@@ -303,8 +329,9 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     const std::uint32_t nameNode = shape.subtreeBegin(node);
     // The type annotation's node comes just before the default's subtree, if there is one.
     const std::uint32_t annotation = defaulted ? shape.subtreeBegin(node - 1) - 1 : node - 1;
+    const std::optional<std::uint32_t> interface = typed ? interfaceAt(context, info, annotation - 1) : std::nullopt;
     std::optional<Type> type;
-    if (typed) {
+    if (typed && !interface) {
         type = typeAt(context, shape, annotation - 1);
         info.signatureBroken = info.signatureBroken || !type;
         type = type.value_or(Type::nothing);
@@ -323,6 +350,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     info.parameterTokens.push_back(token);
     info.parameterMuts.push_back(isMut);
     info.parameterTypes.push_back(type);
+    info.parameterInterfaces.push_back(interface);
     info.defaults.push_back(defaultNodes);
     info.brokenDefaults.push_back(false);
     return true;
@@ -355,6 +383,7 @@ void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base:
     info.parameterTokens.insert(info.parameterTokens.begin(), token);
     info.parameterMuts.insert(info.parameterMuts.begin(), true);
     info.parameterTypes.insert(info.parameterTypes.begin(), info.methodOf);
+    info.parameterInterfaces.insert(info.parameterInterfaces.begin(), std::nullopt);
     info.defaults.insert(info.defaults.begin(), std::nullopt);
     info.brokenDefaults.insert(info.brokenDefaults.begin(), false);
 }
@@ -367,11 +396,13 @@ void readSelf(Context& context, FunctionInfo& info) {
         return;
     }
     const std::optional<Type> written = info.parameterTypes.front();
-    if (written && *written != Type::nothing && *written != *info.methodOf) {
+    const bool otherType = written && *written != Type::nothing && *written != *info.methodOf;
+    if (otherType || info.parameterInterfaces.front()) {
         context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
                        std::format("`self` is always {} here, so it needs no type", context.describe(*info.methodOf)));
     }
     info.parameterTypes.front() = info.methodOf;
+    info.parameterInterfaces.front() = std::nullopt;
     if (info.defaults.front()) {
         context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
                        "`self` is what the method is called on, so it takes no default");
@@ -382,7 +413,8 @@ void readSelf(Context& context, FunctionInfo& info) {
 void readSignature(Context& context, FunctionInfo& info) {
     const TreeShape shape(context.tree, info.nodes);
     const auto functionNode = static_cast<std::uint32_t>(info.nodes.end - 1);
-    info.bodyBegin = shape.subtreeBegin(functionNode - 1);
+    // An interface's line ends where a body would begin.
+    info.bodyBegin = info.isAsked ? functionNode : shape.subtreeBegin(functionNode - 1);
     if (context.node(info.bodyBegin - 1).kind == parse::NodeKind::returnType) {
         info.returnWritten = true;
         info.writtenReturnType = typeAt(context, shape, info.bodyBegin - 2);
@@ -419,12 +451,87 @@ void addMember(Context& context, FunctionInfo& info, std::vector<Member>& member
     info.signatureBroken = true;
 }
 
+// `implements HasArea, Drawable`: each name an interface's, once.
+void readImplements(Context& context, FunctionInfo& info, parse::NodeRange line) {
+    // Between the start and the line's own node.
+    for (auto node = static_cast<std::uint32_t>(line.begin + 1); node + 1 < line.end; ++node) {
+        const base::NameId name = context.nameAt(node);
+        const base::Span span = context.nodeSpan(node);
+        const Binding& binding = context.scopes.find(name);
+        if (binding.kind == BindingKind::none) {
+            context.reportUnknown(name, span);
+        } else if (binding.kind == BindingKind::interface) {
+            if (std::ranges::contains(info.implemented, binding.id, &Implemented::interface)) {
+                context.report(diagnostics::Kind::alreadyDefined, span,
+                               std::format("`{}` already implements `{}`", context.names.text(info.name),
+                                           context.names.text(name)));
+                continue;
+            }
+            info.implemented.push_back({.interface = binding.id, .span = span});
+        } else if (binding.kind != BindingKind::broken) {
+            context.report(diagnostics::Kind::interfaceLine, span,
+                           std::format("a struct implements interfaces, but `{}` isn't one", context.names.text(name)));
+        }
+    }
+}
+
+// Checks one line of an interface, its first line read as a function's: every type written, and no defaults.
+void checkAsked(Context& context, InterfaceInfo& interface, FunctionInfo& asked) {
+    const auto refuse = [&](base::Span span, std::string message) {
+        context.report(diagnostics::Kind::interfaceLine, span, std::move(message));
+        interface.broken = true;
+    };
+    for (std::size_t index = 0; index < asked.parameterTypes.size(); ++index) {
+        if (!asked.parameterTypes[index]) {
+            refuse(asked.parameterSpans[index], std::format("a parameter in an interface has its type, as in `{}: f64`",
+                                                            context.names.text(asked.parameterNames[index])));
+        }
+        if (asked.defaults[index]) {
+            refuse(asked.parameterSpans[index], "a default goes in each struct's own method, not in an interface");
+        }
+    }
+    if (!asked.symbol) {
+        const auto same = [&](const FunctionInfo& other) { return !other.symbol && other.name == asked.name; };
+        if (std::ranges::any_of(interface.asked, same)) {
+            refuse(asked.nameSpan, std::format("`{}` already asks for `{}`", context.names.text(interface.name),
+                                               context.names.text(asked.name)));
+        }
+    } else if (!asked.signatureBroken && !std::ranges::contains(asked.parameterTypes, context.thisType())) {
+        refuse(asked.nameSpan, "an operator in an interface has `ThisType` on some side");
+    }
+    const bool wrongReturn = asked.returnWritten && !asked.writtenReturnType;
+    interface.broken = interface.broken || asked.signatureBroken || wrongReturn;
+}
+
+void readInterface(Context& context, InterfaceInfo& interface) {
+    const TreeShape shape(context.tree, interface.nodes);
+    for (const std::uint32_t line : memberLines(shape, interface.nodes)) {
+        if (context.node(line).kind != parse::NodeKind::requirement) {
+            interface.broken = true;
+            continue;
+        }
+        const std::uint32_t begin = shape.subtreeBegin(line);
+        FunctionInfo asked = {.isAsked = true, .nodes = {.begin = begin, .end = line + 1}, .name = {}, .nameSpan = {}};
+        if (context.tokenKind(begin) == lex::TokenKind::name) {
+            asked.methodOf = context.thisType();
+            asked.name = context.nameAt(begin);
+            asked.nameSpan = context.nodeSpan(begin);
+        } else {
+            asked.symbol = context.tokenKind(begin + 1);
+            asked.nameSpan = context.nodeSpan(begin + 1);
+        }
+        readSignature(context, asked);
+        checkAsked(context, interface, asked);
+        interface.asked.push_back(std::move(asked));
+    }
+}
+
 // A struct's fields, which also become its type's; a line that couldn't be read may be a field, so its struct's
 // mistakes stay silent. A mistake inside a method's body is the method's own.
 void readFields(Context& context, FunctionInfo& info) {
     const TreeShape shape(context.tree, info.nodes);
     std::vector<Member> members;
-    for (const std::uint32_t line : structLines(shape, info.nodes)) {
+    for (const std::uint32_t line : memberLines(shape, info.nodes)) {
         if (readParameter(context, shape, info, line)) {
             addMember(context, info, members, {.name = info.parameterNames.back(), .isMethod = false},
                       info.parameterSpans.back());
@@ -432,6 +539,8 @@ void readFields(Context& context, FunctionInfo& info) {
             const std::uint32_t start = shape.subtreeBegin(line);
             addMember(context, info, members, {.name = context.nameAt(start), .isMethod = true},
                       context.nodeSpan(start));
+        } else if (context.node(line).kind == parse::NodeKind::implementsLine) {
+            readImplements(context, info, {.begin = shape.subtreeBegin(line), .end = line + 1});
         } else {
             info.signatureBroken = true;
         }
@@ -607,6 +716,24 @@ void checkWaitingCopies(Context& context) {
     }
 }
 
+// Each `implements` line, whether its struct is used or not; a method whose return type is left out is checked first.
+void checkImplements(Context& context) {
+    for (std::uint32_t definition = 0; definition < context.functions.size(); ++definition) {
+        for (const Implemented& implemented : context.functions[definition].implemented) {
+            std::optional<std::uint32_t> needed;
+            do {
+                BodyChecker checker(context, std::nullopt, std::nullopt);
+                needed = checker.checkImplemented(definition, implemented);
+                checker.finishConsts();
+                if (needed) {
+                    checkFrom(context, startBody(context, *needed), *needed);
+                }
+            } while (needed);
+        }
+    }
+    checkWaitingCopies(context);
+}
+
 // Each definition no call made a copy of, in file order: its body checked once for what doesn't wait for a call. It
 // never pauses, as its calls make no copies.
 void checkUncalledDefinitions(Context& context) {
@@ -692,6 +819,9 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
         }
     }
     reportStructsHoldingThemselves(context);
+    for (InterfaceInfo& interface : context.interfaces) {
+        readInterface(context, interface);
+    }
     for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
         if (!context.functions[id].builds) {
             readSignature(context, context.functions[id]);
@@ -716,6 +846,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     }
     checkFrom(context, std::move(script), std::nullopt);
     checkWaitingCopies(context);
+    checkImplements(context);
     checkUncalledDefinitions(context);
     context.reportCopyMessages();
     return std::move(context.program);

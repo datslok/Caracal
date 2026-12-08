@@ -307,6 +307,23 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
     add(std::format("if {}: print(1)\n", value.code), isBool ? Answer("1") : std::nullopt);
     add(std::format("print({}[0])\n", value.code), value.sort == Sort::tuple ? Answer("1") : std::nullopt);
 
+    // Fitting an interface asking for an operator, exactly where the operator itself gives that type.
+    const auto addFit = [&](const std::string& function, bool fits) {
+        add(std::format("{}({})\n", function, value.code), fits ? Answer("1") : std::nullopt);
+    };
+    Value own = value;
+    own.type = ownType;
+    const auto gives = [&](const std::string& op, const std::string& type) {
+        const std::optional<Number> number = arithmetic(op, own, own);
+        return number && number->type == type;
+    };
+    addFit("adds", gives("+", ownType));
+    addFit("divides", gives("/", "f64"));
+    addFit("powers", gives("^", ownType));
+    addFit("meetsDecimal", isNumber(value) && ownType != "f32");
+    addFit("negates", isNumber(value) && !isUnsigned(value.type));
+    addFit("compares", comparison("==", own, own).has_value());
+
     const bool loops = value.sort == Sort::range || (value.sort == Sort::interval && value.type != "Interval[f64]");
     const std::size_t id = cases.size();
     add(std::format("x{0} := 0\nfor _ in {1}: x{0} += 1\nprint(x{0})\n", id, value.code),
@@ -356,6 +373,24 @@ struct Values {
     std::string setup = R"(double(x: i64) := 2 * x
 quiet() := print(0)
 kept(x: mut) := x = x
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+Divides := interface
+    (a: ThisType) / (b: ThisType) -> f64
+Powers := interface
+    (a: ThisType) ^ (b: ThisType) -> ThisType
+MeetsDecimal := interface
+    (k: f64) * (a: ThisType) -> f64
+Negates := interface
+    -(a: ThisType) -> ThisType
+Compares := interface
+    (a: ThisType) == (b: ThisType) -> bool
+adds(x: Adds) := print(1)
+divides(x: Divides) := print(1)
+powers(x: Powers) := print(1)
+meetsDecimal(x: MeetsDecimal) := print(1)
+negates(x: Negates) := print(1)
+compares(x: Compares) := print(1)
 Spot := struct
     x: i64
     y: f64

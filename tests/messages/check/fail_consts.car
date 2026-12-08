@@ -19,3 +19,19 @@ drop(height: f64) :=
 const g := 9.81
 # message at 1: const-cant-change: `g` is a const, which can't change (1)
 g = 9.8
+
+# A call whose type isn't known yet: refused all the same, not left out in silence.
+untypedHalf(x) := x / 2
+# message at 18: not-constant: a const is worked out from numbers and other consts, but this calls `untypedHalf` (16)
+const quarter := untypedHalf(0.5) + 1
+Pair := struct
+    a: f64
+    b: f64 = untypedHalf(1)
+# message at 15: not-constant: a const is worked out from numbers and other consts, but this calls `Pair` (7)
+const pair := Pair(1)
+HasHalf := interface
+    half(self) -> f64
+halfOf(x: HasHalf) := x.half()
+# message at 17: not-constant: a const is worked out from numbers and other consts, but this calls `halfOf` (9)
+const halved := halfOf(5)
+print(quarter, pair, halved)

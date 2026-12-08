@@ -137,15 +137,19 @@ Operand BodyChecker::constNumber(const Operand& value, std::uint32_t formulaStar
     return broken;
 }
 
+void BodyChecker::reportCallInConst(base::Span span, base::Span calleeName) {
+    context.report(diagnostics::Kind::notConstant, span,
+                   std::format("a const is worked out from numbers and other consts, but this calls `{}`",
+                               context.textOf(calleeName)));
+}
+
 // Why a const's formula needs the program running: the first call, variable or parameter it names, else in general.
 void BodyChecker::reportNotConstant(const Operand& value, std::uint32_t definitionNode) {
     const std::uint32_t bindingNode = shape->subtreeBegin(definitionNode);
     for (std::uint32_t node = bindingNode + 1; node < definitionNode; ++node) {
         const parse::NodeKind kind = context.node(node).kind;
         if (kind == parse::NodeKind::callStart) {
-            context.report(diagnostics::Kind::notConstant, value.span,
-                           std::format("a const is worked out from numbers and other consts, but this calls `{}`",
-                                       context.textOf(context.nodeSpan(node - 1))));
+            reportCallInConst(value.span, context.nodeSpan(node - 1));
             return;
         }
         if (kind != parse::NodeKind::name) {

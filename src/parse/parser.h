@@ -43,6 +43,8 @@ enum class Opened : std::uint8_t {
     functionBlock,
     // A struct's fields and methods, each line read by parseField.
     structBlock,
+    // An interface's methods and operators, each line read by parseRequirement.
+    interfaceBlock,
     // A block no line opened: reported, its lines read as if not indented.
     strayBlock,
 };
@@ -74,7 +76,7 @@ private:
     void recover(std::size_t lineStart, std::size_t opensAtLineStart, lex::TokenIndex firstToken);
     void skipLine();
     void skipBlock();
-    bool insideStruct() const;
+    bool inside(Opened kind) const;
     void skipIndentedInStruct();
     bool openBlock(Opened kind, lex::TokenIndex token);
     bool parseLineBody(Opened kind, lex::TokenIndex token);
@@ -97,16 +99,23 @@ private:
     bool parseTypedDefinition(NodeKind nodeKind = NodeKind::typedDefinition);
     bool parseConst();
     bool parseFunction();
+    bool parseParameters();
+    bool parseReturnType();
     bool parseFunctionBody();
     std::optional<lex::TokenIndex> operatorDefined() const;
     std::uint32_t afterBrackets(std::uint32_t index) const;
     bool parseOperatorDefinition(lex::TokenIndex symbol);
+    bool parseOperatorSides(lex::TokenIndex symbol);
     bool parseOperatorSide();
     bool failUndefinable(lex::TokenIndex symbol, bool isPrefix);
     bool parseParameter(std::optional<lex::TokenIndex>& firstDefault);
     void skipMisplacedMut(const char* message);
     bool parseStruct();
+    bool parseInterface();
+    bool openMembers(NodeKind start, Opened block, const std::string& lines, const std::string& has);
     bool parseField();
+    bool parseImplements();
+    bool parseRequirement();
     bool parseExpressionLine();
     bool parseUnpacking();
     bool parseNamesInBrackets(std::size_t firstNode);

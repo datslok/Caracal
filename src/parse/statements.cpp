@@ -45,7 +45,14 @@ bool Parser::parseStatement() {
     }
     const lex::TokenKind next = kindAt(current + 1);
     if (next == lex::TokenKind::colonEqual) {
-        return kindAt(current + 2) == lex::TokenKind::structKeyword ? parseStruct() : parseDefinition();
+        switch (kindAt(current + 2)) {
+        case lex::TokenKind::structKeyword:
+            return parseStruct();
+        case lex::TokenKind::interfaceKeyword:
+            return parseInterface();
+        default:
+            return parseDefinition();
+        }
     }
     if (next == lex::TokenKind::colon) {
         return parseTypedDefinition();
@@ -515,6 +522,11 @@ bool Parser::parseUnpackPart() {
 // giving nothing), or a block below it.
 bool Parser::parseFunction() {
     definedNames = {here()};
+    return parseParameters() && parseFunctionBody();
+}
+
+// The function's name and its parameters in brackets.
+bool Parser::parseParameters() {
     take(NodeKind::functionStart);
     take(NodeKind::parametersStart);
     std::optional<lex::TokenIndex> firstDefault;
@@ -530,19 +542,25 @@ bool Parser::parseFunction() {
         }
     }
     take(NodeKind::parameters);
-    return parseFunctionBody();
+    return true;
+}
+
+// `-> Type`, at its arrow.
+bool Parser::parseReturnType() {
+    const lex::TokenIndex arrow = here();
+    ++current;
+    if (!parseExpression()) {
+        return false;
+    }
+    add(NodeKind::returnType, arrow);
+    return true;
 }
 
 // After the parameters, or an operator's sides: `-> Type` if written, `:=` and the body.
 bool Parser::parseFunctionBody() {
     const bool returnWritten = kind() == lex::TokenKind::arrow;
-    if (returnWritten) {
-        const lex::TokenIndex arrow = here();
-        ++current;
-        if (!parseExpression()) {
-            return false;
-        }
-        add(NodeKind::returnType, arrow);
+    if (returnWritten && !parseReturnType()) {
+        return false;
     }
     if (kind() != lex::TokenKind::colonEqual) {
         fail(diagnostics::Kind::expectedEqual, returnWritten
@@ -628,6 +646,10 @@ std::optional<lex::TokenIndex> Parser::operatorDefined() const {
 
 // An operator's definition, read as a function whose parameters are its sides (docs/design/structs.md).
 bool Parser::parseOperatorDefinition(lex::TokenIndex symbol) {
+    return parseOperatorSides(symbol) && parseFunctionBody();
+}
+
+bool Parser::parseOperatorSides(lex::TokenIndex symbol) {
     const bool isPrefix = symbol == here();
     if (failUndefinable(symbol, isPrefix)) {
         return false;
@@ -642,7 +664,7 @@ bool Parser::parseOperatorDefinition(lex::TokenIndex symbol) {
         return false;
     }
     add(NodeKind::parameters, {.value = current - 1});
-    return parseFunctionBody();
+    return true;
 }
 
 // Which operators can be defined, and why another can't.
@@ -780,45 +802,113 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
 
 // `Vec2 := struct`, then its fields and methods on the lines below, indented (docs/design/structs.md).
 bool Parser::parseStruct() {
+    return openMembers(NodeKind::structStart, Opened::structBlock,
+                       "a struct's fields go on the lines below, indented, each as in `x: f64`",
+                       "has no fields; they go on the lines below, indented, each as in `x: f64`");
+}
+
+// `HasArea := interface`, then what it asks for on the lines below, indented (docs/design/structs.md).
+bool Parser::parseInterface() {
+    return openMembers(NodeKind::interfaceStart, Opened::interfaceBlock,
+                       "what an interface asks for goes on the lines below, indented, each as in `area(self) -> f64`",
+                       "asks for nothing; its methods go on the lines below, indented, each as in `area(self) -> f64`");
+}
+
+// A struct's or an interface's first line, at its name. `lines` says where its members go, `has` that it has none.
+bool Parser::openMembers(NodeKind start, Opened block, const std::string& lines, const std::string& has) {
     const lex::TokenIndex name = here();
     definedNames = {name};
-    take(NodeKind::structStart);
+    take(start);
     const lex::TokenIndex define = here();
     current += 2;
     if (kind() == lex::TokenKind::colon) {
         // Python's habit, `class Vec2:`; taken as written without it, so the fix is sure.
-        report(diagnostics::Kind::expectedEndOfLine, here(), "`struct` takes no `:` after it",
+        report(diagnostics::Kind::expectedEndOfLine, here(),
+               std::format("`{}` takes no `:` after it", lex::spelling(kindAt(current - 1))),
                {{.text = "take out the `:`",
                  .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
                                          .edits = {{.span = tokenSpan(here()), .text = ""}}}}});
         ++current;
     }
     if (kind() != lex::TokenKind::endOfLine) {
-        fail(diagnostics::Kind::expectedEndOfLine,
-             "a struct's fields go on the lines below, indented, each as in `x: f64`");
+        fail(diagnostics::Kind::expectedEndOfLine, lines);
         return false;
     }
     ++current;
     if (kind() == lex::TokenKind::blockStart) {
         take(NodeKind::blockStart);
-        opens.push_back({.kind = Opened::structBlock, .token = define});
+        opens.push_back({.kind = block, .token = define});
         return true;
     }
-    report(
-        diagnostics::Kind::expectedBlock, name,
-        std::format("`{}` has no fields; they go on the lines below, indented, each as in `x: f64`", tokenText(name)));
+    report(diagnostics::Kind::expectedBlock, name, std::format("`{}` {}", tokenText(name), has));
     add(NodeKind::blockStart, here(), true);
     add(NodeKind::errorStatement, here(), true);
     add(NodeKind::block, here(), true);
-    add(NodeKind::structure, define);
+    finishOpened({.kind = block, .token = define});
     return true;
+}
+
+// `implements HasArea, Drawable`, one line of a struct.
+bool Parser::parseImplements() {
+    take(NodeKind::implementsStart);
+    while (true) {
+        if (kind() != lex::TokenKind::name) {
+            fail(diagnostics::Kind::expectedName, "expected an interface's name, as in `implements HasArea`");
+            return false;
+        }
+        take(NodeKind::name);
+        if (kind() != lex::TokenKind::comma) {
+            break;
+        }
+        ++current;
+    }
+    add(NodeKind::implementsLine, {.value = current - 1});
+    return endLine();
+}
+
+// An interface's line: a method or an operator as it is defined, but with no `:=` and body.
+bool Parser::parseRequirement() {
+    statementStart = here();
+    if (kind() == lex::TokenKind::implementsKeyword) {
+        fail(diagnostics::Kind::notBuiltYet, "an interface made of other interfaces isn't built yet");
+        return false;
+    }
+    const std::optional<lex::TokenIndex> symbol = operatorDefined();
+    if (!symbol && (kind() != lex::TokenKind::name || kindAt(current + 1) != lex::TokenKind::leftParen)) {
+        const bool isField = kind() == lex::TokenKind::name && kindAt(current + 1) == lex::TokenKind::colon;
+        fail(diagnostics::Kind::interfaceLine, isField ? "an interface asks for methods and operators, not fields"
+                                                       : "expected a method, as in `area(self) -> f64`");
+        return false;
+    }
+    if (!(symbol ? parseOperatorSides(*symbol) : parseParameters())) {
+        return false;
+    }
+    if (kind() == lex::TokenKind::arrow) {
+        if (!parseReturnType()) {
+            return false;
+        }
+    } else if (symbol) {
+        fail(diagnostics::Kind::interfaceLine,
+             std::format("say what `{}` gives, as in `-> ThisType`", tokenText(*symbol)));
+        return false;
+    }
+    if (kind() == lex::TokenKind::colonEqual) {
+        fail(diagnostics::Kind::interfaceLine,
+             "an interface only says what a method takes and gives; its body goes in each struct",
+             {{.text = "end the line before the `:=`"}});
+        return false;
+    }
+    add(NodeKind::requirement, {.value = current - 1});
+    return endLine();
 }
 
 // A struct's line: `x: f64` or `x: f64 = 0.0`, read as a parameter is, or a method, read as a function is.
 bool Parser::parseField() {
     statementStart = here();
-    if (kind() == lex::TokenKind::privateKeyword || kind() == lex::TokenKind::useKeyword ||
-        kind() == lex::TokenKind::implementsKeyword) {
+    if (kind() == lex::TokenKind::implementsKeyword) {
+        return parseImplements();
+    }
+    if (kind() == lex::TokenKind::privateKeyword || kind() == lex::TokenKind::useKeyword) {
         fail(diagnostics::Kind::notBuiltYet, std::format("`{}` in a struct isn't built yet", lex::spelling(kind())));
         return false;
     }

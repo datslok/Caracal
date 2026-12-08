@@ -87,6 +87,7 @@
 | [architecture/program.md](architecture/program.md) | The checked program: plain data, a body's flat run of instructions, blocks, `elif`, short-circuits, locals, the script |
 | [architecture/structs.md](architecture/structs.md) | Structs in the checker: a type of its own, built by a call's rules, its fields, `==`, its messages |
 | [architecture/methods.md](architecture/methods.md) | Methods and `mut` parameters: calls on a struct, changes by address, the overlap rule, reading left to right |
+| [architecture/interfaces.md](architecture/interfaces.md) | Interfaces: how a call knows its argument fits, `ThisType`, `implements` |
 | [architecture/own-operators.md](architecture/own-operators.md) | Operators on your own types: read as functions, found by their sides' types, `==` by hand |
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
