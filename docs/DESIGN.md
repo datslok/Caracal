@@ -66,6 +66,7 @@ To decide, roughly in this order:
   - The `mut` overlap rule covers one call's parameters only: not what a function value captured, two `shared` names of one object, a window beside its list, or `f(a, grow(a))`; with LLVM's `noalias` each would be a wrong program
   - "Never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
   - Swapping big elements, `ps[i], ps[j] = ps[j], ps[i]`, moves out of a list, `i == j` included
+- **Generics' four questions** ([research](research/GENERICS.md), its last section), in phase 4: printing a `T`, `2 * x`, an untyped helper, `biggest(1, 2.5)`
 - **Structs' open questions** ([research](research/STRUCTS.md), its last section), in phase 4, with what the decided rules don't fit yet (Dec 8 2026):
   - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted
   - A calculated value that looks like a field, `c.radius` for `c.radius()`, as Python's and Swift's, if wanted

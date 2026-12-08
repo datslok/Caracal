@@ -174,3 +174,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user chose S: an interface may ask for a field. Asked whether it replaces getters and setters: yes, those that only hand a value over.
 - A struct's field line and an interface's share one reader, so the messages are the same.
 - Planted bugs caught: a field of another type let through, a tuple's part not counted.
+
+### `research-generics` (Dec 8 2026)
+
+- Rust, Swift and Carbon check a generic body once, where it is written; GCC, tried here, only per call. `ThisType`, a type no value has, is already the kind of thing Swift puts in `T`'s place.
+- The decided `double(x: Numeric) := 2 * x` wouldn't pass the decided check: nothing yet lets an interface say that a written `2` may meet its type. Four questions go to the user before building.
