@@ -146,6 +146,9 @@ Operand BodyChecker::clampWritten(const Operand& number, const Operand& interval
         const base::BigInteger kept = number.whole < low ? low : (number.whole > high ? high : number.whole);
         return {.kind = OperandKind::wholeNumber, .span = callSpan, .whole = kept, .fromConst = number.fromConst};
     }
+    if (reportTooLargeForF64({&number, &start, &end})) {
+        return {.kind = OperandKind::error, .span = callSpan};
+    }
     const std::optional<double> wide =
         clampedDecimal(asDouble(number), asDouble(start), asDouble(end), opensStart(op), opensEnd(op));
     const std::optional<float> single =
@@ -157,6 +160,7 @@ Operand BodyChecker::clampWritten(const Operand& number, const Operand& interval
             .span = callSpan,
             .decimal = *wide,
             .decimalF32 = *single,
+            .tooLargeForF32 = tooLargeForF32({&number, &start, &end}),
             .fromConst = number.fromConst};
 }
 

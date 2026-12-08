@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <charconv>
 #include <cmath>
+#include <cstdlib>
 #include <format>
 #include <limits>
 #include <numbers>
@@ -113,14 +114,6 @@ bool isDivision(lex::TokenKind op) {
     return operation == Op::divide || operation == Op::floorDivide || operation == Op::remainder;
 }
 
-// Too large for an f32 or too small: inf or zero, with the number's sign. The library leaves the value unread then.
-float outsideF32(std::string_view digits) {
-    double value = 0;
-    std::from_chars(digits.data(), digits.data() + digits.size(), value);
-    const float size = std::abs(value) > 1 ? std::numeric_limits<float>::infinity() : 0.0f;
-    return digits.starts_with('-') ? -size : size;
-}
-
 double floorDivideOf(double dividend, double divisor) {
     return runtime::caracalFloorDivide(dividend, divisor);
 }
@@ -174,10 +167,21 @@ base::BigInteger foldWhole(Op operation, const base::BigInteger& a, const base::
 
 } // namespace
 
-float nearestF32(std::string_view digits) {
+// from_chars leaves the value unread when it is out of range; strtod tells too large, inf, from too small, 0.
+double nearestF64(const std::string& digits) {
+    double value = 0;
+    const std::from_chars_result read = std::from_chars(digits.data(), digits.data() + digits.size(), value);
+    return read.ec == std::errc::result_out_of_range ? std::strtod(digits.c_str(), nullptr) : value;
+}
+
+float nearestF32(const std::string& digits) {
     float value = 0;
     const std::from_chars_result read = std::from_chars(digits.data(), digits.data() + digits.size(), value);
-    return read.ec == std::errc::result_out_of_range ? outsideF32(digits) : value;
+    if (read.ec != std::errc::result_out_of_range) {
+        return value;
+    }
+    const float size = std::abs(nearestF64(digits)) > 1 ? std::numeric_limits<float>::infinity() : 0.0f;
+    return digits.starts_with('-') ? -size : size;
 }
 
 bool isConstant(const Operand& operand) {
@@ -195,6 +199,19 @@ double asDouble(const Operand& operand) {
 
 float asF32(const Operand& operand) {
     return operand.kind == OperandKind::wholeNumber ? nearestF32(operand.whole.toString()) : operand.decimalF32;
+}
+
+// The first written number too large for an f32 among these, or among those they were worked out from.
+std::optional<base::Span> tooLargeForF32(std::initializer_list<const Operand*> numbers) {
+    for (const Operand* number : numbers) {
+        if (number->kind == OperandKind::wholeNumber && std::isinf(asF32(*number))) {
+            return number->span;
+        }
+        if (number->tooLargeForF32) {
+            return number->tooLargeForF32;
+        }
+    }
+    return std::nullopt;
 }
 
 program::InstructionId BodyChecker::emit(program::Instruction instruction) {
@@ -258,6 +275,9 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         Operand number = constInfo.value;
         number.span = span;
         number.fromConst = true;
+        if (number.tooLargeForF32) {
+            number.tooLargeForF32 = span;
+        }
         if (constInfo.type) {
             return valueOperand(constant(number, *constInfo.type), *constInfo.type, span);
         }
@@ -455,8 +475,25 @@ Type BodyChecker::defaultType(const Operand& operand) const {
     }
 }
 
-// A written number as a value of the type it met, which it fits by kind; a whole number out of the type's range is
-// reported here, the one place every written number passes (docs/design/numbers.md).
+void BodyChecker::reportTooLarge(base::Span span, Type type) {
+    context.report(diagnostics::Kind::numberDoesntFit, span,
+                   std::format("`{}` is too large for {}; the largest is about {}", context.textOf(span),
+                               describe(type), type == Type::f32 ? "3.4e38" : "1.8e308"));
+}
+
+// A whole number may be any size until it meets a decimal; then it must fit one (docs/design/numbers.md).
+bool BodyChecker::reportTooLargeForF64(std::initializer_list<const Operand*> numbers) {
+    for (const Operand* number : numbers) {
+        if (number->kind == OperandKind::wholeNumber && std::isinf(asDouble(*number))) {
+            reportTooLarge(number->span, Type::f64);
+            return true;
+        }
+    }
+    return false;
+}
+
+// A written number as a value of the type it met, which it fits by kind; one out of the type's range is reported
+// here, the one place every written number passes (docs/design/numbers.md).
 program::InstructionId BodyChecker::constant(const Operand& operand, Type type) {
     program::Program& program = context.program;
     if (type == Type::boolean) {
@@ -472,10 +509,12 @@ program::InstructionId BodyChecker::constant(const Operand& operand, Type type) 
     }
     // An f32 is exact as an f64, so lowering keeps it as it is.
     const double value = type == Type::f32 ? asF32(operand) : asDouble(operand);
-    if (operand.kind == OperandKind::wholeNumber && std::isinf(type == Type::f32 ? static_cast<float>(value) : value)) {
-        context.report(diagnostics::Kind::numberDoesntFit, operand.span,
-                       std::format("`{}` is too large for {}; the largest is about {}", context.textOf(operand.span),
-                                   describe(type), type == Type::f32 ? "3.4e38" : "1.8e308"));
+    if (type == Type::f32) {
+        if (const std::optional<base::Span> tooLarge = tooLargeForF32({&operand})) {
+            reportTooLarge(*tooLarge, type);
+        }
+    } else {
+        reportTooLargeForF64({&operand});
     }
     const program::DecimalId id = program.decimals.push(value);
     return emit({.op = Op::decimal, .type = type, .first = id.value});
@@ -553,6 +592,7 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
                 .span = span,
                 .decimal = -operand.decimal,
                 .decimalF32 = -operand.decimalF32,
+                .tooLargeForF32 = operand.tooLargeForF32,
                 .fromConst = operand.fromConst};
     }
     // Its answer fits only when it is 0, so it is a mistake in the code (the user's choice, docs/design/numbers.md).
@@ -681,6 +721,11 @@ Operand BodyChecker::convert(base::Span arrowSpan, const Operand& value, const O
         return broken;
     }
     const Type to = target.type;
+    if (!isNumber(to)) {
+        context.report(diagnostics::Kind::cantConvert, target.span,
+                       std::format("`->` turns a number into another number type, but this is {}", describe(to)));
+        return broken;
+    }
     if (!isConstant(value) && !isNumber(value.type)) {
         context.report(diagnostics::Kind::cantConvert, value.span,
                        std::format("`->` turns a number into another type, but this is {}", describe(value.type)));
@@ -724,6 +769,9 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
         }
         return {.kind = OperandKind::wholeNumber, .whole = std::move(result), .fromConst = fromConst};
     }
+    if (reportTooLargeForF64({&left, &right})) {
+        return {.kind = OperandKind::error};
+    }
     const double result = foldDecimal(operation, asDouble(left), asDouble(right));
     if (byZero) {
         warnWrittenZero(right, result, joined(left.span, right.span));
@@ -731,6 +779,7 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
     return {.kind = OperandKind::decimalNumber,
             .decimal = result,
             .decimalF32 = foldDecimal(operation, asF32(left), asF32(right)),
+            .tooLargeForF32 = check::tooLargeForF32({&left, &right}),
             .fromConst = fromConst};
 }
 
@@ -822,6 +871,7 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
         compared.whole = right.whole;
         compared.decimal = right.decimal;
         compared.decimalF32 = right.decimalF32;
+        compared.tooLargeForF32 = right.tooLargeForF32;
     }
     return compared;
 }
@@ -929,6 +979,20 @@ bool BodyChecker::holds(Op operation, const base::BigInteger& left, const base::
  * would make `x == 2^53 + 1` true for x = 2^53.
  */
 BodyChecker::ExactComparison BodyChecker::decimalAgainstWritten(Op operation, Type type, const Operand& written) {
+    if (written.kind == OperandKind::wholeNumber &&
+        std::isinf(type == Type::f32 ? asF32(written) : asDouble(written))) {
+        return pastEveryDecimal(operation, type, written);
+    }
+    if (type == Type::f32 && written.tooLargeForF32) {
+        // Its value is the f64's, which in a formula may fit an f32 after all, `1e39 / 1e10`.
+        Operand bound = written;
+        bound.decimalF32 = static_cast<float>(written.decimal);
+        bound.tooLargeForF32.reset();
+        if (std::isfinite(written.decimal) && std::isinf(bound.decimalF32)) {
+            return pastEveryDecimal(operation, type, written);
+        }
+        return {.operation = operation, .bound = bound};
+    }
     const std::uint32_t digitBits = type == Type::f32 ? 24 : 53;
     const std::uint32_t bitLength = written.whole.bitLength();
     if (written.kind != OperandKind::wholeNumber || bitLength <= digitBits) {
@@ -949,6 +1013,25 @@ BodyChecker::ExactComparison BodyChecker::decimalAgainstWritten(Op operation, Ty
     const bool lower = operation == Op::less || operation == Op::lessEqual;
     return {.operation = lower ? Op::lessEqual : Op::greaterEqual,
             .bound = {.kind = OperandKind::wholeNumber, .span = written.span, .whole = lower ? below : below + step}};
+}
+
+// Against a number too large for the type, only an infinity lies past it: `x < 1e39` on an f32 is `x < inf`, and
+// `x > 1e39` is `x >= inf`.
+BodyChecker::ExactComparison BodyChecker::pastEveryDecimal(Op operation, Type type, const Operand& written) {
+    if (operation == Op::equal || operation == Op::notEqual) {
+        return {.answer = operation == Op::notEqual,
+                .why = std::format("{} can't be exactly {}", describe(type), context.textOf(written.span))};
+    }
+    const bool negative = asDouble(written) < 0;
+    const bool lower = operation == Op::less || operation == Op::lessEqual;
+    const Op finite = lower ? Op::less : Op::greater;
+    const Op infinite = lower ? Op::lessEqual : Op::greaterEqual;
+    const double bound = negative ? -std::numeric_limits<double>::infinity() : std::numeric_limits<double>::infinity();
+    return {.operation = lower == negative ? infinite : finite,
+            .bound = {.kind = OperandKind::decimalNumber,
+                      .span = written.span,
+                      .decimal = bound,
+                      .decimalF32 = static_cast<float>(bound)}};
 }
 
 // A whole decimal as a whole number; past a u64's range either way, 2^64 with its sign, beyond every whole type.
@@ -978,7 +1061,8 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
                   .span = left.chainSpan,
                   .whole = left.whole,
                   .decimal = left.decimal,
-                  .decimalF32 = left.decimalF32};
+                  .decimalF32 = left.decimalF32,
+                  .tooLargeForF32 = left.tooLargeForF32};
     }
     Operand compared = comparison(op, opSpan, middle, right);
     Operand result = endShortCircuit(left, compared);
@@ -991,6 +1075,7 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
         result.whole = compared.whole;
         result.decimal = compared.decimal;
         result.decimalF32 = compared.decimalF32;
+        result.tooLargeForF32 = compared.tooLargeForF32;
     }
     return result;
 }

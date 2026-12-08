@@ -21,7 +21,7 @@ constexpr int blocks = 100'000;
 constexpr int runs = 5;
 
 // A few lines of the code the front end meets most, all of it correct: names, numbers, operators, calls, a block, a
-// comment and Greek. No powers yet: the checker refuses them until they are built.
+// comment and Greek.
 std::string generatedFile() {
     std::string text = "f(a: f64, b: f64, c: f64) := a + b * c\ngravity := 9.81\ndt := 0.01\n";
     text += "\U000003B8 := 0.25\ncount := 3\ntotal := 0.0\n";

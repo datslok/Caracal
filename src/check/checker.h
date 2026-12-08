@@ -14,6 +14,7 @@
 #include "source/source_files.h"
 
 #include <cstdint>
+#include <initializer_list>
 #include <map>
 #include <optional>
 #include <span>
@@ -108,7 +109,9 @@ base::Span joined(base::Span first, base::Span last);
 
 // A written number's nearest f32 from its digits ("0.1", "-12", underscores taken out), rounded once: through an
 // f64 first, a number just past the halfway point between two f32s can land on it and round the wrong way.
-float nearestF32(std::string_view digits);
+// Too large is inf, too small 0, with the number's sign.
+double nearestF64(const std::string& digits);
+float nearestF32(const std::string& digits);
 
 // "an i64", "an f64", "a bool": how a message names a type.
 std::string describe(program::Type type);
@@ -221,6 +224,9 @@ struct Operand {
     // ones step by step in that type, as the program would (the user's rule, docs/design/numbers.md).
     double decimal = 0;
     float decimalF32 = 0;
+    // A written number too large for an f32, this one or one it was worked out from: an error once it meets an f32
+    // (docs/design/numbers.md).
+    std::optional<base::Span> tooLargeForF32 = std::nullopt;
     // A number that came from a const, not typed in place: dividing by its zero doesn't warn.
     bool fromConst = false;
     // A comparison's right side, for a chain going on from it: its value and type. A written number stays one, so
@@ -264,6 +270,7 @@ std::optional<OrderedArguments> argumentsInOrder(const FunctionInfo& called, con
 // value, as when it meets one.
 double asDouble(const Operand& operand);
 float asF32(const Operand& operand);
+std::optional<base::Span> tooLargeForF32(std::initializer_list<const Operand*> numbers);
 // A whole or decimal number with no type of its own yet: written, or from a const.
 bool isConstant(const Operand& operand);
 // A written number, tuple or interval: no type of its own until it meets one.
@@ -523,6 +530,9 @@ private:
     Operand callFastPower(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     Operand foldPower(const base::BigInteger& number, const base::BigInteger& exponent, base::Span span);
     Operand decimalPower(base::Span opSpan, const Operand& number, const Operand& exponent);
+    Operand writtenDecimal(base::Span span);
+    void reportTooLarge(base::Span span, program::Type type);
+    bool reportTooLargeForF64(std::initializer_list<const Operand*> numbers);
     Operand foldDecimalPower(const Operand& number, const Operand& exponent, base::Span span);
     Operand foldWholeExponent(const WholeExponentPowers& powers, const Operand& number, const Operand& exponent,
                               base::Span span);
@@ -545,6 +555,7 @@ private:
                                           const Operand& written);
     ExactComparison wholeAgainstWritten(program::Op operation, program::Type type, const Operand& written);
     ExactComparison decimalAgainstWritten(program::Op operation, program::Type type, const Operand& written);
+    ExactComparison pastEveryDecimal(program::Op operation, program::Type type, const Operand& written);
     static base::BigInteger wholeBound(double whole);
     static bool holds(program::Op operation, const base::BigInteger& left, const base::BigInteger& right);
     Operand chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);

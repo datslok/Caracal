@@ -19,3 +19,11 @@ notType := x -> fine
 # message at 13: not-a-value: `print` is a function, not a value (5)
 # help: call it with `()`
 notValue := print -> f64
+# message at 16: cant-convert: `->` turns a number into another number type, but this is a bool (4)
+asBool := x -> bool
+# message at 21: cant-convert: `->` turns a number into another number type, but this is a bool (4)
+writtenBool := 2 -> bool
+# message at 20: cant-convert: `->` turns a number into another number type, but this is an Interval[f64] (13)
+asInterval := x -> Interval[f64]
+# message at 16: expected-name: expected a type after `->`, as in `x -> f64` (1)
+asPair := 1 -> (f64, f64)

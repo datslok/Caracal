@@ -260,3 +260,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Phase 3's review had missed `caracal.exe run fib.car`, which fails from the repo root: it read the README's words but ran none of its commands.
 - It opens with a short projectile program, run before committing; the pendulum stays, marked as not running yet. New: the lessons, an error message, what works today, how memory will work, and that there is no licence yet.
 - The docs check now fails when the README misses a lesson. Planted bug caught: the last lesson skipped.
+
+### `review-bugs` (Dec 8 2026)
+
+- The user chose A: a written decimal too large for its type is an error, as `300` for a `u8`. `1e400` had been 0.0 because `from_chars` leaves its value unread when out of range; `10^400` meeting an f32 was 0.0 the same way.
+- An f64 is settled when the number is read; an f32 only once the number meets one, so an operand remembers the number too large for an f32 (`tooLargeForF32`) through sums, powers, `sqrt` and `clamp`.
+- A comparison never refuses (comparisons.md), so `x < 1e39` on an f32 becomes `x < inf`, and `x > 1e39` becomes `x >= inf`. `x < 10^39` had been refused, against that rule.
+- `0:0` in a call stack: LLVM joined two calls of the same error function. Ordinary calls, one in each branch of an `if`, lost their line too. Both are `nomerge` now; compile time didn't move (19.7, 20.4 and 137 ms for the three examples).
+- The cache's key now lists the settings of all four layers that decide what is built or refused, so a lower `wholeNumberBits` also refuses what a higher one built.
+- Planted bugs caught: either `nomerge` dropped; a formula forgetting its large number; `<` and `<=` swapped past every decimal; too small read as too large; `lower/`'s settings out of the key. The branches test needed three tries before LLVM kept both branches for its plant to show.

@@ -106,6 +106,14 @@ TEST(messagesTakeTheirSettings) {
     CHECK(runCaracal(folder, L"run fib.car --set messageFormat=json").errors.starts_with("{\"type\":\"message\""));
 }
 
+// A tool reading the JSON form always gets a last line, built or found in the cache.
+TEST(theJsonFormEndsInASummaryWithoutMessagesToo) {
+    const std::filesystem::path folder = folderWithFib("run_json_summary", "print(7)\n");
+    const std::string built = runCaracal(folder, L"run fib.car --set messageFormat=json").errors;
+    CHECK(built.starts_with("{\"type\":\"summary\""));
+    CHECK_EQUAL(runCaracal(folder, L"run fib.car --set messageFormat=json").errors, built);
+}
+
 // Seen through the shortcut: the source changed to print(8) but kept its size and time, which the cache trusts, so
 // a second run that found the program prints 7; a rebuild would print 8.
 TEST(aSecondRunFindsTheProgramInTheCache) {
@@ -132,6 +140,8 @@ TEST(anotherSettingIsAnotherProgram) {
     runCaracal(folder, L"run fib.car");
     runCaracal(folder, L"run fib.car --set optimize=0");
     CHECK_EQUAL(programsIn(folder / "cache").size(), 2);
+    runCaracal(folder, L"run fib.car --set stackOverflowRoomKilobytes=64");
+    CHECK_EQUAL(programsIn(folder / "cache").size(), 3);
 }
 
 // At -O0 the loop stays a loop: it never ends on its own.

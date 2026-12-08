@@ -55,7 +55,6 @@ It has three jobs, and every decision is weighed against all three:
 
 To decide, roughly in this order:
 
-- A written decimal too large for its type (`1e400`, and `1e39` as an `f32`): `inf`, as a sum past the end gives, or an error, as `300` for a `u8`; today `1e400` is wrongly 0.0
 - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
 - What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built
 - A function that ends by calling itself, endlessly: at `-O2` LLVM makes it a loop, which hangs instead of running out of stack ([building](design/building.md))

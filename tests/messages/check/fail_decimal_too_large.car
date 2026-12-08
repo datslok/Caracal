@@ -1,0 +1,38 @@
+# message at 10: number-doesnt-fit: `1e400` is too large for an f64; the largest is about 1.8e308 (5)
+alone := 1e400
+# message at 14: number-doesnt-fit: `1e400` is too large for an f64; the largest is about 1.8e308 (5)
+negative := -1e400
+# message at 19: number-doesnt-fit: `1e400` is too large for an f64; the largest is about 1.8e308 (5)
+compared := 2.0 < 1e400
+# message at 15: number-doesnt-fit: `1e39` is too large for an f32; the largest is about 3.4e38 (4)
+single: f32 = 1e39
+# message at 14: number-doesnt-fit: `1e39` is too large for an f32; the largest is about 3.4e38 (4)
+converted := 1e39 -> f32
+# message at 18: number-doesnt-fit: `1e39` is too large for an f32; the largest is about 3.4e38 (4)
+inFormula: f32 = 1e39 / 1e10
+# message at 20: number-doesnt-fit: `1e39` is too large for an f32; the largest is about 3.4e38 (4)
+inRoot: f32 = sqrt(1e39)
+# message at 16: number-doesnt-fit: `1e39` is too large for an f32; the largest is about 3.4e38 (4)
+inPower: f32 = 1e39^0.5
+# message at 22: number-doesnt-fit: `1e39` is too large for an f32; the largest is about 3.4e38 (4)
+inClamp: f32 = clamp(1e39, 0.0 .. 1.0)
+# message at 19: number-doesnt-fit: `10^400` is too large for an f64; the largest is about 1.8e308 (6)
+wholeInFormula := 10^400 / 10^399
+# message at 20: number-doesnt-fit: `10^400` is too large for an f32; the largest is about 3.4e38 (6)
+wholeSingle: f32 = 10^400
+# message at 22: number-doesnt-fit: `10^39` is too large for an f32; the largest is about 3.4e38 (5)
+wholeInSingle: f32 = 10^39 / 10^30
+const big := 1e39
+# message at 18: number-doesnt-fit: `big` is too large for an f32; the largest is about 3.4e38 (3)
+fromConst: f32 = big
+# message at 17: number-doesnt-fit: `1e39` is too large for an f32; the largest is about 3.4e38 (4)
+# note at 17:7: x is an f32 in this copy, made by the call (11)
+times(x) := x * 1e39
+half: f32 = 0.5
+print(times(half))
+less := half < 1e39
+more := half > 1e39
+workedOut: f32 = 1e38 * 1e38
+infinite: f32 = inf
+fine := 1e39
+fineInFormula := 1e39 / 1e10
