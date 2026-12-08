@@ -204,6 +204,7 @@ The top open step is the next one; a change of order is made here first (the use
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [ ] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
         - [x] The blank goes after the name, `Pair[T] := struct` (structs.md): `decide-struct-blank`
+        - [x] A parameter `p: Pair` takes a `Pair` of anything (structs.md): `decide-any-pair`
     - [ ] A `T` inside another type, `p: (T, T)`; a default for a `T`
     - [ ] `use Body` inside a struct, lending its fields and methods (structs.md)
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type

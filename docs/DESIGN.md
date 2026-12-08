@@ -73,8 +73,7 @@ To decide, roughly in this order:
 - **Structs' open questions** ([research](research/STRUCTS.md), its last section), in phase 4, with what the decided rules don't fit yet (Dec 8 2026):
   - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted
   - A calculated value that looks like a field, `c.radius` for `c.radius()`, as Python's and Swift's, if wanted
-  - A parameter taking any `Pair` (asked Dec 9 2026): `f(p: Pair)`, recommended, as `x: Numeric` is, `[T]` only where the type needs a name, Julia's way *(from memory)*; or always `f[T](p: Pair[T])`
-  - Where an operator on `Pair[T]` gets its `T`, as it has no name to put `[T]` after
+  - Where an operator on `Pair[T]` gets its `T`, as it has no name to put `[T]` after (asked Dec 9 2026): first on the line, recommended, `[T: Adds](a: Pair[T]) + (b: Pair[T]) := …`; only a `where T: Adds` before the `:=`, Julia's way *(from memory)*; or inside the first side, `(a: Pair[T: Adds]) + (b: Pair[T])`
   - With `use`, a lent method can make a struct fit an interface by accident ([structs](design/structs.md))
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them; what is an error until then: [functions as values](design/function-values.md)
 - Whether the first value of `a if c else b` settles a function's type as a `return` above a call of itself does, so `fact(n) := 1 if n < 2 else (n * fact(n - 1))` needs no `-> i64` ([functions](design/functions.md)); until decided it does
