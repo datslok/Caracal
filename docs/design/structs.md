@@ -139,6 +139,16 @@ For `Mass`, `Ordered` asks for `(a: Mass) < (b: Mass) -> bool`, so a mass never 
 
 **The message says "an i64 doesn't implement `HasArea`: it has no `area`"** (the user's choice, Dec 8 2026), its kind `doesnt-implement`. **Why:** it's the word seen in the code, and it holds however many things are missing; what follows the colon says what to fix, so it isn't read as a forgotten `implements` line. Weighed: "doesn't fit", a word seen nowhere in the code; and "`HasArea` needs an `area`, but an i64 has none", plainest for one thing, clumsy for several.
 
+**Rule (the user's, Dec 8 2026): a function taking an interface uses only what the interface asks for,** checked where the function is written, called or not. Not built yet:
+
+```
+describe(shape: HasArea) :=
+    print(shape.area())
+    print(shape.radius)      # error: not everything with an area has a radius
+```
+
+**Why:** the first line is then true: whatever implements `HasArea` works. The mistake is in the function, so the error is there too, as a proof "for all shapes with an area" can't use a radius. Rust and Swift do the same. Weighed: complaining only when someone passes a `Square` (C++), looser, but the first line promises more than the function keeps. A script may still leave the type out, `describe(shape)`, and use anything. It follows that `a + b` with `a: Adds, b: Adds` is an error, as the two may be two types; one type for both is `[T: Adds](a: T, b: T)` ([functions](functions.md)).
+
 ## Reflection while compiling
 
 **Rule (the user's): code can loop over a struct's fields, and the compiler unrolls the loop while compiling.**
