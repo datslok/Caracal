@@ -128,22 +128,26 @@ std::optional<Type> BodyChecker::structAmong(const std::vector<Operand>& sides) 
     return std::nullopt;
 }
 
-// The versions whose types the sides fit. Only a written number or tuple can fit several: then the one of the types
-// it has alone, if there is one.
+// The versions whose types the sides fit; if none, those where a typed whole number meets a decimal, as in `n * 0.5`
+// (the user's rule). Several can fit a written number or tuple: then the one of the types it has alone, if there is
+// one.
 std::vector<std::uint32_t> BodyChecker::fittingVersions(lex::TokenKind symbol,
                                                         const std::vector<Operand>& sides) const {
     const std::optional<Type> structure = structAmong(sides);
     const bool known =
         std::ranges::all_of(sides, [&](const Operand& side) { return typeOf(side) || isConstant(side); });
     std::vector<std::uint32_t> fitting;
+    std::vector<std::uint32_t> meeting;
     if (!structure || !known) {
         return fitting;
     }
     for (const std::uint32_t version : context.versionsOf(symbol, sides.size(), *structure)) {
         const std::vector<std::optional<Type>>& types = context.functions[version].parameterTypes;
+        bool meetsAll = true;
         bool fitsAll = true;
         bool exact = true;
         for (std::size_t side = 0; side < sides.size(); ++side) {
+            meetsAll = meetsAll && meets(sides[side], *types[side]);
             fitsAll = fitsAll && fits(sides[side], *types[side]);
             exact = exact && defaultType(sides[side]) == *types[side];
         }
@@ -152,9 +156,11 @@ std::vector<std::uint32_t> BodyChecker::fittingVersions(lex::TokenKind symbol,
         }
         if (fitsAll) {
             fitting.push_back(version);
+        } else if (meetsAll) {
+            meeting.push_back(version);
         }
     }
-    return fitting;
+    return fitting.empty() ? meeting : fitting;
 }
 
 // At an operator on a struct whose version's return type is left out and whose body no one has started: that copy,
@@ -195,7 +201,15 @@ Operand BodyChecker::ownOperator(lex::TokenKind op, base::Span opSpan, const std
         reportNoVersion(symbol, opSpan, sides, fitting);
         return {.kind = OperandKind::error, .span = span};
     }
-    Operand result = callFunction({.kind = OperandKind::function, .span = opSpan, .id = fitting.front()}, sides, span);
+    std::vector<Operand> arguments = sides;
+    for (std::size_t side = 0; side < sides.size(); ++side) {
+        const Type type = *context.functions[fitting.front()].parameterTypes[side];
+        if (!fits(sides[side], type)) {
+            arguments[side] = valueOperand(widened(sides[side], type, opSpan), type, sides[side].span);
+        }
+    }
+    Operand result =
+        callFunction({.kind = OperandKind::function, .span = opSpan, .id = fitting.front()}, arguments, span);
     result.span = span;
     return result;
 }
@@ -208,11 +222,16 @@ void BodyChecker::reportNoVersion(lex::TokenKind symbol, base::Span opSpan, cons
     }
     const std::string_view text = lex::spelling(symbol);
     if (!fitting.empty()) {
+        const auto number = std::ranges::find_if(
+            sides, [&](const Operand& side) { return typeOf(side) && program::isWhole(side.type); });
+        const std::string help = number == sides.end()
+                                     ? "give the written number its type, as in `(2 -> f64)`"
+                                     : std::format("say which, as in `({} -> f64)`", context.textOf(number->span));
         context.report(diagnostics::Kind::noSuchOperator, opSpan,
                        std::format("`{}` could be `{}` or `{}` here", text,
                                    context.versionName(context.functions[fitting[0]]),
                                    context.versionName(context.functions[fitting[1]])),
-                       {{.text = "give the written number its type, as in `(2 -> f64)`"}});
+                       {{.text = help}});
         return;
     }
     const std::string what = sides.size() == 1

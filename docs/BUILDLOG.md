@@ -129,3 +129,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Versions are listed under each struct they take, not in one list by symbol: a program with many structs would otherwise search all their `+`s at every `+`.
 - One mistaken definition first silenced every "isn't defined" message; now only its own symbol's.
 - Planted bugs caught: the exact version not preferred, an operator not waiting for its body, `!=` made `==`, the swapped line offered for `/`, a version defined twice, `==` by hand ignored inside other structs. One got through, a chain going on from its left side: with an ordinary `==` the two can't be told apart, so a "near enough" one tests it.
+
+### `whole-meets-own-operator` (Dec 8 2026)
+
+- The user chose V: `v * n` works with `n` whole and `*` written for an f64, as `n * 0.5` does. It reuses the numbers' own `meets` and `widened`.
+- `n * v` with only `v * k` defined now gets the better help too, the swapped line to add.

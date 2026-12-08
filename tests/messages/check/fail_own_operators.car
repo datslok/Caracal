@@ -37,14 +37,12 @@ v -= v
 # help: each order is its own line: add `(k: f64) * (v: Vec2) := v * k`
 print(2 * v)
 # message at 9: no-such-operator: `*` isn't defined for an i64 and a Vec2 (1)
-# help: it is defined for `Vec2 * f64` and `Vec2 * Vec2`
+# help: each order is its own line: add `(k: f64) * (v: Vec2) := v * k`
 print(n * v)
 # message at 9: no-such-operator: `/` isn't defined for a whole number and a Vec2 (1)
 # help: it is defined for `Vec2 / f64`
 print(2 / v)
-# No type changes on the way.
-# message at 9: no-such-operator: `*` isn't defined for a Vec2 and an i64 (1)
-# help: convert it: `(n -> f64)`
+# A whole number meets a decimal, but no decimal changes its type on the way.
 print(v * n)
 # message at 9: no-such-operator: `*` isn't defined for a Vec2 and an f32 (1)
 # help: convert it: `(small -> f64)`
@@ -53,6 +51,10 @@ print(v * small)
 # message at 9: no-such-operator: `+` could be `Account + f32` or `Account + f64` here (1)
 # help: give the written number its type, as in `(2 -> f64)`
 print(a + 2)
+# And a typed whole number.
+# message at 9: no-such-operator: `+` could be `Account + f32` or `Account + f64` here (1)
+# help: say which, as in `(n -> f64)`
+print(a + n)
 # `+=` is `+`, so what it gives must fit.
 # message at 1: mismatched-types: `v` is a Vec2, but this gives an f64 (6)
 v *= v

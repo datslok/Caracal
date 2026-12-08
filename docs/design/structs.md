@@ -83,10 +83,17 @@ c.moveBy(Vec2(1, 0))
 
 **Why:** `+` is written once and `+=` comes free, and the two can never disagree. A `+=` of a type's own, `(a: mut Matrix) += (b: Matrix) := …`, was weighed: a huge matrix could add in place, with no second one built first, but someone could write one that doesn't match their `+`. Adding it later breaks no program, so it waits until big matrices exist and the gain can be measured ([research](../research/STRUCTS.md)).
 
+**Rule (the user's, Dec 8 2026): a typed whole number meets a decimal in an operator of your own too,** as in `n * 0.5`: with `(v: Vec2) * (k: f64)` and `n := 3`, `v * n` takes `n` as `3.0`, for that sum only.
+
+- **A version that fits as it is wins:** with one for `i64` too, `v * n` is that one.
+- **Only an `f32` and an `f64` version:** an error, asking which. An `f32` never becomes an `f64`, as between numbers.
+
+**Why:** 3**v** is fine in maths whether 3 is a count or a measurement, operators keep one rule, and `start + step * i` is everyday simulation code. It costs what a written `->` costs. Weighed: writing `v * (n -> f64)`, every conversion visible as at a function's call, but then `n * 0.5` works and `v * n` doesn't.
+
 **As built** (told to the user, Dec 8 2026):
 
 - **`+ - * / // % ^ ==` and `-v` can be defined,** one side at least a struct; `==` between two of one struct. `<` and `@` wait.
-- **A typed number isn't converted,** as at a call: with `(v: Vec2) * (k: f64)` and `n` an i64, `v * n` is an error offering `(n -> f64)`. A written one takes the version's type: `v * 2`.
+- **A written number takes the version's type:** `v * 2`.
 - **A written number fitting two versions** takes the one for its own type, `2` an i64 and `2.0` an f64; if neither is that, it's an error.
 
 ## Reflection while compiling
