@@ -23,7 +23,19 @@ if speed > 10:
 - **Rule (the user's, Dec 2 2026): a short body may share its header's line,** after the `:` of `if`, `elif`, `else`, `while`, `for` and `try`, or the `:=` of a function: `if n < 2: return n`, `for p in mut particles: p.age += dt`, `fall(ball: mut, dt) := ball.velocity.y -= 9.81 * dt`. Python's limits ([checked](../research/FACT_CHECK.md)): one simple instruction, never a block header (`if a: if b: x = 1` is an error), and no indented block below it as well; an `else:` may follow on the next line. **No `;` joins two instructions on a line** (the user's choice, Dec 3 2026), though Python allows it: one way to write it and short lines, and allowing it later breaks no program. **Why:** a very simple body needn't take two lines; short guards are everywhere in games and simulations, and people and agents bring the habit from Python. Against it: two ways to write one thing, and a debugger or coverage report can't tell the body's line from its header's.
 - **Tabs are a compile error.** Spaces only, so code can never look right but mean something else.
 - **Rule (the user's, Dec 2 2026): a line ends with LF or CR LF; a lone CR is an error,** as in Carbon. A file works whichever system wrote it, and a lone CR almost always means a broken file.
-- **Rule (the user's, Dec 2 2026): only brackets join lines;** inside `( [ {` a line goes on to the next and indentation doesn't count. A `\` at a line's end is an error, "only brackets join lines", with the help "wrap the expression in `( )`". **Why:** one way to do it, the one Python's style guide prefers *(from memory)*, and a backslash breaks silently when an invisible space follows it; allowing it later breaks no program.
+- **Rule (the user's, Dec 2 2026; widened Dec 8): brackets join lines, and so does an operator with an indent.** Inside `( [ {` a line goes on to the next. Without brackets, a formula goes on if the next line is indented more and an operator ends the first line or starts the next:
+
+  ```
+  energy := 0.5 * m * v^2
+      + m * g * h
+      - friction * distance
+  total := kinetic +
+      potential
+  ```
+
+  **Why:** a long formula looks as on paper, each sign beside its term, while an operator at the end shows that more is coming, also when typed line by line; inside brackets both already work. The indent keeps it safe: such a line was an error before ([research](../research/UNFINISHED_LINES.md)). Weighed: only one of the two, one way to write it.
+- **Rule (the user's, Dec 8 2026): a line that only works out a value is an error,** such as `- p` or `a + b` alone; a call is fine. **Why:** with the indent forgotten, `t := k` and `- p` below it ran, and `t` was silently `k`.
+- **Rule (the user's, Dec 2 2026): a `\` at a line's end is an error,** with the help "wrap the expression in `( )`". **Why:** a backslash breaks silently when an invisible space follows it, and Python's style guide prefers brackets too ([PEP 8](https://peps.python.org/pep-0008/#maximum-line-length)); allowing it later breaks no program.
 - **Rule (the user's, Dec 2 2026): a line going on inside a bracket is indented more than the line that opened it,** or starts with a closing bracket (`]` may line up with `values := [`). Any other line ends the bracket there, with an error at it ("this `(` is never closed"), and the rest of the file is checked as usual. **Why:** in Python one missing `)` swallows the file to its end, hiding every later mistake; this is how everyone indents anyway, and the formatter will too.
 - **Rule (the user's, Dec 2 2026): a condition is true or false,** and so is each side of `and`, `or` and `not`: `while count:` is an error, "`count` is an i64, not a bool", with the help "compare it, as in `count != 0`". **Why:** the line shows the test it makes; for decimals `if x:` hides whether 0.0, near 0 or NaN is meant. Rust, Swift, Go and Julia rule it out; Swift dropped its early truthiness as more confusing than useful ([research](../research/CHECKER.md)). Allowing Python's rule later breaks no program.
 - **A built-in formatter** lays everyone's code out the same way.

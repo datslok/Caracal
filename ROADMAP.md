@@ -179,7 +179,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] Structs with a blank, `Pair[T]` (syntax.md); their open questions first (STRUCTS.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
 - [x] `a if c else b` (syntax.md), researched ([CONDITIONAL_VALUES.md](docs/research/CONDITIONAL_VALUES.md)): `conditional-values`
-- [ ] An unfinished line goes on to the next, `kinetic +`; researched, then decided (DESIGN.md "Still open")
+- [ ] A formula goes on to an indented line, the operator last or first (syntax.md): `unfinished-lines`
+    - [ ] A line that only works out a value, `- p`, is an error (syntax.md)
+    - [ ] Long `if` lines and the piecewise form; decided first (DESIGN.md "Still open")
 - [ ] Functions as values, `x => x^2` (functions.md)
 - [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](docs/architecture/generics.md): `generic-blanks`
     - [ ] A `T` inside another type, `p: (T, T)`, with lists; a default for a `T`
