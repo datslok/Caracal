@@ -127,6 +127,9 @@ std::string typeName(program::Type type, const program::TypeTable& types, const 
 
 // A function's name, a copy's with its parameters' types: `double(f64)`.
 std::string fullName(const program::Program& program, const base::Interner& names, const program::Function& function) {
+    if (!function.symbol.empty()) {
+        return std::string(function.symbol);
+    }
     std::string name = function.structName ? std::string(names.text(*function.structName)) + "." : "";
     name += names.text(function.name);
     if (!function.namedByTypes) {

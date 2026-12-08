@@ -41,7 +41,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | raising quietly | `try` before a failing call; public failing functions say `raises` (warnings in projects) | errors.md |
 | changing an argument | only if the parameter says `mut` (the call writes nothing); loop with `for p in mut ps:`; a `mut` argument can't also be passed through another parameter, unless small: that is copied | parameters.md |
 | storing an argument (`world.meshes.append(ship)` in a function) | a big one only if the parameter says `keep`: `mesh: keep Mesh`; the caller then no longer has it, or passes `ship.copy()` | parameters.md |
-| `__mul__`, `__rmul__` | `(v: Vec2) * (k: f64) := ...` outside the struct, defined as it is used; `k * v` is its own line. An operator may have versions by type, a function has one | structs.md |
+| `__mul__`, `__rmul__` | `(v: Vec2) * (k: f64) := ...` outside the struct, defined as it is used; `k * v` is its own line; `+=` comes from `+`, `!=` from `==`. An operator may have versions by type, a function has one | structs.md |
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls":` | tests.md |
 

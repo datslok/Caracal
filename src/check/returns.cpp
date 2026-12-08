@@ -15,7 +15,7 @@ void BodyChecker::returnValue(const Operand& value) {
         return;
     }
     noteBaseCase(value.span);
-    const std::string_view name = context.names.text(info->name);
+    const std::string_view name = context.nameOf(*info);
     if (info->returnWritten) {
         if (!info->writtenReturnType) {
             return;
@@ -72,7 +72,7 @@ void BodyChecker::returnNothing(base::Span span) {
     }
     noteBaseCase(span);
     takeSettledReturnType();
-    const std::string_view name = context.names.text(info->name);
+    const std::string_view name = context.nameOf(*info);
     const std::uint32_t line = context.lineOf(span.start);
     if (info->returnWritten) {
         if (info->writtenReturnType) {
@@ -127,7 +127,7 @@ void BodyChecker::settleReturnType(Type type) {
     for (const PendingReturn& pending : pendingReturns) {
         if (!fits(pending.constant, type)) {
             context.report(diagnostics::Kind::returnTypesDiffer, pending.constant.span,
-                           std::format("`{}` returns {} on line {} but {} on line {}", context.names.text(info->name),
+                           std::format("`{}` returns {} on line {} but {} on line {}", context.nameOf(*info),
                                        describe(type), returnTypeLine, describeOperand(pending.constant),
                                        context.lineOf(pending.constant.span.start)));
             continue;

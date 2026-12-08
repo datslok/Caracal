@@ -1,0 +1,41 @@
+# Defining operators on your own types (docs/design/structs.md): one side is a struct, each version once.
+Vec2 := struct
+    x: f64
+    y: f64
+Account := struct
+    number: i64
+
+(v: Vec2) * (k: f64) := v
+# message at 10: operator-definition: an operator is defined for a struct, but `f64 + f64` takes none (1)
+(x: f64) + (y: f64) := x
+# message at 17: operator-definition: an operator is defined for a struct, but `(f64, f64) + f64` takes none (1)
+(p: (f64, f64)) + (q: f64) := q
+# message at 11: already-defined: `Vec2 * f64` is already defined on line 8 (1)
+(w: Vec2) * (c: f64) := w
+# message at 5: unknown-name: `Vec3` isn't defined (4)
+# help: did you mean `Vec2`? It's defined on line 2
+# fix maybe: 5 (4) "Vec2"
+(w: Vec3) + (c: f64) := w
+# message at 11: operator-definition: `==` is defined between two of one struct, not `Vec2 == Account` (2)
+(p: Vec2) == (q: Account) := true
+# message at 11: operator-definition: `==` gives true or false, so its type is `-> bool`, or left out (2)
+(p: Vec2) == (q: Vec2) -> i64 := 1
+# message at 33: mismatched-types: `==` returns a bool, but this is an i64 (8)
+(p: Account) == (q: Account) := p.number
+# message at 14: missing-return: `-` doesn't return a value on every path (1)
+(p: Account) - (q: Account) :=
+    if p == q: return 1
+# An operator using itself before saying what it gives.
+# message at 14: recursion-needs-return-type: `%` calls itself before any `return` says what it gives, so write its return type after `->` (1)
+# help: write what it gives after `->`: (p: Account) % (k: i64) -> ... :=
+(p: Account) % (k: i64) := p % (k - 1)
+
+if true:
+    # message at 5: not-built-yet: a function inside a block isn't built yet (1)
+    (p: Account) ^ (q: Account) := 1
+
+# A `+` had a mistake, so one not found may be that one; a `/` had none.
+print(Vec2(1, 2) + Vec2(3, 4))
+# message at 18: no-such-operator: `/` isn't defined for a Vec2 and a whole number (1)
+# help: define it on a line of its own: `(a: Vec2) / (b: f64) := ...`
+print(Vec2(1, 2) / 2)

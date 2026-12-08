@@ -64,7 +64,8 @@ print(v == 1)
 print(v == (1.0, 2.0))
 # message at 7: mismatched-types: `<` takes numbers, but this is a Vec2 (1)
 print(v < v)
-# message at 7: mismatched-types: `+` takes numbers, but this is a Vec2 (1)
+# message at 9: no-such-operator: `+` isn't defined for a Vec2 and a Vec2 (1)
+# help: define it on a line of its own: `(a: Vec2) + (b: Vec2) := ...`
 print(v + v)
 # message at 7: mismatched-types: `width` lines up single values, but this is a Vec2 (1)
 # help: give its fields apart, as in `print(a, b, width = 8)`

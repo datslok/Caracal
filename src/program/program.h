@@ -209,6 +209,9 @@ struct Function {
     base::NameId name;
     // A method's struct, which the call stack names before it, `Ball.step`.
     std::optional<base::NameId> structName = std::nullopt;
+    // An operator's definition has its symbol instead of a name; the call stack shows it as written,
+    // `(v: Vec2) * (k: f64)`.
+    std::string_view symbol = {};
     // Where it is defined: its name; for the script, its file's first byte.
     base::Position at = {};
     Type returnType = Type::nothing;

@@ -154,13 +154,13 @@ void BodyChecker::holdRecursion(std::uint32_t called) {
     const FunctionInfo& info = context.functions[calledCopy.definition];
     const FunctionInfo& throughInfo = context.functions[context.copies[through].definition];
     const std::string throughText =
-        &throughInfo == &info ? std::string() : std::format(" through `{}`", context.names.text(throughInfo.name));
+        &throughInfo == &info ? std::string() : std::format(" through `{}`", context.nameOf(throughInfo));
     // A filler gives what the copy it calls gives: that copy's body says the type.
     context.pendingRecursion.push_back(
         {.copy = calledCopy.fills.value_or(called),
          .message = std::format(
              "`{}` calls itself{} before any `return` says what it gives, so write its return type after `->`",
-             context.names.text(info.name), throughText)});
+             context.nameOf(info), throughText)});
 }
 
 void Context::reportRecursion(std::uint32_t copy) {

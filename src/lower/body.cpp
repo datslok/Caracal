@@ -54,6 +54,15 @@ namespace {
 // How the call stack names a function: a copy by its parameters as a definition writes them, `half(x: i64)`, so the
 // copies of one name are told apart (docs/design/errors.md).
 std::string stackName(const ProgramParts& parts, const program::Function& function) {
+    if (!function.symbol.empty()) {
+        const auto side = [&](std::uint32_t parameter) {
+            const program::Local& local = function.locals[program::LocalId{.value = parameter}];
+            return std::format("({}: {})", parts.names.text(local.name),
+                               parts.program.types.name(local.type, parts.names));
+        };
+        return function.parameterCount == 1 ? std::format("{}{}", function.symbol, side(0))
+                                            : std::format("{} {} {}", side(0), function.symbol, side(1));
+    }
     std::string name = function.structName ? std::string(parts.names.text(*function.structName)) + "." : "";
     name += parts.names.text(function.name);
     if (!function.namedByTypes) {

@@ -1,0 +1,62 @@
+# Operators on your own types (docs/design/structs.md): using one.
+Vec2 := struct
+    x: f64
+    y: f64
+Account := struct
+    number: i64
+
+(v: Vec2) * (k: f64) := Vec2(v.x * k, v.y * k)
+(a: Vec2) * (b: Vec2) := a.x * b.x + a.y * b.y
+(v: Vec2) / (k: f64) := v * (1 / k)
+(a: Account) + (k: f32) := a
+(a: Account) + (k: f64) := a
+
+v := Vec2(1, 2)
+a := Account(1)
+n := 2
+small: f32 = 2.0
+
+# No version for these sides.
+# message at 9: no-such-operator: `+` isn't defined for a Vec2 and a Vec2 (1)
+# help: define it on a line of its own: `(a: Vec2) + (b: Vec2) := ...`
+print(v + v)
+# message at 7: no-such-operator: `-` isn't defined for a Vec2 (1)
+# help: define it on a line of its own: `-(a: Vec2) := ...`
+print(-v)
+# message at 9: no-such-operator: `*` isn't defined for a Vec2 and a bool (1)
+# help: it is defined for `Vec2 * f64` and `Vec2 * Vec2`
+print(v * true)
+# message at 9: no-such-operator: `*` isn't defined for a Vec2 and an Account (1)
+# help: it is defined for `Vec2 * f64` and `Vec2 * Vec2`
+print(v * a)
+# message at 3: no-such-operator: `-` isn't defined for a Vec2 and a Vec2 (2)
+# help: define it on a line of its own: `(a: Vec2) - (b: Vec2) := ...`
+v -= v
+# The other order is its own line, offered when a number only changes sides.
+# message at 9: no-such-operator: `*` isn't defined for a whole number and a Vec2 (1)
+# help: each order is its own line: add `(k: f64) * (v: Vec2) := v * k`
+print(2 * v)
+# message at 9: no-such-operator: `*` isn't defined for an i64 and a Vec2 (1)
+# help: it is defined for `Vec2 * f64` and `Vec2 * Vec2`
+print(n * v)
+# message at 9: no-such-operator: `/` isn't defined for a whole number and a Vec2 (1)
+# help: it is defined for `Vec2 / f64`
+print(2 / v)
+# No type changes on the way.
+# message at 9: no-such-operator: `*` isn't defined for a Vec2 and an i64 (1)
+# help: convert it: `(n -> f64)`
+print(v * n)
+# message at 9: no-such-operator: `*` isn't defined for a Vec2 and an f32 (1)
+# help: convert it: `(small -> f64)`
+print(v * small)
+# Two versions fit a written 2 alike.
+# message at 9: no-such-operator: `+` could be `Account + f32` or `Account + f64` here (1)
+# help: give the written number its type, as in `(2 -> f64)`
+print(a + 2)
+# `+=` is `+`, so what it gives must fit.
+# message at 1: mismatched-types: `v` is a Vec2, but this gives an f64 (6)
+v *= v
+# message at 7: mismatched-types: `<` takes numbers, but this is a Vec2 (1)
+print(v < v)
+# message at 16: not-constant: a const is worked out while compiling, but `v` is the script's variable, known only as the program runs (1)
+const twice := v * 2

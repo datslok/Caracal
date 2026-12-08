@@ -79,6 +79,16 @@ c.moveBy(Vec2(1, 0))
 
 **Why:** it's how a maths book defines an operation, **v** · k ≔ (v₁k, v₂k), both sides alike, and the left side looks like the code that uses it. Weighed: inside the struct with `self`, `self * (k: f64) := …`, which keeps all a `Vec2` can do in one place but fills formulas with `self.`, and a matrix times a vector belongs to two structs; and the symbol as a function's name, `*(v: Vec2, k: f64) := …` (much as Julia and Swift), the shape of every other function but the least like maths. Against it: a new shape of definition, starting with a bracket ([research](../research/STRUCTS.md)).
 
+**Rule (the user's, Dec 8 2026): `a += b` is always `a = a + b`,** and so for `-=`, `*=` and the rest; a type never defines its own.
+
+**Why:** `+` is written once and `+=` comes free, and the two can never disagree. A `+=` of a type's own, `(a: mut Matrix) += (b: Matrix) := …`, was weighed: a huge matrix could add in place, with no second one built first, but someone could write one that doesn't match their `+`. Adding it later breaks no program, so it waits until big matrices exist and the gain can be measured ([research](../research/STRUCTS.md)).
+
+**As built** (told to the user, Dec 8 2026):
+
+- **`+ - * / // % ^ ==` and `-v` can be defined,** one side at least a struct; `==` between two of one struct. `<` and `@` wait.
+- **A typed number isn't converted,** as at a call: with `(v: Vec2) * (k: f64)` and `n` an i64, `v * n` is an error offering `(n -> f64)`. A written one takes the version's type: `v * 2`.
+- **A written number fitting two versions** takes the one for its own type, `2` an i64 and `2.0` an f64; if neither is that, it's an error.
+
 ## Reflection while compiling
 
 **Rule (the user's): code can loop over a struct's fields, and the compiler unrolls the loop while compiling.**

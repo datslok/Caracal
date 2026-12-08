@@ -608,6 +608,9 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
         return valueOperand(emit({.op = Op::logicalNot, .type = Type::boolean, .first = value->value}), Type::boolean,
                             span);
     }
+    if (op == lex::TokenKind::minus && structAmong({operand})) {
+        return ownOperator(op, context.nodeSpan(node), {operand});
+    }
     if (!isConstant(operand) && !isNumber(operand.type)) {
         context.report(diagnostics::Kind::mismatchedTypes, operand.span,
                        std::format("`{}` takes a number, but this is {}", operatorText(op), describeOperand(operand)));
@@ -676,6 +679,9 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
     const Operand broken = {.kind = OperandKind::error, .span = span};
     if (!isValue(left) || !isValue(right)) {
         return broken;
+    }
+    if (structAmong({left, right})) {
+        return ownOperator(op, opSpan, {left, right});
     }
     if (op == lex::TokenKind::caret || op == lex::TokenKind::caretEqual) {
         return power(opSpan, left, right);
@@ -1463,7 +1469,7 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
 
 Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& written, base::Span callSpan) {
     const FunctionInfo& called = context.functions[callee.id];
-    const std::string_view name = context.names.text(called.name);
+    const std::string_view name = context.nameOf(called);
     const std::size_t count = called.parameterTypes.size();
     const std::optional<OrderedArguments> matched = matchArguments(called, callee, written);
     if (!matched) {

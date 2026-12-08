@@ -78,9 +78,8 @@ void BodyChecker::reportScriptVariable(base::NameId name, base::Span span, const
     }
     help.push_back({.text = help.empty() ? "pass it in as a parameter" : "or pass it in as a parameter"});
     context.report(diagnostics::Kind::scriptVariableInFunction, span,
-                   std::format("`{}` can't see the script's variable `{}`, defined on line {}",
-                               context.names.text(info->name), context.names.text(name),
-                               context.lineOf(variable.definedAt)),
+                   std::format("`{}` can't see the script's variable `{}`, defined on line {}", context.nameOf(*info),
+                               context.names.text(name), context.lineOf(variable.definedAt)),
                    std::move(help));
 }
 

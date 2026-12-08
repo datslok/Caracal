@@ -59,6 +59,28 @@ bool changesName(const Context& context, std::uint32_t node) {
            (kind == parse::NodeKind::name && parse::isAssignment(context.tokens.tokens[next].kind()));
 }
 
+// Whether a line that couldn't be read may define an operator: it starts with a bracket or a sign and holds a `:`, as
+// its sides do, or a `:=`.
+bool mayDefineOperator(const Context& context, std::uint32_t node) {
+    const lex::TokenKind start = context.tokenKind(node);
+    if (context.node(node).kind != parse::NodeKind::errorStatement ||
+        (start != lex::TokenKind::leftParen && start != lex::TokenKind::minus)) {
+        return false;
+    }
+    for (lex::TokenIndex token = context.node(node).token;; ++token.value) {
+        switch (context.tokens.tokens[token].kind()) {
+        case lex::TokenKind::colon:
+        case lex::TokenKind::colonEqual:
+            return true;
+        case lex::TokenKind::endOfLine:
+        case lex::TokenKind::endOfFile:
+            return false;
+        default:
+            break;
+        }
+    }
+}
+
 // The roots of a struct's lines, in order: its fields, its methods, and lines that couldn't be read.
 std::vector<std::uint32_t> structLines(const TreeShape& shape, const parse::NodeRange& structure) {
     // The struct's start and its block's come first, the block's end and the struct's node last.
@@ -122,6 +144,7 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
             continue;
         }
         if (context.node(last).kind != parse::NodeKind::function) {
+            context.unreadOperator = context.unreadOperator || mayDefineOperator(context, last);
             scriptStatements.push_back(statement);
             for (auto node = static_cast<std::uint32_t>(statement.begin); node < statement.end; ++node) {
                 const parse::NodeKind kind = context.node(node).kind;
@@ -139,6 +162,12 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
                     brokenDefinitions.push_back(node);
                 }
             }
+            continue;
+        }
+        if (context.tokenKind(first) != lex::TokenKind::name) {
+            // An operator's definition: its symbol is the second node's (parse/node_kinds.def).
+            context.functions.push_back(
+                {.symbol = context.tokenKind(first + 1), .nodes = statement, .nameSpan = context.nodeSpan(first + 1)});
             continue;
         }
         FunctionInfo info = {.nodes = statement, .name = context.nameAt(first), .nameSpan = context.nodeSpan(first)};
@@ -666,6 +695,9 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
         if (!context.functions[id].builds) {
             readSignature(context, context.functions[id]);
+            if (context.functions[id].symbol) {
+                context.addOperator(id);
+            }
             makeWrittenCopy(context, id);
         }
     }

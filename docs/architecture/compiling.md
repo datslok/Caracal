@@ -7,8 +7,8 @@ How a `.car` file becomes a Windows program, through every layer of `docs/LAYOUT
 | Layer | In | Out | So far |
 |---|---|---|---|
 | `lex/` | A file's text | Tokens, 8 bytes each | Everything the language has decided: names, keywords, blocks, numbers, operators, superscripts |
-| `parse/` | Tokens | A flat tree, children first | Expressions by the operator table, definitions, `const`, `if`, loops, functions with defaults and named arguments, tuples and unpacking, structs and methods |
-| `check/` | The tree | `program/`'s data | Scopes, every number type, bools, consts, intervals and ranges, tuples, structs, methods, `mut`, functions in any order with a copy per argument types, the maths functions, `print`'s options |
+| `parse/` | Tokens | A flat tree, children first | Expressions by the operator table, definitions, `const`, `if`, loops, functions with defaults and named arguments, tuples and unpacking, structs, methods and operators of your own |
+| `check/` | The tree | `program/`'s data | Scopes, every number type, bools, consts, intervals and ranges, tuples, structs, methods, operators of your own, `mut`, functions in any order with a copy per argument types, the maths functions, `print`'s options |
 | `lower/` | `program/` | LLVM's code, the imports | Everything the checker accepts: locals, functions, blocks, loops, every number type (unsigned ones compared and divided unsigned; whole numbers of two types compared in one holding both; a whole number against a decimal as two f64s up to 32 bits, past that by the runtime's `caracalCompareWholeDecimal`; an f32 against an f64 widened, exactly), run-time errors |
 | `codegen/` | LLVM's code | An `.exe` | Optimising, an object file, import libraries, lld |
 

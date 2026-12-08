@@ -36,6 +36,8 @@ struct FunctionInfo {
     // A method's struct; its first parameter is `self`, of that type. A struct's methods, in file order.
     std::optional<program::Type> methodOf = std::nullopt;
     std::vector<std::uint32_t> methods = {};
+    // An operator's definition: its symbol, `*`, which `nameSpan` points at; it has no `name` (Context::nameOf).
+    std::optional<lex::TokenKind> symbol = std::nullopt;
     // Its statement's nodes: functionStart first, the function node last; structStart and structure for a struct.
     parse::NodeRange nodes;
     // Where its body's nodes begin: a block, or one expression.
@@ -337,6 +339,12 @@ struct Context {
     std::vector<FunctionInfo> functions;
     // Whether any function has a `mut` parameter, so a call inside a line may change a variable the line reads.
     bool anyMut = false;
+    // The operators defined, by symbol, how many sides, and a struct on some side, each in file order. The symbols
+    // whose definitions had a mistake, and whether a line that couldn't be read may define any: an operator not found
+    // may be that one, so it stays silent.
+    std::map<std::tuple<lex::TokenKind, std::size_t, program::Type>, std::vector<std::uint32_t>> operators = {};
+    std::vector<lex::TokenKind> brokenOperators = {};
+    bool unreadOperator = false;
     // Every copy, in the order made; each found from its definition's list.
     std::vector<CopyInfo> copies;
     // The copies whose bodies are open, the one being checked last, each paused at a call of the next.
@@ -391,6 +399,13 @@ struct Context {
     void reportRecursion(std::uint32_t copy);
     // "an i64", and a built type by its name: "an Interval[f64]".
     std::string describe(program::Type type) const;
+
+    // own_operators.cpp: a definition's name in a message, an operator's its symbol; and the operators defined.
+    std::string_view nameOf(const FunctionInfo& info) const;
+    std::string versionName(const FunctionInfo& version) const;
+    void addOperator(std::uint32_t definition);
+    const std::vector<std::uint32_t>& versionsOf(lex::TokenKind symbol, std::size_t sides,
+                                                 program::Type structure) const;
 
     // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
     void reportUnknown(base::NameId name, base::Span span);
@@ -648,6 +663,15 @@ private:
     bool mutArgumentsApart(const FunctionInfo& called, const OrderedArguments& arguments);
     program::InstructionId addressOf(const Operand& argument);
     std::optional<diagnostics::Help> mutHelp(base::NameId name) const;
+    // own_operators.cpp: operators on structs.
+    std::optional<program::Type> structAmong(const std::vector<Operand>& sides) const;
+    std::vector<std::uint32_t> fittingVersions(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
+    std::optional<std::uint32_t> operatorNeededAt(std::uint32_t node);
+    Operand ownOperator(lex::TokenKind op, base::Span opSpan, const std::vector<Operand>& sides);
+    void reportNoVersion(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides,
+                         const std::vector<std::uint32_t>& fitting);
+    diagnostics::Help versionHelp(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
+    std::optional<Operand> ownEquality(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
     UnpackedLine takeUnpackedLine(std::uint32_t node);

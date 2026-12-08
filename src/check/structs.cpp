@@ -25,7 +25,13 @@ Operand BodyChecker::structComparison(lex::TokenKind op, base::Span opSpan, cons
                                    describeOperand(right)));
         return broken;
     }
-    return structInfo(left.type).signatureBroken ? broken : partsComparison(op, opSpan, left, right);
+    if (structInfo(left.type).signatureBroken) {
+        return broken;
+    }
+    if (const std::optional<Operand> byHand = ownEquality(op, opSpan, left, right)) {
+        return *byHand;
+    }
+    return partsComparison(op, opSpan, left, right);
 }
 
 // `v.x`: a field or a method by its name; a misspelt one gets the closest as a fix. A struct with a mistake in its own
