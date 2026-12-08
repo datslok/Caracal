@@ -34,7 +34,8 @@ Part of [Caracal's design](../DESIGN.md): `sqrt`, `sin`, `cos`, `floor`, `round`
 
 ## The fast whole power
 
-- **`fastPower(x, 3)`,** multiplying by repeated squaring, may be a last digit off where `x^3` is exact: its name and why in [powers.md](powers.md) (the user's choice, Dec 6 2026).
+- **`fastPower(x, 3)`,** multiplying by repeated squaring, may be a few last digits off, more for big powers, where `x^3` is the nearest: its name and why in [powers.md](powers.md) (the user's choice, Dec 6 2026).
+- **Rule (the user's, Dec 8 2026): `fastPower` is `^`, except that decimals may be a few last digits off.** It gives the type `^` gives: with `n := 3`, `fastPower(n, 3)` is the whole number 27, the same as `n^3`. **Why:** swapping one for the other changes only speed and last digits, and `quartic(x) := fastPower(x, 4)` takes 2 and 2.0 alike; the price is a name promising speed that `n^3`, squaring already, has too. Weighed: 27.0, as `sqrt(9)` is 3.0, which quietly changes the type and loses big answers' exactness; an error saying to write `n^3`, which makes `quartic(2)` fail.
 
 ## Built in
 

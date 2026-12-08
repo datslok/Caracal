@@ -82,6 +82,17 @@ As for `pow` ([POWERS.md](POWERS.md) §7): LLVM libc at `llvmorg-23.1.3`, Clang 
 - **Julia `power_by_squaring(x_, p::Integer; mul=*)`,** internal, no docstring; `literal_pow` for a written exponent ([intfuncs.jl](https://github.com/JuliaLang/julia/blob/master/base/intfuncs.jl)).
 - **Mojo** `pow(base: SIMD, exp: Int)` ([pow](https://mojolang.org/docs/std/math/math/pow/)); **Zig** `std.math.powi` for whole numbers *(from memory; page empty)*; **Odin** none but `pow2_f64`; **Python** `math.pow` converts to float.
 - Caracal's own squaring loop already exists for whole numbers (`power-whole`): the decimal one is the same loop on decimals, so its bits are fixed by Caracal, not by a platform, unlike Rust's.
+- **Measured (Dec 8 2026):** how far from the true power, in steps between neighbouring f64s, mean and (worst); exact fractions as the truth, x uniform in [0.6, 1.9], 20,000 of them (3,000 for 100, 200 for 1000):
+
+  | n | squaring | one by one | x⁻ⁿ as 1/(xⁿ) | x⁻ⁿ as (1/x)ⁿ |
+  |---|---|---|---|---|
+  | 3 | 0.34 (1.3) | 0.34 (1.3) | 0.43 (2.2) | 0.86 (3.1) |
+  | 8 | 1.1 (4.7) | 0.64 (3.7) | 1.2 (6.4) | 2.4 (10.6) |
+  | 16 | 2.3 (9.7) | 0.94 (5.8) | 2.3 (11.9) | 4.7 (20.7) |
+  | 100 | 14 (60) | 2.5 (13) | 14 (65) | 30 (134) |
+  | 1000 | 155 (610) | 7.6 (38) | 157 (623) | 286 (1243) |
+
+  Each squaring doubles the error so far, so squaring is faster (x¹⁰⁰: 8 multiplications, not 99) but less close. 1/(xⁿ) is about twice as close as (1/x)ⁿ, but gives 0 once xⁿ is past the largest f64: 10⁻³¹⁰ comes out 0.0, not 1e-310.
 
 ## 7. Imported or built in
 
