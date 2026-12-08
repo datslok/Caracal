@@ -35,6 +35,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Memory](design/memory.md) | Ownership: values by default, moves, `.copy()`, borrows for a call, `shared`, `weak`, arenas |
 | [How it's built](design/building.md) | LLVM, the compiler in C++23, the command line, apps on ClowderOS, CPU and GPU |
 | [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, brackets |
+| [Long lines](design/lines.md) | How a line goes on to the next: brackets, operators, long `if` lines, piecewise functions |
 | [Intervals](design/intervals.md) | Intervals `a .. b` and ranges `a .. b by c`: open ends, `in`, empty ones, their type; slices and `last` |
 | [Tuples](design/tuples.md) | Several values in one: parts named or not, read, changed, compared, unpacked |
 | [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters |
@@ -72,7 +73,7 @@ To decide, roughly in this order:
   - A calculated value that looks like a field, `c.radius` for `c.radius()`, as Python's and Swift's, if wanted
   - With `use`, a lent method can make a struct fit an interface by accident ([structs](design/structs.md))
 - Whether the first value of `a if c else b` settles a function's type as a `return` above a call of itself does, so `fact(n) := 1 if n < 2 else (n * fact(n - 1))` needs no `-> i64` ([functions](design/functions.md)); until decided it does
-- Lines going on without brackets, decided for formulas and `if` lines ([syntax](design/syntax.md)); still to decide ([research](research/UNFINISHED_LINES.md)): whether `:=`, `=` or a comma may end such a line; whether `1 if x > 0` may go on with `else` on the next line, and stand below a function's `:=` without `return`, as a piecewise function on paper
+- Whether `:=` of a variable, `=` or a comma may end a line that goes on without brackets ([lines](design/lines.md)); until decided an error
 - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
 - What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built
 - A function that ends by calling itself, endlessly: at `-O2` LLVM makes it a loop, which hangs instead of running out of stack ([building](design/building.md))

@@ -6,6 +6,7 @@
 | [design/building.md](design/building.md) | How it's built: LLVM, the C++23 compiler, the command line, ClowderOS, CPU and GPU |
 | [design/memory.md](design/memory.md) | Memory: ownership, moves, `.copy()`, borrows for a call, `shared`, `weak`, arenas |
 | [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, brackets |
+| [design/lines.md](design/lines.md) | Long lines: brackets, an operator with an indent, long `if` lines, piecewise functions |
 | [design/intervals.md](design/intervals.md) | Intervals and ranges: `..`, open ends, `by`, `in`, empty ones, their type; slices and `end` |
 | [design/tuples.md](design/tuples.md) | Tuples: parts named or not, read, changed, compared, unpacked |
 | [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped parameters |

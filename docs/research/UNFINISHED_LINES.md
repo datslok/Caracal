@@ -1,6 +1,6 @@
 # A line that goes on to the next without brackets
 
-How other languages let a long formula go on to the next line, read on Dec 8 2026 before deciding it for Caracal. Until then only brackets joined lines ([syntax](../design/syntax.md)).
+How other languages let a long formula go on to the next line, read on Dec 8 2026 before deciding it for Caracal. Until then only brackets joined lines ([lines](../design/lines.md)).
 
 ## 1. The operator ends the line
 
@@ -36,11 +36,11 @@ total := kinetic
 
 ## What it leaves Caracal to decide
 
-- Which of the two forms, or both (decided Dec 8 2026, both, [syntax](../design/syntax.md)).
-- Whether a value alone on a line, such as `- p`, is an error (decided Dec 8 2026, yes, [syntax](../design/syntax.md)).
-- Whether the line of an `if`, `while` or `for` may go on so: the rest of the condition and the block below it would be indented alike (decided Dec 8 2026, yes, one level more than the block, [syntax](../design/syntax.md)).
+- Which of the two forms, or both (decided Dec 8 2026, both, [lines](../design/lines.md)).
+- Whether a value alone on a line, such as `- p`, is an error (decided Dec 8 2026, yes, [lines](../design/lines.md)).
+- Whether the line of an `if`, `while` or `for` may go on so: the rest of the condition and the block below it would be indented alike (decided Dec 8 2026, yes, one level more than the block, [lines](../design/lines.md)).
 - Whether `:=`, `=` or a comma may end an unfinished line.
-- `1 if x > 0` with `else` on the next line, and that form below a function's `:=` without `return`.
+- `1 if x > 0` with `else` on the next line, and that form below a function's `:=` without `return` (decided Dec 8 2026, both, [lines](../design/lines.md)).
 
 [nim]: https://github.com/nim-lang/Nim/blob/devel/doc/grammar.txt
 [julia]: https://docs.julialang.org/en/v1/manual/noteworthy-differences/
