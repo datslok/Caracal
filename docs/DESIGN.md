@@ -69,9 +69,12 @@ To decide, roughly in this order:
   - The `mut` overlap rule covers one call's parameters only: not what a function value captured, two `shared` names of one object, a window beside its list, or `f(a, grow(a))`; with LLVM's `noalias` each would be a wrong program
   - "Never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
   - Swapping big elements, `ps[i], ps[j] = ps[j], ps[i]`, moves out of a list, `i == j` included
+  - Naming a big element or field, `row := grid[1]` (asked Dec 8 2026): a window that can change `grid`, as a slice is; an error offering `.copy()`; or, recommended, a look, changed only through `row := mut grid[1]`, which small elements get too, `p := mut ps[3]`. Hylo's `let` and `inout` are much the same *(from memory)*
 - **Structs' open questions** ([research](research/STRUCTS.md), its last section), in phase 4, with what the decided rules don't fit yet (Dec 8 2026):
   - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted
   - A calculated value that looks like a field, `c.radius` for `c.radius()`, as Python's and Swift's, if wanted
+  - A parameter taking any `Pair` (asked Dec 9 2026): `f(p: Pair)`, recommended, as `x: Numeric` is, `[T]` only where the type needs a name, Julia's way *(from memory)*; or always `f[T](p: Pair[T])`
+  - Where an operator on `Pair[T]` gets its `T`, as it has no name to put `[T]` after
   - With `use`, a lent method can make a struct fit an interface by accident ([structs](design/structs.md))
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them; what is an error until then: [functions as values](design/function-values.md)
 - Whether the first value of `a if c else b` settles a function's type as a `return` above a call of itself does, so `fact(n) := 1 if n < 2 else (n * fact(n - 1))` needs no `-> i64` ([functions](design/functions.md)); until decided it does

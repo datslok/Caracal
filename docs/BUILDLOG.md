@@ -321,3 +321,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-struct-blank` (Dec 9 2026)
 
 - A struct's blank goes after its name, `Pair[T] := struct`, the user's choice: defined the way it is used.
+
+### `session-end-68` (Dec 9 2026)
+
+- Two questions asked and not answered are in DESIGN.md's "Still open" with their options: `row := grid[1]` and `f(p: Pair)`.
