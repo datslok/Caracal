@@ -130,7 +130,9 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
         arguments.push_back({.kind = OperandKind::local, .span = callSpan, .type = type, .id = *local});
         key.push_back(type);
     }
-    const std::optional<std::uint32_t> needed = context.copyFor(definition, key, callSpan, copy);
+    // A struct has no copy to call: its fields are put together here.
+    const std::optional<std::uint32_t> needed =
+        info->builds ? std::nullopt : context.copyFor(definition, key, callSpan, copy);
     context.copies[*copy].fills = needed;
     if (needed && !info->returnWritten && context.copies[*needed].state == BodyState::unchecked) {
         return needed;
@@ -164,7 +166,8 @@ bool BodyChecker::reportedLaterParameter(base::NameId name, base::Span span) {
                                     ? std::format("`{}`'s default can't use `{}` itself", owner, used)
                                     : std::format("`{}`'s default can't use `{}`, which comes after it", owner, used);
     context.report(diagnostics::Kind::defaultUsesLaterParameter, span, message,
-                   {{.text = "a default may use only the parameters to its left"}});
+                   {{.text = info->builds ? "a default may use only the fields above it"
+                                          : "a default may use only the parameters to its left"}});
     return true;
 }
 

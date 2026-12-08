@@ -16,7 +16,7 @@ r.hi
 r.hihg
 # message at 6: no-such-part: `pair`'s parts have no names; read one by its number, like `pair[0]` (3)
 pair.low
-# message at 1: mismatched-types: `.` reads a tuple's part, but this is an i64 (1)
+# message at 1: mismatched-types: `.` reads a struct's field or a tuple's part, but this is an i64 (1)
 i.low
 # message at 19: already-defined: this tuple already has a part named `a` (1)
 twice := (a := 1, a := 2)

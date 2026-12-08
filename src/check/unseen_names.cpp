@@ -27,9 +27,11 @@ bool fitsAConst(const Context& context, std::uint32_t node) {
         return true;
     case parse::NodeKind::name:
         switch (context.scopes.find(context.nameAt(node)).kind) {
+        case BindingKind::type:
+            // A struct's value is no const's yet.
+            return context.scopes.find(context.nameAt(node)).builtIn;
         case BindingKind::constant:
         case BindingKind::maths:
-        case BindingKind::type:
         case BindingKind::pi:
         case BindingKind::infinity:
         case BindingKind::notANumber:
@@ -82,7 +84,7 @@ void BodyChecker::reportScriptVariable(base::NameId name, base::Span span, const
                    std::move(help));
 }
 
-// `low` alone, when a tuple in reach has a part of that name: the first one defined. Whether it was reported.
+// `low` alone, when a tuple or struct in reach has a part of that name: the first one defined. Whether it was reported.
 bool BodyChecker::reportedLonePart(base::NameId name, base::Span span) {
     for (const base::NameId inReach : context.scopes.namesInReach()) {
         const Binding& binding = context.scopes.find(inReach);
@@ -90,7 +92,7 @@ bool BodyChecker::reportedLonePart(base::NameId name, base::Span span) {
             continue;
         }
         const program::Type type = body().locals[program::LocalId{.value = binding.id}].type;
-        if (!context.program.types.isTuple(type) ||
+        if (!context.program.types.hasParts(type) ||
             !std::ranges::contains(context.program.types.shape(type).names, name)) {
             continue;
         }
@@ -98,7 +100,8 @@ bool BodyChecker::reportedLonePart(base::NameId name, base::Span span) {
         const std::string part = std::format("{}.{}", tuple, context.names.text(name));
         context.report(diagnostics::Kind::unknownName, span,
                        std::format("`{}` isn't defined", context.names.text(name)),
-                       {{.text = std::format("it's a part of `{}`: write `{}`", tuple, part),
+                       {{.text = std::format("it's a {} of `{}`: write `{}`",
+                                             context.program.types.isTuple(type) ? "part" : "field", tuple, part),
                          .fix = diagnostics::Fix{.edits = {{.span = span, .text = part}}}}});
         return true;
     }

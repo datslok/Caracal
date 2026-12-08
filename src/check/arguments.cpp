@@ -69,7 +69,8 @@ std::optional<OrderedArguments> BodyChecker::matchArguments(const FunctionInfo& 
     bool fine = true;
     if (placed > count) {
         context.report(diagnostics::Kind::wrongArgumentCount, callee.span,
-                       std::format("`{}` takes {} argument{}, but was given {}", name, count, count == 1 ? "" : "s",
+                       std::format("`{}` {} {}{}, but was given {}", name, called.builds ? "has" : "takes", count,
+                                   (called.builds ? " field" : " argument") + std::string(count == 1 ? "" : "s"),
                                    arguments.size()));
         fine = false;
     }
@@ -117,7 +118,8 @@ std::optional<OrderedArguments> BodyChecker::matchArguments(const FunctionInfo& 
     if (!missing.empty()) {
         const std::string_view what = missing.size() == 1 ? "an argument" : "arguments";
         context.report(diagnostics::Kind::missingArgument, callee.span,
-                       std::format("`{}` needs {} for {}", name, what, listed(missing)));
+                       called.builds ? std::format("{} {} missing", listed(missing), missing.size() == 1 ? "is" : "are")
+                                     : std::format("`{}` needs {} for {}", name, what, listed(missing)));
         fine = false;
     }
     if (fine) {
@@ -159,7 +161,9 @@ void BodyChecker::reportUnknownParameter(const Operand& argument, const Function
                                                            .text = std::string(candidates[*closest])}}}});
     }
     context.report(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
-                   std::format("`{}` has no parameter `{}`", context.names.text(called.name), typed), std::move(help));
+                   std::format("`{}` has no {} `{}`", context.names.text(called.name),
+                               called.builds ? "field" : "parameter", typed),
+                   std::move(help));
 }
 
 } // namespace check

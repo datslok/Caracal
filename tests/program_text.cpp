@@ -17,6 +17,10 @@ const char* opName(Op op) {
         return "readLocal";
     case Op::writeLocal:
         return "writeLocal";
+    case Op::readPlace:
+        return "readPlace";
+    case Op::writePlace:
+        return "writePlace";
     case Op::add:
         return "add";
     case Op::subtract:
@@ -87,8 +91,6 @@ const char* opName(Op op) {
         return "makeTuple";
     case Op::tuplePart:
         return "tuplePart";
-    case Op::withPart:
-        return "withPart";
     case Op::forStart:
         return "forStart";
     case Op::breakLoop:
@@ -156,6 +158,13 @@ std::vector<std::string> programText(const program::Program& program, const base
     const program::Function& checked = named(program, names, function);
     auto value = [&](std::uint32_t id) { return std::format("%{}", id); };
     auto local = [&](std::uint32_t id) { return std::format("L{}", id); };
+    auto place = [&](std::uint32_t id, std::uint32_t path) {
+        std::string text = local(id);
+        for (std::uint32_t step = 0; step < program.paths[path]; ++step) {
+            text += std::format("[{}]", program.paths[path + 1 + step]);
+        }
+        return text;
+    };
     std::vector<std::string> lines;
     for (std::uint32_t index = 0; index < checked.instructions.size(); ++index) {
         const program::Instruction& instruction = checked.instructions[program::InstructionId{.value = index}];
@@ -173,6 +182,12 @@ std::vector<std::string> programText(const program::Program& program, const base
             break;
         case Op::writeLocal:
             line += std::format(" {} {}", local(instruction.first), value(instruction.second));
+            break;
+        case Op::readPlace:
+            line += " " + place(instruction.first, instruction.second);
+            break;
+        case Op::writePlace:
+            line += std::format(" {} {}", place(instruction.first, instruction.third), value(instruction.second));
             break;
         case Op::add:
         case Op::subtract:
@@ -216,9 +231,6 @@ std::vector<std::string> programText(const program::Program& program, const base
             break;
         case Op::tuplePart:
             line += std::format(" {}[{}]", value(instruction.first), instruction.second);
-            break;
-        case Op::withPart:
-            line += std::format(" {}[{}] = {}", value(instruction.first), instruction.second, value(instruction.third));
             break;
         case Op::returnValue:
             if (instruction.type != program::Type::nothing) {

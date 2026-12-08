@@ -28,9 +28,12 @@ namespace check {
 // Where a function's body is in checking: open while checked or paused at a call, until finished.
 enum class BodyState : std::uint8_t { unchecked, open, done };
 
-// What the checker knows of a function's definition, read from its first line.
+// What the checker knows of a function's definition, read from its first line; or of a struct's, which is built by the
+// rules of a call, its fields the parameters (docs/design/structs.md).
 struct FunctionInfo {
-    // Its statement's nodes: functionStart first, the function node last.
+    // The struct type it builds; none for a function. It has no body, and no copies but its fillers.
+    std::optional<program::Type> builds = std::nullopt;
+    // Its statement's nodes: functionStart first, the function node last; structStart and structure for a struct.
     parse::NodeRange nodes;
     // Where its body's nodes begin: a block, or one expression.
     std::uint32_t bodyBegin = 0;
@@ -44,7 +47,7 @@ struct FunctionInfo {
     // mistake (reported), so a call leaving it out is accepted in silence (docs/design/functions.md).
     std::vector<std::optional<parse::NodeRange>> defaults = {};
     std::vector<bool> brokenDefaults = {};
-    // A parameter had a wrong type: its calls are accepted in silence.
+    // A parameter had a wrong type, or a struct's field couldn't be read: its calls are accepted in silence.
     bool signatureBroken = false;
     bool returnWritten = false;
     // Unknown when written wrong (reported).
@@ -612,11 +615,16 @@ private:
     Operand tupleComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     // A value that doesn't fit `type`: clashing tuple names said as such, else `otherwise`; `target` is what takes it.
     void reportMisfit(const Operand& value, program::Type type, base::Span target, std::string otherwise);
+    Operand partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
     Operand partNamed(std::uint32_t node, const Operand& tuple);
     Operand readPart(const Operand& tuple, std::uint32_t part, base::Span span);
-    program::InstructionId withPartChanged(std::uint32_t local, const std::vector<std::uint32_t>& path,
-                                           program::InstructionId value);
+    std::uint32_t addPath(const std::vector<std::uint32_t>& path);
+    // structs.cpp (docs/design/structs.md).
+    const FunctionInfo& structInfo(program::Type type) const;
+    Operand structComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    Operand fieldNamed(std::uint32_t node, const Operand& whole, base::Span span);
+    Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields);
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
     UnpackedLine takeUnpackedLine(std::uint32_t node);

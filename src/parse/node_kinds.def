@@ -44,6 +44,8 @@ CARACAL_NODE(forStart, 0, forStart)
 // At the function's name.
 CARACAL_NODE(functionStart, 0, functionStart)
 CARACAL_NODE(parametersStart, 0, parametersStart)
+// At the struct's name.
+CARACAL_NODE(structStart, 0, structStart)
 // At an unpacking's first token.
 CARACAL_NODE(unpackStart, 0, unpackStart)
 // At the first of two or more values without brackets after several names, `1, 2` in `a, b := 1, 2`.
@@ -120,3 +122,6 @@ CARACAL_NODE(parameters, untilStart, parametersStart)
 CARACAL_NODE(returnType, 1, returnType)
 // At the `:=`: the parameters, a return type if written, then the body: one expression or a block.
 CARACAL_NODE(function, untilStart, functionStart)
+// At the `:=`: a block of fields, each a typedParameter or typedDefaultedParameter (docs/design/structs.md); an
+// errorStatement for a line that couldn't be read.
+CARACAL_NODE(structure, untilStart, structStart)

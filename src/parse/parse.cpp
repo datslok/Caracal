@@ -10,6 +10,8 @@ Tree Parser::run() {
         }
         if (kind() == lex::TokenKind::blockEnd) {
             closeBlock();
+        } else if (kind() == lex::TokenKind::blockStart && insideStruct()) {
+            skipIndentedInStruct();
         } else if (kind() == lex::TokenKind::blockStart) {
             startStrayBlock(
                 diagnostics::Kind::unexpectedIndent,
@@ -63,6 +65,9 @@ void Parser::finishOpened(const OpenBlock& opened) {
     case Opened::functionBlock:
         add(NodeKind::function, opened.token);
         return;
+    case Opened::structBlock:
+        add(NodeKind::structure, opened.token);
+        return;
     case Opened::ifChain:
     case Opened::ifBlock:
     case Opened::strayBlock:
@@ -78,6 +83,18 @@ void Parser::startStrayBlock(diagnostics::Kind messageKind, std::string message)
     opens.push_back({.kind = Opened::strayBlock, .token = here()});
 }
 
+bool Parser::insideStruct() const {
+    return !opens.empty() && opens.back().kind == Opened::structBlock;
+}
+
+// Lines indented under a field: one message, then skipped, as they may be no fields at all.
+void Parser::skipIndentedInStruct() {
+    report(diagnostics::Kind::unexpectedIndent, {.value = current + 1},
+           "this line is indented more than the field above it");
+    add(NodeKind::errorStatement, {.value = current + 1}, true);
+    skipBlock();
+}
+
 void Parser::parseLine() {
     const bool isClause = kind() == lex::TokenKind::elifKeyword || kind() == lex::TokenKind::elseKeyword;
     if (skippingClauses && isClause) {
@@ -90,7 +107,7 @@ void Parser::parseLine() {
     const lex::TokenIndex firstToken = here();
     failed = false;
     definedNames.clear();
-    if (!parseStatement()) {
+    if (!(insideStruct() ? parseField() : parseStatement())) {
         recover(lineStart, opensAtLineStart, firstToken);
     }
 }

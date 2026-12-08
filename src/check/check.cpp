@@ -59,7 +59,7 @@ bool changesName(const Context& context, std::uint32_t node) {
            (kind == parse::NodeKind::name && parse::isAssignment(context.tokens.tokens[next].kind()));
 }
 
-// Every function and const of the script gets its name before any body is read, so they may be used above where
+// Every function, struct and const of the script gets its name before any body is read, so they may be used above where
 // they are defined.
 std::vector<parse::NodeRange> collectDefinitions(Context& context) {
     std::vector<parse::NodeRange> scriptStatements;
@@ -72,6 +72,21 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
             context.constants.push_back(
                 {.nodes = statement, .name = context.nameAt(first), .nameSpan = context.nodeSpan(first)});
             bindGlobal(context, context.nameAt(first), context.nodeSpan(first), BindingKind::constant, id);
+            continue;
+        }
+        if (context.node(last).kind == parse::NodeKind::structure) {
+            const auto id = static_cast<std::uint32_t>(context.functions.size());
+            const base::NameId name = context.nameAt(first);
+            const Type type = context.program.types.intern(
+                {.kind = program::BuiltKind::structure, .structName = name, .definition = id});
+            FunctionInfo info = {.builds = type,
+                                 .nodes = statement,
+                                 .name = name,
+                                 .nameSpan = context.nodeSpan(first),
+                                 .returnWritten = true,
+                                 .writtenReturnType = type};
+            info.bound = bindGlobal(context, name, info.nameSpan, BindingKind::type, static_cast<std::uint32_t>(type));
+            context.functions.push_back(std::move(info));
             continue;
         }
         if (context.node(last).kind != parse::NodeKind::function) {
@@ -215,15 +230,9 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
     }
 }
 
-void readSignature(Context& context, FunctionInfo& info) {
-    const TreeShape shape(context.tree, info.nodes);
-    const auto functionNode = static_cast<std::uint32_t>(info.nodes.end - 1);
-    info.bodyBegin = shape.subtreeBegin(functionNode - 1);
-    if (context.node(info.bodyBegin - 1).kind == parse::NodeKind::returnType) {
-        info.returnWritten = true;
-        info.writtenReturnType = typeAt(context, shape, info.bodyBegin - 2);
-    }
-    for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
+// The parameters, or a struct's fields, from the definition's first node to `end`.
+void readParameters(Context& context, const TreeShape& shape, FunctionInfo& info, std::uint32_t end) {
+    for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < end; ++node) {
         const parse::NodeKind kind = context.node(node).kind;
         const bool defaulted =
             kind == parse::NodeKind::defaultedParameter || kind == parse::NodeKind::typedDefaultedParameter;
@@ -253,6 +262,50 @@ void readSignature(Context& context, FunctionInfo& info) {
     }
 }
 
+void readSignature(Context& context, FunctionInfo& info) {
+    const TreeShape shape(context.tree, info.nodes);
+    const auto functionNode = static_cast<std::uint32_t>(info.nodes.end - 1);
+    info.bodyBegin = shape.subtreeBegin(functionNode - 1);
+    if (context.node(info.bodyBegin - 1).kind == parse::NodeKind::returnType) {
+        info.returnWritten = true;
+        info.writtenReturnType = typeAt(context, shape, info.bodyBegin - 2);
+    }
+    readParameters(context, shape, info, info.bodyBegin);
+}
+
+// A struct's fields, which also become its type's; a line that couldn't be read may be a field, so its struct's
+// mistakes stay silent.
+void readFields(Context& context, FunctionInfo& info) {
+    const TreeShape shape(context.tree, info.nodes);
+    readParameters(context, shape, info, static_cast<std::uint32_t>(info.nodes.end));
+    for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.nodes.end; ++node) {
+        info.signatureBroken = info.signatureBroken || context.node(node).hasError;
+    }
+    std::vector<Type> fields;
+    for (std::size_t field = 0; field < info.parameterNames.size(); ++field) {
+        const auto earlier = info.parameterNames.begin() + static_cast<std::ptrdiff_t>(field);
+        if (std::find(info.parameterNames.begin(), earlier, *earlier) != earlier) {
+            context.report(diagnostics::Kind::alreadyDefined, info.parameterSpans[field],
+                           std::format("`{}` already has a field `{}`", context.names.text(info.name),
+                                       context.names.text(*earlier)));
+            info.signatureBroken = true;
+        }
+        fields.push_back(info.parameterTypes[field].value_or(Type::nothing));
+    }
+    context.program.types.setFields(*info.builds, std::move(fields), info.parameterNames);
+}
+
+// The definitions of the structs a value of this type holds side by side: a struct's own, or those in a tuple's parts.
+void addStructsHeld(const Context& context, Type type, std::vector<std::uint32_t>& held) {
+    if (context.program.types.isStruct(type)) {
+        held.push_back(context.program.types.shape(type).definition);
+    } else if (context.program.types.isTuple(type)) {
+        for (const Type part : context.program.types.shape(type).parts) {
+            addStructsHeld(context, part, held);
+        }
+    }
+}
+
 // A function with every type written has its one copy, made now in file order and checked whether called or not.
 void makeWrittenCopy(Context& context, std::uint32_t definition) {
     std::vector<Type> types;
@@ -268,8 +321,8 @@ void makeWrittenCopy(Context& context, std::uint32_t definition) {
 /*
  * Each item marked in `walked` after every item it needs, found by a depth-first walk with its own stack, so a long
  * chain can't overflow the compiler's. A walk that comes back to an item still open has found a loop: `onLoop` hears
- * that item and the next one on the way round, which is the item itself when it needs itself. Items in a loop still
- * come in the order, so each is checked once.
+ * that item, the next one on the way round, which is the item itself when it needs itself, and the last, whose need
+ * closes the loop. Items in a loop still come in the order, so each is checked once.
  */
 template <typename OnLoop>
 std::vector<std::uint32_t> orderByNeeds(const std::vector<std::vector<std::uint32_t>>& needs,
@@ -302,10 +355,51 @@ std::vector<std::uint32_t> orderByNeeds(const std::vector<std::vector<std::uint3
                 continue;
             }
             const auto at = std::ranges::find_if(stack, [&](const auto& open) { return open.first == needed; });
-            onLoop(needed, needed == current ? needed : (at + 1)->first);
+            onLoop(needed, needed == current ? needed : (at + 1)->first, current);
         }
     }
     return order;
+}
+
+/*
+ * A struct holding itself, straight or through others, would have no end: each loop is reported once, at the field
+ * that closes it, and that field's type taken as a mistake, so no walk over a struct's fields goes round.
+ */
+void reportStructsHoldingThemselves(Context& context) {
+    std::vector<std::vector<std::uint32_t>> held(context.functions.size());
+    std::vector<bool> walked(context.functions.size(), false);
+    for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
+        if (!context.functions[id].builds) {
+            continue;
+        }
+        walked[id] = true;
+        for (const std::optional<Type>& field : context.functions[id].parameterTypes) {
+            addStructsHeld(context, field.value_or(Type::nothing), held[id]);
+        }
+    }
+    orderByNeeds(held, walked, [&](std::uint32_t looped, std::uint32_t, std::uint32_t last) {
+        FunctionInfo& info = context.functions[last];
+        bool told = false;
+        std::vector<Type> fields;
+        for (std::size_t field = 0; field < info.parameterTypes.size(); ++field) {
+            std::vector<std::uint32_t> inField;
+            addStructsHeld(context, info.parameterTypes[field].value_or(Type::nothing), inField);
+            if (std::ranges::find(inField, looped) != inField.end()) {
+                info.parameterTypes[field] = Type::nothing;
+                if (!told) {
+                    const std::string_view name = context.names.text(context.functions[looped].name);
+                    const std::string through =
+                        looped == last ? "" : std::format(", through `{}`", context.names.text(info.name));
+                    context.report(diagnostics::Kind::structHoldsItself, info.parameterSpans[field],
+                                   std::format("`{}` would hold itself{}, without end", name, through));
+                    told = true;
+                }
+            }
+            fields.push_back(info.parameterTypes[field].value_or(Type::nothing));
+        }
+        info.signatureBroken = true;
+        context.program.types.setFields(*info.builds, std::move(fields), info.parameterNames);
+    });
 }
 
 // A copy's body, opened to be checked.
@@ -364,7 +458,7 @@ void checkWaitingCopies(Context& context) {
 void checkUncalledDefinitions(Context& context) {
     for (std::uint32_t definition = 0; definition < context.functions.size(); ++definition) {
         const FunctionInfo& info = context.functions[definition];
-        if (!info.copies.empty()) {
+        if (info.builds || !info.copies.empty()) {
             continue;
         }
         BodyChecker body(context, BodyChecker::UncalledDefinition{.definition = definition});
@@ -398,8 +492,8 @@ void workOutScriptConsts(Context& context) {
     for (std::uint32_t id = 0; id < count; ++id) {
         used[id] = constsUsed(context, context.constants[id]);
     }
-    const std::vector<std::uint32_t> order =
-        orderByNeeds(used, std::vector<bool>(count, true), [&](std::uint32_t looped, std::uint32_t through) {
+    const std::vector<std::uint32_t> order = orderByNeeds(
+        used, std::vector<bool>(count, true), [&](std::uint32_t looped, std::uint32_t through, std::uint32_t) {
             const ConstInfo& info = context.constants[looped];
             const std::string_view name = context.names.text(info.name);
             const std::string message = looped == through
@@ -438,9 +532,17 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
                        .scriptVariables = std::vector<std::optional<ScriptVariable>>(names.size())};
     defineBuiltIns(context);
     const std::vector<parse::NodeRange> scriptStatements = collectDefinitions(context);
+    for (FunctionInfo& info : context.functions) {
+        if (info.builds) {
+            readFields(context, info);
+        }
+    }
+    reportStructsHoldingThemselves(context);
     for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
-        readSignature(context, context.functions[id]);
-        makeWrittenCopy(context, id);
+        if (!context.functions[id].builds) {
+            readSignature(context, context.functions[id]);
+            makeWrittenCopy(context, id);
+        }
     }
     workOutScriptConsts(context);
     // After the consts, which a default may use; before any call, which may leave one out.

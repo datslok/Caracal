@@ -131,24 +131,26 @@ void BodyChecker::reportUnknownOption(const Operand& argument) {
                          .edits = {{.span = argument.argumentNameSpan, .text = std::string(candidates[*closest])}}}}});
 }
 
-// Whether the value can be printed, told if not; a tuple is no column, so it takes no width.
+// Whether the value can be printed, told if not; a tuple or struct is no column, so it takes no width.
 bool BodyChecker::printable(const Operand& value, bool hasWidth) {
     const Type type = defaultType(value);
     if (const std::optional<std::string> why = unprintable(type)) {
         context.report(diagnostics::Kind::notBuiltYet, value.span, *why);
         return false;
     }
-    if (hasWidth && context.program.types.isTuple(type)) {
-        context.report(diagnostics::Kind::mismatchedTypes, value.span,
-                       "`width` lines up single values, but this is a tuple",
-                       {{.text = "give its parts apart, as in `print(a, b, width = 8)`"}});
+    if (hasWidth && context.program.types.hasParts(type)) {
+        const bool isTuple = context.program.types.isTuple(type);
+        context.report(
+            diagnostics::Kind::mismatchedTypes, value.span,
+            std::format("`width` lines up single values, but this is {}", isTuple ? "a tuple" : describe(type)),
+            {{.text = std::format("give its {} apart, as in `print(a, b, width = 8)`", isTuple ? "parts" : "fields")}});
         return false;
     }
     return true;
 }
 
-// Intervals and ranges wait for their decision (ROADMAP.md, the intervals' step); a tuple prints if each of its parts
-// does.
+// Intervals and ranges wait for their decision (ROADMAP.md, the intervals' step); a tuple or struct prints if each of
+// its parts does.
 std::optional<std::string> BodyChecker::unprintable(Type type) const {
     if (!program::isBuilt(type)) {
         return std::nullopt;
@@ -160,6 +162,7 @@ std::optional<std::string> BodyChecker::unprintable(Type type) const {
     case program::BuiltKind::range:
         return "printing a range isn't built yet";
     case program::BuiltKind::tuple:
+    case program::BuiltKind::structure:
         break;
     }
     for (const Type part : shape.parts) {

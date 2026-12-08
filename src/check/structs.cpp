@@ -1,0 +1,68 @@
+#include "check/checker.h"
+#include "check/suggest.h"
+
+#include <algorithm>
+#include <format>
+#include <vector>
+
+// Structs (docs/design/structs.md). One is built by the rules of a call (expressions.cpp, arguments.cpp) and shares the
+// tuples' way of holding parts (tuples.cpp); this is what differs.
+
+namespace check {
+
+using program::Type;
+
+const FunctionInfo& BodyChecker::structInfo(Type type) const {
+    return context.functions[context.program.types.shape(type).definition];
+}
+
+// `==` and `!=` work on every struct by themselves, field by field (the user's rule), between two of one type.
+Operand BodyChecker::structComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
+    const Operand broken = {.kind = OperandKind::error, .span = joined(left.span, right.span)};
+    if (typeOf(left) != typeOf(right)) {
+        context.report(diagnostics::Kind::mismatchedTypes, opSpan,
+                       std::format("`{}` can't mix {} and {}", context.textOf(opSpan), describeOperand(left),
+                                   describeOperand(right)));
+        return broken;
+    }
+    return structInfo(left.type).signatureBroken ? broken : partsComparison(op, opSpan, left, right);
+}
+
+// `v.x`: a field by its name; a misspelt one gets the closest as a fix. A struct with a mistake in its own lines may
+// be missing the field for that reason, so nothing more is said.
+Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::Span span) {
+    const Operand broken = {.kind = OperandKind::error, .span = span};
+    const program::BuiltType& shape = context.program.types.shape(whole.type);
+    const base::NameId wanted = context.nameAt(node);
+    const auto found = std::ranges::find(shape.names, wanted);
+    if (found != shape.names.end()) {
+        const auto field = static_cast<std::uint32_t>(found - shape.names.begin());
+        return shape.parts[field] == Type::nothing ? broken : readPart(whole, field, span);
+    }
+    if (structInfo(whole.type).signatureBroken) {
+        return broken;
+    }
+    std::vector<std::string_view> candidates;
+    for (const base::NameId name : shape.names) {
+        candidates.push_back(context.names.text(name));
+    }
+    const base::Span nameSpan = context.nodeSpan(node);
+    std::vector<diagnostics::Help> help;
+    if (const std::optional<std::size_t> closest = closestName(context.names.text(wanted), candidates)) {
+        help.push_back(
+            {.text = std::format("did you mean `{}`?", candidates[*closest]),
+             .fix = diagnostics::Fix{.edits = {{.span = nameSpan, .text = std::string(candidates[*closest])}}}});
+    }
+    context.report(diagnostics::Kind::noSuchField, nameSpan,
+                   std::format("`{}` has no field `{}`; it has {}", context.names.text(shape.structName),
+                               context.names.text(wanted), listed(candidates)),
+                   std::move(help));
+    return broken;
+}
+
+// Every field given, each fitting its type: the struct's value, with no function called.
+Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields) {
+    return valueOperand(makeTuple(fields, *called.builds), *called.builds, {});
+}
+
+} // namespace check

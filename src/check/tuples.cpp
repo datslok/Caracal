@@ -256,6 +256,13 @@ Operand BodyChecker::tupleComparison(lex::TokenKind op, base::Span opSpan, const
                                    describeOperand(right)));
         return broken;
     }
+    return partsComparison(op, opSpan, left, right);
+}
+
+// Two tuples, or two values of one struct, with as many parts each, by `==` or `!=`.
+Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
+    const base::Span span = joined(left.span, right.span);
+    const std::size_t count = context.program.types.shape(left.type).parts.size();
     const program::InstructionId leftValue = materialize(left, left.type);
     const program::InstructionId rightValue = materialize(right, right.type);
     const auto partOf = [&](const Operand& side, program::InstructionId whole, std::uint32_t part) {
@@ -271,16 +278,22 @@ Operand BodyChecker::tupleComparison(lex::TokenKind op, base::Span opSpan, const
         if (part > 0) {
             emit({.op = op == lex::TokenKind::equalEqual ? Op::andStart : Op::orStart, .first = answers.back().value});
         }
-        const Operand compared = comparison(op, opSpan, partOf(left, leftValue, part), partOf(right, rightValue, part));
-        fine = fine && compared.kind == OperandKind::value;
-        answers.push_back({.value = fine ? compared.id : 0});
+        // After one mistake the other pairs are left out, as they would mostly tell it again.
+        std::uint32_t answer = 0;
+        if (fine) {
+            const Operand compared =
+                comparison(op, opSpan, partOf(left, leftValue, part), partOf(right, rightValue, part));
+            fine = compared.kind == OperandKind::value;
+            answer = fine ? compared.id : 0;
+        }
+        answers.push_back({.value = answer});
     }
     program::InstructionId answer = answers.back();
     for (std::size_t start = count - 1; start > 0; --start) {
         answer = emit({.op = Op::shortCircuitEnd, .type = Type::boolean, .first = answer.value});
     }
     if (!fine) {
-        return broken;
+        return {.kind = OperandKind::error, .span = span};
     }
     Operand result = valueOperand(answer, Type::boolean, span);
     result.chains = true;
@@ -313,7 +326,7 @@ Operand BodyChecker::partAt(const Operand& tuple, const std::vector<Operand>& in
     return readPart(tuple, static_cast<std::uint32_t>(number.lowBits()), span);
 }
 
-// `r.low`: the part of that name; a misspelt one gets the closest as a fix.
+// `r.low`: the part of that name, or a struct's field; a misspelt one gets the closest as a fix.
 Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
     const base::Span nameSpan = context.nodeSpan(node);
     const base::Span span = joined(tuple.span, nameSpan);
@@ -321,9 +334,13 @@ Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
     if (tuple.kind == OperandKind::error || !isValue(tuple)) {
         return broken;
     }
+    if (typeOf(tuple) && context.program.types.isStruct(tuple.type)) {
+        return fieldNamed(node, tuple, span);
+    }
     if (!context.program.types.isTuple(tuple.type)) {
-        context.report(diagnostics::Kind::mismatchedTypes, tuple.span,
-                       std::format("`.` reads a tuple's part, but this is {}", describeOperand(tuple)));
+        context.report(
+            diagnostics::Kind::mismatchedTypes, tuple.span,
+            std::format("`.` reads a struct's field or a tuple's part, but this is {}", describeOperand(tuple)));
         return broken;
     }
     const std::string_view written = context.textOf(tuple.span);
@@ -355,47 +372,38 @@ Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
     return broken;
 }
 
-// A part's value; one of a variable's tuple also keeps where it is, so `r.low = 1.0` can write it back.
+/*
+ * A part's value. One of a variable's is read where it lies, `b.position.x` as one step to `x`: the read of
+ * `b.position` just before it is taken back, so a read's cost never grows with what holds the part. It keeps where it
+ * is, so `r.low = 1.0` can write there.
+ */
 Operand BodyChecker::readPart(const Operand& tuple, std::uint32_t part, base::Span span) {
     const Type type = context.program.types.shape(tuple.type).parts[part];
-    const program::InstructionId whole = materialize(tuple, tuple.type);
-    Operand read =
-        valueOperand(emit({.op = Op::tuplePart, .type = type, .first = whole.value, .second = part}), type, span);
-    if (tuple.kind == OperandKind::local) {
-        read.placeLocal = tuple.id;
-        read.placePath = {part};
-    } else if (tuple.placeLocal) {
-        read.placeLocal = tuple.placeLocal;
-        read.placePath = tuple.placePath;
-        read.placePath.push_back(part);
+    if (tuple.kind != OperandKind::local && !tuple.placeLocal) {
+        const program::InstructionId whole = materialize(tuple, tuple.type);
+        return valueOperand(emit({.op = Op::tuplePart, .type = type, .first = whole.value, .second = part}), type,
+                            span);
     }
+    std::vector<std::uint32_t> path = tuple.placePath;
+    if (tuple.placeLocal && tuple.id + 1 == body().instructions.size()) {
+        body().instructions.truncate(tuple.id);
+    }
+    path.push_back(part);
+    const std::uint32_t local = tuple.placeLocal.value_or(tuple.id);
+    Operand read =
+        valueOperand(emit({.op = Op::readPlace, .type = type, .first = local, .second = addPath(path)}), type, span);
+    read.placeLocal = local;
+    read.placePath = std::move(path);
     return read;
 }
 
-// The variable's tuple with the part at `path` replaced by `value`: each tuple on the way read, then each rebuilt
-// with its changed part, innermost first. LLVM makes it one store.
-program::InstructionId BodyChecker::withPartChanged(std::uint32_t local, const std::vector<std::uint32_t>& path,
-                                                    program::InstructionId value) {
-    std::vector<program::InstructionId> tuples;
-    std::vector<Type> types;
-    Type type = body().locals[program::LocalId{.value = local}].type;
-    program::InstructionId current = emit({.op = Op::readLocal, .type = type, .first = local});
-    for (std::size_t depth = 0; depth < path.size(); ++depth) {
-        tuples.push_back(current);
-        types.push_back(type);
-        type = context.program.types.shape(type).parts[path[depth]];
-        if (depth + 1 < path.size()) {
-            current = emit({.op = Op::tuplePart, .type = type, .first = current.value, .second = path[depth]});
-        }
-    }
-    for (std::size_t depth = path.size(); depth-- > 0;) {
-        value = emit({.op = Op::withPart,
-                      .type = types[depth],
-                      .first = tuples[depth].value,
-                      .second = path[depth],
-                      .third = value.value});
-    }
-    return value;
+// The path's place in Program::paths.
+std::uint32_t BodyChecker::addPath(const std::vector<std::uint32_t>& path) {
+    std::vector<std::uint32_t>& paths = context.program.paths;
+    const auto place = static_cast<std::uint32_t>(paths.size());
+    paths.push_back(static_cast<std::uint32_t>(path.size()));
+    paths.insert(paths.end(), path.begin(), path.end());
+    return place;
 }
 
 } // namespace check

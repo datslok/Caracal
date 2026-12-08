@@ -42,7 +42,7 @@ bool Parser::parseStatement() {
     }
     const lex::TokenKind next = kindAt(current + 1);
     if (next == lex::TokenKind::colonEqual) {
-        return parseDefinition();
+        return kindAt(current + 2) == lex::TokenKind::structKeyword ? parseStruct() : parseDefinition();
     }
     if (next == lex::TokenKind::colon) {
         return parseTypedDefinition();
@@ -588,6 +588,65 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
                {{.text = std::format("move `{}` before `{}`, or give it a default", without, with)}});
     }
     return true;
+}
+
+// `Vec2 := struct`, then its fields on the lines below, indented (docs/design/structs.md).
+bool Parser::parseStruct() {
+    const lex::TokenIndex name = here();
+    definedNames = {name};
+    take(NodeKind::structStart);
+    const lex::TokenIndex define = here();
+    current += 2;
+    if (kind() == lex::TokenKind::colon) {
+        // Python's habit, `class Vec2:`; taken as written without it, so the fix is sure.
+        report(diagnostics::Kind::expectedEndOfLine, here(), "`struct` takes no `:` after it",
+               {{.text = "take out the `:`",
+                 .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                         .edits = {{.span = tokenSpan(here()), .text = ""}}}}});
+        ++current;
+    }
+    if (kind() != lex::TokenKind::endOfLine) {
+        fail(diagnostics::Kind::expectedEndOfLine,
+             "a struct's fields go on the lines below, indented, each as in `x: f64`");
+        return false;
+    }
+    ++current;
+    if (kind() == lex::TokenKind::blockStart) {
+        take(NodeKind::blockStart);
+        opens.push_back({.kind = Opened::structBlock, .token = define});
+        return true;
+    }
+    report(
+        diagnostics::Kind::expectedBlock, name,
+        std::format("`{}` has no fields; they go on the lines below, indented, each as in `x: f64`", tokenText(name)));
+    add(NodeKind::blockStart, here(), true);
+    add(NodeKind::errorStatement, here(), true);
+    add(NodeKind::block, here(), true);
+    add(NodeKind::structure, define);
+    return true;
+}
+
+// A struct's line: `x: f64` or `x: f64 = 0.0`, read as a parameter is.
+bool Parser::parseField() {
+    statementStart = here();
+    if (kind() == lex::TokenKind::privateKeyword || kind() == lex::TokenKind::useKeyword) {
+        fail(diagnostics::Kind::notBuiltYet, std::format("`{}` in a struct isn't built yet", lex::spelling(kind())));
+        return false;
+    }
+    if (kind() != lex::TokenKind::name) {
+        fail(diagnostics::Kind::expectedName, "expected a field, as in `x: f64`");
+        return false;
+    }
+    if (kindAt(current + 1) == lex::TokenKind::leftParen && startsFunction()) {
+        fail(diagnostics::Kind::notBuiltYet, "a method in a struct isn't built yet");
+        return false;
+    }
+    if (kindAt(current + 1) != lex::TokenKind::colon) {
+        fail(diagnostics::Kind::fieldNeedsType,
+             std::format("a field needs its type, as in `{}: f64`", tokenText(here())));
+        return false;
+    }
+    return parseParameter(opens.back().firstDefault) && endLine();
 }
 
 // An expression on its own, or the target of `=` or `+=` and the like, then the value.

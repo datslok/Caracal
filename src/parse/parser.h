@@ -41,6 +41,8 @@ enum class Opened : std::uint8_t {
     whileBlock,
     forBlock,
     functionBlock,
+    // A struct's fields, each line read by parseField.
+    structBlock,
     // A block no line opened: reported, its lines read as if not indented.
     strayBlock,
 };
@@ -51,6 +53,8 @@ struct OpenBlock {
     lex::TokenIndex token;
     // For an if chain: its else has been read, so nothing more may join it.
     bool closed = false;
+    // For a struct: its first field with a default, after which every field needs one.
+    std::optional<lex::TokenIndex> firstDefault = std::nullopt;
 };
 
 class Parser {
@@ -70,6 +74,8 @@ private:
     void recover(std::size_t lineStart, std::size_t opensAtLineStart, lex::TokenIndex firstToken);
     void skipLine();
     void skipBlock();
+    bool insideStruct() const;
+    void skipIndentedInStruct();
     bool openBlock(Opened kind, lex::TokenIndex token);
     bool parseLineBody(Opened kind, lex::TokenIndex token);
     bool endHeader(lex::TokenIndex keyword);
@@ -92,6 +98,8 @@ private:
     bool parseConst();
     bool parseFunction();
     bool parseParameter(std::optional<lex::TokenIndex>& firstDefault);
+    bool parseStruct();
+    bool parseField();
     bool parseExpressionLine();
     bool parseUnpacking();
     bool parseNamesInBrackets(std::size_t firstNode);

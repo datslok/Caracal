@@ -127,9 +127,11 @@ std::optional<std::uint32_t> BodyChecker::run() {
             if (nextStart < shortCircuitStarts.size() && shortCircuitStarts[nextStart].first == cursor) {
                 startShortCircuit(shortCircuitStarts[nextStart].second);
             }
-            if (context.node(cursor).kind == parse::NodeKind::functionStart) {
+            const parse::NodeKind kind = context.node(cursor).kind;
+            if (kind == parse::NodeKind::functionStart || kind == parse::NodeKind::structStart) {
                 context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(cursor),
-                               "a function inside a block isn't built yet");
+                               std::format("a {} inside a block isn't built yet",
+                                           kind == parse::NodeKind::structStart ? "struct" : "function"));
                 cursor = shape->closingOf(cursor);
                 continue;
             }
@@ -561,7 +563,7 @@ std::optional<Type> BodyChecker::loopElement(const Operand& over) {
         return std::nullopt;
     }
     const std::optional<Type> type = typeOf(over);
-    if (!type || !program::isBuilt(*type) || context.program.types.isTuple(*type)) {
+    if (!type || !program::isBuilt(*type) || context.program.types.hasParts(*type)) {
         context.report(diagnostics::Kind::notBuiltYet, over.span,
                        "so far a `for` loop runs over an interval or a range, such as `0 ..< n`");
         return std::nullopt;
@@ -649,6 +651,12 @@ bool BodyChecker::mayDefine(base::NameId name, base::Span span, const Operand* v
                        std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)));
         return false;
     default:
+        if (!existing.builtIn) {
+            // A struct.
+            context.report(diagnostics::Kind::alreadyDefined, span,
+                           std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)));
+            return false;
+        }
         context.report(diagnostics::Kind::alreadyDefined, span, std::format("`{}` is built in", text),
                        {{.text = "pick another name"}});
         return false;
@@ -705,9 +713,10 @@ void BodyChecker::assign(std::uint32_t node) {
                                  describeOperand(result)));
         return;
     }
-    program::InstructionId stored = materialize(result, target.type);
+    const program::InstructionId stored = materialize(result, target.type);
     if (isPart) {
-        stored = withPartChanged(local, target.placePath, stored);
+        emit({.op = Op::writePlace, .first = local, .second = stored.value, .third = addPath(target.placePath)});
+        return;
     }
     emit({.op = Op::writeLocal, .first = local, .second = stored.value});
 }
@@ -720,7 +729,7 @@ std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target,
                        std::format("`{}` is a const, which can't change", context.textOf(target.span)));
         return std::nullopt;
     }
-    // A part of a variable's tuple changes as the variable does (the user's rule, docs/design/tuples.md).
+    // A part of a variable's tuple or struct changes as the variable does (the user's rule, docs/design/tuples.md).
     const bool isPart = target.placeLocal.has_value();
     if (target.kind != OperandKind::local && !isPart) {
         context.report(diagnostics::Kind::notAssignable, target.span,
