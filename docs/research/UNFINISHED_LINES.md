@@ -23,7 +23,7 @@ total := kinetic
 ```
 
 - **Maths prints it so.** Knuth: "displayed formulas always break before binary operations". Python's style guide suggests it for new code, inside brackets: each sign stands beside its own term ([PEP 8][pep8]).
-- **Godot's style guide** puts `and` and `or` first on the new line, inside brackets or after a backslash ([style guide][godot]).
+- **Godot's style guide** puts `and` and `or` first on the new line, inside brackets or after a backslash, and says: "Use 2 indent levels to distinguish continuation lines from regular code blocks" ([style guide][godot]).
 - **Scala 3** joins a line starting with an operator if a space follows the operator and no blank line comes before it ([reference][scala]).
 - **Julia and R can't:** the first line is already complete, so `+ potential` is a line of its own that does nothing (follows from their rules above).
 
@@ -38,7 +38,7 @@ total := kinetic
 
 - Which of the two forms, or both (decided Dec 8 2026, both, [syntax](../design/syntax.md)).
 - Whether a value alone on a line, such as `- p`, is an error (decided Dec 8 2026, yes, [syntax](../design/syntax.md)).
-- Whether the line of an `if`, `while` or `for` may go on so: the rest of the condition and the block below it would be indented alike.
+- Whether the line of an `if`, `while` or `for` may go on so: the rest of the condition and the block below it would be indented alike (decided Dec 8 2026, yes, one level more than the block, [syntax](../design/syntax.md)).
 - Whether `:=`, `=` or a comma may end an unfinished line.
 - `1 if x > 0` with `else` on the next line, and that form below a function's `:=` without `return`.
 

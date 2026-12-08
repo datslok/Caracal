@@ -181,7 +181,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [x] `a if c else b` (syntax.md), researched ([CONDITIONAL_VALUES.md](docs/research/CONDITIONAL_VALUES.md)): `conditional-values`
 - [ ] A formula goes on to an indented line, the operator last or first (syntax.md): `unfinished-lines`
     - [ ] A line that only works out a value, `- p`, is an error (syntax.md)
-    - [ ] Long `if` lines and the piecewise form; decided first (DESIGN.md "Still open")
+    - [ ] Long `if`, `while` and `for` lines, indented one level more than their block (syntax.md)
+    - [ ] The piecewise form, `else` on the next line; decided first (DESIGN.md "Still open")
 - [ ] Functions as values, `x => x^2` (functions.md)
 - [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](docs/architecture/generics.md): `generic-blanks`
     - [ ] A `T` inside another type, `p: (T, T)`, with lists; a default for a `T`
