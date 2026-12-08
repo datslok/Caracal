@@ -192,6 +192,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Asked whether `biggest(n, 2.5)` should convert `n`, the user asked why not, "when that's the only solution anyway". The recommendation had rested on "function calls don't convert", which was only built so, never decided; so the question became the bigger one, and the user chose M: it converts everywhere. Decided only, not built.
 
+### `last-for-end` (Dec 8 2026)
+
+- Claude kept tripping over keywords as names, so the user asked whether `last` would be better than `end`. Nothing indexes yet, so only the keyword and the docs changed. Three test programs had a variable called `last`; a count in the user's projects showed `end` is still the commoner name.
+
 ### `generic-blanks` (Dec 8 2026)
 
 - A parameter that is a `T` is one with its type left out, as one taking an interface is, so copies, defaults, `mut` and the call stack worked at once. The day's rule for whole numbers decides `T`: `sum(n, 2.5)` is a sum.

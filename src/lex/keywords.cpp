@@ -43,7 +43,7 @@ constexpr std::array keywordList{
     Keyword{.text = "shared", .kind = TokenKind::sharedKeyword},
     Keyword{.text = "weak", .kind = TokenKind::weakKeyword},
     Keyword{.text = "where", .kind = TokenKind::whereKeyword},
-    Keyword{.text = "end", .kind = TokenKind::endKeyword},
+    Keyword{.text = "last", .kind = TokenKind::lastKeyword},
     Keyword{.text = "by", .kind = TokenKind::byKeyword},
     Keyword{.text = "keep", .kind = TokenKind::keepKeyword},
     Keyword{.text = "implements", .kind = TokenKind::implementsKeyword},

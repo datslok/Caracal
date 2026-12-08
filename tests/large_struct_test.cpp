@@ -236,15 +236,15 @@ print(before.a, a.a, before == a, before == filled(2), before != b and b == fill
 w := fresh()
 w = World(w.second, w.first)
 print(w.first.a, w.second.a, w == fresh())
-last := filled(0)
+latest := filled(0)
 for i in 1 .. 3:
     next := filled(i -> f64)
-    next.add(last)
-    last = next
-print(last)
-first, second := (last, w.first)
-last = second
-print(first.a, second.a, last.a)
+    next.add(latest)
+    latest = next
+print(latest)
+first, second := (latest, w.first)
+latest = second
+print(first.a, second.a, latest.a)
 )");
     CHECK_EQUAL(output, R"(2.0 1.0
 2.0 50.0 false true true

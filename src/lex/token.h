@@ -92,7 +92,7 @@ enum class TokenKind : std::uint8_t {
     sharedKeyword,
     weakKeyword,
     whereKeyword,
-    endKeyword,
+    lastKeyword,
     byKeyword,
     keepKeyword,
     implementsKeyword,

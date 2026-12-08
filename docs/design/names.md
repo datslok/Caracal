@@ -30,9 +30,9 @@ Part of [Caracal's design](../DESIGN.md): how names are written and which maths 
 
 **Rule (the user's, Dec 2 2026): every word of a decided feature is a keyword from the start,** in Python's spelling where Python has one, so it can't be a name (`if := 3` is an error):
 
-`if elif else for in while break continue return and or not true false const mut struct interface private use import from try except raises test shared weak where end by keep implements ThisType`
+`if elif else for in while break continue return and or not true false const mut struct interface private use import from try except raises test shared weak where last by keep implements ThisType`
 
-**Why:** a program never breaks later because its variable became a keyword, and examples never pick these as names; `end` too, so `u[end]` can't mean a variable. A new feature's word joins the list with its decision. A "nothing" value waits for its own decision.
+**Why:** a program never breaks later because its variable became a keyword, and examples never pick these as names; `last` too, so `u[last]` can't mean a variable. A new feature's word joins the list with its decision. A "nothing" value waits for its own decision.
 
 ## True and false
 

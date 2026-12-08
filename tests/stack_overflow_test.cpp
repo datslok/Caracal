@@ -44,14 +44,14 @@ std::string roomyFunction(const std::string& lastLine) {
     for (int index = 1; index < 5000; ++index) {
         text += "        step" + std::to_string(index) + " := step" + std::to_string(index - 1) + "\n";
     }
-    return text + "    last := n\n    return " + lastLine + "\nprint(f(7))\n";
+    return text + "    tail := n\n    return " + lastLine + "\nprint(f(7))\n";
 }
 
 } // namespace
 
 // A frame over one 4 KB page is touched page by page (`__chkstk`, src/runtime/stack_probe.cpp).
 TEST(aFunctionsVariablesMayTakeMoreThanAPageOfStack) {
-    const Built built = build("roomyFrame", roomyFunction("last"), 0);
+    const Built built = build("roomyFrame", roomyFunction("tail"), 0);
     REQUIRE_EQUAL(built.messages, Lines{});
     const ProgramRun run = runProgram(built.executable);
     CHECK_EQUAL(run.output, "7\n");
@@ -62,7 +62,7 @@ TEST(aFunctionsVariablesMayTakeMoreThanAPageOfStack) {
 TEST(runningOutOfStackWithLargeFramesIsARunTimeErrorToo) {
     pipeline::Settings settings;
     settings.codegen.optimize = 0;
-    const ProgramRun run = overflowing("overflowRoomy", settings, roomyFunction("last - f(n + 1)"));
+    const ProgramRun run = overflowing("overflowRoomy", settings, roomyFunction("tail - f(n + 1)"));
     CHECK_EQUAL(run.exitCode, static_cast<unsigned long>(lower::runtimeErrorExitCode));
     CHECK(run.errors.starts_with("error at run time: stack overflow: calls nested too deep for the 8 MB stack\n --> "));
     CHECK(run.errors.contains(" in f\ncalled from program.car:5004:19 in f, "));

@@ -5,7 +5,7 @@ Part of [Caracal's design](../DESIGN.md). Every decision here is the user's; eac
 ```
 for i in 1 .. n:                  # 1, 2, …, n
 for i in 0 ..< n:                 # 0, 1, …, n - 1: n steps from 0
-interior := u[1 .. end - 1]
+interior := u[1 .. last - 1]
 firstColumn := grid[.., 0]
 everyOther := x[.. by 2]
 ```
@@ -98,7 +98,7 @@ const players := 0
 for i in 1 .. players:       # quiet: correct for any number of players, 0 today
 ```
 
-**Why:** a const is often a setting changed on purpose; warning on correct code whenever it is 0 would leave only worse fixes, deleting the loop or an `if players > 0:` that does nothing. A const used the wrong way round (`const top := 1`, then `10 .. top`) goes unwarned, the rarer slip. Clippy warns for both ([research](../research/RANGES.md)). A slice whose start is past its end is an empty window: `u[1 .. end - 1]` of a one-element `u` is `1 .. -1`, nothing, as Python's `u[1:-1]` is.
+**Why:** a const is often a setting changed on purpose; warning on correct code whenever it is 0 would leave only worse fixes, deleting the loop or an `if players > 0:` that does nothing. A const used the wrong way round (`const top := 1`, then `10 .. top`) goes unwarned, the rarer slip. Clippy warns for both ([research](../research/RANGES.md)). A slice whose start is past its end is an empty window: `u[1 .. last - 1]` of a one-element `u` is `1 .. -1`, nothing, as Python's `u[1:-1]` is.
 
 **Rule (the user's, Dec 4 2026): an interval's two ends have one type,** as a sum's two sides do; a written number takes the other end's, so `0 ..< n` with `n: u8` is an interval of `u8`. Two ends typed apart are an error offering `->`. A number tested with `in` may be of any type, compared by its true value ([comparisons](comparisons.md)).
 
@@ -120,20 +120,22 @@ inside(x: f64, box: Interval[f64]) -> bool := x in box
 
 **Why:** `[ ]` already labels what a box holds, so it is no new idea; capitalised as `List`, as types built from others, where the number types stay `u8` and `f64`.
 
-**Rule (the user's, Dec 1 2026): no negative indices; `end` is the last position.** It means this only inside `[ ]`; elsewhere it is an error, `end` being a keyword ([names](names.md)). A negative index is out of range and stops the program, like any other.
+**Rule (the user's, Dec 1 2026; spelled `end` until Dec 8): no negative indices; `last` is the last position.** It means this only inside `[ ]`; elsewhere it is an error, `last` being a keyword ([names](names.md)). A negative index is out of range and stops the program, like any other.
 
 ```
-u := [10, 20, 30, 40, 50]     # positions 0 to 4, so end is 4
-u[end]                        # 50
-u[1 .. end]                   # [20, 30, 40, 50]
-u[1 .. end - 1]               # [20, 30, 40]
+u := [10, 20, 30, 40, 50]     # positions 0 to 4, so last is 4
+u[last]                       # 50
+u[1 .. last]                  # [20, 30, 40, 50]
+u[1 .. last - 1]              # [20, 30, 40]
 u[i - 1]                      # i = 0: error, index -1 is out of range
 ```
 
-The heat equation's inside points, i = 1, …, N − 1, with their neighbours: `u[1 .. end - 1] += k * (u[2 ..] - 2 * u[1 .. end - 1] + u[.. end - 2])`.
+The heat equation's inside points, i = 1, …, N − 1, with their neighbours: `u[1 .. last - 1] += k * (u[2 ..] - 2 * u[1 .. last - 1] + u[.. last - 2])`.
 
-**Why:** in Python, `u[i - 1]` with `i = 0` quietly reads the *last* element, so a grid's left edge reads its right edge with no error. `end` can't be misread, and it makes bounds checks cheaper, on the GPU too; Mojo dropped negative indexing for the same reasons ([Mojo](../research/COMPARE_MOJO_CODON.md)). Julia writes `end` the same way, C# writes `^1` *(from memory)*. Every range means what it says: "up to `end`" includes `end`, and `..<` shows "stops before" in its shape. Swift and Kotlin have both forms ([research](../research/NUMBER_RULES.md)).
+**Why:** in Python, `u[i - 1]` with `i = 0` quietly reads the *last* element, so a grid's left edge reads its right edge with no error. `last` can't be misread, and it makes bounds checks cheaper, on the GPU too; Mojo dropped negative indexing for the same reasons ([Mojo](../research/COMPARE_MOJO_CODON.md)). Julia writes `end` for it, C# writes `^1` *(from memory)*. Every range means what it says: "up to `last`" includes `last`, and `..<` shows "stops before" in its shape. Swift and Kotlin have both forms ([research](../research/NUMBER_RULES.md)).
 
-**Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< len(t)`, `u[2 ..]`, `u[.. end - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
+**Why `last`, not `end`** (the user's choice, Dec 8 2026): it says what it is, and `end` becomes free as a name, the word more often wanted as one: by a rough count, the user's own projects have 291 variables called `end` and 160 called `last`. Against it: Julia's and MATLAB's readers know `end`, and `last := now` is an error (`lastTime` isn't).
+
+**Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< len(t)`, `u[2 ..]`, `u[.. last - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
 
 **Why `..`:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).

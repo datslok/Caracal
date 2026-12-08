@@ -123,8 +123,8 @@ TEST(anIntervalOfWrittenEndsTakesTheTypeItMeets) {
     const ProgramRun run = buildAndRun("writtenIntervalTypes", R"(top: Interval[u8] = 254 .. 255
 for i in top:
     print(i)
-const last := 127
-signed: Interval[i8] = 126 <.. last
+const top8 := 127
+signed: Interval[i8] = 126 <.. top8
 for i in signed:
     print(i)
 holds(box: Interval[f32]) -> bool := 1.5 in box
