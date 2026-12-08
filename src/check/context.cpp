@@ -22,10 +22,12 @@ std::string_view Context::textOf(base::Span span) const {
 }
 
 // The depth a new copy of the definition, made in `caller`, would have: one more than the nearest copy of the same
-// definition among the copies whose calls led here, or 1. The walk grows with that chain, which the limit bounds.
+// definition among the copies whose calls led here, or 1. The walk grows with that chain, which the limit bounds. An
+// unnamed function with other types put in counts as the one it is made from.
 std::uint32_t Context::copyDepth(std::uint32_t definition, std::optional<std::uint32_t> caller) const {
+    const auto originOf = [&](std::uint32_t id) { return functions[id].madeFrom.value_or(id); };
     for (std::optional<std::uint32_t> at = caller; at; at = copies[*at].madeIn) {
-        if (copies[*at].definition == definition && copies[*at].given.empty()) {
+        if (originOf(copies[*at].definition) == originOf(definition) && copies[*at].given.empty()) {
             return copies[*at].depth + 1;
         }
     }
@@ -57,8 +59,10 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
     }
     const bool namedByTypes = std::ranges::any_of(
         info.parameterTypes, [](const std::optional<program::Type>& type) { return !type.has_value(); });
+    // An unnamed function has the types of the body it is made in, even `() => x`, which has no inputs.
+    const bool dependsOnCall = namedByTypes || info.isUnnamed;
     // A filler's depth is its copy's, checked when the filler calls it.
-    const std::uint32_t depth = namedByTypes && !filler ? copyDepth(definition, caller) : 1;
+    const std::uint32_t depth = dependsOnCall && !filler ? copyDepth(definition, caller) : 1;
     if (depth > static_cast<std::uint64_t>(checkOptions.maxCopyDepth)) {
         return std::nullopt;
     }
@@ -76,7 +80,7 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
     }
     const auto id = static_cast<std::uint32_t>(copies.size());
     // A filler's mistakes, in a default, are held with a note naming its call even with every type written.
-    const bool held = namedByTypes || filler;
+    const bool held = dependsOnCall || filler;
     copies.push_back({.definition = definition,
                       .scratch = checkingWritten,
                       .function = function,
@@ -214,11 +218,15 @@ std::vector<diagnostics::Note> callNotes(const Context& context, std::uint32_t f
             chain.push_back({.text = fillerNote(context, copy), .span = copy.madeBy});
             continue;
         }
+        const std::string untyped = untypedParameters(context, copy);
+        if (untyped.empty()) {
+            // `() => x` has no types of its own to tell.
+            continue;
+        }
         const std::string which =
-            chain.empty() ? "this copy"
+            at == failing ? "this copy"
                           : std::format("this copy of `{}`", context.nameOf(context.functions[copy.definition]));
-        chain.push_back({.text = std::format("{} in {}, made by the call", untypedParameters(context, copy), which),
-                         .span = copy.madeBy});
+        chain.push_back({.text = std::format("{} in {}, made by the call", untyped, which), .span = copy.madeBy});
     }
     const auto limit = static_cast<std::size_t>(context.checkOptions.maxCallNotes);
     if (limit == 0 || chain.size() <= limit) {

@@ -21,6 +21,8 @@ How `integrate(x => k * x, 0, 1)` is read, checked and run. Decided in `docs/des
 - **`makeUnnamed`** makes a definition (`FunctionInfo::isUnnamed`) for each body it is made in, so the types it keeps are known, and the walk jumps over its nodes. `Context::functions` is a deque, so a definition being read stays where it is.
 - **Its first parameter is the function value,** as a method's is `self`, and a call of it goes the way of a method's. `defineKept` reads each kept variable out of it, as a local that can't change.
 - **Every name it uses is looked up where it is written** (`namesUsed`), so an unknown one is told once, with no notes about copies. Its inputs may have the name of a variable outside. A const or a `T` keeps its meaning (`keptMeanings`).
+- **Given back by a generic function** and checked where it is written, its `T`s become the call's types (`replacedInFunction`): a definition of its own, `madeFrom` the first, made once for the types it uses (`typesUsed`). So two ways to one function give one type, and the cost grows with the types it is used with.
+- **One with no inputs, `() => x`,** still has the types of the body it is made in, so the depth limit and a mistake's notes go through it; it gets no note of its own.
 
 ## Calling one
 

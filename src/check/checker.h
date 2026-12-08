@@ -64,6 +64,8 @@ struct FunctionInfo {
     std::vector<base::NameId> keptNames = {};
     std::vector<base::Span> keptSpans = {};
     std::vector<std::pair<base::NameId, Binding>> keptMeanings = {};
+    // One given back by a generic function, that function's `T`s made other types: the definition it is made from.
+    std::optional<std::uint32_t> madeFrom = std::nullopt;
     // A line of an interface, what it asks for: it has no body and no copies (InterfaceInfo::asked).
     bool isAsked = false;
     // Such a line of a built-in interface, as it would be written; it has no nodes.
@@ -545,6 +547,11 @@ struct Context {
     std::string describeFunction(program::Type type) const;
     program::Type withSignature(program::Type function, program::Type signature);
     program::Type anyFunction(program::Type signature);
+    // Unnamed functions with other types put in, by the definition each is made from and the types it uses.
+    std::map<std::pair<std::uint32_t, std::vector<program::Type>>, program::Type> functionsMadeFrom = {};
+    program::Type replacedInFunction(program::Type type, const std::vector<program::Type>& from,
+                                     const std::vector<program::Type>& to);
+    std::vector<program::Type> typesUsed(const FunctionInfo& unnamed) const;
     // `f64 -> f64` where only a value's type goes so far.
     void reportFunctionType(base::Span span);
     static void addParameter(FunctionInfo& info, base::NameId name, base::Span span, std::optional<program::Type> type);
