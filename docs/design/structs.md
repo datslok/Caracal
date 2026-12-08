@@ -149,6 +149,21 @@ describe(shape: HasArea) :=
 
 **Why:** the first line is then true: whatever implements `HasArea` works. The mistake is in the function, so the error is there too, as a proof "for all shapes with an area" can't use a radius. Rust and Swift do the same. Weighed: complaining only when someone passes a `Square` (C++), looser, but the first line promises more than the function keeps. A script may still leave the type out, `describe(shape)`, and use anything. It follows that `a + b` with `a: Adds, b: Adds` is an error, as the two may be two types; one type for both is `[T: Adds](a: T, b: T)` ([functions](functions.md)).
 
+**Rule (the user's, Dec 8 2026): an interface may ask for a field,** as for a method:
+
+```
+HasPosition := interface
+    position: Vec2
+
+show(thing: HasPosition) := print(thing.position)
+moveHome(thing: mut HasPosition) := thing.position = Vec2(0, 0)
+```
+
+- **A stored field of that name and exactly that type;** a method of the name doesn't count. A named tuple's part does (told to the user, Dec 8 2026).
+- **A `private` field won't count,** so no interface gets round a struct's rule.
+
+**Why:** plain data needs no getter or setter in every struct, and games and simulations are full of things that have a position or a mass; a value with a rule or a calculation is asked for as a method. A read costs what any field's does. Swift allows both *(from memory)*. Weighed: methods only (Rust, Go), one kind of thing to ask for, and a struct may store it or work it out, but each struct then writes a method only handing a field over, under another name, as the two can't share one. Against it: a circle storing its diameter can't implement `radius: f64`; a calculated value that looks like a field (Python, Swift) could be added later and break no program.
+
 ## Reflection while compiling
 
 **Rule (the user's): code can loop over a struct's fields, and the compiler unrolls the loop while compiling.**

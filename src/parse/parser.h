@@ -114,6 +114,7 @@ private:
     bool parseInterface();
     bool openMembers(NodeKind start, Opened block, const std::string& lines, const std::string& has);
     bool parseField();
+    bool parseTypedField();
     bool parseImplements();
     bool parseRequirement();
     bool parseExpressionLine();

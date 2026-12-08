@@ -135,5 +135,5 @@ CARACAL_NODE(structure, untilStart, structStart)
 CARACAL_NODE(implementsLine, untilStart, implementsStart)
 // A method or an operator an interface asks for, as a function without its `:=` and body; at its last token.
 CARACAL_NODE(requirement, untilStart, functionStart)
-// At the `:=`: a block of requirements; an errorStatement for a line that couldn't be read.
+// At the `:=`: a block of requirements and fields, each a typedParameter; an errorStatement for a line that couldn't be read.
 CARACAL_NODE(interfaceDefinition, untilStart, interfaceStart)

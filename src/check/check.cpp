@@ -487,7 +487,7 @@ void checkAsked(Context& context, InterfaceInfo& interface, FunctionInfo& asked)
                                                             context.names.text(asked.parameterNames[index])));
         }
         if (asked.defaults[index]) {
-            refuse(asked.parameterSpans[index], "a default goes in each struct's own method, not in an interface");
+            refuse(asked.parameterSpans[index], "a default goes in each struct, not in an interface");
         }
     }
     if (!asked.symbol) {
@@ -506,21 +506,26 @@ void checkAsked(Context& context, InterfaceInfo& interface, FunctionInfo& asked)
 void readInterface(Context& context, InterfaceInfo& interface) {
     const TreeShape shape(context.tree, interface.nodes);
     for (const std::uint32_t line : memberLines(shape, interface.nodes)) {
-        if (context.node(line).kind != parse::NodeKind::requirement) {
+        const std::uint32_t begin = shape.subtreeBegin(line);
+        FunctionInfo asked = {.isAsked = true, .nodes = {.begin = begin, .end = line + 1}, .name = {}, .nameSpan = {}};
+        const bool isNamed = context.tokenKind(begin) == lex::TokenKind::name;
+        asked.name = isNamed ? context.nameAt(begin) : base::NameId{};
+        asked.nameSpan = context.nodeSpan(isNamed ? begin : begin + 1);
+        if (readParameter(context, shape, asked, line)) {
+            asked.asksField = true;
+            asked.returnWritten = true;
+            asked.writtenReturnType = asked.parameterTypes.front();
+        } else if (context.node(line).kind == parse::NodeKind::requirement) {
+            if (isNamed) {
+                asked.methodOf = context.thisType();
+            } else {
+                asked.symbol = context.tokenKind(begin + 1);
+            }
+            readSignature(context, asked);
+        } else {
             interface.broken = true;
             continue;
         }
-        const std::uint32_t begin = shape.subtreeBegin(line);
-        FunctionInfo asked = {.isAsked = true, .nodes = {.begin = begin, .end = line + 1}, .name = {}, .nameSpan = {}};
-        if (context.tokenKind(begin) == lex::TokenKind::name) {
-            asked.methodOf = context.thisType();
-            asked.name = context.nameAt(begin);
-            asked.nameSpan = context.nodeSpan(begin);
-        } else {
-            asked.symbol = context.tokenKind(begin + 1);
-            asked.nameSpan = context.nodeSpan(begin + 1);
-        }
-        readSignature(context, asked);
         checkAsked(context, interface, asked);
         interface.asked.push_back(std::move(asked));
     }

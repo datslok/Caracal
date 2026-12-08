@@ -131,3 +131,35 @@ print(greet(Cat(9)))
 )");
     CHECK_EQUAL(run.output, "9\n");
 }
+
+// A field asked for is read and changed where it lies; a named tuple's part is one too.
+TEST(interfaceMayAskForAField) {
+    const ProgramRun run = buildAndRun("interfaceField", R"(Vec2 := struct
+    x: f64
+    y: f64
+
+HasPosition := interface
+    position: Vec2
+    name(self) -> i64
+
+HasX := interface
+    x: f64
+
+Ball := struct
+    implements HasPosition
+    mass: f64
+    position: Vec2
+    name(self) := 7
+
+show(thing: HasPosition) := print(thing.name(), thing.position)
+moveHome(thing: mut HasPosition) := thing.position = Vec2(0, 0)
+xOf(thing: HasX) := thing.x
+
+b := Ball(1, Vec2(3, 4))
+show(b)
+moveHome(b)
+show(b)
+print(xOf(Vec2(5, 6)), xOf((x := 8.5, y := 1)))
+)");
+    CHECK_EQUAL(run.output, "7 Vec2(x = 3.0, y = 4.0)\n7 Vec2(x = 0.0, y = 0.0)\n5.0 8.5\n");
+}

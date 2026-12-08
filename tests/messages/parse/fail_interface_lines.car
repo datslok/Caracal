@@ -3,13 +3,17 @@ Wrong := interface
     # message at 23: interface-line: an interface only says what a method takes and gives; its body goes in each struct (2)
     # help: end the line before the `:=`
     area(self) -> f64 := 1.0
-    # message at 5: interface-line: an interface asks for methods and operators, not fields (6)
-    radius: f64
+    # message at 13: misplaced-mut: `mut` is for a function's parameters; a field changes as the variable holding it does (3)
+    radius: mut f64
+    # message at 12: expected-expression: expected an expression, such as a name or a number (0)
+    radius:
+    # message at 17: expected-end-of-line: expected the end of the line; one statement goes on a line (5)
+    radius: f64 extra
     # message at 5: not-built-yet: an interface made of other interfaces isn't built yet (10)
     implements Other
-    # message at 5: interface-line: expected a method, as in `area(self) -> f64` (1)
+    # message at 5: interface-line: expected a method, as in `area(self) -> f64`, or a field, as in `radius: f64` (1)
     5
-    # message at 5: interface-line: expected a method, as in `area(self) -> f64` (4)
+    # message at 5: interface-line: expected a method, as in `area(self) -> f64`, or a field, as in `radius: f64` (4)
     draw
     # message at 16: expected-end-of-line: expected the end of the line; one statement goes on a line (5)
     draw(self) extra

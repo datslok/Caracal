@@ -121,6 +121,39 @@ void BodyChecker::checkGiven(const Given& given, const FunctionInfo& asked, Type
     }
 }
 
+// A struct's field, or a tuple's named part, of exactly the type asked for, as a function may also write it.
+void BodyChecker::checkFieldAsked(const FunctionInfo& asked, Type actual, Fit& fit) {
+    const std::string_view name = context.names.text(asked.name);
+    const Type wanted = context.withThisType(*asked.writtenReturnType, actual);
+    std::vector<base::NameId> fields;
+    if (context.program.types.hasParts(actual)) {
+        fields = context.program.types.shape(actual).names;
+    }
+    const auto found = std::ranges::find(fields, asked.name);
+    if (found != fields.end()) {
+        const Type type = context.program.types.shape(actual).parts[static_cast<std::size_t>(found - fields.begin())];
+        if (type != wanted) {
+            fit.misfits.push_back(
+                {.asked = &asked,
+                 .why = std::format("its `{}` is {}, not {}", name, describe(type), describe(wanted))});
+        }
+        return;
+    }
+    if (context.program.types.isStruct(actual) && methodNamed(actual, asked.name)) {
+        fit.misfits.push_back({.asked = &asked, .why = std::format("its `{}` is a method, not a field", name)});
+        return;
+    }
+    std::vector<std::string_view> candidates;
+    for (const base::NameId field : fields) {
+        candidates.push_back(context.names.text(field));
+    }
+    const std::optional<std::size_t> closest = closestName(name, candidates);
+    fit.misfits.push_back(
+        {.asked = &asked,
+         .why = std::format("it has no field `{}`", name),
+         .hint = closest ? std::format("is `{}` meant to be `{}`?", candidates[*closest], name) : ""});
+}
+
 void BodyChecker::checkOperatorAsked(const FunctionInfo& asked, Type actual, base::Span at, Fit& fit) {
     const lex::TokenKind symbol = *asked.symbol;
     std::vector<Operand> sides;
@@ -241,7 +274,9 @@ BodyChecker::Fit BodyChecker::fitOf(Type type, std::uint32_t interface, base::Sp
     open.push_back(question);
     Fit fit;
     for (const FunctionInfo& asked : info.asked) {
-        if (asked.symbol) {
+        if (asked.asksField) {
+            checkFieldAsked(asked, type, fit);
+        } else if (asked.symbol) {
             checkOperatorAsked(asked, type, at, fit);
         } else {
             checkMethodAsked(asked, type, at, open, fit);
@@ -305,9 +340,10 @@ std::vector<diagnostics::Help> BodyChecker::misfitHelp(std::uint32_t interface,
             helps.push_back({.text = misfit.hint});
         }
         const parse::NodeRange nodes = misfit.asked->nodes;
-        const std::string_view line =
-            context.textOf(joined(context.nodeSpan(static_cast<std::uint32_t>(nodes.begin)),
-                                  context.nodeSpan(static_cast<std::uint32_t>(nodes.end - 1))));
+        // A field's line ends with its type's root, before the annotation's node and its own, both at the `:`.
+        const std::size_t last = nodes.end - (misfit.asked->asksField ? 3 : 1);
+        const std::string_view line = context.textOf(joined(context.nodeSpan(static_cast<std::uint32_t>(nodes.begin)),
+                                                            context.nodeSpan(static_cast<std::uint32_t>(last))));
         if (!line.contains('\n')) {
             helps.push_back({.text = std::format("`{}` asks for `{}`",
                                                  context.names.text(context.interfaces[interface].name), line)});

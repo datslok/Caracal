@@ -228,3 +228,34 @@ Both := struct
     x: i64
     meetRight(self, other: Right) -> i64 := 1
     meetLeft(self, other: Left) -> i64 := 2
+
+# A field asked for.
+HasRadius := interface
+    radius: f64
+radiusOf(x: HasRadius) := x.radius
+Ring := struct
+    # message at 16: doesnt-implement: `Ring` implements `HasRadius`, but it has no field `radius` (9)
+    # help: is `raduis` meant to be `radius`?
+    # help: `HasRadius` asks for `radius: f64`
+    implements HasRadius
+    raduis: f64
+Disc := struct
+    # message at 16: doesnt-implement: `Disc` implements `HasRadius`, but its `radius` is a method, not a field (9)
+    # help: `HasRadius` asks for `radius: f64`
+    implements HasRadius
+    diameter: f64
+    radius(self) := self.diameter / 2
+Wheel := struct
+    # message at 16: doesnt-implement: `Wheel` implements `HasRadius`, but its `radius` is an i64, not an f64 (9)
+    # help: `HasRadius` asks for `radius: f64`
+    implements HasRadius
+    radius: i64
+# message at 10: doesnt-implement: an i64 doesn't implement `HasRadius`: it has no field `radius` (1)
+# help: `HasRadius` asks for `radius: f64`
+radiusOf(5)
+# message at 10: doesnt-implement: a tuple (radius: i64, width: f64) doesn't implement `HasRadius`: its `radius` is an i64, not an f64 (27)
+# help: `HasRadius` asks for `radius: f64`
+radiusOf((radius := 1, width := 2.0))
+# message at 10: doesnt-implement: a tuple (f64, f64) doesn't implement `HasRadius`: it has no field `radius` (10)
+# help: `HasRadius` asks for `radius: f64`
+radiusOf((1.0, 2.0))
