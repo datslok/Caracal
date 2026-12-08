@@ -297,3 +297,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `wait-mistake` (Dec 8 2026)
 
 - The user asked why a wait went on after the tests had passed: `tail -f` doesn't stop by itself, counted in `docs/MISTAKES.md`.
+
+### `roadmap-order` (Dec 8 2026)
+
+- The user asked for the roadmap to be reordered rather than worked out of order: phase 4's open steps, scattered among the done ones, are now one list in working order.
+- The rest of structs comes before lists, as `List[T]` reuses `Pair[T]`'s filled-in blanks; the benchmark comes right after the particle box it times.
