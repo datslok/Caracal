@@ -229,7 +229,7 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
         }
         const Type wanted = context.withThisType(*asked.parameterTypes[index], actual);
         const std::optional<Type> taken = method.parameterTypes[index];
-        if (taken && !fits({.kind = OperandKind::value, .type = wanted}, *taken)) {
+        if (taken && !takes(method, index, {.kind = OperandKind::value, .type = wanted})) {
             misfit(
                 std::format("its `{}` takes {} for `{}`, not {}", name, describe(*taken), parameter, describe(wanted)));
             return;

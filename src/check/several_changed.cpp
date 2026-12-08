@@ -94,7 +94,7 @@ void BodyChecker::changeVariable(std::uint32_t target, const Operand& value, con
     if (!local || value.kind == OperandKind::error || !isValue(value)) {
         return;
     }
-    if (!fits(value, variable.type)) {
+    if (!meets(value, variable.type)) {
         const std::string_view text = context.names.text(name);
         context.report(diagnostics::Kind::mismatchedTypes, value.span,
                        written.empty() ? std::format("`{}` is {}, but this is {}", text, describe(variable.type),
@@ -108,7 +108,7 @@ void BodyChecker::changeVariable(std::uint32_t target, const Operand& value, con
                        std::format("`{}` changes twice on this line", context.names.text(name)));
         return;
     }
-    changes.push_back({.local = *local, .value = materialize(value, variable.type)});
+    changes.push_back({.local = *local, .value = widened(value, variable.type, value.span)});
 }
 
 } // namespace check

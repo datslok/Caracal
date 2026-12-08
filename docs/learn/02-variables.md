@@ -49,6 +49,20 @@ print(speed)
 
 A written number takes the type it meets, so the `3` here becomes the decimal 3.0.
 
+A whole number in a variable does the same wherever a decimal is expected:
+
+```car
+laps := 4
+distance: f64 = laps
+print(distance, laps)
+```
+
+```output
+4.0 4
+```
+
+`laps` itself stays whole. The other way is an error, since 2.5 could become 2 or 3: you say which, with `floor` or `round`.
+
 ## Try it
 
 - Predict what this prints, then run it: `total := 10`, `total -= 4`, `total *= 3`, `print(total)`.

@@ -268,13 +268,14 @@ void addPair(std::vector<Case>& cases, const Value& left, const Value& right) {
     add(std::format("clamp({}, {})", left.code, right.code), clampToInterval(left, right));
 }
 
-// Whether `x: type = value` is allowed: its own type, or one a written value can take.
+// Whether `x: type = value` is allowed: its own type, a decimal for a whole number, or one a written value can take.
+// take.
 bool mayBecome(const Value& value, const std::string& type) {
     if (value.sort == Sort::notAValue) {
         return false;
     }
     if (!isWritten(value)) {
-        return value.type == type;
+        return value.type == type || (value.sort == Sort::whole && isDecimal(type));
     }
     switch (value.sort) {
     case Sort::whole:

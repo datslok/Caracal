@@ -1,0 +1,51 @@
+# A whole number becomes a decimal where one is expected; nothing else changes type by itself.
+half(x: f64) := x / 2
+single: f32 = 1.5
+g := 9.81
+n := 3
+# message at 6: wrong-argument-type: `half` takes an f64 here, but this is an f32 (6)
+half(single)
+# message at 14: mismatched-types: `whole` is an i64, but this is an f64 (1)
+whole: i64 = g
+# message at 20: mismatched-types: `ball` is a tuple (i64, f64), but this is a tuple (f64, i64) (6)
+ball: (i64, f64) = (g, n)
+pair := (g, n)
+# message at 20: mismatched-types: `kept` is a tuple (i64, f64), but this is a tuple (f64, i64) (4)
+kept: (i64, f64) = pair
+named := (low := n, high := n)
+# message at 32: part-names-differ: `high` and `low` are swapped (5)
+other: (high: f64, low: f64) = named
+# message at 6: wrong-argument-type: `half` takes an f64 here, but this is a bool (4)
+half(true)
+
+# A `mut` parameter changes the variable itself, so it converts nothing, a method's as an interface asks for it too.
+grow(x: mut f64) := x *= 2
+growPair(p: mut (f64, f64)) := p[0] *= 2
+whole2 := (n, n)
+# message at 6: wrong-argument-type: `grow` takes an f64 here, but this is an i64 (1)
+# help: `grow` changes it, so nothing is converted
+grow(n)
+# message at 10: wrong-argument-type: `growPair` takes a tuple (f64, f64) here, but this is a tuple (i64, i64) (6)
+# help: `growPair` changes it, so nothing is converted
+growPair(whole2)
+
+Fills := interface
+    fill(self, total: mut i64)
+
+Tank := struct
+    # message at 16: doesnt-implement: `Tank` implements `Fills`, but its `fill` takes an f64 for `total`, not an i64 (5)
+    # help: `Fills` asks for `fill(self, total: mut i64)`
+    implements Fills
+    level: f64
+    fill(self, total: mut f64) := total += self.level
+
+# What a method gives isn't converted: the type asked for is the one it has.
+HasArea := interface
+    area(self) -> f64
+
+Tile := struct
+    # message at 16: doesnt-implement: `Tile` implements `HasArea`, but its `area` gives an i64, not an f64 (7)
+    # help: `HasArea` asks for `area(self) -> f64`
+    implements HasArea
+    side: i64
+    area(self) := self.side^2

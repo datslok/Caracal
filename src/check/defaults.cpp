@@ -29,7 +29,7 @@ void BodyChecker::checkDefaults() {
             checkNodes(*info->defaults[index]);
             defaultOf.reset();
             const Operand value = pop();
-            if (value.kind != OperandKind::error && isValue(value) && type != Type::nothing && !fits(value, type)) {
+            if (value.kind != OperandKind::error && isValue(value) && type != Type::nothing && !meets(value, type)) {
                 reportMisfit(value, type, info->parameterSpans[index],
                              std::format("`{}` is {}, but this is {}", context.names.text(name), describe(type),
                                          describeOperand(value)));
@@ -103,14 +103,14 @@ void BodyChecker::takeDefault(std::size_t parameter) {
     if (value.kind == OperandKind::error || !isValue(value)) {
         return;
     }
-    if (declared && !fits(value, *declared)) {
+    if (declared && !meets(value, *declared)) {
         reportMisfit(value, *declared, info->parameterSpans[parameter],
                      std::format("`{}` is {}, but this is {}", context.names.text(name), describe(*declared),
                                  describeOperand(value)));
         return;
     }
     const Type type = declared.value_or(defaultType(value));
-    const program::InstructionId stored = materialize(value, type);
+    const program::InstructionId stored = widened(value, type, value.span);
     const auto local = static_cast<std::uint32_t>(body().locals.size());
     body().locals.push({.name = name, .type = type, .storage = program::LocalId{.value = local}});
     // A `mut` one with a default was reported; as a variable its call says nothing more.

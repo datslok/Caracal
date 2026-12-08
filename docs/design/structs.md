@@ -133,7 +133,7 @@ For `Mass`, `Ordered` asks for `(a: Mass) < (b: Mass) -> bool`, so a mass never 
 **As built** (told to the user, Dec 8 2026):
 
 - **An interface is a parameter's type,** `show(shape: HasArea)` or `grow(shape: mut HasArea)`: one fast version per type. Two such parameters may be two types, a `Circle` and a `Square`. A field, a list or a return type of one waits.
-- **A method fits** with as many parameters as asked, each taking the type asked or any, and giving the type asked. One without `->` in the interface gives nothing. It may only look where the interface allows a change, never the other way.
+- **A method fits** with as many parameters as asked, each taking the type asked (an `f64` takes an `i64`) or any, and giving the type asked. One without `->` in the interface gives nothing. It may only look where the interface allows a change, never the other way.
 - **Numbers, bools and tuples fit too,** by their built-in operators: an `i64` has `+` giving an `i64`, but its `/` gives an `f64`.
 - **An interface's line** has every type written and no default.
 

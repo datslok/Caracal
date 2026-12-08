@@ -9,7 +9,7 @@ How `HasArea := interface` is read, and how a call knows its argument fits. Deci
 - **A parameter taking an interface is one with its type left out** (`FunctionInfo::parameterInterfaces`): a copy per argument type ([calls.md](calls.md)), so nothing is looked up as the program runs. The call checks the argument first (`takenByInterface`), and `bodyNeededAt` makes no copy for one that doesn't fit.
 - **Whether a type fits** (`fitOf`): each thing asked for, in order, every lack collected.
     - A field (`asksField`): a struct's, or a tuple's named part, of exactly that type, as a `mut` function may write it.
-    - A method: as many parameters, each taking what is asked, none `mut` where the interface only looks, and the same type given.
+    - A method: as many parameters, each taking what is asked as a call would (`takes`), none `mut` where the interface only looks, and the same type given.
     - An operator: what using it would give, `fittingVersions` for a struct and `builtInResult` for the rest. `every_type_test.cpp` holds the second to what the operators really do.
 - **Once for each type and interface** (`Context::fits`), so a call costs a lookup however large the interface.
 - **A return type left out** must be worked out first: `Fit::needs` is the method's copy, and the body asking pauses for it, as at a call.
