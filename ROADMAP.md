@@ -176,7 +176,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
 - [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](docs/architecture/generics.md): `generic-blanks`
     - [ ] A `T` inside another type, `p: (T, T)`, with lists; a default for a `T`
-- [ ] Lists, windows and `end`; `shared` and `weak`; arenas
+- [x] The last position is `last`, not `end`, which is free as a name (intervals.md): `last-for-end`
+- [ ] Lists, windows and `last`; `shared` and `weak`; arenas
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
     - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps

@@ -17,7 +17,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | functions read module globals | functions see the script's `const`s and functions, not its variables | syntax.md |
 | `x ** 2`, `2 ** -1`, `10 ** k` | `x^2`; `10^-3` is `0.001` (a written negative power gives a decimal); `10^k` with `k` negative stops: `10.0^k` | syntax.md, powers.md |
 | `range(n)`, `range(0, 10, 2)` | `0 ..< n`; `1 .. n` includes n; `0 <.. 1` leaves 0 out; `0 .. 10 by 2`; spaces round `..` and `..<`; `a .. b` is an interval (`2.5 in 0 .. 10` true), `a .. b by c` a range of points; `5 .. 1` empty, warned when written; counting down needs `by -1` | intervals.md |
-| `u[-1]`, `u[1:-1]` | `u[end]`, `u[1 .. end - 1]`; `end` is the last position; negatives are errors | intervals.md |
+| `u[-1]`, `u[1:-1]` | `u[last]`, `u[1 .. last - 1]`; `last` is the last position; negatives are errors | intervals.md |
 | `u[1:3]` copies | `u[1 .. 3]` is a window into `u` (positions 1, 2, 3) | memory.md |
 | `b = a` shares a list | `b := a` moves it (if `a` is unused after) or is an error: `b := a.copy()` | memory.md |
 | `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` means "is of type" (and ends a block's first line) | syntax.md |
@@ -45,13 +45,13 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls":` | tests.md |
 
-**Keywords:** Python's spellings (but `true false`) plus `const mut struct interface private use raises test shared weak where end by keep implements ThisType`, all reserved now (names.md).
+**Keywords:** Python's spellings (but `true false`) plus `const mut struct interface private use raises test shared weak where last by keep implements ThisType`, all reserved now (names.md).
 
 **Same as Python:** indentation (spaces only; tabs are errors; only brackets join lines, no `\` at a line's end), `#` comments, `//` floor division, `%` remainder, `/` real division (also on integers), `if`/`for`/`while`, `try:`/`except`, tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
 
 **One-line bodies** as in Python, after a function's `:=` too: `if n < 2: return n`, `f(b: mut) := b.x -= 1`; but no `;` joining two instructions on a line (syntax.md).
 
-**From other languages:** `:=` and `name: T = v` (Odin, Jai), generics in `[ ]` with `T: Bound` and `where` (Python 3.12, Rust, Swift), embedding (Go), Greek, subscript and prime names (`v₀`, `x′`), `\theta` + Tab (Julia), `end` in brackets (Julia), units after a number `9.81 m/s^2` (built in, like F#), test blocks (Zig).
+**From other languages:** `:=` and `name: T = v` (Odin, Jai), generics in `[ ]` with `T: Bound` and `where` (Python 3.12, Rust, Swift), embedding (Go), Greek, subscript and prime names (`v₀`, `x′`), `\theta` + Tab (Julia), `last` in brackets (Julia's `end`), units after a number `9.81 m/s^2` (built in, like F#), test blocks (Zig).
 
 **Maths symbols:** `≤ ≥ ≠ ∈ √ ↦ ∞` mean the same as `<= >= != in sqrt => inf`; `∂ ∇` are reserved; superscripts are powers (`r²` is `r^2`, `x⁻¹` is `x^-1`, one letter too: `2ⁿ` is `2^n`), never part of a name.
 

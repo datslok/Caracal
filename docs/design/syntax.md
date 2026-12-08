@@ -102,7 +102,7 @@ fall(t: f32) -> f32 :=
 
 ## Intervals, ranges and slices use `..`
 
-`1 .. n`, `0 ..< n`, `0 <.. 1`, `0 .. 10 by 2`, `u[1 .. end - 1]`: [intervals.md](intervals.md).
+`1 .. n`, `0 ..< n`, `0 <.. 1`, `0 .. 10 by 2`, `u[1 .. last - 1]`: [intervals.md](intervals.md).
 
 ## Brackets when the order is unclear
 
