@@ -162,8 +162,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] Their message says "doesn't implement", the user's choice (structs.md): `implement-wording`
     - [x] An interface may ask for a field, `position: Vec2` (structs.md): `interface-fields`
     - [x] Generics researched ([GENERICS.md](docs/research/GENERICS.md)): `research-generics`
-    - [ ] Its four questions decided (its last section), before the next line
-    - [ ] A function taking an interface uses only what it asks for, checked where written (structs.md); with generics
+    - [x] `print` takes anything, also where an interface doesn't ask for it (structs.md): `decide-print-anything`
+    - [ ] Its three other questions decided (its last section), before the next line
+    - [ ] A function taking an interface uses only what it asks for, and `print`, checked where written (structs.md); with generics
     - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (structs.md)
     - [ ] Defining `<` on your own types, with `Ordered`; `@`, with matrices
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
