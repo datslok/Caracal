@@ -235,3 +235,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `research-ordered` (Dec 8 2026)
 
 - Swift and Julia make `<=` from `<` in two ways, which disagree on `nan` and on two values level in order but not equal; so it is the user's to choose.
+
+### `decide-less-or-equal` (Dec 8 2026)
+
+- The user chose B, decided only, not built: `<=` is "`<` or `==`", a hand-written `<=` used instead, with a warning where `<` compares fewer fields than `==`. Claude first recommended "not `b < a`"; the user's liking for the maths led to a second look, which changed the recommendation.

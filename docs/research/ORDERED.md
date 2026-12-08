@@ -28,8 +28,8 @@ Swift lets a type replace any of the four too: all are in the protocol, three wi
 
 ## What it leaves Caracal to decide
 
-- Whether `<` gives `>`, `<=` and `>=`, and which `<=`.
-- Whether an `f64` is `Ordered`, with `nan`.
+- Whether `<` gives `>`, `<=` and `>=`, and which `<=` (decided Dec 8 2026, all three, "`a < b` or `a == b`", [comparisons](../design/comparisons.md)).
+- Whether an `f64` is `Ordered`, with `nan`: it follows from a decided rule, numbers fitting an interface by their built-in operators ([interfaces](../design/interfaces.md)), so yes, as in Swift.
 - Whether `Ordered` is built in, or written in each program.
 
 [jl]: https://raw.githubusercontent.com/JuliaLang/julia/master/base/operators.jl
