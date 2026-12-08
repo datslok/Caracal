@@ -34,7 +34,8 @@ TEST(twoNeighboursSwappedAreOneEdit) {
 }
 
 TEST(theLimitIsAThirdOfTheLetters) {
-    CHECK_EQUAL(check::suggestionLimit(1), 1u);
+    CHECK_EQUAL(check::suggestionLimit(1), 0u);
+    CHECK_EQUAL(check::suggestionLimit(2), 1u);
     CHECK_EQUAL(check::suggestionLimit(5), 1u);
     CHECK_EQUAL(check::suggestionLimit(6), 2u);
     CHECK_EQUAL(check::suggestionLimit(8), 2u);

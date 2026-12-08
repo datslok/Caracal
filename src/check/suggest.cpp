@@ -34,7 +34,8 @@ bool sameIgnoringCase(std::string_view first, std::string_view second) {
 } // namespace
 
 std::size_t suggestionLimit(std::size_t characters) {
-    return std::max<std::size_t>(characters, 3) / 3;
+    // One letter gets no guess: every other one-letter name would be one edit away.
+    return characters < 2 ? 0 : std::max<std::size_t>(characters, 3) / 3;
 }
 
 std::size_t editDistance(std::string_view first, std::string_view second) {

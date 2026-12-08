@@ -225,3 +225,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Lesson 7 is a page of its own, one topic a page. `examples/projectile.car` replaces `ball_throw.car`, which the user found cryptic: it showed every feature instead of one story. Its steps of 1 ms land at 40.77 m, as the formula v² sin(2θ) / g says.
 - Found writing it: `π` isn't built in, though functions.md and structs.md write `pi` with no import; each program defines its own until that is decided.
+
+### `built-in-pi` (Dec 8 2026)
+
+- The user chose both `π` and `pi`. Two rows in `builtIns()`, not a maths symbol in the lexer, so `π₀` stays an ordinary name.
+- "Did you mean" counted every one-letter name as one edit from any other, so an unknown `x` would have been told `π` (`π` itself had been told `g`): one letter now gets no guess but its capital.
+- Planted bug caught: the f32 value π rounded down to 3.0.

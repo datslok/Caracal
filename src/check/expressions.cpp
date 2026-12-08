@@ -7,6 +7,7 @@
 #include <cmath>
 #include <format>
 #include <limits>
+#include <numbers>
 #include <optional>
 
 namespace check {
@@ -239,6 +240,11 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
                 .span = span,
                 .decimal = std::numeric_limits<double>::quiet_NaN(),
                 .decimalF32 = std::numeric_limits<float>::quiet_NaN()};
+    case BindingKind::pi:
+        return {.kind = OperandKind::decimalNumber,
+                .span = span,
+                .decimal = std::numbers::pi_v<double>,
+                .decimalF32 = std::numbers::pi_v<float>};
     case BindingKind::type:
         return {.kind = OperandKind::type, .span = span, .type = static_cast<Type>(binding.id)};
     case BindingKind::box:

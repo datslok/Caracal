@@ -5,8 +5,6 @@ a, b := 1, 2
 # message at 4: const-cant-change: `k` is a const, which can't change (1)
 a, k = 3, 4
 # message at 1: unknown-name: `c` isn't defined (1)
-# help: did you mean `k`? It's defined on line 3
-# fix maybe: 1 (1) "k"
 c, b = 1, 2
 # message at 8: mismatched-types: only a tuple unpacks into several names, but this is a whole number (1)
 a, b = 5

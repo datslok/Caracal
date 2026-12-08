@@ -281,6 +281,9 @@ std::vector<BuiltIn> builtIns() {
         {.text = "print", .kind = BindingKind::print},
         {.text = "inf", .kind = BindingKind::infinity},
         {.text = "nan", .kind = BindingKind::notANumber},
+        {.text = "pi", .kind = BindingKind::pi},
+        // The Greek letter: a name, not a symbol, as a longer name may hold it.
+        {.text = "\U000003C0", .kind = BindingKind::pi},
     };
     for (const MathsName& maths : mathsNames()) {
         words.push_back(
