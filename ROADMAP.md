@@ -118,6 +118,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [x] The README rewritten: a program that runs, the lessons listed (checked), what works today: `readme-rewrite`
 - [x] Mistakes split: those that can still happen, and those something automatic stops, uncounted: `mistakes-split`
 - [x] A hung test ends at its limit: the watchdog ends `tests.exe` at once, skipping LLVM's exit (testing.md): `watchdog-exit`
+- [x] The test window closes 10 s after a failure, not 60 (the user's choice): `failure-window`
 - [x] A test trying every operation on every type ([EVERY_TYPE_TEST.md](docs/research/EVERY_TYPE_TEST.md)): right or refused, no crash: `every-type-test`
     - [x] Found by it: `5 in pair`, a tuple, crashed the compiler; refused
     - [x] Found by it: a function with over 4 KB of variables didn't link; our own `__chkstk`, as decided (building.md)

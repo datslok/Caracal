@@ -87,7 +87,7 @@ Every run has a timeout (CLAUDE.md rule 11), built into `tests.exe` so it holds 
 
 - **Why a window:** Claude's shell has no visible console, so a run it starts shows on the user's screen.
 - **Python tests found, not listed:** a new `test_*.py` runs without being added anywhere; sorted by path (rule 9). It runs the user's Python, the one git's hooks run, not MSYS2's.
-- **On a failure** the window shows the log and stays open a minute, or until closed; no key closes it, so typing elsewhere cannot.
+- **On a failure** the window shows the log and stays open 10 s (the user's choice, Dec 8 2026), or until closed; no key closes it, so typing elsewhere cannot.
 - **Below-normal priority,** so a call or a game keeps the CPU while every core builds and tests.
 
 ## The progress bar
