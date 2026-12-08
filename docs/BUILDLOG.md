@@ -179,3 +179,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Rust, Swift and Carbon check a generic body once, where it is written; GCC, tried here, only per call. `ThisType`, a type no value has, is already the kind of thing Swift puts in `T`'s place.
 - The decided `double(x: Numeric) := 2 * x` wouldn't pass the decided check: nothing yet lets an interface say that a written `2` may meet its type. Four questions go to the user before building.
+
+### `decide-print-anything` (Dec 8 2026)
+
+- The user chose A, decided only, not built: `print` takes anything inside a function taking an interface. They asked first what it would show: the real value, `Circle(radius = 2.0)`.

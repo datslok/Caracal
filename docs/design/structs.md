@@ -149,6 +149,10 @@ describe(shape: HasArea) :=
 
 **Why:** the first line is then true: whatever implements `HasArea` works. The mistake is in the function, so the error is there too, as a proof "for all shapes with an area" can't use a radius. Rust and Swift do the same. Weighed: complaining only when someone passes a `Square` (C++), looser, but the first line promises more than the function keeps. A script may still leave the type out, `describe(shape)`, and use anything. It follows that `a + b` with `a: Adds, b: Adds` is an error, as the two may be two types; one type for both is `[T: Adds](a: T, b: T)` ([functions](functions.md)).
 
+**Rule (the user's, Dec 8 2026): `print` takes anything, there too:** `print(shape)` in `describe` shows the value it was given, `Circle(radius = 2.0)`, with nothing asked for. Not built yet; `==` must be asked for.
+
+**Why:** a quick `print` shows what's going on without changing the first line, and every struct prints by itself, so it can never fail. Swift does the same. Weighed: asking, `where S: Printable` (Rust), with no exception to the rule above, and a type such as a password could refuse, but one debugging `print` changes the first line, and those of the functions calling it. Against it: every type added later must print, functions too ([research](../research/GENERICS.md)).
+
 **Rule (the user's, Dec 8 2026): an interface may ask for a field,** as for a method:
 
 ```
