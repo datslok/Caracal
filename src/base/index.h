@@ -44,6 +44,11 @@ public:
         values.erase(values.begin() + static_cast<std::ptrdiff_t>(size), values.end());
     }
 
+    // Takes one out, those after it moving down.
+    void remove(IndexType index) {
+        values.erase(values.begin() + static_cast<std::ptrdiff_t>(index.value));
+    }
+
     std::size_t size() const {
         return values.size();
     }

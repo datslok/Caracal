@@ -5,6 +5,7 @@ add_library(lex STATIC
     numbers.cpp
     symbols.cpp
     indentation.cpp
+    long_lines.cpp
     keywords.cpp
     spelling.cpp
 )

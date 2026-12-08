@@ -1022,13 +1022,31 @@ bool Parser::parseTypedField() {
     return parseParameter(inside(Opened::structBlock) ? opens.back().firstDefault : none) && endLine();
 }
 
+// A body that is one value below its `:=` is what the function gives (the user's rule, docs/design/lines.md): the tree
+// is the one the value on the `:=` line would make, without a block. Moves only that value's nodes.
+void Parser::finishBodyValue() {
+    const OpenBlock opened = opens.back();
+    opens.pop_back();
+    tree.remove(opened.startNode);
+    current += 2;
+    finishOpened(opened);
+}
+
 // An expression on its own, or the target of `=` or `+=` and the like, then the value.
 bool Parser::parseExpressionLine() {
     const lex::TokenIndex first = here();
-    if (!parseExpression()) {
+    const bool startsBody = inside(Opened::functionBlock) && opens.back().firstToken == first;
+    linesUp = startsBody;
+    const bool parsed = parseExpression();
+    linesUp = false;
+    if (!parsed) {
         return false;
     }
     if (!isAssignment(kind())) {
+        if (startsBody && kind() == lex::TokenKind::endOfLine && kindAt(current + 1) == lex::TokenKind::blockEnd) {
+            finishBodyValue();
+            return true;
+        }
         add(NodeKind::expressionStatement, first);
         return endLine();
     }

@@ -74,6 +74,15 @@ constexpr std::array mathsSymbols{
 // ∂ and ∇, kept for the derivative and the gradient (the user's choice, docs/design/names.md).
 constexpr std::array reservedSymbols{U'\U00002202', U'\U00002207'};
 
+// The longest operator that first and the text after it start with, or none.
+const Operator* longestOperator(char first, std::string_view after) {
+    // Three after the first: the longest operator, `<..<`, has four.
+    const std::string window = first + std::string(after.substr(0, 3));
+    const auto found =
+        std::ranges::find_if(operators, [&](const Operator& candidate) { return window.starts_with(candidate.text); });
+    return found != operators.end() ? &*found : nullptr;
+}
+
 bool isAsciiDigit(char32_t c) {
     return c >= U'0' && c <= U'9';
 }
@@ -128,8 +137,7 @@ void Lexer::lexSymbol(char32_t codePoint, std::uint32_t length) {
 
 // The longest operator starting with first, which takes firstLength bytes of the text (3 for `−`).
 void Lexer::lexOperator(char first, std::uint32_t firstLength) {
-    // Three after the first: the longest operator, `<..<`, has four.
-    const std::string_view after = text.substr(offset + firstLength, 3);
+    const std::string_view after = text.substr(offset + firstLength);
     if (first == '*' && after.starts_with('*')) {
         // Read as `^` from then on, so the fix is sure (Clang's rule).
         report(diagnostics::Kind::wrongOperator, offset, firstLength + 1, "a power is written `^`, not `**`",
@@ -140,16 +148,29 @@ void Lexer::lexOperator(char first, std::uint32_t firstLength) {
         offset += firstLength + 1;
         return;
     }
-    const std::string window = first + std::string(after);
-    for (const Operator& candidate : operators) {
-        if (window.starts_with(candidate.text)) {
-            const auto length = static_cast<std::uint32_t>(firstLength + candidate.text.size() - 1);
-            add(candidate.kind, 0, offset, length);
-            offset += length;
-            return;
-        }
+    if (const Operator* found = longestOperator(first, after)) {
+        const auto length = static_cast<std::uint32_t>(firstLength + found->text.size() - 1);
+        add(found->kind, 0, offset, length);
+        offset += length;
+        return;
     }
     lexUnexpected(firstLength);
+}
+
+// The kind of the operator or maths symbol here, read without adding a token.
+std::optional<TokenKind> Lexer::symbolAhead() const {
+    const unicode::DecodedCharacter character = characterAt(offset);
+    if (!character.valid) {
+        return std::nullopt;
+    }
+    const auto symbol = std::ranges::find(mathsSymbols, character.codePoint, &MathsSymbol::symbol);
+    if (symbol != mathsSymbols.end()) {
+        return symbol->kind;
+    }
+    const char32_t plain = unicode::withoutLookAlike(character.codePoint);
+    const Operator* found =
+        plain < 0x80 ? longestOperator(static_cast<char>(plain), text.substr(offset + character.length)) : nullptr;
+    return found != nullptr ? std::optional(found->kind) : std::nullopt;
 }
 
 // A run of superscripts is a power, `^` then its exponent (the user's rules): a number with maybe a minus (`²`,

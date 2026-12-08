@@ -170,8 +170,9 @@ bool Parser::openBlock(Opened opened, lex::TokenIndex token) {
     }
     ++current;
     if (kind() == lex::TokenKind::blockStart) {
+        const NodeIndex startNode = {.value = static_cast<std::uint32_t>(tree.size())};
         take(NodeKind::blockStart);
-        opens.push_back({.kind = opened, .token = token});
+        opens.push_back({.kind = opened, .token = token, .firstToken = here(), .startNode = startNode});
         return true;
     }
     report(diagnostics::Kind::expectedBlock, here(), "expected an indented block below the line ending in `:`");

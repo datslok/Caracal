@@ -178,12 +178,20 @@ void Lexer::lexUnexpected(std::uint32_t length) {
 }
 
 TokenKind Lexer::lastKind() const {
-    return result.tokens[TokenIndex{.value = static_cast<std::uint32_t>(result.tokens.size() - 1)}].kind();
+    return kindFromEnd(1);
+}
+
+// The last token's kind for 1, the one before it for 2.
+TokenKind Lexer::kindFromEnd(std::size_t count) const {
+    return result.tokens[TokenIndex{.value = static_cast<std::uint32_t>(result.tokens.size() - count)}].kind();
 }
 
 void Lexer::add(TokenKind kind, std::uint32_t payload, std::uint32_t start, std::uint32_t length) {
     if (payload >= Token::payloadLimit) {
         throw std::length_error("more names or numbers than a token's payload holds");
+    }
+    if (kind == TokenKind::ifKeyword || kind == TokenKind::elseKeyword) {
+        countChoice(kind);
     }
     result.tokens.push(Token(kind, spaceBefore, payload, start));
     result.lengths.push(length);

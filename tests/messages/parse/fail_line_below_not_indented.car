@@ -1,0 +1,5 @@
+# An operator ends the line, but the line below isn't indented more (docs/design/lines.md).
+# message at 13: expected-expression: expected an expression, such as a name or a number (0)
+# help: to go on with the line below, indent that line
+total := 1 +
+print(2)

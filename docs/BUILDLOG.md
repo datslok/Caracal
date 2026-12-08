@@ -264,3 +264,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The line rule ("an unfinished line goes on to the next") is a roadmap step of its own, no longer under the ticked `a if c else b`; the testing doc names the new operation.
 - The user asked whether structs were done: `use Body`, `Pair[T]` and moves had no step of their own, and now do.
+
+### `unfinished-lines` (Dec 8 2026)
+
+- The user chose, one at a time: the operator last or first (both), a long `if` line's rest one level deeper than its block, and a piecewise function below its `:=` without `return`. They asked first whether the choice costs speed: none at run time, as the tree is the one-line one.
+- Trying today's compiler for the research found a trap: `t := k` with an unindented `- p` below ran, and `t` was silently `k`. A value alone on a line is an error now; two old tests had held a bare `42` as fine.
+- Lines are joined in the lexer, not the parser, so every look along a line in the parser works unchanged.
+- A body that was one call gave nothing; it now gives what the call gives, as on the `:=` line.
+- Planted bugs: 11, ten caught at once. The eleventh, lines joining at the same indent outside a function's first line, got a test of its own.

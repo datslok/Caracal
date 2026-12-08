@@ -90,20 +90,47 @@ print((10 + 5) if won else 0)
 0
 ```
 
-With three values or more, give each a line, inside brackets. The first true condition counts, as with `elif`:
+With three values or more, give each a line, as on paper. The first true condition counts, as with `elif`:
 
 ```car
-sign(x) := (
+sign(x) :=
     1 if x > 0
     else 0 if x == 0
     else -1
-)
+
 print(sign(7), sign(0), sign(-2.5))
 ```
 
 ```output
 1 0 -1
 ```
+
+A function that is just one value needs no `return`, on the same line or below.
+
+## A long line
+
+A long formula may go on to the next line, if that line is indented and an operator stands between the two:
+
+```car
+kinetic := 12
+potential := 30
+friction := 2
+total := kinetic
+    + potential
+    - friction
+print(total)
+
+if total > 10
+        and friction < 5:
+    print(1)
+```
+
+```output
+40
+1
+```
+
+The operator may also end the line, as in `kinetic +`. The rest of a long `if` is indented further than the lines it decides about, so the two are easy to tell apart.
 
 ## Try it
 

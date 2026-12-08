@@ -23,8 +23,7 @@ if speed > 10:
 - **Rule (the user's, Dec 2 2026): a short body may share its header's line,** after the `:` of `if`, `elif`, `else`, `while`, `for` and `try`, or the `:=` of a function: `if n < 2: return n`, `for p in mut particles: p.age += dt`, `fall(ball: mut, dt) := ball.velocity.y -= 9.81 * dt`. Python's limits ([checked](../research/FACT_CHECK.md)): one simple instruction, never a block header (`if a: if b: x = 1` is an error), and no indented block below it as well; an `else:` may follow on the next line. **No `;` joins two instructions on a line** (the user's choice, Dec 3 2026), though Python allows it: one way to write it and short lines, and allowing it later breaks no program. **Why:** a very simple body needn't take two lines; short guards are everywhere in games and simulations, and people and agents bring the habit from Python. Against it: two ways to write one thing, and a debugger or coverage report can't tell the body's line from its header's.
 - **Tabs are a compile error.** Spaces only, so code can never look right but mean something else.
 - **Rule (the user's, Dec 2 2026): a line ends with LF or CR LF; a lone CR is an error,** as in Carbon. A file works whichever system wrote it, and a lone CR almost always means a broken file.
-- **Rule (the user's, Dec 2 2026): only brackets join lines;** inside `( [ {` a line goes on to the next and indentation doesn't count. A `\` at a line's end is an error, "only brackets join lines", with the help "wrap the expression in `( )`". **Why:** one way to do it, the one Python's style guide prefers *(from memory)*, and a backslash breaks silently when an invisible space follows it; allowing it later breaks no program.
-- **Rule (the user's, Dec 2 2026): a line going on inside a bracket is indented more than the line that opened it,** or starts with a closing bracket (`]` may line up with `values := [`). Any other line ends the bracket there, with an error at it ("this `(` is never closed"), and the rest of the file is checked as usual. **Why:** in Python one missing `)` swallows the file to its end, hiding every later mistake; this is how everyone indents anyway, and the formatter will too.
+- **Long lines:** brackets join lines, and so does an operator with an indent: [lines.md](lines.md).
 - **Rule (the user's, Dec 2 2026): a condition is true or false,** and so is each side of `and`, `or` and `not`: `while count:` is an error, "`count` is an i64, not a bool", with the help "compare it, as in `count != 0`". **Why:** the line shows the test it makes; for decimals `if x:` hides whether 0.0, near 0 or NaN is meant. Rust, Swift, Go and Julia rule it out; Swift dropped its early truthiness as more confusing than useful ([research](../research/CHECKER.md)). Allowing Python's rule later breaks no program.
 - **A built-in formatter** lays everyone's code out the same way.
 - **Comments start with `#`** (`//` is floor division).
@@ -146,11 +145,10 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 - **Rule (the user's, Dec 8 2026): several `a if c else b` in a row need no brackets, but best practice is brackets or several lines.** `1 if x > 0 else 0 if x == 0 else -1` is `1 if x > 0 else (0 if x == 0 else -1)`: the first true condition wins, as with `elif`. One inside the condition or the first value needs brackets. Docs and lessons write the best practice:
 
   ```
-  sign(x) := (
+  sign(x) :=
       1 if x > 0
       else 0 if x == 0
       else -1
-  )
   ```
 
   **Why:** the natural reading is the one you get, and on several lines it looks like a piecewise function on paper; Python, Mojo and Julia group it so ([research](../research/CONDITIONAL_VALUES.md)). Weighed: brackets always, the grouping seen, but they pile up with each case.

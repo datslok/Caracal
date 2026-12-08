@@ -70,6 +70,9 @@ struct OpenBlock {
     Opened kind;
     // The token the closing node is at: `if`, `while`, `for`, a function's `:=`.
     lex::TokenIndex token;
+    // For a function's block: its first token, and the block's start node.
+    lex::TokenIndex firstToken = {};
+    NodeIndex startNode = {};
     // For an if chain: its else has been read, so nothing more may join it.
     bool closed = false;
     // For a struct: its first field with a default, after which every field needs one.
@@ -137,6 +140,7 @@ private:
     bool parseImplements();
     bool parseRequirement();
     bool parseExpressionLine();
+    void finishBodyValue();
     bool parseUnpacking();
     bool parseNamesInBrackets(std::size_t firstNode);
     bool parseUnpackedValue(std::size_t firstNode);
@@ -156,6 +160,7 @@ private:
     // expression.cpp
     bool parseExpression();
     bool parseOperand(bool& callJustOpened);
+    void goOnAtSameIndent();
     bool parseBinary(Group group);
     bool closeBracket();
     bool nextArgument();
@@ -216,6 +221,9 @@ private:
     std::uint32_t current = 0;
     // The statement's first token, a one-line body's own, so a message can show its line rewritten.
     lex::TokenIndex statementStart;
+    // The expression is a function body's first line, so an operator or `else` starting the next line at the same
+    // indent goes on with it (the user's rule, docs/design/lines.md).
+    bool linesUp = false;
     // A failed line has reported its one message.
     bool failed = false;
     // The names the line defines, so a failure leaves an invalid definition at each rather than an error statement.

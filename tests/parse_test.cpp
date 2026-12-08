@@ -498,8 +498,7 @@ TEST(aFunctionWithABlockAndReturnType) {
 }
 
 TEST(aFunctionWithNoParameters) {
-    CHECK_EQUAL(parsed("main() :=\n    print(1)\n").tree,
-                "(function main (parameters) (block (expressionStatement (call print 1))))");
+    CHECK_EQUAL(parsed("main() :=\n    print(1)\n").tree, "(function main (parameters) (call print 1))");
     CHECK_EQUAL(parsed("area(w, h) := w * h\n").tree,
                 "(function area (parameters (parameter w) (parameter h)) (* w h))");
 }

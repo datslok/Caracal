@@ -34,6 +34,10 @@ void Lexer::lexIndentation() {
         return;
     }
     lineWidth = width;
+    if (continuesLineAbove(width)) {
+        joinLineAbove(width, lineStart);
+        return;
+    }
     startOrEndBlocks(width, lineStart);
 }
 
@@ -99,10 +103,13 @@ bool Lexer::isBlankFrom(std::uint32_t at) const {
 // none is an error, the line then counting as part of the block it falls in.
 void Lexer::startOrEndBlocks(std::uint32_t width, std::uint32_t lineStart) {
     if (width > blockWidths.back()) {
+        checkHeaderIndent(width);
+        statement = {};
         blockWidths.push_back(width);
         add(TokenKind::blockStart, 0, offset, 0);
         return;
     }
+    statement = {};
     std::vector<std::uint32_t> choices = blockWidths;
     while (width < blockWidths.back()) {
         blockWidths.pop_back();
@@ -122,7 +129,7 @@ void Lexer::endOpenBlocks() {
     }
 }
 
-// A backslash ending a line is an error (the user's rule: only brackets join lines). The lines still join, as the
+// A backslash ending a line is an error (the user's rule, docs/design/lines.md). The lines still join, as the
 // writer meant, so the next line gives no second message; a backslash anywhere else is just unexpected.
 void Lexer::lexBackslash() {
     std::uint32_t after = offset + 1;
@@ -134,7 +141,7 @@ void Lexer::lexBackslash() {
         lexUnexpected(1);
         return;
     }
-    addError(diagnostics::Kind::backslashContinuation, offset, 1, "only brackets join lines",
+    addError(diagnostics::Kind::backslashContinuation, offset, 1, "a `\\` doesn't join lines",
              {{.text = "wrap the expression in `( )`"}});
     const std::size_t lineEnd = text.find('\n', after);
     offset = lineEnd == std::string_view::npos ? static_cast<std::uint32_t>(text.size())

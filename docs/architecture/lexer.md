@@ -7,13 +7,15 @@ Text into tokens: the first layer of `compiling.md`'s table. What it reads is de
 ## Tokens and files
 
 - **A token** (`token.h`) is Carbon's 8 bytes, checked by a `static_assert`: 8 bits of kind, 1 bit "space before", 23 bits of payload (a name's `NameId`, a number's `IntegerId`), a 32-bit byte offset. Token lengths sit in a vector beside them, for the underline.
-- **Files:** `lexer.h` holds the class, `tokenize.cpp` the loop, `indentation.cpp` blocks and line joining, `names.cpp` names, `numbers.cpp` numbers, `symbols.cpp` operators and superscripts, `keywords.cpp` the keyword list, `spelling.cpp` a token kind's text for messages, `options.cpp` the setting `wholeNumberBits`; `tokenized_file.h` holds `TokenizedFile` and `tokenize()`, the layer's entry point.
+- **Files:** `lexer.h` holds the class, `tokenize.cpp` the loop, `indentation.cpp` blocks and lines joined by brackets, `long_lines.cpp` lines joined without them, `names.cpp` names, `numbers.cpp` numbers, `symbols.cpp` operators and superscripts, `keywords.cpp` the keyword list, `spelling.cpp` a token kind's text for messages, `options.cpp` the setting `wholeNumberBits`; `tokenized_file.h` holds `TokenizedFile` and `tokenize()`, the layer's entry point.
 - **Lines:** blank lines and comment lines give no tokens; every line ends with an end of line, the last one too, then the end of file. `\r\n` works; a lone CR is `lone-cr`.
 
 ## Blocks and brackets
 
 - **Blocks** (`indentation.cpp`, Python's INDENT and DEDENT): a stack of open widths; a line indented deeper gives `blockStart`, a shallower one `blockEnd` per block left, all before the line's first token; blocks still open end at the end of the file. Blank and comment lines say nothing. A width matching no open block is `unmatched-indent`, the line then counting as the block it falls in. A tab is `tab`, once a line, and counts as 4 spaces.
-- **Brackets join lines** (`docs/design/syntax.md`): each open bracket keeps its line's width. A line inside goes on if indented more or starting with a closing bracket; any other line ends the brackets opened on lines as deep or deeper, each an `unclosed-bracket` at the bracket plus one zero-length error token for the parser, and starts as a line of its own. A `\` ending a line is `backslash-continuation`; the lines still join, as meant.
+- **Brackets join lines** (`docs/design/lines.md`): each open bracket keeps its line's width. A line inside goes on if indented more or starting with a closing bracket; any other line ends the brackets opened on lines as deep or deeper, each an `unclosed-bracket` at the bracket plus one zero-length error token for the parser, and starts as a line of its own. A `\` ending a line is `backslash-continuation`; the lines still join, as meant.
+
+- **An operator joins lines too** (`long_lines.cpp`, `docs/design/lines.md`): a line indented more than its block goes on from the one above if that ended with an operator (`isBinaryOperator`, which a test holds to the parser's `binaryGroup`) or `not`, or if it ended a value and this one starts with an operator. The end of line already added is taken back, so the parser sees one line. An `else` joins only while an `a if` in the statement waits for one, which a counter keeps. A joined line not indented more than the block its statement opens is `continued-line-indent`. The cost is one look at each more-indented line's first word.
 
 ## Names and keywords
 

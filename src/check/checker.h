@@ -686,6 +686,7 @@ private:
     Operand joinedIntervals(const Operand& left, const Operand& right);
     // A call of itself, made since the last return, settled its type from the written numbers returned so far.
     void takeSettledReturnType();
+    void checkValueUsed(std::uint32_t statement, const Operand& alone);
     void statementReturns(bool returns);
     void loopJump(std::uint32_t node);
     Operand pop();

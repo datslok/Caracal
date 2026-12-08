@@ -36,6 +36,7 @@ add_executable(tests
     method_test.cpp
     own_operator_test.cpp
     choice_test.cpp
+    long_line_test.cpp
     own_order_test.cpp
     generic_test.cpp
     whole_to_decimal_test.cpp

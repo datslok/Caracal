@@ -1,8 +1,8 @@
 #pragma once
 
 // The lexer's insides, shared by its source files, one idea each: tokenize.cpp the loop, names.cpp names,
-// numbers.cpp numbers, symbols.cpp operators and superscripts, indentation.cpp blocks and line joining. Everything else
-// uses lex/tokenized_file.h.
+// numbers.cpp numbers, symbols.cpp operators and superscripts, indentation.cpp blocks and lines joined by brackets,
+// long_lines.cpp lines joined without them. Everything else uses lex/tokenized_file.h.
 
 #include "lex/keywords.h"
 #include "lex/tokenized_file.h"
@@ -10,6 +10,7 @@
 #include "unicode/utf8.h"
 
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <string_view>
 #include <vector>
@@ -19,6 +20,9 @@ namespace lex {
 // Each kind's text in its own list, empty when the kind isn't there: symbols.cpp, keywords.cpp.
 std::string_view operatorSpelling(TokenKind kind);
 std::string_view keywordSpelling(TokenKind kind);
+
+// How far a block is usually indented, for the help of a message.
+constexpr std::uint32_t indentStep = 4;
 
 class Lexer {
 public:
@@ -40,6 +44,7 @@ private:
     void lexInvalidUtf8();
     void lexUnexpected(std::uint32_t length);
     TokenKind lastKind() const;
+    TokenKind kindFromEnd(std::size_t count) const;
     void add(TokenKind kind, std::uint32_t payload, std::uint32_t start, std::uint32_t length);
     void addError(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message,
                   std::vector<diagnostics::Help> help = {});
@@ -59,6 +64,13 @@ private:
     void lexContinuedLine();
     void closeBracketsFrom(std::uint32_t width);
 
+    // long_lines.cpp
+    bool continuesLineAbove(std::uint32_t width) const;
+    std::optional<TokenKind> joiningTokenAhead() const;
+    void joinLineAbove(std::uint32_t width, std::uint32_t lineStart);
+    void checkHeaderIndent(std::uint32_t blockWidth);
+    void countChoice(TokenKind kind);
+
     // numbers.cpp
     void lexNumber();
     void lexWholeValue(std::string_view digits, unsigned radix, std::uint32_t start, std::uint32_t length);
@@ -67,6 +79,7 @@ private:
     // symbols.cpp
     void lexSymbol(char32_t codePoint, std::uint32_t length);
     void lexOperator(char first, std::uint32_t firstLength);
+    std::optional<TokenKind> symbolAhead() const;
     void lexSuperscripts();
     std::uint32_t numberEnd(std::uint32_t at) const;
 
@@ -94,6 +107,17 @@ private:
         std::uint32_t lineWidth;
     };
     std::vector<OpenBracket> openBrackets;
+    // A line joined to the one above it without brackets.
+    struct JoinedLine {
+        std::uint32_t offset;
+        std::uint32_t width;
+    };
+    // What long_lines.cpp knows of the statement being read, started afresh with each.
+    struct Statement {
+        std::uint32_t openChoices = 0;
+        std::optional<JoinedLine> leastIndented;
+    };
+    Statement statement;
     // How far the current line is indented.
     std::uint32_t lineWidth = 0;
     bool atLineStart = true;
