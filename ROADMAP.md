@@ -116,6 +116,7 @@ Milestone ✔: a projectile simulation printing a table (`examples/projectile.ca
 Milestone: a thousand particles bouncing in a box, the leak report empty.
 
 - [x] The README rewritten: a program that runs, the lessons listed (checked), what works today: `readme-rewrite`
+- [x] Mistakes split: those that can still happen, and those something automatic stops, uncounted: `mistakes-split`
 - [ ] Found by phase 3's review, each with its test
     - [x] `x -> bool` and `x -> Interval[f64]` crash the compiler or print nonsense: refused, `cant-convert`: `review-bugs`
     - [x] `x := 1e400` was 0.0; decided and built: an error, `y: f32 = 1e39` too (numbers.md): `review-bugs`
