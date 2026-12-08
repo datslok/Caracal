@@ -1,8 +1,15 @@
 #include "test.h"
 
+#include "driver/start_program.h"
+#include "process_helpers.h"
 #include "watchdog.h"
 
+#include <llvm/Support/Parallel.h>
+
+#include <windows.h>
+
 #include <chrono>
+#include <filesystem>
 #include <mutex>
 #include <string>
 #include <thread>
@@ -30,7 +37,39 @@ struct Reports {
     }
 };
 
+// Set for the tests.exe that is started to hang.
+constexpr const wchar_t* hangVariable = L"CARACAL_TEST_HANG";
+
 } // namespace
+
+// Passes at once, except in the tests.exe the next test starts: there it starts LLVM's thread pool, as linking does,
+// then hangs.
+TEST(thisOneHangsIfAsked) {
+    if (GetEnvironmentVariableW(hangVariable, nullptr, 0) == 0) {
+        return;
+    }
+    llvm::parallelFor(0, 1000, [](std::size_t) {});
+    std::this_thread::sleep_for(1h);
+}
+
+// The thread pool once kept a hung tests.exe from ending: Windows had stopped its threads, and the exit waited for
+// them for ever.
+TEST(aHungRunThatUsedLlvmEndsAtItsLimit) {
+    const std::filesystem::path outputPath = freshFolder("hung_run") / "output.txt";
+    HANDLE output = CreateFileW(outputPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
+                                FILE_ATTRIBUTE_NORMAL, nullptr);
+    SetEnvironmentVariableW(hangVariable, L"1");
+    const driver::ProgramEnding ending = driver::runProgram({.program = testsProgramFolder() / "tests.exe",
+                                                             .arguments = L"--timeout 1 thisOneHangsIfAsked",
+                                                             .timeoutMilliseconds = 5000,
+                                                             .output = output,
+                                                             .errors = output});
+    SetEnvironmentVariableW(hangVariable, nullptr);
+    CloseHandle(output);
+    CHECK(!ending.timedOut);
+    CHECK_EQUAL(ending.exitCode, 1);
+    CHECK(bytesOf(outputPath).find("TIMED OUT thisOneHangsIfAsked after 1 s") != std::string::npos);
+}
 
 TEST(aWatchedTaskThatOverrunsIsReportedOnce) {
     Reports reports;

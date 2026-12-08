@@ -280,3 +280,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `for _ in 0 ..< 3:`, decided Dec 2 and never built. The `_` is the node an unpacking's `_` already was; the loop counts in a local never put in scope, so nothing can read it and loops inside each other don't clash.
 - Lowering needed no change, so such a loop costs what any other does.
 - Planted bug caught: the loop counting in the function's first local. It made the test's program loop forever, and `tests.exe` then hung past Bash's `timeout` (MISTAKES.md).
+
+### `watchdog-exit` (Dec 8 2026)
+
+- The user asked why the tests' timeout hadn't stopped `for-underscore`'s 10-minute hang. The watchdog had fired, but its `_Exit` runs every DLL's tidying, where LLVM's thread pool waits for threads Windows has stopped: phase 2's hang, by another way out.
+- Confirmed by the new test on the old code, 3 runs of 3: `TIMED OUT` printed, the program never gone. `TerminateProcess` skips the tidying.
+- A test's program gets 4 s, not 10: two looping runs had outlasted the test's own 10 s, so the whole run was stopped instead of one test failing.

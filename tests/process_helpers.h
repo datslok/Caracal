@@ -26,9 +26,13 @@ struct ProgramRun {
     bool timedOut = false;
 };
 
+// Short enough that a test running a program twice, at -O0 and -O2, ends inside its own 10 s even if both hang: then
+// that test fails and the run goes on.
+constexpr int programTimeoutMilliseconds = 4000;
+
 // Runs a program with its standard output and standard error each going to a file, and kills it if it takes longer than
 // the timeout (rule 11: every run has a timeout, and none outlives the test).
-ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseconds = 10000);
+ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseconds = programTimeoutMilliseconds);
 
 // The real caracal.exe run from the folder, as a user would, with these words after its name and a cache folder inside
 // the folder, never the user's cache.
