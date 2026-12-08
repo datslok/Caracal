@@ -148,3 +148,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user chose fitting by methods with an optional, checked line. `Square: HasArea := struct` was recommended first; the user asked about long lists, and it can't be split over lines, so the line went inside the struct.
 - The user chose `implements` over the recommended `fits`. It is a keyword now; in a struct it says "isn't built yet".
+
+### `this-type` (Dec 8 2026)
+
+- The user chose `ThisType` for "the type that fits this interface", after finding that `SameType` reads weirdly: read aloud, `ThisType` is the one that makes a sentence. It is a keyword now, the first with capitals.

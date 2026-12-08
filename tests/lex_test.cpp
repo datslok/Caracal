@@ -175,21 +175,21 @@ TEST(everyKeywordIsItsOwnKind) {
     const std::string firstHalf =
         "if elif else for in while break continue return and or not true false const mut struct ";
     const std::string secondHalf =
-        "interface private use import from try except raises test shared weak where end by keep implements";
-    auto front = lexOnly(firstHalf + secondHalf + "\n");
+        "interface private use import from try except raises test shared weak where end by keep implements ";
+    auto front = lexOnly(firstHalf + secondHalf + "ThisType\n");
     CHECK(kindsOf(front->tokens) ==
-          (std::vector{TokenKind::ifKeyword,      TokenKind::elifKeyword,     TokenKind::elseKeyword,
-                       TokenKind::forKeyword,     TokenKind::inKeyword,       TokenKind::whileKeyword,
-                       TokenKind::breakKeyword,   TokenKind::continueKeyword, TokenKind::returnKeyword,
-                       TokenKind::andKeyword,     TokenKind::orKeyword,       TokenKind::notKeyword,
-                       TokenKind::trueKeyword,    TokenKind::falseKeyword,    TokenKind::constKeyword,
-                       TokenKind::mutKeyword,     TokenKind::structKeyword,   TokenKind::interfaceKeyword,
-                       TokenKind::privateKeyword, TokenKind::useKeyword,      TokenKind::importKeyword,
-                       TokenKind::fromKeyword,    TokenKind::tryKeyword,      TokenKind::exceptKeyword,
-                       TokenKind::raisesKeyword,  TokenKind::testKeyword,     TokenKind::sharedKeyword,
-                       TokenKind::weakKeyword,    TokenKind::whereKeyword,    TokenKind::endKeyword,
-                       TokenKind::byKeyword,      TokenKind::keepKeyword,     TokenKind::implementsKeyword,
-                       TokenKind::endOfLine,      TokenKind::endOfFile}));
+          (std::vector{TokenKind::ifKeyword,       TokenKind::elifKeyword,     TokenKind::elseKeyword,
+                       TokenKind::forKeyword,      TokenKind::inKeyword,       TokenKind::whileKeyword,
+                       TokenKind::breakKeyword,    TokenKind::continueKeyword, TokenKind::returnKeyword,
+                       TokenKind::andKeyword,      TokenKind::orKeyword,       TokenKind::notKeyword,
+                       TokenKind::trueKeyword,     TokenKind::falseKeyword,    TokenKind::constKeyword,
+                       TokenKind::mutKeyword,      TokenKind::structKeyword,   TokenKind::interfaceKeyword,
+                       TokenKind::privateKeyword,  TokenKind::useKeyword,      TokenKind::importKeyword,
+                       TokenKind::fromKeyword,     TokenKind::tryKeyword,      TokenKind::exceptKeyword,
+                       TokenKind::raisesKeyword,   TokenKind::testKeyword,     TokenKind::sharedKeyword,
+                       TokenKind::weakKeyword,     TokenKind::whereKeyword,    TokenKind::endKeyword,
+                       TokenKind::byKeyword,       TokenKind::keepKeyword,     TokenKind::implementsKeyword,
+                       TokenKind::thisTypeKeyword, TokenKind::endOfLine,       TokenKind::endOfFile}));
 }
 
 TEST(wordsNearAKeywordAreNames) {
