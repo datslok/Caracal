@@ -866,7 +866,7 @@ bool Parser::parseImplements() {
     return endLine();
 }
 
-// An interface's line: a method or an operator as it is defined, but with no `:=` and body.
+// An interface's line: a field, or a method or an operator as it is defined, but with no `:=` and body.
 bool Parser::parseRequirement() {
     statementStart = here();
     if (kind() == lex::TokenKind::implementsKeyword) {
@@ -875,9 +875,11 @@ bool Parser::parseRequirement() {
     }
     const std::optional<lex::TokenIndex> symbol = operatorDefined();
     if (!symbol && (kind() != lex::TokenKind::name || kindAt(current + 1) != lex::TokenKind::leftParen)) {
-        const bool isField = kind() == lex::TokenKind::name && kindAt(current + 1) == lex::TokenKind::colon;
-        fail(diagnostics::Kind::interfaceLine, isField ? "an interface asks for methods and operators, not fields"
-                                                       : "expected a method, as in `area(self) -> f64`");
+        if (kind() == lex::TokenKind::name && kindAt(current + 1) == lex::TokenKind::colon) {
+            return parseTypedField();
+        }
+        fail(diagnostics::Kind::interfaceLine,
+             "expected a method, as in `area(self) -> f64`, or a field, as in `radius: f64`");
         return false;
     }
     if (!(symbol ? parseOperatorSides(*symbol) : parseParameters())) {
@@ -928,13 +930,20 @@ bool Parser::parseField() {
              std::format("a field needs its type, as in `{}: f64`", tokenText(here())));
         return false;
     }
+    return parseTypedField();
+}
+
+// `x: f64`, in a struct, where a default may follow, or asked for by an interface.
+bool Parser::parseTypedField() {
     if (kindAt(current + 2) == lex::TokenKind::mutKeyword) {
         report(diagnostics::Kind::misplacedMut, {.value = current + 2},
                "`mut` is for a function's parameters; a field changes as the variable holding it does");
         failed = true;
         return false;
     }
-    return parseParameter(opens.back().firstDefault) && endLine();
+    // An interface's field takes no default, so one written there (told by the checker) asks none of the next.
+    std::optional<lex::TokenIndex> none;
+    return parseParameter(inside(Opened::structBlock) ? opens.back().firstDefault : none) && endLine();
 }
 
 // An expression on its own, or the target of `=` or `+=` and the like, then the value.

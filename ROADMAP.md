@@ -160,8 +160,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] Interfaces as a parameter's type, `implements`, `ThisType` ([how](docs/architecture/interfaces.md)): `interfaces`
     - [x] Found by it: a const calling a function with no types written was left out in silence; refused: `interfaces`
     - [x] Their message says "doesn't implement", the user's choice (structs.md): `implement-wording`
+    - [x] An interface may ask for a field, `position: Vec2` (structs.md): `interface-fields`
     - [ ] A function taking an interface uses only what it asks for, checked where written (structs.md); with generics
-    - [ ] `private`, with its open questions (STRUCTS.md)
+    - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (structs.md)
     - [ ] Defining `<` on your own types, with `Ordered`; `@`, with matrices
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
 - [ ] Generics: `biggest[T: Ordered](a: T, b: T)` and `where` (functions.md), with interfaces

@@ -6,7 +6,7 @@ Lines := interface
     noSelf() -> f64
     # message at 19: interface-line: a parameter in an interface has its type, as in `x: f64` (1)
     untyped(self, x)
-    # message at 21: interface-line: a default goes in each struct's own method, not in an interface (1)
+    # message at 21: interface-line: a default goes in each struct, not in an interface (1)
     defaulted(self, x: f64 = 1.0)
     # message at 22: unknown-name: `f46` isn't defined (3)
     # help: did you mean `f64`? It's built in
@@ -25,6 +25,19 @@ Twice := interface
 Numbers := interface
     # message at 14: interface-line: an operator in an interface has `ThisType` on some side (1)
     (a: f64) + (b: f64) -> f64
+
+Fields := interface
+    # message at 5: interface-line: a default goes in each struct, not in an interface (1)
+    x: f64 = 1.0
+    # message at 8: unknown-name: `f46` isn't defined (3)
+    # help: did you mean `f64`? It's built in
+    # fix maybe: 8 (3) "f64"
+    y: f46
+    z: f64
+    # message at 5: interface-line: `Fields` already asks for `z` (1)
+    z(self) -> f64
+    # message at 12: not-built-yet: `Twice` is an interface: so far it goes only after a parameter's name, as in `x: Twice` (5)
+    other: Twice
 
 Cat := struct
     implements Lines

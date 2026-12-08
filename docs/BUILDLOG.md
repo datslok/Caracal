@@ -164,3 +164,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `implement-wording` (Dec 8 2026)
 
 - The user asked what "doesn't fit" meant, so the message now says "doesn't implement", the word in the code.
+
+### `interface-fields` (Dec 8 2026)
+
+- The user chose S: an interface may ask for a field. Asked whether it replaces getters and setters: yes, those that only hand a value over.
+- A struct's field line and an interface's share one reader, so the messages are the same.
+- Planted bugs caught: a field of another type let through, a tuple's part not counted.

@@ -68,7 +68,7 @@ To decide, roughly in this order:
   - Swapping big elements, `ps[i], ps[j] = ps[j], ps[i]`, moves out of a list, `i == j` included
 - **Structs' open questions** ([research](research/STRUCTS.md), its last section), in phase 4, with what the decided rules don't fit yet (Dec 8 2026):
   - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted
-  - Whether an interface may ask for a field, `radius: f64`, now that a function uses only what is asked for ([structs](design/structs.md))
+  - A calculated value that looks like a field, `c.radius` for `c.radius()`, as Python's and Swift's, if wanted
   - With `use`, a lent method can make a struct fit an interface by accident ([structs](design/structs.md))
 - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
 - What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built

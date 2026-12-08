@@ -4,10 +4,11 @@ Covers: `src/check/interfaces.cpp`, `tests/interface_test.cpp`
 
 How `HasArea := interface` is read, and how a call knows its argument fits. Decided in docs/design/structs.md.
 
-- **Read as functions without a body** (`parseRequirement`): each line is a `requirement` node, a method's or an operator's first line. The checker keeps it as a `FunctionInfo` (`isAsked`) in its `InterfaceInfo`, apart from the file's functions, so it has no copies. A mistake in a line marks the interface `broken`, and everything fits it in silence.
+- **Read as functions without a body** (`parseRequirement`): each line is a `requirement` node, a method's or an operator's first line; a field asked for is a `typedParameter`, as a struct's. The checker keeps it as a `FunctionInfo` (`isAsked`) in its `InterfaceInfo`, apart from the file's functions, so it has no copies. A mistake in a line marks the interface `broken`, and everything fits it in silence.
 - **`ThisType`** is a type no value has, a struct with no definition (`Context::thisType`), so tuples may hold it; `withThisType` puts the real type in its place.
 - **A parameter taking an interface is one with its type left out** (`FunctionInfo::parameterInterfaces`): a copy per argument type ([calls.md](calls.md)), so nothing is looked up as the program runs. The call checks the argument first (`takenByInterface`), and `bodyNeededAt` makes no copy for one that doesn't fit.
 - **Whether a type fits** (`fitOf`): each thing asked for, in order, every lack collected.
+    - A field (`asksField`): a struct's, or a tuple's named part, of exactly that type, as a `mut` function may write it.
     - A method: as many parameters, each taking what is asked, none `mut` where the interface only looks, and the same type given.
     - An operator: what using it would give, `fittingVersions` for a struct and `builtInResult` for the rest. `every_type_test.cpp` holds the second to what the operators really do.
 - **Once for each type and interface** (`Context::fits`), so a call costs a lookup however large the interface.

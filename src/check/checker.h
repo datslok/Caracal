@@ -46,6 +46,8 @@ struct FunctionInfo {
     std::vector<Implemented> implemented = {};
     // A line of an interface, what it asks for: it has no body and no copies (InterfaceInfo::asked).
     bool isAsked = false;
+    // Such a line asking for a field: `writtenReturnType` is the field's type.
+    bool asksField = false;
     // An operator's definition: its symbol, `*`, which `nameSpan` points at; it has no `name` (Context::nameOf).
     std::optional<lex::TokenKind> symbol = std::nullopt;
     // Its statement's nodes: functionStart first, the function node last; structStart and structure for a struct.
@@ -740,6 +742,7 @@ private:
     std::optional<program::Type> builtInResult(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
     void checkGiven(const Given& given, const FunctionInfo& asked, program::Type actual, const std::string& what,
                     Fit& fit);
+    void checkFieldAsked(const FunctionInfo& asked, program::Type actual, Fit& fit);
     void checkOperatorAsked(const FunctionInfo& asked, program::Type actual, base::Span at, Fit& fit);
     void checkMethodAsked(const FunctionInfo& asked, program::Type actual, base::Span at, FitsAsked& open, Fit& fit);
     Fit fitOf(program::Type type, std::uint32_t interface, base::Span at, FitsAsked& open);
