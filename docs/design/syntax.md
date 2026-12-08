@@ -137,10 +137,12 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 | `<`, `<=`, `>`, `>=`, `==`, `!=`, `in` | Chains one way only (below); `!=` and `in` never chain |
 | `not` | Brackets before a comparison; `not not a` needs them too |
 | `and`; `or` | Each with itself; `and` with `or` needs brackets |
+| `a if c else b` | Loosest; brackets round `a` or `b` if it has an operator other than a sign or `^` (below) |
 
-`@`, `=>` and `a if c else b` join the table in the phases that build them.
+`@` and `=>` join the table in the phases that build them.
 
 - **Rule (the user's, Dec 4 2026): `->` sits below arithmetic and above comparisons, and an operator after its type needs brackets.** `a + b -> f64` converts the sum; `speed -> f64 < limit` compares the converted value; `i -> f64 * dt` is an error offering `(i -> f64) * dt`. **Why:** `a + b -> f64 * 2` could be read two ways, and Caracal writes such lines so only one is left; Swift's `as` sits in the same place, while Rust's `as`, tighter than `*`, makes `a * b as f64` convert only `b`, a known trap ([research](../research/PRECEDENCE.md)).
+- **Rule (the user's, Dec 8 2026): in `a if c else b`, a side that is a sum, a product or similar needs brackets.** `10 + bonus if won else 0` is an error offering `10 + (bonus if won else 0)` or `(10 + bonus) if won else 0`; `0 if lost else score + 10` likewise. The condition needs none, nor do `-x if x < 0 else x` and `x^2 if x > 0 else 0`. **Why:** Python gives 0 for the first when you lose, where many expect 10, a known trap ([research](../research/CONDITIONAL_VALUES.md)). Weighed: Python's way, which reads like a piecewise function on paper, `n // 2 if n % 2 == 0 else 3 * n + 1`; allowing it later breaks no program.
 - **Why (the user's):** as in maths, an expression with two possible readings is always written so only one is left. Python's single ladder answers every mix, but nobody remembers the rare ones, and a misread line in a simulation gives a plausible wrong number with no warning.
 
 ## Comparisons chain one way

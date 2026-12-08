@@ -26,7 +26,7 @@ How other languages do `a if c else b`, read on Dec 8 2026 before building it. I
 
 ## What it leaves Caracal to decide
 
-- Whether arithmetic beside it needs brackets (section 1).
+- Whether arithmetic beside it needs brackets (section 1; decided Dec 8 2026, yes, [syntax](../design/syntax.md)).
 - Whether several in a row need brackets (section 2).
 - What a whole number beside a decimal gives (section 3).
 
