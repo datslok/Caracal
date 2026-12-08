@@ -60,7 +60,7 @@ bool Parser::parseStatement() {
     if (next == lex::TokenKind::comma) {
         return parseUnpacking();
     }
-    if (next == lex::TokenKind::leftParen && startsFunction()) {
+    if (startsFunction()) {
         return parseFunction();
     }
     return parseExpressionLine();
@@ -200,11 +200,23 @@ bool Parser::parseTypedDefinition(NodeKind nodeKind) {
     return endLine();
 }
 
-// Whether a line starting `name(` defines a function: its brackets are followed by `->` or `:=`. Looking ahead costs
-// one more pass over the brackets, once per line, so parsing still grows with the tokens.
+// Whether a line starting `name(` or `name[T](` defines a function: its brackets are followed by `->`, `where` or `:=`.
+// Looking ahead costs one more pass over the brackets, once per line, so parsing still grows with the tokens.
 bool Parser::startsFunction() const {
-    int depth = 0;
     std::uint32_t index = current + 1;
+    if (kindAt(index) == lex::TokenKind::leftSquare) {
+        while (kindAt(index) != lex::TokenKind::rightSquare) {
+            if (kindAt(index) == lex::TokenKind::endOfLine || kindAt(index) == lex::TokenKind::endOfFile) {
+                return false;
+            }
+            ++index;
+        }
+        ++index;
+    }
+    if (kindAt(index) != lex::TokenKind::leftParen) {
+        return false;
+    }
+    int depth = 0;
     while (true) {
         const lex::TokenKind token = kindAt(index);
         if (token == lex::TokenKind::leftParen) {
@@ -217,7 +229,8 @@ bool Parser::startsFunction() const {
         ++index;
         if (depth == 0) {
             const lex::TokenKind after = kindAt(index);
-            return after == lex::TokenKind::arrow || after == lex::TokenKind::colonEqual;
+            return after == lex::TokenKind::arrow || after == lex::TokenKind::whereKeyword ||
+                   after == lex::TokenKind::colonEqual;
         }
     }
 }
@@ -232,7 +245,7 @@ bool Parser::startsHeader() const {
     case lex::TokenKind::forKeyword:
         return true;
     case lex::TokenKind::name:
-        return kindAt(current + 1) == lex::TokenKind::leftParen && startsFunction();
+        return startsFunction();
     default:
         return operatorDefined().has_value();
     }
@@ -528,6 +541,17 @@ bool Parser::parseFunction() {
 // The function's name and its parameters in brackets.
 bool Parser::parseParameters() {
     take(NodeKind::functionStart);
+    if (kind() == lex::TokenKind::leftSquare) {
+        take(NodeKind::blanksStart);
+        if (!parseBlanks()) {
+            return false;
+        }
+        if (kind() != lex::TokenKind::rightSquare) {
+            fail(diagnostics::Kind::expectedClosingBracket, "expected `,` or `]` after a blank, as in `[T: Adds, U]`");
+            return false;
+        }
+        take(NodeKind::blanks);
+    }
     take(NodeKind::parametersStart);
     std::optional<lex::TokenIndex> firstDefault;
     while (kind() != lex::TokenKind::rightParen) {
@@ -545,6 +569,39 @@ bool Parser::parseParameters() {
     return true;
 }
 
+// `T: Adds, U`, in a function's `[ ]` or after its `where`: each blank, and the interface it fits if any.
+bool Parser::parseBlanks() {
+    while (true) {
+        if (kind() != lex::TokenKind::name) {
+            fail(diagnostics::Kind::expectedName, "expected a blank's name, as in `[T]` or `[T: Adds]`");
+            return false;
+        }
+        take(NodeKind::blank);
+        if (kind() == lex::TokenKind::colon) {
+            ++current;
+            if (kind() != lex::TokenKind::name) {
+                fail(diagnostics::Kind::expectedName, "expected an interface's name, as in `T: Adds`");
+                return false;
+            }
+            take(NodeKind::condition);
+        }
+        if (kind() != lex::TokenKind::comma) {
+            return true;
+        }
+        ++current;
+    }
+}
+
+// `where T: Adds, U: HasArea`, after the return type.
+bool Parser::parseWhere() {
+    take(NodeKind::whereStart);
+    if (!parseBlanks()) {
+        return false;
+    }
+    add(NodeKind::whereConditions, {.value = current - 1});
+    return true;
+}
+
 // `-> Type`, at its arrow.
 bool Parser::parseReturnType() {
     const lex::TokenIndex arrow = here();
@@ -556,11 +613,20 @@ bool Parser::parseReturnType() {
     return true;
 }
 
-// After the parameters, or an operator's sides: `-> Type` if written, `:=` and the body.
+// After the parameters, or an operator's sides: `-> Type` and `where` if written, `:=` and the body.
 bool Parser::parseFunctionBody() {
     const bool returnWritten = kind() == lex::TokenKind::arrow;
     if (returnWritten && !parseReturnType()) {
         return false;
+    }
+    if (kind() == lex::TokenKind::whereKeyword) {
+        if (!parseWhere()) {
+            return false;
+        }
+        if (kind() != lex::TokenKind::colonEqual) {
+            fail(diagnostics::Kind::expectedEqual, "expected `:=` after the conditions, then the function's body");
+            return false;
+        }
     }
     if (kind() != lex::TokenKind::colonEqual) {
         fail(diagnostics::Kind::expectedEqual, returnWritten
@@ -922,7 +988,7 @@ bool Parser::parseField() {
         fail(diagnostics::Kind::expectedName, "expected a field, as in `x: f64`");
         return false;
     }
-    if (kindAt(current + 1) == lex::TokenKind::leftParen && startsFunction()) {
+    if (startsFunction()) {
         return parseFunction();
     }
     if (kindAt(current + 1) != lex::TokenKind::colon) {

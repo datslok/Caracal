@@ -34,6 +34,15 @@ struct Implemented {
     base::Span span;
 };
 
+// A blank of a function's, `T` in `sum[T: Adds]`: the type standing for it in the first line, and the interfaces it
+// must fit (docs/design/functions.md).
+struct Blank {
+    base::NameId name;
+    base::Span span;
+    program::Type placeholder;
+    std::vector<std::uint32_t> interfaces = {};
+};
+
 // What the checker knows of a function's definition, read from its first line; or of a struct's, which is built by the
 // rules of a call, its fields the parameters (docs/design/structs.md).
 struct FunctionInfo {
@@ -65,6 +74,9 @@ struct FunctionInfo {
     std::vector<std::optional<program::Type>> parameterTypes = {};
     // The interface a parameter takes, its type then left out: any argument's that fits (docs/design/structs.md).
     std::vector<std::optional<std::uint32_t>> parameterInterfaces = {};
+    // Its blanks, and the one a parameter is, `a: T`, its type then left out.
+    std::vector<Blank> blanks = {};
+    std::vector<std::optional<std::size_t>> parameterBlanks = {};
     // Each parameter's default's nodes, none where it has none; and whether checking it at the definition found a
     // mistake (reported), so a call leaving it out is accepted in silence (docs/design/functions.md).
     std::vector<std::optional<parse::NodeRange>> defaults = {};
@@ -450,6 +462,16 @@ struct Context {
     static constexpr std::uint32_t noDefinition = ~std::uint32_t{0};
     program::Type thisType();
     program::Type withThisType(program::Type type, program::Type actual);
+    program::Type replaced(program::Type type, program::Type from, program::Type to);
+    // generics.cpp: a function's blanks; `given` is a filler's, else empty.
+    std::uint32_t blankCount = 0;
+    program::Type blankPlaceholder(base::NameId name);
+    bool holdsBlank(const FunctionInfo& info, program::Type type) const;
+    std::vector<program::Type> blankTypes(const FunctionInfo& info, const std::vector<program::Type>& parameterTypes,
+                                          const std::vector<bool>& given = {}) const;
+    std::optional<program::Type> writtenReturn(const FunctionInfo& info,
+                                               const std::vector<program::Type>& parameterTypes,
+                                               const std::vector<bool>& given = {});
     // An interface's name where a type or a value goes.
     void reportInterfaceAsType(base::Span span);
 
@@ -752,6 +774,20 @@ private:
     Fit argumentsFit(const FunctionInfo& called, const OrderedArguments& arguments);
     std::vector<diagnostics::Help> misfitHelp(std::uint32_t interface, const std::vector<Misfit>& misfits) const;
     bool takenByInterface(const Operand& value, std::uint32_t interface);
+    // generics.cpp: what each blank is, from the arguments that are it.
+    struct BlankArgument {
+        std::size_t parameter;
+        const Operand* value;
+    };
+    std::optional<program::Type> writtenReturn() const;
+    void defineBlanks(const std::vector<program::Type>& types);
+    std::vector<BlankArgument> argumentsOf(const FunctionInfo& called, const OrderedArguments& arguments,
+                                           std::size_t blank) const;
+    std::optional<program::Type> sharedType(const FunctionInfo& called,
+                                            const std::vector<BlankArgument>& arguments) const;
+    void reportBlankClash(const FunctionInfo& called, const Blank& blank, const std::vector<BlankArgument>& arguments);
+    bool blanksFine(const FunctionInfo& called, const OrderedArguments& arguments);
+    Fit blanksFit(const FunctionInfo& called, const OrderedArguments& arguments);
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
     UnpackedLine takeUnpackedLine(std::uint32_t node);

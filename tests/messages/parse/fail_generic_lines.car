@@ -1,0 +1,17 @@
+# A function's blanks, in `[ ]` and after `where`.
+# message at 7: expected-name: expected a blank's name, as in `[T]` or `[T: Adds]` (1)
+empty[](a) := a
+# message at 8: expected-name: expected a blank's name, as in `[T]` or `[T: Adds]` (1)
+number[3](a) := a
+# message at 16: expected-name: expected an interface's name, as in `T: Adds` (1)
+noInterface[T: ](a: T) := a
+# message at 12: expected-closing-bracket: expected `,` or `]` after a blank, as in `[T: Adds, U]` (1)
+unclosed[T U](a: T) := a
+# message at 28: expected-name: expected a blank's name, as in `[T]` or `[T: Adds]` (2)
+noCondition[T](a: T) where := a
+# message at 30: expected-equal: expected `:=` after the conditions, then the function's body (0)
+noBody[T](a: T) where T: Adds
+# message at 29: expected-equal: expected `:=` after the conditions, then the function's body (1)
+bareWhere(a) -> f64 where T a := a
+list := 3
+list[0](1)

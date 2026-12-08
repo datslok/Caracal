@@ -174,7 +174,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (structs.md)
     - [ ] Defining `<` on your own types, with `Ordered`; `@`, with matrices
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
-- [ ] Generics: `biggest[T: Ordered](a: T, b: T)` and `where` (functions.md), with interfaces
+- [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](docs/architecture/generics.md): `generic-blanks`
+    - [ ] A `T` inside another type, `p: (T, T)`, with lists; a default for a `T`
 - [ ] Lists, windows and `end`; `shared` and `weak`; arenas
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision

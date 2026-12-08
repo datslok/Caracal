@@ -60,6 +60,7 @@ BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> fu
         return;
     }
     info = &context.functions[context.copies[*copy].definition];
+    defineBlanks(context.blankTypes(*info, context.copies[*copy].parameterTypes, context.copies[*copy].given));
     if (context.copies[*copy].given.empty()) {
         defineParameters(context.copies[*copy].parameterTypes);
     } else {
@@ -72,6 +73,7 @@ BodyChecker::BodyChecker(Context& context, UncalledDefinition uncalled)
     scratch.emplace();
     context.scopes.open();
     blocks.push_back({.owner = BlockOwner::body});
+    defineBlanks({});
     std::vector<Type> types;
     for (const std::optional<Type>& type : info->parameterTypes) {
         types.push_back(type.value_or(Type::nothing));
@@ -839,7 +841,7 @@ void BodyChecker::finish() {
                 settleReturnType(pendingGuess());
             }
         }
-        const std::optional<Type> returns = info->returnWritten ? info->writtenReturnType : returnType;
+        const std::optional<Type> returns = info->returnWritten ? writtenReturn() : returnType;
         if (returns && *returns != Type::nothing && !blocks.front().returns) {
             context.report(diagnostics::Kind::missingReturn, info->nameSpan,
                            std::format("`{}` doesn't return a value on every path", context.nameOf(*info)));

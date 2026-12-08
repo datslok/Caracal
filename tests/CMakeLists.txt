@@ -35,6 +35,7 @@ add_executable(tests
     interface_test.cpp
     method_test.cpp
     own_operator_test.cpp
+    generic_test.cpp
     whole_to_decimal_test.cpp
     struct_test.cpp
     program_text.cpp

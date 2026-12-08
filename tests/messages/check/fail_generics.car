@@ -1,0 +1,85 @@
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+HasArea := interface
+    area(self) -> f64
+
+Spot := struct
+    x: f64
+
+sum[T: Adds](a: T, b: T) := a + b
+both[T](a: T, b: T, c: T) := (a, b, c)
+fill[T](a: mut T, b: T) := a = b
+n := 3
+small: u8 = 7
+single: f32 = 0.5
+
+# One type for every `T`.
+# message at 8: mismatched-types: `a` and `b` are both `T`, one type, but `a` is a whole number and `b` is a bool (4)
+sum(1, true)
+# message at 8: mismatched-types: `a` and `b` are both `T`, one type, but `a` is an i64 and `b` is a u8 (5)
+sum(n, small)
+# message at 12: mismatched-types: `a` and `c` are both `T`, one type, but `a` is an i64 and `c` is a Spot (7)
+both(n, 1, Spot(1))
+# message at 17: mismatched-types: `a` and `c` are both `T`, one type, but `a` is an f32 and `c` is an f64 (10)
+both(single, n, 2.5 -> f64)
+# message at 9: mismatched-types: `a` and `b` are both `T`, one type, but `a` is an i64 and `b` is a decimal (3)
+fill(n, 2.5)
+
+# The condition, told once for a `T`, and a number its type can't hold.
+# message at 5: doesnt-implement: a Spot doesn't implement `Adds`: `+` isn't defined for a Spot and a Spot (7)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+sum(Spot(1), Spot(2))
+# message at 5: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (4)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+sum(true, false)
+# message at 12: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+sum(small, 300)
+# message at 5: unknown-name: `undefined` isn't defined (9)
+sum(undefined, 1)
+
+# The first line.
+# message at 8: blank-definition: no parameter is a `T`, so a call can't say what `T` is (1)
+# help: give it to one, as in `x: T`, or take it out
+unused[T](a: f64) := a
+# message at 10: already-defined: `T` is already defined on line 32 (1)
+# help: pick another name
+twice[T, T](a: T) := a
+# message at 7: already-defined: `Spot` is already defined on line 7 (4)
+# help: pick another name
+taken[Spot](a: Spot) := 1
+# message at 10: blank-definition: a condition is an interface, but `Spot` isn't one (4)
+wrong[T: Spot](a: T) := a
+# message at 12: unknown-name: `Ads` isn't defined (3)
+# help: did you mean `Adds`? It's defined on line 1
+# fix maybe: 12 (3) "Adds"
+unknown[T: Ads](a: T) := a
+# message at 26: blank-definition: `U` isn't a blank here; blanks go after the function's name, as in `notABlank[U]` (1)
+notABlank[T](a: T) where U: Adds := a
+# message at 11: not-built-yet: a blank inside another type isn't built yet, only a parameter that is one (1)
+inside[T](p: (T, T)) := p[0]
+# message at 16: not-built-yet: a default for a blank's parameter isn't built yet (1)
+withDefault[T](a: T = 1) := a
+unused(1)
+twice(1)
+
+# What doesn't wait for a call is told without one; nothing built on `T` is.
+uncalled[T: Adds](a: T) -> T :=
+    b: T = 0
+    # message at 13: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+    c: u8 = 300
+    # message at 20: unknown-name: `offest` isn't defined (6)
+    return a + b + offest
+# message at 30: mismatched-types: `wrongReturn` returns an i64, but this is a bool (4)
+# note at 48:1: a is an i64 in this copy, made by the call (14)
+wrongReturn[T](a: T) -> T := true
+wrongReturn(1)
+# message at 1: recursion-needs-return-type: `before` calls itself before any `return` says what it gives, so write its return type after `->` (6)
+# note at 50:1: n is an i64 in this copy, made by the call (9)
+# help: write what it gives after `->`: before[T](n: T) -> ... :=
+before[T](n: T) := before(n - 1) + 1
+before(1)
+
+# `T` is only known inside its function.
+# message at 4: unknown-name: `T` isn't defined (1)
+t: T = 1

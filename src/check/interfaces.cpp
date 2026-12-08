@@ -12,17 +12,22 @@ namespace check {
 
 using program::Type;
 
-// The type with `ThisType` made the type that should fit, inside tuples too.
+// The type with `ThisType` made the type that should fit.
 Type Context::withThisType(Type type, Type actual) {
-    if (type == thisType()) {
-        return actual;
+    return replaced(type, thisType(), actual);
+}
+
+// The type with `from` made `to`, inside tuples too.
+Type Context::replaced(Type type, Type from, Type to) {
+    if (type == from) {
+        return to;
     }
     if (!program.types.isTuple(type)) {
         return type;
     }
     program::BuiltType built = program.types.shape(type);
     for (Type& part : built.parts) {
-        part = withThisType(part, actual);
+        part = replaced(part, from, to);
     }
     return program.types.intern(std::move(built));
 }
@@ -47,7 +52,7 @@ BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vec
         return {};
     }
     if (called.returnWritten) {
-        return {.type = called.writtenReturnType};
+        return {.type = context.writtenReturn(called, types)};
     }
     const bool everyTypeWritten = std::ranges::all_of(called.parameterTypes, &std::optional<Type>::has_value);
     // An uncalled body makes no copy, as at its calls.
@@ -250,6 +255,23 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
         }
         types.push_back(taken.value_or(wanted));
     }
+    if (!method.blanks.empty()) {
+        OrderedArguments arguments = {.values = {}, .given = std::vector<bool>(types.size(), true)};
+        for (const Type type : types) {
+            arguments.values.push_back({.kind = OperandKind::value, .span = at, .type = type});
+        }
+        const std::optional<std::vector<Type>> key = copyKey(method, arguments);
+        const Fit blanks = key ? blanksFit(method, arguments) : Fit{};
+        fit.needs = blanks.needs;
+        fit.unknown = blanks.unknown;
+        if (!key || !blanks.misfits.empty()) {
+            misfit(std::format("its `{}` can't take what is asked as its blanks", name));
+        }
+        if (!key || !blanks.fits()) {
+            return;
+        }
+        types = *key;
+    }
     checkGiven(givenBy(*found, types, at), asked, actual, std::format("its `{}`", name), fit);
 }
 
@@ -316,7 +338,7 @@ BodyChecker::Fit BodyChecker::argumentsFit(const FunctionInfo& called, const Ord
             return fit;
         }
     }
-    return {};
+    return blanksFit(called, arguments);
 }
 
 namespace {

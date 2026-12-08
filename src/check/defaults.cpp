@@ -12,6 +12,7 @@ BodyChecker::BodyChecker(Context& context, DefinitionDefaults defaults)
     scratch.emplace();
     context.scopes.open();
     blocks.push_back({.owner = BlockOwner::body});
+    defineBlanks({});
 }
 
 /*
