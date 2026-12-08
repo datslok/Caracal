@@ -1,0 +1,31 @@
+# A ball thrown at an angle, followed in small steps until it lands.
+# Each line shows the time (s), how far it has flown (m) and how high it is (m).
+
+const π := 3.141592653589793
+const g := 9.81                 # gravity, m/s²
+const dt := 0.001               # the length of one step, s
+
+speed := 20.0                   # m/s
+angle := 45 * π / 180           # 45 degrees in radians, which sin and cos take
+
+# The ball starts at the origin, its speed split into a part along the ground and a part upwards.
+x := 0.0
+y := 0.0
+vx := speed * cos(angle)
+vy := speed * sin(angle)
+
+# To the nearest centimetre, for printing.
+rounded(metres: f64) := round(100 * metres) / 100
+
+step := 0
+while y >= 0:
+    if step % 250 == 0:
+        print((step * dt, rounded(x), rounded(y)))
+    vy -= g * dt
+    x += vx * dt
+    y += vy * dt
+    step += 1
+
+# Where it landed, and where the formula says it should: v² sin(2θ) / g.
+print(rounded(x))
+print(rounded(speed^2 * sin(2 * angle) / g))

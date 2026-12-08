@@ -172,9 +172,11 @@ a := 2.0
 print(cos(a))
 print(sin(-0.75))
 )");
-    CHECK_EQUAL(
-        run.output,
-        "0.8414709848078965\n0.5403023058681398\n0.8414709848078965\n0.5403023058681398\n" "-0." "852200849" "7671888\n" "0" "." "5" "2" "3" "2" "1" "4" "7" "8" "5" "3" "9" "5" "1" "3" "9" "\n-0." "8522008" "4976718" "88\n-0." "4161468365471424\n" "-0." "681638" "760023" "3341" "\n");
+    const std::string ofOne = "0.8414709848078965\n0.5403023058681398\n";
+    const std::string hugeSine = "-0.8522008497671888\n";
+    const std::string hugeCosine = "0.523214785395139\n";
+    const std::string others = "-0.4161468365471424\n-0.6816387600233341\n";
+    CHECK_EQUAL(run.output, ofOne + ofOne + hugeSine + hugeCosine + hugeSine + others);
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);
 }

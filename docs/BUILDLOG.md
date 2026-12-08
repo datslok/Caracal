@@ -220,3 +220,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A whole number's `fastPower` is the `power` instruction itself; a decimal's is a runtime loop, folded by the same functions.
 - Left to LLVM, `fastPower(x, 3)` became two multiplications behind a call, so a written power's multiplications are put in place by lowering: 200 million cubes and sums take 0.22 s, the same as `x * (x * x)` by hand; `x^3` took 2.5 s (one run, guides only).
 - Planted bugs caught: multiplying by the number instead of squaring; the division dropped; starting from `1/x`; the exponent's sign kept; folding by the exact power.
+
+### `maths-lesson` (Dec 8 2026)
+
+- Lesson 7 is a page of its own, one topic a page. `examples/projectile.car` replaces `ball_throw.car`, which the user found cryptic: it showed every feature instead of one story. Its steps of 1 ms land at 40.77 m, as the formula v² sin(2θ) / g says.
+- Found writing it: `π` isn't built in, though functions.md and structs.md write `pi` with no import; each program defines its own until that is decided.
