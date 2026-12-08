@@ -27,3 +27,12 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
   ```
 
   **Why:** there is one way to write a long function, and its first line shows all it depends on, maths' f(t; k, ω); calls stay short. Weighed: a block too, `damped := t =>` with lines below. `k` and `ω` come along unwritten, handy for an app's "when clicked, do this", but two ways to write a long function look almost the same and see different variables. Allowing it later breaks no program; to look at again with ClowderOS's apps.
+- **How one is written** (told to the user, Dec 8 2026; it follows from maths): everything after `=>` belongs to the function, so `x => x^2 + 1` is x ↦ (x² + 1); several inputs go in brackets, `(x, y) => x + y`, and none is `() => 4`. `f(x, y => x + y)` passes `x` and a function of `y`.
+- **Rule (the user's, Dec 8 2026): a function's type is written as in maths, f: ℝ → ℝ,** several inputs in brackets. It is only for saying more; `integrate(f, a, b)` needs no types:
+
+  ```
+  integrate(f: f64 -> f64, a: f64, b: f64) -> f64 :=
+  plot3d(f: (f64, f64) -> f64) :=
+  ```
+
+  **Why:** it's the notation on paper, and it matches `x => x^2`, where one input needs no brackets either. Weighed: brackets always, Swift's `(f64) -> f64`. One shape, looking like the call `f(x)`, but the brackets do nothing and maths doesn't write them. The con of no brackets, two arrows on one line, is small: `f`'s own always sits inside the function's brackets.

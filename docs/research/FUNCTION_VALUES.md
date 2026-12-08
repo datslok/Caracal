@@ -63,8 +63,8 @@ scale(1.0)          # 2.0, the k of then, or 10.0, the k of now?
 
 Decided so far: [functions as values](../design/function-values.md).
 
-- `=>`'s place among the operators, two parameters, none, written types, and whether the body may be an instruction, `b => b.x += 1`
-- Writing a function's type, `f: f64 -> f64`, and whether it fits any function of that shape
+- Whether an input's type may be written, `(x: f64) => x^2`, and whether the body may be an instruction, `b => b.x += 1`
+- Whether `f: f64 -> f64` fits any function that takes an f64 and gives one, also one with its types left out
 - Whether a function in a variable may be replaced by another, `f = cos` after `f := sin`, which needs the pointer form
 - Printing and comparing functions; whether one passed as a value keeps its defaults and names; methods and built-in functions, `integrate(sin, …)`
 
