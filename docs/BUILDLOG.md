@@ -60,3 +60,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Decided Dec 3, built now. New question: a written number too big for its type inside `wrap`. The user first took Claude's recommendation, an error, then doubted it: whoever writes `wrap` asks for this. They were right: mod 256, 300 is 44, so the answer is the true one; Claude had called it "the code says 300 but the program uses 44". Only dividing breaks, so there it stays an error.
 - Measured, as the design had claimed without a Caracal program: a loop of 2 billion `i * k + j < limit` took 0.24 s with `wrap`, 0.57 s without.
 - Planted bugs caught: `wrap` never ending; a written number going round when dividing; a signed type gone round as unsigned; `// -1` forgetting to negate; `-` adding; `wrap(x) = 5` allowed.
+
+### `design-audit` (Dec 8 2026)
+
+- The user's go, after `__chkstk` turned out decided and never built: every file in `docs/design/` read against the compiler and the roadmap.
+- Two programs tried about 100 claims, one right, one wrong on nearly every line. All held but the two help lines already on the roadmap.
+- Twelve decided features had no line of their own: `memcpy` and `memmove`, `a if c else b` and functions as values, generics, `caracal check`, `assert`, layers, `fieldsOf`, the formatter, debug files, the rest of the maths functions, sets.
+- `memcpy` can't be met yet: tuples of 400 decimals, copied, swapped and returned, built and ran at `-O0` and `-O2`.
+- The user's rule from `wrap` went into DESIGN.md: a behaviour asked for by name isn't a mistake there.

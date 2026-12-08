@@ -14,6 +14,8 @@ Facts about other languages are checked, with sources, in [research/FACT_CHECK.m
 
 **Rule (the user's, Dec 3 2026): mathematically honest before easy to learn.** When a choice is between what maths writes and what is simpler to learn, maths wins: "if I wanted easier to learn, I'd just use Python."
 
+**Rule (the user's, Dec 8 2026): a behaviour asked for by name isn't a mistake there, even if it would be everywhere else.** `wrap(a + b)` goes round without an error, `fastPower(x, 3)` may be a last digit off, a written `inf` gives no warning where `1.0 / 0.0` does. **Why:** whoever writes the word means it and expects what it does, so stopping or warning them refuses what they asked for. It never makes a wrong answer right: `wrap(small // 300)` stays an error, as dividing doesn't work mod 256 ([wrapping](design/wrapping.md)).
+
 It has three jobs, and every decision is weighed against all three:
 
 - **Games and simulations:** C++ speed, data packed in memory, no pauses.
