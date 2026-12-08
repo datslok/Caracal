@@ -13,18 +13,14 @@ y := 0.0
 vx := speed * cos(angle)
 vy := speed * sin(angle)
 
-# To the nearest centimetre, for printing.
-rounded(metres: f64) := round(100 * metres) / 100
-
 step := 0
 while y >= 0:
     if step % 250 == 0:
-        print((step * dt, rounded(x), rounded(y)))
+        print(step * dt, x, y, decimals = 2, width = 6)
     vy -= g * dt
     x += vx * dt
     y += vy * dt
     step += 1
 
 # Where it landed, and where the formula says it should: v² sin(2θ) / g.
-print(rounded(x))
-print(rounded(speed^2 * sin(2 * angle) / g))
+print(x, speed^2 * sin(2 * angle) / g, decimals = 2)

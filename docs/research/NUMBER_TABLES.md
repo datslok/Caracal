@@ -1,6 +1,6 @@
 # Numbers in tables: digits after the dot, lined-up columns
 
-Research for phase 3's last building step, "numbers lined up in a table's columns" (Dec 8 2026). Already decided: what `print` shows by itself, the shortest digits that read back ([numbers.md](../design/numbers.md)). Not built: text (phase 4), and `print` of more than one value, so a row is a tuple today, `print((t, x, y))`. Each claim comes from the page linked; *(run)* was tried in Python on this machine.
+Research for phase 3's last building step, "numbers lined up in a table's columns" (Dec 8 2026). Already decided: what `print` shows by itself, the shortest digits that read back ([numbers.md](../design/numbers.md)). Text waits for phase 4; `print` took one value when this was written. Each claim comes from the page linked; *(run)* was tried in Python on this machine.
 
 ## 1. Asking for two digits after the dot
 
@@ -17,7 +17,7 @@ Research for phase 3's last building step, "numbers lined up in a table's column
 | numpy, pandas, Polars, MATLAB | `set_printoptions(precision=2)`, `display.precision`, `float_precision=3`, `format short` | a setting, by name, for everything shown ([numpy](https://numpy.org/doc/stable/reference/generated/numpy.set_printoptions.html), [pandas](https://pandas.pydata.org/docs/user_guide/options.html), [Polars](https://docs.pola.rs/api/python/stable/reference/api/polars.Config.set_float_precision.html), [MATLAB](https://www.mathworks.com/help/matlab/ref/format.html)) |
 
 - **General languages put it in text, as codes; the tools scientists read numbers in use a named setting.** Python's codes need cheat sheets, of which there are many ([one](https://cheatography.com/brianallan/cheat-sheets/python-f-strings-number-formatting/pdf)).
-- **Rounding the number itself isn't enough:** `round(100 * x) / 100` prints 2.50 as `2.5`, so columns don't line up. `projectile.car` does this for now.
+- **Rounding the number itself isn't enough:** `round(100 * x) / 100` prints 2.50 as `2.5`, so columns don't line up.
 - **The digits are the true value's, correctly rounded:** 2.675 is stored just below, so `.2f` gives `2.67` in Python *(run)*. A true tie goes to the even digit: `0.125` gives `0.12` *(run)*, and Rust says "round half-to-even". Caracal's `round` breaks ties the same way.
 - **A small negative keeps its sign:** `-0.001` gives `-0.00` in Python *(run)*; to settle when built.
 - **`inf` and `nan` stay words** *(run)*; a whole number ignores the precision in Rust ("For integral types, this is ignored"), while Python's `.2f` gives `3.00` *(run)*.
@@ -37,4 +37,4 @@ Research for phase 3's last building step, "numbers lined up in a table's column
 
 - **Digits after the dot and lining up are two decisions,** in that order. The first must work before text exists and still fit once it does.
 - **Follow everyone on the value:** correctly rounded from the true value, ties to even, zeros kept, `inf` and `nan` as words.
-- **Open for the user, one at a time:** how two digits are asked for; how a row of several values is printed and lined up.
+- **Decided** (the user's choices, Dec 8 2026, [numbers.md](../design/numbers.md)): `print(t, x, y, decimals = 2, width = 6)`.

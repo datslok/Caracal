@@ -12,6 +12,21 @@ namespace runtime {
 // A printed decimal's longest text, "-2.2250738585072014e-308" (24 bytes), with room to spare.
 inline constexpr int decimalTextBytes = 32;
 
+// The most digits after the point `print` takes: the smallest f64 has this many, so every f64 can be shown exactly.
+inline constexpr int mostDecimals = 1074;
+// The widest column `print` takes, far past any screen, so a width gone wrong can't fill a disk with spaces.
+inline constexpr int mostWidth = 1000;
+// The longest text caracalFormatCell writes: a sign, 309 digits, the point, mostDecimals and the ending, 1386 bytes,
+// and the zeros too many it writes first and drops.
+inline constexpr int cellTextBytes = 1400;
+
+// What caracalFormatCell's bits hold: a whole number widened to 64 bits, an f64's or an f32's own bits, or a bool.
+inline constexpr int signedCell = 0;
+inline constexpr int unsignedCell = 1;
+inline constexpr int decimalCell = 2;
+inline constexpr int f32Cell = 3;
+inline constexpr int boolCell = 4;
+
 // value = digits 10^exponent, with no trailing zeros in the digits.
 struct ShortestDecimal {
     unsigned long long digits;
@@ -31,6 +46,15 @@ int caracalFormatDecimal(double value, char* text);
 
 // An f32 the same way, an exponent from 10^8 up rather than 10^16 (docs/design/numbers.md).
 int caracalFormatF32(float value, char* text);
+
+// The decimal with this many digits after the point, 0 to mostDecimals: the exact value's, rounded once, a tie to the
+// even digit, never an exponent; inf, -inf and nan stay words. At most cellTextBytes; its length returned.
+int caracalFormatFixed(double value, int decimals, char* text);
+
+// A value as `print` with options lays it out (docs/design/numbers.md): the kind says what the bits hold; decimals is
+// -1 for the shortest digits; pushed right to the width; then the ending character, unless it is 0. Its length
+// returned.
+int caracalFormatCell(int kind, unsigned long long bits, int decimals, int width, int ending, char* text);
 
 // Python's `//` on decimals: a // b rounded down, so (a // b) * b + a % b is a, as near as decimals allow. A zero
 // divisor follows IEEE: floor(a / 0.0), so inf, -inf or nan (docs/design/numbers.md).

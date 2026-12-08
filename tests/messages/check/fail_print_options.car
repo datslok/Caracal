@@ -1,0 +1,31 @@
+# print's options (docs/design/numbers.md): each a whole number in its range, given once, after the values.
+y := 2.5
+# message at 21: number-doesnt-fit: `decimals` goes from 0 to 1074, but this is -1 (2)
+print(y, decimals = -1)
+# message at 21: number-doesnt-fit: `decimals` goes from 0 to 1074, but this is 1075 (4)
+print(y, decimals = 1075)
+# message at 18: number-doesnt-fit: `width` goes from 0 to 1000, but this is 1001 (4)
+print(y, width = 1001)
+# message at 21: mismatched-types: `decimals` takes a whole number, but this is a decimal (3)
+print(y, decimals = 2.0)
+# message at 18: mismatched-types: `width` takes a whole number, but this is an f64 (1)
+print(y, width = y)
+# message at 24: given-twice: `decimals` is given twice (8)
+print(y, decimals = 1, decimals = 2)
+# message at 10: unknown-parameter: `print` has no parameter `decimal` (7)
+# help: did you mean `decimals`?
+# fix maybe: 10 (7) "decimals"
+print(y, decimal = 2)
+# message at 10: unknown-parameter: `print` has no parameter `colour` (6)
+# help: take out `colour =`
+# fix maybe: 10 (9) ""
+print(y, colour = 2)
+# message at 21: unnamed-after-named: a value to print can't follow an option (1)
+# help: put the values first
+print(decimals = 2, y)
+# message at 1: wrong-argument-count: `print` needs a value to print (5)
+print(decimals = 2)
+# A tuple is one value with parts of its own lengths, so width has no column to line up.
+# message at 7: mismatched-types: `width` lines up single values, but this is a tuple (6)
+# help: give its parts apart, as in `print(a, b, width = 8)`
+print((1, y), width = 8)

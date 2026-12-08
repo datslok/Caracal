@@ -11,6 +11,7 @@ add_library(check STATIC
     clamp.cpp
     maths.cpp
     powers.cpp
+    print.cpp
     recursion.cpp
     returns.cpp
     scopes.cpp

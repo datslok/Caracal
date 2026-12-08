@@ -14,6 +14,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `returns.cpp` | Returns, and a return type worked out from them |
 | `expressions.cpp` | Operands, written numbers, operators, comparisons, calls |
 | `maths.cpp` | The built-in maths functions: their one list of names, each call checked, written arguments worked out |
+| `print.cpp` | `print`'s values and its options |
 | `clamp.cpp` | `clamp(x, interval)`: one type for the number and the ends, an all-written one worked out |
 | `recursion.cpp` | A call of itself before any `return`: its message, the first line that fixes it, and the base case to move up |
 | `tuples.cpp` | Tuples made, a part read or changed |

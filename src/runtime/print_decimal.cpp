@@ -1,6 +1,7 @@
 #include "runtime/decimal_bits.h"
 #include "runtime/powers_of_ten.h"
 #include "runtime/runtime.h"
+#include "runtime/write_text.h"
 
 /*
  * Printing a decimal: Schubfach's shortest digits (Giulietti, "The Schubfach way to render doubles", 2020), written
@@ -128,36 +129,6 @@ ShortestDecimal withoutTrailingZeros(ShortestDecimal decimal) {
         ++decimal.exponent;
     }
     return decimal;
-}
-
-// Writes the whole number's digits, most significant first; returns how many.
-int writeDigits(Bits number, char* text) {
-    char reversed[20];
-    int count = 0;
-    do {
-        reversed[count++] = static_cast<char>('0' + number % 10);
-        number /= 10;
-    } while (number != 0);
-    for (int index = 0; index < count; ++index) {
-        text[index] = reversed[count - 1 - index];
-    }
-    return count;
-}
-
-int writeWord(const char* word, char* text) {
-    int length = 0;
-    while (word[length] != '\0') {
-        text[length] = word[length];
-        ++length;
-    }
-    return length;
-}
-
-int writeRepeated(char character, int count, char* text) {
-    for (int index = 0; index < count; ++index) {
-        text[index] = character;
-    }
-    return count;
 }
 
 // `1.5e300`, `1e-5`: the first digit, the rest after a point, the exponent with no plus and no padding.

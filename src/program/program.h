@@ -4,8 +4,10 @@
 #include "base/interner.h"
 #include "base/position.h"
 #include "program/types.h"
+#include "runtime/runtime.h"
 
 #include <cstdint>
+#include <optional>
 #include <string_view>
 #include <vector>
 
@@ -23,6 +25,21 @@ using LocalId = base::Index<struct LocalTag>;
 using FunctionId = base::Index<struct FunctionTag>;
 using IntegerId = base::Index<struct IntegerTag>;
 using DecimalId = base::Index<struct DecimalTag>;
+
+// `print`'s options (docs/design/numbers.md), each from 0 to a most of its own.
+enum class PrintOption : std::uint8_t { decimals, width };
+
+constexpr int mostOf(PrintOption option) {
+    return option == PrintOption::decimals ? runtime::mostDecimals : runtime::mostWidth;
+}
+
+// How a print instruction lays its value out: the options' values, each from an Op::printOption, and the character
+// after it.
+struct PrintStyle {
+    std::optional<InstructionId> decimals = std::nullopt;
+    std::optional<InstructionId> width = std::nullopt;
+    char ending = '\n';
+};
 
 // The built-in maths functions an Op::maths computes (docs/design/maths.md).
 enum class MathsFunction : std::uint8_t {
@@ -91,8 +108,12 @@ enum class Op : std::uint8_t {
     // `first` is the FunctionId, `second` where its arguments start in Program::arguments; as many as it has
     // parameters.
     call,
-    // `first` is the value; gives nothing.
+    // `first` is the value, `second` its style's place in Program::printStyles counted from 1, or 0 for a line of its
+    // own with no options; gives nothing.
     print,
+    // `first`, a whole number of any type, as the PrintOption `second`, an i64; out of its range it stops the program
+    // at `at`.
+    printOption,
     // A built-in maths function, `second` the MathsFunction, of `first`, a decimal; the instruction's type is the
     // answer's (docs/design/maths.md).
     maths,
@@ -199,6 +220,7 @@ struct Program {
     TypeTable types;
     // Every call's arguments and every tuple's parts, each an instruction's value, in order.
     std::vector<InstructionId> arguments;
+    std::vector<PrintStyle> printStyles;
     // The script's own lines, run top to bottom when the program starts: a function with no parameters.
     FunctionId script;
 };

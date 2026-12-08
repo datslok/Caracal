@@ -33,6 +33,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `int(x)`, `float(x)` | `x -> f32`; decimal to whole only by `floor`, `round`, `trunc` | numbers.md |
 | `np.clip(x, 0, 255)`, `max(0, min(x, 255))` | `clamp(x, 0 .. 255)`, an interval (built in, no import); `clamp(x, 0.0 ..< 1.0)` gives the last decimal below 1; an empty interval stops | maths.md |
 | `x*x*x` for speed | `fastPower(x, 3)`: whole powers, decimals maybe a few last digits off; `x^3` is the nearest | maths.md |
+| `f"{x:8.2f}"`, `print(a, b, sep=",")` | `print(a, b, decimals = 2, width = 8)`; no `sep` or `end`, no text yet | numbers.md |
 | ints grow without limit | a whole number that overflows stops the program; `wrap(a * b + c)` wraps instead | numbers.md |
 | `1.0 / 0.0`, `math.sqrt(-1.0)` raise; `float("inf")`, `math.nan` | gives `inf` (`0.0 / 0.0` and `sqrt(-1.0)` are `nan`; a written `0.0` warns); `inf`, `∞`, `nan`, `pi` and `π` are built-in names; dividing by a whole `0` stops the program | numbers.md, maths.md |
 | `f32 * f64` mixes | an error until one side converts; comparing them is fine, by true value; a whole number with a decimal is fine, as in Python (`n * 0.5`) | numbers.md, comparisons.md |

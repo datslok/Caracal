@@ -609,8 +609,21 @@ private:
     std::vector<std::uint32_t> subtreeRoots(std::uint32_t first, std::uint32_t end) const;
     base::Span spanOfTargets(const std::vector<std::uint32_t>& targets) const;
     // Why a value of this type can't be printed yet, or nothing if it can.
-    std::optional<std::string> unprintable(program::Type type) const;
+    // print.cpp: `print`, its values and its options.
+    struct PrintArguments {
+        std::vector<Operand> values = {};
+        std::optional<Operand> decimals = std::nullopt;
+        std::optional<Operand> width = std::nullopt;
+    };
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
+    std::optional<PrintArguments> printArguments(const Operand& callee, const std::vector<Operand>& arguments);
+    void reportUnknownOption(const Operand& argument);
+    bool printable(const Operand& value, bool hasWidth);
+    std::optional<std::string> unprintable(program::Type type) const;
+    bool optionFits(const Operand& option);
+    program::InstructionId printOption(const Operand& option, program::PrintOption which);
+    // A named argument a built-in function has no parameter for.
+    void reportNoParameter(std::string_view function, const Operand& argument);
     // So many arguments, none named, for a built-in function; false after telling a mistake.
     bool unnamedArguments(std::string_view name, const Operand& callee, const std::vector<Operand>& arguments,
                           std::size_t count);

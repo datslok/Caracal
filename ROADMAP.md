@@ -73,7 +73,7 @@ Milestone ✔: `caracal run fib.car` prints Fibonacci numbers; a typo gives a cl
 
 ## Phase 3: Numbers and functions ← current
 
-Milestone: a projectile simulation printing a table.
+Milestone ✔: a projectile simulation printing a table (`examples/projectile.car`).
 
 - [x] Lesson 4 split into choices and loops, three programs at most a page (the user's choice): `split-loops-lesson`
 - [x] A body on its header's line: `if n < 2: return n`, `f() := x -= 1`, no `;` ([syntax.md](docs/design/syntax.md)): `one-line-bodies`
@@ -220,9 +220,12 @@ Milestone: a projectile simulation printing a table.
     - [x] `fastPower(x, n)`: `^` by repeated squaring, decimals a few last digits off: `maths-fast-power`
     - [x] Lesson 7, maths functions; `examples/projectile.car` uses them, replacing `ball_throw.car`: `maths-lesson`
 - [x] `π` and `pi` built in (decided, [names.md](docs/design/names.md)); one-letter names get no "did you mean": `built-in-pi`
-- [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
+- [x] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
     - [x] Researched ([NUMBER_TABLES.md](docs/research/NUMBER_TABLES.md)): `research-number-tables`
-    - [ ] Decide how digits after the dot are asked for, then how a row of values is printed and lined up
+    - [x] Decided: digits after the dot by name, `print(y, decimals = 2)`: `print-decimals-option`
+    - [x] Decided: `print` takes several values, and `width = 6` lines them up: `print-decimals-option`
+    - [x] Both built, the digits exact; lesson 8; `projectile.car` prints its table, the milestone: `print-decimals-option`
+- [ ] Docs review closes the phase (`docs-review` skill)
 
 ## Phase 4: Ownership and structs
 
