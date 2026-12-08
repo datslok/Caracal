@@ -111,3 +111,4 @@ Background only: no decision rests on these.
 | Rust and Go ask for `==` on a `T`; Rust's `T::from(2)` for a written number (Dec 8 2026, from memory) | GENERICS.md |
 | MATLAB writes `end` for the last position, as Julia does; in C++ `end` is one past the last (Dec 8 2026, from memory) | design/intervals.md, why `last` |
 | Mojo's `Comparable` asks only for `<`, the other three given and replaceable (Dec 8 2026, from a search's summary) | ORDERED.md |
+| Go's and Swift's unnamed functions share the variable, Nim's too; Python changes it only with `nonlocal`, its `lambda` one expression; Rust refuses `k = 10.0` while a closure using `k` is still used; captures behind one type need `Box<dyn Fn>` or `std::function` (Dec 8 2026, from memory or unconfirmed) | FUNCTION_VALUES.md |

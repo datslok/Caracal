@@ -289,3 +289,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The warning follows the instructions, not the text: going by lines would warn for a change in the other branch of an `if`, and miss one at a loop's end.
 - The warning's help first said "make it again", which a variable holding another function can't do yet; trying it showed that.
 - Found by odd programs: an unnamed function inside a default lent its inputs to the function's own first line; one in a const's formula crashed the check of defaults.
+
+### `session-end-67` (Dec 8 2026)
+
+- GCC's "dangling pointer" warning at the end of `BodyChecker::call` was seen in `function-values`' last build and not looked into: on the roadmap.
