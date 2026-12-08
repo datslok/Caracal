@@ -7,6 +7,7 @@
 | [design/memory.md](design/memory.md) | Memory: ownership, moves, `.copy()`, borrows for a call, `shared`, `weak`, arenas |
 | [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, brackets |
 | [design/lines.md](design/lines.md) | Long lines: brackets, an operator with an indent, long `if` lines, piecewise functions |
+| [design/function-values.md](design/function-values.md) | Functions as values: unnamed ones, `x => x^2`, and the variables they use |
 | [design/intervals.md](design/intervals.md) | Intervals and ranges: `..`, open ends, `by`, `in`, empty ones, their type; slices and `end` |
 | [design/tuples.md](design/tuples.md) | Tuples: parts named or not, read, changed, compared, unpacked |
 | [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped parameters |
@@ -48,6 +49,7 @@
 | [research/ORDERED.md](research/ORDERED.md) | Ordering your own types: what `<` gives in other languages, the two ways to make `<=`, `nan` |
 | [research/CONDITIONAL_VALUES.md](research/CONDITIONAL_VALUES.md) | `a if c else b`: how far each side reaches, several in a row, the two types, what runs |
 | [research/UNFINISHED_LINES.md](research/UNFINISHED_LINES.md) | A long line going on to the next without brackets: the operator last or first, a forgotten indent |
+| [research/FUNCTION_VALUES.md](research/FUNCTION_VALUES.md) | Functions as values, `x => x^2`: what a captured variable means, kept or only called, cost, syntax |
 | [research/OWNERSHIP.md](research/OWNERSHIP.md) | Ownership in detail: keeping an argument, when values are freed, moves, passing, the `mut` overlap rule, structs in LLVM |
 | [research/CONSTANTS.md](research/CONSTANTS.md) | The type a `const` has: Go's, Odin's and Zig's untyped constants |
 | [research/POWERS.md](research/POWERS.md) | Powers: LLVM libc's correctly rounded `pow`, a decimal to a whole power, mixed types, overflow, special cases |
