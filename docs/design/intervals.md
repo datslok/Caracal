@@ -136,6 +136,8 @@ The heat equation's inside points, i = 1, …, N − 1, with their neighbours: `
 
 **Why `last`, not `end`** (the user's choice, Dec 8 2026): it says what it is, and `end` becomes free as a name, the word more often wanted as one: by a rough count, the user's own projects have 291 variables called `end` and 160 called `last`. Against it: Julia's and MATLAB's readers know `end`, and `last := now` is an error (`lastTime` isn't).
 
+**There is no `first`** (the user's choice, Dec 8 2026): counting always starts at 0, so the first position is known, while the last isn't when the length isn't (the user's reason). Weighed: `u[first]`, a pair with `last`, but it would be a second way to write `u[0]` and take the commonest name of the three, 507 variables in the same count.
+
 **Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< len(t)`, `u[2 ..]`, `u[.. last - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
 
 **Why `..`:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).
