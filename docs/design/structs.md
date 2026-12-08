@@ -153,9 +153,13 @@ describe(shape: HasArea) :=
 
 **Why:** a quick `print` shows what's going on without changing the first line, and every struct prints by itself, so it can never fail. Swift does the same. Weighed: asking, `where S: Printable` (Rust), with no exception to the rule above, and a type such as a password could refuse, but one debugging `print` changes the first line, and those of the functions calling it. Against it: every type added later must print, functions too ([research](../research/GENERICS.md)).
 
-**Rule (the user's, Dec 8 2026): an interface may ask, in one line, that a written whole number can be a `ThisType`.** With `x: Numeric`, the `2` in `2 * x` is then of `x`'s type, as is the 1 in `x + 1` and the 0 in `total: T = 0`. Not built yet; its spelling is open.
+**Rule (the user's, Dec 8 2026): an interface may ask, in one line, that a written whole number can be a `ThisType`.** With `x: Numeric`, the `2` in `2 * x` is then of `x`'s type, as is the 1 in `x + 1` and the 0 in `total: T = 0`. Not built yet.
 
 **Why:** one line covers every operator, and it's the maths: the whole, real and complex numbers each have their own 2, 1 + 1. Swift's `Numeric` does the same. Weighed: a line for each operation, `2 * (x: ThisType) -> ThisType`, which a vector fits too, but `x + 1` and `x > 0` each need one and a sum can't start at 0. Against it: a vector isn't `Numeric`; an interface for vectors asks for `(k: f64) * (v: ThisType)` ([research](../research/GENERICS.md)).
+
+**Rule (the user's, Dec 8 2026): that line is `writtenWhole -> ThisType`,** and `writtenDecimal -> ThisType` for decimals, as in `0.5 * x`, which an `f64` fits and an `i64` doesn't.
+
+**Why:** it's understood the first time it's read, for any whole number, with the arrow of `2 -> f32`. Weighed: by example, `2 -> ThisType`, shortest, but why 2, and does 3 work too; and no line, `Numeric` built in, nothing to learn, but nobody could see what it promises or write one like it. Against it: two special words.
 
 **Rule (the user's, Dec 8 2026): an interface may ask for a field,** as for a method:
 
