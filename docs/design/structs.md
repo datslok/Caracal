@@ -115,6 +115,21 @@ Player := struct
 
 **Why `implements`:** it's descriptive and honest (the user's reason), Java, TypeScript and PHP use it for just this, and nobody wants it as a variable's name. Weighed: `fits`, shorter and plainer, but a name for curve fits; `is`, the shortest, but Python's "the same object", and `is HasArea` reads badly; `promises`, but JavaScript's are something else.
 
+**Rule (the user's, Dec 8 2026): in an interface, `ThisType` is the type that fits it,** the same one everywhere it stands; an interface may ask for operators, written as they are defined:
+
+```
+Ordered := interface
+    (a: ThisType) < (b: ThisType) -> bool
+
+Shape := interface
+    area(self) -> f64
+    flipped(self) -> ThisType       # a Circle flipped is a Circle
+```
+
+For `Mass`, `Ordered` asks for `(a: Mass) < (b: Mass) -> bool`, so a mass never compares with a length.
+
+**Why:** it's the one that reads as a sentence, "a is of this type", also where it stands once. A capital, as types have. Weighed: `Self` (Rust, Swift, Mojo, newer Python), short and known to agents, but it doesn't say what it means and is one capital from `self`; `SameType`, which names the rule but reads oddly, "a is of same type"; `Type`, short, but read as "any type", and the natural name if a type is ever passed to a function; `type`, also taking `enemy.type`; and a name of your own, `Ordered[T] := interface`, nearest maths (Haskell), but in a `Container[T]` the `T` is what's inside. The interface's own name, `(a: Ordered) < (b: Ordered)`, was left out: it would let a mass meet a length.
+
 ## Reflection while compiling
 
 **Rule (the user's): code can loop over a struct's fields, and the compiler unrolls the loop while compiling.**
