@@ -10,6 +10,7 @@ A claim without a date was written on Dec 1 2026.
 |---|---|
 | Swift uses `weak` for back-links in reference-counted loops | memory.md, cycles in `shared` |
 | Handmade Hero made hot reloading famous in C | building.md, hot reloading |
+| 3Blue1Brown makes his videos with Manim, his own Python library (Dec 8 2026) | plotting.md, explaining animations |
 | C# writes "from the end" as `^1` | syntax.md, ranges and `end` |
 | Fortran optimises well because arguments that change never overlap; numpy checks overlap and copies | functions.md, `mut` overlap |
 | Swift enforces exclusive access to a changed value; Swift marks a changed argument with `&` at the call | functions.md, DESIGN.md "Still open" |
