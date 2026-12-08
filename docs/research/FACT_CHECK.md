@@ -50,6 +50,7 @@ Verdicts: **holds**; **partly** (the main point stands, a detail was off); **wro
 | Python 3.12, Rust and Swift write a condition on a blank as `T: Bound`; Rust and Swift also have `where` | holds | Python has no `where` | [PEP 695](https://peps.python.org/pep-0695/); [Rust reference: trait bounds](https://doc.rust-lang.org/reference/trait-bounds.html) |
 | C++, Java and Swift hide fields with a `private` keyword | partly | All three have `private`, but its reach differs: the class in C++ and Java; the declaration and its extensions in the same file in Swift | [cppreference: access](https://en.cppreference.com/w/cpp/language/access); [Java tutorial](https://docs.oracle.com/javase/tutorial/java/javaOO/accesscontrol.html) |
 | Swift's tuples may name their parts | holds | `(x: Int, y: Int)`; the names are part of the type | [Swift book](https://github.com/swiftlang/swift-book) |
+| C++'s concepts don't check a function's body where it is written, Rust and Swift do (Dec 8 2026) | holds | GCC compiles a body using `s.radius` with a concept asking only for `area`; Rust's and Swift's errors are in the definition | [GENERICS.md](GENERICS.md) |
 
 ## Names, numbers and units
 
