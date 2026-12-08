@@ -165,6 +165,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user asked what "doesn't fit" meant, so the message now says "doesn't implement", the word in the code.
 
+### `interface-promise` (Dec 8 2026)
+
+- The user chose N, decided only, not built: a function taking an interface uses only what it asks for. Two parameters of one interface may be two types, so `a + b` then needs `[T: Adds]`; the two are built together.
+
 ### `interface-fields` (Dec 8 2026)
 
 - The user chose S: an interface may ask for a field. Asked whether it replaces getters and setters: yes, those that only hand a value over.
