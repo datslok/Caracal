@@ -231,6 +231,21 @@ Answer clampToInterval(const Value& left, const Value& right) {
     return type ? std::optional(shown(std::clamp(left.number, 0.0, 5.0), *type)) : std::nullopt;
 }
 
+// `left if c else right`: numbers share the type of their sum, whichever is chosen; other sides are of one type.
+Answer choiceAnswer(const Value& left, const Value& right, bool first) {
+    if (left.sort == right.sort && left.sort == Sort::boolean) {
+        return "true";
+    }
+    if (left.sort == right.sort && left.sort == Sort::tuple) {
+        return "(1, 2.5)";
+    }
+    if (left.sort == right.sort && left.sort == Sort::structure) {
+        return "Spot(x = 1, y = 2.5)";
+    }
+    const std::optional<std::string> type = sumType(left, right);
+    return type ? std::optional(shown(first ? left.number : right.number, *type)) : std::nullopt;
+}
+
 std::string changeLine(const std::string& op, const Value& left, const Value& right, std::size_t id) {
     return std::format("x{0} := {1}\nx{0} {2}= {3}\nprint(x{0})\n", id, left.code, op, right.code);
 }
@@ -255,6 +270,10 @@ void addPair(std::vector<Case>& cases, const Value& left, const Value& right) {
     add(std::format("{} and {}", left.code, right.code), bools ? Answer("true") : std::nullopt);
     add(std::format("{} or {}", left.code, right.code), bools ? Answer("true") : std::nullopt);
     add(std::format("{} in {}", left.code, right.code), membership(left, right));
+
+    for (const bool first : {true, false}) {
+        add(std::format("{} if {} else {}", left.code, first, right.code), choiceAnswer(left, right, first));
+    }
 
     const std::optional<std::string> type = sumType(left, right);
     add(std::format("4 in {} .. {}", right.code, left.code), type ? shownBool(left.number >= 4) : std::nullopt);

@@ -1,7 +1,8 @@
 #pragma once
 
 // The parser's insides, shared by its source files, one idea each: parse.cpp the loop over lines, blocks and
-// recovery; statements.cpp each kind of line; expression.cpp expressions; precedence.cpp the operator table.
+// recovery; statements.cpp each kind of line; expression.cpp expressions; choice.cpp `a if c else b`; precedence.cpp
+// the operator table.
 // Everything else uses parse/parse.h.
 
 #include "parse/parse.h"
@@ -20,7 +21,19 @@ namespace parse {
 struct Pending {
     // `namedPart`: a tuple part's `name :=` or `name:`, waiting for its value or type; at the `:=` or `:`.
     // `namedArgument`: a call's `name =`, waiting for its value; at the `=`.
-    enum class Kind : std::uint8_t { binary, prefix, paren, call, index, namedPart, namedArgument };
+    // `choiceIf` and `choiceElse`: an `a if` waiting for its condition's `else`, then for its second value; at the
+    // `if`.
+    enum class Kind : std::uint8_t {
+        binary,
+        prefix,
+        paren,
+        call,
+        index,
+        namedPart,
+        namedArgument,
+        choiceIf,
+        choiceElse
+    };
     Kind kind;
     Group group = Group::power;
     lex::TokenIndex token;
@@ -30,6 +43,10 @@ struct Pending {
     std::uint32_t commas = 0;
     bool named = false;
 };
+
+inline bool isOperator(const Pending& entry) {
+    return entry.kind == Pending::Kind::binary || entry.kind == Pending::Kind::prefix;
+}
 
 // What an indented block belongs to, kept on a stack while its lines are read.
 enum class Opened : std::uint8_t {
@@ -153,6 +170,15 @@ private:
     void failUnclosed();
     void failBrackets(const Pending& left);
     void failChain(const Pending& left);
+
+    // choice.cpp
+    const Pending* looseOperator() const;
+    bool parseChoiceIf();
+    bool endsChoiceCondition() const;
+    void parseChoiceElse();
+    bool reportedInSecondValue(Group group);
+    void failFirstValue(const Pending& loose);
+    bool finishValue();
 
     lex::TokenKind kind() const {
         return tokens.tokens[here()].kind();

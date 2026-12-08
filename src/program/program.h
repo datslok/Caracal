@@ -113,6 +113,13 @@ enum class Op : std::uint8_t {
     andStart,
     orStart,
     shortCircuitEnd,
+    // `a if c else b`: choiceStart (`first` the condition), `a`'s instructions, choiceElse, `b`'s, choiceFirst, what
+    // turns `a` into the type they share, then choiceEnd, `first` and `second` the two values, which gives the chosen
+    // one. After choiceFirst the code goes on where `a`'s stopped: that type is known only once `b` is checked.
+    choiceStart,
+    choiceElse,
+    choiceFirst,
+    choiceEnd,
     // `first` is the FunctionId, `second` where its arguments start in Program::arguments; as many as it has
     // parameters.
     call,

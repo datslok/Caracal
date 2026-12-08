@@ -190,7 +190,7 @@ bool isConstant(const Operand& operand) {
 
 bool isWritten(const Operand& operand) {
     return isConstant(operand) || operand.kind == OperandKind::writtenTuple ||
-           operand.kind == OperandKind::writtenInterval;
+           operand.kind == OperandKind::writtenInterval || operand.kind == OperandKind::writtenChoice;
 }
 
 double asDouble(const Operand& operand) {
@@ -354,6 +354,7 @@ bool BodyChecker::isValue(const Operand& operand) {
     case OperandKind::decimalNumber:
     case OperandKind::writtenTuple:
     case OperandKind::writtenInterval:
+    case OperandKind::writtenChoice:
         return true;
     case OperandKind::nothing:
         context.report(diagnostics::Kind::noValue, operand.span, "this call gives no value");
@@ -385,6 +386,7 @@ std::optional<Type> BodyChecker::typeOf(const Operand& operand) const {
     case OperandKind::local:
     case OperandKind::writtenTuple:
     case OperandKind::writtenInterval:
+    case OperandKind::writtenChoice:
         return operand.type;
     default:
         return std::nullopt;
@@ -398,6 +400,8 @@ bool BodyChecker::fits(const Operand& operand, Type type) const {
     case OperandKind::wholeNumber:
     case OperandKind::decimalNumber:
         return context.takesWritten(type, operand.kind);
+    case OperandKind::writtenChoice:
+        return fits(decidingNumber(operand), type);
     case OperandKind::writtenTuple: {
         if (!program::isBuilt(type) || !context.program.types.isTuple(type)) {
             return false;
@@ -437,6 +441,8 @@ std::string BodyChecker::describeOperand(const Operand& operand) const {
         return "a whole number";
     case OperandKind::decimalNumber:
         return "a decimal";
+    case OperandKind::writtenChoice:
+        return describeOperand(decidingNumber(operand));
     case OperandKind::writtenTuple:
         return "a tuple " + writtenTupleName(operand, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
     default:
@@ -589,6 +595,9 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
         return emit({.op = Op::readLocal, .type = operand.type, .first = operand.id});
     case OperandKind::writtenTuple:
         return makeTuple(operand.writtenParts, type);
+    case OperandKind::writtenChoice:
+        makeWrittenChoice(operand, type);
+        return {.value = operand.id};
     case OperandKind::writtenInterval: {
         const Type element = context.program.types.shape(type).element;
         const program::InstructionId start = materialize(operand.writtenParts[0], element);
@@ -732,7 +741,9 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
 
 // The type a sum is worked out in: the typed side's, but a decimal's when a whole number meets one, a written decimal
 // being an f64 (the user's rule, docs/design/numbers.md). Two typed whole numbers or two typed decimals must agree.
-Type BodyChecker::arithmeticType(const Operand& left, const Operand& right) const {
+Type BodyChecker::arithmeticType(const Operand& leftSide, const Operand& rightSide) const {
+    const Operand& left = decidingNumber(leftSide);
+    const Operand& right = decidingNumber(rightSide);
     const std::optional<Type> leftType = typeOf(left);
     const std::optional<Type> rightType = typeOf(right);
     if (leftType && isDecimal(*leftType)) {

@@ -312,6 +312,9 @@ enum class OperandKind : std::uint8_t {
     // An interval of two written ends, `0 .. 10`, made only when it meets a type, as a written tuple: its ends in
     // `writtenParts`, `id` its operator's node; `type` is the one it takes alone, `Interval[i64]`.
     writtenInterval,
+    // `1 if c else 2.5`, a choice of written numbers, which takes the type it meets: the two in `writtenParts`, each
+    // with its instruction in `id`, as the choice has; `type` is the one it takes alone.
+    writtenChoice,
     // `c.area` before its brackets: `id` is the method's FunctionInfo, its one `writtenParts` what it is called on, and
     // `span` its name.
     method,
@@ -382,8 +385,10 @@ float asF32(const Operand& operand);
 std::optional<base::Span> tooLargeForF32(std::initializer_list<const Operand*> numbers);
 // A whole or decimal number with no type of its own yet: written, or from a const.
 bool isConstant(const Operand& operand);
-// A written number, tuple or interval: no type of its own until it meets one.
+// A written number, tuple, interval or choice of numbers: no type of its own until it meets one.
 bool isWritten(const Operand& operand);
+// choices.cpp: for a choice of written numbers, the one that decides which types it may take; else the operand.
+const Operand& decidingNumber(const Operand& operand);
 // Whether an interval's operator leaves out its start (`<..`, `<..<`) or its end (`..<`, `<..<`).
 bool opensStart(lex::TokenKind op);
 bool opensEnd(lex::TokenKind op);
@@ -627,6 +632,22 @@ private:
         program::InstructionId value;
     };
 
+    // Where a choice's three parts begin, and how far the walk is through one (choices.cpp).
+    struct ChoiceNodes {
+        std::uint32_t first;
+        std::uint32_t condition;
+        std::uint32_t second;
+    };
+    enum class ChoicePart : std::uint8_t { condition, first, second };
+    struct OpenChoice {
+        ChoiceNodes nodes;
+        ChoicePart part = ChoicePart::condition;
+        // Its choiceStart was emitted: the condition was fine.
+        bool started = false;
+        // Its first value, once checked.
+        Operand first = {.kind = OperandKind::error};
+    };
+
     // body.cpp: the walk, blocks and statements.
     void defineParameters(const std::vector<program::Type>& types);
     void startRange(parse::NodeRange range);
@@ -759,6 +780,16 @@ private:
     void startShortCircuit(std::uint32_t logicNode);
     Operand endShortCircuit(const Operand& left, const Operand& right);
     std::optional<program::InstructionId> condition(const Operand& operand);
+    // choices.cpp: `a if c else b`.
+    void noteChoice(std::uint32_t node);
+    void moveTo(std::uint32_t node);
+    bool followChoice();
+    void startChoice(OpenChoice& open);
+    Operand endChoice(std::uint32_t node);
+    std::optional<program::Type> choiceType(const Operand& first, const Operand& second);
+    static bool isWrittenNumber(const Operand& operand);
+    Operand writtenChoice(const Operand& first, const Operand& second, base::Span span);
+    void makeWrittenChoice(const Operand& choice, program::Type type);
     Operand call(std::uint32_t node);
     Operand index(base::Span closeSpan);
     // Tuples (docs/design/tuples.md): made from the parts on the stack; a part read by its written number or name.
@@ -944,6 +975,10 @@ private:
     Scopes::Hidden hidden;
     // For each node starting the right side of an `and`, an `or` or a chained comparison: that operator's node.
     std::vector<std::pair<std::uint32_t, std::uint32_t>> shortCircuitStarts;
+    // The range's choices, by where they begin; the next to start; and those the walk is inside, innermost last.
+    std::vector<ChoiceNodes> choices;
+    std::size_t nextChoice = 0;
+    std::vector<OpenChoice> openChoices;
     // The nodes of intervals a `by` makes into ranges, sorted: whether one is empty waits for its step.
     std::vector<std::uint32_t> rangeIntervals;
     std::vector<WrittenEnds> writtenEnds;

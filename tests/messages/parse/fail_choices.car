@@ -1,0 +1,89 @@
+# `a if c else b`: which sides need brackets (docs/design/syntax.md).
+won := true
+x := 2
+y: f32 = 1
+
+# The first value.
+# message at 13: brackets-needed: `+` and `if` need brackets to show which comes first (2)
+# help: write `(a + b) if c else d` or `a + (b if c else d)`
+a := 10 + x if won else 0
+# message at 12: brackets-needed: `*` and `if` need brackets to show which comes first (2)
+# help: write `(a * b) if c else d` or `a * (b if c else d)`
+a := x * 2 if won else 0
+# message at 16: brackets-needed: `+` and `if` need brackets to show which comes first (2)
+# help: write `(a + b) if c else d` or `a + (b if c else d)`
+a := x * 2 + 1 if won else 0
+# message at 12: brackets-needed: `%` and `if` need brackets to show which comes first (2)
+# help: write `(a % b) if c else d` or `a % (b if c else d)`
+a := x % 2 if won else 0
+# message at 12: brackets-needed: `>` and `if` need brackets to show which comes first (2)
+# help: write `(a > b) if c else d` or `a > (b if c else d)`
+a := x > 1 if won else false
+# message at 20: brackets-needed: `and` and `if` need brackets to show which comes first (2)
+# help: write `(a and b) if c else d` or `a and (b if c else d)`
+a := x > 1 and won if won else false
+# message at 14: brackets-needed: `not` and `if` need brackets to show which comes first (2)
+# help: write `(not a) if b else c` or `not (a if b else c)`
+a := not won if won else false
+# message at 17: brackets-needed: `==` and `if` need brackets to show which comes first (2)
+# help: write `(a == b) if c else d` or `a == (b if c else d)`
+a := x == 1 + x if won else false
+# message at 15: brackets-needed: `->` and `if` need brackets to show which comes first (2)
+# help: write `(a -> f64) if b else c`
+a := x -> f64 if won else 0.5
+# message at 13: brackets-needed: `..` and `if` need brackets to show which comes first (2)
+# help: write `(a .. b) if c else d` or `a .. (b if c else d)`
+a := 1 .. 5 if won else 0 .. 2
+
+# The second.
+# message at 22: brackets-needed: `else` and `+` need brackets to show which comes first (1)
+# help: write `a if b else (c + d)` or `(a if b else c) + d`
+a := 0 if won else x + 10
+# message at 23: brackets-needed: `else` and `*` need brackets to show which comes first (1)
+# help: write `a if b else (c * d)` or `(a if b else c) * d`
+a := 0 if won else -x * 2
+# message at 24: brackets-needed: `else` and `-` need brackets to show which comes first (1)
+# help: write `a if b else (c - d)` or `(a if b else c) - d`
+a := 0 if won else x^2 - 1
+# message at 26: brackets-needed: `else` and `==` need brackets to show which comes first (2)
+# help: write `a if b else (c == d)` or `(a if b else c) == d`
+a := false if won else x == 1
+# message at 32: brackets-needed: `else` and `and` need brackets to show which comes first (3)
+# help: write `a if b else (c and d)` or `(a if b else c) and d`
+a := false if won else not won and won
+# message at 24: brackets-needed: `else` and `->` need brackets to show which comes first (2)
+# help: write `a if b else (c -> f64)` or `(a if b else c) -> f64`
+a := 0.5 if won else x -> f64
+# message at 38: brackets-needed: `else` and `+` need brackets to show which comes first (1)
+# help: write `a if b else (c + d)` or `(a if b else c) + d`
+a := 1 if won else 2 if x > 1 else x + 1
+# message at 22: brackets-needed: `else` and `+` need brackets to show which comes first (1)
+# help: write `a if b else (c + d)` or `(a if b else c) + d`
+a := 1 if won else x + 1 if x > 1 else 3
+
+# One inside the condition.
+# message at 15: brackets-needed: an `if` inside the condition of another needs brackets (2)
+# help: write `a if (b if c else d) else e`
+a := 1 if won if x > 1 else won else 2
+
+# No `else`.
+# message at 14: expected-else: expected `else` and the value to take when the condition is false (0)
+# help: write `a if c else b`
+a := 1 if won
+# message at 15: expected-else: expected `else` and the value to take when the condition is false (1)
+# help: write `a if c else b`
+print(1 if won)
+# message at 15: expected-else: expected `else` and the value to take when the condition is false (1)
+# help: write `a if c else b`
+print(1 if won, 2)
+# message at 30: expected-else: expected `else` and the value to take when the condition is false (0)
+# help: write `a if c else b`
+a := 1 if won else 2 if x > 1
+# message at 19: expected-expression: expected an expression, such as a name or a number (0)
+a := 1 if won else
+
+# Fine: signs and powers, calls, brackets, and any condition.
+b := -x if x < 0 else x
+c := x^2 if x > 0 and won else -x^2
+d := (x + 1) if not won else (x - 1)
+e := won if x > 1 else not won

@@ -148,6 +148,10 @@ void BodyChecker::redoPending(const Operand& written, program::InstructionId at,
         body().instructions.truncate(end);
         return;
     }
+    if (written.kind == OperandKind::writtenChoice) {
+        makeWrittenChoice(written, type);
+        return;
+    }
     if (written.kind == OperandKind::writtenInterval) {
         body().instructions[at].type = type;
         const Type element = context.program.types.shape(type).element;
@@ -181,7 +185,9 @@ Type BodyChecker::pendingGuess() {
 
 // Two returns as one: written numbers to a decimal if either is one, a typed side if the other fits it, tuples part by
 // part, intervals end by end; none when they clash.
-std::optional<Operand> BodyChecker::joinedReturns(const Operand& left, const Operand& right) {
+std::optional<Operand> BodyChecker::joinedReturns(const Operand& leftReturn, const Operand& rightReturn) {
+    const Operand& left = decidingNumber(leftReturn);
+    const Operand& right = decidingNumber(rightReturn);
     if (isConstant(left) && isConstant(right)) {
         return left.kind == OperandKind::decimalNumber ? left : right;
     }

@@ -131,12 +131,13 @@ change(g: mut Grid) -> f64 := sum(g.low)
 apart(r: mut Row, s: Row) := r.a = s.b
 disjoint(g: mut Grid) := apart(g.top, g.low)
 overlapping(g: mut Grid) := lower(g, g.low)
+chosen(g: Grid, r: Row, first: bool) -> f64 := sum(g.top if first else r)
 )";
     CHECK_EQUAL(lowered(source, "small").values, 2);
     // 9 bytes, but 9 numbers.
     CHECK_EQUAL(lowered(source, "flags").addresses, 1);
     CHECK_EQUAL(lowered(source, "sum").addresses, 1);
-    for (const std::string name : {"sum", "both", "parts", "change", "disjoint"}) {
+    for (const std::string name : {"sum", "both", "parts", "change", "disjoint", "chosen"}) {
         CHECK_EQUAL(lowered(source, name).copies, 0);
     }
     // Changed by the call that reads it: the one copy.
@@ -252,4 +253,36 @@ print(first.a, second.a, latest.a)
 Row(a = 6.0, b = 6.0, c = 3.0, d = 3.0)
 6.0 2.0 2.0
 )");
+}
+
+// Structs, large ones passed by address among them: a choice is a value of its own, so changing it or its source later
+// changes nothing else.
+TEST(choiceOfStructsIsItsOwnValue) {
+    const std::string output = outputOf("choiceStructs", R"(Row := struct
+    a: f64
+    b: f64
+    c: f64
+    d: f64
+    e: f64
+    f: f64
+filled(a: f64) := Row(a, a, a, a, a, a)
+pick(x: Row, y: Row, first: bool) := x if first else y
+swapped(x: mut Row, other: Row) :=
+    x.a = other.b + 100
+    return other
+
+x := filled(1)
+y := filled(2)
+z := x if x.a > y.a else y
+z.a = 50
+x, y = (y if y.a > 0 else x), (x if y.a > 0 else y)
+print(x.a, y.a, z.a)
+for i in 0 .. 2:
+    z = x if i == 0 else filled(i) if i == 1 else pick(x, y, false)
+    print(z.a, (x if i == 0 else filled(7)).f)
+print(swapped(x, x if x.a > 0 else y).a, x.a)
+interval := (0 .. 5) if x.a > 0 else (0 ..< 10)
+print(5 in interval, 5 in ((0 ..< 5) if x.a > 0 else (0 .. 5)))
+)");
+    CHECK_EQUAL(output, "2.0 1.0 50.0\n2.0 2.0\n1.0 7.0\n1.0 7.0\n2.0 102.0\ntrue false\n");
 }

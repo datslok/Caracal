@@ -120,6 +120,16 @@ TEST(theRightSideOfAnOrIsInsideIt) {
                        "8: greater boolean %6 %7", "9: shortCircuitEnd boolean %8", "10: writeLocal L1 %9"}));
 }
 
+// The condition's instructions first; then each side with its conversion, the second side's before the first's, as
+// both types are known only then (docs/architecture/program.md).
+TEST(choiceConvertsEachSideInItsOwnBranch) {
+    CHECK_EQUAL(
+        checked("n := 3\nx := n if n > 1 else 0.5\n"),
+        (Lines{"0: integer i64 3", "1: writeLocal L0 %0", "2: readLocal i64 L0", "3: integer i64 1",
+               "4: greater boolean %2 %3", "5: choiceStart %4", "6: choiceElse", "7: decimal f64 0.5", "8: choiceFirst",
+               "9: readLocal i64 L0", "10: convert f64 %9", "11: choiceEnd f64 %10 %7", "12: writeLocal L1 %11"}));
+}
+
 TEST(anIfWithElifAndElseNestsItsBlocks) {
     CHECK_EQUAL(checked("x := 5\nif x < 0:\n    print(1)\nelif x < 9:\n    print(2)\nelse:\n    print(3)\n"),
                 (Lines{"0: integer i64 5",      "1: writeLocal L0 %0", "2: readLocal i64 L0", "3: integer i64 0",

@@ -27,7 +27,7 @@
 | [learn/01-first-program.md](learn/01-first-program.md) | Lesson 1: running a program, `print`, sums, decimals |
 | [learn/02-variables.md](learn/02-variables.md) | Lesson 2: variables, `:=`, `=` and `+=`, whole numbers and decimals |
 | [learn/03-functions.md](learn/03-functions.md) | Lesson 3: functions, `return`, the Fibonacci numbers slow and fast |
-| [learn/04-choices.md](learn/04-choices.md) | Lesson 4: `if`, `elif`, `else` |
+| [learn/04-choices.md](learn/04-choices.md) | Lesson 4: `if`, `elif`, `else`, `a if c else b` |
 | [learn/05-loops.md](learn/05-loops.md) | Lesson 5: `for`, `while`, `break`, `continue` |
 | [learn/06-errors.md](learn/06-errors.md) | Lesson 6: reading a message, a typo, a run-time error |
 | [learn/07-maths.md](learn/07-maths.md) | Lesson 7: `sqrt`, `sin`, `cos`, rounding, `clamp` |
