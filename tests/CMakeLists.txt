@@ -32,6 +32,7 @@ add_executable(tests
     large_struct_test.cpp
     range_test.cpp
     tuple_test.cpp
+    interface_test.cpp
     method_test.cpp
     own_operator_test.cpp
     struct_test.cpp

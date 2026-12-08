@@ -1,0 +1,59 @@
+# What an interface's lines may be (docs/design/structs.md).
+Wrong := interface
+    # message at 23: interface-line: an interface only says what a method takes and gives; its body goes in each struct (2)
+    # help: end the line before the `:=`
+    area(self) -> f64 := 1.0
+    # message at 5: interface-line: an interface asks for methods and operators, not fields (6)
+    radius: f64
+    # message at 5: not-built-yet: an interface made of other interfaces isn't built yet (10)
+    implements Other
+    # message at 5: interface-line: expected a method, as in `area(self) -> f64` (1)
+    5
+    # message at 5: interface-line: expected a method, as in `area(self) -> f64` (4)
+    draw
+    # message at 16: expected-end-of-line: expected the end of the line; one statement goes on a line (5)
+    draw(self) extra
+    # message at 9: unclosed-bracket: this `(` is never closed (1)
+    # help: close it, or indent the next line more
+    draw(self
+    # message at 34: interface-line: say what `+` gives, as in `-> ThisType` (0)
+    (a: ThisType) + (b: ThisType)
+    # message at 19: not-built-yet: defining `<` isn't built yet (1)
+    (a: ThisType) < (b: ThisType) -> bool
+    # message at 19: operator-definition: `a += b` is always `a = a + b`, so define `+` (2)
+    (a: ThisType) += (b: ThisType) -> ThisType
+    good(self) -> ThisType
+        # message at 9: unexpected-indent: this line is indented more than the line above it (5)
+        stray(self)
+
+# message at 19: expected-end-of-line: `interface` takes no `:` after it (1)
+# help: take out the `:`
+# fix sure: 19 (1) ""
+Colon := interface:
+    area(self) -> f64
+
+# message at 1: expected-block: `Empty` asks for nothing; its methods go on the lines below, indented, each as in `area(self) -> f64` (5)
+Empty := interface
+
+# message at 22: expected-end-of-line: what an interface asks for goes on the lines below, indented, each as in `area(self) -> f64` (4)
+OneLine := interface area(self)
+
+Lines := struct
+    # message at 15: expected-name: expected an interface's name, as in `implements HasArea` (0)
+    implements
+    # message at 16: expected-name: expected an interface's name, as in `implements HasArea` (1)
+    implements 5
+    # message at 22: expected-end-of-line: expected the end of the line; one statement goes on a line (5)
+    implements Colon Empty
+    # message at 22: expected-name: expected an interface's name, as in `implements HasArea` (0)
+    implements Colon,
+    # message at 8: interface-line: `ThisType` is the type that fits an interface, so only an interface's lines use it (8)
+    # help: write the type's own name here
+    x: ThisType
+
+# message at 6: interface-line: `ThisType` is the type that fits an interface, so only an interface's lines use it (8)
+# help: write the type's own name here
+x := ThisType
+# message at 6: interface-line: `ThisType` is the type that fits an interface, so only an interface's lines use it (8)
+# help: write the type's own name here
+f(x: ThisType) := x

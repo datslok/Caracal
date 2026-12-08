@@ -1,0 +1,230 @@
+# Interfaces (docs/design/structs.md): what doesn't fit one, told at the call or at `implements`.
+HasArea := interface
+    area(self) -> f64
+
+Moves := interface
+    move(self: mut, d: f64)
+    place(self) -> f64
+
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Divides := interface
+    (a: ThisType) / (b: ThisType) -> ThisType
+
+Negates := interface
+    -(a: ThisType) -> ThisType
+
+# Told once, at the line that says it.
+Square := struct
+    # message at 16: doesnt-fit-interface: `Square` implements `HasArea`, but it has no `area` (7)
+    # help: is `aera` meant to be `area`?
+    # help: `HasArea` asks for `area(self) -> f64`
+    implements HasArea
+    side: f64
+    aera(self) := self.side^2
+
+Plain := struct
+    side: f64
+
+Field := struct
+    # message at 16: doesnt-fit-interface: `Field` implements `HasArea`, but its `area` is a field, not a method (7)
+    # help: `HasArea` asks for `area(self) -> f64`
+    implements HasArea
+    area: f64
+
+Whole := struct
+    # message at 16: doesnt-fit-interface: `Whole` implements `HasArea`, but its `area` gives an i64, not an f64 (7)
+    # help: `HasArea` asks for `area(self) -> f64`
+    implements HasArea
+    side: i64
+    area(self) := self.side^2
+
+Several := struct
+    # message at 16: doesnt-fit-interface: `Several` implements `Moves`, but its `move` takes an i64 for `d`, not an f64, and its `place` takes 1 argument, not 0 (5)
+    # help: `Moves` asks for `move(self: mut, d: f64)`
+    # help: `Moves` asks for `place(self) -> f64`
+    # message at 23: doesnt-fit-interface: `Several` implements `Adds`, but `+` isn't defined for a Several and a Several (4)
+    # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+    implements Moves, Adds
+    x: f64
+    move(self, d: i64) := print(d)
+    place(self: mut, more: f64) := self.x = more
+
+Changes := struct
+    x: f64
+    area(self: mut) -> f64 :=
+        self.x += 1
+        return self.x
+
+Twice := struct
+    # message at 25: already-defined: `Twice` already implements `HasArea` (7)
+    implements HasArea, HasArea
+    # message at 16: interface-line: a struct implements interfaces, but `Plain` isn't one (5)
+    # message at 23: unknown-name: `HasAera` isn't defined (7)
+    # help: did you mean `HasArea`? It's defined on line 2
+    # fix maybe: 23 (7) "HasArea"
+    implements Plain, HasAera
+    x: f64
+    area(self) := self.x
+
+show(shape: HasArea) := print(shape.area())
+sum(a: Adds) := a + a
+half(a: Divides) := a / a
+minus(a: Negates) := -a
+
+show(Square(1))
+# message at 6: doesnt-fit-interface: a Plain doesn't fit `HasArea`: it has no `area` (8)
+# help: `HasArea` asks for `area(self) -> f64`
+show(Plain(1))
+# message at 6: doesnt-fit-interface: an i64 doesn't fit `HasArea`: it has no `area` (1)
+# help: `HasArea` asks for `area(self) -> f64`
+show(5)
+# message at 6: doesnt-fit-interface: a tuple (i64, f64) doesn't fit `HasArea`: it has no `area` (8)
+# help: `HasArea` asks for `area(self) -> f64`
+show((1, 2.5))
+# message at 6: doesnt-fit-interface: a Changes doesn't fit `HasArea`: its `area` changes `self`, which the interface only looks at (10)
+# help: `HasArea` asks for `area(self) -> f64`
+show(Changes(1))
+# message at 6: doesnt-fit-interface: an Interval[i64] doesn't fit `HasArea`: it has no `area` (6)
+# help: `HasArea` asks for `area(self) -> f64`
+show(3 .. 4)
+# message at 6: not-a-value: `print` is a function, not a value (5)
+# help: call it with `()`
+show(print)
+# message at 5: doesnt-fit-interface: a bool doesn't fit `Adds`: `+` isn't defined for a bool and a bool (4)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+sum(true)
+# message at 12: doesnt-fit-interface: an i64 doesn't fit `Divides`: `/` gives an f64, not an i64 (1)
+# help: `Divides` asks for `(a: ThisType) / (b: ThisType) -> ThisType`
+print(half(3))
+print(half(3.0))
+u: u8 = 5
+# message at 7: doesnt-fit-interface: a u8 doesn't fit `Negates`: `-` isn't defined for a u8 (1)
+# help: `Negates` asks for `-(a: ThisType) -> ThisType`
+minus(u)
+# message at 5: doesnt-fit-interface: a Plain doesn't fit `Adds`: `+` isn't defined for a Plain and a Plain (8)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+sum(Plain(1))
+
+# A default must fit; an uncalled function's calls are checked too.
+# message at 24: doesnt-fit-interface: an i64 doesn't fit `HasArea`: it has no `area` (1)
+# help: `HasArea` asks for `area(self) -> f64`
+shown(shape: HasArea = 5) := print(shape.area())
+shown()
+# message at 21: doesnt-fit-interface: a bool doesn't fit `HasArea`: it has no `area` (4)
+# help: `HasArea` asks for `area(self) -> f64`
+uncalled(x) := show(true)
+
+# A body still uses only what the argument's own type has.
+# message at 32: no-such-field: `Twice` has no field or method `width`; it has `x` and `area` (5)
+# note at 80:1: shape is a Twice in this copy, made by the call (15)
+wrong(shape: HasArea) := shape.width
+wrong(Twice(1))
+
+# An interface is no value, and no other kind of type yet.
+# message at 7: not-built-yet: `HasArea` is an interface: so far it goes only after a parameter's name, as in `x: HasArea` (7)
+print(HasArea)
+# message at 4: not-built-yet: `HasArea` is an interface: so far it goes only after a parameter's name, as in `x: HasArea` (7)
+s: HasArea = Plain(1)
+# message at 12: not-built-yet: `HasArea` is an interface: so far it goes only after a parameter's name, as in `x: HasArea` (7)
+gives() -> HasArea := Plain(1)
+Holds := struct
+    # message at 12: not-built-yet: `HasArea` is an interface: so far it goes only after a parameter's name, as in `x: HasArea` (7)
+    shape: HasArea
+# message at 5: not-built-yet: `HasArea` is an interface: so far it goes only after a parameter's name, as in `x: HasArea` (7)
+(a: HasArea) * (b: Plain) := b
+
+# message at 1: already-defined: `HasArea` is already defined on line 2 (7)
+HasArea := 5
+
+# A parameter changed without `mut`, its interface kept in the help.
+# message at 25: parameter-cant-change: `shape` is a parameter, which can't change (7)
+# note at 94:1: shape is a Twice in this copy, made by the call (14)
+# help: copy it into a variable first, such as `remaining := shape`
+# help: to change the caller's own, write `shape: mut HasArea`
+# fix maybe: 13 (0) "mut "
+grow(shape: HasArea) := shape.x = 1.0
+grow(Twice(1))
+
+# Calling itself before any return.
+# message at 1: recursion-needs-return-type: `count` calls itself before any `return` says what it gives, so write its return type after `->` (5)
+# note at 100:1: shape is a Twice in this copy, made by the call (15)
+# help: count(shape: HasArea) -> i64 :=
+# fix maybe: 22 (0) " -> i64"
+count(shape: HasArea) :=
+    n := count(shape)
+    return 1
+count(Twice(1))
+
+# No const calls a function, whatever it takes.
+# message at 12: not-constant: a const is worked out from numbers and other consts, but this calls `count` (15)
+const c := count(Twice(1))
+
+# A method taking an interface its asked type doesn't fit, and one whose types are worked out from what is asked.
+Takes := interface
+    take(self, x: f64) -> f64
+
+Picky := struct
+    # message at 16: doesnt-fit-interface: `Picky` implements `Takes`, but its `take` takes a `HasArea` for `x`, which an f64 doesn't fit (5)
+    # help: `Takes` asks for `take(self, x: f64) -> f64`
+    implements Takes
+    x: f64
+    take(self, x: HasArea) -> f64 := 1.0
+
+Open := struct
+    # message at 16: doesnt-fit-interface: `Open` implements `Takes`, but its `take` gives a bool, not an f64 (5)
+    # help: `Takes` asks for `take(self, x: f64) -> f64`
+    implements Takes
+    x: f64
+    take(self, x) := x == 1.0
+
+# A default known not to fit only once its method is checked.
+late(shape: HasArea = Late(1)) := print(shape.area())
+# message at 1: doesnt-fit-interface: a Late doesn't fit `HasArea`: its `area` gives an i64, not an f64 (6)
+# note at 1: the call leaves out `shape` (6)
+# help: `HasArea` asks for `area(self) -> f64`
+late()
+Late := struct
+    x: i64
+    area(self) := lateArea(self.x)
+lateArea(x) := x
+
+# A method calling a function that asks what the method gives.
+Round := struct
+    x: f64
+    # message at 5: recursion-needs-return-type: `area` calls itself before any `return` says what it gives, so write its return type after `->` (4)
+    # help: area(self) -> f64 :=
+    # fix maybe: 15 (0) " -> f64"
+    area(self) :=
+        show(self)
+        return 1.0
+show(Round(1))
+
+# Of two wrong arguments, each is told.
+two(a: HasArea, b: mut HasArea) := print(a.area())
+# message at 5: doesnt-fit-interface: an i64 doesn't fit `HasArea`: it has no `area` (1)
+# help: `HasArea` asks for `area(self) -> f64`
+# message at 8: doesnt-fit-interface: an i64 doesn't fit `HasArea`: it has no `area` (1)
+# help: `HasArea` asks for `area(self) -> f64`
+two(1, 2)
+t := Twice(1)
+two(t, t)
+# message at 8: mut-needs-variable: `two` changes this, so it needs a variable, or a part of one (8)
+two(t, Twice(1))
+
+# Two interfaces asking about each other: what was taken as fitting on the way isn't remembered.
+Left := interface
+    meetRight(self, other: ThisType) -> i64
+    gone(self) -> i64
+Right := interface
+    meetLeft(self, other: ThisType) -> i64
+Both := struct
+    # message at 16: doesnt-fit-interface: `Both` implements `Left`, but it has no `gone` (4)
+    # help: `Left` asks for `gone(self) -> i64`
+    # message at 22: doesnt-fit-interface: `Both` implements `Right`, but its `meetLeft` takes a `Left` for `other`, which a Both doesn't fit (5)
+    # help: `Right` asks for `meetLeft(self, other: ThisType) -> i64`
+    implements Left, Right
+    x: i64
+    meetRight(self, other: Right) -> i64 := 1
+    meetLeft(self, other: Left) -> i64 := 2

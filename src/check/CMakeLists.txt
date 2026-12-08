@@ -9,6 +9,7 @@ add_library(check STATIC
     options.cpp
     own_operators.cpp
     expressions.cpp
+    interfaces.cpp
     clamp.cpp
     maths.cpp
     methods.cpp

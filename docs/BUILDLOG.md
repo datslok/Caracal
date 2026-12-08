@@ -152,3 +152,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `this-type` (Dec 8 2026)
 
 - The user chose `ThisType` for "the type that fits this interface", after finding that `SameType` reads weirdly: read aloud, `ThisType` is the one that makes a sentence. It is a keyword now, the first with capitals.
+
+### `interfaces` (Dec 8 2026)
+
+- A parameter taking an interface is one with its type left out, its argument checked first. Copies, defaults, `mut` and the call stack worked at once.
+- A struct's `area(self) := ...` says no type, so whether it fits can need its body checked first. The pausing made for calls does it.
+- A struct's method may itself take an interface, so "does it fit?" can ask itself; the answers taken on trust on the way aren't remembered.
+- An older bug turned up: `const b := g(1)`, `g`'s type left out, gave no message, and `print(b)` then printed nothing. Now it's refused as any call in a const is.
+- Planted bugs caught: `mut` the wrong way round, `ThisType` kept inside a tuple, `/` on whole numbers, an unsigned `-`, a wrong type given, answers taken on trust remembered, one lack told twice, an inner interface not checked, no pause at a call or for a default. The last had no test; it has one now.

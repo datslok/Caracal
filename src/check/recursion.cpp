@@ -42,7 +42,7 @@ std::optional<std::vector<Insertion>> typesWritten(const Context& context, const
             continue;
         }
         const Type type = copy.parameterTypes[next++];
-        if (info.parameterTypes[index]) {
+        if (info.parameterTypes[index] || info.parameterInterfaces[index]) {
             continue;
         }
         const std::optional<std::string> name = spelling(context, type);

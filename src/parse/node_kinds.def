@@ -24,6 +24,8 @@ CARACAL_NODE(argumentName, 0, argumentName)
 CARACAL_NODE(targetName, 0, targetName)
 // A `_` in an unpacking or as a loop's variable: a value not wanted, never read (docs/design/names.md).
 CARACAL_NODE(ignoredPart, 0, ignoredPart)
+// `ThisType` in an interface's line: the type that fits it (docs/design/structs.md).
+CARACAL_NODE(thisType, 0, thisType)
 // A line that couldn't be read, its nodes dropped; at its first token.
 CARACAL_NODE(errorStatement, 0, errorStatement)
 // A definition's line that couldn't be read, at the name it defines, so later uses of the name stay silent.
@@ -47,6 +49,9 @@ CARACAL_NODE(functionStart, 0, functionStart)
 CARACAL_NODE(parametersStart, 0, parametersStart)
 // At the struct's name.
 CARACAL_NODE(structStart, 0, structStart)
+// At the interface's name; and at the `implements` of a struct's line.
+CARACAL_NODE(interfaceStart, 0, interfaceStart)
+CARACAL_NODE(implementsStart, 0, implementsStart)
 // At an unpacking's first token.
 CARACAL_NODE(unpackStart, 0, unpackStart)
 // At the first of two or more values without brackets after several names, `1, 2` in `a, b := 1, 2`.
@@ -124,5 +129,11 @@ CARACAL_NODE(returnType, 1, returnType)
 // At the `:=`: the parameters, a return type if written, then the body: one expression or a block.
 CARACAL_NODE(function, untilStart, functionStart)
 // At the `:=`: a block of fields, each a typedParameter or typedDefaultedParameter, and methods, each a function
-// (docs/design/structs.md); an errorStatement for a line that couldn't be read.
+// (docs/design/structs.md), and implementsLines; an errorStatement for a line that couldn't be read.
 CARACAL_NODE(structure, untilStart, structStart)
+// `implements HasArea, Drawable`: each interface's name; at the last.
+CARACAL_NODE(implementsLine, untilStart, implementsStart)
+// A method or an operator an interface asks for, as a function without its `:=` and body; at its last token.
+CARACAL_NODE(requirement, untilStart, functionStart)
+// At the `:=`: a block of requirements; an errorStatement for a line that couldn't be read.
+CARACAL_NODE(interfaceDefinition, untilStart, interfaceStart)

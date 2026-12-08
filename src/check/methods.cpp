@@ -161,10 +161,12 @@ std::optional<diagnostics::Help> BodyChecker::mutHelp(base::NameId name) const {
             .fix = diagnostics::Fix{.edits = {{.span = {.start = afterName, .length = 0}, .text = ": mut"}}}};
     }
     const base::Position type = context.spanOf({.value = colon.value + 1}).start;
-    return diagnostics::Help{
-        .text = std::format("to change the caller's own, write `{}: mut {}`", text,
-                            context.program.types.name(*info->parameterTypes[index], context.names)),
-        .fix = diagnostics::Fix{.edits = {{.span = {.start = type, .length = 0}, .text = "mut "}}}};
+    const std::optional<std::uint32_t> interface = info->parameterInterfaces[index];
+    const std::string typeName = interface ? std::string(context.names.text(context.interfaces[*interface].name))
+                                           : context.program.types.name(*info->parameterTypes[index], context.names);
+    return diagnostics::Help{.text = std::format("to change the caller's own, write `{}: mut {}`", text, typeName),
+                             .fix =
+                                 diagnostics::Fix{.edits = {{.span = {.start = type, .length = 0}, .text = "mut "}}}};
 }
 
 } // namespace check
