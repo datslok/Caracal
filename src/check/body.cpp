@@ -365,7 +365,7 @@ void BodyChecker::visit(std::uint32_t node) {
         return;
     case parse::NodeKind::ignoredPart:
     case parse::NodeKind::targetName:
-        // Read from the tree by the line's statement.
+        // Read from the tree by the line's statement, or by a loop's `forStart`.
         return;
     case parse::NodeKind::unpackGroup:
         // The unpacking reads its names from the tree, so the group only clears what its names pushed.
@@ -432,7 +432,10 @@ void BodyChecker::visit(std::uint32_t node) {
         emit({.op = Op::loopStart});
         return;
     case parse::NodeKind::forStart:
-        frames.push_back({.kind = FrameKind::forLoop, .at = span.start});
+        // The loop's variable, or `_`, comes right after its start.
+        frames.push_back({.kind = FrameKind::forLoop,
+                          .at = span.start,
+                          .ignoresElement = context.node(node + 1).kind == parse::NodeKind::ignoredPart});
         return;
     case parse::NodeKind::whileStatement:
     case parse::NodeKind::forStatement:
@@ -469,18 +472,11 @@ void BodyChecker::startBlock() {
     }
     case FrameKind::forLoop: {
         const Operand over = pop();
-        const Operand binding = pop();
         context.scopes.open();
-        const base::NameId name{.value = binding.id};
         const std::optional<Type> element = loopElement(over);
-        const Type type = element.value_or(Type::i64);
-        std::uint32_t local = 0;
-        if (mayDefine(name, binding.span, nullptr)) {
-            local =
-                newLocal(name, type, binding.span.start, element ? LocalRole::loopVariable : LocalRole::broken).value;
-        }
+        const std::uint32_t local = loopLocal(element, frame.ignoresElement);
         const std::uint32_t interval = element ? materialize(over, over.type).value : 0;
-        emit({.op = Op::forStart, .type = type, .first = local, .second = interval});
+        emit({.op = Op::forStart, .type = element.value_or(Type::i64), .first = local, .second = interval});
         ++loopDepth;
         blocks.push_back({.owner = BlockOwner::loop});
         return;
@@ -577,6 +573,18 @@ std::optional<Type> BodyChecker::loopElement(const Operand& over) {
     return element;
 }
 
+// The local a `for` loop counts in: its variable, or for `_` one that no name finds.
+std::uint32_t BodyChecker::loopLocal(std::optional<Type> element, bool ignored) {
+    const Type type = element.value_or(Type::i64);
+    const LocalRole role = element ? LocalRole::loopVariable : LocalRole::broken;
+    if (ignored) {
+        return addLocal({}, type, role).value;
+    }
+    const Operand binding = pop();
+    const base::NameId name{.value = binding.id};
+    return mayDefine(name, binding.span, nullptr) ? newLocal(name, type, binding.span.start, role).value : 0;
+}
+
 void BodyChecker::endLoop() {
     emit({.op = Op::loopEnd});
     --loopDepth;
@@ -645,10 +653,16 @@ bool BodyChecker::mayDefine(base::NameId name, base::Span span, const Operand* v
 }
 
 program::LocalId BodyChecker::newLocal(base::NameId name, Type type, base::Position at, LocalRole role) {
+    const program::LocalId id = addLocal(name, type, role);
+    context.scopes.define(name, {.kind = BindingKind::local, .id = id.value, .definedAt = at});
+    return id;
+}
+
+// A local not put in scope, so no name finds it yet.
+program::LocalId BodyChecker::addLocal(base::NameId name, Type type, LocalRole role) {
     const auto id = program::LocalId{.value = static_cast<std::uint32_t>(body().locals.size())};
     body().locals.push({.name = name, .type = type, .storage = id});
     roles.push_back(role);
-    context.scopes.define(name, {.kind = BindingKind::local, .id = id.value, .definedAt = at});
     return id;
 }
 

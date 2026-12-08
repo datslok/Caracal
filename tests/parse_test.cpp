@@ -422,6 +422,13 @@ TEST(whileAndForLoops) {
                 "(forStatement i (.. 1 n) (block (expressionStatement (call print i))))");
 }
 
+// `_` for a loop that only repeats (docs/design/names.md).
+TEST(forLoopsMayIgnoreTheirNumberInTheTree) {
+    CHECK_EQUAL(parsed("for _ in 1 .. n: f()\n").tree,
+                "(forStatement ignoredPart (.. 1 n) (block (expressionStatement (call f))))");
+    CHECK_EQUAL(parsed("for _ 1 .. n: f()\n").messages, (Messages{"expected-in"}));
+}
+
 // A body on its header's line is a block of that one line (docs/design/syntax.md).
 TEST(aShortBodyMayShareItsHeadersLine) {
     CHECK_EQUAL(parsed("if a: f()\ng()\n").tree,

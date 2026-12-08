@@ -22,7 +22,7 @@ CARACAL_NODE(partName, 0, partName)
 CARACAL_NODE(argumentName, 0, argumentName)
 // A name an `=` changes in `a, b = b, a`: looked up by the statement, not defined.
 CARACAL_NODE(targetName, 0, targetName)
-// A `_` in an unpacking: a part not wanted, never stored (docs/design/names.md).
+// A `_` in an unpacking or as a loop's variable: a value not wanted, never read (docs/design/names.md).
 CARACAL_NODE(ignoredPart, 0, ignoredPart)
 // A line that couldn't be read, its nodes dropped; at its first token.
 CARACAL_NODE(errorStatement, 0, errorStatement)
@@ -104,7 +104,7 @@ CARACAL_NODE(elseClause, untilStart, elseStart)
 CARACAL_NODE(ifStatement, untilStart, ifStart)
 // The condition and the block.
 CARACAL_NODE(whileStatement, untilStart, whileStart)
-// The loop variable's binding name, what it runs over, the block.
+// The loop variable's binding name or `_`, what it runs over, the block.
 CARACAL_NODE(forStatement, untilStart, forStart)
 // The binding name.
 CARACAL_NODE(parameter, 1, parameter)

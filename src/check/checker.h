@@ -430,6 +430,8 @@ private:
         FrameKind kind;
         base::Position at;
         bool awaitingCondition = false;
+        // `for _ in`: the loop has no variable.
+        bool ignoresElement = false;
         std::uint32_t nestedIfs = 0;
         bool hasElse = false;
         bool allBranchesReturn = true;
@@ -467,10 +469,12 @@ private:
     void endBlock();
     void endIf();
     std::optional<program::Type> loopElement(const Operand& over);
+    std::uint32_t loopLocal(std::optional<program::Type> element, bool ignored);
     void endLoop();
     void define(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
     bool mayDefine(base::NameId name, base::Span span, const Operand* value);
     program::LocalId newLocal(base::NameId name, program::Type type, base::Position at, LocalRole role);
+    program::LocalId addLocal(base::NameId name, program::Type type, LocalRole role);
     void assign(std::uint32_t node);
     std::optional<std::uint32_t> changeableLocal(const Operand& target, bool namesConst);
     void defineConst(std::uint32_t node);

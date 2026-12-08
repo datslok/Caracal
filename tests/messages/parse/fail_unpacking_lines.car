@@ -13,3 +13,6 @@ c, 1 := pair
 # fix sure: 1 (1) "", 6 (1) ""
 (x, _) := pair
 print(x)
+for _ in 0 ..< 3:
+    # message at 11: underscore-holds-nothing: `_` means 'don't care', so it holds nothing (1)
+    print(_)
