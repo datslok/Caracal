@@ -34,6 +34,7 @@
 | [learn/06-errors.md](learn/06-errors.md) | Lesson 6: reading a message, a typo, a run-time error |
 | [learn/07-maths.md](learn/07-maths.md) | Lesson 7: `sqrt`, `sin`, `cos`, rounding, `clamp` |
 | [learn/08-tables.md](learn/08-tables.md) | Lesson 8: `print` of several values, `decimals` and `width` |
+| [learn/09-functions-as-values.md](learn/09-functions-as-values.md) | Lesson 9: giving a function to a function, `x => x^2`, the variables it keeps |
 | [MISTAKES.md](MISTAKES.md) | Mistakes in Claude's work that can still happen, each counted; at 3, a rule, skill or hook against it |
 | [MISTAKES_FIXED.md](MISTAKES_FIXED.md) | Mistakes a hook, check or test now stops, and which one |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |
@@ -103,6 +104,7 @@
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/runtime.md](architecture/runtime.md) | The runtime: freestanding C++ built twice (clang's bitcode for programs, GCC for the compiler), merged on use |
+| [architecture/function-values.md](architecture/function-values.md) | How functions as values work: reading `=>`, the value's type, kept variables, written types, the warning |
 | [architecture/unicode.md](architecture/unicode.md) | How Unicode's tables are downloaded and generated: name classes, NFC, look-alikes |
 | [architecture/hooks.md](architecture/hooks.md) | How the Claude Code hooks work: forbidden flags, the branch flow, the roadmap line, docs reminders, Claude's runs |
 | [LAYOUT.md](LAYOUT.md) | The compiler's source folders and their layers, base to driver |

@@ -183,7 +183,7 @@ bool Parser::parseTypedDefinition(NodeKind nodeKind) {
     const lex::TokenIndex colon = here();
     ++current;
     skipMisplacedMut("`mut` is for a function's parameters; a variable can always change");
-    if (!parseExpression()) {
+    if (!parseType()) {
         return false;
     }
     add(NodeKind::typeAnnotation, colon);
@@ -606,7 +606,7 @@ bool Parser::parseWhere() {
 bool Parser::parseReturnType() {
     const lex::TokenIndex arrow = here();
     ++current;
-    if (!parseExpression()) {
+    if (!parseType()) {
         return false;
     }
     add(NodeKind::returnType, arrow);
@@ -836,7 +836,7 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
             typed = kind() != lex::TokenKind::comma && kind() != lex::TokenKind::rightParen &&
                     kind() != lex::TokenKind::equal;
         }
-        if (typed && !parseExpression()) {
+        if (typed && !parseType()) {
             return false;
         }
         if (typed) {

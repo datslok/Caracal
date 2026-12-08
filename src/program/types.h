@@ -109,6 +109,13 @@ enum class BuiltKind : std::uint8_t {
     range,
     tuple,
     structure,
+    // A function as a value (docs/design/function-values.md): its type says which one it is, `definition`, so calling
+    // it is a direct call; its parts are the variables an unnamed one kept. `element` is the signature a parameter
+    // took it as, if any.
+    function,
+    // A function's written type, `(f64, f64) -> f64`: its inputs are the parts, what it gives the element. No value
+    // has it.
+    signature,
 };
 
 struct BuiltType {
@@ -152,9 +159,13 @@ public:
         return isBuilt(type) && shape(type).kind == BuiltKind::structure;
     }
 
-    // Whether it is made of parts read one by one: a tuple or a struct.
+    bool isFunction(Type type) const {
+        return isBuilt(type) && shape(type).kind == BuiltKind::function;
+    }
+
+    // Whether it is made of parts read one by one: a tuple, a struct, or a function's kept variables.
     bool hasParts(Type type) const {
-        return isTuple(type) || isStruct(type);
+        return isTuple(type) || isStruct(type) || isFunction(type);
     }
 
     // A struct's fields, which are no part of what makes it one type, so it stays the same Type.
@@ -181,6 +192,18 @@ public:
         if (built.kind == BuiltKind::structure) {
             return std::string(partNames.text(built.structName));
         }
+        if (built.kind == BuiltKind::function) {
+            return built.element == Type::nothing ? "function" : name(built.element, partNames, tupleDepth);
+        }
+        if (built.kind == BuiltKind::signature) {
+            // One input goes without brackets, unless it is a tuple: its own would look like several inputs.
+            const bool bare = built.parts.size() == 1 && !isTuple(built.parts.front());
+            std::string text = bare ? "" : "(";
+            for (std::size_t part = 0; part < built.parts.size(); ++part) {
+                text += (part == 0 ? "" : ", ") + name(built.parts[part], partNames, tupleDepth);
+            }
+            return text + (bare ? " -> " : ") -> ") + name(built.element, partNames, tupleDepth);
+        }
         if (built.kind != BuiltKind::tuple) {
             return std::format("{}[{}]", built.kind == BuiltKind::interval ? "Interval" : "Range",
                                name(built.element, partNames, tupleDepth));
@@ -205,13 +228,13 @@ private:
         return static_cast<Type>(static_cast<std::size_t>(Type::firstBuilt) + row);
     }
 
-    // The whole shape as numbers: its kind, element, parts and names, the part count first so no two shapes meet; a
-    // struct's definition alone.
+    // The whole shape as numbers: its kind, definition, element, parts and names, the part count first so no two shapes
+    // meet; a struct's definition alone.
     static std::vector<std::uint32_t> keyOf(const BuiltType& shape) {
         if (shape.kind == BuiltKind::structure) {
             return {static_cast<std::uint32_t>(shape.kind), shape.definition};
         }
-        std::vector<std::uint32_t> key = {static_cast<std::uint32_t>(shape.kind),
+        std::vector<std::uint32_t> key = {static_cast<std::uint32_t>(shape.kind), shape.definition,
                                           static_cast<std::uint32_t>(shape.element),
                                           static_cast<std::uint32_t>(shape.parts.size())};
         for (const Type part : shape.parts) {

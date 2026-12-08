@@ -63,6 +63,7 @@ BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> fu
     defineBlanks(context.blankTypes(*info, context.copies[*copy].parameterTypes, context.copies[*copy].given));
     if (context.copies[*copy].given.empty()) {
         defineParameters(context.copies[*copy].parameterTypes);
+        defineKept();
     } else {
         startFilling();
     }
@@ -79,6 +80,7 @@ BodyChecker::BodyChecker(Context& context, UncalledDefinition uncalled)
         types.push_back(type.value_or(Type::nothing));
     }
     defineParameters(types);
+    defineKept();
 }
 
 // A parameter of type nothing, as one left out in an uncalled body or written wrong, is taken as already reported.
@@ -87,6 +89,10 @@ void BodyChecker::defineParameters(const std::vector<Type>& types) {
         const base::NameId name = info->parameterNames[index];
         const Type type = types[index];
         const bool isMut = info->parameterMuts[index];
+        if (info->isUnnamed && index == 0) {
+            addLocal({}, type, LocalRole::parameter);
+            continue;
+        }
         // One the function may change is a variable to it, the caller's own.
         const LocalRole role = type == Type::nothing ? LocalRole::broken
                                : isMut               ? LocalRole::variable
@@ -127,6 +133,7 @@ std::optional<std::uint32_t> BodyChecker::run() {
         for (; cursor < range.end; ++cursor) {
             while (followChoice()) {
             }
+            prepareCall(cursor);
             if (const std::optional<std::uint32_t> needed = bodyNeededAt(cursor)) {
                 return needed;
             }
@@ -137,6 +144,11 @@ std::optional<std::uint32_t> BodyChecker::run() {
                 startShortCircuit(shortCircuitStarts[nextStart].second);
             }
             const parse::NodeKind kind = context.node(cursor).kind;
+            if (kind == parse::NodeKind::unnamedStart) {
+                operands.push_back(makeUnnamed(cursor));
+                cursor = shape->closingOf(cursor);
+                continue;
+            }
             const std::string_view definition = kind == parse::NodeKind::functionStart    ? "a function"
                                                 : kind == parse::NodeKind::structStart    ? "a struct"
                                                 : kind == parse::NodeKind::interfaceStart ? "an interface"
@@ -368,7 +380,7 @@ void BodyChecker::visit(std::uint32_t node) {
         operands.push_back(annotation(pop()));
         return;
     case parse::NodeKind::definition: {
-        const Operand value = pop();
+        const Operand value = asValue(pop());
         const Operand binding = pop();
         define(binding, value, std::nullopt);
         return;
@@ -709,7 +721,7 @@ program::LocalId BodyChecker::addLocal(base::NameId name, Type type, LocalRole r
 // `x = value`, or `x += value` and the like.
 void BodyChecker::assign(std::uint32_t node) {
     statementReturns(false);
-    const Operand value = pop();
+    Operand value = pop();
     const Operand target = pop();
     const lex::TokenKind op = context.tokenKind(node);
     if (target.kind == OperandKind::error) {
@@ -730,6 +742,14 @@ void BodyChecker::assign(std::uint32_t node) {
         return;
     }
     const bool plain = op == lex::TokenKind::equal;
+    if (plain && context.program.types.isFunction(target.type)) {
+        value = asValue(value);
+        if (typeOf(value) && context.program.types.isFunction(value.type) && !meets(value, target.type)) {
+            context.report(diagnostics::Kind::notBuiltYet, target.span,
+                           std::format("`{}` holds a function, and giving it another isn't built yet", name));
+            return;
+        }
+    }
     const Operand result = plain ? value : arithmetic(op, context.nodeSpan(node), target, value);
     if (result.kind == OperandKind::error || !isValue(result)) {
         return;
@@ -781,8 +801,9 @@ std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target,
         if (std::optional<diagnostics::Help> asMut = mutHelp(variableName)) {
             help.push_back(std::move(*asMut));
         }
-        if (info->methodOf && variable == "self") {
-            // A method changing a copy of its own struct is rarely meant.
+        if (info->isUnnamed || (info->methodOf && variable == "self")) {
+            // An unnamed function has no lines to copy it on; a method changing a copy of its own struct is rarely
+            // meant.
             help.erase(help.begin());
         }
         context.report(diagnostics::Kind::parameterCantChange, target.span,
@@ -792,6 +813,11 @@ std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target,
                        std::move(help));
         return std::nullopt;
     }
+    case LocalRole::kept:
+        context.report(
+            diagnostics::Kind::outerCantChange, target.span,
+            std::format("`{}` changes `{}`, but an unnamed function only keeps its value", changer, variable));
+        return std::nullopt;
     case LocalRole::loopVariable:
         context.report(diagnostics::Kind::notBuiltYet, target.span,
                        "changing a `for` loop's variable isn't built yet; it waits for a decision");
@@ -882,6 +908,7 @@ void BodyChecker::finish() {
             body().parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());
         }
     }
+    warnOfChangesSinceMade();
     context.scopes.close();
 }
 

@@ -8,8 +8,9 @@ namespace check {
 using program::Op;
 using program::Type;
 
-void BodyChecker::returnValue(const Operand& value) {
+void BodyChecker::returnValue(const Operand& returned) {
     statementReturns(true);
+    const Operand value = asValue(returned);
     if (value.kind == OperandKind::error || !isValue(value)) {
         brokenReturn = true;
         return;

@@ -69,6 +69,7 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
         function = program.functions.push({.name = info.name,
                                            .structName = structName,
                                            .symbol = info.symbol ? lex::spelling(*info.symbol) : "",
+                                           .written = info.written,
                                            .at = info.nameSpan.start,
                                            .namedByTypes = namedByTypes && !filler,
                                            .fillsDefaults = filler});
@@ -287,6 +288,9 @@ void Context::reportCopyMessages() {
 std::string Context::describe(program::Type type) const {
     if (!program::isBuilt(type)) {
         return check::describe(type);
+    }
+    if (program.types.isFunction(type) || program.types.shape(type).kind == program::BuiltKind::signature) {
+        return describeFunction(type);
     }
     const std::string name = program.types.name(type, names, static_cast<std::size_t>(checkOptions.maxTypeDepth));
     if (program.types.isTuple(type)) {

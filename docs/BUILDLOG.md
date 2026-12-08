@@ -281,3 +281,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Functions as values researched, then decided one at a time. The user asked of the first, "doesn't that make k a constant rather than a variable?": inside the function it does, so a warning was added for a `k` changed after the function was made.
 - A long unnamed function needs no block: `t => damped(t, k, ω)` hands the variables on to a named one.
+
+### `function-values` (Dec 8 2026)
+
+- A function value's type is the function itself, so the copies per type and the methods' `self` did most of the work: lowering needed only a name for the call stack.
+- Each unnamed function is a definition per body it is made in. One definition shared by a function's copies was weighed: fewer of them, but a const or a `T` it keeps can differ from copy to copy.
+- The warning follows the instructions, not the text: going by lines would warn for a change in the other branch of an `if`, and miss one at a loop's end.
+- The warning's help first said "make it again", which a variable holding another function can't do yet; trying it showed that.
+- Found by odd programs: an unnamed function inside a default lent its inputs to the function's own first line; one in a const's formula crashed the check of defaults.

@@ -12,7 +12,7 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
   print(scale(1.0))       # 2.0, with a warning: `k` changed after `scale` was made
   ```
 
-  The warning comes where the compiler can see both the change and a later use of the function; its help is to make the function again, or to give it `k` as an input, `(x, k) => k * x`. **Why:** it's the maths meaning, and what a number does already: after `y := k * 3`, changing `k` leaves `y` alone. The function carries its own `k`, so it can be returned or stored, and functions made in a loop each keep their own round's value; Python's and Go's all saw the last one, a common bug. Weighed: the variable itself, Python's way. One change of `k` then reaches every function using it and `x => total += x` can work, but a line far away changes what `scale` does, and `scale` can't outlive `k`.
+  The warning comes where the compiler can see both the change and a later use of the function; its help is to make the function after the change instead, or to give it `k` as an input, `(x, k) => k * x`. **Why:** it's the maths meaning, and what a number does already: after `y := k * 3`, changing `k` leaves `y` alone. The function carries its own `k`, so it can be returned or stored, and functions made in a loop each keep their own round's value; Python's and Go's all saw the last one, a common bug. Weighed: the variable itself, Python's way. One change of `k` then reaches every function using it and `x => total += x` can work, but a line far away changes what `scale` does, and `scale` can't outlive `k`.
   - **It can't change a variable outside itself:** `x => total += x` is an error. Allowing it later breaks no program.
   - **A big value is never copied for it** ([memory](memory.md)): `integrate(t => heights[t], …)` looks at `heights` during the call. One that is kept comes with lists.
   - **An unnamed function sees a script's variables, a named one only its `const`s** ([syntax](syntax.md)): the unnamed one is made at its own line, when they are set; a named one may be called above it.
@@ -36,3 +36,11 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
   ```
 
   **Why:** it's the notation on paper, and it matches `x => x^2`, where one input needs no brackets either. Weighed: brackets always, Swift's `(f64) -> f64`. One shape, looking like the call `f(x)`, but the brackets do nothing and maths doesn't write them. The con of no brackets, two arrows on one line, is small: `f`'s own always sits inside the function's brackets.
+
+**As built** (Claude's choices, Dec 8 2026, following the rules above):
+
+- **An input may have the name of a variable outside:** with `x := 100`, `integrate(x => x^2, 0, 1)` works, the function's `x` being its own, as a bound variable is on paper.
+- **A written type converts both ways:** with `f: f64 -> f64`, `f(2)` gives `f` a `2.0`, and `x => 3` gives `3.0`. `square(x) := x^2` fits, its type left out.
+- **The warning goes by the part used:** moving `ball.x` says nothing about a function using `ball.mass`.
+- **An unnamed function can't hand a variable on to be changed either:** `x => bump(total)` is an error as `x => total += x` is.
+- **Errors for now,** each allowed later without breaking a program: another function in a variable that holds one (`f = cos` after `f := sin`), printing and comparing functions, leaving out a default or naming an argument when calling through a variable, types for an unnamed function's inputs.

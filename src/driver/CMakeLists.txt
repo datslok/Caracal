@@ -8,6 +8,7 @@ set(LESSONS
     06-errors.md
     07-maths.md
     08-tables.md
+    09-functions-as-values.md
 )
 list(TRANSFORM LESSONS PREPEND ${CMAKE_SOURCE_DIR}/docs/learn/)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)

@@ -216,7 +216,13 @@ std::optional<base::Span> tooLargeForF32(std::initializer_list<const Operand*> n
 
 program::InstructionId BodyChecker::emit(program::Instruction instruction) {
     instruction.wraps = wrapDepth > 0;
-    return body().instructions.push(instruction);
+    const program::InstructionId id = body().instructions.push(instruction);
+    const bool changes = instruction.op == Op::writeLocal || instruction.op == Op::writePlace ||
+                         instruction.op == Op::addressOf || instruction.op == Op::forStart;
+    if (changes && !keptFrom.empty()) {
+        changePlaces[id.value] = context.nodeSpan(cursor).start;
+    }
+    return id;
 }
 
 Operand BodyChecker::valueOperand(program::InstructionId id, Type type, base::Span span) const {
@@ -592,6 +598,9 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
         if (operand.readAs) {
             return {.value = *operand.readAs};
         }
+        if (context.program.types.isFunction(operand.type)) {
+            functionReads[static_cast<std::uint32_t>(body().instructions.size())] = operand.span;
+        }
         return emit({.op = Op::readLocal, .type = operand.type, .first = operand.id});
     case OperandKind::writtenTuple:
         return makeTuple(operand.writtenParts, type);
@@ -801,6 +810,10 @@ program::InstructionId BodyChecker::widened(const Operand& value, Type type, bas
 Operand BodyChecker::convert(base::Span arrowSpan, const Operand& value, const Operand& target) {
     const base::Span span = joined(value.span, target.span);
     const Operand broken = {.kind = OperandKind::error, .span = span};
+    if (value.kind == OperandKind::type) {
+        context.reportFunctionType(span);
+        return broken;
+    }
     const bool isType = annotation(target).kind == OperandKind::annotation;
     if (!isValue(value) || !isType) {
         return broken;
@@ -922,9 +935,10 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
         if (isEquality(op) && typeOf(*side) && program::isBuilt(side->type)) {
             // Intervals' and ranges' equality waits for its decision (ROADMAP.md, the intervals' step).
             const program::BuiltKind kind = context.program.types.shape(side->type).kind;
-            context.report(diagnostics::Kind::notBuiltYet, span,
-                           std::format("comparing {} isn't built yet",
-                                       kind == program::BuiltKind::interval ? "intervals" : "ranges"));
+            const std::string_view compared = kind == program::BuiltKind::interval ? "intervals"
+                                              : kind == program::BuiltKind::range  ? "ranges"
+                                                                                   : "functions";
+            context.report(diagnostics::Kind::notBuiltYet, span, std::format("comparing {} isn't built yet", compared));
             return broken;
         }
         if (!isEquality(op) && !isConstant(*side) && !isNumber(side->type)) {
@@ -1464,6 +1478,15 @@ Operand BodyChecker::call(std::uint32_t node) {
                            : std::vector<diagnostics::Help>{});
         break;
     }
+    if (callee.gives && result.kind != OperandKind::error) {
+        // The function was checked against its written type where it was given.
+        const Type gives = *callee.gives;
+        if (meets(result, gives)) {
+            result = valueOperand(widened(result, gives, span), gives, span);
+        } else {
+            result.kind = OperandKind::error;
+        }
+    }
     result.span = span;
     return result;
 }
@@ -1515,6 +1538,11 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
                 return std::nullopt;
             }
             key.push_back(*shared);
+        } else if (const std::optional<Type> signature = called.parameterSignatures[index]) {
+            if (!typeOf(argument) || !context.program.types.isFunction(argument.type)) {
+                return std::nullopt;
+            }
+            key.push_back(context.withSignature(argument.type, *signature));
         } else if (typeOf(argument) || isNumber) {
             // A written number with nothing to decide its type: an i64 or an f64 (docs/design/functions.md).
             key.push_back(defaultType(argument));
@@ -1606,7 +1634,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             fine = false;
         } else if (!called.signatureBroken && !called.builds) {
             const std::optional<std::uint32_t> interface = called.parameterInterfaces[index];
-            const bool taken = !interface || takenByInterface(argument, *interface);
+            const std::optional<Type> signature = called.parameterSignatures[index];
+            const bool taken = (!interface || takenByInterface(argument, *interface)) &&
+                               (!signature || takenBySignature(argument, *signature, called.parameterNames[index]));
             const bool mayChange =
                 !taken || !called.parameterMuts[index] || changeableLocal(argument, false, name).has_value();
             fine = fine && taken && mayChange;

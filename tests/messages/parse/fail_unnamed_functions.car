@@ -1,0 +1,44 @@
+apply(f, x) := f(x)
+total := 0
+
+# It gives a value and changes nothing.
+# message at 18: outer-cant-change: an unnamed function gives a value; it can't change a variable (2)
+# help: give the new value back and change the variable outside, or use a `for` loop
+apply(x => total += x, 1)
+# message at 19: outer-cant-change: an unnamed function gives a value; it can't change a variable (1)
+# help: give the new value back and change the variable outside, or use a `for` loop
+add := x => total = x
+
+# One value, never a block.
+# message at 15: expected-expression: an unnamed function is one value, on the same line (0)
+# help: give a longer one a name, as in `f(x) :=`, with its lines below
+damped := t =>
+    decay := t * 2
+    return decay
+
+# Brackets after an operator, or in a choice.
+# message at 11: brackets-needed: an unnamed function after `+` needs brackets (1)
+# help: write `(x => ...)`
+f1 := 1 + x => x
+# message at 8: brackets-needed: an unnamed function after `-` needs brackets (1)
+# help: write `(x => ...)`
+f2 := -x => x
+# message at 27: brackets-needed: an unnamed function after `else` needs brackets (1)
+# help: write `(x => ...)`
+f3 := 1 if total > 0 else x => x
+
+# Its inputs are names.
+# message at 9: not-built-yet: an unnamed function's input takes no type yet (1)
+f4 := (x: f64) => x
+# message at 9: expected-closing-bracket: expected `,` and a name, or `)`, after an input (1)
+f5 := (x, 2) => x
+# message at 9: expected-closing-bracket: expected `,` and a name, or `)`, after an input (1)
+f6 := (x,) => x
+# message at 11: expected-expression: an unnamed function is one value, on the same line (0)
+# help: give a longer one a name, as in `f(x) :=`, with its lines below
+f7 := x =>
+# message at 7: expected-expression: expected an expression, such as a name or a number (2)
+f8 := => 4
+# message at 7: unclosed-bracket: this `(` is never closed (1)
+# help: close it, or indent the next line more
+f9 := (x, y => x

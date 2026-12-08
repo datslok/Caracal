@@ -14,6 +14,7 @@
 #include "source/source_files.h"
 
 #include <cstdint>
+#include <deque>
 #include <initializer_list>
 #include <map>
 #include <optional>
@@ -55,6 +56,14 @@ struct FunctionInfo {
     std::vector<std::uint32_t> methods = {};
     // A struct's `implements` lines, in file order.
     std::vector<Implemented> implemented = {};
+    // An unnamed function, `x => k * x` (function_values.cpp): its first parameter is the function value, holding the
+    // variables it kept; the names of those, and the names that keep their meaning, a const's or a `T`. `written` is
+    // how a message shows it.
+    bool isUnnamed = false;
+    std::string written = {};
+    std::vector<base::NameId> keptNames = {};
+    std::vector<base::Span> keptSpans = {};
+    std::vector<std::pair<base::NameId, Binding>> keptMeanings = {};
     // A line of an interface, what it asks for: it has no body and no copies (InterfaceInfo::asked).
     bool isAsked = false;
     // Such a line of a built-in interface, as it would be written; it has no nodes.
@@ -82,6 +91,8 @@ struct FunctionInfo {
     std::vector<std::optional<program::Type>> parameterTypes = {};
     // The interface a parameter takes, its type then left out: any argument's that fits (docs/design/interfaces.md).
     std::vector<std::optional<std::uint32_t>> parameterInterfaces = {};
+    // The function's type a parameter takes, `f64 -> f64`, its type then left out: any function that fits.
+    std::vector<std::optional<program::Type>> parameterSignatures = {};
     // Its blanks, and the one a parameter is, `a: T`, its type then left out.
     std::vector<Blank> blanks = {};
     std::vector<std::optional<std::size_t>> parameterBlanks = {};
@@ -116,6 +127,14 @@ struct Placeholder {
     // Whether a written number can be one.
     bool takesWhole = false;
     bool takesDecimal = false;
+};
+
+// A variable an unnamed function kept, or the part of it the function uses.
+struct KeptVariable {
+    std::uint32_t local;
+    std::vector<std::uint32_t> path;
+
+    bool operator==(const KeptVariable&) const = default;
 };
 
 // An interface's definition, and its lines; one with a mistake in them is fitted in silence.
@@ -365,6 +384,8 @@ struct Operand {
     std::vector<std::uint32_t> placePath = {};
     // A variable read early, before a call in the same line could change it (BodyChecker::readWaitingVariables).
     std::optional<std::uint32_t> readAs = std::nullopt;
+    // A callee called through a value with a written type: what the call must give.
+    std::optional<program::Type> gives = std::nullopt;
 };
 
 // A call's arguments in its parameters' order, unnamed from the left, then each named one in its parameter; none if
@@ -422,8 +443,9 @@ struct Context {
     diagnostics::Collector& collector;
     program::Program program;
     Scopes scopes;
-    // The definitions, in file order.
-    std::vector<FunctionInfo> functions;
+    // The definitions, in file order, then the unnamed functions as they are made: a deque, so one being read stays
+    // where it is.
+    std::deque<FunctionInfo> functions;
     // The interfaces, in file order, and whether each type asked about fits one, by the two's numbers.
     std::vector<InterfaceInfo> interfaces = {};
     std::map<std::pair<std::uint32_t, program::Type>, Fit> fits = {};
@@ -516,6 +538,16 @@ struct Context {
     diagnostics::Help askHelp(program::Type type, std::string_view line) const;
     // An interface's name where a type or a value goes.
     void reportInterfaceAsType(base::Span span);
+
+    // function_values.cpp: functions as values; `anyFunctions` by their written types.
+    std::map<program::Type, program::Type> anyFunctions = {};
+    std::string_view functionName(program::Type function) const;
+    std::string describeFunction(program::Type type) const;
+    program::Type withSignature(program::Type function, program::Type signature);
+    program::Type anyFunction(program::Type signature);
+    // `f64 -> f64` where only a value's type goes so far.
+    void reportFunctionType(base::Span span);
+    static void addParameter(FunctionInfo& info, base::NameId name, base::Span span, std::optional<program::Type> type);
 
     // own_operators.cpp: a definition's name in a message, an operator's its symbol; and the operators defined.
     std::string_view nameOf(const FunctionInfo& info) const;
@@ -612,7 +644,7 @@ private:
         BlockOwner owner;
         bool returns = false;
     };
-    enum class LocalRole : std::uint8_t { variable, parameter, loopVariable, broken };
+    enum class LocalRole : std::uint8_t { variable, parameter, loopVariable, kept, broken };
     // How many `wrap(...)` brackets the node being checked is inside.
     std::uint32_t wrapDepth = 0;
     struct PendingReturn {
@@ -675,7 +707,7 @@ private:
     Operand typedConstNumber(const Operand& number, std::optional<program::Type> numberType, program::Type declared,
                              const Operand& binding);
     // returns.cpp: returns, and a return type worked out from them.
-    void returnValue(const Operand& value);
+    void returnValue(const Operand& returned);
     void returnNothing(base::Span span);
     void noteBaseCase(base::Span returnSpan);
     void settleReturnType(program::Type type);
@@ -877,6 +909,28 @@ private:
     std::optional<program::Type> placeholderAmong(const std::vector<Operand>& sides) const;
     void reportOperatorNotAsked(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides);
     std::optional<Operand> reportedNamedForAsked(const FunctionInfo& called, const std::vector<Operand>& arguments);
+    // function_values.cpp: functions as values.
+    struct UsedName {
+        base::NameId name;
+        base::Span span;
+        // For each use, the parts read of it: `mass` in `ball.mass`.
+        std::vector<std::vector<base::NameId>> parts;
+    };
+    Operand asValue(Operand operand);
+    std::vector<UsedName> namesUsed(std::uint32_t start, std::uint32_t end) const;
+    std::vector<std::uint32_t> pathOf(program::Type type, const std::vector<base::NameId>& parts) const;
+    base::Span spanOfUnnamed(std::uint32_t start) const;
+    Operand makeUnnamed(std::uint32_t start);
+    void defineKept();
+    void prepareCall(std::uint32_t node);
+    bool takeInputs(const Operand& value, const std::vector<program::Type>& inputs, std::size_t firstArgument);
+    Operand calledThrough(const Operand& value, std::size_t firstArgument);
+    Fit mathsFit(program::Type function, const std::vector<program::Type>& inputs, Given& given) const;
+    Fit calledFit(const Operand& value, const std::vector<program::Type>& inputs, Given& given);
+    Fit signatureFit(const Operand& value, program::Type signature);
+    bool takenBySignature(const Operand& value, program::Type signature, base::NameId parameter);
+    // changed_since.cpp
+    void warnOfChangesSinceMade();
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
     UnpackedLine takeUnpackedLine(std::uint32_t node);
@@ -983,6 +1037,11 @@ private:
     // The nodes of intervals a `by` makes into ranges, sorted: whether one is empty waits for its step.
     std::vector<std::uint32_t> rangeIntervals;
     std::vector<WrittenEnds> writtenEnds;
+    // What each unnamed function made here kept, by its instruction; where each read of a function variable is
+    // written; and where each change after one was made is: for the warning (changed_since.cpp).
+    std::map<std::uint32_t, std::vector<KeptVariable>> keptFrom;
+    std::map<std::uint32_t, base::Span> functionReads;
+    std::map<std::uint32_t, base::Position> changePlaces;
     std::vector<Operand> operands;
     // How many of them, from the bottom, readWaitingVariables has gone through.
     std::size_t readOperands = 0;

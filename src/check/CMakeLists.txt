@@ -11,6 +11,8 @@ add_library(check STATIC
     own_operators.cpp
     own_order.cpp
     expressions.cpp
+    function_values.cpp
+    changed_since.cpp
     generics.cpp
     interfaces.cpp
     clamp.cpp

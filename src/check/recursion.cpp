@@ -23,7 +23,7 @@ struct Insertion {
 
 // As Caracal writes it; none for nothing, which has no spelling yet (docs/DESIGN.md "Still open").
 std::optional<std::string> spelling(const Context& context, Type type) {
-    if (type == Type::nothing) {
+    if (type == Type::nothing || context.program.types.isFunction(type)) {
         return std::nullopt;
     }
     return context.program.types.name(type, context.names);
@@ -42,7 +42,8 @@ std::optional<std::vector<Insertion>> typesWritten(const Context& context, const
             continue;
         }
         const Type type = copy.parameterTypes[next++];
-        if (info.parameterTypes[index] || info.parameterInterfaces[index] || info.parameterBlanks[index]) {
+        if (info.parameterTypes[index] || info.parameterInterfaces[index] || info.parameterBlanks[index] ||
+            info.parameterSignatures[index]) {
             continue;
         }
         const std::optional<std::string> name = spelling(context, type);
@@ -56,8 +57,13 @@ std::optional<std::vector<Insertion>> typesWritten(const Context& context, const
         insertions.push_back(
             {.after = {.value = span.start.value + span.length}, .text = (isMut ? " " : ": ") + *name});
     }
+    // Inside a default, an unnamed function has parameters of its own.
+    int unnamedDepth = 0;
     for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
-        if (context.node(node).kind == parse::NodeKind::parameters) {
+        const parse::NodeKind kind = context.node(node).kind;
+        unnamedDepth += kind == parse::NodeKind::unnamedStart ? 1 : 0;
+        unnamedDepth -= kind == parse::NodeKind::unnamedFunction ? 1 : 0;
+        if (kind == parse::NodeKind::parameters && unnamedDepth == 0) {
             const base::Span closing = context.nodeSpan(node);
             insertions.push_back({.after = {.value = closing.start.value + closing.length}, .text = " -> " + returns});
         }
@@ -128,6 +134,9 @@ std::optional<diagnostics::Help> typesHelp(const Context& context, const CopyInf
  * up, the usual shape of recursion (the user's choice, docs/design/functions.md).
  */
 std::vector<diagnostics::Help> recursionHelp(const Context& context, const CopyInfo& copy) {
+    if (context.functions[copy.definition].isUnnamed) {
+        return {{.text = "give it a name, as in `f(x) -> f64 :=`"}};
+    }
     std::vector<diagnostics::Help> helps;
     if (std::optional<diagnostics::Help> types = typesHelp(context, copy)) {
         helps.push_back(std::move(*types));
@@ -164,9 +173,8 @@ void BodyChecker::holdRecursion(std::uint32_t called) {
     // A filler gives what the copy it calls gives: that copy's body says the type.
     context.pendingRecursion.push_back(
         {.copy = calledCopy.fills.value_or(called),
-         .message = std::format(
-             "`{}` calls itself{} before any `return` says what it gives, so write its return type after `->`",
-             context.nameOf(info), throughText)});
+         .message = std::format("`{}` calls itself{} before any `return` says what it gives{}", context.nameOf(info),
+                                throughText, info.isUnnamed ? "" : ", so write its return type after `->`")});
 }
 
 void Context::reportRecursion(std::uint32_t copy) {

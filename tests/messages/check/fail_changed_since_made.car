@@ -1,0 +1,105 @@
+Ball := struct
+    mass: f64
+    x: f64
+
+apply(f, x) := f(x)
+bump(x: mut f64) := x += 1
+
+# Told once for each variable, at the first use after the change.
+k := 2.0
+m := 1.0
+scale := x => k * m * x
+print(scale(1))
+k = 10.0
+# message at 7: changed-since-made: `scale` keeps the `k` it was made with, but `k` changed on line 13 (5)
+# help: make `scale` after the change instead, or give it `k` as an input
+print(scale(1))
+print(scale(1))
+bump(m)
+# message at 13: changed-since-made: `scale` keeps the `m` it was made with, but `m` changed on line 16 (5)
+# help: make `scale` after the change instead, or give it `m` as an input
+print(apply(scale, 1))
+
+# Through another function, and several at once.
+a := 1.0
+b := 2.0
+add := x => x + a
+more := x => add(x) + 1
+a, b = b, a
+# message at 7: changed-since-made: `more` keeps the `a` it was made with, but `a` changed on line 24 (4)
+# help: make `more` after the change instead, or give it `a` as an input
+print(more(1))
+
+# Only the part it uses counts.
+ball := Ball(1, 0)
+weight := g => ball.mass * g
+ball.x = 5.0
+print(weight(9.8))
+ball.mass = 2.0
+# message at 7: changed-since-made: `weight` keeps the `ball` it was made with, but `ball` changed on line 32 (6)
+# help: make `weight` after the change instead, or give it `ball` as an input
+print(weight(9.8))
+
+# In a loop, the next round comes after the change.
+step := 1.0
+grow := x => x + step
+for i in 0 ..< 3:
+    # message at 11: changed-since-made: `grow` keeps the `step` it was made with, but `step` changed on line 40 (4)
+    # help: make `grow` after the change instead, or give it `step` as an input
+    print(grow(i))
+    step += 1
+
+# Made again each round, or only after the change: fine.
+for i in 0 ..< 3:
+    fresh := x => x + i
+    print(fresh(1))
+n := 1.0
+n = 2.0
+times := x => n * x
+print(times(1))
+
+# A change on a way that doesn't lead to the use: fine.
+inBranches(q: f64) :=
+    c := q
+    f := x => c * x
+    if q > 5:
+        c = 3.0
+        return c
+    elif q > 4:
+        c = 4.0
+    else:
+        print(f(1))
+    return c
+print(inBranches(1))
+
+# One that may: told.
+mayChange(q: f64) :=
+    c := q
+    f := x => c * x
+    if q > 5:
+        c = 3.0
+    # message at 12: changed-since-made: `f` keeps the `c` it was made with, but `c` changed on line 70 (1)
+    # help: make `f` after the change instead, or give it `c` as an input
+    return f(1)
+print(mayChange(1))
+
+# Leaving the loop right after the change.
+leaves(q: f64) :=
+    c := q
+    f := x => c * x
+    while true:
+        print(f(1))
+        c = 3.0
+        break
+    return c
+print(leaves(1))
+
+# Returning right after the change.
+returns(q: f64) :=
+    c := q
+    f := x => c * x
+    if q > 5:
+        c = 3.0
+        return c
+    return f(1)
+print(returns(1))

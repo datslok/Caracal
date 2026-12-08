@@ -28,10 +28,6 @@ print(sqrt(1 < 2))
 # help: take out `x =`
 # fix maybe: 12 (4) ""
 print(sqrt(x = 2.0))
-# A function, not a value.
-# message at 6: not-a-value: `sqrt` is a function, not a value (4)
-# help: call it with `()`
-f := sqrt
 # A written decimal rounded is a written whole number: worked out while compiling, so what can't be whole is an
 # error there, and the answer must fit the type it meets.
 # message at 13: number-doesnt-fit: nan doesn't fit in any whole number (3)

@@ -120,7 +120,9 @@ void Context::givePlaceholders() {
     for (std::size_t id = 0; id < count; ++id) {
         const std::vector<std::optional<std::uint32_t>> taken = functions[id].parameterInterfaces;
         const std::vector<Blank> blanks = functions[id].blanks;
-        const bool asks = !blanks.empty() || std::ranges::any_of(taken, &std::optional<std::uint32_t>::has_value);
+        const std::vector<std::optional<Type>> signatures = functions[id].parameterSignatures;
+        const bool asks = !blanks.empty() || std::ranges::any_of(signatures, &std::optional<Type>::has_value) ||
+                          std::ranges::any_of(taken, &std::optional<std::uint32_t>::has_value);
         const bool fine =
             std::ranges::all_of(blanks, [&](const Blank& blank) { return allFine(*this, blank.interfaces); }) &&
             std::ranges::all_of(taken, [&](const std::optional<std::uint32_t>& interface) {
@@ -136,6 +138,10 @@ void Context::givePlaceholders() {
         for (std::size_t index = 0; index < taken.size(); ++index) {
             if (const std::optional<std::size_t> blank = functions[id].parameterBlanks[index]) {
                 standIns.push_back(blanks[*blank].placeholder);
+                continue;
+            }
+            if (signatures[index]) {
+                standIns.push_back(anyFunction(*signatures[index]));
                 continue;
             }
             if (!taken[index]) {

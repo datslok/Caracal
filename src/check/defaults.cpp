@@ -31,7 +31,7 @@ void BodyChecker::checkDefaults() {
             defaultOf = index;
             checkNodes(*info->defaults[index]);
             defaultOf.reset();
-            const Operand value = pop();
+            const Operand value = asValue(pop());
             if (value.kind != OperandKind::error && isValue(value) && type != Type::nothing && !meets(value, type)) {
                 reportMisfit(value, type, info->parameterSpans[index],
                              std::format("`{}` is {}, but this is {}", context.names.text(name), describe(type),
@@ -100,7 +100,7 @@ void BodyChecker::bindGivenBefore(std::size_t parameter) {
 // A default's value, as if the caller had written it: its parameter's written type, else its own (a written number
 // an i64 or an f64). One that is no value, or doesn't fit, leaves its parameter without a local, so no call is made.
 void BodyChecker::takeDefault(std::size_t parameter) {
-    const Operand value = pop();
+    const Operand value = asValue(pop());
     const base::NameId name = info->parameterNames[parameter];
     const std::optional<Type> declared = info->parameterTypes[parameter];
     if (value.kind == OperandKind::error || !isValue(value)) {
@@ -142,7 +142,9 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
         }
         const Type type = body().locals[program::LocalId{.value = *local}].type;
         arguments.push_back({.kind = OperandKind::local, .span = callSpan, .type = type, .id = *local});
-        key.push_back(type);
+        const std::optional<Type> signature = info->parameterSignatures[key.size()];
+        key.push_back(signature && context.program.types.isFunction(type) ? context.withSignature(type, *signature)
+                                                                          : type);
     }
     const Fit fit = argumentsFit(*info, {.values = arguments, .given = std::vector<bool>(arguments.size(), true)});
     if (fit.needs) {

@@ -39,6 +39,7 @@ add_executable(tests
     long_line_test.cpp
     own_order_test.cpp
     generic_test.cpp
+    function_value_test.cpp
     whole_to_decimal_test.cpp
     struct_test.cpp
     program_text.cpp

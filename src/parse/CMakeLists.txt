@@ -3,6 +3,7 @@ add_library(parse STATIC
     tree.cpp
     statements.cpp
     choice.cpp
+    unnamed.cpp
     expression.cpp
     precedence.cpp
 )

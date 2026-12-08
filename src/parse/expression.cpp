@@ -67,6 +67,8 @@ bool Parser::parseExpression() {
                     return false;
                 }
                 continues = true;
+            } else if (reportedChangeInUnnamed()) {
+                return false;
             } else if (insideBrackets()) {
                 failUnclosed();
                 return false;
@@ -95,6 +97,12 @@ bool Parser::parseOperand(bool& callJustOpened) {
         callJustOpened = false;
         switch (kind()) {
         case lex::TokenKind::name:
+            if (startsUnnamed()) {
+                if (!parseUnnamedStart()) {
+                    return false;
+                }
+                continue;
+            }
             if (startsNamedPart()) {
                 take(NodeKind::partName);
                 pending.back().named = true;
@@ -140,12 +148,23 @@ bool Parser::parseOperand(bool& callJustOpened) {
             fail(diagnostics::Kind::underscoreHoldsNothing, "`_` means 'don't care', so it holds nothing");
             return false;
         case lex::TokenKind::leftParen:
+            if (startsUnnamed()) {
+                if (!parseUnnamedStart()) {
+                    return false;
+                }
+                continue;
+            }
             pending.push_back({.kind = Pending::Kind::paren, .token = here()});
             take(NodeKind::parenStart);
             continue;
         case lex::TokenKind::rightParen:
             if (justOpened) {
                 return closeBracket();
+            }
+            if (endsNoInputs()) {
+                take(NodeKind::tuple);
+                pending.pop_back();
+                return true;
             }
             // `()` and `(5,)`; a comma after a longer tuple's last part is a question still open (docs/DESIGN.md).
             if (!pending.empty() && pending.back().kind == Pending::Kind::paren && pending.back().commas < 2) {
@@ -205,11 +224,27 @@ bool Parser::parseBinary(Group group) {
     }
     pending.push_back({.kind = Pending::Kind::binary, .group = group, .token = here(), .chained = chained});
     ++current;
-    if (group == Group::convert && kind() != lex::TokenKind::name) {
+    // A function's type may give a tuple, `f64 -> (f64, f64)`.
+    const bool givesTuple = readingType && kind() == lex::TokenKind::leftParen;
+    if (group == Group::convert && kind() != lex::TokenKind::name && !givesTuple) {
         fail(diagnostics::Kind::expectedName, "expected a type after `->`, as in `x -> f64`");
         return false;
     }
     return true;
+}
+
+// `()` before the `->` of a function's type: no inputs, a tuple node with no parts.
+bool Parser::endsNoInputs() const {
+    return readingType && kindAt(current - 1) == lex::TokenKind::leftParen &&
+           kindAt(current + 1) == lex::TokenKind::arrow;
+}
+
+// A type, where a function's, `(f64, f64) -> f64`, may stand (docs/design/function-values.md).
+bool Parser::parseType() {
+    readingType = true;
+    const bool parsed = parseExpression();
+    readingType = false;
+    return parsed;
 }
 
 bool Parser::closeBracket() {

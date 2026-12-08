@@ -45,3 +45,5 @@ With `=`, `decimals` is `print`'s option. Without it, it is your own variable, o
 
 - Take the options out of the first program, one at a time. What does each one do for the table?
 - Print a table of `n`, `sqrt(n)` and `n^2` for `n` from 1 to 10. Whole numbers stay whole, whatever `decimals` says.
+
+**Next:** [Functions as values](09-functions-as-values.md)
