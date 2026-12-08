@@ -29,6 +29,7 @@ constexpr std::array maths = {
     MathsName{.text = "round", .function = MathsFunction::round},
     MathsName{.text = "trunc", .function = MathsFunction::truncate},
     MathsName{.text = "clamp", .function = MathsFunction::clamp},
+    MathsName{.text = "fastPower", .function = MathsFunction::fastPower},
 };
 
 // A written number's answer as the program works it out, in the decimal type it may meet.
@@ -75,6 +76,9 @@ Operand BodyChecker::callMaths(const Operand& callee, const std::vector<Operand>
     if (function == MathsFunction::clamp) {
         return callClamp(callee, arguments, callSpan);
     }
+    if (function == MathsFunction::fastPower) {
+        return callFastPower(callee, arguments, callSpan);
+    }
     if (!unnamedArguments(row->text, callee, arguments, 1)) {
         return {.kind = OperandKind::error};
     }
@@ -94,6 +98,7 @@ Operand BodyChecker::callMaths(const Operand& callee, const std::vector<Operand>
     case MathsFunction::truncate:
         return madeWhole(function, argument, callSpan);
     case MathsFunction::clamp:
+    case MathsFunction::fastPower:
         break;
     }
     throw std::logic_error("an unknown maths function");

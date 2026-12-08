@@ -213,3 +213,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A left-out end gives the nearest number inside: a whole end plus or minus one, a decimal end IEEE's nextUp by its bits (no LLVM intrinsic does it), the same `std::nextafter` folding written ones. At the type's edge, `255 <.. 255` in a u8, moving would wrap, so it counts as empty.
 - An empty interval stops the program, the ends in their own type and the form picked while running (`caracal.emptyClamp`, one per end type); all written, `empty-clamp` while compiling. `clamp(x, 0, 255)` gets the sure fix "write `0 .. 255`".
 - Planted bugs caught: nextUp stepping the wrong way (2 tests), the edge check dropped, a written open start ignored. The one-argument check became `unnamedArguments(…, count)`.
+
+### `maths-fast-power` (Dec 8 2026)
+
+- Measured before building: repeated squaring is less close than multiplying one by one, not closer as powers.md said (x¹⁰⁰: 14 steps off on average against 2.5), so the notes now say "a few last digits" (MATHS_FUNCTIONS.md §6). The user kept squaring and chose: the type `^` gives, and a negative power as 1 over the positive one.
+- A whole number's `fastPower` is the `power` instruction itself; a decimal's is a runtime loop, folded by the same functions.
+- Left to LLVM, `fastPower(x, 3)` became two multiplications behind a call, so a written power's multiplications are put in place by lowering: 200 million cubes and sums take 0.22 s, the same as `x * (x * x)` by hand; `x^3` took 2.5 s (one run, guides only).
+- Planted bugs caught: multiplying by the number instead of squaring; the division dropped; starting from `1/x`; the exponent's sign kept; folding by the exact power.

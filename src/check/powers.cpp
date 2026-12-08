@@ -1,3 +1,5 @@
+// `^` and `fastPower` (docs/design/powers.md, docs/design/maths.md).
+
 #include "check/checker.h"
 
 #include "runtime/runtime.h"
@@ -30,6 +32,15 @@ Type writtenExponentType(const base::BigInteger& exponent) {
     return exponent > base::BigInteger(std::numeric_limits<std::int64_t>::max()) ? Type::u64 : Type::i64;
 }
 
+constexpr WholeExponentPowers correctlyRounded = {.whole = runtime::caracalPowerWhole,
+                                                  .unsignedWhole = runtime::caracalPowerUnsigned,
+                                                  .wholeF32 = runtime::caracalPowerWholeF32,
+                                                  .unsignedWholeF32 = runtime::caracalPowerUnsignedF32};
+constexpr WholeExponentPowers bySquaring = {.whole = runtime::caracalFastPowerWhole,
+                                            .unsignedWhole = runtime::caracalFastPowerUnsigned,
+                                            .wholeF32 = runtime::caracalFastPowerWholeF32,
+                                            .unsignedWholeF32 = runtime::caracalFastPowerUnsignedF32};
+
 } // namespace
 
 /*
@@ -50,6 +61,11 @@ Operand BodyChecker::power(base::Span opSpan, const Operand& number, const Opera
     if (isDecimalSide(number) || isDecimalSide(exponent) || isWrittenNegative(exponent)) {
         return decimalPower(opSpan, number, exponent);
     }
+    return wholePower(opSpan, number, exponent, span);
+}
+
+// A whole number to a whole power, not written negative; `span` is the whole formula, named if it's too large.
+Operand BodyChecker::wholePower(base::Span opSpan, const Operand& number, const Operand& exponent, base::Span span) {
     if (number.kind == OperandKind::wholeNumber && exponent.kind == OperandKind::wholeNumber) {
         Operand folded = foldPower(number.whole, exponent.whole, span);
         folded.span = span;
@@ -66,6 +82,48 @@ Operand BodyChecker::power(base::Span opSpan, const Operand& number, const Opera
                               .second = exponentValue.value,
                               .at = opSpan.start}),
                         type, span);
+}
+
+/*
+ * `fastPower(number, exponent)` is `^` with a whole power, its type too, except that a decimal's may be a few last
+ * digits off (the user's rule, docs/design/maths.md).
+ */
+Operand BodyChecker::callFastPower(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan) {
+    const Operand broken = {.kind = OperandKind::error, .span = callSpan};
+    if (!unnamedArguments("fastPower", callee, arguments, 2)) {
+        return broken;
+    }
+    const Operand& number = arguments[0];
+    const Operand& exponent = arguments[1];
+    for (const Operand* side : {&number, &exponent}) {
+        if (!isConstant(*side) && !isNumber(side->type)) {
+            context.report(diagnostics::Kind::mismatchedTypes, side->span,
+                           std::format("`fastPower` takes numbers, but this is {}", describe(side->type)));
+            return broken;
+        }
+    }
+    if (isDecimalSide(exponent)) {
+        context.report(diagnostics::Kind::mismatchedTypes, exponent.span,
+                       std::format("`fastPower` takes a whole power, but this is {}", describeOperand(exponent)),
+                       {{.text = "use `^`, which takes any power"}});
+        return broken;
+    }
+    if (!isDecimalSide(number) && !isWrittenNegative(exponent)) {
+        return wholePower(callSpan, number, exponent, callSpan);
+    }
+    if (isConstant(number) && isConstant(exponent)) {
+        return foldWholeExponent(bySquaring, number, exponent, callSpan);
+    }
+    const Type numberType = typeOf(number).value_or(Type::f64);
+    const Type type = isDecimal(numberType) ? numberType : Type::f64;
+    const program::InstructionId numberValue = widened(number, type, callSpan);
+    const program::InstructionId exponentValue = wholeExponent(exponent);
+    return valueOperand(emit({.op = Op::maths,
+                              .type = type,
+                              .first = numberValue.value,
+                              .second = static_cast<std::uint32_t>(program::MathsFunction::fastPower),
+                              .third = exponentValue.value}),
+                        type, callSpan);
 }
 
 /*
@@ -123,6 +181,11 @@ Operand BodyChecker::foldDecimalPower(const Operand& number, const Operand& expo
                 .decimal = runtime::caracalPower(asDouble(number), exponent.decimal),
                 .decimalF32 = runtime::caracalPowerF32(asF32(number), exponent.decimalF32)};
     }
+    return foldWholeExponent(correctlyRounded, number, exponent, span);
+}
+
+Operand BodyChecker::foldWholeExponent(const WholeExponentPowers& powers, const Operand& number,
+                                       const Operand& exponent, base::Span span) {
     const Type exponentType = writtenExponentType(exponent.whole);
     if (reportIfOutside(exponent, exponentType)) {
         return {.kind = OperandKind::error, .span = span};
@@ -130,13 +193,15 @@ Operand BodyChecker::foldDecimalPower(const Operand& number, const Operand& expo
     const std::uint64_t bits = exponent.whole.lowBits();
     if (exponentType == Type::u64) {
         return {.kind = OperandKind::decimalNumber,
-                .decimal = runtime::caracalPowerUnsigned(asDouble(number), bits),
-                .decimalF32 = runtime::caracalPowerUnsignedF32(asF32(number), bits)};
+                .span = span,
+                .decimal = powers.unsignedWhole(asDouble(number), bits),
+                .decimalF32 = powers.unsignedWholeF32(asF32(number), bits)};
     }
     const auto signedExponent = static_cast<long long>(bits);
     return {.kind = OperandKind::decimalNumber,
-            .decimal = runtime::caracalPowerWhole(asDouble(number), signedExponent),
-            .decimalF32 = runtime::caracalPowerWholeF32(asF32(number), signedExponent)};
+            .span = span,
+            .decimal = powers.whole(asDouble(number), signedExponent),
+            .decimalF32 = powers.wholeF32(asF32(number), signedExponent)};
 }
 
 /*

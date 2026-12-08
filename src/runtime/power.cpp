@@ -14,18 +14,40 @@ constexpr unsigned long long exactWholes<double> = 1ULL << __DBL_MANT_DIG__;
 template <>
 constexpr unsigned long long exactWholes<float> = 1ULL << __FLT_MANT_DIG__;
 
+// Without its sign: the most negative i64 has one too, in a u64.
+template <typename Whole>
+unsigned long long magnitudeOf(Whole exponent) {
+    const auto bits = static_cast<unsigned long long>(exponent);
+    return exponent < 0 ? 0ULL - bits : bits;
+}
+
 // The power of the exponent as the decimal type, nearest; an odd exponent past the exact wholes rounded to an even
 // decimal, so it gives the sign back to a negative base, -0.0 and -inf too (the user's rule, docs/design/powers.md).
-// The magnitude is taken after the odd test, so the most negative i64, which is even, never reaches it.
 template <typename Decimal, typename Whole>
 Decimal powerOfWhole(Decimal base, Whole exponent, Decimal (*power)(Decimal, Decimal)) {
     const Decimal result = power(base, static_cast<Decimal>(exponent));
     if ((exponent & 1) == 0 || !__builtin_signbit(base) || result != result) {
         return result;
     }
-    const unsigned long long magnitude =
-        exponent < 0 ? 0ULL - static_cast<unsigned long long>(exponent) : static_cast<unsigned long long>(exponent);
-    return magnitude > exactWholes<Decimal> ? -result : result;
+    return magnitudeOf(exponent) > exactWholes<Decimal> ? -result : result;
+}
+
+// Squaring and multiplying, the exponent's lowest bit first; the 1 it starts from multiplies exactly.
+template <typename Decimal>
+Decimal squaredPower(Decimal base, unsigned long long exponent) {
+    Decimal result = 1;
+    for (Decimal square = base; exponent != 0; exponent >>= 1, square *= square) {
+        if ((exponent & 1) != 0) {
+            result *= square;
+        }
+    }
+    return result;
+}
+
+template <typename Decimal>
+Decimal squaredPowerOfSigned(Decimal base, long long exponent) {
+    const Decimal result = squaredPower(base, magnitudeOf(exponent));
+    return exponent < 0 ? 1 / result : result;
 }
 
 // Past 63 doublings even a base of 2 leaves every 64-bit type, so larger exponents need no loop (Zig's early exit).
@@ -113,6 +135,22 @@ float caracalPowerWholeF32(float base, long long exponent) {
 
 float caracalPowerUnsignedF32(float base, unsigned long long exponent) {
     return powerOfWhole(base, exponent, caracalPowerF32);
+}
+
+double caracalFastPowerWhole(double base, long long exponent) {
+    return squaredPowerOfSigned(base, exponent);
+}
+
+double caracalFastPowerUnsigned(double base, unsigned long long exponent) {
+    return squaredPower(base, exponent);
+}
+
+float caracalFastPowerWholeF32(float base, long long exponent) {
+    return squaredPowerOfSigned(base, exponent);
+}
+
+float caracalFastPowerUnsignedF32(float base, unsigned long long exponent) {
+    return squaredPower(base, exponent);
 }
 }
 

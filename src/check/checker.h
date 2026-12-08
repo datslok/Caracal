@@ -146,6 +146,14 @@ struct NamesClash {
 };
 std::vector<BuiltIn> builtIns();
 
+// The runtime's functions for a decimal to a whole power, by the exponent's signedness and the decimal type.
+struct WholeExponentPowers {
+    double (*whole)(double, long long);
+    double (*unsignedWhole)(double, unsigned long long);
+    float (*wholeF32)(float, long long);
+    float (*unsignedWholeF32)(float, unsigned long long);
+};
+
 // A built-in maths function's name, one row each (docs/design/maths.md).
 struct MathsName {
     std::string_view text;
@@ -509,11 +517,15 @@ private:
     program::Type arithmeticType(const Operand& left, const Operand& right) const;
     bool meets(const Operand& side, program::Type type) const;
     program::InstructionId widened(const Operand& side, program::Type type, base::Span opSpan);
-    // powers.cpp: `^`.
+    // powers.cpp: `^` and `fastPower`.
     Operand power(base::Span opSpan, const Operand& number, const Operand& exponent);
+    Operand wholePower(base::Span opSpan, const Operand& number, const Operand& exponent, base::Span span);
+    Operand callFastPower(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     Operand foldPower(const base::BigInteger& number, const base::BigInteger& exponent, base::Span span);
     Operand decimalPower(base::Span opSpan, const Operand& number, const Operand& exponent);
     Operand foldDecimalPower(const Operand& number, const Operand& exponent, base::Span span);
+    Operand foldWholeExponent(const WholeExponentPowers& powers, const Operand& number, const Operand& exponent,
+                              base::Span span);
     program::InstructionId wholeExponent(const Operand& exponent);
     // A written whole number past the setting wholeNumberBits, reported; gives an error operand.
     Operand tooLargeToWorkOut(base::Span span);

@@ -36,6 +36,9 @@ enum class MathsFunction : std::uint8_t {
     floor,
     round,
     truncate,
+    // `first`, a decimal, to the power `third`, of any whole type, by repeated squaring: may be a few last digits off
+    // (the user's choice). A whole number's power is Op::power.
+    fastPower,
     // `first` kept inside the interval `third`, of its type or whole ends meeting a decimal; a left-out end gives the
     // nearest number of the type inside; an empty interval stops the program at `at` (the user's choices).
     clamp,
