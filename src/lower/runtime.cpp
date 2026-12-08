@@ -189,6 +189,14 @@ llvm::Value* Runtime::decimalCall(llvm::IRBuilder<>& builder, const char* name, 
                               {number});
 }
 
+llvm::Value* Runtime::wholeExponentCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* number,
+                                        llvm::Value* exponent) {
+    llvm::Type* type = number->getType();
+    const std::string fullName = std::string(name) + (type->isFloatTy() ? "F32" : "");
+    llvm::FunctionType* signature = llvm::FunctionType::get(type, {type, builder.getInt64Ty()}, false);
+    return builder.CreateCall(libraryFunction(fullName.c_str(), signature), {number, exponent});
+}
+
 llvm::Value* Runtime::sine(llvm::IRBuilder<>& builder, llvm::Value* number) {
     return decimalCall(builder, "caracalSine", number);
 }
@@ -211,11 +219,14 @@ llvm::Value* Runtime::decimalPower(llvm::IRBuilder<>& builder, llvm::Value* numb
 
 llvm::Value* Runtime::wholeExponentPower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent,
                                          bool unsignedExponent) {
-    llvm::Type* type = number->getType();
-    const std::string name =
-        std::string(unsignedExponent ? "caracalPowerUnsigned" : "caracalPowerWhole") + (type->isFloatTy() ? "F32" : "");
-    llvm::FunctionType* signature = llvm::FunctionType::get(type, {type, builder.getInt64Ty()}, false);
-    return builder.CreateCall(libraryFunction(name.c_str(), signature), {number, exponent});
+    return wholeExponentCall(builder, unsignedExponent ? "caracalPowerUnsigned" : "caracalPowerWhole", number,
+                             exponent);
+}
+
+llvm::Value* Runtime::fastPower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent,
+                                bool unsignedExponent) {
+    return wholeExponentCall(builder, unsignedExponent ? "caracalFastPowerUnsigned" : "caracalFastPowerWhole", number,
+                             exponent);
 }
 
 llvm::Value* Runtime::compareWholeDecimal(llvm::IRBuilder<>& builder, llvm::Value* whole, llvm::Value* decimal,

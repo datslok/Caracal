@@ -94,6 +94,7 @@ private:
         llvm::Value* high;
         llvm::Value* empty;
     };
+    llvm::Value* fastPower(llvm::Value* number, llvm::Value* exponent, program::Type exponentType);
     llvm::Value* clamp(const program::Instruction& instruction, llvm::Value* number);
     Limits wholeLimits(llvm::Value* start, llvm::Value* end, llvm::Value* openStart, llvm::Value* openEnd,
                        program::Type type);

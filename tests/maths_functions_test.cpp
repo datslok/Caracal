@@ -324,3 +324,112 @@ print(clamp(small, 0 ..< (q -> f32)))
 )");
     CHECK_EQUAL(nanEnd.errors, runtimeError("can't clamp to an empty interval, 0.0 ..< nan", 3, 7));
 }
+
+/*
+ * `fastPower` squares and multiplies in one fixed order (docs/design/powers.md), folded and at run time alike. 1.3^15
+ * tells the ways apart: squaring gives …794, one by one …8, the nearest, which `^` gives, …78. A negative power is 1
+ * over the positive one (the user's choice, docs/design/maths.md). Expected digits from a squaring loop in Python.
+ */
+TEST(fastPowerMultipliesByRepeatedSquaring) {
+    const ProgramRun run = buildAndRun("fastPower", R"(x := 1.3
+k := 15
+print(fastPower(x, k))
+print(fastPower(x, 15))
+print(fastPower(1.3, 15))
+print(x^15)
+print(fastPower(x, -k))
+print(fastPower(x, -15))
+print(fastPower(1.3, -15))
+u: u8 = 15
+print(fastPower(x, u))
+const c := fastPower(1.3, 15)
+print(c)
+)");
+    const std::string power = "51.185893014090794\n";
+    const std::string inverse = "0.019536632871184123\n";
+    CHECK_EQUAL(run.output,
+                power + power + power + "51.18589301409078\n" + inverse + inverse + inverse + power + power);
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// An f32 is multiplied as f32s; a written power takes the decimal type it meets.
+TEST(fastPowerOfAnF32IsAnF32) {
+    const ProgramRun run = buildAndRun("fastPowerF32", R"(h: f32 = 1.3
+k := 15
+print(fastPower(h, k))
+print(fastPower(h, 15))
+print(fastPower(h, -k))
+small: f32 = fastPower(1.3, 15)
+print(small)
+)");
+    CHECK_EQUAL(run.output, "51.185856\n51.185856\n0.019536648\n51.185856\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Rule (the user's, docs/design/maths.md): `fastPower` gives the type `^` gives, so a whole number stays whole and
+// exact, and a negative power written in the code makes a decimal.
+TEST(fastPowerOfAWholeNumberIsThePowerItself) {
+    const ProgramRun run = buildAndRun("fastPowerWhole", R"(n := 3
+print(fastPower(n, 3))
+print(fastPower(3, 39))
+small: u8 = 3
+print(fastPower(small, 5))
+print(fastPower(n, 39))
+print(fastPower(n - 1, -2))
+print(fastPower(10, -1))
+quartic(x) := fastPower(x, 4)
+print(quartic(2))
+print(quartic(2.0))
+)");
+    CHECK_EQUAL(run.output, "27\n4052555153018976267\n243\n4052555153018976267\n0.25\n0.1\n16\n16.0\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A whole number's power stops the program where `^` does.
+TEST(fastPowerOfAWholeNumberStopsWhereThePowerDoes) {
+    const ProgramRun power = buildAndRun("wholePowerStops", R"(small: u8 = 3
+print((small^6))
+)");
+    const ProgramRun fast = buildAndRun("fastPowerStops", R"(small: u8 = 3
+print(fastPower(small, 6))
+)");
+    const ProgramRun negative = buildAndRun("fastPowerNegative", R"(n := 3
+k := -2
+print(fastPower(n, k))
+)");
+    CHECK_EQUAL(fast.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(negative.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(fast.errors.substr(0, fast.errors.find('\n')), power.errors.substr(0, power.errors.find('\n')));
+    CHECK(fast.errors.find("2:7") != std::string::npos);
+    CHECK(negative.errors.find("3:7") != std::string::npos);
+}
+
+// x^0 is 1 for nan too, as `^`; an odd power keeps the sign, -0.0's too, however large; the smallest i64 has a
+// magnitude. A negative power past the largest f64 is 0.0 (the user's choice), where `^` gives 1e-310.
+TEST(fastPowerOfSpecialValues) {
+    const ProgramRun run = buildAndRun("fastPowerSpecial", R"(q := nan
+k := 0
+print(fastPower(q, k))
+print(fastPower(q, 2))
+print(fastPower(q, 0))
+z := -0.0
+print(fastPower(z, 3))
+print(fastPower(z, -3))
+m := -1.0
+odd := 9007199254740993
+print(fastPower(m, odd))
+top: u64 = 18446744073709551615
+print(fastPower(m, top))
+print(fastPower(m, 18446744073709551615))
+least := -9223372036854775807 - 1
+two := 2.0
+print(fastPower(two, least))
+ten := 10.0
+print(fastPower(ten, -310))
+print(ten^-310)
+)");
+    CHECK_EQUAL(run.output, "1.0\nnan\n1.0\n-0.0\n-inf\n-1.0\n-1.0\n-1.0\n0.0\n0.0\n1e-310\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}

@@ -70,6 +70,13 @@ double caracalPowerUnsigned(double base, unsigned long long exponent);
 float caracalPowerWholeF32(float base, long long exponent);
 float caracalPowerUnsignedF32(float base, unsigned long long exponent);
 
+// The same by repeated squaring (`fastPower`, docs/design/maths.md): always the same multiplications in the same
+// order, so the same bits everywhere, but maybe a few last digits off; a negative power is 1 over the positive one.
+double caracalFastPowerWhole(double base, long long exponent);
+double caracalFastPowerUnsigned(double base, unsigned long long exponent);
+float caracalFastPowerWholeF32(float base, long long exponent);
+float caracalFastPowerUnsignedF32(float base, unsigned long long exponent);
+
 // Sines and cosines, correctly rounded by LLVM libc (docs/design/maths.md): the same bits on every machine and in
 // folding.
 double caracalSine(double x);

@@ -31,6 +31,8 @@ llvm::Value* BodyLowerer::maths(const program::Instruction& instruction) {
         return madeWhole(instruction, value, function);
     case MathsFunction::clamp:
         return clamp(instruction, value);
+    case MathsFunction::fastPower:
+        return fastPower(value, valueOf(instruction.third), typeOfValue(instruction.third));
     }
     throw std::logic_error("an unknown maths function");
 }
@@ -55,6 +57,36 @@ llvm::Value* BodyLowerer::madeWhole(const program::Instruction& instruction, llv
                                    place(instruction.at));
     enter(fine);
     return builder.CreateFPToSI(rounded, typeOf(instruction.type, parts.program.types, target->getContext()));
+}
+
+/*
+ * `fastPower` (docs/design/maths.md): the runtime's squaring loop, or, for a power written in the code, its
+ * multiplications in place. They repeat caracalFastPowerWhole's order, so the same bits, for speed: LLVM keeps the
+ * runtime's behind a call, which also stops a loop of them from running several at a time.
+ */
+llvm::Value* BodyLowerer::fastPower(llvm::Value* number, llvm::Value* exponent, Type exponentType) {
+    const auto* written = llvm::dyn_cast<llvm::ConstantInt>(exponent);
+    if (!written) {
+        return parts.runtime.fastPower(builder, number, widened(exponent, exponentType), isUnsigned(exponentType));
+    }
+    const bool negative = !isUnsigned(exponentType) && written->isNegative();
+    llvm::Value* one = llvm::ConstantFP::get(number->getType(), 1.0);
+    llvm::Value* result = nullptr;
+    llvm::Value* square = number;
+    std::uint64_t left = negative ? 0 - static_cast<std::uint64_t>(written->getSExtValue()) : written->getZExtValue();
+    while (left != 0) {
+        if ((left & 1) != 0) {
+            result = result ? builder.CreateFMul(result, square) : square;
+        }
+        left >>= 1;
+        if (left != 0) {
+            square = builder.CreateFMul(square, square);
+        }
+    }
+    if (!result) {
+        return one;
+    }
+    return negative ? builder.CreateFDiv(one, result) : result;
 }
 
 /*

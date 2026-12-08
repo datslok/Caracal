@@ -81,3 +81,25 @@ print(clamp(single, wide))
 print(clamp(5, 3 .. 1))
 # message at 16: empty-clamp: can't clamp to an empty interval, 2 <..< 3 (8)
 print(clamp(5, 2 <..< 3))
+# fastPower takes a number and a whole power; a decimal power is `^`'s.
+# message at 22: mismatched-types: `fastPower` takes a whole power, but this is a decimal (3)
+# help: use `^`, which takes any power
+print(fastPower(2.0, 2.5))
+half := 0.5
+# message at 20: mismatched-types: `fastPower` takes a whole power, but this is an f64 (4)
+# help: use `^`, which takes any power
+print(fastPower(v, half))
+# message at 17: mismatched-types: `fastPower` takes numbers, but this is a bool (5)
+print(fastPower(1 < 2, 2))
+# message at 22: mismatched-types: `fastPower` takes numbers, but this is a bool (5)
+print(fastPower(2.0, 1 < 2))
+# message at 7: wrong-argument-count: `fastPower` takes 2 arguments, but was given 1 (9)
+print(fastPower(2.0))
+# message at 22: unknown-parameter: `fastPower` has no parameter `power` (5)
+# help: take out `power =`
+# fix maybe: 22 (8) ""
+print(fastPower(2.0, power = 3))
+# Past what is worked out while compiling, the call is named whole.
+# message at 7: number-doesnt-fit: `fastPower(3, 100000000)` is too large to work out while compiling; the limit is 4096 bits (23)
+# help: a larger limit: `--set wholeNumberBits=8192`
+print(fastPower(3, 100000000))

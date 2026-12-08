@@ -53,6 +53,9 @@ public:
     // holds exactly still gives a negative base its sign (the user's rule).
     llvm::Value* wholeExponentPower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent,
                                     bool unsignedExponent);
+    // The same by repeated squaring, quick but maybe a few last digits off (`fastPower`, docs/design/maths.md).
+    llvm::Value* fastPower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent,
+                           bool unsignedExponent);
 
     // A 64-bit whole number against an f64 by their true values: an i32 holding one of runtime.h's orders.
     llvm::Value* compareWholeDecimal(llvm::IRBuilder<>& builder, llvm::Value* whole, llvm::Value* decimal,
@@ -107,6 +110,8 @@ private:
     llvm::Function* libraryFunction(const char* name, llvm::FunctionType* type);
     llvm::Value* decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* left, llvm::Value* right);
     llvm::Value* decimalCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* number);
+    llvm::Value* wholeExponentCall(llvm::IRBuilder<>& builder, const char* name, llvm::Value* number,
+                                   llvm::Value* exponent);
     llvm::Function* writeInteger();
     llvm::Function* writeDecimal(program::Type type);
     llvm::Function* defineWriteInteger();
