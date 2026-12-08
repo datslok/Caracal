@@ -143,6 +143,17 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 
 - **Rule (the user's, Dec 4 2026): `->` sits below arithmetic and above comparisons, and an operator after its type needs brackets.** `a + b -> f64` converts the sum; `speed -> f64 < limit` compares the converted value; `i -> f64 * dt` is an error offering `(i -> f64) * dt`. **Why:** `a + b -> f64 * 2` could be read two ways, and Caracal writes such lines so only one is left; Swift's `as` sits in the same place, while Rust's `as`, tighter than `*`, makes `a * b as f64` convert only `b`, a known trap ([research](../research/PRECEDENCE.md)).
 - **Rule (the user's, Dec 8 2026): in `a if c else b`, a side that is a sum, a product or similar needs brackets.** `10 + bonus if won else 0` is an error offering `10 + (bonus if won else 0)` or `(10 + bonus) if won else 0`; `0 if lost else score + 10` likewise. The condition needs none, nor do `-x if x < 0 else x` and `x^2 if x > 0 else 0`. **Why:** Python gives 0 for the first when you lose, where many expect 10, a known trap ([research](../research/CONDITIONAL_VALUES.md)). Weighed: Python's way, which reads like a piecewise function on paper, `n // 2 if n % 2 == 0 else 3 * n + 1`; allowing it later breaks no program.
+- **Rule (the user's, Dec 8 2026): several `a if c else b` in a row need no brackets, but best practice is brackets or several lines.** `1 if x > 0 else 0 if x == 0 else -1` is `1 if x > 0 else (0 if x == 0 else -1)`: the first true condition wins, as with `elif`. One inside the condition or the first value needs brackets. Docs and lessons write the best practice:
+
+  ```
+  sign(x) := (
+      1 if x > 0
+      else 0 if x == 0
+      else -1
+  )
+  ```
+
+  **Why:** the natural reading is the one you get, and on several lines it looks like a piecewise function on paper; Python, Mojo and Julia group it so ([research](../research/CONDITIONAL_VALUES.md)). Weighed: brackets always, the grouping seen, but they pile up with each case.
 - **Why (the user's):** as in maths, an expression with two possible readings is always written so only one is left. Python's single ladder answers every mix, but nobody remembers the rare ones, and a misread line in a simulation gives a plausible wrong number with no warning.
 
 ## Comparisons chain one way
