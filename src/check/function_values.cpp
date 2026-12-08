@@ -261,6 +261,7 @@ Operand BodyChecker::makeUnnamed(std::uint32_t start) {
     }
     FunctionInfo made = {.isUnnamed = true,
                          .written = std::move(written),
+                         .madeInCopy = copy,
                          .nodes = {.begin = start, .end = closing + 1},
                          .bodyBegin = shape->subtreeBegin(closing - 1),
                          .bodyStart = arrow.start,

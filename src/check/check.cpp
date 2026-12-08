@@ -933,6 +933,40 @@ void checkImplements(Context& context) {
 }
 
 /*
+ * Each unnamed function no call made a copy of, its inputs anything: `adder[T](k: T) := x => k + x`. As a copy, so one
+ * mistake in several bodies that made it is told once, with the calls behind them. The copies its own calls make are
+ * checked too where it is made by a function checked where it is written; elsewhere each could make another, without
+ * end. Grows with the unnamed functions made and never called.
+ */
+void checkUncalledUnnamed(Context& context) {
+    const bool outer = std::exchange(context.checkingWritten, true);
+    std::uint32_t next = 0;
+    while (next < context.functions.size()) {
+        for (; next < context.functions.size(); ++next) {
+            const FunctionInfo& info = context.functions[next];
+            if (!info.isUnnamed || info.madeFrom || !info.copies.empty()) {
+                continue;
+            }
+            std::vector<Type> types(info.parameterTypes.size(), Type::nothing);
+            types.front() = *info.parameterTypes.front();
+            const std::optional<std::uint32_t> maker = info.madeInCopy;
+            const std::optional<base::Span> call = maker ? context.copies[*maker].madeBy : std::nullopt;
+            const std::optional<std::uint32_t> made = context.copyFor(next, types, call, call ? maker : std::nullopt);
+            if (!made) {
+                continue;
+            }
+            context.copies[*made].inputsUnknown = true;
+            context.copies[*made].makesNoCopies =
+                !maker || call || !context.copies[*maker].scratch || context.copies[*maker].makesNoCopies;
+            checkFrom(context, startBody(context, *made), *made);
+        }
+        // Their calls' copies, which may make more.
+        checkWaitingCopies(context);
+    }
+    context.checkingWritten = outer;
+}
+
+/*
  * Each function taking an interface, or with blanks, checked once where it is written, called or not, with the types
  * standing for any that fit (docs/architecture/interface-check.md). Last, so a copy the program needs is already made:
  * every copy made here is scratch.
@@ -947,6 +981,7 @@ void checkWhereWritten(Context& context) {
         }
     }
     checkWaitingCopies(context);
+    checkUncalledUnnamed(context);
     context.checkingWritten = false;
 }
 
@@ -955,7 +990,7 @@ void checkWhereWritten(Context& context) {
 void checkUncalledDefinitions(Context& context) {
     for (std::uint32_t definition = 0; definition < context.functions.size(); ++definition) {
         const FunctionInfo& info = context.functions[definition];
-        if (info.builds || info.isAsked || !info.copies.empty()) {
+        if (info.builds || info.isAsked || info.isUnnamed || !info.copies.empty()) {
             continue;
         }
         BodyChecker body(context, BodyChecker::UncalledDefinition{.definition = definition});
@@ -1071,6 +1106,8 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     checkImplements(context);
     checkWhereWritten(context);
     checkUncalledDefinitions(context);
+    // Those the uncalled bodies made.
+    checkUncalledUnnamed(context);
     context.reportCopyMessages();
     return std::move(context.program);
 }

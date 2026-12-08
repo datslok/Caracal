@@ -198,7 +198,8 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] A generic function giving back `x => k * x`, called from another generic one: was refused, fixed
     - [x] Found by it: `grow(x) := (() => grow((x, 1)))()` kept the compiler running forever; stopped at the limit
 - [x] A hook blocks the test suite piped on, which hides its exit code (hooks.md): `suite-output-hook`
-- [ ] Found by it: `adder[T: Times](k: T) := x => k + x` is accepted, though `Times` doesn't ask for `+` (interfaces.md)
+- [x] Found by it: `adder[T: Times](k: T) := x => k + x` was accepted with no `+` asked for; refused: `asked-in-unnamed`
+    - [x] Found by it: a mistake in an uncalled `x => ...` was told once per body that made it, up to three times
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [ ] Structs with a blank, `Pair[T]` (syntax.md); lists reuse it for `List[T]`
     - [ ] A `T` inside another type, `p: (T, T)`; a default for a `T`

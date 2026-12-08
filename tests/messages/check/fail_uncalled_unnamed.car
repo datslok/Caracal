@@ -1,0 +1,71 @@
+# An unnamed function given back and called by nothing: its inputs may be anything, the rest is checked.
+Times := interface
+    (a: ThisType) * (b: ThisType) -> ThisType
+
+Foo := struct
+    v: i64
+(a: Foo) * (b: Foo) := Foo(a.v * b.v)
+
+# A `T` uses only what is asked for, whatever the input is.
+# message at 32: not-asked-for: `Times` doesn't ask for `+`, so not every type that implements it has one (1)
+# help: ask for it in `Times`, as in `(a: ThisType) + (b: ThisType) -> ThisType`
+plus[T: Times](k: T) := x => k + x
+# message at 37: not-asked-for: `Times` doesn't ask for `+`, so not every type that implements it has one (1)
+# help: ask for it in `Times`, as in `(a: ThisType) + (b: ThisType) -> ThisType`
+plusTwice[T: Times](k: T) := x => k + x + k
+# message at 33: not-asked-for: `Times` doesn't ask for `>`, so not every type that implements it has one (1)
+# help: ask for it in `Times`, as in `(a: ThisType) < (b: ThisType) -> bool`
+order[T: Times](k: T) := x => k > x
+# message at 33: not-asked-for: `Times` doesn't ask for `==`, so not every type that implements it has one (2)
+# help: ask for it in `Times`, as in `(a: ThisType) == (b: ThisType) -> bool`
+equal[T: Times](k: T) := x => x == k
+# message at 32: not-asked-for: `Times` doesn't ask for `^`, so not every type that implements it has one (1)
+# help: ask for it in `Times`, as in `(a: ThisType) ^ (b: ThisType) -> ThisType`
+power[T: Times](k: T) := x => k^x
+# message at 34: not-asked-for: `T` can be any type, so it may have no `*` (1)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `(a: ThisType) * (b: ThisType) -> ThisType`
+bare[T](k: T) := (x, y) => x * y * k
+# message at 39: not-asked-for: `Times` doesn't ask for `+`, so not every type that implements it has one (1)
+# help: ask for it in `Times`, as in `(a: ThisType) + (b: ThisType) -> ThisType`
+inner[T: Times](k: T) := x => (y => k + y)
+# message at 27: not-asked-for: `Times` doesn't ask for `+`, so not every type that implements it has one (1)
+# help: ask for it in `Times`, as in `(a: ThisType) + (b: ThisType) -> ThisType`
+taken(k: Times) := x => k + x
+fine[T: Times](k: T) := x => k * x
+ordered[T: Ordered](k: T) := x => k <= x
+
+# Also in a helper it calls, or one that makes it, with the calls between.
+# message at 16: not-asked-for: `Times` doesn't ask for `+`, so not every type that implements it has one (1)
+# note at 23:35: k is a T in this copy, made by the call (9)
+# help: ask for it in `Times`, as in `(a: ThisType) + (b: ThisType) -> ThisType`
+addOne(k) := k + 1
+viaHelper[T: Times](k: T) := x => addOne(k) * x
+# message at 20: not-asked-for: `Times` doesn't ask for `-`, so not every type that implements it has one (1)
+# note at 25:28: k is a T in this copy of `makes`, made by the call (8)
+# help: ask for it in `Times`, as in `(a: ThisType) - (b: ThisType) -> ThisType`
+makes(k) := x => k - x
+through[T: Times](k: T) := makes(k)
+
+# Told once, whatever is made from it.
+plus(Foo(1))(Foo(2))
+plus(1)(2)
+# message at 25: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+large[T](k: T) := x => (300 -> u8)
+a := large(1)
+b := large(2.5)
+
+# In a function with no types written, with the calls that made it.
+# message at 22: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+# note at 36:6: k is an i64 in this copy of `largeToo`, made by the call (11)
+# note at 37:6: k is an f64 in this copy of `largeToo`, made by the call (13)
+largeToo(k) := x => (300 -> u8)
+c := largeToo(1)
+d := largeToo(2.5)
+# message at 19: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+never(k) := x => (300 -> u8)
+
+# Each of these makes a bigger one only when it is called.
+grows(k) := x => grows((k, 1))
+growsToo[T](k: T) := x => grows(k)
+e := grows(1)
+f := growsToo(1)

@@ -18,6 +18,7 @@
 #include <initializer_list>
 #include <map>
 #include <optional>
+#include <set>
 #include <span>
 #include <string>
 #include <string_view>
@@ -66,6 +67,8 @@ struct FunctionInfo {
     std::vector<std::pair<base::NameId, Binding>> keptMeanings = {};
     // One given back by a generic function, that function's `T`s made other types: the definition it is made from.
     std::optional<std::uint32_t> madeFrom = std::nullopt;
+    // An unnamed function's: the copy whose body made it; none for the script's.
+    std::optional<std::uint32_t> madeInCopy = std::nullopt;
     // A line of an interface, what it asks for: it has no body and no copies (InterfaceInfo::asked).
     bool isAsked = false;
     // Such a line of a built-in interface, as it would be written; it has no nodes.
@@ -178,6 +181,10 @@ struct CopyInfo {
     std::uint32_t definition = 0;
     // Made only to check functions where they are written: no function of the program.
     bool scratch = false;
+    // Of an unnamed function nothing calls: its inputs may be anything (checkUncalledUnnamed). Its own calls make
+    // copies only if the function that made it is being checked where it is written.
+    bool inputsUnknown = false;
+    bool makesNoCopies = false;
     program::FunctionId function;
     std::vector<program::Type> parameterTypes;
     // Known once written, or once a return settles it, or once its body is checked; unknown when it couldn't be worked
@@ -531,6 +538,9 @@ struct Context {
     std::vector<Placeholder> placeholders = {};
     // Whether functions are being checked where they are written, after the whole program: copies are then scratch.
     bool checkingWritten = false;
+    // The first nodes of the unnamed functions that failed there, uncalled: the program's copies need not tell it
+    // again.
+    std::set<std::size_t> unnamedFailedWhereWritten = {};
     program::Type newPlaceholder(base::NameId name);
     void givePlaceholders();
     bool isPlaceholder(program::Type type) const;
@@ -913,6 +923,9 @@ private:
     // placeholders.cpp: what a placeholder isn't asked to do.
     void reportFieldNotAsked(program::Type type, std::uint32_t node);
     bool reportedNegativePower(lex::TokenKind symbol, const std::vector<Operand>& sides);
+    void reportNotAskedForAny(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    // Whether it told one: what follows from it stays silent.
+    bool toldNotAskedForAny = false;
     std::optional<program::Type> placeholderAmong(const std::vector<Operand>& sides) const;
     void reportOperatorNotAsked(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides);
     std::optional<Operand> reportedNamedForAsked(const FunctionInfo& called, const std::vector<Operand>& arguments);
