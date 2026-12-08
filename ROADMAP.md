@@ -165,6 +165,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] `print` takes anything, also where an interface doesn't ask for it (structs.md): `decide-print-anything`
     - [x] An interface may ask that a written number can be its type, for `2 * x` (structs.md): `decide-written-number-interface`
     - [ ] Its other questions decided (its last section), before the next lines
+    - [x] It is written `writtenWhole -> ThisType`, or `writtenDecimal` (structs.md): `decide-written-whole`
     - [ ] That line of an interface, built with the check below
     - [ ] A function taking an interface uses only what it asks for, and `print`, checked where written (structs.md); with generics
     - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (structs.md)

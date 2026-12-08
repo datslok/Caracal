@@ -187,3 +187,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-written-number-interface` (Dec 8 2026)
 
 - The user chose D, decided only, not built: an interface asks once that a written whole number can be its type, not once for each operator.
+
+### `decide-written-whole` (Dec 8 2026)
+
+- The user chose F, decided only, not built: the line is `writtenWhole -> ThisType`, by name, not by the example `2 -> ThisType`.
