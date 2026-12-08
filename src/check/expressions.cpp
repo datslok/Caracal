@@ -1191,7 +1191,7 @@ Operand BodyChecker::membership(const Operand& number, const Operand& interval) 
         return broken;
     }
     const std::optional<Type> intervalType = typeOf(interval);
-    if (!intervalType || !program::isBuilt(*intervalType)) {
+    if (!intervalType || !program::isBuilt(*intervalType) || context.program.types.isTuple(*intervalType)) {
         context.report(diagnostics::Kind::mismatchedTypes, interval.span,
                        std::format("`in` tests against an interval or a range, such as `0 .. 10`, but this is {}",
                                    describeOperand(interval)));

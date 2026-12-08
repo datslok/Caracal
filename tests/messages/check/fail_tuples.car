@@ -42,3 +42,6 @@ half(x) := x / 2
 half(pair)
 both() := (1, 2)
 both()
+# `in` asks about an interval or a range, never a tuple.
+# message at 12: mismatched-types: `in` tests against an interval or a range, such as `0 .. 10`, but this is a tuple (whole number, decimal) (8)
+print(5 in (1, 2.5))

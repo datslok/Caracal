@@ -17,6 +17,7 @@ set(RUNTIME_SOURCES ${RUNTIME_BITCODE_SOURCES} ${RUNTIME_MACHINE_CODE_SOURCES})
 # Only in programs: the compiler's own C library has these.
 set(RUNTIME_PROGRAM_ONLY_SOURCES
     memory.cpp
+    stack_probe.cpp
 )
 set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/runtime.h
