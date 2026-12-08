@@ -6,27 +6,6 @@
 
 namespace parse {
 
-namespace {
-
-bool isAssignment(lex::TokenKind kind) {
-    switch (kind) {
-    case lex::TokenKind::equal:
-    case lex::TokenKind::plusEqual:
-    case lex::TokenKind::minusEqual:
-    case lex::TokenKind::starEqual:
-    case lex::TokenKind::slashEqual:
-    case lex::TokenKind::slashSlashEqual:
-    case lex::TokenKind::caretEqual:
-    case lex::TokenKind::atEqual:
-    case lex::TokenKind::percentEqual:
-        return true;
-    default:
-        return false;
-    }
-}
-
-} // namespace
-
 // The line's first token picks its kind: a keyword, a name followed by `:=`, `:`, `,` or a function's brackets, or
 // what starts an unpacking.
 bool Parser::parseStatement() {

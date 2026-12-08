@@ -305,16 +305,12 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
     if (reportedLaterParameter(name, span)) {
         return {.kind = OperandKind::error, .span = span};
     }
-    const std::optional<base::Position> scriptVariable = context.scriptVariables[name.value];
+    const std::optional<ScriptVariable>& scriptVariable = context.scriptVariables[name.value];
     if (scriptConst && scriptVariable) {
         context.report(diagnostics::Kind::notConstant, span,
                        knownOnlyRunning(context.names.text(name), "the script's variable"));
     } else if (info != nullptr && scriptVariable) {
-        const std::string unseen =
-            std::format("`{}` can't see the script's variable `{}`, defined on line {}", context.names.text(info->name),
-                        context.names.text(name), context.lineOf(*scriptVariable));
-        context.report(diagnostics::Kind::scriptVariableInFunction, span, unseen,
-                       {{.text = "pass it in as a parameter"}});
+        reportScriptVariable(name, span, *scriptVariable);
     } else if (const std::string_view text = context.names.text(name); text == "True" || text == "False") {
         // Python's spelling: told, then taken as meant, so the fix is sure (docs/design/names.md).
         const std::string written = text == "True" ? "true" : "false";
@@ -323,7 +319,7 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
                          .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
                                                  .edits = {{.span = span, .text = written}}}}});
         return boolOperand(text == "True", span);
-    } else {
+    } else if (!reportedLonePart(name, span)) {
         context.reportUnknown(name, span);
     }
     return {.kind = OperandKind::error, .span = span};

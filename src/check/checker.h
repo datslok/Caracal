@@ -98,6 +98,16 @@ struct CopyMessage {
     std::vector<std::uint32_t> copies;
 };
 
+// A name the script's lines define, so a function using it hears why it can't.
+struct ScriptVariable {
+    // Where it is first defined.
+    base::Position definedAt;
+    // Its line's nodes when that is a plain `g := 9.81` or `g: f32 = 9.81` outside any block.
+    std::optional<parse::NodeRange> definition = std::nullopt;
+    // Whether a line of the script changes it.
+    bool changes = false;
+};
+
 // A copy calling itself before any `return` said its type: told once its body ends (docs/design/functions.md).
 struct PendingRecursion {
     std::uint32_t copy;
@@ -323,8 +333,8 @@ struct Context {
     std::vector<PendingRecursion> pendingRecursion;
     // The script's consts first, in order, then each function's as its body is checked.
     std::vector<ConstInfo> constants;
-    // Indexed by name: where the script first defines it, so a function using it hears why it can't.
-    std::vector<std::optional<base::Position>> scriptVariables;
+    // Indexed by name.
+    std::vector<std::optional<ScriptVariable>> scriptVariables;
     // Mistakes inside copies, in the order first reported, each found again by its place, kind and words; the map's
     // order is by those, never by address (rule 9).
     std::vector<CopyMessage> copyMessages = {};
@@ -671,6 +681,10 @@ private:
     void holdRecursion(std::uint32_t called);
     // While a default is checked: a parameter named that isn't to its left, reported; false for any other name.
     bool reportedLaterParameter(base::NameId name, base::Span span);
+
+    // unseen_names.cpp
+    void reportScriptVariable(base::NameId name, base::Span span, const ScriptVariable& variable);
+    bool reportedLonePart(base::NameId name, base::Span span);
     // A filler's body (defaults.cpp): its given parameters bound in order up to a default, each default defined as its
     // parameter once worked out, then the call of the definition's copy, which may pause for it.
     void startFilling();

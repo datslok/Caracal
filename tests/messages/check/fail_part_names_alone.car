@@ -1,0 +1,37 @@
+# A tuple's part isn't a variable, as Python's `(low := 2.0)` makes one (docs/design/tuples.md): the help names it.
+r := (low := 2.0, high := 9.5)
+# message at 7: unknown-name: `low` isn't defined (3)
+# help: it's a part of `r`: write `r.low`
+# fix maybe: 7 (3) "r.low"
+print(low)
+# message at 1: unknown-name: `high` isn't defined (4)
+# help: it's a part of `r`: write `r.high`
+# fix maybe: 1 (4) "r.high"
+high = 3.0
+# The exact part wins over a close name.
+hihg := 1
+# message at 7: unknown-name: `high` isn't defined (4)
+# help: it's a part of `r`: write `r.high`
+# fix maybe: 7 (4) "r.high"
+print(high)
+# The first tuple with such a part; one out of reach isn't offered.
+s := (low := 1, mass := 2)
+# message at 7: unknown-name: `low` isn't defined (3)
+# help: it's a part of `r`: write `r.low`
+# fix maybe: 7 (3) "r.low"
+# message at 12: unknown-name: `mass` isn't defined (4)
+# help: it's a part of `s`: write `s.mass`
+# fix maybe: 12 (4) "s.mass"
+print(low, mass)
+inside(n: i64) :=
+    t := (depth := 1, width := 2)
+    # message at 12: unknown-name: `depth` isn't defined (5)
+    # help: it's a part of `t`: write `t.depth`
+    # fix maybe: 12 (5) "t.depth"
+    return depth + n
+# message at 1: unknown-name: `width` isn't defined (5)
+width
+# message at 41: unknown-name: `grams` isn't defined (5)
+# help: it's a part of `p`: write `p.grams`
+# fix maybe: 41 (5) "p.grams"
+weight(p: (grams: f64, litres: f64)) := grams

@@ -1,5 +1,39 @@
+# A function can't see a script's variables (docs/design/syntax.md): one never changed could be a const.
 g := 9.81
-# message at 23: script-variable-in-function: `fall` can't see the script's variable `g`, defined on line 1 (1)
-# help: pass it in as a parameter
+# message at 23: script-variable-in-function: `fall` can't see the script's variable `g`, defined on line 2 (1)
+# help: it never changes, so it can be a const: `const g := 9.81`
+# fix maybe: 2:1 (0) "const "
+# help: or pass it in as a parameter
 fall(t: f64) := 0.5 * g * t
 print(fall(2.0))
+const base := 2
+half: f32 = sqrt(base * (1 + 3.0)) / 2    # a typed one, from a formula
+# message at 23: script-variable-in-function: `scaled` can't see the script's variable `half`, defined on line 6 (4)
+# help: it never changes, so it can be a const: `const half: f32 = sqrt(base * (1 + 3.0)) / 2`
+# fix maybe: 6:1 (0) "const "
+# help: or pass it in as a parameter
+scaled(x: f32) := x * half
+# These can't be consts, so only the parameter is offered: one changes, others need the program running.
+score := 0
+score += 1
+left, right := 1, 2
+swapped := 1
+other := 2
+swapped, other = other, swapped
+fromVariable := g * 2
+for step in 0 ..< 3: print(step)
+# message at 21: script-variable-in-function: `addScore` can't see the script's variable `score`, defined on line 9 (5)
+# help: pass it in as a parameter
+addScore(n: i64) := score + n
+# message at 18: script-variable-in-function: `sides` can't see the script's variable `left`, defined on line 11 (4)
+# help: pass it in as a parameter
+sides(n: i64) := left + n
+# message at 18: script-variable-in-function: `trade` can't see the script's variable `swapped`, defined on line 12 (7)
+# help: pass it in as a parameter
+trade(n: i64) := swapped + n
+# message at 20: script-variable-in-function: `doubled` can't see the script's variable `fromVariable`, defined on line 15 (12)
+# help: pass it in as a parameter
+doubled(n: f64) := fromVariable + n
+# message at 18: script-variable-in-function: `steps` can't see the script's variable `step`, defined on line 16 (4)
+# help: pass it in as a parameter
+steps(n: i64) := step + n
