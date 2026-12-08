@@ -188,6 +188,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user chose D, decided only, not built: an interface asks once that a written whole number can be its type, not once for each operator.
 
+### `decide-untyped-helper` (Dec 8 2026)
+
+- The user chose H, decided only, not built: a function taking an interface may call a helper with no types written, which is then checked as if given "something with an area".
+
 ### `decide-written-whole` (Dec 8 2026)
 
 - The user chose F, decided only, not built: the line is `writtenWhole -> ThisType`, by name, not by the example `2 -> ThisType`.
