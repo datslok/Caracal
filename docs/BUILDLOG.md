@@ -293,3 +293,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `session-end-67` (Dec 8 2026)
 
 - GCC's "dangling pointer" warning at the end of `BodyChecker::call` was seen in `function-values`' last build and not looked into: on the roadmap.
+
+### `wait-mistake` (Dec 8 2026)
+
+- The user asked why a wait went on after the tests had passed: `tail -f` doesn't stop by itself, counted in `docs/MISTAKES.md`.
