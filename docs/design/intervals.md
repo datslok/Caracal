@@ -134,7 +134,7 @@ The heat equation's inside points, i = 1, …, N − 1, with their neighbours: `
 
 **Why:** in Python, `u[i - 1]` with `i = 0` quietly reads the *last* element, so a grid's left edge reads its right edge with no error. `last` can't be misread, and it makes bounds checks cheaper, on the GPU too; Mojo dropped negative indexing for the same reasons ([Mojo](../research/COMPARE_MOJO_CODON.md)). Julia writes `end` for it, C# writes `^1` *(from memory)*. Every range means what it says: "up to `last`" includes `last`, and `..<` shows "stops before" in its shape. Swift and Kotlin have both forms ([research](../research/NUMBER_RULES.md)).
 
-**Why `last`, not `end`** (the user's choice, Dec 8 2026): it says what it is, and `end` becomes free as a name, the word more often wanted as one: by a rough count, the user's own projects have 291 variables called `end` and 160 called `last`. Against it: Julia's and MATLAB's readers know `end`, and `last := now` is an error (`lastTime` isn't).
+**Why `last`, not `end`** (the user's choice, Dec 8 2026): it says what it is, and `end` becomes free as a name, the word more often wanted as one: by a rough count, the user's own projects have 291 variables called `end` and 160 called `last`. Against it: Julia's and MATLAB's readers know `end` *(from memory)*, and `last := now` is an error (`lastTime` isn't).
 
 **There is no `first`** (the user's choice, Dec 8 2026): counting always starts at 0, so the first position is known, while the last isn't when the length isn't (the user's reason). Weighed: `u[first]`, a pair with `last`, but it would be a second way to write `u[0]` and take the commonest name of the three, 507 variables in the same count.
 
