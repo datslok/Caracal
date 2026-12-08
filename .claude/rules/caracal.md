@@ -40,10 +40,11 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | untyped `def f(x)` everywhere | fine in scripts; public functions in projects say what they accept: `f(x: Numeric)` | functions.md |
 | raising quietly | `try` before a failing call; public failing functions say `raises` (warnings in projects) | errors.md |
 | changing an argument | only if the parameter says `mut`; loop with `for p in mut ps:`; a `mut` argument can't also be passed through another parameter | functions.md |
+| storing an argument (`world.meshes.append(ship)` in a function) | a big one only if the parameter says `keep`: `mesh: keep Mesh`; the caller then no longer has it, or passes `ship.copy()` | functions.md |
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls":` | tests.md |
 
-**Keywords:** Python's spellings (but `true false`) plus `const mut struct interface private use raises test shared weak where end by`, all reserved now (names.md).
+**Keywords:** Python's spellings (but `true false`) plus `const mut struct interface private use raises test shared weak where end by keep`, all reserved now (names.md).
 
 **Same as Python:** indentation (spaces only; tabs are errors; only brackets join lines, no `\` at a line's end), `#` comments, `//` floor division, `%` remainder, `/` real division (also on integers), `if`/`for`/`while`, `try:`/`except`, tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
 

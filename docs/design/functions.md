@@ -144,3 +144,22 @@ update(world.particles, world.forces)   # different fields never overlap: fine
 ```
 
 An error when the compiler can see it; a stop with a message while running when it can't, as with two elements of one list. **Why:** `multiply(m, m, m)` would overwrite entries of `m` it still has to read, a wrong answer with no error. Knowing a changed value never overlaps anything else also lets the compiler optimise as Fortran does *(from memory)*, with none of numpy's run-time overlap checks and hidden copies *(from memory)*. Swift enforces the same rule *(from memory)*.
+
+## `keep` on parameters
+
+**Rule (the user's, Dec 8 2026): a function that keeps a big value says `keep` on the parameter; the call writes nothing.** Keeping is storing it somewhere that outlives the call:
+
+```
+addMesh(world: mut World, mesh: keep Mesh) :=
+    world.meshes.append(mesh)
+
+addMesh(world, ship)           # ship belongs to world now
+print(ship)                    # error: addMesh kept ship; pass ship.copy() to still have it
+addMesh(world, ship.copy())    # instead: world keeps a copy
+```
+
+- **A small value is copied,** so the caller still has it ([what is big](memory.md)).
+- **Storing a parameter without `keep` is an error giving the fix:** "`addMesh` stores `mesh`, so write `mesh: keep Mesh`".
+- **Building a struct always keeps what it's given,** with no word written: `Model(mesh = ship)`.
+
+**Why:** the first line says the whole promise, look, `mut` or `keep`, and calls read as in Python. A use after the hand-over is an error before the program runs, so the call needs no mark; `addMesh(world, keep ship)`, as Mojo's `^` and C++'s `std::move`, was weighed: the hand-over shows, but every `append` of a big value writes it. Worked out from the body was weighed too: nothing to write, but one changed line inside breaks callers in other files, and an interface has no body. Swift's `consuming` and Hylo's `sink` work as `keep` does ([research](../research/OWNERSHIP.md)).

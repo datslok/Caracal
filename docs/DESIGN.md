@@ -59,7 +59,6 @@ It has three jobs, and every decision is weighed against all three:
 To decide, roughly in this order:
 
 - **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), in phase 4, with these holes found in the decided rules (Dec 8 2026):
-  - Nothing lets a function or a new struct keep a big value: a parameter is a borrow, and a borrow can't be stored, so `list.append(text)` and `Model(mesh = m)` have no rule
   - "Big" is defined by lists, dictionaries, sets and text, so a struct holding only a file handle would be copied silently and closed twice; `shared` fields, functions that own what they captured, tuples holding lists and large fixed-size arrays aren't placed
   - `biggest(a, b) := a if a > b else b` gives back a borrow when `a` and `b` are text
   - A window needs more than "`u` can't change size": with `part := lists[0][1 .. 3]`, `lists[0] = other` frees what `part` sees

@@ -131,7 +131,7 @@ Sources: [E0382](https://doc.rust-lang.org/error_codes/E0382.html), [SE-0377][37
 
 ## What it leaves Caracal to decide
 
-- **A function that keeps its argument:** a word on the parameter, nothing at the call (Swift, Hylo); a word at both (C++, Mojo: the hand-over shows); or worked out from the body (but a changed body breaks callers, and interfaces still need it written).
+- **A function that keeps its argument** (decided Dec 8 2026, the first, [functions](../design/functions.md)): a word on the parameter, nothing at the call (Swift, Hylo); a word at both (C++, Mojo: the hand-over shows); or worked out from the body (but a changed body breaks callers, and interfaces still need it written).
 - **A small value both read and changed by one call** (`ball.moveBy(ball.velocity)`): an error, by the rule as written; or the small one copied first (Rust, Swift).
 - **Files and GPU handles:** how cleanup is written, and that such a type can't be copied, though it holds no list. `close()` that can fail: optional, or required as Mojo can.
 - **When cleanup runs:** block's end (guards work, memory held longer), last use (least memory, guards break), or memory at last use and custom cleanup at the block's end.
