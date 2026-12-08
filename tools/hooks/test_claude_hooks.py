@@ -174,6 +174,33 @@ class LowPriority(unittest.TestCase):
         self.assertIn("nice -n 10", claude_hooks.normal_priority_run("ninja -C build/debug"))
 
 
+class SuiteOutput(unittest.TestCase):
+    # A pipe after the suite hides its exit code, and often its one failure line, however the suite is started.
+    def test_a_piped_suite_is_blocked(self):
+        for line in ["powershell -File tools/visible_tests.ps1 | tail -12",
+                     "git status && powershell -File tools/visible_tests.ps1 2>&1 | grep tests",
+                     "(powershell -File tools/visible_tests.ps1) | head",
+                     '& "tools/visible_tests.ps1" | Select-Object -Last 5',
+                     'powershell -File "tools/visible_tests.ps1" | tail -3']:
+            self.assertIsNotNone(claude_hooks.piped_suite(line), line)
+
+    # The whole output in a file, then searched; and commands that only read or name the script.
+    def test_other_commands_pass(self):
+        for line in ["powershell -File tools/visible_tests.ps1",
+                     "powershell -File tools/visible_tests.ps1 > build/suite.txt; grep FAILED build/suite.txt | head",
+                     "powershell -File tools/visible_tests.ps1 || echo failed",
+                     "cat tools/visible_tests.ps1 | head -30", "grep -n x tools/visible_tests.ps1 | head",
+                     'git commit -m "powershell -File tools/visible_tests.ps1 | tail"']:
+            self.assertIsNone(claude_hooks.piped_suite(line), line)
+
+    # Blocked through the commands check, the reason saying how to run it.
+    def test_the_commands_check_blocks_it(self):
+        command = "powershell -File tools/visible_tests.ps1 | tail -12"
+        result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": command}})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("> build/suite.txt", result.stderr)
+
+
 class MainBranch(unittest.TestCase):
     # Every commit straight onto main skips the branch flow, docs-only ones too (CLAUDE.md rule 6).
     def test_commit_on_main_is_blocked(self):
