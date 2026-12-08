@@ -1,7 +1,7 @@
 #include "check/checker.h"
 
 #include <algorithm>
-#include <charconv>
+#include <cmath>
 #include <format>
 #include <limits>
 #include <stdexcept>
@@ -30,15 +30,23 @@ std::string decimalDigits(std::string_view text) {
     return digits;
 }
 
-// A written decimal: its nearest f64, and its nearest f32 in case it meets one.
-Operand decimalOperand(std::string_view text, base::Span span) {
-    const std::string digits = decimalDigits(text);
-    double value = 0;
-    std::from_chars(digits.data(), digits.data() + digits.size(), value);
-    return {.kind = OperandKind::decimalNumber, .span = span, .decimal = value, .decimalF32 = nearestF32(digits)};
-}
-
 } // namespace
+
+// A written decimal: its nearest f64, and its nearest f32 in case it meets one.
+Operand BodyChecker::writtenDecimal(base::Span span) {
+    const std::string digits = decimalDigits(context.textOf(span));
+    const double value = nearestF64(digits);
+    if (std::isinf(value)) {
+        reportTooLarge(span, Type::f64);
+        return {.kind = OperandKind::error, .span = span};
+    }
+    Operand number = {
+        .kind = OperandKind::decimalNumber, .span = span, .decimal = value, .decimalF32 = nearestF32(digits)};
+    if (std::isinf(number.decimalF32)) {
+        number.tooLargeForF32 = span;
+    }
+    return number;
+}
 
 BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> function,
                          std::optional<std::uint32_t> copy)
@@ -232,7 +240,7 @@ void BodyChecker::visit(std::uint32_t node) {
         return;
     }
     case parse::NodeKind::decimal:
-        operands.push_back(decimalOperand(context.textOf(span), span));
+        operands.push_back(writtenDecimal(span));
         return;
     case parse::NodeKind::boolean:
         operands.push_back(boolOperand(context.tokenKind(node) == lex::TokenKind::trueKeyword, span));

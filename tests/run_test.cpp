@@ -461,6 +461,61 @@ print(update(10000000))
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
 }
 
+// Two inlined calls that can fail alike, and one call in each branch: LLVM would merge each pair into one call, with
+// no line of its own (lowering's nomerge). buildAndRun checks the stack reads the same as at -O0.
+TEST(callsThatCouldMergeKeepTheirLines) {
+    const ProgramRun inlined = buildAndRun("mergedInlined", R"(fib(n: i64) :=
+    a := 0
+    b := 1
+    for i in 1 .. n:
+        next := a + b
+        a = b
+        b = next
+    return a
+print(fib(91))
+print(fib(92))
+)");
+    CHECK_EQUAL(inlined.errors,
+                textLines({"error at run time: 4660046610375530309 + 7540113804746346429 doesn't fit in i64",
+                           " --> program.car:5:19 in fib", "called from program.car:10:7"}));
+    const ProgramRun branches = buildAndRun("mergedBranches", R"(down(n: i64) -> i64 :=
+    if n == 0: return 1 // n
+    below := 0
+    if n % 2 == 0: below = down(n - 2)
+    else: below = down(n - 1)
+    return below + 1
+print(down(5))
+)");
+    CHECK_EQUAL(branches.errors, textLines({"error at run time: division by zero", " --> program.car:2:25 in down",
+                                            "called from program.car:4:28 in down, 2 times",
+                                            "called from program.car:5:19 in down", "called from program.car:7:7"}));
+}
+
+// Too small for its type, a written decimal is the nearest there is, 0.0; only too large is an error.
+TEST(aWrittenDecimalTooSmallIsZero) {
+    const ProgramRun run =
+        buildAndRun("tooSmallDecimal", "x: f32 = 1e-60\nprint(1e-400, -1e-400, x, 1.7976931348623157e308)\n");
+    CHECK_EQUAL(run.output, std::string("0.0 -0.0 0.0 1.7976931348623157e308\n"));
+}
+
+// Past every f32 (or f64) but an infinity: compared by true value, never refused (docs/design/comparisons.md).
+TEST(aComparisonWithANumberTooLargeForItsTypeIsExact) {
+    const ProgramRun run = buildAndRun("tooLargeCompared", R"(compare(x) :=
+    print(x < 1e39, x <= 1e39, x > 1e39, x >= 1e39)
+    print(x < -1e39, x <= -1e39, x > -1e39, x >= -1e39)
+    print(x < 10^39, x > 10^400, 0 < x < 1e39, x < 1e39 / 1e10)
+half: f32 = 0.5
+most: f32 = inf
+least: f32 = -inf
+compare(half)
+compare(most)
+compare(least)
+)");
+    CHECK_EQUAL(run.output, textLines({"true true false false", "false false true true", "true false true true",
+                                       "false false true true", "false false true true", "false true false false",
+                                       "true true false false", "true true false false", "true false false true"}));
+}
+
 // A copy is named by its parameters as a definition writes them, so two copies of one function are told apart
 // (docs/design/errors.md); written types are named too, and a function with every type written keeps its name.
 TEST(theCallStackNamesTheCopy) {

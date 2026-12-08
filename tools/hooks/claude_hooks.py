@@ -42,7 +42,7 @@ SETS_FLAGS = re.compile(r"FLAGS\w*\s*=")
 
 # What runs at low priority besides the builders (the user's rule, Dec 6 2026): the compiler, its tests and speed
 # tools, and the Python scripts that build them.
-TEST_PROGRAMS = {"tests", "caracal", "compile_speed", "front_speed", "lex_speed", "every_f32"}
+TEST_PROGRAMS = {"tests", "caracal", "compile_speed", "front_speed", "every_f32"}
 PYTHONS = {"python", "python3", "py"}
 BUILDING_SCRIPTS = ("update_messages.py", "plant.py")
 

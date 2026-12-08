@@ -177,9 +177,13 @@ program::InstructionId BodyChecker::wholeExponent(const Operand& exponent) {
 // In both decimal types a written number may meet, each by the runtime's function for that type, as the program.
 Operand BodyChecker::foldDecimalPower(const Operand& number, const Operand& exponent, base::Span span) {
     if (exponent.kind == OperandKind::decimalNumber) {
+        if (reportTooLargeForF64({&number})) {
+            return {.kind = OperandKind::error, .span = span};
+        }
         return {.kind = OperandKind::decimalNumber,
                 .decimal = runtime::caracalPower(asDouble(number), exponent.decimal),
-                .decimalF32 = runtime::caracalPowerF32(asF32(number), exponent.decimalF32)};
+                .decimalF32 = runtime::caracalPowerF32(asF32(number), exponent.decimalF32),
+                .tooLargeForF32 = tooLargeForF32({&number, &exponent})};
     }
     return foldWholeExponent(correctlyRounded, number, exponent, span);
 }
@@ -187,7 +191,7 @@ Operand BodyChecker::foldDecimalPower(const Operand& number, const Operand& expo
 Operand BodyChecker::foldWholeExponent(const WholeExponentPowers& powers, const Operand& number,
                                        const Operand& exponent, base::Span span) {
     const Type exponentType = writtenExponentType(exponent.whole);
-    if (reportIfOutside(exponent, exponentType)) {
+    if (reportIfOutside(exponent, exponentType) || reportTooLargeForF64({&number})) {
         return {.kind = OperandKind::error, .span = span};
     }
     const std::uint64_t bits = exponent.whole.lowBits();
@@ -195,13 +199,15 @@ Operand BodyChecker::foldWholeExponent(const WholeExponentPowers& powers, const 
         return {.kind = OperandKind::decimalNumber,
                 .span = span,
                 .decimal = powers.unsignedWhole(asDouble(number), bits),
-                .decimalF32 = powers.unsignedWholeF32(asF32(number), bits)};
+                .decimalF32 = powers.unsignedWholeF32(asF32(number), bits),
+                .tooLargeForF32 = tooLargeForF32({&number})};
     }
     const auto signedExponent = static_cast<long long>(bits);
     return {.kind = OperandKind::decimalNumber,
             .span = span,
             .decimal = powers.whole(asDouble(number), signedExponent),
-            .decimalF32 = powers.wholeF32(asF32(number), signedExponent)};
+            .decimalF32 = powers.wholeF32(asF32(number), signedExponent),
+            .tooLargeForF32 = tooLargeForF32({&number})};
 }
 
 /*

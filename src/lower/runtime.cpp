@@ -462,7 +462,8 @@ void Runtime::callError(llvm::IRBuilder<>& builder, llvm::Function* function, st
                         std::string_view place) {
     arguments.push_back(text(place));
     arguments.push_back(builder.getInt32(static_cast<std::uint32_t>(place.size())));
-    builder.CreateCall(function, arguments);
+    // Merged with another call of it, it would lose its line in the call stack.
+    builder.CreateCall(function, arguments)->addFnAttr(llvm::Attribute::NoMerge);
     builder.CreateUnreachable();
 }
 

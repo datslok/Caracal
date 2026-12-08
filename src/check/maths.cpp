@@ -111,12 +111,16 @@ Operand BodyChecker::callMaths(const Operand& callee, const std::vector<Operand>
  */
 Operand BodyChecker::decimalAnswer(MathsFunction function, const Operand& argument, base::Span callSpan) {
     if (isConstant(argument)) {
+        if (reportTooLargeForF64({&argument})) {
+            return {.kind = OperandKind::error, .span = callSpan};
+        }
         if (function == MathsFunction::squareRoot) {
             warnNegativeSquareRoot(argument, callSpan);
         }
         return {.kind = OperandKind::decimalNumber,
                 .decimal = decimalAnswerOf(function, asDouble(argument)),
                 .decimalF32 = decimalAnswerOf(function, asF32(argument)),
+                .tooLargeForF32 = tooLargeForF32({&argument}),
                 .fromConst = argument.fromConst};
     }
     const Type type = program::isDecimal(argument.type) ? argument.type : Type::f64;

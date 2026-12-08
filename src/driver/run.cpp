@@ -45,12 +45,17 @@ std::filesystem::path pathFromText(std::string_view text) {
     return std::filesystem::path(std::u8string(text.begin(), text.end()));
 }
 
-// All that shapes a program besides its sources: Caracal's and LLVM's versions, the compiler itself, code
-// generation's settings (each group listed by its own visit, so a new setting joins without a line here), and the
-// name the program prints for its source.
+// All that shapes a program besides its sources: Caracal's and LLVM's versions, the compiler itself, the settings of
+// every layer that decides what is built or refused (listed by its own visit, so a new setting joins without a line
+// here), and the name the program prints for its source.
 std::string shapingOf(const pipeline::Settings& settings, std::string_view shownSource) {
-    codegen::Options codegen = settings.codegen;
-    const base::SettingsWalk walk = [&](base::SettingsVisitor& visitor) { codegen::visit(codegen, visitor); };
+    pipeline::Settings shaping = settings;
+    const base::SettingsWalk walk = [&](base::SettingsVisitor& visitor) {
+        lex::visit(shaping.lex, visitor);
+        check::visit(shaping.check, visitor);
+        lower::visit(shaping.lower, visitor);
+        codegen::visit(shaping.codegen, visitor);
+    };
     return compilerShaping() + settingsListing(walk) + "source " + std::string(shownSource) + "\n";
 }
 
@@ -69,6 +74,15 @@ std::string timeReportIfAsked(const base::StageTimes& times, const std::filesyst
     return timeReport(times, source.generic_string(), fromCache, settings.diagnostics.format);
 }
 
+// Nothing without messages, but for the JSON form's summary, a tool's last line.
+std::string messagesText(const diagnostics::Collector& collector, const source::SourceFiles& files,
+                         const diagnostics::Options& options) {
+    if (collector.empty() && options.format != diagnostics::MessageFormat::json) {
+        return "";
+    }
+    return diagnostics::printMessages(collector.sorted(), files, options, standardErrorGetsColor(options.color));
+}
+
 // Builds the source through the cache, or finds it there. The cache's lock is let go before returning, so the
 // program can be started (docs/architecture/command-line.md).
 Built buildCached(const std::filesystem::path& source, const pipeline::Settings& settings) {
@@ -84,11 +98,13 @@ Built buildCached(const std::filesystem::path& source, const pipeline::Settings&
                            .source = std::filesystem::absolute(source),
                            .programName = programName.string()});
     }();
-    if (entry.program()) {
-        return {.program = entry.program(), .messages = timeReportIfAsked(times, source, true, settings)};
-    }
     source::SourceFiles files;
     diagnostics::Collector collector;
+    if (entry.program()) {
+        return {.program = entry.program(),
+                .messages = timeReportIfAsked(times, source, true, settings) +
+                            messagesText(collector, files, settings.diagnostics)};
+    }
     const std::vector<std::filesystem::path> libraries = [&] {
         const auto looking = times.time("cache");
         return compiledLibraries(cache);
@@ -106,11 +122,8 @@ Built buildCached(const std::filesystem::path& source, const pipeline::Settings&
         const auto storing = times.time("cache");
         result.program = entry.store(sources);
     }
-    result.messages = timeReportIfAsked(times, source, false, settings);
-    if (!collector.empty()) {
-        const bool colored = standardErrorGetsColor(settings.diagnostics.color);
-        result.messages += diagnostics::printMessages(collector.sorted(), files, settings.diagnostics, colored);
-    }
+    result.messages =
+        timeReportIfAsked(times, source, false, settings) + messagesText(collector, files, settings.diagnostics);
     return result;
 }
 

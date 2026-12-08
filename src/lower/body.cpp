@@ -659,7 +659,9 @@ llvm::Value* BodyLowerer::call(const program::Instruction& instruction) {
     for (std::uint32_t index = 0; index < called.parameterCount; ++index) {
         arguments.push_back(valueOf(parts.program.arguments[instruction.second + index].value));
     }
-    llvm::Value* result = builder.CreateCall(parts.functions[instruction.first], arguments);
+    // Never merged with another call (one in each branch of an `if`), which would lose its line in the call stack.
+    llvm::CallInst* result = builder.CreateCall(parts.functions[instruction.first], arguments);
+    result->addFnAttr(llvm::Attribute::NoMerge);
     return called.returnType == Type::nothing ? nullptr : result;
 }
 
