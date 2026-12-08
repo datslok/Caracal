@@ -209,7 +209,7 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
                 return;
             }
             if (!inner.misfits.empty()) {
-                misfit(std::format("its `{}` takes a `{}` for `{}`, which {} doesn't fit", name,
+                misfit(std::format("its `{}` takes a `{}` for `{}`, which {} doesn't implement", name,
                                    context.names.text(context.interfaces[*method.parameterInterfaces[index]].name),
                                    parameter, describe(wanted)));
                 return;
@@ -327,8 +327,8 @@ bool BodyChecker::takenByInterface(const Operand& value, std::uint32_t interface
     const bool saysSo = context.program.types.isStruct(type) &&
                         std::ranges::contains(structInfo(type).implemented, interface, &Implemented::interface);
     if (!saysSo) {
-        context.report(diagnostics::Kind::doesntFitInterface, value.span,
-                       std::format("{} doesn't fit `{}`: {}", describe(type),
+        context.report(diagnostics::Kind::doesntImplement, value.span,
+                       std::format("{} doesn't implement `{}`: {}", describe(type),
                                    context.names.text(context.interfaces[interface].name), reasons(fit.misfits)),
                        misfitHelp(interface, fit.misfits));
     }
@@ -339,7 +339,7 @@ std::optional<std::uint32_t> BodyChecker::checkImplemented(std::uint32_t definit
     const FunctionInfo& structure = context.functions[definition];
     const Fit fit = fitOf(*structure.builds, implemented.interface, implemented.span);
     if (!fit.needs && !fit.misfits.empty()) {
-        context.report(diagnostics::Kind::doesntFitInterface, implemented.span,
+        context.report(diagnostics::Kind::doesntImplement, implemented.span,
                        std::format("`{}` implements `{}`, but {}", context.names.text(structure.name),
                                    context.names.text(context.interfaces[implemented.interface].name),
                                    reasons(fit.misfits)),

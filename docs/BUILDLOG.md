@@ -160,3 +160,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A struct's method may itself take an interface, so "does it fit?" can ask itself; the answers taken on trust on the way aren't remembered.
 - An older bug turned up: `const b := g(1)`, `g`'s type left out, gave no message, and `print(b)` then printed nothing. Now it's refused as any call in a const is.
 - Planted bugs caught: `mut` the wrong way round, `ThisType` kept inside a tuple, `/` on whole numbers, an unsigned `-`, a wrong type given, answers taken on trust remembered, one lack told twice, an inner interface not checked, no pause at a call or for a default. The last had no test; it has one now.
+
+### `implement-wording` (Dec 8 2026)
+
+- The user asked what "doesn't fit" meant, so the message now says "doesn't implement", the word in the code.

@@ -137,6 +137,8 @@ For `Mass`, `Ordered` asks for `(a: Mass) < (b: Mass) -> bool`, so a mass never 
 - **Numbers, bools and tuples fit too,** by their built-in operators: an `i64` has `+` giving an `i64`, but its `/` gives an `f64`.
 - **An interface's line** has every type written and no default.
 
+**The message says "an i64 doesn't implement `HasArea`: it has no `area`"** (the user's choice, Dec 8 2026), its kind `doesnt-implement`. **Why:** it's the word seen in the code, and it holds however many things are missing; what follows the colon says what to fix, so it isn't read as a forgotten `implements` line. Weighed: "doesn't fit", a word seen nowhere in the code; and "`HasArea` needs an `area`, but an i64 has none", plainest for one thing, clumsy for several.
+
 ## Reflection while compiling
 
 **Rule (the user's): code can loop over a struct's fields, and the compiler unrolls the loop while compiling.**
