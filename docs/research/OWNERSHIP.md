@@ -136,7 +136,7 @@ Sources: [E0382](https://doc.rust-lang.org/error_codes/E0382.html), [SE-0377][37
 - **Files and GPU handles:** how cleanup is written, and that such a type can't be copied, though it holds no list. `close()` that can fail: optional, or required as Mojo can.
 - **When cleanup runs:** block's end (guards work, memory held longer), last use (least memory, guards break), or memory at last use and custom cleanup at the block's end.
 - **Naming a big element or field** (`mesh := world.meshes[3]`): a window, as a slice is; or an error offering `.copy()`. For a field also a move, if the struct isn't used again whole.
-- **A mark at the call** (`move(mut ball)`): none, arguments only, or methods too.
+- **A mark at the call** (`move(mut ball)`; decided: none): none, arguments only, or methods too.
 - **Changes through closures and `shared`:** a captured variable counts as an argument, or captures can't change anything. For `shared`: a run-time check, or fields read and changed only for an instant, never lent as `mut`.
 - **Moving out of a `mut` parameter:** allowed if refilled before the end, or never, with a `swap`.
 - **Field order:** as written (files, C and GPU), or sorted (smaller), with a word for the written order.

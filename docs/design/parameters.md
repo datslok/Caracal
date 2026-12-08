@@ -34,6 +34,8 @@ ball.moveBy(ball.velocity)   # fine: the two numbers are copied, then the ball m
 
 The copy is made only when the two overlap. **Why:** the line is common in games and nothing in it is wrong; it's the line already drawn, small values copy silently and [big ones never do](memory.md). No exception at all was weighed: one rule, but an extra `d := ball.velocity` each time. Rust and Swift allow such lines too ([research](../research/OWNERSHIP.md)). Two `mut` parameters given the same value stay an error, small or not.
 
+**Rule (the user's, Dec 8 2026): the call writes nothing for `mut`:** `normalize(v)`, not `normalize(mut v)`; methods neither, `ball.moveBy(d)`. **Why:** what a function changes should be clear from its name and logic (the user's reason), and its use shows most of the rest: a call alone on a line must change something, `w := normalize(v)` gives something back. Calls stay short as in Python, and `mut` and `keep` follow one rule, written once, where the function is. The mark (Swift's `&`, Rust, C#) was weighed: it shows the change where one call both changes and gives back, `x := nextRandom(seed)`, or takes several things, `multiply(a, b, c)`, but a method or a good name usually does too. An editor may show it later. Adding the mark later would break programs ([research](../research/OWNERSHIP.md)).
+
 ## `keep` on parameters
 
 **Rule (the user's, Dec 8 2026): a function that keeps a big value says `keep` on the parameter; the call writes nothing.** Keeping is storing it somewhere that outlives the call:
