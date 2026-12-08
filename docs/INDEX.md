@@ -46,6 +46,7 @@
 | [research/UNTYPED_PARAMETERS.md](research/UNTYPED_PARAMETERS.md) | Building untyped parameters: what keys a copy, uncalled bodies, errors and warnings inside copies, limits, size |
 | [research/TUPLES.md](research/TUPLES.md) | Building tuples: one part by position, printing, comparing, swap by unpacking, nesting, wrong counts, the nested-copies limit, LLVM |
 | [research/STRUCTS.md](research/STRUCTS.md) | Structs as a user sees them: building one, operators, `==` and printing, methods, generic structs, interfaces, embedding, messages |
+| [research/STRUCT_BLANKS.md](research/STRUCT_BLANKS.md) | Structs with a blank, `Pair[T]`: how others build them, and the plan |
 | [research/GENERICS.md](research/GENERICS.md) | Generics: a function checked where it is written, what stands for `T`, printing, `==` and written numbers on a `T` |
 | [research/ORDERED.md](research/ORDERED.md) | Ordering your own types: what `<` gives in other languages, the two ways to make `<=`, `nan` |
 | [research/CONDITIONAL_VALUES.md](research/CONDITIONAL_VALUES.md) | `a if c else b`: how far each side reaches, several in a row, the two types, what runs |
@@ -115,4 +116,5 @@
 | [buildlog/phase-3-part-2.md](buildlog/phase-3-part-2.md) | The build log's second part for phase 3: its Dec 4 entries |
 | [buildlog/phase-3-part-3.md](buildlog/phase-3-part-3.md) | The build log's third part for phase 3: its Dec 5 entries |
 | [buildlog/phase-3-part-4.md](buildlog/phase-3-part-4.md) | The build log's fourth part for phase 3: its Dec 6 to 8 entries |
+| [buildlog/phase-4-part-1.md](buildlog/phase-4-part-1.md) | The build log's first part for phase 4: `readme-rewrite` to `large-structs` |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

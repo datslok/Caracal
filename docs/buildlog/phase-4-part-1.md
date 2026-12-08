@@ -1,0 +1,132 @@
+# Build log: phase 4, ownership and structs, part 1
+
+Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, what was measured, and what was tried and dropped. Phase 4's first entries, all from Dec 8 2026.
+
+### `readme-rewrite` (Dec 8 2026)
+
+- The user asked whether the README was up to date and as well written as it could be. Its only program needed arrays and plots, so nothing in it ran; its status was a history by phase; the lessons were one link inside a paragraph.
+- Phase 3's review had missed `caracal.exe run fib.car`, which fails from the repo root: it read the README's words but ran none of its commands.
+- It opens with a short projectile program, run before committing; the pendulum stays, marked as not running yet. New: the lessons, an error message, what works today, how memory will work, and that there is no licence yet.
+- The docs check now fails when the README misses a lesson. Planted bug caught: the last lesson skipped.
+
+### `review-bugs` (Dec 8 2026)
+
+- The user chose A: a written decimal too large for its type is an error, as `300` for a `u8`. `1e400` had been 0.0 because `from_chars` leaves its value unread when out of range; `10^400` meeting an f32 was 0.0 the same way.
+- An f64 is settled when the number is read; an f32 only once the number meets one, so an operand remembers the number too large for an f32 (`tooLargeForF32`) through sums, powers, `sqrt` and `clamp`.
+- A comparison never refuses (comparisons.md), so `x < 1e39` on an f32 becomes `x < inf`, and `x > 1e39` becomes `x >= inf`. `x < 10^39` had been refused, against that rule.
+- `0:0` in a call stack: LLVM joined two calls of the same error function. Ordinary calls, one in each branch of an `if`, lost their line too. Both are `nomerge` now; compile time didn't move (19.7, 20.4 and 137 ms for the three examples).
+- The cache's key now lists the settings of all four layers that decide what is built or refused, so a lower `wholeNumberBits` also refuses what a higher one built.
+- Planted bugs caught: either `nomerge` dropped; a formula forgetting its large number; `<` and `<=` swapped past every decimal; too small read as too large; `lower/`'s settings out of the key. The branches test needed three tries before LLVM kept both branches for its plant to show.
+
+### `mistakes-split` (Dec 8 2026)
+
+- The user's idea: fixed mistakes in a file of their own, so the one in use stays short; fixed means a hook, check or test stops it, and such a stop is no longer counted (heredocs stood at 70, all but 3 blocked by the hook).
+- Lines that were one mistake under several names were merged, which showed three past 3 with nothing proposed: a new type not tried in every operation (3), `tests.exe` not started from a script (6), a find-and-replace matching nothing (5).
+
+### `for-underscore` (Dec 8 2026)
+
+- `for _ in 0 ..< 3:`, decided Dec 2 and never built. The `_` is the node an unpacking's `_` already was; the loop counts in a local never put in scope, so nothing can read it and loops inside each other don't clash.
+- Lowering needed no change, so such a loop costs what any other does.
+- Planted bug caught: the loop counting in the function's first local. It made the test's program loop forever, and `tests.exe` then hung past Bash's `timeout` (MISTAKES.md).
+
+### `watchdog-exit` (Dec 8 2026)
+
+- The user asked why the tests' timeout hadn't stopped `for-underscore`'s 10-minute hang. The watchdog had fired, but its `_Exit` runs every DLL's tidying, where LLVM's thread pool waits for threads Windows has stopped: phase 2's hang, by another way out.
+- Confirmed by the new test on the old code, 3 runs of 3: `TIMED OUT` printed, the program never gone. `TerminateProcess` skips the tidying.
+- A test's program gets 4 s, not 10: two looping runs had outlasted the test's own 10 s, so the whole run was stopped instead of one test failing.
+
+### `every-type-test` (Dec 8 2026)
+
+- The user's go for the test proposed at the third crash from a type not tried in an operation. Its rulebook agreed with the compiler on everything but one pair of types: a number `in` a tuple crashed it, the fourth such bug.
+- Found by accident: the test's program, thousands of lines in one script, didn't link at all. A function with over 4 KB of variables calls `__chkstk`, decided as ours on Dec 1 and never built; phase 4's structs and lists would have met it.
+- The first two tests of `__chkstk` passed with it doing nothing: variables written in order touch every page themselves. Now all but the last are skipped.
+- Planted bugs caught: `-> bool` accepted, the old crash; a whole number meeting a written decimal made an f32; f32 `//` giving the remainder; `__chkstk` touching nothing.
+
+### `wrap` (Dec 8 2026)
+
+- Decided Dec 3, built now. New question: a written number too big for its type inside `wrap`. The user first took Claude's recommendation, an error, then doubted it: whoever writes `wrap` asks for this. They were right: mod 256, 300 is 44, so the answer is the true one; Claude had called it "the code says 300 but the program uses 44". Only dividing breaks, so there it stays an error.
+- Measured, as the design had claimed without a Caracal program: a loop of 2 billion `i * k + j < limit` took 0.24 s with `wrap`, 0.57 s without.
+- Planted bugs caught: `wrap` never ending; a written number going round when dividing; a signed type gone round as unsigned; `// -1` forgetting to negate; `-` adding; `wrap(x) = 5` allowed.
+
+### `design-audit` (Dec 8 2026)
+
+- The user's go, after `__chkstk` turned out decided and never built: every file in `docs/design/` read against the compiler and the roadmap.
+- Two programs tried about 100 claims, one right, one wrong on nearly every line. All held but the two help lines already on the roadmap.
+- Twelve decided features had no line of their own: `memcpy` and `memmove`, `a if c else b` and functions as values, generics, `caracal check`, `assert`, layers, `fieldsOf`, the formatter, debug files, the rest of the maths functions, sets.
+- `memcpy` can't be met yet: tuples of 400 decimals, copied, swapped and returned, built and ran at `-O0` and `-O2`.
+- The user's rule from `wrap` went into DESIGN.md: a behaviour asked for by name isn't a mistake there.
+
+### `help-lines` (Dec 8 2026)
+
+- A lone `low` is told it's a part of `r`, with `r.low` as its fix, before any close name: the first tuple in reach with such a part.
+- A script's variable used in a function is offered as `const g := 9.81` only when that would work: defined on a plain line, never changed, its formula made of what a const may hold. Otherwise only the parameter is offered, as before.
+- Planted bugs caught: a changed variable offered as a const, by `+=` and by a swap; any name counted as fit for a const; the wrong tuple named.
+
+### `learn-command` (Dec 8 2026)
+
+- The user chose `lesson: caracal learn choices` under a message, the website's address to follow as a second line in phase 9. GitHub's address was left out: it holds the user's name and would break when the site comes.
+- 24 kinds of message name a lesson. `mismatched-types` and `number-doesnt-fit` name none: no lesson teaches types or overflow yet.
+- Found on the way: `caracal` wrote UTF-8 bytes to a console, which reads them by its old code page, so Greek letters in a message could come out as others. It now writes characters there. Programs' own `print` still writes bytes; that comes with text.
+
+### `runtime-build-time` (Dec 8 2026)
+
+- The user chose machine code made once for printing decimals, `sin`, `cos` and decimal powers, after asking whether programs were compiled more than once and what the 5% on powers meant.
+- `compile_speed.exe`, best of 10: `fib.car` 21.9 ms, `fib_fast.car` 21.8, `projectile.car` 21.7, which had been 137.
+- The first prototype made `cos(angle)` in a loop 16 times slower: LLVM no longer saw that its answer never changes, and is now told. Decimal `%` was 40% slower behind a call, so it stays bitcode.
+- `print`'s options went through one function for every kind of value, which carried 17 KB into a program printing whole numbers in columns; now one function a kind, 1.5 KB.
+- Planted bugs caught: the maths functions not told pure; no section per function; `decimals` bringing the table of powers of ten; a negative cell without its minus worked out; `inf` and `-inf` swapped.
+- checker.md was at its budget: calls, defaults and copies split out into calls.md, and what it had no room for written in.
+
+### `research-structs` (Dec 8 2026)
+
+- Two research passes, side by side: structs as a user sees them (STRUCTS.md) and ownership underneath (OWNERSHIP.md), each also looking for holes in the decided rules. The largest: nothing let a function store a big value, so not even `list.append(text)` had a rule. The rest are in DESIGN.md, "Still open".
+- Seven decisions, the user's: `keep`, versions of operators only, an operator defined as it is used, building as a call, `==` and printing automatic, a small value copied when one call reads and changes it, no `mut` at a call.
+- `mut` at the call was first recommended. The user asked whether a function's logic doesn't already show it; a call alone on a line does, so the recommendation changed.
+- `keep` is reserved now. Its test failed before the word was added to the list.
+- `mut` and `keep` moved from functions.md, near its budget, to parameters.md.
+
+### `memory-copies` (Dec 8 2026)
+
+- `memcpy` and `memmove` are one copy, right for any overlap: LLVM may copy a value onto itself, and one comparison costs little. Speed waits for phase 4's benchmark.
+- Planted bugs caught: always copying upwards, the last block read late, a lone byte lost, a helper calling another. Without `-ffreestanding` the runtime doesn't build at all, as LLVM libc's headers then want `stdlib.h`.
+- No Caracal program calls them yet; the first large struct will.
+
+### `small-structs` (Dec 8 2026)
+
+- A struct is a type with named parts, as a tuple, and a definition called as a function, so fields by name, defaults and their messages came almost free from the user's choice that building follows a call's rules.
+- A part of a variable was read by loading the whole tuple, and changed by rebuilding it and storing it whole: the cost grew with the struct, not the field. Both are one step to the part now, for tuples too; `withPart` is gone.
+- A loop of structs is broken at the field that closes it. Taking out the first step instead could leave another way round.
+- A struct's message says "`y` is missing", as decided; a function's still says "`f` needs an argument for `y`".
+- Planted bugs caught: the path read back to front, `:=` printed for `=`, the whole read kept, only the first field compared, two structs made one type, a loop of structs let through.
+
+### `methods-and-mut` (Dec 8 2026)
+
+- The user chose R: a field and a method never share a name, as things that aren't the same shouldn't be named the same.
+- A method is an ordinary function whose first argument stands before the dot, so copies, defaults and named arguments worked at once.
+- A `mut` parameter is the caller's own variable, by its address. `noalias` waits for its own step.
+- `mut` is the first thing that can change a variable in the middle of a line. Variables were read as late as possible, so `x + bump(x)` would have used the new `x`; those still waiting are now read before such a call. One read before an `and` had to come before the `and` itself, as its right side may never run.
+- The "can't change a parameter" message now offers `mut` too, beside copying into a variable.
+- A function's or method's name alone on a line, its brackets forgotten, did nothing in silence; it is an error now.
+- Planted bugs caught: no early read before a changing call, nor before `and`, nor of what a method is called on; a `mut` parameter made a copy; overlapping parts let through; a changed part read first; the call stack without the struct; a field and a method sharing a name.
+
+### `own-operators` (Dec 8 2026)
+
+- The user chose T: `a += b` is always `a = a + b`. It came free, as `+=` already went through the same code as `+`.
+- A definition is a function with a symbol instead of a name, so bodies, return types and the call stack were there already. An operator can now pause the body using it, as a call does, when the version's return type is left out.
+- Versions are listed under each struct they take, not in one list by symbol: a program with many structs would otherwise search all their `+`s at every `+`.
+- One mistaken definition first silenced every "isn't defined" message; now only its own symbol's.
+- Planted bugs caught: the exact version not preferred, an operator not waiting for its body, `!=` made `==`, the swapped line offered for `/`, a version defined twice, `==` by hand ignored inside other structs. One got through, a chain going on from its left side: with an ordinary `==` the two can't be told apart, so a "near enough" one tests it.
+
+### `whole-meets-own-operator` (Dec 8 2026)
+
+- The user chose V: `v * n` works with `n` whole and `*` written for an f64, as `n * 0.5` does. It reuses the numbers' own `meets` and `widened`.
+- `n * v` with only `v * k` defined now gets the better help too, the swapped line to add.
+
+### `large-structs` (Dec 8 2026)
+
+- A large struct's value is now an address, all of it in `lower/`: the checker and the checked program are as they were.
+- Building gained most: 200 functions passing a 1600-byte struct took 72 s, now 0.35. LLVM was handed 200 separate numbers at every call.
+- Measured limits, not Odin's 16 bytes: 32 bytes and 8 numbers ([the table](../architecture/large-structs.md)).
+- Our own `memcpy` had never been called by a program, and crashed on addresses not a multiple of 16 (MISTAKES.md); fixed.
+- The whole suite also passed once with every tuple and struct by address, but for the two tests of the limits themselves.
+- Planted bugs caught: a read never copied, a call's own change not counted, parts apart copied, a copy half as long. One got through, a part outliving the struct it lies in; it has a test now.
