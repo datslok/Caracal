@@ -259,3 +259,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `else not b` had been refused with the other operators; a test showed it reads only one way, so it is allowed.
 - Choosing between two large structs copies nothing: the choice is one of two addresses.
 - Planted bugs caught: the two values swapped, the condition turned round, a large struct read too late, only the first value's type tried, a decimal among written numbers missed, the wrong operator named, a power refused, written returns not joined.
+
+### `session-end-65` (Dec 8 2026)
+
+- The line rule ("an unfinished line goes on to the next") is a roadmap step of its own, no longer under the ticked `a if c else b`; the testing doc names the new operation.
+- The user asked whether structs were done: `use Body`, `Pair[T]` and moves had no step of their own, and now do.
