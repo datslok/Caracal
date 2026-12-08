@@ -75,6 +75,9 @@ CLAUDE_TAG = "--set runName=claude"
 TAGGED = re.compile(r"--set[\s'\",]+runName=claude\b")
 CARACAL_PROGRAM = "caracal.exe"
 
+# Runs every test and check.
+SUITE_SCRIPT = "visible_tests.ps1"
+
 # Programs that start another program in the background, named as one of their words.
 STARTERS = {"start-process", "saps", "start"}
 
@@ -93,6 +96,8 @@ class Command:
     after_success: bool = False
     # Run through nice, below normal priority.
     low_priority: bool = False
+    # Its output goes into the next command.
+    piped: bool = False
 
 
 # The programs a command line runs, heredoc bodies left out. Quoted text is masked while splitting, so a ; inside a
@@ -123,7 +128,8 @@ def commands_run(command_line):
         words = [re.sub(r"\x00\d+\x00", '""', word) for word in masked_words]
         after_success = index > 0 and pieces[index - 1] == "&&"
         commands.append(Command(program=program_name(unmask(masked_words[0])), words=words, text=unmask(part).strip(),
-                                after_success=after_success, low_priority=low_priority))
+                                after_success=after_success, low_priority=low_priority,
+                                piped=index + 1 < len(pieces) and pieces[index + 1] == "|"))
     return commands
 
 
@@ -160,6 +166,18 @@ def normal_priority_run(command_line):
         if heavy and not command.low_priority:
             return (f"Builds and tests run at low priority (the user's rule): in Bash, 'nice -n 10 {command.text}'; "
                     f"the whole suite through tools/visible_tests.ps1, which lowers its own.")
+    return None
+
+
+# Why a command line must not run, or None: the whole suite's output piped on, which hides its exit code and may cut
+# off the line that failed; done three times (docs/MISTAKES_FIXED.md).
+def piped_suite(command_line):
+    for command in commands_run(command_line):
+        starts_it = (command.program.lstrip("({") in ("powershell", "pwsh") or
+                     command.program.lstrip("({") == SUITE_SCRIPT)
+        if command.piped and starts_it and SUITE_SCRIPT in command.text:
+            return (f"A pipe hides the suite's exit code and may cut off a failure: 'powershell -File "
+                    f"tools/{SUITE_SCRIPT} > build/suite.txt; echo \"exit $?\"', then search that file for FAILED.")
     return None
 
 
@@ -527,7 +545,8 @@ def commit_reminders():
 def check_commands(event):
     command_line = event.get("tool_input", {}).get("command", "")
     problem = (forbidden_flags(command_line) or untagged_run(command_line) or heredoc_backslash(command_line) or
-               backup_outside(command_line) or discarding_in_chain(command_line) or normal_priority_run(command_line))
+               backup_outside(command_line) or discarding_in_chain(command_line) or normal_priority_run(command_line) or
+               piped_suite(command_line))
     subcommands = [name for name, _ in git_subcommands(command_line)]
     if problem is None and ("commit" in subcommands or "merge" in subcommands):
         branch = git("rev-parse", "--abbrev-ref", "HEAD")
