@@ -46,6 +46,7 @@ constexpr std::array keywordList{
     Keyword{.text = "end", .kind = TokenKind::endKeyword},
     Keyword{.text = "by", .kind = TokenKind::byKeyword},
     Keyword{.text = "keep", .kind = TokenKind::keepKeyword},
+    Keyword{.text = "implements", .kind = TokenKind::implementsKeyword},
 };
 
 } // namespace
