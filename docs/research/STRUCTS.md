@@ -134,7 +134,7 @@ Left out, worse in every case: a forgotten field silently zero; a field holding 
 - **Embedding:** a clash an error in the struct (Odin) or where used (Go); lent methods count for interfaces or not; the part named by its type (Go) or a field name (Odin).
 - **Methods:** only in the struct, or added elsewhere too; `x.f()` finding a free `f(x)` (D), or not.
 - **A field and a method of one name** (decided Dec 8 2026: an error, [structs](../design/structs.md)): an error (Go, Zig), or told apart by brackets (Rust).
-- **Fitting an interface:** nothing written, or an optional line checked at the struct.
+- **Fitting an interface** (decided Dec 8 2026, the optional line, [structs](../design/structs.md)): nothing written, or an optional line checked at the struct.
 - **Generic structs:** `Pair(1, 2.5)` an error (Julia), or the 1 becoming 1.0; a field's type from its default, `mass := 1.0`, or always written.
 - **A plain field after one with a default** (decided with it, as for parameters): an error, as for parameters, or allowed and then named.
 

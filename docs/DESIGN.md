@@ -69,7 +69,7 @@ To decide, roughly in this order:
 - **Structs' open questions** ([research](research/STRUCTS.md), its last section), in phase 4, with what the decided rules don't fit yet (Dec 8 2026):
   - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted
   - `Ordered` and `Numeric` need a way to say "the same type as me", and operators listed in an interface
-  - Interfaces matched by shape: Mojo had them and removed them, Go praises them; with `use`, a lent method can make a struct fit an interface by accident
+  - How a struct says it fits an interface, which it may ([structs](design/structs.md)); with `use`, a lent method can make it fit one by accident
 - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
 - What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built
 - A function that ends by calling itself, endlessly: at `-O2` LLVM makes it a loop, which hangs instead of running out of stack ([building](design/building.md))
