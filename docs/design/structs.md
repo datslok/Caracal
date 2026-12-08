@@ -52,6 +52,20 @@ c.moveBy(Vec2(1, 0))
 
 **Why:** one rule for functions and structs, and `Vec2(1, 2)` stays short; names are there whenever they help. Python and Mojo do the same. Names required unless the struct is marked (near Swift's and Nim's always) was weighed: mass and charge can't be mixed up silently, nor change meaning when the struct's lines are swapped, but it needs a mark for types like `Vec2`, and functions would still allow the same mix-up ([research](../research/STRUCTS.md)).
 
+## Structs with a blank
+
+**Rule (the user's, Dec 9 2026): a struct's blank goes after its name,** as a function's does:
+
+```
+Pair[T] := struct
+    first: T
+    second: T
+```
+
+**Why:** it is defined the way it's used, `Pair[f64]`, as an operator is, and matches `biggest[T](a: T, b: T) := ...`. Weighed: `Pair := struct[T]`, where every struct starts `Name := struct`, but the blank then sits in another place than in functions and in `Pair[f64]`.
+
+- **`Pair(1, 2.5)` is a `Pair[f64]`** (told to the user, Dec 9 2026): it follows from building being a call, and from a whole number and a decimal for one `T` making it the decimal's type ([functions](functions.md)).
+
 ## Printing and `==`
 
 **Every struct prints by itself, as it is written** (told to the user with the rule below, Dec 8 2026): `Particle(mass = 2.0, charge = 0.5)`, so it can be pasted back, as a [tuple](tuples.md) can. Whether private fields show is still open.
