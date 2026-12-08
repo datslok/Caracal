@@ -145,8 +145,10 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::call:
         return call(instruction);
     case Op::print:
-        print(valueOf(instruction.first), operandType(instruction), true);
+        print(valueOf(instruction.first), operandType(instruction), printedAs(instruction));
         return nullptr;
+    case Op::printOption:
+        return printOption(instruction);
     case Op::maths:
         return maths(instruction);
     case Op::makeTuple:
@@ -718,7 +720,14 @@ llvm::Value* BodyLowerer::makeTuple(const program::Instruction& instruction) {
 
 // A number as docs/design/numbers.md writes it; a tuple as it is written, `(low := 2.0, high := 9.5)`, each part in
 // turn (docs/design/functions.md). The checker lets through only what prints.
-void BodyLowerer::print(llvm::Value* value, Type type, bool lineEnd) {
+void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) {
+    const bool lineEnd = layout.ending == '\n';
+    const bool plain = !layout.decimals && !layout.width && layout.ending != ' ';
+    if (!plain && !parts.program.types.isTuple(type)) {
+        parts.runtime.printCell(builder, isWhole(type) ? widened(value, type) : value, type, layout.decimals,
+                                layout.width, layout.ending);
+        return;
+    }
     if (isDecimal(type)) {
         parts.runtime.printDecimal(builder, value, type, lineEnd);
         return;
@@ -738,9 +747,33 @@ void BodyLowerer::print(llvm::Value* value, Type type, bool lineEnd) {
             before += std::format("{} := ", parts.names.text(shape.names[part]));
         }
         parts.runtime.printText(builder, before);
-        print(builder.CreateExtractValue(value, static_cast<unsigned>(part)), shape.parts[part], false);
+        print(builder.CreateExtractValue(value, static_cast<unsigned>(part)), shape.parts[part],
+              {.decimals = layout.decimals, .ending = 0});
     }
-    parts.runtime.printText(builder, lineEnd ? ")\n" : ")");
+    parts.runtime.printText(builder, layout.ending == 0 ? std::string(")") : std::string(")") + layout.ending);
+}
+
+BodyLowerer::PrintedAs BodyLowerer::printedAs(const program::Instruction& instruction) {
+    if (instruction.second == 0) {
+        return {};
+    }
+    const program::PrintStyle& style = parts.program.printStyles[instruction.second - 1];
+    return {.decimals = style.decimals ? valueOf(style.decimals->value) : nullptr,
+            .width = style.width ? valueOf(style.width->value) : nullptr,
+            .ending = style.ending};
+}
+
+// One unsigned comparison: a negative number's bits, read unsigned, are past any limit.
+llvm::Value* BodyLowerer::printOption(const program::Instruction& instruction) {
+    const Type type = typeOfValue(instruction.first);
+    const auto option = static_cast<program::PrintOption>(instruction.second);
+    llvm::Value* value = widened(valueOf(instruction.first), type);
+    llvm::Value* most = builder.getInt64(static_cast<std::uint64_t>(program::mostOf(option)));
+    locate(instruction.at);
+    llvm::BasicBlock* fine = startFailure(builder.CreateICmpUGT(value, most));
+    parts.runtime.printOptionOutside(builder, value, !isUnsigned(type), option, place(instruction.at));
+    enter(fine);
+    return value;
 }
 
 BodyLowerer::Step BodyLowerer::stepOf(llvm::Value* step, Type stepType) {

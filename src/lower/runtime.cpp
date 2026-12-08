@@ -148,6 +148,52 @@ void Runtime::printDecimal(llvm::IRBuilder<>& builder, llvm::Value* number, prog
                        {windows.streamNumber(builder, Stream::output), number, builder.getInt1(lineEnd)});
 }
 
+// caracal.writeCell(stream, kind, bits, decimals, width, ending), a function of its own for its buffer, as
+// caracal.writeDecimal is.
+llvm::Function* Runtime::writeCell() {
+    if (cellWriter) {
+        return cellWriter;
+    }
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* i32 = llvm::Type::getInt32Ty(context);
+    llvm::Type* i64 = llvm::Type::getInt64Ty(context);
+    cellWriter = llvm::Function::Create(
+        llvm::FunctionType::get(llvm::Type::getVoidTy(context), {i32, i32, i64, i32, i32, i32}, false),
+        llvm::Function::InternalLinkage, "caracal.writeCell", module);
+    llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", cellWriter));
+    llvm::Value* buffer = builder.CreateAlloca(llvm::ArrayType::get(builder.getInt8Ty(), ::runtime::cellTextBytes));
+    llvm::Function* format = libraryFunction(
+        "caracalFormatCell", llvm::FunctionType::get(i32, {i32, i64, i32, i32, i32, builder.getPtrTy()}, false));
+    llvm::Value* length =
+        builder.CreateCall(format, {cellWriter->getArg(1), cellWriter->getArg(2), cellWriter->getArg(3),
+                                    cellWriter->getArg(4), cellWriter->getArg(5), buffer});
+    windows.write(builder, cellWriter->getArg(0), buffer, length);
+    builder.CreateRetVoid();
+    return cellWriter;
+}
+
+void Runtime::printCell(llvm::IRBuilder<>& builder, llvm::Value* value, program::Type type, llvm::Value* decimals,
+                        llvm::Value* width, char ending) {
+    int kind = program::isUnsigned(type) ? ::runtime::unsignedCell : ::runtime::signedCell;
+    if (type == program::Type::boolean) {
+        kind = ::runtime::boolCell;
+    } else if (type == program::Type::f32) {
+        kind = ::runtime::f32Cell;
+        value = builder.CreateBitCast(value, builder.getInt32Ty());
+    } else if (type == program::Type::f64) {
+        kind = ::runtime::decimalCell;
+        value = builder.CreateBitCast(value, builder.getInt64Ty());
+    }
+    const auto option = [&](llvm::Value* given, int otherwise) -> llvm::Value* {
+        return given ? builder.CreateTrunc(given, builder.getInt32Ty())
+                     : builder.getInt32(static_cast<std::uint32_t>(otherwise));
+    };
+    builder.CreateCall(writeCell(), {windows.streamNumber(builder, Stream::output),
+                                     builder.getInt32(static_cast<std::uint32_t>(kind)),
+                                     builder.CreateZExt(value, builder.getInt64Ty()), option(decimals, -1),
+                                     option(width, 0), builder.getInt32(static_cast<std::uint32_t>(ending))});
+}
+
 void Runtime::printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, bool lineEnd) {
     builder.CreateCall(writeInteger(), {windows.streamNumber(builder, Stream::output), number, builder.getInt1(lineEnd),
                                         builder.getInt1(isSigned)});
@@ -431,6 +477,15 @@ void Runtime::powerOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, llv
                             bool exponentIsSigned, program::Type type, std::string_view place) {
     binaryError(builder, {.number = number, .isSigned = !program::isUnsigned(type)}, "^",
                 {.number = exponent, .isSigned = exponentIsSigned}, doesNotFit(type), place);
+}
+
+// "-3 isn't in 0 .. 1074, which `decimals` takes".
+void Runtime::printOptionOutside(llvm::IRBuilder<>& builder, llvm::Value* value, bool isSigned,
+                                 program::PrintOption option, std::string_view place) {
+    const std::string_view name = option == program::PrintOption::decimals ? "decimals" : "width";
+    llvm::Value* most = builder.getInt64(static_cast<std::uint64_t>(program::mostOf(option)));
+    binaryError(builder, {.number = value, .isSigned = isSigned}, "isn't in 0 ..", {.number = most, .isSigned = true},
+                ", which `" + std::string(name) + "` takes\n", place);
 }
 
 void Runtime::negativePower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent, program::Type type,

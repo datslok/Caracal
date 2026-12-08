@@ -231,3 +231,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user chose both `π` and `pi`. Two rows in `builtIns()`, not a maths symbol in the lexer, so `π₀` stays an ordinary name.
 - "Did you mean" counted every one-letter name as one edit from any other, so an unknown `x` would have been told `π` (`π` itself had been told `g`): one letter now gets no guess but its capital.
 - Planted bug caught: the f32 value π rounded down to 3.0.
+
+### `print-decimals-option` (Dec 8 2026)
+
+- `print(t, x, y, decimals = 2, width = 6)`: the user chose named options over Python's codes, and `print` over a `row` function. `projectile.car` prints its table with it, phase 3's milestone.
+- The digits come from the exact value as a big whole number, not from Schubfach's shortest digits, which would round twice. They match `std::to_chars` on 40,000 random numbers and at the edges (the smallest, the largest, 1074 digits).
+- Found by a test: `print(1, 2)` in a program with no decimals failed to link at `-O0`, `_fltused` missing.
+- Size at `-O2`: `print(1, 2)` the same 8,192 bytes as `print(1)`; `print(x, decimals = 2)` 10,240 against `print(x)`'s 8,192.
+- Planted bugs caught: a tie rounded up, the bits below the half ignored, zeros for the padding, a negative option let through, a space for the line's end.

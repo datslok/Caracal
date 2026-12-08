@@ -4,6 +4,7 @@
 set(RUNTIME_BITCODE_SOURCES
     compare.cpp
     power.cpp
+    print_cell.cpp
     print_decimal.cpp
     remainder.cpp
     trigonometry.cpp
@@ -20,6 +21,7 @@ set(RUNTIME_PROGRAM_ONLY_SOURCES
 set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/runtime.h
     ${CMAKE_CURRENT_SOURCE_DIR}/decimal_bits.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/write_text.h
     ${CMAKE_CURRENT_SOURCE_DIR}/stack_table.h
     ${CMAKE_CURRENT_SOURCE_DIR}/llvm_libc.h
 )

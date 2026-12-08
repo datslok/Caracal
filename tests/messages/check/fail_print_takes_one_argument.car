@@ -1,2 +1,0 @@
-# message at 1: wrong-argument-count: `print` takes 1 argument, but was given 0 (5)
-print()

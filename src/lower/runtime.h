@@ -38,6 +38,11 @@ public:
     // Prints a bool as written, `true` or `false` (docs/design/names.md), and a line's end if asked.
     void printBool(llvm::IRBuilder<>& builder, llvm::Value* value, bool lineEnd);
 
+    // Prints a number (a whole one widened to an i64) or a bool by `print`'s options, i64s or null for none, and the
+    // ending character, 0 for none: one write (the runtime's caracalFormatCell).
+    void printCell(llvm::IRBuilder<>& builder, llvm::Value* value, program::Type type, llvm::Value* decimals,
+                   llvm::Value* width, char ending);
+
     // Python's `//` and `%` on decimals, from the runtime's C++ (docs/architecture/runtime.md).
     llvm::Value* floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);
     llvm::Value* remainderDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);
@@ -73,6 +78,8 @@ public:
     void powerOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent, bool exponentIsSigned,
                        program::Type type, std::string_view place);
     // "… 2 ^ -3 isn't a whole number; make the base a decimal".
+    void printOptionOutside(llvm::IRBuilder<>& builder, llvm::Value* value, bool isSigned, program::PrintOption option,
+                            std::string_view place);
     void negativePower(llvm::IRBuilder<>& builder, llvm::Value* number, llvm::Value* exponent, program::Type type,
                        std::string_view place);
     void negationOverflow(llvm::IRBuilder<>& builder, llvm::Value* number, program::Type type, std::string_view place);
@@ -118,6 +125,7 @@ private:
     // A run-time error whose message holds no numbers, its function made on first use into `function`.
     void plainError(llvm::IRBuilder<>& builder, llvm::Function*& function, const char* name, std::string_view message,
                     std::string_view place);
+    llvm::Function* writeCell();
     // A run-time error's function: cold, never returning, defined by its body.
     llvm::Function* errorFunction(const char* name, llvm::ArrayRef<llvm::Type*> parameters);
     // Text kept in the program, each distinct text once.
@@ -145,6 +153,7 @@ private:
     llvm::Function* integerWriter = nullptr;
     llvm::Function* decimalWriter = nullptr;
     llvm::Function* f32Writer = nullptr;
+    llvm::Function* cellWriter = nullptr;
     llvm::Function* binaryErrorFunction = nullptr;
     llvm::Function* negationError = nullptr;
     llvm::Function* conversionError = nullptr;

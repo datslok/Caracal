@@ -16,6 +16,7 @@ add_executable(tests
     stage_times_test.cpp
     time_report_test.cpp
     diagnostics_test.cpp
+    print_options_test.cpp
     print_test.cpp
     program_cache_test.cpp
     color_test.cpp

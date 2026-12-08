@@ -44,8 +44,11 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, l
 }
 
 // Code using decimals makes LLVM name `_fltused`, which the C runtime would define; there is none, so the program
-// defines it (docs/research/BACKEND_WINDOWS.md).
+// defines it (docs/research/BACKEND_WINDOWS.md). A styled print counts: the runtime's printer knows decimals too.
 bool usesDecimals(const program::Program& program) {
+    if (!program.printStyles.empty()) {
+        return true;
+    }
     return std::ranges::any_of(program.functions, [](const program::Function& function) {
         return std::ranges::any_of(
                    function.instructions,

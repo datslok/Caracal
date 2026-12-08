@@ -129,7 +129,15 @@ private:
     void exitUnless(llvm::Value* condition);
     llvm::Value* makeInterval(const program::Instruction& instruction);
     llvm::Value* makeTuple(const program::Instruction& instruction);
-    void print(llvm::Value* value, program::Type type, bool lineEnd);
+    // A value's layout: the options' values, null for one not given, and the character after it, 0 for none.
+    struct PrintedAs {
+        llvm::Value* decimals = nullptr;
+        llvm::Value* width = nullptr;
+        char ending = '\n';
+    };
+    PrintedAs printedAs(const program::Instruction& instruction);
+    void print(llvm::Value* value, program::Type type, const PrintedAs& layout);
+    llvm::Value* printOption(const program::Instruction& instruction);
     llvm::Value* makeRange(const program::Instruction& instruction);
     // A range's step, a whole number of any type by its true value: its size as a u64, and whether it counts down.
     struct Step {

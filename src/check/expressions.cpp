@@ -1254,6 +1254,17 @@ Operand BodyChecker::call(std::uint32_t node) {
     return result;
 }
 
+void BodyChecker::reportNoParameter(std::string_view function, const Operand& argument) {
+    const std::string_view name = context.names.text(*argument.argumentName);
+    // From the name up to its value: `x = ` in `sqrt(x = 1)`.
+    const base::Span label = {.start = argument.argumentNameSpan.start,
+                              .length = argument.span.start.value - argument.argumentNameSpan.start.value};
+    context.report(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
+                   std::format("`{}` has no parameter `{}`", function, name),
+                   {{.text = std::format("take out `{} =`", name),
+                     .fix = diagnostics::Fix{.edits = {{.span = label, .text = ""}}}}});
+}
+
 bool BodyChecker::unnamedArguments(std::string_view name, const Operand& callee, const std::vector<Operand>& arguments,
                                    std::size_t count) {
     if (arguments.size() != count) {
@@ -1264,57 +1275,12 @@ bool BodyChecker::unnamedArguments(std::string_view name, const Operand& callee,
     }
     for (const Operand& argument : arguments) {
         if (argument.argumentName) {
-            // From the name up to its value: `x = ` in `print(x = 1)`.
-            const base::Span label = {.start = argument.argumentNameSpan.start,
-                                      .length = argument.span.start.value - argument.argumentNameSpan.start.value};
-            context.report(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
-                           std::format("`{}` has no parameter `{}`", name, context.names.text(*argument.argumentName)),
-                           {{.text = std::format("take out `{} =`", context.names.text(*argument.argumentName)),
-                             .fix = diagnostics::Fix{.edits = {{.span = label, .text = ""}}}}});
+            reportNoParameter(name, argument);
             return false;
         }
     }
     return std::ranges::all_of(
         arguments, [&](const Operand& argument) { return argument.kind != OperandKind::error && isValue(argument); });
-}
-
-Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>& arguments) {
-    if (!unnamedArguments("print", callee, arguments, 1)) {
-        return {.kind = OperandKind::error};
-    }
-    const Operand& argument = arguments.front();
-    if (typeOf(argument)) {
-        if (const std::optional<std::string> why = unprintable(argument.type)) {
-            context.report(diagnostics::Kind::notBuiltYet, argument.span, *why);
-            return {.kind = OperandKind::error};
-        }
-    }
-    const program::InstructionId value = materialize(argument, defaultType(argument));
-    emit({.op = Op::print, .first = value.value});
-    return {.kind = OperandKind::nothing};
-}
-
-// Intervals and ranges wait for their decision (ROADMAP.md, the intervals' step); a tuple prints if each of its parts
-// does.
-std::optional<std::string> BodyChecker::unprintable(Type type) const {
-    if (!program::isBuilt(type)) {
-        return std::nullopt;
-    }
-    const program::BuiltType& shape = context.program.types.shape(type);
-    switch (shape.kind) {
-    case program::BuiltKind::interval:
-        return "printing an interval isn't built yet";
-    case program::BuiltKind::range:
-        return "printing a range isn't built yet";
-    case program::BuiltKind::tuple:
-        break;
-    }
-    for (const Type part : shape.parts) {
-        if (std::optional<std::string> why = unprintable(part)) {
-            return why;
-        }
-    }
-    return std::nullopt;
 }
 
 std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called,
