@@ -66,6 +66,15 @@ Pair[T] := struct
 
 - **`Pair(1, 2.5)` is a `Pair[f64]`** (told to the user, Dec 9 2026): it follows from building being a call, and from a whole number and a decimal for one `T` making it the decimal's type ([functions](functions.md)).
 
+**Rule (the user's, Dec 9 2026): a parameter that is just `p: Pair` takes a `Pair` of anything;** `[T]` is only for naming its type:
+
+```
+swapped(p: Pair) := Pair(p.second, p.first)
+total[T: Adds](p: Pair[T]) := p.first + p.second
+```
+
+**Why:** it's short and reads as it is said, "p is a pair", as `double(x: Numeric)` does; Julia does the same *(from memory)*. Both forms are equally fast, one version made per type, and may do only what every type can. Weighed: always `swapped[T](p: Pair[T])`, one way, the line always showing that the pair holds some type, but with `T` written twice even when never used again. Against it: two ways to say "any pair".
+
 ## Printing and `==`
 
 **Every struct prints by itself, as it is written** (told to the user with the rule below, Dec 8 2026): `Particle(mass = 2.0, charge = 0.5)`, so it can be pasted back, as a [tuple](tuples.md) can. Whether private fields show is still open.

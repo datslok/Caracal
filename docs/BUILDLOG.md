@@ -331,3 +331,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `tests.exe` not starting from MSYS2's Python had happened 8 times; the user approved one shared plant tool, ported from ClowderOS's, and the same fix in the message updater. Both now run from either Python.
 - Changed from ClowderOS's: each set of test words is tried by itself first, a crash is no catch, and Python tools can be planted in.
 - Its first run on itself, 9 plants, missed one: a test that passed for another reason than the one it names; fixed, then all caught.
+
+### `decide-any-pair` (Dec 9 2026)
+
+- A parameter `p: Pair` takes a `Pair` of anything, the user's choice: it reads as it is said, like `x: Numeric`.
