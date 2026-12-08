@@ -184,6 +184,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] Long `if`, `while` and `for` lines, indented one level more than their block (lines.md)
     - [x] The piecewise form: `else` on the next line, one value below `:=` without `return` (lines.md)
 - [ ] Functions as values, `x => x^2` (functions.md)
+    - [x] Researched ([FUNCTION_VALUES.md](docs/research/FUNCTION_VALUES.md)): `research-function-values`
+    - [ ] Its open questions decided, then built
 - [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](docs/architecture/generics.md): `generic-blanks`
     - [ ] A `T` inside another type, `p: (T, T)`, with lists; a default for a `T`
 - [x] The last position is `last`, not `end`, which is free as a name (intervals.md): `last-for-end`
