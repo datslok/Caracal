@@ -435,3 +435,29 @@ print(ten^-310)
     CHECK_EQUAL(run.output, "1.0\nnan\n1.0\n-0.0\n-inf\n-1.0\n-1.0\n-1.0\n0.0\n0.0\n1e-310\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// `π` and `pi` are one built-in number (the user's choice, docs/design/names.md), taking the decimal type it meets as a
+// written one does; a longer name may still hold the letter.
+TEST(piIsBuiltInUnderBothNames) {
+    const ProgramRun run = buildAndRun("pi", R"(print(π)
+print(pi)
+h: f32 = π
+print(h)
+r := 2.0
+print(π * r²)
+const τ := 2 * pi
+print(τ)
+single: f32 = 1
+print(single * pi)
+π₀ := 3
+print(π₀)
+area(r) := π * r^2
+print(area(1))
+)");
+    const std::string inF64 = "3.141592653589793\n";
+    const std::string inF32 = "3.1415927\n";
+    const std::string sums = "12.566370614359172\n6.283185307179586\n";
+    CHECK_EQUAL(run.output, inF64 + inF64 + inF32 + sums + inF32 + "3\n" + inF64);
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}

@@ -53,6 +53,7 @@ Part of [Caracal's design](../DESIGN.md): how names are written and which maths 
 | `√` | `sqrt` |
 | `↦` | `=>` |
 | `∞` | `inf` (added Dec 2 2026, the user's choice) |
+| `π` | `pi`, the number (Dec 8 2026, the user's choice; below) |
 | `x²`, `r⁻¹` (superscript `⁰`…`⁹` and `⁻`) | `x^2`, `r^-1` (added Dec 1 2026, the user's choice) |
 
 ```
@@ -61,6 +62,7 @@ if distance ≤ radius and target ∈ visible:
 ```
 
 - **Typed like Greek letters:** `\le` then Tab becomes `≤`.
+- **`π` and `pi` are built in, no import** (the user's choice, Dec 8 2026): `area := π * r²`. It acts as a written decimal, the nearest `f64` or `f32` to π by the type it meets. Both names are taken (`const π := 3.14` is an error), but `π` stays a letter in longer names, `π₀`. **Why:** formulas just work, as with `sqrt` and `∞`, and anyone can type `pi`; the price is maths' other uses of π, such as π(x), the number of primes up to x. Only `pi`, leaving `π` free, was weighed: a language written like maths should know π; defining or importing it is the boilerplate refused for `sqrt`.
 - **Superscripts are a power,** not part of a name: `E := m * c²`, `a := G * M / r²`. Typed `\^2` then Tab. Not a name as in Julia and Swift, where `r²` looks squared but isn't; not an error, which would refuse the notation Caracal promises.
 - **Rule (the user's, Dec 2 2026): one superscript letter is a power,** as in `2ⁿ` (`2^n`) or `xᵏ`; it names a variable as its plain letter does (`ⁿ` is `n`). More than one superscript letter, or a letter mixed with digits or `⁻` (`xᵐᵃˣ`, `xⁿ⁻¹`), is an error with the fix (`x^max`, `x^(n-1)`), as is `ª`. **Why:** maths writes `2ⁿ`, but Unicode has no full superscript alphabet (no `q`, few capitals), longer runs would need maths inside raised text, and many fonts draw them unevenly; the error leaves room to allow more later without breaking a program.
 - **`∂` and `∇` are kept for future maths operators** (the user's choice, Dec 2 2026), the derivative and the gradient, designed with arrays; until then they are errors, not name characters, so no code can take them as names first.

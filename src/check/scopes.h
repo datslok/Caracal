@@ -19,9 +19,11 @@ enum class BindingKind : std::uint8_t {
     print,
     // `id` is the program::MathsFunction.
     maths,
-    // `inf` (also the infinity sign) and `nan`: decimals, taking the type they meet as a written decimal does.
+    // `inf` (also the infinity sign), `nan`, and `pi` (also the Greek letter): decimals, taking the type they meet as a
+    // written decimal does.
     infinity,
     notANumber,
+    pi,
     // `id` is the program::Type.
     type,
     // `Interval` or `Range`, a type once labelled: `id` is the program::BuiltKind.

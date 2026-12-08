@@ -175,8 +175,8 @@ const g := 9.81
 const big := 2^100
 print(big // 2^90)
 area(r: f64) -> f64 :=
-    const π := 3.141592653589793
-    return π * r^2
+    const κ := 3.141592653589793
+    return κ * r^2
 print(area(1.0))
 )");
     CHECK_EQUAL(run.output, "19.62\n1024\n3.141592653589793\n");

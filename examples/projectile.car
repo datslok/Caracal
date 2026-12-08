@@ -1,7 +1,6 @@
 # A ball thrown at an angle, followed in small steps until it lands.
 # Each line shows the time (s), how far it has flown (m) and how high it is (m).
 
-const π := 3.141592653589793
 const g := 9.81                 # gravity, m/s²
 const dt := 0.001               # the length of one step, s
 

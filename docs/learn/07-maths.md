@@ -7,8 +7,6 @@ The everyday functions of maths are built in: write their names and they work.
 Predict the first answer, then run it:
 
 ```car
-const π := 3.141592653589793
-
 print(sqrt(3.0^2 + 4.0^2))
 
 angle := 60 * π / 180
@@ -22,7 +20,7 @@ print(50 * sin(angle))
 
 `sqrt` is the square root, so the first answer is Pythagoras: walk 3 km east and 4 km north, and you are 5 km from home. `√(x)` means the same as `sqrt(x)`.
 
-The second is the height of a kite on a tight 50 m string, 60 degrees up from the ground. `sin` and `cos` take the angle in radians, where half a turn is π, so degrees are multiplied by π / 180 first.
+The second is the height of a kite on a tight 50 m string, 60 degrees up from the ground. `sin` and `cos` take the angle in radians, where half a turn is π, so degrees are multiplied by π / 180 first. `π` is built in too; type `pi` if your keyboard has no Greek.
 
 ## Making a decimal whole
 

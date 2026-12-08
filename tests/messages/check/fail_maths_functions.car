@@ -103,3 +103,17 @@ print(fastPower(2.0, power = 3))
 # message at 7: number-doesnt-fit: `fastPower(3, 100000000)` is too large to work out while compiling; the limit is 4096 bits (23)
 # help: a larger limit: `--set wholeNumberBits=8192`
 print(fastPower(3, 100000000))
+# π and pi are built in, so their names are taken; capitals by habit are put right.
+# message at 7: already-defined: `π` is built in (2)
+# help: pick another name
+const π := 3.14
+# message at 1: already-defined: `pi` is built in (2)
+# help: pick another name
+pi := 3
+# message at 7: unknown-name: `PI` isn't defined (2)
+# help: did you mean `pi`? It's built in
+# fix maybe: 7 (2) "pi"
+print(PI)
+# A one-letter name gets no guess: every other one-letter name, π among them, would be one edit away.
+# message at 7: unknown-name: `q` isn't defined (1)
+print(q)

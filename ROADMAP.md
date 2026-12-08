@@ -219,7 +219,7 @@ Milestone: a projectile simulation printing a table.
     - [x] `clamp(x, interval)`: empty stops, an open end the nearest inside; `clamp(x, 0, 255)` gets the sure fix
     - [x] `fastPower(x, n)`: `^` by repeated squaring, decimals a few last digits off: `maths-fast-power`
     - [x] Lesson 7, maths functions; `examples/projectile.car` uses them, replacing `ball_throw.car`: `maths-lesson`
-- [ ] `π` built in, and its spelling: decide, then build; design examples already write `pi` with no import
+- [x] `π` and `pi` built in (decided, [names.md](docs/design/names.md)); one-letter names get no "did you mean": `built-in-pi`
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
 
 ## Phase 4: Ownership and structs
