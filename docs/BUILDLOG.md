@@ -339,3 +339,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-operator-blank` (Dec 9 2026)
 
 - An operator's blank comes first on its line, the user's choice: a function's first line with the name left out.
+
+### `decide-method-condition` (Dec 9 2026)
+
+- A method may ask more of `T` than its struct, `total(self) where T: Adds`, the user's choice; lists' `sort` needs it.
