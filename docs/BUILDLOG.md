@@ -246,3 +246,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - It is put together in the checker, not read from Caracal source, as the checker reads one file's tree until phase 5's modules.
 - Found while building: "ask for it in `Ordered`" can't be followed for a built-in interface, so that help says to write one of your own.
 - Planted bugs caught: `>` not turned round, `<=` without its `==`, a `<=` by hand ignored, a chain going on from its left side, an `==` by hand ignored in the warning, `<=` not given by `<` when asked for, the offered line the wrong way round, a side used whole taken as no field, a broken `<` not silencing `>=`. The chain and the last two had no test at first; now they have.
+
+### `session-end-64` (Dec 8 2026)
+
+- The checker's table of files now lists the two for operators; Mojo's `Comparable`, known only from a search's summary, is on the list to check.
