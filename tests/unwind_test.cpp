@@ -181,8 +181,8 @@ TEST(theRuntimeLibrarysFunctionsHaveUnwindEntries) {
         ++members;
     }
     llvm::cantFail(std::move(error));
-    // stack_print, stack_table and memory.
-    CHECK_EQUAL(members, 3);
+    // stack_print, stack_table, memory and stack_probe.
+    CHECK_EQUAL(members, 4);
 }
 
 // The leaf rule above, on machine code written by hand: only the first is a leaf.

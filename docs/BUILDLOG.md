@@ -286,3 +286,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user asked why the tests' timeout hadn't stopped `for-underscore`'s 10-minute hang. The watchdog had fired, but its `_Exit` runs every DLL's tidying, where LLVM's thread pool waits for threads Windows has stopped: phase 2's hang, by another way out.
 - Confirmed by the new test on the old code, 3 runs of 3: `TIMED OUT` printed, the program never gone. `TerminateProcess` skips the tidying.
 - A test's program gets 4 s, not 10: two looping runs had outlasted the test's own 10 s, so the whole run was stopped instead of one test failing.
+
+### `every-type-test` (Dec 8 2026)
+
+- The user's go for the test proposed at the third crash from a type not tried in an operation. Its rulebook agreed with the compiler on everything but one pair of types: a number `in` a tuple crashed it, the fourth such bug.
+- Found by accident: the test's program, thousands of lines in one script, didn't link at all. A function with over 4 KB of variables calls `__chkstk`, decided as ours on Dec 1 and never built; phase 4's structs and lists would have met it.
+- The first two tests of `__chkstk` passed with it doing nothing: variables written in order touch every page themselves. Now all but the last are skipped.
+- Planted bugs caught: `-> bool` accepted, the old crash; a whole number meeting a written decimal made an f32; f32 `//` giving the remainder; `__chkstk` touching nothing.

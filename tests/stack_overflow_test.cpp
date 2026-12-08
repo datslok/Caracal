@@ -37,7 +37,37 @@ void checkStack(const std::string& errors, const std::string& message) {
     CHECK(errors.ends_with(" times\ncalled from program.car:3:7\n" + help));
 }
 
+// A function whose variables take 40 KB of stack at -O0, more than the patch kept back for the printer, ending with the
+// given line. All but the last are never written, so only `__chkstk` touches the pages between.
+std::string roomyFunction(const std::string& lastLine) {
+    std::string text = "f(n: i64) -> i64 :=\n    if n < 0:\n        step0 := n\n";
+    for (int index = 1; index < 5000; ++index) {
+        text += "        step" + std::to_string(index) + " := step" + std::to_string(index - 1) + "\n";
+    }
+    return text + "    last := n\n    return " + lastLine + "\nprint(f(7))\n";
+}
+
 } // namespace
+
+// A frame over one 4 KB page is touched page by page (`__chkstk`, src/runtime/stack_probe.cpp).
+TEST(aFunctionsVariablesMayTakeMoreThanAPageOfStack) {
+    const Built built = build("roomyFrame", roomyFunction("last"), 0);
+    REQUIRE_EQUAL(built.messages, Lines{});
+    const ProgramRun run = runProgram(built.executable);
+    CHECK_EQUAL(run.output, "7\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Its pages are touched in order, so it meets the stack's guard page instead of jumping past it into a crash.
+TEST(runningOutOfStackWithLargeFramesIsARunTimeErrorToo) {
+    pipeline::Settings settings;
+    settings.codegen.optimize = 0;
+    const ProgramRun run = overflowing("overflowRoomy", settings, roomyFunction("last - f(n + 1)"));
+    CHECK_EQUAL(run.exitCode, static_cast<unsigned long>(lower::runtimeErrorExitCode));
+    CHECK(run.errors.starts_with("error at run time: stack overflow: calls nested too deep for the 8 MB stack\n --> "));
+    CHECK(run.errors.contains(" in f\ncalled from program.car:5004:19 in f, "));
+    CHECK(run.errors.ends_with(" times\ncalled from program.car:5005:7\n" + help));
+}
 
 TEST(runningOutOfStackIsARunTimeErrorWithItsStack) {
     const ProgramRun run = overflowing("overflowDefault", pipeline::Settings{});

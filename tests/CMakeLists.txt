@@ -40,6 +40,7 @@ add_executable(tests
     stack_overflow_test.cpp
     build_helpers.cpp
     number_types_test.cpp
+    every_type_test.cpp
     decimal_powers_test.cpp
     maths_functions_test.cpp
     run_test.cpp

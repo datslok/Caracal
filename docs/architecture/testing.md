@@ -52,6 +52,16 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 - **Cost:** a build and a run per example; grows with the examples.
 - **`examples/` too:** `everyExampleRunsCleanly` runs each `.car` there and wants exit code 0, some output and no message, so an example can't rot unseen.
 
+## Every operation on every type
+
+`tests/every_type_test.cpp` tries some 54,000 combinations ([research](../research/EVERY_TYPE_TEST.md)): every operator, conversion, maths function, `x: T = …`, `if`, `for` and `print`, on every number type, written numbers, bools, intervals, ranges, tuples, and what isn't a value (a function, a type). Each must be refused with a message or print the right answer, at `-O0` and `-O2`; numbers are tried as variables and as consts, which are worked out while compiling.
+
+- **The rulebook is the test's own,** written from `docs/design/`, never from the compiler.
+- **A new type or operation is added here in its own step:** a type to `valuesWith`, an operation to `addPair` or `addSingle`.
+- **A crash names its line:** the accepted lines run as one program through `caracal.exe`, so a crash there can't end the tests, and halving finds the line.
+- **What it doesn't cover:** edges (overflow, zero, `nan`), as its numbers are 5, -5 and 3; those have tests of their own.
+- **Cost:** operations × types², about 6 s in a debug build.
+
 ## Running
 
 | Command | Does |
