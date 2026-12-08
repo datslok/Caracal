@@ -183,3 +183,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-print-anything` (Dec 8 2026)
 
 - The user chose A, decided only, not built: `print` takes anything inside a function taking an interface. They asked first what it would show: the real value, `Circle(radius = 2.0)`.
+
+### `decide-written-number-interface` (Dec 8 2026)
+
+- The user chose D, decided only, not built: an interface asks once that a written whole number can be its type, not once for each operator.

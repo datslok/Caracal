@@ -163,7 +163,9 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] An interface may ask for a field, `position: Vec2` (structs.md): `interface-fields`
     - [x] Generics researched ([GENERICS.md](docs/research/GENERICS.md)): `research-generics`
     - [x] `print` takes anything, also where an interface doesn't ask for it (structs.md): `decide-print-anything`
-    - [ ] Its three other questions decided (its last section), before the next line
+    - [x] An interface may ask that a written number can be its type, for `2 * x` (structs.md): `decide-written-number-interface`
+    - [ ] Its other questions decided (its last section), before the next lines
+    - [ ] That line of an interface, built with the check below
     - [ ] A function taking an interface uses only what it asks for, and `print`, checked where written (structs.md); with generics
     - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (structs.md)
     - [ ] Defining `<` on your own types, with `Ordered`; `@`, with matrices
