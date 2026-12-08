@@ -1,0 +1,213 @@
+"""Plants bugs on purpose and checks that the tests catch each one (docs/architecture/testing.md, "Planting bugs").
+
+Run from the repo root: nice -n 10 python -I tools/plant.py <plants file> [--build debug|release], or --restore after
+a run that was killed. Each plant swaps whole lines of one file, builds, runs its tests and puts the file back.
+"""
+
+import argparse
+import shutil
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+# python -I leaves the script's folder off the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tests_program  # noqa: E402
+
+# Each planted file's original, kept on disk during the run, so a killed run loses nothing.
+BACKUP = Path("build/plant-backup")
+
+# tests.exe stops a hung test itself after 10 s; this stops a run hung outside its tests.
+TEST_SECONDS = 300
+
+# The most failure lines shown for a plant.
+MOST_LINES = 3
+
+
+class PlantError(Exception):
+    pass
+
+
+@dataclass(frozen=True)
+class Plant:
+    name: str
+    file: str
+    tests: tuple
+    old: str
+    new: str
+
+    # Tested by a Python test file, so nothing is built.
+    def in_python(self):
+        return self.tests[0].endswith(".py")
+
+
+# "file:" and "tests:" lines above the first "== name" are every plant's defaults; a plant may give its own. "--- old"
+# and "--- new" start its code, whole lines kept as written but for blank ones at the end.
+def parse_plants(text):
+    defaults, sections = {}, []
+    section, block = defaults, None
+    for number, line in enumerate(text.splitlines(), start=1):
+        key, colon, value = line.partition(":")
+        if line.startswith("== "):
+            section, block = {"name": line[3:].strip()}, None
+            sections.append(section)
+        elif line in ("--- old", "--- new") and sections:
+            block = section[line[4:]] = []
+        elif block is not None:
+            block.append(line)
+        elif colon and key in ("file", "tests"):
+            section[key] = value.strip()
+        elif line.strip() and not line.startswith("#"):
+            raise PlantError(f"line {number} is not 'file:', 'tests:', '== name' or a plant's code: {line!r}")
+    if not sections:
+        raise PlantError("no plants: each starts with '== name'")
+    return [finished_plant({**defaults, **section}) for section in sections]
+
+
+def finished_plant(section):
+    missing = [key for key in ("name", "file", "tests", "old") if not section.get(key)]
+    if missing or "new" not in section:
+        raise PlantError(f"plant {section.get('name')!r} lacks {', '.join(missing or ['new'])}")
+    return Plant(name=section["name"], file=section["file"], tests=tuple(section["tests"].split()),
+                 old=whole_lines(section["old"]), new=whole_lines(section["new"]))
+
+
+def whole_lines(lines):
+    text = "\n".join(lines).rstrip()
+    return text + "\n" if text else ""
+
+
+# The text with old's whole lines swapped for new's; found anything but once, they are refused.
+def planted(text, old, new):
+    lined, wanted = "\n" + text, "\n" + old
+    places = [place for place in range(len(lined)) if lined.startswith(wanted, place)]
+    if len(places) != 1:
+        raise PlantError(f"found {len(places)} times, not once:\n{old}")
+    return (lined[:places[0]] + "\n" + new + lined[places[0] + len(wanted):])[1:]
+
+
+# Writes a source file and drops Python's cache beside it: a plant of the same size written in the same second looks
+# unchanged to it.
+def write_source(path, data):
+    path.write_bytes(data)
+    shutil.rmtree(path.parent / "__pycache__", ignore_errors=True)
+
+
+# Puts every file in the backup back, then removes the backup.
+def restore(root):
+    backup = root / BACKUP
+    files = sorted(file for file in backup.rglob("*") if file.is_file())
+    for file in files:
+        write_source(root / file.relative_to(backup), file.read_bytes())
+    shutil.rmtree(backup, ignore_errors=True)
+    print(f"{len(files)} file(s) put back")
+
+
+def lines_with(output, marks):
+    return "".join(f"\n    {line.strip()}" for line in
+                   [line for line in output.splitlines() if any(mark in line for mark in marks)][:MOST_LINES])
+
+
+# What became of one plant, already in its file. Only a failing test is a catch: a crash means the plant broke the
+# compiler itself, mostly by changing a type (the add-test skill).
+def verdict(plant, build, run_tests):
+    if not plant.in_python():
+        built, output = build()
+        if not built:
+            return "BUILD FAILED", lines_with(output, ["error"])
+    code, output = run_tests(plant.tests)
+    if code == 0:
+        return "MISSED", ""
+    failures = lines_with(output, ["FAILED", "FAIL:", "ERROR:", "TIMED OUT"])
+    return ("CAUGHT", failures) if failures else ("CRASHED", f" (exit code {code})")
+
+
+# Why no plant can be judged yet, or None. Each set of tests runs alone: a word matching no test fails its run, which
+# would look like a catch.
+def failing_unplanted(plants, build, run_tests):
+    if not all(plant.in_python() for plant in plants):
+        built, output = build()
+        if not built:
+            return "The build fails without any plant:" + lines_with(output, ["error"])
+    for tests in dict.fromkeys(plant.tests for plant in plants):
+        code, output = run_tests(tests)
+        if code != 0:
+            return f"'{' '.join(tests)}' fails without any plant:\n{output[-2000:]}"
+    return None
+
+
+# Tries each plant in turn and returns the exit code: 0 when all were caught.
+def run(root, plants, build, run_tests):
+    if (root / BACKUP).exists():
+        raise PlantError("a run was killed with a bug planted; first: python -I tools/plant.py --restore")
+    originals = {plant.file: (root / plant.file).read_bytes() for plant in plants}
+    changed = [planted(originals[plant.file].decode("utf-8"), plant.old, plant.new) for plant in plants]
+    problem = failing_unplanted(plants, build, run_tests)
+    if problem:
+        print(problem)
+        return 1
+    for file, data in originals.items():
+        (root / BACKUP / file).parent.mkdir(parents=True, exist_ok=True)
+        (root / BACKUP / file).write_bytes(data)
+    caught = 0
+    try:
+        for plant, text in zip(plants, changed):
+            write_source(root / plant.file, text.encode("utf-8"))
+            word, details = verdict(plant, build, run_tests)
+            write_source(root / plant.file, originals[plant.file])
+            caught += word == "CAUGHT"
+            print(f"{word}: {plant.name}{details}", flush=True)
+    finally:
+        restore(root)
+    # A tests.exe still holding the last plant would fail the next run.
+    rebuilt = all(plant.in_python() for plant in plants) or build()[0]
+    print(f"{caught} of {len(plants)} caught" + ("" if rebuilt else "; THE BUILD AFTER THEM FAILS"))
+    return 0 if caught == len(plants) and rebuilt else 1
+
+
+def builder(root, preset):
+    def build():
+        done = tests_program.run(tests_program.build_command(root, preset), tests_program.BUILD_SECONDS, True)
+        return (False, "error: timed out") if done is None else (done.returncode == 0, done.stdout)
+    return build
+
+
+# Runs tests.exe with the words given, or each Python test file given.
+def test_runner(root, preset):
+    def run_tests(tests):
+        commands = [tests_program.tests_command(root, preset, tests)]
+        if tests[0].endswith(".py"):
+            commands = [[sys.executable, "-I", "-B", str((root / test).resolve())] for test in tests]
+        for command in commands:
+            done = tests_program.run(command, TEST_SECONDS, True)
+            if done is None:
+                return 1, "TIMED OUT"
+            if done.returncode != 0:
+                return done.returncode, done.stdout
+        return 0, ""
+    return run_tests
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("plants", nargs="?", help="the plants file")
+    parser.add_argument("--build", choices=["debug", "release"], default="debug")
+    parser.add_argument("--restore", action="store_true", help="put back what a killed run left planted")
+    options = parser.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")
+    root = Path.cwd()
+    if options.restore:
+        restore(root)
+        return 0
+    if not options.plants:
+        parser.error("name a plants file, or --restore")
+    try:
+        plants = parse_plants(Path(options.plants).read_text(encoding="utf-8"))
+        return run(root, plants, builder(root, options.build), test_runner(root, options.build))
+    except PlantError as error:
+        print(f"plants: {error}")
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())

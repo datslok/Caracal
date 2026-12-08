@@ -1,6 +1,6 @@
 # Testing
 
-Covers: `tests/`, `tools/visible_tests.ps1`, `tools/update_messages.py`, `tools/test_update_messages.py`
+Covers: `tests/`, `tools/visible_tests.ps1`, `tools/update_messages.py`, `tools/test_update_messages.py`, `tools/plant.py`, `tools/test_plant.py`, `tools/tests_program.py`, `tools/test_tests_program.py`
 
 Our own small test framework, ported from Ocelot's: one program, `tests.exe`, holding every C++ test, with a progress bar on its window. Why our own and not a library: rule 12 allows no outside code but LLVM, and the framework is a few short files (`test.h`, the progress bar, the watchdog).
 
@@ -21,6 +21,29 @@ TEST(aFailureShowsWhereWhatAndBothValues) {
 - **An exception** thrown out of a test is a failure, not a crash. A `REQUIRE` that stops a test with no failure recorded is a failure of its own, so a broken recorder can never pass the run.
 
 Each test is written first and seen to fail, then a planted bug in the code it guards must be caught (CLAUDE.md rule 3); the steps are the `add-test` skill's.
+
+## Planting bugs
+
+`nice -n 10 python -I tools/plant.py <plants file> [--build debug|release]`, from the repo root, plants each bug in turn, builds, runs its tests and puts the file back; exit code 0 when all were caught. Ported from ClowderOS's. The plants file goes in the scratchpad:
+
+```
+file: src/check/clamp.cpp
+tests: clamp
+
+== the ends swapped
+--- old
+    return low;
+--- new
+    return high;
+```
+
+- **`file:` and `tests:`** above the first plant count for all; a plant may give its own under its `==` line. `tests:` is words for `tests.exe`, or Python test files (`tools/test_plant.py`), for which nothing is built.
+- **The old code is whole lines, found exactly once;** checked for every plant before anything is built.
+- **Only a failing test is a catch,** a timeout too. `MISSED`, `BUILD FAILED` and `CRASHED` (an exit with no failed test, mostly a plant that changed a type) fail the run.
+- **The tests must pass unplanted first,** each set of words by itself: a word matching no test fails its run, which would look like a catch.
+- **Nothing is lost:** the originals are in `build/plant-backup/` during a run. After a killed one the next refuses to start until `python -I tools/plant.py --restore`. The end rebuilds without plants.
+- **Any Python will do:** `tools/tests_program.py`, shared with `update_messages.py`, starts ninja and `tests.exe` by absolute path, so MSYS2's Python works too.
+- **Cost:** a build and its tests per plant, and one of each before and a build after.
 
 ## Message tests
 

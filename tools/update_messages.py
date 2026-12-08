@@ -7,23 +7,21 @@ compiler, the diff is where a person checks it.
 """
 
 import argparse
-import os
 import shutil
-import subprocess
 import sys
 from pathlib import Path
+
+# python -I leaves the script's folder off the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import tests_program  # noqa: E402
 
 MESSAGE_TESTS = Path("tests/messages")
 
 # The one test that compares the files and writes the compiler's version of those that differ.
 FILE_TEST = "everyMessageTestFileMatchesTheCompiler"
 
-# Rule 11: every run has a timeout. The build may compile much after a pull; the test itself takes well under a second.
-BUILD_SECONDS = 600
+# Rule 11: every run has a timeout; the test itself takes well under a second.
 TEST_SECONDS = 60
-
-# Only MSYS2's ucrt64 folder goes first on PATH; its usr\bin shadows Windows' cmd (docs/architecture/build.md).
-MSYS_BIN = "C:/msys64/ucrt64/bin"
 
 
 # Copies each file the test wrote over its message test, when they differ; returns their paths, relative and sorted.
@@ -43,31 +41,21 @@ def copy_actual_messages(actual_folder, expected_folder):
     return changed
 
 
-# The finished run, or None when it was stopped at its timeout. Output is kept only when asked, for the test's
-# failure list, which is noise while updating.
-def run(command, seconds, environment, keep_output=False):
-    try:
-        return subprocess.run(command, env=environment, timeout=seconds, capture_output=keep_output, text=keep_output,
-                              encoding="utf-8" if keep_output else None, errors="replace" if keep_output else None)
-    except subprocess.TimeoutExpired:
-        print(f"{command[0]} took longer than {seconds} s and was stopped")
-        return None
-
-
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--build", choices=["debug", "release"], default="debug")
-    build_folder = Path("build") / parser.parse_args().build
+    preset = parser.parse_args().build
+    build_folder = Path("build") / preset
     if not build_folder.is_dir():
-        print(f"{build_folder} isn't configured; run cmake --preset {build_folder.name} first")
+        print(f"{build_folder} isn't configured; run cmake --preset {preset} first")
         return 1
-    environment = dict(os.environ, PATH=MSYS_BIN + os.pathsep + os.environ.get("PATH", ""))
-    build = run(["ninja", "-C", str(build_folder), "tests.exe"], BUILD_SECONDS, environment)
+    build = tests_program.run(tests_program.build_command(Path.cwd(), preset), tests_program.BUILD_SECONDS)
     if build is None or build.returncode != 0:
         print("the build failed; nothing updated")
         return 1
-    tests = [str(build_folder / "tests.exe"), FILE_TEST, "--timeout", str(TEST_SECONDS)]
-    test = run(tests, TEST_SECONDS + 10, environment, keep_output=True)
+    tests = tests_program.tests_command(Path.cwd(), preset, [FILE_TEST, "--timeout", str(TEST_SECONDS)])
+    # The output is the list of failures, noise while updating.
+    test = tests_program.run(tests, TEST_SECONDS + 10, keep_output=True)
     if test is None:
         return 1
     changed = copy_actual_messages(build_folder / "messages", MESSAGE_TESTS)
@@ -77,7 +65,7 @@ def main():
         return 0
     if test.returncode != 0:
         # Failed with nothing to copy: something besides the messages, such as a file misnamed fail_.
-        print(test.stdout + test.stderr)
+        print(test.stdout)
         return 1
     print("every message test already matches the compiler")
     return 0
