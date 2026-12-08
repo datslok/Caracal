@@ -57,6 +57,8 @@ struct FunctionInfo {
     std::vector<Implemented> implemented = {};
     // A line of an interface, what it asks for: it has no body and no copies (InterfaceInfo::asked).
     bool isAsked = false;
+    // Such a line of a built-in interface, as it would be written; it has no nodes.
+    std::string_view builtInLine = {};
     // Such a line asking for a field: `writtenReturnType` is the field's type.
     bool asksField = false;
     // Such a line asking that a written number can be the type: a whole one or a decimal.
@@ -123,6 +125,7 @@ struct InterfaceInfo {
     base::Span nameSpan;
     std::vector<FunctionInfo> asked = {};
     bool broken = false;
+    bool builtIn = false;
 };
 
 // One thing an interface asks for that a type lacks: "it has no `area`", and a hint, or none.
@@ -513,8 +516,15 @@ struct Context {
     std::string_view nameOf(const FunctionInfo& info) const;
     std::string versionName(const FunctionInfo& version) const;
     void addOperator(std::uint32_t definition);
+    // Whether an operator not found may be one whose definition had a mistake, already told.
+    bool mayBeUnread(lex::TokenKind symbol) const;
     const std::vector<std::uint32_t>& versionsOf(lex::TokenKind symbol, std::size_t sides,
                                                  program::Type structure) const;
+
+    // own_order.cpp: the built-in `Ordered`, and what a `<` looks at.
+    std::uint32_t addOrdered(base::NameId name);
+    std::optional<std::vector<bool>> fieldsComparedBy(std::uint32_t version, program::Type structure) const;
+    std::string lessEqualLine(const FunctionInfo& less) const;
 
     // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
     void reportUnknown(base::NameId name, base::Span span);
@@ -786,7 +796,13 @@ private:
     void reportNoVersion(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides,
                          const std::vector<std::uint32_t>& fitting);
     diagnostics::Help versionHelp(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
+    Operand workedOut(const Operand& side, program::Type asked);
     std::optional<Operand> ownEquality(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    // own_order.cpp: `<`, `<=`, `>` and `>=` on structs.
+    bool comparesInOrder(lex::TokenKind symbol, program::Type left, program::Type right) const;
+    Operand orderComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    void reportNoOrder(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
+    void warnOfMissedTies(lex::TokenKind op, base::Span opSpan, program::Type structure, std::uint32_t less);
     // interfaces.cpp: whether a type fits an interface. `FitsAsked` holds the questions still open.
     using Fit = check::Fit;
     using FitsAsked = std::vector<std::pair<std::uint32_t, program::Type>>;

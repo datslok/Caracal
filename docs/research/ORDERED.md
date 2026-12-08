@@ -1,5 +1,7 @@
 # Ordering your own types: `<` and `Ordered`
 
+Built Dec 8 2026: [own-operators.md](../architecture/own-operators.md).
+
 Research for phase 4's step "defining `<` on your own types, with `Ordered`" (ROADMAP.md). `Ordered`'s line is decided ([interfaces](../design/interfaces.md)). Read in the languages' own sources, Dec 8 2026; Mojo's row from a search's summary of its reference.
 
 ## 1. What one definition gives
@@ -30,7 +32,7 @@ Swift lets a type replace any of the four too: all are in the protocol, three wi
 
 - Whether `<` gives `>`, `<=` and `>=`, and which `<=` (decided Dec 8 2026, all three, "`a < b` or `a == b`", [comparisons](../design/comparisons.md)).
 - Whether an `f64` is `Ordered`, with `nan`: it follows from a decided rule, numbers fitting an interface by their built-in operators ([interfaces](../design/interfaces.md)), so yes, as in Swift.
-- Whether `Ordered` is built in, or written in each program.
+- Whether `Ordered` is built in, or written in each program (decided Dec 8 2026, built in, [interfaces](../design/interfaces.md)).
 
 [jl]: https://raw.githubusercontent.com/JuliaLang/julia/master/base/operators.jl
 [mojo]: https://mojolang.org/docs/std/builtin/comparable/Comparable/

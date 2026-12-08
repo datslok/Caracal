@@ -25,6 +25,15 @@ Account := struct
 # message at 14: missing-return: `-` doesn't return a value on every path (1)
 (p: Account) - (q: Account) :=
     if p == q: return 1
+# `<` as `==`.
+# message at 11: operator-definition: `<` is defined between two of one struct, not `Vec2 < Account` (1)
+(p: Vec2) < (q: Account) := true
+# message at 11: operator-definition: `<` gives true or false, so its type is `-> bool`, or left out (1)
+(p: Vec2) < (q: Vec2) -> i64 := 1
+# message at 32: mismatched-types: `<` returns a bool, but this is an i64 (8)
+(p: Account) < (q: Account) := p.number
+# message at 14: already-defined: `Account < Account` is already defined on line 21 (1)
+(p: Account) < (q: Account) := true
 # An operator using itself before saying what it gives.
 # message at 14: recursion-needs-return-type: `%` calls itself before any `return` says what it gives, so write its return type after `->` (1)
 # help: write what it gives after `->`: (p: Account) % (k: i64) -> ... :=
@@ -34,7 +43,8 @@ if true:
     # message at 5: not-built-yet: a function inside a block isn't built yet (1)
     (p: Account) ^ (q: Account) := 1
 
-# A `+` had a mistake, so one not found may be that one; a `/` had none.
+# A `+` had a mistake, so one not found may be that one; a `/` had none. `>=` would come from `<`.
+print(Vec2(1, 2) >= Vec2(3, 4))
 print(Vec2(1, 2) + Vec2(3, 4))
 # message at 18: no-such-operator: `/` isn't defined for a Vec2 and a whole number (1)
 # help: define it on a line of its own: `(a: Vec2) / (b: f64) := ...`

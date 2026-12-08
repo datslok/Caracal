@@ -239,3 +239,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-less-or-equal` (Dec 8 2026)
 
 - The user chose B, decided only, not built: `<=` is "`<` or `==`", a hand-written `<=` used instead, with a warning where `<` compares fewer fields than `==`. Claude first recommended "not `b < a`"; the user's liking for the maths led to a second look, which changed the recommendation.
+
+### `own-order` (Dec 8 2026)
+
+- The user chose D: `Ordered` is built in, no import. Numbers fit it by the rule already decided, decimals with their `nan` too.
+- It is put together in the checker, not read from Caracal source, as the checker reads one file's tree until phase 5's modules.
+- Found while building: "ask for it in `Ordered`" can't be followed for a built-in interface, so that help says to write one of your own.
+- Planted bugs caught: `>` not turned round, `<=` without its `==`, a `<=` by hand ignored, a chain going on from its left side, an `==` by hand ignored in the warning, `<=` not given by `<` when asked for, the offered line the wrong way round, a side used whole taken as no field, a broken `<` not silencing `>=`. The chain and the last two had no test at first; now they have.

@@ -1,0 +1,136 @@
+# `<` on your own types, and the built-in `Ordered` (docs/design/comparisons.md).
+Vec2 := struct
+    x: f64
+    y: f64
+Mass := struct
+    kg: f64
+(a: Mass) < (b: Mass) := a.kg < b.kg
+
+v := Vec2(1, 2)
+m := Mass(1)
+
+# None defined: whichever way the sign points, `<` is the one to write.
+# message at 9: no-such-operator: `<` isn't defined for a Vec2 and a Vec2 (1)
+# help: define `<` on a line of its own: `(a: Vec2) < (b: Vec2) := ...`
+print(v < v)
+# message at 9: no-such-operator: `>` isn't defined for a Vec2 and a Vec2 (1)
+# help: define `<` on a line of its own: `(a: Vec2) < (b: Vec2) := ...`
+print(v > v)
+# message at 9: no-such-operator: `>=` isn't defined for a Vec2 and a Vec2 (2)
+# help: define `<` on a line of its own: `(a: Vec2) < (b: Vec2) := ...`
+print(v >= v)
+# message at 9: mismatched-types: `<` can't mix a Mass and a Vec2 (1)
+print(m < v)
+# message at 9: mismatched-types: `<=` can't mix a Mass and a whole number (2)
+print(m <= 2)
+# message at 9: mismatched-types: `>` can't mix a Mass and a bool (1)
+print(m > true)
+
+# `<=` from a `<` that compares fewer fields than `==` does: two level there are neither less nor equal.
+Player := struct
+    name: i64
+    team: i64
+    score: f64
+(p: Player) < (q: Player) := p.score < q.score
+first := Player(1, 1, 10)
+second := Player(2, 1, 10)
+print(first < second, first > second)
+# message at 13: missed-ties: `<=` misses ties here: `<` compares only `score`, but `==` compares `name` and `team` too (2)
+# help: write `(p: Player) <= (q: Player) := p.score <= q.score`
+print(first <= second)
+# message at 13: missed-ties: `>=` misses ties here: `<` compares only `score`, but `==` compares `name` and `team` too (2)
+# help: write `(p: Player) <= (q: Player) := p.score <= q.score`
+print(first >= second)
+
+# The best first: the line offered keeps its way round.
+Runner := struct
+    number: i64
+    speed: f64
+(a: Runner) < (b: Runner) := a.speed > b.speed
+# message at 20: missed-ties: `<=` misses ties here: `<` compares only `speed`, but `==` compares `number` too (2)
+# help: write `(a: Runner) <= (b: Runner) := a.speed >= b.speed`
+print(Runner(1, 2) <= Runner(2, 2))
+
+# More than one line can say: no body offered. An `==` by hand counts for what it compares.
+Date := struct
+    year: i64
+    month: i64
+    note: i64
+    place: i64
+(a: Date) < (b: Date) :=
+    if a.year != b.year: return a.year < b.year
+    return a.month < b.month
+(a: Date) == (b: Date) := a.year == b.year and a.month == b.month and a.note == b.note
+# message at 24: missed-ties: `<=` misses ties here: `<` compares only `year` and `month`, but `==` compares `note` too (2)
+# help: write `(a: Date) <= (b: Date) := ...`
+print(Date(1, 2, 3, 4) <= Date(1, 2, 4, 4))
+
+# Something worked out from the whole value may look at every field, so nothing is said.
+Box := struct
+    width: f64
+    height: f64
+    area(self) := self.width * self.height
+(a: Box) < (b: Box) := a.area() < b.area()
+print(Box(1, 2) <= Box(2, 1))
+Crate := struct
+    width: f64
+    height: f64
+areaOf(c: Crate) := c.width * c.height
+(a: Crate) < (b: Crate) := a.width + areaOf(a) < b.width + areaOf(b)
+print(Crate(1, 2) <= Crate(2, 1))
+
+# In a function made for a type, a note names the call that brings it.
+# message at 37: missed-ties: `<=` misses ties here: `<` compares only `score`, but `==` compares `name` and `team` too (2)
+# note at 67:21: a is a Player and b is a Player in this copy, made by the call (21)
+# help: write `(p: Player) <= (q: Player) := p.score <= q.score`
+atMost[T: Ordered](a: T, b: T) := a <= b
+print(atMost(1, 2), atMost(first, second))
+
+# `Ordered` is built in.
+biggest[T: Ordered](a: T, b: T) :=
+    if a > b: return a
+    return b
+# message at 15: doesnt-implement: a Vec2 doesn't implement `Ordered`: `<` isn't defined for a Vec2 and a Vec2 (1)
+# help: `Ordered` asks for `(a: ThisType) < (b: ThisType) -> bool`
+print(biggest(v, v))
+# message at 15: doesnt-implement: a bool doesn't implement `Ordered`: `<` isn't defined for a bool and a bool (4)
+# help: `Ordered` asks for `(a: ThisType) < (b: ThisType) -> bool`
+print(biggest(true, false))
+# message at 15: doesnt-implement: a tuple (i64, i64) doesn't implement `Ordered`: `<` isn't defined for a tuple (i64, i64) and a tuple (i64, i64) (6)
+# help: `Ordered` asks for `(a: ThisType) < (b: ThisType) -> bool`
+print(biggest((1, 2), (3, 4)))
+Unordered := struct
+    # message at 16: doesnt-implement: `Unordered` implements `Ordered`, but `<` isn't defined for a Unordered and a Unordered (7)
+    # help: `Ordered` asks for `(a: ThisType) < (b: ThisType) -> bool`
+    implements Ordered
+    x: f64
+# message at 1: already-defined: `Ordered` is built in (7)
+# help: pick another name
+Ordered := interface
+    area(self) -> f64
+# message at 9: unknown-name: `Orderd` isn't defined (6)
+# help: did you mean `Ordered`? It's built in
+# fix maybe: 9 (6) "Ordered"
+typo[T: Orderd](a: T, b: T) := a < b
+
+# Asked for, as `==` is.
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+# message at 26: not-asked-for: `T` can be any type, so it may have no `<` (1)
+# help: give `T` a condition: `[T: Ordered]`
+bare[T](a: T, b: T) := a < b
+# message at 33: not-asked-for: `T` can be any type, so it may have no `>` (1)
+# help: give `T` a condition: `[T: Ordered]`
+bareGreater[T](a: T, b: T) := a > b
+# message at 36: not-asked-for: `Adds` doesn't ask for `>=`, so not every type that implements it has one (2)
+# help: ask for it in `Adds`, as in `(a: ThisType) < (b: ThisType) -> bool`
+notAsked[T: Adds](a: T, b: T) := a >= b
+# message at 39: not-asked-for: `Ordered` doesn't ask for `<` between an Ordered and an Ordered (1)
+# help: they may be two types; one type for both is `[T: Ordered](a: T, b: T)`
+twoTypes(a: Ordered, b: Ordered) := a < b
+# message at 27: not-asked-for: `Ordered` doesn't ask for `>` between an Ordered and a whole number (1)
+# help: `Ordered` is built in, so ask for it in an interface of your own, as in `writtenWhole -> ThisType`
+noNumber(a: Ordered) := a > 0
+# message at 38: not-asked-for: `Ordered` doesn't ask for `==`, so not every type that implements it has one (2)
+# help: `Ordered` is built in, so ask for it in an interface of your own, as in `(a: ThisType) == (b: ThisType) -> bool`
+noEqual[T: Ordered](a: T, b: T) := a == b

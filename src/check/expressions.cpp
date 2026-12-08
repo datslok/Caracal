@@ -904,9 +904,8 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
             return tupleComparison(op, opSpan, left, right);
         }
     }
-    if (isEquality(op) && ((typeOf(left) && context.program.types.isStruct(left.type)) ||
-                           (typeOf(right) && context.program.types.isStruct(right.type)))) {
-        return structComparison(op, opSpan, left, right);
+    if (structAmong({left, right})) {
+        return isEquality(op) ? structComparison(op, opSpan, left, right) : orderComparison(op, opSpan, left, right);
     }
     for (const Operand* side : {&left, &right}) {
         if (isEquality(op) && typeOf(*side) && program::isBuilt(side->type)) {
@@ -915,12 +914,6 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
             context.report(diagnostics::Kind::notBuiltYet, span,
                            std::format("comparing {} isn't built yet",
                                        kind == program::BuiltKind::interval ? "intervals" : "ranges"));
-            return broken;
-        }
-        if (!isEquality(op) && typeOf(*side) && context.isPlaceholder(side->type)) {
-            context.report(diagnostics::Kind::notBuiltYet, opSpan,
-                           std::format("comparing {} with `{}` isn't built yet, as no interface can ask for it",
-                                       describe(side->type), operatorText(op)));
             return broken;
         }
         if (!isEquality(op) && !isConstant(*side) && !isNumber(side->type)) {

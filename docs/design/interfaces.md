@@ -34,6 +34,16 @@ For `Mass`, `Ordered` asks for `(a: Mass) < (b: Mass) -> bool`, so a mass never 
 
 **Why:** it's the one that reads as a sentence, "a is of this type", also where it stands once. A capital, as types have. Weighed: `Self` (Rust, Swift, Mojo, newer Python), short and known to agents, but it doesn't say what it means and is one capital from `self`; `SameType`, which names the rule but reads oddly, "a is of same type"; `Type`, short, but read as "any type", and the natural name if a type is ever passed to a function; `type`, also taking `enemy.type`; and a name of your own, `Ordered[T] := interface`, nearest maths (Haskell), but in a `Container[T]` the `T` is what's inside. The interface's own name, `(a: Ordered) < (b: Ordered)`, was left out: it would let a mass meet a length.
 
+**Rule (the user's, Dec 8 2026): `Ordered` is built in, no import,** as `sqrt` and `print` are, holding just the line above. Numbers are `Ordered`, and every struct with a `<`:
+
+```
+biggest[T: Ordered](a: T, b: T) :=
+    if a > b: return a
+    return b
+```
+
+**Why:** `<` is built in, so the word for "has a `<`" is too; everyone's means the same, and a message can offer it, "give `T` a condition: `[T: Ordered]`". Weighed: the standard library, imported, where the file shows where it comes from and the built-in names stay few, but with one more line atop every file using it. Against it: a name nobody in the file wrote. It gives `>`, `<=` and `>=` too ([comparisons](comparisons.md)), but `==` must be asked for ([research](../research/ORDERED.md)).
+
 **As built** (told to the user, Dec 8 2026):
 
 - **An interface is a parameter's type,** `show(shape: HasArea)` or `grow(shape: mut HasArea)`: one fast version per type. Two such parameters may be two types, a `Circle` and a `Square`. A field, a list or a return type of one waits.
@@ -75,7 +85,7 @@ describe(shape: HasArea) :=
 - **What asks for a written decimal takes a whole number too,** `2 * x` beside `0.5 * x`.
 - **A method asked for takes no argument by name,** as each struct names its parameters itself.
 - **`x^-1` is refused:** for a whole number it is a decimal, whatever the interface says `^` gives.
-- **Not yet, as no interface can ask for them:** `<`, `sqrt(x)`, `x in 0 .. 1`, and `n -> T` with a variable.
+- **Not yet, as no interface can ask for them:** `sqrt(x)`, `x in 0 .. 1`, and `n -> T` with a variable.
 - **`print(x, width = 8)`** is allowed, and an error at a call giving a struct.
 
 **Rule (the user's, Dec 8 2026): an interface may ask for a field,** as for a method:

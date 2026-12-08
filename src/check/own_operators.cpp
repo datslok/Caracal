@@ -32,9 +32,9 @@ const std::vector<std::uint32_t>& Context::versionsOf(lex::TokenKind symbol, std
 }
 
 /*
- * A definition's types, checked: a struct on at least one side, as numbers' operators are built in; `==` between two of
- * one struct, giving a bool; each pair of types once. It is then listed under each struct it takes, so a lookup's cost
- * grows with one struct's versions, never with the program's.
+ * A definition's types, checked: a struct on at least one side, as numbers' operators are built in; `==`, `<` and `<=`
+ * between two of one struct, giving a bool; each pair of types once. It is then listed under each struct it takes, so a
+ * lookup's cost grows with one struct's versions, never with the program's.
  */
 void Context::addOperator(std::uint32_t definition) {
     FunctionInfo& info = functions[definition];
@@ -59,13 +59,15 @@ void Context::addOperator(std::uint32_t definition) {
         refuse(std::format("an operator is defined for a struct, but `{}` takes none", versionName(info)));
         return;
     }
-    if (symbol == lex::TokenKind::equalEqual) {
+    if (symbol == lex::TokenKind::equalEqual || symbol == lex::TokenKind::less || symbol == lex::TokenKind::lessEqual) {
         if (info.parameterTypes[0] != info.parameterTypes[1]) {
-            refuse(std::format("`==` is defined between two of one struct, not `{}`", versionName(info)));
+            refuse(std::format("`{}` is defined between two of one struct, not `{}`", lex::spelling(symbol),
+                               versionName(info)));
             return;
         }
         if (info.returnWritten && info.writtenReturnType != Type::boolean) {
-            refuse("`==` gives true or false, so its type is `-> bool`, or left out");
+            refuse(
+                std::format("`{}` gives true or false, so its type is `-> bool`, or left out", lex::spelling(symbol)));
             info.writtenReturnType = std::nullopt;
             return;
         }
@@ -83,6 +85,12 @@ void Context::addOperator(std::uint32_t definition) {
     for (const Type structure : structures) {
         operators[{symbol, sides, structure}].push_back(definition);
     }
+}
+
+// `<=` may come from `<`.
+bool Context::mayBeUnread(lex::TokenKind symbol) const {
+    return unreadOperator || std::ranges::contains(brokenOperators, symbol) ||
+           (symbol == lex::TokenKind::lessEqual && std::ranges::contains(brokenOperators, lex::TokenKind::less));
 }
 
 namespace {
@@ -223,8 +231,7 @@ Operand BodyChecker::ownOperator(lex::TokenKind op, base::Span opSpan, const std
 // None of the versions fits, or several do: the types it has, and the nearest way on.
 void BodyChecker::reportNoVersion(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides,
                                   const std::vector<std::uint32_t>& fitting) {
-    if (fitting.empty() && !placeholderAmong(sides) &&
-        (context.unreadOperator || std::ranges::contains(context.brokenOperators, symbol))) {
+    if (fitting.empty() && !placeholderAmong(sides) && context.mayBeUnread(symbol)) {
         return;
     }
     if (fitting.empty() && placeholderAmong(sides)) {
@@ -299,6 +306,13 @@ diagnostics::Help BodyChecker::versionHelp(lex::TokenKind symbol, const std::vec
                                       text, sideType(sides[1]))};
 }
 
+// A comparison's side, read once, as it may go on in a chain. A written number beside a placeholder is of the type
+// asked.
+Operand BodyChecker::workedOut(const Operand& side, Type asked) {
+    const Type type = isConstant(side) ? asked : side.type;
+    return valueOperand(materialize(side, type), type, side.span);
+}
+
 // `==` written by hand for this struct, used wherever two of it are compared, `!=` being its opposite (the user's
 // rule); none when there is no such definition.
 std::optional<Operand> BodyChecker::ownEquality(lex::TokenKind op, base::Span opSpan, const Operand& left,
@@ -307,12 +321,9 @@ std::optional<Operand> BodyChecker::ownEquality(lex::TokenKind op, base::Span op
     if (fitting.empty()) {
         return std::nullopt;
     }
-    // Read once each: the right side may go on in a chain. A written number beside a placeholder is of the type asked.
     const std::vector<std::optional<Type>>& asked = context.functions[fitting.front()].parameterTypes;
-    const Type leftType = isConstant(left) ? *asked[0] : left.type;
-    const Type rightType = isConstant(right) ? *asked[1] : right.type;
-    const Operand leftValue = valueOperand(materialize(left, leftType), leftType, left.span);
-    const Operand rightValue = valueOperand(materialize(right, rightType), rightType, right.span);
+    const Operand leftValue = workedOut(left, *asked[0]);
+    const Operand rightValue = workedOut(right, *asked[1]);
     Operand answer = ownOperator(lex::TokenKind::equalEqual, opSpan, {leftValue, rightValue});
     if (answer.kind != OperandKind::value) {
         return answer;
@@ -322,7 +333,7 @@ std::optional<Operand> BodyChecker::ownEquality(lex::TokenKind op, base::Span op
     }
     answer.chains = true;
     answer.chainRight = rightValue.id;
-    answer.chainType = rightType;
+    answer.chainType = rightValue.type;
     return answer;
 }
 

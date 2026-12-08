@@ -23,17 +23,19 @@ Vec2 := struct
 (a: Vec2) + (b: Vec2) = a
 # message at 2: operator-definition: each side of an operator's definition is a name and its type, as in `(v: Vec2)` (1)
 -(a) := a
-# message at 11: not-built-yet: defining `<` isn't built yet (1)
-(a: Vec2) < (b: Vec2) := true
+# message at 11: operator-definition: `a > b` is always `b < a`, so define `<` (1)
+(a: Vec2) > (b: Vec2) := true
+# message at 11: operator-definition: `a >= b` is always `b <= a`, which comes from `<`, so define `<` (2)
+(a: Vec2) >= (b: Vec2) := true
 # message at 11: operator-definition: `!=` is always the opposite of `==`, so define `==` (2)
 (a: Vec2) != (b: Vec2) := true
-# message at 11: operator-definition: `and` can't be defined; `+ - * / // % ^ ==` can (3)
+# message at 11: operator-definition: `and` can't be defined; `+ - * / // % ^ == < <=` can (3)
 (a: Vec2) and (b: Vec2) := true
 # message at 11: not-built-yet: defining `@` isn't built yet (1)
 (a: Vec2) @ (b: Vec2) := 1.0
 # message at 11: operator-definition: `a += b` is always `a = a + b`, so define `+` (2)
 (a: Vec2) += (b: Vec2) := a
-# message at 1: operator-definition: `not` can't be defined; `+ - * / // % ^ ==` can (3)
+# message at 1: operator-definition: `not` can't be defined; `+ - * / // % ^ == < <=` can (3)
 not (a: Vec2) := true
 # message at 1: operator-definition: only `-` can be defined before one value (1)
 +(a: Vec2) := a
