@@ -65,3 +65,5 @@ The program ran until line 3, so the first `12` was printed. Then it stopped wit
 
 - Misspell `print` as `prnt` and read the message.
 - Use a name before making it: `print(total)` on the first line, `total := 5` on the next.
+
+**Next:** [Maths functions](07-maths.md)

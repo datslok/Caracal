@@ -209,7 +209,7 @@ Milestone: a projectile simulation printing a table.
 - [x] The recursion help also suggests moving the base case, a `return` in an `if` below the call, above it: `recursion-move-return-help`
 - [x] `inf`, `∞` and `nan` meeting an `f32` were 0.0: given their f32 values: `f32-inf-nan`
 - [x] A mistake at count: a command throwing work away must run alone, never chained (a hook): `hook-discarding-commands`
-- [ ] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower`; researched first
+- [x] Maths functions the milestone needs: `sqrt`, `sin`, `cos`, `floor`, `round`, `trunc`, `clamp`, `fastPower`; researched first
     - [x] Researched ([MATHS_FUNCTIONS.md](docs/research/MATHS_FUNCTIONS.md)); `sin` and `cos` measured: `maths-functions-research`
     - [x] Decided ([maths.md](docs/design/maths.md)): ties even, misfits stop, `sqrt(-1.0)` `nan`, `clamp(x, 0 .. 255)`, `fastPower`, built in, `sin` exact: `maths-functions-research`
     - [x] One table of built-in maths functions, called like any function; `sqrt` and `√`, a written negative warned: `maths-sqrt`
@@ -218,7 +218,8 @@ Milestone: a projectile simulation printing a table.
     - [x] An interval of two written ends takes the type it meets, as a written tuple does: `written-intervals`
     - [x] `clamp(x, interval)`: empty stops, an open end the nearest inside; `clamp(x, 0, 255)` gets the sure fix
     - [x] `fastPower(x, n)`: `^` by repeated squaring, decimals a few last digits off: `maths-fast-power`
-    - [ ] The lesson's section on maths functions; the projectile example uses them
+    - [x] Lesson 7, maths functions; `examples/projectile.car` uses them, replacing `ball_throw.car`: `maths-lesson`
+- [ ] `π` built in, and its spelling: decide, then build; design examples already write `pi` with no import
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
 
 ## Phase 4: Ownership and structs
