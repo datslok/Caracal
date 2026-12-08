@@ -19,6 +19,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `empty_intervals.cpp` | Warnings for written intervals and ranges holding nothing |
 | `maths.cpp` | The built-in maths functions: their one list of names, each call checked, written arguments worked out |
 | `print.cpp` | `print`'s values and its options |
+| `choices.cpp` | `a if c else b`: the order it is walked in, the type its two values share |
 | `clamp.cpp` | `clamp(x, interval)`: one type for the number and the ends, an all-written one worked out |
 | `generics.cpp` | What each `T` is at a call ([generics.md](generics.md)) |
 | `interfaces.cpp` | Whether a type fits an interface ([interfaces.md](interfaces.md)) |
@@ -42,6 +43,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 - **Then the bodies,** each when a call needs it, once per set of parameter types; a call's arguments, defaults and copies: [calls.md](calls.md).
 - **One pass over each body,** reading the nodes children first with a stack of operands, as Carbon's checker does. Start nodes (`ifStart`, `blockStart`) come before their contents, so instructions are emitted in the order they run.
 - **The right side of `and`:** its nodes come before the `and` node, but `andStart` must be emitted before them. `TreeShape` finds where each `and`'s right side begins before the walk, and the walk starts the short circuit there.
+- **`a if c else b`:** its condition is written second but runs first, so the walk jumps: the condition, back to the first value, over the condition to the second (`followChoice`). The first value waits off the operand stack meanwhile, so nothing in the second reads it there. Two written numbers make a `writtenChoice`, emitted as zeros and made for real by `materialize` with the type it meets, so `x: u8 = 1 if c else 0` works.
 
 ## Names
 

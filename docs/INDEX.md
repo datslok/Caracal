@@ -27,7 +27,7 @@
 | [learn/01-first-program.md](learn/01-first-program.md) | Lesson 1: running a program, `print`, sums, decimals |
 | [learn/02-variables.md](learn/02-variables.md) | Lesson 2: variables, `:=`, `=` and `+=`, whole numbers and decimals |
 | [learn/03-functions.md](learn/03-functions.md) | Lesson 3: functions, `return`, the Fibonacci numbers slow and fast |
-| [learn/04-choices.md](learn/04-choices.md) | Lesson 4: `if`, `elif`, `else` |
+| [learn/04-choices.md](learn/04-choices.md) | Lesson 4: `if`, `elif`, `else`, `a if c else b` |
 | [learn/05-loops.md](learn/05-loops.md) | Lesson 5: `for`, `while`, `break`, `continue` |
 | [learn/06-errors.md](learn/06-errors.md) | Lesson 6: reading a message, a typo, a run-time error |
 | [learn/07-maths.md](learn/07-maths.md) | Lesson 7: `sqrt`, `sin`, `cos`, rounding, `clamp` |
@@ -45,6 +45,7 @@
 | [research/STRUCTS.md](research/STRUCTS.md) | Structs as a user sees them: building one, operators, `==` and printing, methods, generic structs, interfaces, embedding, messages |
 | [research/GENERICS.md](research/GENERICS.md) | Generics: a function checked where it is written, what stands for `T`, printing, `==` and written numbers on a `T` |
 | [research/ORDERED.md](research/ORDERED.md) | Ordering your own types: what `<` gives in other languages, the two ways to make `<=`, `nan` |
+| [research/CONDITIONAL_VALUES.md](research/CONDITIONAL_VALUES.md) | `a if c else b`: how far each side reaches, several in a row, the two types, what runs |
 | [research/OWNERSHIP.md](research/OWNERSHIP.md) | Ownership in detail: keeping an argument, when values are freed, moves, passing, the `mut` overlap rule, structs in LLVM |
 | [research/CONSTANTS.md](research/CONSTANTS.md) | The type a `const` has: Go's, Odin's and Zig's untyped constants |
 | [research/POWERS.md](research/POWERS.md) | Powers: LLVM libc's correctly rounded `pow`, a decimal to a whole power, mixed types, overflow, special cases |

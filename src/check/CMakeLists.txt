@@ -2,6 +2,7 @@ add_library(check STATIC
     arguments.cpp
     body.cpp
     check.cpp
+    choices.cpp
     constants.cpp
     defaults.cpp
     empty_intervals.cpp

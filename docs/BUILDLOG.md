@@ -250,3 +250,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `session-end-64` (Dec 8 2026)
 
 - The checker's table of files now lists the two for operators; Mojo's `Comparable`, known only from a search's summary, is on the list to check.
+
+### `conditional-values` (Dec 8 2026)
+
+- `a if c else b`, researched first. The user chose brackets round a side with an operator, none for several in a row (brackets or several lines as best practice), and a whole number becoming a decimal beside one.
+- The condition is written second and runs first, while the checker reads the tree front to back: the walk jumps, so the tree stays as written and nothing recurses.
+- The first value's conversion needs the second's type, known only after the second's code: `choiceFirst` goes back to the first branch's end, so every operand still comes from an earlier instruction.
+- `else not b` had been refused with the other operators; a test showed it reads only one way, so it is allowed.
+- Choosing between two large structs copies nothing: the choice is one of two addresses.
+- Planted bugs caught: the two values swapped, the condition turned round, a large struct read too late, only the first value's type tried, a decimal among written numbers missed, the wrong operator named, a power refused, written returns not joined.

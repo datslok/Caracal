@@ -64,6 +64,14 @@ private:
         llvm::Value* down = nullptr;
     };
     // An open `and` or `or`: the block that decided on the left value alone, and where the result is chosen.
+    // An `a if c else b`: where its second value starts and where the two meet; once known, the block each value's
+    // code has got to.
+    struct OpenChoice {
+        llvm::BasicBlock* second;
+        llvm::BasicBlock* end;
+        llvm::BasicBlock* firstEnd = nullptr;
+        llvm::BasicBlock* secondEnd = nullptr;
+    };
     struct OpenShortCircuit {
         llvm::BasicBlock* decided;
         llvm::BasicBlock* end;
@@ -154,6 +162,10 @@ private:
     void endLoop();
     void startShortCircuit(llvm::Value* left, bool isOr);
     llvm::Value* endShortCircuit(llvm::Value* right);
+    void startChoice(llvm::Value* condition);
+    void startSecondValue();
+    void goOnWithFirstValue();
+    llvm::Value* endChoice(llvm::Value* first, llvm::Value* second);
     // Ends the block with a jump, a return or an error; what follows is unreachable and goes in a block of its own.
     void afterJump();
     void finish();
@@ -196,6 +208,7 @@ private:
     std::vector<OpenIf> ifs;
     std::vector<OpenLoop> loops;
     std::vector<OpenShortCircuit> shortCircuits;
+    std::vector<OpenChoice> choices;
 };
 
 } // namespace lower

@@ -125,6 +125,8 @@ std::optional<std::uint32_t> BodyChecker::run() {
             startRange(range);
         }
         for (; cursor < range.end; ++cursor) {
+            while (followChoice()) {
+            }
             if (const std::optional<std::uint32_t> needed = bodyNeededAt(cursor)) {
                 return needed;
             }
@@ -171,16 +173,18 @@ void BodyChecker::startRange(parse::NodeRange range) {
     shape.emplace(context.tree, range);
     shortCircuitStarts.clear();
     rangeIntervals.clear();
+    choices.clear();
     for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
         if (isLogic(context, node)) {
             shortCircuitStarts.emplace_back(shape->subtreeBegin(node - 1), node);
         }
         noteRangeInterval(node);
+        noteChoice(node);
     }
     std::ranges::sort(shortCircuitStarts);
     std::ranges::sort(rangeIntervals);
-    nextStart = 0;
-    cursor = static_cast<std::uint32_t>(range.begin);
+    std::ranges::sort(choices, {}, &ChoiceNodes::first);
+    moveTo(static_cast<std::uint32_t>(range.begin));
     rangeStarted = true;
 }
 
@@ -340,6 +344,9 @@ void BodyChecker::visit(std::uint32_t node) {
         operands.push_back(isLogic(context, node) ? endShortCircuit(left, right) : infix(node, left, right));
         return;
     }
+    case parse::NodeKind::choice:
+        operands.push_back(endChoice(node));
+        return;
     case parse::NodeKind::conversion: {
         const Operand target = pop();
         const Operand value = pop();

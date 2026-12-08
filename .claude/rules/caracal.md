@@ -23,6 +23,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` means "is of type" (and ends a block's first line) | syntax.md |
 | `a < b > c` chains any way | chains only one way: `0 < x ≤ 1`, `a == b == c`; mixed directions are errors | syntax.md |
 | `a and b or c`, `i + 1 % n`, `x / 2 * pi`, `not a == b` | maths order as usual; brackets needed: `and` with `or`; `%` with `+ - * / //`; after `/`, `//` (`a * b / c` is fine); `not` before a comparison (`a != b`) | syntax.md |
+| `10 + a if c else b` | brackets round a side with an operator: `10 + (a if c else b)` or `(10 + a) if c else b`; `-x if x < 0 else x` is fine; several in a row work as in Python, best in brackets or over several lines | syntax.md |
 | `if items:`, `while n:` | conditions, `and`, `or`, `not` take true or false: `while n != 0:` | syntax.md |
 | `True`, `False` | `true`, `false`, of type `bool`; printed `true` | names.md |
 | `lambda x: x*x` | `x => x^2` | syntax.md |

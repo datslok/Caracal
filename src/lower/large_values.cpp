@@ -82,6 +82,11 @@ private:
             // A large part is an address inside the whole, which must last as long.
             use(instruction.first, types.isLarge(instruction.type) ? found.lastUse[index] : index);
             break;
+        case Op::choiceEnd:
+            // A large one is the address of the value chosen, which must last as long.
+            use(instruction.first, types.isLarge(instruction.type) ? found.lastUse[index] : index);
+            use(instruction.second, types.isLarge(instruction.type) ? found.lastUse[index] : index);
+            break;
         case Op::makeTuple:
             useArguments(instruction.first, program.types.shape(instruction.type).parts.size(), index);
             break;

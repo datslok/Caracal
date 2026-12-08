@@ -197,6 +197,17 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return nullptr;
     case Op::shortCircuitEnd:
         return endShortCircuit(valueOf(instruction.first));
+    case Op::choiceStart:
+        startChoice(valueOf(instruction.first));
+        return nullptr;
+    case Op::choiceElse:
+        startSecondValue();
+        return nullptr;
+    case Op::choiceFirst:
+        goOnWithFirstValue();
+        return nullptr;
+    case Op::choiceEnd:
+        return endChoice(valueOf(instruction.first), valueOf(instruction.second));
     case Op::call:
         return call(instruction);
     case Op::print:
@@ -1065,6 +1076,38 @@ llvm::Value* BodyLowerer::endShortCircuit(llvm::Value* right) {
     result->addIncoming(open.isOr ? builder.getTrue() : builder.getFalse(), open.decided);
     result->addIncoming(right, rightEnd);
     return result;
+}
+
+void BodyLowerer::startChoice(llvm::Value* condition) {
+    llvm::BasicBlock* first = newBlock("firstValue");
+    choices.push_back({.second = newBlock("secondValue"), .end = newBlock("endChoice")});
+    builder.CreateCondBr(condition, first, choices.back().second);
+    enter(first);
+}
+
+void BodyLowerer::startSecondValue() {
+    choices.back().firstEnd = builder.GetInsertBlock();
+    enter(choices.back().second);
+}
+
+// The second value is done; the first still has to become the type they share.
+void BodyLowerer::goOnWithFirstValue() {
+    OpenChoice& open = choices.back();
+    open.secondEnd = builder.GetInsertBlock();
+    builder.CreateBr(open.end);
+    builder.SetInsertPoint(open.firstEnd);
+}
+
+llvm::Value* BodyLowerer::endChoice(llvm::Value* first, llvm::Value* second) {
+    const OpenChoice open = choices.back();
+    choices.pop_back();
+    llvm::BasicBlock* firstEnd = builder.GetInsertBlock();
+    builder.CreateBr(open.end);
+    enter(open.end);
+    llvm::PHINode* chosen = builder.CreatePHI(first->getType(), 2);
+    chosen->addIncoming(first, firstEnd);
+    chosen->addIncoming(second, open.secondEnd);
+    return chosen;
 }
 
 void BodyLowerer::afterJump() {

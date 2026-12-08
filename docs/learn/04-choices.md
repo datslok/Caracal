@@ -61,10 +61,55 @@ true
 
 Their type is `bool`, after Boole, whose algebra of true and false they follow. `and` needs both sides true, `or` one of them, and `not` turns one into the other. Python writes `True` and `False`; Caracal writes them in small letters, like every other built-in word.
 
+## Choosing between two values
+
+Sometimes the choice is only which value to use. That fits on one line:
+
+```car
+temperature := 23
+fans := 2 if temperature > 20 else 0
+print(fans)
+```
+
+```output
+2
+```
+
+It reads as it looks: 2 if it's warm, else 0. Only the chosen side is worked out.
+
+A side that is a sum or a product goes in brackets, to show how far the choice reaches:
+
+```car
+won := false
+print(10 + (5 if won else 0))
+print((10 + 5) if won else 0)
+```
+
+```output
+10
+0
+```
+
+With three values or more, give each a line, inside brackets. The first true condition counts, as with `elif`:
+
+```car
+sign(x) := (
+    1 if x > 0
+    else 0 if x == 0
+    else -1
+)
+print(sign(7), sign(0), sign(-2.5))
+```
+
+```output
+1 0 -1
+```
+
 ## Try it
 
 - Change `temperature` so the program prints `3`, then `1`.
 - Print `1` when a number is even and `0` when it is odd. (Hint: `n % 2` is the remainder after dividing by 2.)
+- Write `biggest(a, b)`, which gives the larger of two numbers, in one line.
 - Print whether a number is even, as `true` or `false`, with no `if` at all.
 
 **Next:** [Loops](05-loops.md)

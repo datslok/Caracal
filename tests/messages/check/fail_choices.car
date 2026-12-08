@@ -1,0 +1,82 @@
+# `a if c else b`: what its condition and its two values may be (docs/design/syntax.md).
+Vec2 := struct
+    x: f64
+    y: f64
+won := true
+n := 3
+single: f32 = 1
+double := 2.0
+small: u8 = 1
+
+# The condition is true or false.
+# message at 12: not-a-bool: `n` is an i64, not a bool (1)
+# help: compare it, as in `n != 0`
+a1 := 1 if n else 2
+
+# Two types that don't meet.
+# message at 14: mismatched-types: the two values around `if` and `else` have one type, but these are an f32 and an f64 (2)
+a2 := single if won else double
+# message at 13: mismatched-types: the two values around `if` and `else` have one type, but these are a u8 and an i64 (2)
+a3 := small if won else n
+# message at 18: mismatched-types: the two values around `if` and `else` have one type, but these are a Vec2 and a whole number (2)
+a4 := Vec2(1, 2) if won else 0
+# message at 11: mismatched-types: the two values around `if` and `else` have one type, but these are a bool and a whole number (2)
+a5 := won if won else 1
+# message at 14: mismatched-types: the two values around `if` and `else` have one type, but these are a tuple (whole number, whole number) and a whole number (2)
+a6 := (1, 2) if won else 3
+# message at 29: mismatched-types: the two values around `if` and `else` have one type, but these are a tuple (low: i64, high: i64) and a tuple (left: i64, right: i64) (2)
+a7 := (low := n, high := n) if won else (left := n, right := n)
+a8 := small if won else 2.5 if n > 2 else single
+
+# Written numbers are checked in the type they meet.
+# message at 10: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+a9: u8 = 300 if won else 0
+# message at 11: mismatched-types: `a10` is a u8, but this is a decimal (17)
+a10: u8 = 1 if won else 0.5
+# message at 17: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+a11 := small + (300 if won else 0)
+# message at 41: number-doesnt-fit: `-1` is too small for a u8; the smallest is 0 (2)
+a12: u8 = 1 if won else 2 if n > 1 else -1
+# message at 8: number-doesnt-fit: `2^63` is too large for an i64; the largest is 9223372036854775807 (4)
+a13 := 2^63 if won else 0
+
+# Neither side may be something else than a value.
+# message at 1: no-value: this call gives no value (8)
+# message at 22: no-value: this call gives no value (8)
+print(1) if won else print(2)
+# message at 8: not-a-value: `i64` is a type, not a value (3)
+# message at 24: not-a-value: `f64` is a type, not a value (3)
+a14 := i64 if won else f64
+# message at 8: not-a-value: `print` is a function, not a value (5)
+# help: call it with `()`
+a15 := print if won else 1
+
+# A mistake inside is told once.
+# message at 8: unknown-name: `missing` isn't defined (7)
+a16 := missing if won else 1
+# message at 13: unknown-name: `missing` isn't defined (7)
+a17 := 1 if missing else 2
+# message at 22: unknown-name: `missing` isn't defined (7)
+a18 := 1 if won else missing
+# message at 8: unknown-name: `missing` isn't defined (7)
+# message at 19: unknown-name: `absent` isn't defined (6)
+# message at 31: unknown-name: `lost` isn't defined (4)
+a19 := missing if absent else lost
+a17 = a16 + a18
+
+# It isn't a variable, so it can't be changed, and a const can't wait for it.
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (17)
+(n if won else n) = 5
+grow(x: mut i64) := x += 1
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (15)
+grow(n if won else n)
+# message at 17: not-constant: a const is worked out while compiling, from numbers and other consts only (16)
+const chosen := 1 if true else 2
+
+# A type isn't chosen.
+# message at 10: not-a-type: expected a type, such as i64 or f64 (3)
+typed(x: i64 if true else f64) := x
+
+# In a body nothing calls.
+# message at 32: unknown-name: `absent` isn't defined (6)
+uncalled(x) := x if x > 0 else absent

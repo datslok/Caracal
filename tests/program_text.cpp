@@ -61,6 +61,14 @@ const char* opName(Op op) {
         return "orStart";
     case Op::shortCircuitEnd:
         return "shortCircuitEnd";
+    case Op::choiceStart:
+        return "choiceStart";
+    case Op::choiceElse:
+        return "choiceElse";
+    case Op::choiceFirst:
+        return "choiceFirst";
+    case Op::choiceEnd:
+        return "choiceEnd";
     case Op::call:
         return "call";
     case Op::print:
@@ -211,6 +219,7 @@ std::vector<std::string> programText(const program::Program& program, const base
         case Op::greaterEqual:
         case Op::inInterval:
         case Op::inRange:
+        case Op::choiceEnd:
             line += std::format(" {} {}", value(instruction.first), value(instruction.second));
             break;
         case Op::makeRange:
@@ -244,6 +253,8 @@ std::vector<std::string> programText(const program::Program& program, const base
                 line += " " + value(instruction.first);
             }
             break;
+        case Op::choiceElse:
+        case Op::choiceFirst:
         case Op::elseStart:
         case Op::ifEnd:
         case Op::loopStart:
