@@ -92,7 +92,7 @@ c.moveBy(Vec2(1, 0))
 
 **As built** (told to the user, Dec 8 2026):
 
-- **`+ - * / // % ^ ==` and `-v` can be defined,** one side at least a struct; `==` between two of one struct. `<` and `@` wait.
+- **`+ - * / // % ^ ==` and `-v` can be defined,** one side at least a struct; `==` between two of one struct. `<` ([decided](comparisons.md)) and `@` wait.
 - **A written number takes the version's type:** `v * 2`.
 - **A written number fitting two versions** takes the one for its own type, `2` an i64 and `2.0` an f64; if neither is that, it's an error.
 

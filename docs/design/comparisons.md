@@ -1,6 +1,6 @@
 # Comparisons
 
-Part of [Caracal's design](../DESIGN.md), split from [numbers.md](numbers.md). How numbers of different types, and written numbers, compare.
+Part of [Caracal's design](../DESIGN.md), split from [numbers.md](numbers.md). How numbers of different types, and written numbers, compare, and what `<` gives on your own types.
 
 **Rule (the user's, Dec 3 2026): whole numbers of any two types compare by their true values,** with no `->`: with `lives: u8 = 3` and `change: i64 = -1`, `change < lives` is true. **Why:** a sum needs one type for its answer, a comparison's answer is just true or false, so it has one right answer and can never fail; it is how Python compares, its one `int` having no size, and Swift does it for sized types. Same-sign types widen for free; mixed signs cost at most one check, whether the signed side is negative. Rust's error would add a `->` that can itself stop the program (a `u64` too big for `i64`); C's turning `-1` into a huge unsigned number, so `-1 < 3u` is false, is the bug to avoid ([research](../research/NUMBER_RULES.md)). A whole number against a decimal follows the same rule (the user's choice, Dec 3 2026): with `steps: i64 = 1000` and `t: f64 = 999.5`, `t < steps` is exact, as Python compares them ([research](../research/COMPARISONS.md)). One check, whether the whole number is below 2⁵³ and so converts exactly, then a plain compare; only giant values take a path of about ten instructions, too rare and too cheap for a warning, which couldn't know a value's size while compiling anyway. Converting first, as C and JavaScript do, makes `2⁵³ + 1 == 2⁵³ -> f64` true; demanding a `->` can round the same way.
 
@@ -13,3 +13,25 @@ Part of [Caracal's design](../DESIGN.md), split from [numbers.md](numbers.md). H
 **An `f32` and an `f64` compare by true value too** (the user's choice, Dec 4 2026): with `speed: f32 = 2.5` and `limit: f64 = 3.0`, `speed < limit` is true, no `->` needed. Every `f32` is exactly an `f64`, so it costs one exact widening. **Why:** one rule, numbers compare by true value, with no exception; for `<` and the others a `->` changes nothing. The cost: with `a: f32 = 0.1` and `b: f64 = 0.1`, `a == b` is false, as they are two different numbers near 0.1; Julia and numpy answer the same ([research](../research/COMPARISONS.md)). That is the pitfall of `==` on decimals in general (`0.1 + 0.2 == 0.3` is false), not of mixing sizes.
 
 **A written decimal's true value is the nearest `f64`, even against a whole number** (the user's choice, Dec 4 2026): with `steps: i64 = 2`, `steps == 2.00000000000000000001` is true, as the number is read as `2.0`. **Why:** a number means the same wherever it is written: through a variable, `t: f64 = 2.00000000000000000001` is `2.0` too, so `steps == t` and the inline form agree, as decimals of written numbers already do in sums ([numbers.md](numbers.md)). Using every digit would need an exact reader of long decimals for numbers no one writes, and would make the two forms disagree.
+
+## Your own types
+
+**Rule (the user's, Dec 8 2026): `<` on your own type gives the other three:** `a > b` is `b < a`, `a <= b` is "`a < b` or `a == b`", and `a >= b` is `b <= a`. A `<=` written by hand is used instead.
+
+```
+(a: Mass) < (b: Mass) := a.kg < b.kg
+
+Mass(1.0) <= Mass(1.0)      # true
+Mass(nan) <= Mass(1.0)      # false, as nan <= 1.0 is
+```
+
+**Why:** it's the maths' own meaning of ≤ (the user's reason): "a ≤ b and b ≤ a" means a = b. A `nan` never slips through `if mass <= limit:`. Julia does the same. Weighed: "not `b < a`" (Swift), where two players with one score are `<=` with nothing more written, but a `nan` passes the check in silence; and `<=` always a line of its own (Nim), nothing guessed, but two nearly alike lines for every type, which can drift apart ([research](../research/ORDERED.md)).
+
+**With a warning where it misses ties** (the user's choice, Dec 8 2026): players ordered by `score` alone, while `==` compares `name` too, so for two with 10 points `<`, `==` and `>` are all false. Using `<=` or `>=` there warns:
+
+```
+warning: `>=` misses ties here: `<` compares only `score`, but `==` compares `name` too
+help: write `(a: Player) <= (b: Player) := a.score <= b.score`
+```
+
+**Why:** the one silent mistake of this `<=` is seen before the program runs. It can't see every case: with something calculated, `a.length() < b.length()`, the compiler can't always tell. Sorting needs only `<`, so it is never affected.
