@@ -221,6 +221,8 @@ Milestone: a projectile simulation printing a table.
     - [x] Lesson 7, maths functions; `examples/projectile.car` uses them, replacing `ball_throw.car`: `maths-lesson`
 - [x] `π` and `pi` built in (decided, [names.md](docs/design/names.md)); one-letter names get no "did you mean": `built-in-pi`
 - [ ] Numbers lined up in a table's columns: the formatting decision (DESIGN.md "Still open"), then built
+    - [x] Researched ([NUMBER_TABLES.md](docs/research/NUMBER_TABLES.md)): `research-number-tables`
+    - [ ] Decide how digits after the dot are asked for, then how a row of values is printed and lined up
 
 ## Phase 4: Ownership and structs
 
