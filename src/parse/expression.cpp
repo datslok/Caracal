@@ -100,6 +100,13 @@ bool Parser::parseOperand(bool& callJustOpened) {
         case lex::TokenKind::falseKeyword:
             take(NodeKind::boolean);
             return true;
+        case lex::TokenKind::mutKeyword:
+            if (!pending.empty() && pending.back().kind == Pending::Kind::call) {
+                // Rust's and Swift's habit; only the definition says it (the user's rule, docs/design/parameters.md).
+                skipMisplacedMut("a call writes nothing for `mut`");
+                continue;
+            }
+            break;
         case lex::TokenKind::underscore:
             fail(diagnostics::Kind::underscoreHoldsNothing, "`_` means 'don't care', so it holds nothing");
             return false;

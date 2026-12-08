@@ -1,0 +1,126 @@
+# Methods (docs/design/structs.md): calling one, its names, and `self`.
+Circle := struct
+    radius: f64
+
+    area(self) := pi * self.radius^2
+    grow(self: mut, amount: f64) := self.radius += amount
+    # message at 45: mismatched-types: `*` takes numbers, but this is a bool (1)
+    # note at 31:9: k is a bool in this copy, made by the call (12)
+    scaled(self, k) := Circle(self.radius * k)
+    # A field without `self.`, a method without it.
+    # message at 27: unknown-name: `radius` isn't defined (6)
+    # help: it's a field of `self`: write `self.radius`
+    # fix maybe: 27 (6) "self.radius"
+    diameter(self) := 2 * radius
+    # message at 24: unknown-name: `area` isn't defined (4)
+    # help: it's a method of `self`: write `self.area`
+    # fix maybe: 24 (4) "self.area"
+    twice(self) := 2 * area()
+    # `self` only looks here.
+    # message at 21: parameter-cant-change: `self` is a parameter, which can't change (11)
+    # help: to change the caller's own, write `self: mut`
+    # fix maybe: 16 (0) ": mut"
+    shrink(self) := self.radius = 0.0
+    # message at 36: parameter-cant-change: `grow` changes `self`, a parameter, which can't change (4)
+    # help: to change the caller's own, write `self: mut`
+    # fix maybe: 18 (0) ": mut"
+    shrinkBy(self, amount: f64) := self.grow(-amount)
+
+c := Circle(2)
+
+# The brackets forgotten.
+# message at 9: not-a-value: `area` is a method, not a value (4)
+# help: call it: `c.area()`
+# fix maybe: 13 (0) "()"
+print(c.area)
+# message at 8: not-a-value: `grow` is a method, not a value (4)
+# help: call it with `()`
+x := c.grow
+# message at 9: not-a-value: `area` is a method, not a value (4)
+# help: call it: `c.area()`
+# fix maybe: 13 (0) "()"
+print(c.area + 1)
+
+# message at 9: no-such-field: `Circle` has no field or method `aera`; it has `radius`, `area`, `grow`, `scaled`, `diameter`, `twice`, `shrink` and `shrinkBy` (4)
+# help: did you mean `area`?
+# fix maybe: 9 (4) "area"
+print(c.aera())
+# message at 9: no-such-field: `Circle` has no field or method `width`; it has `radius`, `area`, `grow`, `scaled`, `diameter`, `twice`, `shrink` and `shrinkBy` (5)
+print(c.width)
+# message at 7: not-callable: this can't be called; it isn't a function (8)
+# help: it's a value: take out the `()`
+print(c.radius())
+# message at 3: wrong-argument-count: `area` takes 0 arguments, but was given 1 (4)
+c.area(1)
+# message at 3: missing-argument: `grow` needs an argument for `amount` (4)
+c.grow()
+# message at 8: wrong-argument-type: `grow` takes an f64 here, but this is a bool (4)
+c.grow(true)
+# message at 13: given-twice: `self` is given twice (4)
+c.grow(1.0, self = c)
+# message at 7: no-value: this call gives no value (9)
+print(c.grow(1))
+# message at 3: not-assignable: only a variable, or a part of one, can be changed (4)
+c.area = 3.0
+print(c.scaled(true))
+
+# A changing method needs a variable.
+# message at 1: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (9)
+Circle(2).grow(1)
+# message at 1: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (11)
+c.scaled(2).grow(1)
+# message at 22: parameter-cant-change: `grow` changes `q`, a parameter, which can't change (1)
+# help: copy it into a variable first, such as `remaining := q`
+# help: to change the caller's own, write `q: mut Circle`
+# fix maybe: 11 (0) "mut "
+lookAt(q: Circle) := q.grow(1)
+
+# A field and a method never share a name (the user's rule), nor two methods.
+Clash := struct
+    area: f64
+    # message at 5: already-defined: `Clash` already has a field `area` (4)
+    # help: a field and a method can't share a name; rename one of them
+    area(self) := 1.0
+    size(self) := 1.0
+    # message at 5: already-defined: `Clash` already has a method `size` (4)
+    # help: a field and a method can't share a name; rename one of them
+    size: f64
+    twice(self) := 1
+    # message at 5: already-defined: `Clash` already has a method `twice` (5)
+    twice(self) := 2
+print(Clash(1, 2).area())
+
+# `self` comes first, without a type of its own.
+Selfless := struct
+    x: f64
+    # message at 5: method-needs-self: a method's first parameter is `self`, what it is called on, as in `none(self)` (4)
+    # help: add `self`
+    # fix maybe: 10 (0) "self"
+    none() := 1
+    # message at 5: method-needs-self: a method's first parameter is `self`, what it is called on, as in `other(self, ...)` (5)
+    # help: add `self`
+    # fix maybe: 11 (0) "self, "
+    other(s: Selfless, k: f64) := s.x * k
+    # message at 5: method-needs-self: `self` comes first in a method, before `late`'s other parameters (4)
+    late(k: f64, self) := self.x * k
+    typed(self: Selfless) := self.x
+    # message at 11: method-needs-self: `self` is always a Selfless here, so it needs no type (4)
+    wrong(self: f64) := self
+    # message at 12: method-needs-self: `self` is what the method is called on, so it takes no default (4)
+    filled(self = 1) := 2
+print(Selfless(1).none(), Selfless(1).other(2), Selfless(1).typed())
+
+# message at 1: expected-block: `OnlyMethods` has no fields; a struct needs at least one, as in `x: f64` (11)
+OnlyMethods := struct
+    one(self) := 1
+print(OnlyMethods())
+
+# A mistake in a method's body keeps its struct's other mistakes heard.
+Heard := struct
+    x: f64
+    broken(self) :=
+        # message at 13: expected-expression: expected an expression, such as a name or a number (1)
+        y = = 2
+        return 1
+# message at 16: no-such-field: `Heard` has no field or method `z`; it has `x` and `broken` (1)
+print(Heard(1).z)

@@ -84,9 +84,14 @@ void BodyChecker::defineParameters(const std::vector<Type>& types) {
     for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
         const base::NameId name = info->parameterNames[index];
         const Type type = types[index];
-        const bool typed = type != Type::nothing;
+        const bool isMut = info->parameterMuts[index];
+        // One the function may change is a variable to it, the caller's own.
+        const LocalRole role = type == Type::nothing ? LocalRole::broken
+                               : isMut               ? LocalRole::variable
+                                                     : LocalRole::parameter;
         if (mayDefine(name, info->parameterSpans[index], nullptr)) {
-            newLocal(name, type, info->parameterSpans[index].start, typed ? LocalRole::parameter : LocalRole::broken);
+            const program::LocalId local = newLocal(name, type, info->parameterSpans[index].start, role);
+            body().locals[local].byAddress = isMut;
         } else {
             // A second parameter of one name still takes its place, so the others keep theirs.
             clashingParameters.push_back(name);
@@ -188,12 +193,12 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
         return std::nullopt;
     }
     const Operand& callee = *std::next(start);
-    if (callee.kind != OperandKind::function) {
+    if (callee.kind != OperandKind::function && callee.kind != OperandKind::method) {
         return std::nullopt;
     }
     const FunctionInfo& called = context.functions[callee.id];
     const std::optional<OrderedArguments> arguments =
-        argumentsInOrder(called, std::vector<Operand>(start.base(), operands.end()));
+        argumentsInOrder(called, withReceiver(callee, std::vector<Operand>(start.base(), operands.end())));
     if (!arguments) {
         return std::nullopt;
     }
@@ -224,6 +229,7 @@ Operand BodyChecker::pop() {
     }
     Operand top = operands.back();
     operands.pop_back();
+    readOperands = std::min(readOperands, operands.size());
     return top;
 }
 
@@ -331,10 +337,15 @@ void BodyChecker::visit(std::uint32_t node) {
         operands.push_back(chainedComparison(context.tokenKind(node), span, left, right));
         return;
     }
-    case parse::NodeKind::expressionStatement:
-        pop();
+    case parse::NodeKind::expressionStatement: {
+        const Operand alone = pop();
+        if (alone.kind == OperandKind::method || alone.kind == OperandKind::function) {
+            // Its brackets forgotten, the line would do nothing.
+            isValue(alone);
+        }
         statementReturns(false);
         return;
+    }
     case parse::NodeKind::typeAnnotation:
         operands.push_back(annotation(pop()));
         return;
@@ -723,7 +734,8 @@ void BodyChecker::assign(std::uint32_t node) {
 
 // The variable an `=` or `+=` changes, the target's own or the one holding its part; or why it can't change,
 // reported. `namesConst`: the target is a const's name.
-std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target, bool namesConst) {
+std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target, bool namesConst,
+                                                          std::string_view changer) {
     if (namesConst) {
         context.report(diagnostics::Kind::constCantChange, target.span,
                        std::format("`{}` is a const, which can't change", context.textOf(target.span)));
@@ -731,19 +743,37 @@ std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target,
     }
     // A part of a variable's tuple or struct changes as the variable does (the user's rule, docs/design/tuples.md).
     const bool isPart = target.placeLocal.has_value();
+    if (target.kind != OperandKind::local && !isPart && !changer.empty()) {
+        context.report(diagnostics::Kind::mutNeedsVariable, target.span,
+                       std::format("`{}` changes this, so it needs a variable, or a part of one", changer));
+        return std::nullopt;
+    }
     if (target.kind != OperandKind::local && !isPart) {
         context.report(diagnostics::Kind::notAssignable, target.span,
                        "only a variable, or a part of one, can be changed");
         return std::nullopt;
     }
     const std::uint32_t local = isPart ? *target.placeLocal : target.id;
-    const std::string_view variable = context.names.text(body().locals[program::LocalId{.value = local}].name);
+    const base::NameId variableName = body().locals[program::LocalId{.value = local}].name;
+    const std::string_view variable = context.names.text(variableName);
     switch (roles[local]) {
-    case LocalRole::parameter:
+    case LocalRole::parameter: {
+        std::vector<diagnostics::Help> help = {
+            {.text = std::format("copy it into a variable first, such as `remaining := {}`", variable)}};
+        if (std::optional<diagnostics::Help> asMut = mutHelp(variableName)) {
+            help.push_back(std::move(*asMut));
+        }
+        if (info->methodOf && variable == "self") {
+            // A method changing a copy of its own struct is rarely meant.
+            help.erase(help.begin());
+        }
         context.report(diagnostics::Kind::parameterCantChange, target.span,
-                       std::format("`{}` is a parameter, which can't change", variable),
-                       {{.text = std::format("copy it into a variable first, such as `remaining := {}`", variable)}});
+                       changer.empty()
+                           ? std::format("`{}` is a parameter, which can't change", variable)
+                           : std::format("`{}` changes `{}`, a parameter, which can't change", changer, variable),
+                       std::move(help));
         return std::nullopt;
+    }
     case LocalRole::loopVariable:
         context.report(diagnostics::Kind::notBuiltYet, target.span,
                        "changing a `for` loop's variable isn't built yet; it waits for a decision");

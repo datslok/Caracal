@@ -1,0 +1,81 @@
+# `mut` parameters (docs/design/parameters.md): what they may be given, and the overlap rule.
+Vec2 := struct
+    x: f64
+    y: f64
+Ball := struct
+    position: Vec2
+    velocity: Vec2
+
+grow(x: mut f64) := x += 1.0
+swap(a: mut, b: mut) := a, b = b, a
+shift(v: mut Vec2, x: mut f64) := v.x += x
+stop(b: mut Ball, v: Vec2) := b.velocity = v
+
+x := 1.0
+n := 1
+b := Ball(Vec2(1, 2), Vec2(3, 4))
+const g := 9.81
+const h: f64 = 9.81
+
+# Only a variable, or a part of one, can change.
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (3)
+grow(2.0)
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (5)
+grow(x + 1)
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (1)
+grow(g)
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (1)
+grow(h)
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (7)
+grow(wrap(x))
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (12)
+grow(Vec2(1, 2).x)
+# No type changes on the way.
+# message at 6: wrong-argument-type: `grow` takes an f64 here, but this is an i64 (1)
+grow(n)
+# message at 6: wrong-argument-type: `grow` takes an f64 here, but this is a Ball (1)
+grow(b)
+# message at 26: not-built-yet: changing a `for` loop's variable isn't built yet; it waits for a decision (1)
+for i in 1 .. 2: swap(n, i)
+
+# The overlap rule: two `mut` parameters never get one value, nor one part of the other.
+# message at 9: mut-overlap: `swap` changes both `a` and `b`, but here both are `x` (1)
+swap(x, x)
+# message at 18: mut-overlap: `swap` changes both `a` and `b`, but here both are `b.position` (10)
+swap(b.position, b.position)
+# message at 19: mut-overlap: `shift` changes both `v` and `x`, but here `b.position.x` is part of `b.position` (12)
+shift(b.position, b.position.x)
+shift(b.position, b.velocity.x)
+swap(b.position.x, b.position.y)
+stop(b, b.velocity)
+
+# A parameter without `mut` only looks.
+# message at 24: parameter-cant-change: `grow` changes `p`, a parameter, which can't change (1)
+# help: copy it into a variable first, such as `remaining := p`
+# help: to change the caller's own, write `p: mut f64`
+# fix maybe: 11 (0) "mut "
+passOn(p: f64) := grow(p)
+passAny(p) := swap(p, p)
+# message at 14: parameter-cant-change: `p` is a parameter, which can't change (1)
+# note at 47:1: p is an i64 in this copy, made by the call (9)
+# help: copy it into a variable first, such as `remaining := p`
+# help: to change the caller's own, write `p: mut`
+# fix maybe: 9 (0) ": mut"
+change(p) := p = 2
+# message at 25: parameter-cant-change: `p` is a parameter, which can't change (1)
+# help: copy it into a variable first, such as `remaining := p`
+filled(p: f64 = 1.0) := p = 2.0
+fine(p: mut f64) := grow(p)
+fine(x)
+change(n)
+
+# An untyped `mut` in a function calling itself: the help writes the type after it.
+# message at 1: recursion-needs-return-type: `count` calls itself before any `return` says what it gives, so write its return type after `->` (5)
+# note at 54:1: k is an i64 in this copy, made by the call (8)
+# help: count(k: mut i64) -> i64 :=
+# fix maybe: 13 (0) " i64", 14 (0) " -> i64"
+count(k: mut) :=
+    k -= 1
+    if k > 0: return count(k)
+    return k
+count(n)

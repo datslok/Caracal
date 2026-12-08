@@ -41,7 +41,7 @@ enum class Opened : std::uint8_t {
     whileBlock,
     forBlock,
     functionBlock,
-    // A struct's fields, each line read by parseField.
+    // A struct's fields and methods, each line read by parseField.
     structBlock,
     // A block no line opened: reported, its lines read as if not indented.
     strayBlock,
@@ -98,6 +98,7 @@ private:
     bool parseConst();
     bool parseFunction();
     bool parseParameter(std::optional<lex::TokenIndex>& firstDefault);
+    void skipMisplacedMut(const char* message);
     bool parseStruct();
     bool parseField();
     bool parseExpressionLine();

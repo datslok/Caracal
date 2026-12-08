@@ -92,8 +92,9 @@ bool BodyChecker::reportedLonePart(base::NameId name, base::Span span) {
             continue;
         }
         const program::Type type = body().locals[program::LocalId{.value = binding.id}].type;
+        const bool isMethod = context.program.types.isStruct(type) && methodNamed(type, name);
         if (!context.program.types.hasParts(type) ||
-            !std::ranges::contains(context.program.types.shape(type).names, name)) {
+            (!isMethod && !std::ranges::contains(context.program.types.shape(type).names, name))) {
             continue;
         }
         const std::string_view tuple = context.names.text(inReach);
@@ -101,7 +102,10 @@ bool BodyChecker::reportedLonePart(base::NameId name, base::Span span) {
         context.report(diagnostics::Kind::unknownName, span,
                        std::format("`{}` isn't defined", context.names.text(name)),
                        {{.text = std::format("it's a {} of `{}`: write `{}`",
-                                             context.program.types.isTuple(type) ? "part" : "field", tuple, part),
+                                             isMethod                              ? "method"
+                                             : context.program.types.isTuple(type) ? "part"
+                                                                                   : "field",
+                                             tuple, part),
                          .fix = diagnostics::Fix{.edits = {{.span = span, .text = part}}}}});
         return true;
     }

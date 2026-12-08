@@ -33,6 +33,9 @@ enum class BodyState : std::uint8_t { unchecked, open, done };
 struct FunctionInfo {
     // The struct type it builds; none for a function. It has no body, and no copies but its fillers.
     std::optional<program::Type> builds = std::nullopt;
+    // A method's struct; its first parameter is `self`, of that type. A struct's methods, in file order.
+    std::optional<program::Type> methodOf = std::nullopt;
+    std::vector<std::uint32_t> methods = {};
     // Its statement's nodes: functionStart first, the function node last; structStart and structure for a struct.
     parse::NodeRange nodes;
     // Where its body's nodes begin: a block, or one expression.
@@ -41,6 +44,9 @@ struct FunctionInfo {
     base::Span nameSpan;
     std::vector<base::NameId> parameterNames = {};
     std::vector<base::Span> parameterSpans = {};
+    // Each one's name; and whether it is `mut`, given by its address (docs/design/parameters.md).
+    std::vector<lex::TokenIndex> parameterTokens = {};
+    std::vector<bool> parameterMuts = {};
     // Each as written; none where it is left out, so each call's argument gives it; nothing where it is wrong.
     std::vector<std::optional<program::Type>> parameterTypes = {};
     // Each parameter's default's nodes, none where it has none; and whether checking it at the definition found a
@@ -222,6 +228,9 @@ enum class OperandKind : std::uint8_t {
     // An interval of two written ends, `0 .. 10`, made only when it meets a type, as a written tuple: its ends in
     // `writtenParts`, `id` its operator's node; `type` is the one it takes alone, `Interval[i64]`.
     writtenInterval,
+    // `c.area` before its brackets: `id` is the method's FunctionInfo, its one `writtenParts` what it is called on, and
+    // `span` its name.
+    method,
 };
 
 struct Operand {
@@ -267,6 +276,8 @@ struct Operand {
     // first, so an assignment can write it back (docs/design/functions.md).
     std::optional<std::uint32_t> placeLocal = std::nullopt;
     std::vector<std::uint32_t> placePath = {};
+    // A variable read early, before a call in the same line could change it (BodyChecker::readWaitingVariables).
+    std::optional<std::uint32_t> readAs = std::nullopt;
 };
 
 // A call's arguments in its parameters' order, unnamed from the left, then each named one in its parameter; none if
@@ -324,6 +335,8 @@ struct Context {
     Scopes scopes;
     // The definitions, in file order.
     std::vector<FunctionInfo> functions;
+    // Whether any function has a `mut` parameter, so a call inside a line may change a variable the line reads.
+    bool anyMut = false;
     // Every copy, in the order made; each found from its definition's list.
     std::vector<CopyInfo> copies;
     // The copies whose bodies are open, the one being checked last, each paused at a call of the next.
@@ -492,7 +505,8 @@ private:
     program::LocalId newLocal(base::NameId name, program::Type type, base::Position at, LocalRole role);
     program::LocalId addLocal(base::NameId name, program::Type type, LocalRole role);
     void assign(std::uint32_t node);
-    std::optional<std::uint32_t> changeableLocal(const Operand& target, bool namesConst);
+    // `changer` is the function a call gives the target to, as a `mut` argument; empty for a line changing it itself.
+    std::optional<std::uint32_t> changeableLocal(const Operand& target, bool namesConst, std::string_view changer = {});
     void defineConst(std::uint32_t node);
     void takeBack(std::uint32_t formulaStart);
     Operand constNumber(const Operand& value, std::uint32_t formulaStart, std::uint32_t definitionNode,
@@ -625,6 +639,15 @@ private:
     Operand structComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand fieldNamed(std::uint32_t node, const Operand& whole, base::Span span);
     Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields);
+    // methods.cpp: methods, and what `mut` parameters are given.
+    Operand methodOn(const Operand& receiver, std::uint32_t definition, base::Span nameSpan);
+    static std::vector<Operand> withReceiver(const Operand& callee, std::vector<Operand> arguments);
+    void reportUncalledMethod(const Operand& method);
+    std::optional<std::uint32_t> methodNamed(program::Type type, base::NameId name) const;
+    void readWaitingVariables();
+    bool mutArgumentsApart(const FunctionInfo& called, const OrderedArguments& arguments);
+    program::InstructionId addressOf(const Operand& argument);
+    std::optional<diagnostics::Help> mutHelp(base::NameId name) const;
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
     UnpackedLine takeUnpackedLine(std::uint32_t node);
@@ -724,6 +747,8 @@ private:
     std::vector<std::uint32_t> rangeIntervals;
     std::vector<WrittenEnds> writtenEnds;
     std::vector<Operand> operands;
+    // How many of them, from the bottom, readWaitingVariables has gone through.
+    std::size_t readOperands = 0;
     std::vector<Frame> frames;
     std::vector<Block> blocks;
     // Indexed by local, counted from this body's first.

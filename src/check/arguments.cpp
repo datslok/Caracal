@@ -68,10 +68,13 @@ std::optional<OrderedArguments> BodyChecker::matchArguments(const FunctionInfo& 
     }
     bool fine = true;
     if (placed > count) {
+        // A method's `self` isn't written in the brackets, so it isn't counted.
+        const std::size_t unwritten = called.methodOf ? 1 : 0;
+        const std::size_t takes = count - unwritten;
         context.report(diagnostics::Kind::wrongArgumentCount, callee.span,
-                       std::format("`{}` {} {}{}, but was given {}", name, called.builds ? "has" : "takes", count,
-                                   (called.builds ? " field" : " argument") + std::string(count == 1 ? "" : "s"),
-                                   arguments.size()));
+                       std::format("`{}` {} {}{}, but was given {}", name, called.builds ? "has" : "takes", takes,
+                                   (called.builds ? " field" : " argument") + std::string(takes == 1 ? "" : "s"),
+                                   arguments.size() - unwritten));
         fine = false;
     }
     std::vector<std::optional<std::size_t>> given(count);

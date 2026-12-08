@@ -111,3 +111,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A loop of structs is broken at the field that closes it. Taking out the first step instead could leave another way round.
 - A struct's message says "`y` is missing", as decided; a function's still says "`f` needs an argument for `y`".
 - Planted bugs caught: the path read back to front, `:=` printed for `=`, the whole read kept, only the first field compared, two structs made one type, a loop of structs let through.
+
+### `methods-and-mut` (Dec 8 2026)
+
+- The user chose R: a field and a method never share a name, as things that aren't the same shouldn't be named the same.
+- A method is an ordinary function whose first argument stands before the dot, so copies, defaults and named arguments worked at once.
+- A `mut` parameter is the caller's own variable, by its address. `noalias` waits for its own step.
+- `mut` is the first thing that can change a variable in the middle of a line. Variables were read as late as possible, so `x + bump(x)` would have used the new `x`; those still waiting are now read before such a call. One read before an `and` had to come before the `and` itself, as its right side may never run.
+- The "can't change a parameter" message now offers `mut` too, beside copying into a variable.
+- A function's or method's name alone on a line, its brackets forgotten, did nothing in silence; it is an error now.
+- Planted bugs caught: no early read before a changing call, nor before `and`, nor of what a method is called on; a `mut` parameter made a copy; overlapping parts let through; a changed part read first; the call stack without the struct; a field and a method sharing a name.

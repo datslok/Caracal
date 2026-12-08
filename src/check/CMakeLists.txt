@@ -10,6 +10,7 @@ add_library(check STATIC
     expressions.cpp
     clamp.cpp
     maths.cpp
+    methods.cpp
     powers.cpp
     print.cpp
     recursion.cpp

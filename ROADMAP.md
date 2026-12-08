@@ -148,7 +148,8 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [ ] The rest of both files' open questions, each decided before the part that needs it (DESIGN.md "Still open")
     - [x] Our own `memcpy` and `memmove`, which LLVM calls to copy a large struct (building.md): `memory-copies`
     - [x] Small structs: fields, building, reading, changing, copying, printing, `==` (structs.md): `small-structs`
-    - [ ] Methods and `mut` parameters, with the overlap rule (parameters.md)
+    - [x] A field and a method never share a name (structs.md): `methods-and-mut`
+    - [x] Methods and `mut` parameters, with the overlap rule (parameters.md): `methods-and-mut`
     - [ ] A large struct passed by address and copied with `memcpy`, not field by field (OWNERSHIP.md)
     - [ ] Operators on your own types (structs.md)
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)

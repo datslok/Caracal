@@ -39,6 +39,11 @@ c.moveBy(Vec2(1, 0))
 
   A private field or method can be used only in its struct's file, which is its [module](modules.md). **Why:** the code that uses the field stays clean (`self.balance`, not Python's `self._balance`), as in C++, Java and Swift; public by default keeps the Python feel; one keyword for fields and methods means one rule to learn, and a struct shows the outside only what's meant to be used.
 
+- **Rule (the user's, Dec 8 2026): a field and a method never share a name.** With a field `area`, a method `area(self)` is an error, "`Circle` already has a field `area`".
+
+  **Why:** things that aren't the same shouldn't have the same name; names should be descriptive (the user's reason). And brackets forgotten in `c.area()` give an error, not a different number. Go and Zig do the same. Allowing it, the brackets telling them apart (Rust), was weighed: a stored value and the method giving it could share the natural name, but a forgotten `()` would silently read the stored one, and `c.area()` would mean either once a field can hold a function. Allowing it later breaks no program ([research](../research/STRUCTS.md)).
+- **As built** (told to the user, Dec 8 2026): `self` is always the first parameter and needs no type; fields and methods may come in any order; a struct needs at least one field.
+
 **Why no inheritance:** inheritance is best at "this is a kind of that"; interfaces are best at "this can do that", which is what games and simulations mostly ask. A `FlyingEnemy` is simply both `Flies` and `Enemy`, with no single parent to choose. It's also how Mewton's ECS and Whisker's driver tables already work.
 
 ## Building one

@@ -28,8 +28,8 @@ Operand BodyChecker::structComparison(lex::TokenKind op, base::Span opSpan, cons
     return structInfo(left.type).signatureBroken ? broken : partsComparison(op, opSpan, left, right);
 }
 
-// `v.x`: a field by its name; a misspelt one gets the closest as a fix. A struct with a mistake in its own lines may
-// be missing the field for that reason, so nothing more is said.
+// `v.x`: a field or a method by its name; a misspelt one gets the closest as a fix. A struct with a mistake in its own
+// lines may be missing the field for that reason, so nothing more is said.
 Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::Span span) {
     const Operand broken = {.kind = OperandKind::error, .span = span};
     const program::BuiltType& shape = context.program.types.shape(whole.type);
@@ -39,6 +39,10 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
         const auto field = static_cast<std::uint32_t>(found - shape.names.begin());
         return shape.parts[field] == Type::nothing ? broken : readPart(whole, field, span);
     }
+    const base::Span nameSpan = context.nodeSpan(node);
+    if (const std::optional<std::uint32_t> method = methodNamed(whole.type, wanted)) {
+        return methodOn(whole, *method, nameSpan);
+    }
     if (structInfo(whole.type).signatureBroken) {
         return broken;
     }
@@ -46,7 +50,9 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
     for (const base::NameId name : shape.names) {
         candidates.push_back(context.names.text(name));
     }
-    const base::Span nameSpan = context.nodeSpan(node);
+    for (const std::uint32_t method : structInfo(whole.type).methods) {
+        candidates.push_back(context.names.text(context.functions[method].name));
+    }
     std::vector<diagnostics::Help> help;
     if (const std::optional<std::size_t> closest = closestName(context.names.text(wanted), candidates)) {
         help.push_back(
@@ -54,8 +60,9 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
              .fix = diagnostics::Fix{.edits = {{.span = nameSpan, .text = std::string(candidates[*closest])}}}});
     }
     context.report(diagnostics::Kind::noSuchField, nameSpan,
-                   std::format("`{}` has no field `{}`; it has {}", context.names.text(shape.structName),
-                               context.names.text(wanted), listed(candidates)),
+                   std::format("`{}` has no field{} `{}`; it has {}", context.names.text(shape.structName),
+                               structInfo(whole.type).methods.empty() ? "" : " or method", context.names.text(wanted),
+                               listed(candidates)),
                    std::move(help));
     return broken;
 }
