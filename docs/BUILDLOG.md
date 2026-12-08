@@ -195,6 +195,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `last-for-end` (Dec 8 2026)
 
 - Claude kept tripping over keywords as names, so the user asked whether `last` would be better than `end`. Nothing indexes yet, so only the keyword and the docs changed. Three test programs had a variable called `last`; a count in the user's projects showed `end` is still the commoner name.
+- `no-first`: the user then weighed `first` beside it and chose to leave it out.
 
 ### `generic-blanks` (Dec 8 2026)
 
