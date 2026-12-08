@@ -134,3 +134,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user chose V: `v * n` works with `n` whole and `*` written for an f64, as `n * 0.5` does. It reuses the numbers' own `meets` and `widened`.
 - `n * v` with only `v * k` defined now gets the better help too, the swapped line to add.
+
+### `large-structs` (Dec 8 2026)
+
+- A large struct's value is now an address, all of it in `lower/`: the checker and the checked program are as they were.
+- Building gained most: 200 functions passing a 1600-byte struct took 72 s, now 0.35. LLVM was handed 200 separate numbers at every call.
+- Measured limits, not Odin's 16 bytes: 32 bytes and 8 numbers ([the table](architecture/large-structs.md)).
+- Our own `memcpy` had never been called by a program, and crashed on addresses not a multiple of 16 (MISTAKES.md); fixed.
+- The whole suite also passed once with every tuple and struct by address, but for the two tests of the limits themselves.
+- Planted bugs caught: a read never copied, a call's own change not counted, parts apart copied, a copy half as long. One got through, a part outliving the struct it lies in; it has a test now.

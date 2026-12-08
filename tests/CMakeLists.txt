@@ -29,6 +29,7 @@ add_executable(tests
     const_test.cpp
     types_test.cpp
     interval_test.cpp
+    large_struct_test.cpp
     range_test.cpp
     tuple_test.cpp
     method_test.cpp

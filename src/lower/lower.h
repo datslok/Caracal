@@ -14,6 +14,10 @@
 
 namespace lower {
 
+// What programs are built for, here and in codegen/: 64-bit Windows with Microsoft's conventions (__chkstk, CodeView,
+// what lld-link and Windows' debuggers expect, docs/research/BACKEND_WINDOWS.md).
+inline constexpr const char* windowsTriple = "x86_64-pc-windows-msvc";
+
 // The function Windows starts the program at; there's no C runtime's mainCRTStartup in between.
 inline constexpr const char* entryName = "caracalStart";
 

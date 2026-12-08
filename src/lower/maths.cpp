@@ -56,7 +56,7 @@ llvm::Value* BodyLowerer::madeWhole(const program::Instruction& instruction, llv
     parts.runtime.decimalDoesntFit(builder, value, typeOfValue(instruction.first), instruction.type,
                                    place(instruction.at));
     enter(fine);
-    return builder.CreateFPToSI(rounded, typeOf(instruction.type, parts.program.types, target->getContext()));
+    return builder.CreateFPToSI(rounded, parts.types.of(instruction.type));
 }
 
 /*

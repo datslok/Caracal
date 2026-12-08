@@ -88,6 +88,7 @@
 | [architecture/structs.md](architecture/structs.md) | Structs in the checker: a type of its own, built by a call's rules, its fields, `==`, its messages |
 | [architecture/methods.md](architecture/methods.md) | Methods and `mut` parameters: calls on a struct, changes by address, the overlap rule, reading left to right |
 | [architecture/own-operators.md](architecture/own-operators.md) | Operators on your own types: read as functions, found by their sides' types, `==` by hand |
+| [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/runtime.md](architecture/runtime.md) | The runtime: freestanding C++ built twice (clang's bitcode for programs, GCC for the compiler), merged on use |

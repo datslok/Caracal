@@ -3,6 +3,7 @@
 #include "lower/body.h"
 #include "lower/debug_locations.h"
 #include "lower/runtime.h"
+#include "lower/types.h"
 #include "lower/windows_calls.h"
 
 #include <llvm/IR/BasicBlock.h>
@@ -20,21 +21,32 @@ namespace {
 
 // Each function of the program, declared before any body is lowered, so calls may go either way. The script's lines
 // are a function too, which the entry calls.
-std::vector<llvm::Function*> declareFunctions(const program::Program& program, llvm::Module& module) {
+std::vector<llvm::Function*> declareFunctions(const program::Program& program, Types& types, llvm::Module& module) {
     llvm::LLVMContext& context = module.getContext();
     std::vector<llvm::Function*> functions;
     for (std::uint32_t index = 0; index < program.functions.size(); ++index) {
         const program::Function& function = program.functions[program::FunctionId{.value = index}];
         std::vector<llvm::Type*> parameters;
+        // A large result is written to a place the caller gives first.
+        const bool largeResult = types.isLarge(function.returnType);
+        if (largeResult) {
+            parameters.push_back(llvm::PointerType::get(context, 0));
+        }
         for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
             const program::Local& local = function.locals[program::LocalId{.value = parameter}];
-            parameters.push_back(local.byAddress ? llvm::PointerType::get(context, 0)
-                                                 : typeOf(local.type, program.types, context));
+            parameters.push_back(local.byAddress || types.isLarge(local.type) ? llvm::PointerType::get(context, 0)
+                                                                              : types.of(local.type));
         }
         const bool isScript = index == program.script.value;
         functions.push_back(llvm::Function::Create(
-            llvm::FunctionType::get(typeOf(function.returnType, program.types, context), parameters, false),
+            llvm::FunctionType::get(largeResult ? llvm::Type::getVoidTy(context) : types.of(function.returnType),
+                                    parameters, false),
             llvm::Function::InternalLinkage, isScript ? "caracal.script" : "caracal.function", module));
+        if (largeResult) {
+            functions.back()->addParamAttr(
+                0, llvm::Attribute::getWithStructRetType(context, types.of(function.returnType)));
+            functions.back()->addParamAttr(0, llvm::Attribute::NoAlias);
+        }
         if (function.fillsDefaults) {
             // Inlined at -O0 too, by LLVM's always-inliner; with no debug data of its own, its code takes the
             // call's place, so the call stack never shows it.
@@ -71,13 +83,22 @@ LoweredProgram lowerProgram(const program::Program& program, const source::Sourc
                             const base::Interner& names, const Options& options, llvm::LLVMContext& context) {
     LoweredProgram lowered = {.module = std::make_unique<llvm::Module>("program", context), .imports = {}};
     llvm::Module& module = *lowered.module;
+    // Before any code: a struct's size depends on it.
+    module.setTargetTriple(llvm::Triple(windowsTriple));
+    module.setDataLayout(module.getTargetTriple().computeDataLayout());
+    Types types(program.types, context, module.getDataLayout(), options);
     WindowsCalls windows(module, lowered.imports);
     Runtime runtime(module, windows);
     DebugLocations debug(module, files);
 
-    const std::vector<llvm::Function*> functions = declareFunctions(program, module);
-    const ProgramParts parts = {
-        .program = program, .names = names, .files = files, .functions = functions, .runtime = runtime, .debug = debug};
+    const std::vector<llvm::Function*> functions = declareFunctions(program, types, module);
+    const ProgramParts parts = {.program = program,
+                                .names = names,
+                                .files = files,
+                                .functions = functions,
+                                .types = types,
+                                .runtime = runtime,
+                                .debug = debug};
     for (std::uint32_t index = 0; index < program.functions.size(); ++index) {
         BodyLowerer(parts, program::FunctionId{.value = index}).lower();
     }

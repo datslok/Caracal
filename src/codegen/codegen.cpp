@@ -27,10 +27,6 @@ namespace codegen {
 
 namespace {
 
-// 64-bit Windows with Microsoft's conventions: __chkstk, CodeView, what lld-link and Windows' debuggers expect
-// (docs/research/BACKEND_WINDOWS.md).
-constexpr const char* windowsTriple = "x86_64-pc-windows-msvc";
-
 void initialiseX86() {
     static std::once_flag once;
     std::call_once(once, [] {
@@ -70,7 +66,7 @@ llvm::OptimizationLevel passLevel(int optimize) {
 
 std::unique_ptr<llvm::TargetMachine> windowsMachine(const Options& options) {
     initialiseX86();
-    const llvm::Triple triple(windowsTriple);
+    const llvm::Triple triple(lower::windowsTriple);
     std::string error;
     const llvm::Target* target = llvm::TargetRegistry::lookupTarget(triple, error);
     if (!target) {
