@@ -227,3 +227,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found while building: `x^-1` is a decimal for a whole `x`, so an interface's `^ -> ThisType` can't be trusted there; and a struct may name a method's parameters otherwise than the interface, so an argument by name is refused.
 - `design/structs.md` was full, so the interfaces' rules moved to `design/interfaces.md`, whole.
 - Planted bugs caught: two parameters sharing one type, a decimal where only whole numbers are asked for, a mistake told again in the copies, types not put in at a call, copies joining the program, defaults' helpers unchecked, a negative power let through, first-line messages swallowed. `==` taken as given when handing a value on had no test; now it has.
+
+### `ordered-before-private` (Dec 8 2026)
+
+- The user chose A: `<` with `Ordered` comes next, and `private` waits for phase 5's `import`, as in one file it hides nothing.
