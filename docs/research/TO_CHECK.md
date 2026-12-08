@@ -12,8 +12,8 @@ A claim without a date was written on Dec 1 2026.
 | Handmade Hero made hot reloading famous in C | building.md, hot reloading |
 | 3Blue1Brown makes his videos with Manim, his own Python library (Dec 8 2026) | plotting.md, explaining animations |
 | C# writes "from the end" as `^1` | syntax.md, ranges and `end` |
-| Fortran optimises well because arguments that change never overlap; numpy checks overlap and copies | functions.md, `mut` overlap |
-| Swift enforces exclusive access to a changed value; Swift marks a changed argument with `&` at the call | functions.md, DESIGN.md "Still open" |
+| Fortran optimises well because arguments that change never overlap; numpy checks overlap and copies | parameters.md, `mut` overlap |
+| Swift enforces exclusive access to a changed value; Swift marks a changed argument with `&` at the call | parameters.md, `mut` overlap and the call |
 | Windows leaves a process's parent number pointing at a parent that has exited, and reuses process numbers | building.md, Claude's runs carry a name tag |
 | Clang's fix-its and Rust's machine-applicable suggestions give exact edits; both have a JSON message form (Dec 2 2026) | errors.md, the compiler's messages |
 | Python's style guide (PEP 8) prefers brackets to a backslash for joining lines (Dec 2 2026) | syntax.md, only brackets join lines |

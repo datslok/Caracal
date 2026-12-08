@@ -137,6 +137,15 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [x] `docs/design/` read rule by rule: what was decided but had no line here now has one: `design-audit`
 - [x] Decimals, `sin` and powers as machine code made once: `projectile.car` builds in 22 ms, not 137 ([RUNTIME_OBJECTS.md](docs/research/RUNTIME_OBJECTS.md)): `runtime-build-time`
 - [ ] Structs, interfaces, `private`; moves, `.copy()`, `mut` and its overlap rule
+    - [x] Researched ([STRUCTS.md](docs/research/STRUCTS.md), [OWNERSHIP.md](docs/research/OWNERSHIP.md)) and the first questions decided: `research-structs`
+        - [x] A function that stores a big value says `keep` on the parameter (parameters.md); the word reserved: `research-structs`
+        - [x] An operator may have several versions, picked by type; a function has one (structs.md): `research-structs`
+        - [x] An operator is defined as it is used, `(v: Vec2) * (k: f64) := ...` (structs.md): `research-structs`
+        - [x] Building a struct follows a call's rules: by name or position, defaults, none left out (structs.md): `research-structs`
+        - [x] `==` and printing work on every struct by themselves (structs.md): `research-structs`
+        - [x] A small value read and changed by one call is copied first, `ball.moveBy(ball.velocity)` (parameters.md): `research-structs`
+        - [x] A call writes nothing for `mut`, as for `keep` (parameters.md): `research-structs`
+    - [ ] The rest of both files' open questions, each decided before the part that needs it (DESIGN.md "Still open")
     - [ ] Our own `memcpy` and `memmove`, which LLVM calls to copy a large struct (building.md), before the first one
 - [ ] `a if c else b` (syntax.md); functions as values, `x => x^2` (functions.md)
 - [ ] Generics: `biggest[T: Ordered](a: T, b: T)` and `where` (functions.md), with interfaces

@@ -8,7 +8,8 @@
 | [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, brackets |
 | [design/intervals.md](design/intervals.md) | Intervals and ranges: `..`, open ends, `by`, `in`, empty ones, their type; slices and `end` |
 | [design/tuples.md](design/tuples.md) | Tuples: parts named or not, read, changed, compared, unpacked |
-| [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped and `mut` parameters |
+| [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped parameters |
+| [design/parameters.md](design/parameters.md) | Parameters: look, `mut`, `keep`, and the overlap rule |
 | [design/names.md](design/names.md) | Names and maths symbols |
 | [design/numbers.md](design/numbers.md) | Numbers and units of measure |
 | [design/powers.md](design/powers.md) | Powers, `^`: whole and decimal, correctly rounded, the exponent's types |
@@ -40,6 +41,8 @@
 | [research/NAMED_ARGUMENTS.md](research/NAMED_ARGUMENTS.md) | Named arguments and defaults: order, evaluation order, where defaults may stand, how they compile |
 | [research/UNTYPED_PARAMETERS.md](research/UNTYPED_PARAMETERS.md) | Building untyped parameters: what keys a copy, uncalled bodies, errors and warnings inside copies, limits, size |
 | [research/TUPLES.md](research/TUPLES.md) | Building tuples: one part by position, printing, comparing, swap by unpacking, nesting, wrong counts, the nested-copies limit, LLVM |
+| [research/STRUCTS.md](research/STRUCTS.md) | Structs as a user sees them: building one, operators, `==` and printing, methods, generic structs, interfaces, embedding, messages |
+| [research/OWNERSHIP.md](research/OWNERSHIP.md) | Ownership in detail: keeping an argument, when values are freed, moves, passing, the `mut` overlap rule, structs in LLVM |
 | [research/CONSTANTS.md](research/CONSTANTS.md) | The type a `const` has: Go's, Odin's and Zig's untyped constants |
 | [research/POWERS.md](research/POWERS.md) | Powers: LLVM libc's correctly rounded `pow`, a decimal to a whole power, mixed types, overflow, special cases |
 | [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |

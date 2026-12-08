@@ -89,3 +89,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `print`'s options went through one function for every kind of value, which carried 17 KB into a program printing whole numbers in columns; now one function a kind, 1.5 KB.
 - Planted bugs caught: the maths functions not told pure; no section per function; `decimals` bringing the table of powers of ten; a negative cell without its minus worked out; `inf` and `-inf` swapped.
 - checker.md was at its budget: calls, defaults and copies split out into calls.md, and what it had no room for written in.
+
+### `research-structs` (Dec 8 2026)
+
+- Two research passes, side by side: structs as a user sees them (STRUCTS.md) and ownership underneath (OWNERSHIP.md), each also looking for holes in the decided rules. The largest: nothing let a function store a big value, so not even `list.append(text)` had a rule. The rest are in DESIGN.md, "Still open".
+- Seven decisions, the user's: `keep`, versions of operators only, an operator defined as it is used, building as a call, `==` and printing automatic, a small value copied when one call reads and changes it, no `mut` at a call.
+- `mut` at the call was first recommended. The user asked whether a function's logic doesn't already show it; a call alone on a line does, so the recommendation changed.
+- `keep` is reserved now. Its test failed before the word was added to the list.
+- `mut` and `keep` moved from functions.md, near its budget, to parameters.md.

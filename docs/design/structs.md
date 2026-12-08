@@ -41,6 +41,39 @@ c.moveBy(Vec2(1, 0))
 
 **Why no inheritance:** inheritance is best at "this is a kind of that"; interfaces are best at "this can do that", which is what games and simulations mostly ask. A `FlyingEnemy` is simply both `Flies` and `Enemy`, with no single parent to choose. It's also how Mewton's ECS and Whisker's driver tables already work.
 
+## Building one
+
+**Rule (the user's, Dec 8 2026): building a struct follows a function call's rules:** `Particle(mass = 2.0, charge = 0.5)` or `Particle(2.0, 0.5)`, in the order the fields are written. Leaving out a field without a default is an error, "`charge` is missing", never a silent zero; a field may have a default, `charge: f64 = 0.0`, under the [rules for parameters](functions.md).
+
+**Why:** one rule for functions and structs, and `Vec2(1, 2)` stays short; names are there whenever they help. Python and Mojo do the same. Names required unless the struct is marked (near Swift's and Nim's always) was weighed: mass and charge can't be mixed up silently, nor change meaning when the struct's lines are swapped, but it needs a mark for types like `Vec2`, and functions would still allow the same mix-up ([research](../research/STRUCTS.md)).
+
+## Printing and `==`
+
+**Every struct prints by itself, as it is written** (told to the user with the rule below, Dec 8 2026): `Particle(mass = 2.0, charge = 0.5)`, so it can be pasted back, as a [tuple](tuples.md) can. Whether private fields show is still open.
+
+**Rule (the user's, Dec 8 2026): `==` works on every struct by itself, field by field;** one written by hand, `(a: Account) == (b: Account) := a.number == b.number`, is used instead. `!=` always follows from `==`.
+
+**Why:** two vectors are equal when their components are, as in maths and as tuples already compare; there is nothing to write, and it never forgets a field added later. Python's dataclasses and Nim do the same. Asking for it (Swift, Rust) was weighed: `==` exists only where someone thought about what "equal" means, as two accounts with one balance aren't the same account, but nearly every struct would write it, and one written by hand goes quietly wrong when a field is added. A struct holding `nan` isn't equal to itself, as `nan` isn't ([research](../research/STRUCTS.md)).
+
+## Operators on your own types
+
+**Rule (the user's, Dec 8 2026): an operator may have several versions, picked by the types beside it; a function's name never does.** `v * 2` and `v * w` are two versions of `*`, while a second `area(...)` in a file is "`area` is already defined on line 3"; each shape has its own method, `c.area()` and `s.area()`.
+
+**Why:** vectors need more than one `*`, while a function's name keeps meaning one thing, so a reader or an agent finds its one definition, an accidental second one is caught, and errors stay short. Versions of every function (Julia, C++) were weighed: `area(c)` reads like maths and anyone can teach `sqrt` a type of their own, but a reader must know `x`'s type to find the `area(x)` that runs, "none of the 9 versions of `area` fits" is a long error, and rules are needed for which wins when two fit. Moving to it later breaks no program; moving back would. One `*` asking the type inside itself was left out: a new type could join only by editing someone else's code ([research](../research/STRUCTS.md)).
+
+**Rule (the user's, Dec 8 2026): an operator is defined the way it's used,** each side in brackets with its type:
+
+```
+(v: Vec2) * (k: f64) := Vec2(v.x * k, v.y * k)
+(k: f64) * (v: Vec2) := v * k
+(a: Vec2) + (b: Vec2) := Vec2(a.x + b.x, a.y + b.y)
+-(v: Vec2) := Vec2(-v.x, -v.y)
+```
+
+- **Each order is its own line:** without the second, `3.0 * v` is an error whose help gives that line. Caracal never swaps the sides itself: for matrices AB isn't BA, and no language studied does it.
+
+**Why:** it's how a maths book defines an operation, **v** · k ≔ (v₁k, v₂k), both sides alike, and the left side looks like the code that uses it. Weighed: inside the struct with `self`, `self * (k: f64) := …`, which keeps all a `Vec2` can do in one place but fills formulas with `self.`, and a matrix times a vector belongs to two structs; and the symbol as a function's name, `*(v: Vec2, k: f64) := …` (much as Julia and Swift), the shape of every other function but the least like maths. Against it: a new shape of definition, starting with a bracket ([research](../research/STRUCTS.md)).
+
 ## Reflection while compiling
 
 **Rule (the user's): code can loop over a struct's fields, and the compiler unrolls the loop while compiling.**

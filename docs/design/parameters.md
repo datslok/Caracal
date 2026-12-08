@@ -1,0 +1,56 @@
+# Parameters: look, `mut` or `keep`
+
+Part of [Caracal's design](../DESIGN.md). What a [function](functions.md) may do with what it is given. Every decision here is the user's, made on Dec 1 2026 unless a section says otherwise.
+
+## `mut` on parameters
+
+```
+step(particles: mut List[Particle], dt: f64) :=
+    for p in mut particles:
+        p.position += p.velocity * dt
+```
+
+A function may change what it's given only if the parameter says `mut`. You can't see inside a function you call, so this is the one place where a "may change" mark really protects you, and ownership needs it to keep borrows safe.
+
+A call never copies its arguments: a parameter is a temporary second name for the caller's own value, which is how `step` moves *your* particles. Without `mut` the function may only look, so `summarize(data)` is guaranteed to leave `data` as it was (in Python a helper can quietly sort your list).
+
+**Rule (the user's, Dec 1 2026): something passed as `mut` can't also arrive through another parameter of the same call.** Looking is safe to share; changing is safe only alone:
+
+```
+multiply(a: Matrix, b: Matrix, result: mut Matrix) := ...
+multiply(m, m, m)            # error: m is changed through result while read through a
+m2 := multiply(m, m)         # fine
+collide(ps[i], ps[j])        # both mut: checked while running, stops if i == j
+update(world.particles, world.forces)   # different fields never overlap: fine
+```
+
+An error when the compiler can see it; a stop with a message while running when it can't, as with two elements of one list. **Why:** `multiply(m, m, m)` would overwrite entries of `m` it still has to read, a wrong answer with no error. Knowing a changed value never overlaps anything else also lets the compiler optimise as Fortran does *(from memory)*, with none of numpy's run-time overlap checks and hidden copies *(from memory)*. Swift enforces the same rule *(from memory)*.
+
+**Rule (the user's, Dec 8 2026): a small value read by such a call is copied first, by itself,** so the natural line works; only a big one is the error above:
+
+```
+ball.moveBy(ball.velocity)   # fine: the two numbers are copied, then the ball moves
+```
+
+The copy is made only when the two overlap. **Why:** the line is common in games and nothing in it is wrong; it's the line already drawn, small values copy silently and [big ones never do](memory.md). No exception at all was weighed: one rule, but an extra `d := ball.velocity` each time. Rust and Swift allow such lines too ([research](../research/OWNERSHIP.md)). Two `mut` parameters given the same value stay an error, small or not.
+
+**Rule (the user's, Dec 8 2026): the call writes nothing for `mut`:** `normalize(v)`, not `normalize(mut v)`; methods neither, `ball.moveBy(d)`. **Why:** what a function changes should be clear from its name and logic (the user's reason), and its use shows most of the rest: a call alone on a line must change something, `w := normalize(v)` gives something back. Calls stay short as in Python, and `mut` and `keep` follow one rule, written once, where the function is. The mark (Swift's `&`, Rust, C#) was weighed: it shows the change where one call both changes and gives back, `x := nextRandom(seed)`, or takes several things, `multiply(a, b, c)`, but a method or a good name usually does too. An editor may show it later. Adding the mark later would break programs ([research](../research/OWNERSHIP.md)).
+
+## `keep` on parameters
+
+**Rule (the user's, Dec 8 2026): a function that keeps a big value says `keep` on the parameter; the call writes nothing.** Keeping is storing it somewhere that outlives the call:
+
+```
+addMesh(world: mut World, mesh: keep Mesh) :=
+    world.meshes.append(mesh)
+
+addMesh(world, ship)           # ship belongs to world now
+print(ship)                    # error: addMesh kept ship; pass ship.copy() to still have it
+addMesh(world, ship.copy())    # instead: world keeps a copy
+```
+
+- **A small value is copied,** so the caller still has it ([what is big](memory.md)).
+- **Storing a parameter without `keep` is an error giving the fix:** "`addMesh` stores `mesh`, so write `mesh: keep Mesh`".
+- **Building a struct always keeps what it's given,** with no word written: `Model(mesh = ship)`.
+
+**Why:** the first line says the whole promise, look, `mut` or `keep`, and calls read as in Python. A use after the hand-over is an error before the program runs, so the call needs no mark; `addMesh(world, keep ship)`, as Mojo's `^` and C++'s `std::move`, was weighed: the hand-over shows, but every `append` of a big value writes it. Worked out from the body was weighed too: nothing to write, but one changed line inside breaks callers in other files, and an interface has no body. Swift's `consuming` and Hylo's `sink` work as `keep` does ([research](../research/OWNERSHIP.md)).

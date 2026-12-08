@@ -121,26 +121,4 @@ help: fib(n: i64) -> i64 :=
   A tuple's own rules, writing, reading, changing, comparing and unpacking one: [tuples](tuples.md).
 - **A function is a value.** `square(x: f64) := x^2` means the same as giving `square` an unnamed function. Unnamed functions are passed straight in, such as `integrate(x => exp(-x^2), 0 .. 10)`. They use `=>`, "maps to" (x ↦ x²); `->` belongs to types.
 
-## `mut` on parameters
-
-```
-step(particles: mut List[Particle], dt: f64) :=
-    for p in mut particles:
-        p.position += p.velocity * dt
-```
-
-A function may change what it's given only if the parameter says `mut`. You can't see inside a function you call, so this is the one place where a "may change" mark really protects you, and ownership needs it to keep borrows safe.
-
-A call never copies its arguments: a parameter is a temporary second name for the caller's own value, which is how `step` moves *your* particles. Without `mut` the function may only look, so `summarize(data)` is guaranteed to leave `data` as it was (in Python a helper can quietly sort your list).
-
-**Rule (the user's, Dec 1 2026): something passed as `mut` can't also arrive through another parameter of the same call.** Looking is safe to share; changing is safe only alone:
-
-```
-multiply(a: Matrix, b: Matrix, result: mut Matrix) := ...
-multiply(m, m, m)            # error: m is changed through result while read through a
-m2 := multiply(m, m)         # fine
-collide(ps[i], ps[j])        # both mut: checked while running, stops if i == j
-update(world.particles, world.forces)   # different fields never overlap: fine
-```
-
-An error when the compiler can see it; a stop with a message while running when it can't, as with two elements of one list. **Why:** `multiply(m, m, m)` would overwrite entries of `m` it still has to read, a wrong answer with no error. Knowing a changed value never overlaps anything else also lets the compiler optimise as Fortran does *(from memory)*, with none of numpy's run-time overlap checks and hidden copies *(from memory)*. Swift enforces the same rule *(from memory)*.
+What a function may do with what it is given, look, change it (`mut`) or keep it (`keep`): [parameters](parameters.md).

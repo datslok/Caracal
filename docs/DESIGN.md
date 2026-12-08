@@ -37,7 +37,8 @@ It has three jobs, and every decision is weighed against all three:
 | [Syntax](design/syntax.md) | The four symbols, indentation, `:=` and `=`, `const`, brackets |
 | [Intervals](design/intervals.md) | Intervals `a .. b` and ranges `a .. b by c`: open ends, `in`, empty ones, their type; slices and `end` |
 | [Tuples](design/tuples.md) | Several values in one: parts named or not, read, changed, compared, unpacked |
-| [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters, `mut` parameters |
+| [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters |
+| [Parameters](design/parameters.md) | What a function may do with what it is given: look, `mut`, `keep`, and the overlap rule |
 | [Names and maths symbols](design/names.md) | How names are written (Greek, subscripts, primes), maths symbols and superscripts |
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Powers](design/powers.md) | `^`: whole and decimal powers, correctly rounded, the exponent's types |
@@ -58,6 +59,17 @@ It has three jobs, and every decision is weighed against all three:
 
 To decide, roughly in this order:
 
+- **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), in phase 4, with these holes found in the decided rules (Dec 8 2026):
+  - "Big" is defined by lists, dictionaries, sets and text, so a struct holding only a file handle would be copied silently and closed twice; `shared` fields, functions that own what they captured, tuples holding lists and large fixed-size arrays aren't placed
+  - `biggest(a, b) := a if a > b else b` gives back a borrow when `a` and `b` are text
+  - A window needs more than "`u` can't change size": with `part := lists[0][1 .. 3]`, `lists[0] = other` frees what `part` sees
+  - The `mut` overlap rule covers one call's parameters only: not what a function value captured, two `shared` names of one object, a window beside its list, or `f(a, grow(a))`; with LLVM's `noalias` each would be a wrong program
+  - "Never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
+  - Swapping big elements, `ps[i], ps[j] = ps[j], ps[i]`, moves out of a list, `i == j` included
+- **Structs' open questions** ([research](research/STRUCTS.md), its last section), in phase 4, with what the decided rules don't fit yet (Dec 8 2026):
+  - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted
+  - `Ordered` and `Numeric` need a way to say "the same type as me", and operators listed in an interface
+  - Interfaces matched by shape: Mojo had them and removed them, Go praises them; with `use`, a lent method can make a struct fit an interface by accident
 - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
 - What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built
 - A function that ends by calling itself, endlessly: at `-O2` LLVM makes it a loop, which hangs instead of running out of stack ([building](design/building.md))
@@ -76,5 +88,4 @@ To decide, roughly in this order:
 - Smaller ones kept in their topic files: a "nothing" value ([names](design/names.md)); the GPU call's spelling ([building](design/building.md))
 - The function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))
 - Smaller ones from the number rules ([research](research/NUMBER_RULES.md)), for when they're built: unpacking a tuple by name (Julia's `(; high, low) = r`); Python's `/` and `*` marking parameters only unnamed or only named; whether a function passed as a value keeps its defaults (C++ and Swift drop them); a decimal range by its number of points (numpy's `linspace`)
-- Whether a call also writes `mut` (`move(mut ball)`), so a change shows at the call too, as Swift's `&` does *(from memory)*
 - A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([memory](design/memory.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))
