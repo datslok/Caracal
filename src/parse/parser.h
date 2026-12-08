@@ -123,6 +123,7 @@ private:
     bool parseFunction();
     bool parseParameters();
     bool parseReturnType();
+    bool parseBlanksAfterName();
     bool parseBlanks();
     bool parseWhere();
     bool parseFunctionBody();
@@ -155,6 +156,8 @@ private:
     bool parseUnpackParts(bool inBrackets);
     bool parseUnpackPart();
     bool startsUnpacking() const;
+    std::uint32_t afterBlanks() const;
+    bool startsStructWithBlanks() const;
     bool startsFunction() const;
     bool startsHeader() const;
     bool changesSomething() const;

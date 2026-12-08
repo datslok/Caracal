@@ -353,7 +353,8 @@ void BodyChecker::prepareCall(std::uint32_t node) {
     const std::size_t calleeAt = firstArgument - 2;
     const OperandKind kind = operands[calleeAt].kind;
     const bool throughValue = typeOf(operands[calleeAt]) && context.program.types.isFunction(operands[calleeAt].type);
-    if (kind != OperandKind::function && kind != OperandKind::method && kind != OperandKind::type && !throughValue) {
+    const bool isStruct = kind == OperandKind::type || kind == OperandKind::structWithBlanks;
+    if (kind != OperandKind::function && kind != OperandKind::method && !isStruct && !throughValue) {
         return;
     }
     for (std::size_t index = firstArgument; index < operands.size(); ++index) {

@@ -219,3 +219,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `research-struct-blanks` (Dec 9 2026)
 
 - How to build `Pair[T]`: a type is its definition and what fills its blanks, as in Rust. Matching `Pair[T]` with `Pair[f64]` does tuples, `p: (T, T)`, the same way, so that step joined this one.
+
+### `struct-blanks` (Dec 9 2026)
+
+- Each kind, `Pair[f64]`, has a definition of its own, as if written by hand: building, defaults, `==` and printing worked at the first build, with no code of their own.
+- A condition on a written type, `Sum[bool]`, is checked last, as whether a type has a `+` can need a body checked first. A line inside a generic function is kept as it is where written, so its mistake is told once, about `T`.
+- `grow(p) := grow(Pair(p, p))` stops at the limit of 128, its types written as `Pair[Pair[Pair[…]]]`.
+- The every-type test has a `Couple[f64]` among its values.
+- Planted bugs caught: fields never given to a kind named early, a condition dropped, a line's first type kept, a struct in a blank not held, `T` meaning nothing in a default, a blank kept in what a call gives, a condition's body not waited for. The last had no test; it has one now.

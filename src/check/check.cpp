@@ -83,8 +83,8 @@ bool mayDefineOperator(const Context& context, std::uint32_t node) {
 
 // The roots of a struct's or an interface's lines, in order, those that couldn't be read too.
 std::vector<std::uint32_t> memberLines(const TreeShape& shape, const parse::NodeRange& structure) {
-    // The struct's start and its block's come first, the block's end and the struct's node last.
-    const auto blockStart = static_cast<std::uint32_t>(structure.begin + 1);
+    // The block's end and the struct's node come last.
+    const std::uint32_t blockStart = shape.subtreeBegin(static_cast<std::uint32_t>(structure.end - 2));
     std::vector<std::uint32_t> lines;
     for (auto root = static_cast<std::uint32_t>(structure.end - 3); root > blockStart;
          root = shape.subtreeBegin(root) - 1) {
@@ -130,6 +130,14 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
         if (context.node(last).kind == parse::NodeKind::structure) {
             const auto id = static_cast<std::uint32_t>(context.functions.size());
             const base::NameId name = context.nameAt(first);
+            if (context.node(first + 1).kind == parse::NodeKind::blanksStart) {
+                // Its type waits for its blanks (readStructBlanks).
+                const base::Span span = context.nodeSpan(first);
+                const bool bound = bindGlobal(context, name, span, BindingKind::structWithBlanks, id);
+                context.functions.push_back(
+                    {.builds = Type::nothing, .nodes = statement, .name = name, .nameSpan = span, .bound = bound});
+                continue;
+            }
             const Type type = context.program.types.intern(
                 {.kind = program::BuiltKind::structure, .structName = name, .definition = id});
             FunctionInfo info = {.builds = type,
@@ -219,25 +227,39 @@ LabelPart labelPartAt(Context& context, const TreeShape& shape, std::uint32_t pa
     }
 }
 
-// `Interval[f64]` in a function's first line: the label's name, `[`, the parts, `]`.
-std::optional<Type> boxTypeAt(Context& context, const TreeShape& shape, std::uint32_t indexRoot) {
+std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot);
+
+// `Interval[f64]` or `Pair[f64]` in a function's first line: the label's name, `[`, the parts, `]`.
+std::optional<Type> labelledTypeAt(Context& context, const TreeShape& shape, std::uint32_t indexRoot) {
     const std::uint32_t begin = shape.subtreeBegin(indexRoot);
     const base::Span labelSpan = context.nodeSpan(begin);
     const Binding& label =
         context.node(begin).kind == parse::NodeKind::name ? context.scopes.find(context.nameAt(begin)) : Binding{};
-    if (label.kind != BindingKind::box) {
+    const bool isStruct = label.kind == BindingKind::structWithBlanks;
+    if (label.kind == BindingKind::type) {
+        context.reportNoBlank(labelSpan);
+        return std::nullopt;
+    }
+    if (label.kind != BindingKind::box && !isStruct) {
         context.report(diagnostics::Kind::notAType, labelSpan, "expected a type, such as i64 or f64");
         return std::nullopt;
     }
-    std::vector<LabelPart> parts;
+    std::vector<std::uint32_t> roots;
     // The parts' roots, last first: each subtree ends just before the next.
     for (std::uint32_t node = indexRoot - 1; node > begin + 1; node = shape.subtreeBegin(node) - 1) {
-        parts.insert(parts.begin(), labelPartAt(context, shape, node));
+        roots.insert(roots.begin(), node);
+    }
+    std::vector<LabelPart> parts;
+    for (const std::uint32_t root : roots) {
+        const base::Span span = joined(context.nodeSpan(shape.subtreeBegin(root)), context.nodeSpan(root));
+        parts.push_back(isStruct ? LabelPart{.type = typeAt(context, shape, root), .span = span}
+                                 : labelPartAt(context, shape, root));
+    }
+    if (isStruct) {
+        return context.writtenKind(label.id, labelSpan, parts);
     }
     return context.boxType(static_cast<program::BuiltKind>(label.id), labelSpan, parts);
 }
-
-std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot);
 
 // `(low: f64, high: f64)` in a function's first line: each part's name if given, then its type.
 std::optional<Type> tupleTypeAt(Context& context, const TreeShape& shape, std::uint32_t tupleRoot) {
@@ -274,7 +296,7 @@ std::optional<Type> tupleTypeAt(Context& context, const TreeShape& shape, std::u
 // A type written in a function's first line: a name, i64 or f64, a box's label, `Interval[f64]`, or a tuple's type.
 std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
     if (context.node(typeRoot).kind == parse::NodeKind::index) {
-        return boxTypeAt(context, shape, typeRoot);
+        return labelledTypeAt(context, shape, typeRoot);
     }
     if (context.node(typeRoot).kind == parse::NodeKind::tuple) {
         return tupleTypeAt(context, shape, typeRoot);
@@ -299,6 +321,9 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
         return static_cast<Type>(binding.id);
     case BindingKind::box:
         context.reportBareBox(static_cast<program::BuiltKind>(binding.id), span);
+        return std::nullopt;
+    case BindingKind::structWithBlanks:
+        context.reportBareStruct(binding.id, span);
         return std::nullopt;
     case BindingKind::interface:
         context.reportInterfaceAsType(span);
@@ -448,7 +473,7 @@ void readBlanks(Context& context, FunctionInfo& info) {
     }
 }
 
-// A blank no parameter is: a call couldn't say what it stands for.
+// A blank no parameter, or no field, is: a call couldn't say what it stands for.
 void reportUnusedBlanks(Context& context, FunctionInfo& info) {
     for (std::size_t index = 0; index < info.blanks.size(); ++index) {
         if (info.signatureBroken || std::ranges::contains(info.parameterBlanks, std::optional(index))) {
@@ -456,7 +481,8 @@ void reportUnusedBlanks(Context& context, FunctionInfo& info) {
         }
         const std::string_view name = context.names.text(info.blanks[index].name);
         context.report(diagnostics::Kind::blankDefinition, info.blanks[index].span,
-                       std::format("no parameter is a `{0}`, so a call can't say what `{0}` is", name),
+                       std::format("no {1} is a `{0}`, so a call can't say what `{0}` is", name,
+                                   info.builds ? "field" : "parameter"),
                        {{.text = std::format("give it to one, as in `x: {}`, or take it out", name)}});
         info.signatureBroken = true;
     }
@@ -716,12 +742,44 @@ void readInterface(Context& context, InterfaceInfo& interface) {
     }
 }
 
+// A struct's blanks, and the type it is inside itself, `Pair[T]`; before any type is read, as one may be `Pair[f64]`.
+void readStructBlanks(Context& context, std::uint32_t definition) {
+    FunctionInfo& info = context.functions[definition];
+    const TreeShape shape(context.tree, info.nodes);
+    info.bodyBegin = shape.subtreeBegin(static_cast<std::uint32_t>(info.nodes.end - 2));
+    context.scopes.open();
+    readBlanks(context, info);
+    context.scopes.close();
+    std::vector<Type> placeholders;
+    for (const Blank& blank : info.blanks) {
+        placeholders.push_back(blank.placeholder);
+    }
+    info.builds = context.kindOf(definition, std::move(placeholders));
+    info.returnWritten = true;
+    info.writtenReturnType = info.builds;
+}
+
 // A struct's fields, which also become its type's; a line that couldn't be read may be a field, so its struct's
 // mistakes stay silent. A mistake inside a method's body is the method's own.
 void readFields(Context& context, FunctionInfo& info) {
     const TreeShape shape(context.tree, info.nodes);
     std::vector<Member> members;
+    context.scopes.open();
+    for (const Blank& blank : info.blanks) {
+        context.scopes.define(blank.name, {.kind = BindingKind::type,
+                                           .id = static_cast<std::uint32_t>(blank.placeholder),
+                                           .definedAt = blank.span.start});
+    }
     for (const std::uint32_t line : memberLines(shape, info.nodes)) {
+        const parse::NodeKind kind = context.node(line).kind;
+        const bool isMethod = kind == parse::NodeKind::function;
+        if (!info.blanks.empty() && (isMethod || kind == parse::NodeKind::implementsLine)) {
+            context.report(
+                diagnostics::Kind::notBuiltYet, context.nodeSpan(shape.subtreeBegin(line)),
+                std::format("{} in a struct with a blank isn't built yet", isMethod ? "a method" : "`implements`"));
+            info.signatureBroken = true;
+            continue;
+        }
         if (readParameter(context, shape, info, line)) {
             addMember(context, info, members, {.name = info.parameterNames.back(), .isMethod = false},
                       info.parameterSpans.back());
@@ -741,17 +799,27 @@ void readFields(Context& context, FunctionInfo& info) {
                                    context.names.text(info.name)));
         info.signatureBroken = true;
     }
+    context.scopes.close();
+    reportUnusedBlanks(context, info);
     std::vector<Type> fields;
-    for (const std::optional<Type>& field : info.parameterTypes) {
-        fields.push_back(field.value_or(Type::nothing));
+    for (std::size_t field = 0; field < info.parameterTypes.size(); ++field) {
+        const std::optional<std::size_t> blank = info.parameterBlanks[field];
+        fields.push_back(blank ? info.blanks[*blank].placeholder : info.parameterTypes[field].value_or(Type::nothing));
     }
     context.program.types.setFields(*info.builds, std::move(fields), info.parameterNames);
 }
 
-// The definitions of the structs a value of this type holds side by side: a struct's own, or those in a tuple's parts.
+// The definitions of the structs a value of this type holds side by side: a struct's own, and those in
+// its blanks, as some field holds each blank; or those in a tuple's parts.
 void addStructsHeld(const Context& context, Type type, std::vector<std::uint32_t>& held) {
+    if (context.isPlaceholder(type)) {
+        return;
+    }
     if (context.program.types.isStruct(type)) {
         held.push_back(context.program.types.shape(type).definition);
+        for (const Type blankType : context.program.types.shape(type).blankTypes) {
+            addStructsHeld(context, blankType, held);
+        }
     } else if (context.program.types.isTuple(type)) {
         for (const Type part : context.program.types.shape(type).parts) {
             addStructsHeld(context, part, held);
@@ -822,7 +890,7 @@ void reportStructsHoldingThemselves(Context& context) {
     std::vector<std::vector<std::uint32_t>> held(context.functions.size());
     std::vector<bool> walked(context.functions.size(), false);
     for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
-        if (!context.functions[id].builds) {
+        if (!context.functions[id].builds || context.functions[id].oneKindOf) {
             continue;
         }
         walked[id] = true;
@@ -932,6 +1000,23 @@ void checkImplements(Context& context) {
     checkWaitingCopies(context);
 }
 
+// Each type written in a struct's blank with a condition; last, once each line has its types where it is written.
+void checkWrittenConditions(Context& context) {
+    context.checkingWritten = true;
+    for (const auto& [at, written] : context.writtenConditions) {
+        std::optional<std::uint32_t> needed;
+        do {
+            BodyChecker checker(context, std::nullopt, std::nullopt);
+            needed = checker.checkWrittenCondition(at.second, written);
+            checker.finishConsts();
+            if (needed) {
+                checkFrom(context, startBody(context, *needed), *needed);
+            }
+        } while (needed);
+    }
+    context.checkingWritten = false;
+}
+
 /*
  * Each unnamed function no call made a copy of, its inputs anything: `adder[T](k: T) := x => k + x`. As a copy, so one
  * mistake in several bodies that made it is told once, with the calls behind them. The copies its own calls make are
@@ -974,7 +1059,7 @@ void checkUncalledUnnamed(Context& context) {
 void checkWhereWritten(Context& context) {
     context.checkingWritten = true;
     for (std::uint32_t definition = 0; definition < context.functions.size(); ++definition) {
-        if (!context.functions[definition].standIns.empty()) {
+        if (!context.functions[definition].standIns.empty() && !context.functions[definition].builds) {
             const std::vector<Type> standIns = context.functions[definition].standIns;
             const std::optional<std::uint32_t> made = context.copyFor(definition, standIns);
             context.functions[definition].writtenCopy = made;
@@ -1064,12 +1149,20 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
                        .scriptVariables = std::vector<std::optional<ScriptVariable>>(names.size())};
     defineBuiltIns(context);
     const std::vector<parse::NodeRange> scriptStatements = collectDefinitions(context);
-    for (FunctionInfo& info : context.functions) {
-        if (info.builds) {
-            readFields(context, info);
+    // The kinds of structs with blanks join the list as they are named.
+    const std::size_t definitions = context.functions.size();
+    for (std::uint32_t id = 0; id < definitions; ++id) {
+        if (context.functions[id].builds == Type::nothing) {
+            readStructBlanks(context, id);
+        }
+    }
+    for (std::uint32_t id = 0; id < definitions; ++id) {
+        if (context.functions[id].builds) {
+            readFields(context, context.functions[id]);
         }
     }
     reportStructsHoldingThemselves(context);
+    context.giveWaitingFields();
     for (InterfaceInfo& interface : context.interfaces) {
         if (!interface.builtIn) {
             readInterface(context, interface);
@@ -1088,10 +1181,13 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     workOutScriptConsts(context);
     // After the consts, which a default may use; before any call, which may leave one out.
     for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
-        // An unnamed function, made in a const's formula, has none.
-        if (!context.functions[id].isUnnamed) {
+        // An unnamed function, made in a const's formula, has none; one kind of a struct has the struct's.
+        if (!context.functions[id].isUnnamed && !context.functions[id].oneKindOf) {
             BodyChecker(context, BodyChecker::DefinitionDefaults{.definition = id}).checkDefaults();
         }
+    }
+    for (const auto& [type, kind] : context.kinds) {
+        context.functions[kind].brokenDefaults = context.functions[*context.functions[kind].oneKindOf].brokenDefaults;
     }
     // The script's function follows the functions with every type written, so each of theirs is its place in the
     // file; copies made for calls come after.
@@ -1108,6 +1204,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     checkUncalledDefinitions(context);
     // Those the uncalled bodies made.
     checkUncalledUnnamed(context);
+    checkWrittenConditions(context);
     context.reportCopyMessages();
     return std::move(context.program);
 }

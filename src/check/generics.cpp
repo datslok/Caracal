@@ -16,13 +16,21 @@ bool Context::holdsBlank(const FunctionInfo& info, Type type) const {
     if (std::ranges::contains(info.blanks, type, &Blank::placeholder)) {
         return true;
     }
-    return program.types.isTuple(type) &&
-           std::ranges::any_of(program.types.shape(type).parts, [&](Type part) { return holdsBlank(info, part); });
+    if (!program.types.isTuple(type) && !program.types.isStruct(type)) {
+        return false;
+    }
+    const program::BuiltType& shape = program.types.shape(type);
+    return std::ranges::any_of(shape.kind == program::BuiltKind::tuple ? shape.parts : shape.blankTypes,
+                               [&](Type part) { return holdsBlank(info, part); });
 }
 
-// What each blank is in a copy with these parameter types; `given` as a filler's, else empty.
+// What each blank is in a copy with these parameter types; `given` as a filler's, else empty. A struct's are its
+// type's.
 std::vector<Type> Context::blankTypes(const FunctionInfo& info, const std::vector<Type>& parameterTypes,
                                       const std::vector<bool>& given) const {
+    if (info.builds) {
+        return program.types.shape(*info.builds).blankTypes;
+    }
     std::vector<Type> types(info.blanks.size(), Type::nothing);
     std::size_t next = 0;
     for (std::size_t index = 0; index < info.parameterBlanks.size(); ++index) {
@@ -62,8 +70,9 @@ std::optional<Type> BodyChecker::writtenReturn() const {
 // Each blank's name a type while its function's body or defaults are checked; with no types, as in a body nothing
 // called, taken as already reported.
 void BodyChecker::defineBlanks(const std::vector<Type>& types) {
-    for (std::size_t index = 0; index < info->blanks.size(); ++index) {
-        const Blank& blank = info->blanks[index];
+    const std::vector<Blank>& blanks = info->oneKindOf ? context.functions[*info->oneKindOf].blanks : info->blanks;
+    for (std::size_t index = 0; index < blanks.size(); ++index) {
+        const Blank& blank = blanks[index];
         // A name taken was told at the first line.
         if (context.scopes.find(blank.name).kind != BindingKind::none) {
             continue;

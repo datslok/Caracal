@@ -111,7 +111,8 @@ bool allFine(const Context& context, const std::vector<std::uint32_t>& interface
 /*
  * Each function to check where it is written gets its parameters' types there (FunctionInfo::standIns): a blank's
  * placeholder, or one for a parameter's interface. Functions share the latter, so a helper they all call is checked
- * once; two parameters of one function never do, as they may be two types. Grows with what those functions ask for.
+ * once; two parameters of one function never do, as they may be two types. A struct
+ * with blanks gets its fields' types there, for its defaults. Grows with what those functions ask for.
  */
 void Context::givePlaceholders() {
     // For an interface and how many parameters before it take the same one.
@@ -128,7 +129,7 @@ void Context::givePlaceholders() {
             std::ranges::all_of(taken, [&](const std::optional<std::uint32_t>& interface) {
                 return !interface || !interfaces[*interface].broken;
             });
-        if (!asks || !fine || functions[id].builds || functions[id].signatureBroken) {
+        if (!asks || !fine || functions[id].signatureBroken) {
             continue;
         }
         for (const Blank& blank : blanks) {

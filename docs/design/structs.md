@@ -99,6 +99,11 @@ Pair[T] := struct
 
 **Why:** all a pair can do stays in one place, called like any method, with the `where` functions have; `numbers.sort()` needs a `<`, while a list of things without one is still allowed. Swift allows it too ([research](../research/STRUCT_BLANKS.md)), and Rust *(from memory)*. Weighed: no conditions on methods, a function outside instead, `total[T: Adds](p: Pair[T])`, so every method works on every pair, but then some things are `p.swapped()` and others `total(p)`, and a function's name has one version, so pairs would take `total`, and lists `sort`, from everything else. Against it: some methods work only for some pairs.
 
+**As built** (told to the user, Dec 9 2026):
+
+- **Every blank is some field's type,** or `Pair(1, 2)` couldn't say what it is; a struct can't hold its own kind, `Pair[Pair[T]]` inside `Pair[T]`.
+- **`Pair[i64]` and `Pair[f64]` are two types:** they don't compare, and `p: Pair[f64] = Pair(1, 2)` is an error; write `Pair[f64](1, 2)` or `Pair(1.0, 2.0)`.
+
 ## Printing and `==`
 
 **Every struct prints by itself, as it is written** (told to the user with the rule below, Dec 8 2026): `Particle(mass = 2.0, charge = 0.5)`, so it can be pasted back, as a [tuple](tuples.md) can. Whether private fields show is still open.

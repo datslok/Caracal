@@ -185,12 +185,18 @@ Answer changeAnswer(const std::string& op, Value left, const Value& right) {
     return number && number->type == left.type ? std::optional(shown(number->value, number->type)) : std::nullopt;
 }
 
+// Every struct's value, by its type.
+Answer shownStruct(const Value& value) {
+    return value.type == "Spot" ? "Spot(x = 1, y = 2.5)" : "Couple(first = 1.0, second = 2.5)";
+}
+
 // Numbers of any two types compare by their true values (comparisons.md); bools, tuples and structs only as equal or
-// not. Every bool here is true, and every tuple and struct the same.
+// not. Every bool here is true, and every tuple, and every struct of one type, the same.
 Answer comparison(const std::string& op, const Value& left, const Value& right) {
     const bool equality = op == "==" || op == "!=";
     if (equality && left.sort == right.sort &&
-        (left.sort == Sort::boolean || left.sort == Sort::tuple || left.sort == Sort::structure)) {
+        (left.sort == Sort::boolean || left.sort == Sort::tuple ||
+         (left.sort == Sort::structure && left.type == right.type))) {
         return shownBool(op == "==");
     }
     if (!isNumber(left) || !isNumber(right)) {
@@ -239,8 +245,8 @@ Answer choiceAnswer(const Value& left, const Value& right, bool first) {
     if (left.sort == right.sort && left.sort == Sort::tuple) {
         return "(1, 2.5)";
     }
-    if (left.sort == right.sort && left.sort == Sort::structure) {
-        return "Spot(x = 1, y = 2.5)";
+    if (left.sort == right.sort && left.sort == Sort::structure && left.type == right.type) {
+        return shownStruct(left);
     }
     const std::optional<std::string> type = sumType(left, right);
     return type ? std::optional(shown(first ? left.number : right.number, *type)) : std::nullopt;
@@ -316,7 +322,7 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
     const Answer asNumber = isNumber(value) ? Answer(shown(value.number, ownType)) : std::nullopt;
     add(std::format("print({})\n", value.code), isBool                          ? Answer("true")
                                                 : value.sort == Sort::tuple     ? Answer("(1, 2.5)")
-                                                : value.sort == Sort::structure ? Answer("Spot(x = 1, y = 2.5)")
+                                                : value.sort == Sort::structure ? shownStruct(value)
                                                                                 : asNumber);
     // Handed to a `mut` parameter by its address, read and written there.
     add(std::format("x{0} := {1}\nkept(x{0})\nprint(x{0})\n", cases.size(), value.code), cases.back().answer);
@@ -382,7 +388,8 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
         add(std::format("print({} -> {})\n", value.code, type),
             allowed ? Answer(shown(value.number, type)) : std::nullopt);
     }
-    for (const std::string type : {"bool", "Interval[i64]", "Interval[f64]", "Range[i64]", "(i64, f64)", "Spot"}) {
+    for (const std::string type :
+         {"bool", "Interval[i64]", "Interval[f64]", "Range[i64]", "(i64, f64)", "Spot", "Couple[f64]"}) {
         add(std::format("{} -> {}\n", value.code, type), std::nullopt);
         types.push_back(type);
     }
@@ -428,6 +435,9 @@ atMost(x: AtMost) := print(1)
 Spot := struct
     x: i64
     y: f64
+Couple[T] := struct
+    first: T
+    second: T
 )";
     std::vector<Value> left;
     std::vector<Value> right;
@@ -460,7 +470,7 @@ Values valuesWith(const std::string& keyword) {
                                              {.code = "3.0", .sort = Sort::decimal, .number = 3}});
 
     values.setup += keyword + "yes := true\nwholes := 0 .. 5\ndecimals := 0.0 .. 5.0\nthrees := 0 .. 6 by 3\n";
-    values.setup += "pair := (1, 2.5)\nspot := Spot(1, 2.5)\nsame := x => x\n";
+    values.setup += "pair := (1, 2.5)\nspot := Spot(1, 2.5)\ncouple := Couple(1, 2.5)\nsame := x => x\n";
     const std::vector<Value> others = {{.code = "yes", .sort = Sort::boolean, .type = "bool"},
                                        {.code = "true", .sort = Sort::boolean, .type = "bool"},
                                        {.code = "wholes", .sort = Sort::interval, .type = "Interval[i64]"},
@@ -473,6 +483,9 @@ Values valuesWith(const std::string& keyword) {
                                        {.code = "spot", .sort = Sort::structure, .type = "Spot"},
                                        {.code = "Spot(1, 2.5)", .sort = Sort::structure, .type = "Spot"},
                                        {.code = "Spot", .sort = Sort::notAValue},
+                                       {.code = "couple", .sort = Sort::structure, .type = "Couple[f64]"},
+                                       {.code = "Couple[f64](1, 2.5)", .sort = Sort::structure, .type = "Couple[f64]"},
+                                       {.code = "Couple", .sort = Sort::notAValue},
                                        {.code = "double", .sort = Sort::notAValue},
                                        {.code = "quiet()", .sort = Sort::notAValue},
                                        {.code = "print", .sort = Sort::notAValue},

@@ -52,6 +52,9 @@ enum class OperandKind : std::uint8_t;
 struct FunctionInfo {
     // The struct type it builds; none for a function. It has no body, and no copies but its fillers.
     std::optional<program::Type> builds = std::nullopt;
+    // One kind of a struct with blanks, `Pair[f64]`: the struct's definition, whose `builds` is `Pair[T]`, its blanks
+    // their placeholders (struct_blanks.cpp).
+    std::optional<std::uint32_t> oneKindOf = std::nullopt;
     // A method's struct; its first parameter is `self`, of that type. A struct's methods, in file order.
     std::optional<program::Type> methodOf = std::nullopt;
     std::vector<std::uint32_t> methods = {};
@@ -264,6 +267,11 @@ struct LabelPart {
     base::Span span;
     bool broken = false;
 };
+// A type written in a struct's blank that must fit a condition, `bool` in `Sum[bool]`.
+struct WrittenCondition {
+    program::Type type;
+    base::Span span;
+};
 // A tuple's part, a value or a type, as its name is written: `low := 2.0`, `low: f64`, or no name.
 struct PartName {
     std::optional<base::NameId> name = std::nullopt;
@@ -321,6 +329,8 @@ enum class OperandKind : std::uint8_t {
     error,
     // `Interval` or `Range` before its label: `id` is the program::BuiltKind.
     box,
+    // `Pair`, a struct with blanks, before its `[ ]`: `id` is its FunctionInfo.
+    structWithBlanks,
     // Where a call's arguments, a bracket, or a `[ ]`, begin.
     callStart,
     parenStart,
@@ -534,6 +544,21 @@ struct Context {
     std::optional<program::Type> writtenReturn(const FunctionInfo& info,
                                                const std::vector<program::Type>& parameterTypes,
                                                const std::vector<bool>& given = {});
+    // struct_blanks.cpp: each kind of a struct with blanks, by its type, and those waiting for their fields; and the
+    // conditions on the types written in blanks, by place and interface.
+    std::map<program::Type, std::uint32_t> kinds = {};
+    std::vector<program::Type> waitingKinds = {};
+    bool fieldsRead = false;
+    std::map<std::pair<std::uint32_t, std::uint32_t>, WrittenCondition> writtenConditions = {};
+    std::uint32_t structDefinition(program::Type type) const;
+    program::Type kindOf(std::uint32_t definition, std::vector<program::Type> blankTypes);
+    void giveFields(program::Type kind);
+    void giveWaitingFields();
+    std::string exampleKind(std::uint32_t definition) const;
+    std::optional<program::Type> writtenKind(std::uint32_t definition, base::Span nameSpan,
+                                             const std::vector<LabelPart>& parts);
+    void reportBareStruct(std::uint32_t definition, base::Span span);
+    void reportNoBlank(base::Span nameSpan);
     // placeholders.cpp: the types standing for any type that fits.
     std::vector<Placeholder> placeholders = {};
     // Whether functions are being checked where they are written, after the whole program: copies are then scratch.
@@ -640,6 +665,8 @@ public:
     // interfaces.cpp: whether a struct fits an interface it says it does, told if not; or a body to check first. For a
     // checker with no body of its own.
     std::optional<std::uint32_t> checkImplemented(std::uint32_t definition, const Implemented& implemented);
+    // struct_blanks.cpp: the same for a type written in a struct's blank.
+    std::optional<std::uint32_t> checkWrittenCondition(std::uint32_t interface, const WrittenCondition& written);
     // Ends a checker with no body of its own, as the script's consts': nothing of it stays in the program.
     void finishConsts();
 
@@ -860,6 +887,8 @@ private:
     Operand structComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand fieldNamed(std::uint32_t node, const Operand& whole, base::Span span);
     Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields);
+    Operand buildKind(const Operand& callee, const OrderedArguments& arguments, const std::vector<Operand>& written,
+                      base::Span callSpan);
     // methods.cpp: methods, and what `mut` parameters are given.
     Operand methodOn(const Operand& receiver, std::uint32_t definition, base::Span nameSpan);
     static std::vector<Operand> withReceiver(const Operand& callee, std::vector<Operand> arguments);

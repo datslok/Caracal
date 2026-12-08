@@ -17,7 +17,7 @@ Type Context::withThisType(Type type, Type actual) {
     return replaced(type, {thisType()}, {actual});
 }
 
-// The type with each of `from` made its `to`, all at once, inside tuples and function values too.
+// The type with each of `from` made its `to`, all at once, inside tuples, function values and structs' blanks too.
 Type Context::replaced(Type type, const std::vector<Type>& from, const std::vector<Type>& to) {
     if (const auto found = std::ranges::find(from, type); found != from.end()) {
         return to[static_cast<std::size_t>(found - from.begin())];
@@ -25,10 +25,19 @@ Type Context::replaced(Type type, const std::vector<Type>& from, const std::vect
     if (program.types.isFunction(type)) {
         return replacedInFunction(type, from, to);
     }
-    if (!program.types.isTuple(type)) {
+    if (!program.types.isTuple(type) && !program.types.isStruct(type)) {
         return type;
     }
     program::BuiltType built = program.types.shape(type);
+    if (built.kind == program::BuiltKind::structure) {
+        if (built.blankTypes.empty()) {
+            return type;
+        }
+        for (Type& blankType : built.blankTypes) {
+            blankType = replaced(blankType, from, to);
+        }
+        return kindOf(built.definition, std::move(built.blankTypes));
+    }
     for (Type& part : built.parts) {
         part = replaced(part, from, to);
     }

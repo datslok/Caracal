@@ -41,6 +41,7 @@ add_executable(tests
     generic_test.cpp
     function_value_test.cpp
     whole_to_decimal_test.cpp
+    struct_blank_test.cpp
     struct_test.cpp
     program_text.cpp
     suggest_test.cpp

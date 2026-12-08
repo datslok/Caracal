@@ -218,7 +218,8 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
         return std::nullopt;
     }
     const Operand& callee = *std::next(start);
-    if (callee.kind != OperandKind::function && callee.kind != OperandKind::method) {
+    const bool buildsKind = callee.kind == OperandKind::structWithBlanks;
+    if (callee.kind != OperandKind::function && callee.kind != OperandKind::method && !buildsKind) {
         return std::nullopt;
     }
     const FunctionInfo& called = context.functions[callee.id];
@@ -239,6 +240,9 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
     // One that doesn't fit its parameter's interface makes no copy: the call reports it.
     if (const Fit fit = argumentsFit(called, *arguments); !fit.fits()) {
         return fit.needs;
+    }
+    if (buildsKind) {
+        return std::nullopt;
     }
     const std::optional<std::vector<Type>> key = copyKey(called, *arguments);
     // A broken default's calls stay silent, so no filler is made for them (callFunction).

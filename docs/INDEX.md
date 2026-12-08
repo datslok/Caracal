@@ -100,6 +100,7 @@
 | [architecture/generics.md](architecture/generics.md) | Generics: how `[T: Adds]` is read, and how a call knows what `T` is |
 | [architecture/interface-check.md](architecture/interface-check.md) | A function taking an interface checked where it is written: placeholders, scratch copies |
 | [architecture/interfaces.md](architecture/interfaces.md) | Interfaces: how a call knows its argument fits, `ThisType`, `implements` |
+| [architecture/struct-blanks.md](architecture/struct-blanks.md) | Structs with blanks: each kind, `Pair[f64]`, a type and a definition of its own |
 | [architecture/own-operators.md](architecture/own-operators.md) | Operators on your own types: read as functions, found by their sides' types, `==` by hand |
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
