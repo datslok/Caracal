@@ -14,7 +14,7 @@ using program::Type;
 
 const FunctionInfo& BodyChecker::structInfo(Type type) const {
     return context.isPlaceholder(type) ? context.placeholder(type).like
-                                       : context.functions[context.program.types.shape(type).definition];
+                                       : context.functions[context.structDefinition(type)];
 }
 
 // `==` and `!=` work on every struct by themselves, field by field (the user's rule), between two of one type.

@@ -60,6 +60,9 @@ bool Parser::parseStatement() {
     if (next == lex::TokenKind::comma) {
         return parseUnpacking();
     }
+    if (startsStructWithBlanks()) {
+        return parseStruct();
+    }
     if (startsFunction()) {
         return parseFunction();
     }
@@ -200,19 +203,31 @@ bool Parser::parseTypedDefinition(NodeKind nodeKind) {
     return endLine();
 }
 
-// Whether a line starting `name(` or `name[T](` defines a function: its brackets are followed by `->`, `where` or `:=`.
-// Looking ahead costs one more pass over the brackets, once per line, so parsing still grows with the tokens.
-bool Parser::startsFunction() const {
+// The token after the line's first name and its `[ ]`, if it has one; the line's end if that never closes.
+std::uint32_t Parser::afterBlanks() const {
     std::uint32_t index = current + 1;
-    if (kindAt(index) == lex::TokenKind::leftSquare) {
-        while (kindAt(index) != lex::TokenKind::rightSquare) {
-            if (kindAt(index) == lex::TokenKind::endOfLine || kindAt(index) == lex::TokenKind::endOfFile) {
-                return false;
-            }
-            ++index;
+    if (kindAt(index) != lex::TokenKind::leftSquare) {
+        return index;
+    }
+    while (kindAt(index) != lex::TokenKind::rightSquare) {
+        if (kindAt(index) == lex::TokenKind::endOfLine || kindAt(index) == lex::TokenKind::endOfFile) {
+            return index;
         }
         ++index;
     }
+    return index + 1;
+}
+
+// Whether the line is `Pair[T] := struct`.
+bool Parser::startsStructWithBlanks() const {
+    const std::uint32_t index = afterBlanks();
+    return kindAt(index) == lex::TokenKind::colonEqual && kindAt(index + 1) == lex::TokenKind::structKeyword;
+}
+
+// Whether a line starting `name(` or `name[T](` defines a function: its brackets are followed by `->`, `where` or `:=`.
+// Looking ahead costs one more pass over the brackets, once per line, so parsing still grows with the tokens.
+bool Parser::startsFunction() const {
+    std::uint32_t index = afterBlanks();
     if (kindAt(index) != lex::TokenKind::leftParen) {
         return false;
     }
@@ -541,16 +556,8 @@ bool Parser::parseFunction() {
 // The function's name and its parameters in brackets.
 bool Parser::parseParameters() {
     take(NodeKind::functionStart);
-    if (kind() == lex::TokenKind::leftSquare) {
-        take(NodeKind::blanksStart);
-        if (!parseBlanks()) {
-            return false;
-        }
-        if (kind() != lex::TokenKind::rightSquare) {
-            fail(diagnostics::Kind::expectedClosingBracket, "expected `,` or `]` after a blank, as in `[T: Adds, U]`");
-            return false;
-        }
-        take(NodeKind::blanks);
+    if (!parseBlanksAfterName()) {
+        return false;
     }
     take(NodeKind::parametersStart);
     std::optional<lex::TokenIndex> firstDefault;
@@ -566,6 +573,23 @@ bool Parser::parseParameters() {
         }
     }
     take(NodeKind::parameters);
+    return true;
+}
+
+// `[T: Adds, U]` after a function's or a struct's name, if it is there.
+bool Parser::parseBlanksAfterName() {
+    if (kind() != lex::TokenKind::leftSquare) {
+        return true;
+    }
+    take(NodeKind::blanksStart);
+    if (!parseBlanks()) {
+        return false;
+    }
+    if (kind() != lex::TokenKind::rightSquare) {
+        fail(diagnostics::Kind::expectedClosingBracket, "expected `,` or `]` after a blank, as in `[T: Adds, U]`");
+        return false;
+    }
+    take(NodeKind::blanks);
     return true;
 }
 
@@ -870,7 +894,8 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
     return true;
 }
 
-// `Vec2 := struct`, then its fields and methods on the lines below, indented (docs/design/structs.md).
+// `Vec2 := struct` or `Pair[T] := struct`, then its fields and methods on the lines below, indented
+// (docs/design/structs.md).
 bool Parser::parseStruct() {
     return openMembers(NodeKind::structStart, Opened::structBlock,
                        "a struct's fields go on the lines below, indented, each as in `x: f64`",
@@ -889,6 +914,9 @@ bool Parser::openMembers(NodeKind start, Opened block, const std::string& lines,
     const lex::TokenIndex name = here();
     definedNames = {name};
     take(start);
+    if (!parseBlanksAfterName()) {
+        return false;
+    }
     const lex::TokenIndex define = here();
     current += 2;
     if (kind() == lex::TokenKind::colon) {

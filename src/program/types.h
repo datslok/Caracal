@@ -130,6 +130,8 @@ struct BuiltType {
     // `parts` and `names`, given once every struct has its type (TypeTable::setFields).
     base::NameId structName = {};
     std::uint32_t definition = 0;
+    // What a struct's blanks are, `f64` in `Pair[f64]`: with the definition, what makes it one type.
+    std::vector<Type> blankTypes = {};
 };
 
 /*
@@ -180,17 +182,29 @@ public:
     }
 
     // As Caracal writes it: a box's label in `[ ]`, as `List[Particle]` (docs/design/syntax.md); a tuple's parts in
-    // brackets, each name before its type as a parameter's, `(low: f64, high: f64)`; a struct by its name. With
-    // `tupleDepth`, tuples nested deeper than that are `…`, so a huge type is written in bounded time
-    // (docs/design/functions.md).
+    // brackets, each name before its type as a parameter's, `(low: f64, high: f64)`; a struct by its name, and what
+    // its blanks are, `Pair[f64]`. With `tupleDepth`, tuples and such structs nested deeper than that are `…`, so a
+    // huge type is written in bounded time (docs/design/functions.md).
     std::string name(Type type, const base::Interner& partNames,
                      std::optional<std::size_t> tupleDepth = std::nullopt) const {
         if (!isBuilt(type)) {
             return std::string(nameOf(type));
         }
         const BuiltType& built = shape(type);
+        const std::optional<std::size_t> inside =
+            tupleDepth && *tupleDepth > 0 ? std::optional(*tupleDepth - 1) : tupleDepth;
         if (built.kind == BuiltKind::structure) {
-            return std::string(partNames.text(built.structName));
+            std::string text(partNames.text(built.structName));
+            if (built.blankTypes.empty()) {
+                return text;
+            }
+            if (tupleDepth == 0) {
+                return "\U00002026";
+            }
+            for (std::size_t blank = 0; blank < built.blankTypes.size(); ++blank) {
+                text += (blank == 0 ? "[" : ", ") + name(built.blankTypes[blank], partNames, inside);
+            }
+            return text + "]";
         }
         if (built.kind == BuiltKind::function) {
             return built.element == Type::nothing ? "function" : name(built.element, partNames, tupleDepth);
@@ -211,7 +225,6 @@ public:
         if (tupleDepth == 0) {
             return "\U00002026";
         }
-        const std::optional<std::size_t> inside = tupleDepth ? std::optional(*tupleDepth - 1) : std::nullopt;
         std::string text = "(";
         for (std::size_t part = 0; part < built.parts.size(); ++part) {
             text += part == 0 ? "" : ", ";
@@ -229,10 +242,14 @@ private:
     }
 
     // The whole shape as numbers: its kind, definition, element, parts and names, the part count first so no two shapes
-    // meet; a struct's definition alone.
+    // meet; a struct's definition and what its blanks are.
     static std::vector<std::uint32_t> keyOf(const BuiltType& shape) {
         if (shape.kind == BuiltKind::structure) {
-            return {static_cast<std::uint32_t>(shape.kind), shape.definition};
+            std::vector<std::uint32_t> key = {static_cast<std::uint32_t>(shape.kind), shape.definition};
+            for (const Type blankType : shape.blankTypes) {
+                key.push_back(static_cast<std::uint32_t>(blankType));
+            }
+            return key;
         }
         std::vector<std::uint32_t> key = {static_cast<std::uint32_t>(shape.kind), shape.definition,
                                           static_cast<std::uint32_t>(shape.element),

@@ -1,0 +1,165 @@
+# Structs with a blank, `Pair[T] := struct` (docs/design/structs.md): building one, its type, and its own mistakes.
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Pair[T] := struct
+    first: T
+    second: T
+
+Entry[K, V] := struct
+    key: K
+    value: V
+
+Sum[T: Adds] := struct
+    left: T
+    right: T
+
+Vec2 := struct
+    x: f64
+    y: f64
+
+# What `T` is comes from the fields.
+# message at 14: mismatched-types: `first` and `second` are both `T`, one type, but `first` is a whole number and `second` is a bool (4)
+a := Pair(1, true)
+# message at 6: missing-argument: `second` is missing (4)
+b := Pair(1)
+# message at 6: wrong-argument-count: `Pair` has 2 fields, but was given 3 (4)
+c := Pair(1, 2, 3)
+# message at 19: wrong-argument-type: `second` is an f32, but this is a bool (4)
+d := Pair[f32](1, true)
+# message at 18: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+e := Pair[u8](1, 300)
+# message at 22: unknown-parameter: `Pair` has no field `secnd` (5)
+# help: did you mean `second`?
+# fix maybe: 22 (5) "second"
+f := Pair(first = 1, secnd = 2)
+
+# Its type is written with what it holds.
+# message at 4: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
+g: Pair = Pair(1, 2)
+# message at 14: not-a-type: `Pair` takes one type, as in `Pair[f64]` (3)
+h: Pair[f64, f64] = Pair(1.0, 2.0)
+# message at 4: not-a-type: `Entry` takes 2 types, as in `Entry[f64, f64]` (5)
+i: Entry[f64] = Entry(1, 2)
+# message at 9: not-a-type: expected a type, such as i64 or f64 (1)
+j: Pair[5] = Pair(1, 2)
+# message at 4: not-a-type: `Vec2` has no blank, so no type goes in `[ ]` after it (4)
+k: Vec2[f64] = Vec2(1, 2)
+# message at 9: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
+l: Pair[Pair] = Pair(1, 2)
+# message at 9: unknown-name: `flot` isn't defined (4)
+m: Pair[flot] = Pair(1, 2)
+# message at 11: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
+n := 5 -> Pair
+# message at 7: not-a-value: `Pair` is a type, not a value (4)
+print(Pair)
+# message at 7: not-a-value: `Pair[f64]` is a type, not a value (9)
+print(Pair[f64])
+
+# Two kinds of pair are two types.
+# message at 16: mismatched-types: `o` is a Pair[f64], but this is a Pair[i64] (10)
+o: Pair[f64] = Pair(1, 2)
+# message at 18: mismatched-types: `==` can't mix a Pair[i64] and a Pair[f64] (2)
+print(Pair(1, 2) == Pair(1.0, 2.0))
+# message at 18: no-such-field: `Pair` has no field `third`; it has `first` and `second` (5)
+print(Pair(1, 2).third)
+# message at 18: no-such-operator: `+` isn't defined for a Pair[i64] and a Pair[i64] (1)
+# help: define it on a line of its own: `(a: Pair[i64]) + (b: Pair[i64]) := ...`
+print(Pair(1, 2) + Pair(1, 2))
+
+# A condition, where the struct is built and where its type is written.
+# message at 10: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (4)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+q := Sum(true, false)
+# message at 8: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (4)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+# message at 20: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (4)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+r: Sum[bool] = Sum[bool](true, false)
+# message at 14: doesnt-implement: a Vec2 doesn't implement `Adds`: `+` isn't defined for a Vec2 and a Vec2 (4)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+taken(s: Sum[Vec2]) := s.left
+# message at 22: doesnt-implement: a T doesn't implement `Adds`: `+` isn't defined for a T and a T (1)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+made[T](x: T) := Sum(x, x)
+# message at 23: doesnt-implement: a T doesn't implement `Adds`: `+` isn't defined for a T and a T (1)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+# message at 33: doesnt-implement: a T doesn't implement `Adds`: `+` isn't defined for a T and a T (1)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+typed[T](x: T) -> Sum[T] := Sum[T](x, x)
+print(made(true))
+
+# In a function's first line.
+# message at 18: not-a-type: `Pair` takes one type, as in `Pair[f64]` (3)
+one(p: Pair[f64, i64]) := p.first
+# message at 8: not-a-type: `Vec2` has no blank, so no type goes in `[ ]` after it (4)
+two(p: Vec2[f64]) := p.x
+# message at 15: not-a-type: expected a type, such as i64 or f64 (1)
+three(p: Pair[2]) := p.first
+# message at 12: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
+four(p) -> Pair := p
+
+# The struct's own lines.
+# message at 9: blank-definition: no field is a `T`, so a call can't say what `T` is (1)
+# help: give it to one, as in `x: T`, or take it out
+NoField[T] := struct
+    x: f64
+
+# message at 7: already-defined: `Vec2` is already defined on line 17 (4)
+# help: pick another name
+Taken[Vec2] := struct
+    x: Vec2
+
+# message at 10: already-defined: `T` is already defined on line 68 (1)
+# help: pick another name
+Twice[T, T] := struct
+    x: T
+
+# message at 14: blank-definition: a condition is an interface, but `Vec2` isn't one (4)
+Condition[T: Vec2] := struct
+    x: T
+
+Loop[T] := struct
+    value: T
+    # message at 5: struct-holds-itself: `Loop` would hold itself, without end (6)
+    inside: Loop[f64]
+
+Node := struct
+    # message at 5: struct-holds-itself: `Node` would hold itself, without end (4)
+    next: Pair[Node]
+
+# Not built yet.
+Defaulted[T] := struct
+    # message at 5: not-built-yet: a default for a blank's parameter isn't built yet (1)
+    x: T = 1
+
+Inside[T] := struct
+    # message at 5: not-built-yet: a blank inside another type isn't built yet, only a parameter that is one (1)
+    x: (T, T)
+
+WithMethod[T] := struct
+    x: T
+
+    # message at 5: not-built-yet: a method in a struct with a blank isn't built yet (3)
+    get(self) := self.x
+
+Says[T] := struct
+    # message at 5: not-built-yet: `implements` in a struct with a blank isn't built yet (10)
+    implements Adds
+    x: T
+
+# A default is checked where it is written, for whatever `T` is.
+Uses[T] := struct
+    x: T
+    # message at 16: not-asked-for: `T` can be any type, so it may have no `+` (1)
+    # help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `(a: ThisType) + (b: ThisType) -> ThisType`
+    y: i64 = x + 1
+print(Uses(1))
+
+# An unnamed function's types come from the function it is made in: told once, where that is written.
+held[T](x: T) :=
+    # message at 19: doesnt-implement: a T doesn't implement `Adds`: `+` isn't defined for a T and a T (1)
+    # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+    g := y => Sum[T](x, x)
+    return g(1)
+print(held(true).left)

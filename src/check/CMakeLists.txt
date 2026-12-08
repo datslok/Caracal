@@ -26,6 +26,7 @@ add_library(check STATIC
     scopes.cpp
     suggest.cpp
     tree_shape.cpp
+    struct_blanks.cpp
     structs.cpp
     tuples.cpp
     several_changed.cpp

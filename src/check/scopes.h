@@ -27,6 +27,8 @@ enum class BindingKind : std::uint8_t {
     pi,
     // `id` is the program::Type.
     type,
+    // A struct with blanks, `Pair`, a type once they are written: `id` indexes Context::functions.
+    structWithBlanks,
     // `Interval` or `Range`, a type once labelled: `id` is the program::BuiltKind.
     box,
     // `id` indexes Context::interfaces.

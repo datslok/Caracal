@@ -273,6 +273,8 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
                 .decimalF32 = std::numbers::pi_v<float>};
     case BindingKind::type:
         return {.kind = OperandKind::type, .span = span, .type = static_cast<Type>(binding.id)};
+    case BindingKind::structWithBlanks:
+        return {.kind = OperandKind::structWithBlanks, .span = span, .id = binding.id};
     case BindingKind::box:
         return {.kind = OperandKind::box, .span = span, .id = binding.id};
     case BindingKind::interface:
@@ -343,6 +345,9 @@ Operand BodyChecker::annotation(const Operand& type) {
     case OperandKind::box:
         context.reportBareBox(static_cast<program::BuiltKind>(type.id), type.span);
         break;
+    case OperandKind::structWithBlanks:
+        context.reportBareStruct(type.id, type.span);
+        break;
     case OperandKind::error:
         break;
     default:
@@ -377,6 +382,7 @@ bool BodyChecker::isValue(const Operand& operand) {
         reportUncalledMethod(operand);
         return false;
     case OperandKind::type:
+    case OperandKind::structWithBlanks:
     case OperandKind::box:
         context.report(diagnostics::Kind::notAValue, operand.span,
                        std::format("`{}` is a type, not a value", context.textOf(operand.span)));
@@ -1393,8 +1399,8 @@ std::optional<program::InstructionId> BodyChecker::condition(const Operand& oper
     return materialize(operand, Type::boolean);
 }
 
-// `Interval[f64]`, a box's label, gives a type; positions in `[ ]`, indexing, wait for lists.
-// What `[ ]` after an operand holds: a box's label (`Interval[f64]`), or the number of a tuple's part.
+// What `[ ]` after an operand holds: a box's label (`Interval[f64]`) or a struct's blanks (`Pair[f64]`), which give a
+// type, or the number of a tuple's part; positions, indexing, wait for lists.
 Operand BodyChecker::index(base::Span closeSpan) {
     std::vector<Operand> inside;
     while (!operands.empty() && operands.back().kind != OperandKind::indexStart) {
@@ -1418,6 +1424,20 @@ Operand BodyChecker::index(base::Span closeSpan) {
         context.report(diagnostics::Kind::noSuchField, span,
                        std::format("a struct's field is read by its name, as in `{}.{}`", context.textOf(base.span),
                                    fields.empty() ? "x" : context.names.text(fields.front())));
+        return {.kind = OperandKind::error, .span = span};
+    }
+    if (base.kind == OperandKind::structWithBlanks) {
+        std::vector<LabelPart> parts;
+        for (const Operand& part : inside) {
+            const bool isType = annotation(part).kind == OperandKind::annotation;
+            parts.push_back({.type = isType ? std::optional(part.type) : std::nullopt, .span = part.span});
+        }
+        const std::optional<Type> kind = context.writtenKind(base.id, base.span, parts);
+        return {
+            .kind = kind ? OperandKind::type : OperandKind::error, .span = span, .type = kind.value_or(Type::nothing)};
+    }
+    if (base.kind == OperandKind::type) {
+        context.reportNoBlank(base.span);
         return {.kind = OperandKind::error, .span = span};
     }
     if (base.kind != OperandKind::box) {
@@ -1464,9 +1484,12 @@ Operand BodyChecker::call(std::uint32_t node) {
         break;
     case OperandKind::error:
         break;
+    case OperandKind::structWithBlanks:
+        result = callFunction(callee, arguments, span);
+        break;
     case OperandKind::type:
         if (context.program.types.isStruct(callee.type) && !context.isPlaceholder(callee.type)) {
-            const std::uint32_t definition = context.program.types.shape(callee.type).definition;
+            const std::uint32_t definition = context.structDefinition(callee.type);
             result =
                 callFunction({.kind = OperandKind::function, .span = callee.span, .id = definition}, arguments, span);
             break;
@@ -1646,6 +1669,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         }
     }
     fine = fine && blanksFine(called, arguments);
+    if (called.builds && !called.blanks.empty()) {
+        return fine ? buildKind(callee, arguments, written, callSpan) : Operand{.kind = OperandKind::error};
+    }
     fine = fine && (called.builds || mutArgumentsApart(called, arguments));
     // An uncalled body makes no copy or filler: a call needing one gives a value whose type waits for a call.
     const bool needsCopy =

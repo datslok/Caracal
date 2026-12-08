@@ -19,7 +19,7 @@ Operand BodyChecker::tuple(base::Span closeSpan) {
     }
     const base::Span span = joined(pop().span, closeSpan);
     const OperandKind first = parts.front().kind;
-    if (first == OperandKind::type || first == OperandKind::box) {
+    if (first == OperandKind::type || first == OperandKind::box || first == OperandKind::structWithBlanks) {
         return tupleType(parts, span);
     }
     const Operand broken = {.kind = OperandKind::error, .span = span};
