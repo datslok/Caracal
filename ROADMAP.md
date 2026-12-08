@@ -167,7 +167,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] An untyped helper may be called there, and is checked too (structs.md): `decide-untyped-helper`
     - [x] A whole number becomes a decimal wherever one is expected, `biggest(n, 2.5)` (numbers.md): `decide-whole-to-decimal`
     - [x] That built: calls, variables, returns, fields, defaults, tuples: `whole-to-decimal`
-    - [ ] Its last question decided, `300 * x` with a u8 (its last section), before the next lines
+    - [x] `300 * x` with a u8 is an error at the call that brings the u8 (functions.md): `decide-number-too-big`
     - [x] It is written `writtenWhole -> ThisType`, or `writtenDecimal` (structs.md): `decide-written-whole`
     - [ ] That line of an interface, built with the check below
     - [ ] A function taking an interface uses only what it asks for, and `print`, its untyped helpers too (structs.md); with generics
