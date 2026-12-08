@@ -126,7 +126,7 @@ Left out, worse in every case: a forgotten field silently zero; a field holding 
 
 - **Several versions of one operator** (decided Dec 8 2026, operators only, [structs](../design/structs.md)): a name is defined once ([syntax](../design/syntax.md)), yet `v * 2` and `v * w` need two bodies. Versions by type for operators only; for every function; or one body asking the type while compiling.
 - **Declaring an operator, and `2 * v`** (decided Dec 8 2026, as it is used, [structs](../design/structs.md); `+=` still open): a definition naming both sides (Julia, Swift), or methods plus a right-hand one (Python, Mojo). `+=` always from `+`, or replaceable for big values.
-- **By position:** always, as any call (Python), or across files only where the struct allows it, as `Vec2` would.
+- **By position** (decided Dec 8 2026, always, as any call, [structs](../design/structs.md)): always, as any call (Python), or across files only where the struct allows it, as `Vec2` would.
 - **Checking values:** a check after every build (Python), a constructor replacing the automatic one (Julia, Swift), or private fields and a function (Rust).
 - **A private field, built from another file:** closed (Rust), or open when it has a default (Swift 6.4).
 - **`==`, printing, hashing:** automatic (Nim, Python), or only printing, `==` asked for (Swift). Printed with names or without; private fields shown or hidden.
@@ -136,7 +136,7 @@ Left out, worse in every case: a forgotten field silently zero; a field holding 
 - **A field and a method of one name:** an error (Go, Zig), or told apart by brackets (Rust).
 - **Fitting an interface:** nothing written, or an optional line checked at the struct.
 - **Generic structs:** `Pair(1, 2.5)` an error (Julia), or the 1 becoming 1.0; a field's type from its default, `mass := 1.0`, or always written.
-- **A plain field after one with a default:** an error, as for parameters, or allowed and then named.
+- **A plain field after one with a default** (decided with it, as for parameters): an error, as for parameters, or allowed and then named.
 
 [rs-struct]: https://doc.rust-lang.org/reference/expressions/struct-expr.html
 [rs-field]: https://doc.rust-lang.org/reference/expressions/field-expr.html
