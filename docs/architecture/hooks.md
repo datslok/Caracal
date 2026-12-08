@@ -36,9 +36,9 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 
 **The branch flow** (rule 6): on `main`, every commit is blocked except the one finishing a merge (`MERGE_HEAD` exists), docs-only ones too. A merge into `main` needs `--no-ff`; `--abort`, `--continue` and `--quit` pass. The branch is read before the command runs, so a branch made in the same command (`git checkout -b`, `git switch -c`, their capital and long forms) counts for the commands after it only through a chain of `&&`: after `;`, a line break or `||`, the commit runs even when making the branch failed, so it counts as on `main`. The refusal says so.
 
-**Heredocs** (`docs/MISTAKES.md`): a heredoc whose body holds a backslash is blocked. The Bash tool turned an escaped line break in one into a real one three times; the refusal says to write the script with Write, or change the file with Edit.
+**Heredocs** (`docs/MISTAKES_FIXED.md`): a heredoc whose body holds a backslash is blocked. The Bash tool turned an escaped line break in one into a real one three times; the refusal says to write the script with Write, or change the file with Edit.
 
-**Backups** (`docs/MISTAKES.md`): a `cp`, `copy` or `Copy-Item` whose last word, the destination, is /tmp, C:/tmp or a path starting `..` is blocked; three backups went there instead of the session's scratchpad. Copying back from /tmp, or /tmp inside a quoted message, passes.
+**Backups** (`docs/MISTAKES_FIXED.md`): a `cp`, `copy` or `Copy-Item` whose last word, the destination, is /tmp, C:/tmp or a path starting `..` is blocked; three backups went there instead of the session's scratchpad. Copying back from /tmp, or /tmp inside a quoted message, passes.
 
 **The roadmap line** (rule 2, and Docs in `CLAUDE.md`): on a feature branch, a commit changing code (`src/`, `tests/`, `tools/`, the root build files) must change `ROADMAP.md` too, ticking or rewriting its step's line, or listing the piece it finishes. Docs-only commits and merge commits pass, and so does a commit after `sed -i … ROADMAP.md` joined to it by `&&`, as the hook runs before the line edits the file. It cannot see a split only announced in chat, which rule 2 covers: the pieces go on the roadmap before their code.
 

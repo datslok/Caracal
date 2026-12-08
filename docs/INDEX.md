@@ -29,7 +29,8 @@
 | [learn/06-errors.md](learn/06-errors.md) | Lesson 6: reading a message, a typo, a run-time error |
 | [learn/07-maths.md](learn/07-maths.md) | Lesson 7: `sqrt`, `sin`, `cos`, rounding, `clamp` |
 | [learn/08-tables.md](learn/08-tables.md) | Lesson 8: `print` of several values, `decimals` and `width` |
-| [MISTAKES.md](MISTAKES.md) | Mistakes in Claude's work, each counted; at 3, a rule, skill or hook against it |
+| [MISTAKES.md](MISTAKES.md) | Mistakes in Claude's work that can still happen, each counted; at 3, a rule, skill or hook against it |
+| [MISTAKES_FIXED.md](MISTAKES_FIXED.md) | Mistakes a hook, check or test now stops, and which one |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |
 | [research/FACT_CHECK.md](research/FACT_CHECK.md) | The design docs' claims about other languages, each checked with a source |
 | [research/RUNTIME_OBJECTS.md](research/RUNTIME_OBJECTS.md) | The runtime as machine code made once: how Rust, Go, Zig, Swift, Odin, Julia and Roc ship theirs; what lld takes |

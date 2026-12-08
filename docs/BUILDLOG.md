@@ -269,3 +269,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `0:0` in a call stack: LLVM joined two calls of the same error function. Ordinary calls, one in each branch of an `if`, lost their line too. Both are `nomerge` now; compile time didn't move (19.7, 20.4 and 137 ms for the three examples).
 - The cache's key now lists the settings of all four layers that decide what is built or refused, so a lower `wholeNumberBits` also refuses what a higher one built.
 - Planted bugs caught: either `nomerge` dropped; a formula forgetting its large number; `<` and `<=` swapped past every decimal; too small read as too large; `lower/`'s settings out of the key. The branches test needed three tries before LLVM kept both branches for its plant to show.
+
+### `mistakes-split` (Dec 8 2026)
+
+- The user's idea: fixed mistakes in a file of their own, so the one in use stays short; fixed means a hook, check or test stops it, and such a stop is no longer counted (heredocs stood at 70, all but 3 blocked by the hook).
+- Lines that were one mistake under several names were merged, which showed three past 3 with nothing proposed: a new type not tried in every operation (3), `tests.exe` not started from a script (6), a find-and-replace matching nothing (5).
