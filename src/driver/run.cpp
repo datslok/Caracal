@@ -7,11 +7,13 @@
 #include "diagnostics/print.h"
 #include "driver/color.h"
 #include "driver/command_line.h"
+#include "driver/learn.h"
 #include "driver/libraries.h"
 #include "driver/program_cache.h"
 #include "driver/start_program.h"
 #include "driver/time_report.h"
 #include "driver/version.h"
+#include "driver/write_text.h"
 #include "pipeline/build.h"
 #include "pipeline/settings.h"
 #include "source/source_files.h"
@@ -137,8 +139,7 @@ RunResult runCommand(const std::filesystem::path& source, const pipeline::Settin
         return refused(built.messages);
     }
     // Messages so far (warnings) go out before the program's own output.
-    std::fputs(built.messages.c_str(), stderr);
-    std::fflush(stderr);
+    writeErrors(built.messages);
     const ProgramEnding ending =
         runProgram({.program = *built.program, .timeoutMilliseconds = settings.timeout * 1000});
     return programEnding(ending, source.generic_string(), settings.timeout);
@@ -171,6 +172,17 @@ std::filesystem::path shownSource(const std::filesystem::path& typed) {
     }
     const std::filesystem::path relative = std::filesystem::absolute(typed, error).lexically_proximate(here);
     return error || relative.empty() ? typed : relative;
+}
+
+RunResult learnCommand(std::string_view name) {
+    if (name.empty()) {
+        return {.output = lessonList()};
+    }
+    const Lesson* lesson = lessonNamed(name);
+    if (lesson == nullptr) {
+        return refused(std::format("caracal: no lesson '{}': caracal learn lists them\n", name));
+    }
+    return {.output = terminalText(lesson->markdown)};
 }
 
 // run and build: a cache that can't be used (a full disk, no right to write) is a problem with caracal's
@@ -227,6 +239,8 @@ RunResult runCaracal(std::span<const std::string_view> arguments) {
     case Command::Run:
     case Command::Build:
         return sourceCommand(line, settings);
+    case Command::Learn:
+        return learnCommand(line.lesson);
     case Command::Help:
         break;
     }

@@ -107,7 +107,7 @@ void checkMessageFile(const std::filesystem::path& path) {
 
 std::vector<std::string_view> everyKind() {
     return {
-#define CARACAL_DIAGNOSTIC(name, stableName, severity) stableName,
+#define CARACAL_DIAGNOSTIC(name, stableName, severity, lesson) stableName,
 #include "diagnostics/kinds.def"
 #undef CARACAL_DIAGNOSTIC
     };

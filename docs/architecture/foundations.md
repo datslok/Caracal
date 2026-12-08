@@ -53,7 +53,7 @@ A position is one 32-bit number across every loaded file: each file takes the ne
 - **The JSON form** (`messageFormat=json`, `json.cpp`): one object a line, keys always in the same order, then a summary even for a clean run, so a tool always has a last line to read:
 
 ```
-{"type":"message","kind":"unknown-name","severity":"error","message":"`prnt` isn't defined","span":{"file":"fib.car","line":7,"column":11,"endLine":7,"endColumn":15,"byteStart":96,"byteEnd":100},"notes":[],"help":[{"message":"did you mean `print`? It's built in","fix":{"sureness":"maybe","edits":[{"span":{…},"text":"print"}]}}]}
+{"type":"message","kind":"unknown-name","severity":"error","message":"`prnt` isn't defined","span":{"file":"fib.car","line":7,"column":11,"endLine":7,"endColumn":15,"byteStart":96,"byteEnd":100},"notes":[],"help":[{"message":"did you mean `print`? It's built in","fix":{"sureness":"maybe","edits":[{"span":{…},"text":"print"}]}}],"lesson":"variables"}
 {"type":"summary","errors":1,"warnings":0,"errorsShown":1}
 ```
 

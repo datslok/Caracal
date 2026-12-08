@@ -73,9 +73,10 @@ std::string jsonMessage(const Diagnostic& message, const Places& places) {
     }
     const std::string_view severityName = severity(message.kind) == Severity::error ? "error" : "warning";
     return std::format(
-        R"({{"type":"message","kind":"{}","severity":"{}","message":{},"span":{},"notes":[{}],"help":[{}]}})",
+        R"({{"type":"message","kind":"{}","severity":"{}","message":{},"span":{},"notes":[{}],"help":[{}],"lesson":{}}})",
         stableName(message.kind), severityName, jsonQuoted(message.message),
-        message.span ? span(*message.span, places) : "null", notes, helps);
+        message.span ? span(*message.span, places) : "null", notes, helps,
+        lesson(message.kind).empty() ? "null" : jsonQuoted(lesson(message.kind)));
 }
 
 std::string jsonSummary(std::size_t errors, std::size_t warnings, std::size_t errorsShown) {
