@@ -192,6 +192,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Asked whether `biggest(n, 2.5)` should convert `n`, the user asked why not, "when that's the only solution anyway". The recommendation had rested on "function calls don't convert", which was only built so, never decided; so the question became the bigger one, and the user chose M: it converts everywhere. Decided only, not built.
 
+### `decide-number-too-big` (Dec 8 2026)
+
+- The user chose P: `300 * x` is fine for any `Numeric`, and an error where a `u8` is passed. Their reason is better than the one offered: too small isn't the same as not numeric.
+
 ### `whole-to-decimal` (Dec 8 2026)
 
 - The user asked for it "everywhere sensible". Sums already had the conversion, so each place asks `meets` instead of `fits`; tuples were new, converted part by part.
