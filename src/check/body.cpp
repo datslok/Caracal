@@ -360,11 +360,7 @@ void BodyChecker::visit(std::uint32_t node) {
         return;
     }
     case parse::NodeKind::expressionStatement: {
-        const Operand alone = pop();
-        if (alone.kind == OperandKind::method || alone.kind == OperandKind::function) {
-            // Its brackets forgotten, the line would do nothing.
-            isValue(alone);
-        }
+        checkValueUsed(node, pop());
         statementReturns(false);
         return;
     }
@@ -806,6 +802,29 @@ std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target,
         break;
     }
     return local;
+}
+
+// A line that only works out a value is an error (the user's rule, docs/design/lines.md); a call may do something. The
+// statement's node comes right after its expression's.
+void BodyChecker::checkValueUsed(std::uint32_t statement, const Operand& alone) {
+    const parse::NodeKind value = context.node(statement - 1).kind;
+    // A function's name, its brackets forgotten, has a message of its own.
+    if (value == parse::NodeKind::call || alone.kind == OperandKind::error || !isValue(alone)) {
+        return;
+    }
+    const lex::TokenKind first = context.tokenKind(statement);
+    std::vector<diagnostics::Help> help;
+    if (value == parse::NodeKind::comparison && context.tokenKind(statement - 1) == lex::TokenKind::equalEqual) {
+        help.push_back({.text = "to change a variable, write `=`"});
+    } else if (first == lex::TokenKind::minus || first == lex::TokenKind::plus) {
+        help.push_back({.text = "to go on from the line above, indent this line"});
+    } else if (info != nullptr) {
+        help.push_back({.text = "to give it back, write `return` before it"});
+        // Probably what the function gives, so its calls stay silent.
+        brokenReturn = true;
+    }
+    context.report(diagnostics::Kind::unusedValue, context.nodeSpan(statement),
+                   "this line works out a value and does nothing with it", std::move(help));
 }
 
 void BodyChecker::statementReturns(bool returns) {

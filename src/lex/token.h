@@ -102,6 +102,9 @@ enum class TokenKind : std::uint8_t {
 // How a symbol or keyword is written (`+`, `and`), for messages; empty for names, numbers and the rest.
 std::string_view spelling(TokenKind kind);
 
+// An operator between two values, the parser's `binaryGroup`: a line may go on after or before it (long_lines.cpp).
+bool isBinaryOperator(TokenKind kind);
+
 using TokenIndex = base::Index<struct TokenTag>;
 using IntegerId = base::Index<struct IntegerTag>;
 

@@ -1,0 +1,16 @@
+# A long `if` line's rest is indented more than its block (the user's rule, docs/design/lines.md).
+a := 1
+if a > 0
+    # message at 1: continued-line-indent: indent this more than the block below (4)
+    # help: use 8 spaces
+    and a < 5:
+    print(a)
+while a > 3 and
+  # message at 1: continued-line-indent: indent this more than the block below (2)
+  # help: use 8 spaces
+  a < 5:
+    print(a)
+# Deeper than the block: fine.
+if a > 0
+        and a < 5:
+    print(a)

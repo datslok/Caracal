@@ -145,11 +145,10 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 - **Rule (the user's, Dec 8 2026): several `a if c else b` in a row need no brackets, but best practice is brackets or several lines.** `1 if x > 0 else 0 if x == 0 else -1` is `1 if x > 0 else (0 if x == 0 else -1)`: the first true condition wins, as with `elif`. One inside the condition or the first value needs brackets. Docs and lessons write the best practice:
 
   ```
-  sign(x) := (
+  sign(x) :=
       1 if x > 0
       else 0 if x == 0
       else -1
-  )
   ```
 
   **Why:** the natural reading is the one you get, and on several lines it looks like a piecewise function on paper; Python, Mojo and Julia group it so ([research](../research/CONDITIONAL_VALUES.md)). Weighed: brackets always, the grouping seen, but they pile up with each case.

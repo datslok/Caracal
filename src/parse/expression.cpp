@@ -30,6 +30,7 @@ bool Parser::parseExpression() {
         // After an operand: a call, an operator, a closing bracket, a comma, or the end.
         bool continues = false;
         while (!continues) {
+            goOnAtSameIndent();
             if (kind() == lex::TokenKind::leftParen) {
                 take(NodeKind::callStart);
                 pending.push_back({.kind = Pending::Kind::call, .token = lex::TokenIndex{.value = current - 1}});
@@ -73,6 +74,17 @@ bool Parser::parseExpression() {
                 return finishValue();
             }
         }
+    }
+}
+
+// Steps over the line's end if the next line goes on with the value (parser.h, `linesUp`).
+void Parser::goOnAtSameIndent() {
+    if (!linesUp || kind() != lex::TokenKind::endOfLine) {
+        return;
+    }
+    const lex::TokenKind next = kindAt(current + 1);
+    if (binaryGroup(next) || (next == lex::TokenKind::elseKeyword && endsChoiceCondition())) {
+        ++current;
     }
 }
 
@@ -146,7 +158,13 @@ bool Parser::parseOperand(bool& callJustOpened) {
         }
         const std::optional<Group> prefix = prefixGroup(kind());
         if (!prefix) {
-            fail(diagnostics::Kind::expectedExpression, "expected an expression, such as a name or a number");
+            std::vector<diagnostics::Help> help;
+            if (kind() == lex::TokenKind::endOfLine && kindAt(current + 1) != lex::TokenKind::endOfFile &&
+                !pending.empty() && pending.back().kind == Pending::Kind::binary) {
+                help.push_back({.text = "to go on with the line below, indent that line"});
+            }
+            fail(diagnostics::Kind::expectedExpression, "expected an expression, such as a name or a number",
+                 std::move(help));
             return false;
         }
         if (!pending.empty() && isOperator(pending.back()) && !prefixMayFollow(pending.back().group, *prefix)) {

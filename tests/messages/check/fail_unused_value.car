@@ -1,0 +1,31 @@
+# A line that only works out a value is an error (the user's rule, docs/design/lines.md).
+k := 5
+p := 2
+t := k
+# message at 1: unused-value: this line works out a value and does nothing with it (1)
+# help: to go on from the line above, indent this line
+- p
+# message at 1: unused-value: this line works out a value and does nothing with it (1)
+# help: to change a variable, write `=`
+k == 4
+# message at 1: unused-value: this line works out a value and does nothing with it (2)
+42
+# message at 1: unused-value: this line works out a value and does nothing with it (1)
+(k, p)
+# message at 1: unused-value: this line works out a value and does nothing with it (1)
+k if p > 1 else p
+# A call may do something, so it stands alone; a function's name without its brackets doesn't.
+sqrt(4.0)
+# message at 1: not-a-value: `print` is a function, not a value (5)
+# help: call it with `()`
+print
+half(x) :=
+    print(x)
+    # message at 5: unused-value: this line works out a value and does nothing with it (1)
+    # note at 16:7: x is an i64 in this copy, made by the call (7)
+    # note at 16:16: x is an f64 in this copy, made by the call (9)
+    # help: to give it back, write `return` before it
+    x / 2
+print(half(3), half(4.0))
+# message at 1: unknown-name: `unknown` isn't defined (7)
+unknown

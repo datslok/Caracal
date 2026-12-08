@@ -76,8 +76,8 @@ TEST(aStepPastTheLimitIsRefused) {
     CHECK_EQUAL(message.help[0].text, "a larger limit: `--set wholeNumberBits=128`");
 }
 
-TEST(aBareNumberLineIsFine) {
-    CHECK_EQUAL(checked("42\nprint\n"), Lines{});
+TEST(aBareNumberLineIsAnError) {
+    CHECK(onlyMessage("42\n").kind == diagnostics::Kind::unusedValue);
 }
 
 TEST(definitionsAndChangesWriteLocals) {
