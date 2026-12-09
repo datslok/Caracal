@@ -1,0 +1,129 @@
+# Embedding (docs/design/embedding.md): a field written `use motion: Body` lends its struct Body's fields and methods.
+Body := struct
+    position: f64
+    velocity: f64
+
+Circle := struct
+    position: f64
+    radius: f64
+
+Ball := struct
+    use motion: Body
+    use shape: Circle
+
+b := Ball(Body(1, 2), Circle(3, 4))
+
+# A name two parts lend is an error where it is used alone; the help names each part.
+# message at 8: lent-by-two: `position` is lent by both `motion` and `shape` (8)
+# help: write it through its part: `b.motion.position` or `b.shape.position`
+x := b.position
+# message at 3: lent-by-two: `position` is lent by both `motion` and `shape` (8)
+# help: write it through its part: `b.motion.position` or `b.shape.position`
+b.position = 5.0
+
+# Only a struct lends.
+Wrong := struct
+    # message at 9: use-needs-struct: `use` lends a struct's fields and methods, but `count` is an i64 (5)
+    # help: take out the `use`
+    use count: i64
+
+Paired := struct
+    # message at 9: use-needs-struct: `use` lends a struct's fields and methods, but `pair` is a tuple (f64, f64) (4)
+    # help: take out the `use`
+    use pair: (f64, f64)
+
+# A misspelt name offers the lent ones too.
+# message at 8: no-such-field: `Ball` has no field `radus`; it has `motion` and `shape` (5)
+# help: did you mean `radius`?
+# fix maybe: 8 (5) "radius"
+y := b.radus
+
+print(x, y, b.velocity)
+
+# A blank may be any type, so it lends nothing; a struct with one is fine.
+Odd[T] := struct
+    # message at 9: use-needs-struct: `use` lends a struct's fields and methods, but `inner` is a `T`, which may be any type (5)
+    # help: take out the `use`
+    use inner: T
+
+Pair[T] := struct
+    low: T
+    high: T
+
+Box[T] := struct
+    use limits: Pair[T]
+
+print(Box(Pair(1, 2)).high)
+
+# A name two parts lend fits no interface asking for it, as it can't be used alone.
+Placed := interface
+    position: f64
+
+placeOf(p: Placed) := p.position
+
+Twice := struct
+    use motion: Body
+    use shape: Circle
+    # message at 16: doesnt-implement: `Twice` implements `Placed`, but its `position` is lent by both `motion` and `shape` (6)
+    # help: `Placed` asks for `position: f64`
+    implements Placed
+
+# message at 14: doesnt-implement: a Ball doesn't implement `Placed`: its `position` is lent by both `motion` and `shape` (1)
+# help: `Placed` asks for `position: f64`
+z := placeOf(b)
+
+# Building: a lent field named, or the whole part, never both; a name two parts lend goes through its part.
+Rolling := struct
+    use motion: Body
+    spin: f64
+
+# message at 36: given-twice: `position` is given twice: `motion` holds it too (8)
+r1 := Rolling(motion = Body(1, 2), position = 3, spin = 0)
+# message at 7: missing-argument: `position` is missing (7)
+r2 := Rolling(velocity = 2, spin = 0)
+# message at 7: missing-argument: `motion` is missing (7)
+r3 := Rolling(spin = 0)
+# message at 12: lent-by-two: `position` is lent by both `motion` and `shape` (8)
+# help: give it through its part: `motion = Body(position = ...)` or `shape = Circle(position = ...)`
+r4 := Ball(position = 1, velocity = 2, radius = 3)
+# message at 15: unknown-parameter: `Rolling` has no field `positon`, nor does a part lend one (7)
+# help: did you mean `position`?
+# fix maybe: 15 (7) "position"
+r5 := Rolling(positon = 1, velocity = 2, spin = 0)
+# message at 7: wrong-argument-count: `Rolling` has 2 fields, but was given 3 (7)
+r6 := Rolling(1, 2, 3)
+# message at 27: given-twice: `position` is given twice: `motion` holds it too (8)
+r7 := Rolling(Body(1, 2), position = 3, spin = 0)
+
+# A lent method using a name the struct hides keeps its part's own, so it is warned where called through the struct.
+Mover := struct
+    position: f64
+    velocity: f64
+    step(self: mut, dt: f64) := self.position += dt * self.velocity
+    run(self: mut, dt: f64) := self.step(dt)
+    stop(self: mut) := self.velocity = 0
+    gap(self, other: Mover) := other.position
+
+Faller := struct
+    use motion: Mover
+    step(self: mut, dt: f64) :=
+        self.velocity -= 9.81 * dt
+        self.motion.step(dt)
+
+f := Faller(Mover(0, 0))
+# message at 3: hidden-from-lent: `Mover`'s `run` uses `step`, which is `Mover`'s own, not `Faller`'s (3)
+# help: write `f.motion.run` to show `Mover`'s own is meant
+f.run(0.1)
+f.motion.run(0.1)
+f.step(0.1)
+f.stop()
+
+Shown := struct
+    use motion: Mover
+    position: f64
+
+s := Shown(Mover(0, 1), 5)
+# message at 3: hidden-from-lent: `Mover`'s `run` uses `position`, which is `Mover`'s own, not `Shown`'s (3)
+# help: write `s.motion.run` to show `Mover`'s own is meant
+s.run(0.1)
+print(s.gap(Mover(1, 1)))

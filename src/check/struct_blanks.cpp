@@ -67,6 +67,7 @@ void Context::giveFields(Type kind) {
     info.brokenDefaults = origin.brokenDefaults;
     info.signatureBroken = origin.signatureBroken;
     info.methods = origin.methods;
+    info.lends = origin.lends;
     program.types.setFields(kind, std::move(fields), origin.parameterNames);
 }
 

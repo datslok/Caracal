@@ -38,7 +38,9 @@ Deep := struct
 Later := struct
     # message at 5: not-built-yet: `private` in a struct isn't built yet (7)
     private x: f64
-    # message at 5: not-built-yet: `use` in a struct isn't built yet (3)
+    # message at 9: use-needs-name: `use` needs the part's name before its type (5)
+    # help: name the part, as in `use order: Order`
+    # fix maybe: 9 (0) "order: "
     use Order
     area(self) := 1.0
     long(self) :=

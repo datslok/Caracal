@@ -10,4 +10,4 @@ How the checker ([checker.md](checker.md)) reads, builds and compares structs, d
 - **A mistake in its own lines** (`signatureBroken`: a field's type wrong, a line unread, a name twice, a loop) keeps its uses silent.
 - **`==`** (`structComparison`): two of one type, field by field through the tuples' `partsComparison`, which stops at the first pair that can't compare, so one mistake gives one message.
 - **Its messages:** `field-needs-type`, `struct-holds-itself`, `no-such-field`; a call's kinds, worded for fields ("`charge` is missing").
-- **Elsewhere:** methods, [methods.md](methods.md); how a large struct is passed and copied, [large-structs.md](large-structs.md).
+- **Elsewhere:** methods, [methods.md](methods.md); how a large struct is passed and copied, [large-structs.md](large-structs.md); a part lending its fields and methods, `use motion: Body`, [embedding.md](embedding.md).

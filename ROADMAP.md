@@ -230,13 +230,19 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] At the definition: `[T](value: T = 0)` refused, `[T: Numeric]` fine
         - [x] A call leaving it out: `T` from the others, the default as if written there, else from it alone
         - [x] A struct: `Lone()` takes its kind from the default, or from what it meets
-    - [ ] `use body: Body` inside a struct, lending its fields and methods (embedding.md, [research](docs/research/EMBEDDING.md))
+    - [x] `use body: Body` lends a struct its fields and methods (embedding.md, [research](docs/research/EMBEDDING.md), [how](docs/architecture/embedding.md)): `embedding`
         - [x] Decided: the part is a field named by its writer, `use motion: Body` (embedding.md): `research-embedding`
         - [x] Decided: the struct's own name wins; a lent method calling a hidden one warns: `research-embedding`
         - [x] Decided: a name two parts lend is an error only where used alone: `research-embedding`
         - [x] Decided: lent methods and fields count for interfaces by themselves: `research-embedding`
         - [x] Decided: a `Ball` never goes where a `Body` is asked; `b.motion` is written: `research-embedding`
         - [x] Decided: building names lent fields directly, or the whole part, never both: `research-embedding`
+        - [x] `use motion: Body` parsed and stored as a field; `b.position` and `b.step()` reach through it
+        - [x] A name two parts lend: an error where used alone; the struct's own wins
+        - [x] Lent methods and fields count for interfaces
+        - [x] Building by lent fields; the part and its field together an error
+        - [x] The warning: a lent method calling a name the struct hides
+        - [x] The lesson on structs shows it
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
 - [ ] Lists, windows and `last`
     - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")
