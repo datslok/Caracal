@@ -497,6 +497,36 @@ class WholeRun(RepoTest):
         self.assertEqual(len(docs_check.all_problems(root)), 2)
 
 
+# A mistake at 3 asks the user for a fix (MISTAKES.md); one still undecided is shown every session until answered.
+class UndecidedMistakes(RepoTest):
+    MISTAKES = ("# Mistakes\n\n- A rule naming the user approved, outside the table.\n\n"
+                "| Mistake | Count | Last | What prevents it |\n"
+                "|---|---|---|---|\n"
+                "| Proposed only | 3 | Dec 9 2026 | At 3, proposed: a hook |\n"
+                "| Approved | 8 | Dec 8 2026 | At 3 the user approved: a tool |\n"
+                "| Declined | 4 | Dec 8 2026 | At 3 the user declined: rare enough |\n"
+                "| Below the mark | 2 | Dec 8 2026 | Read first |\n"
+                "| Far past it | 12 | Dec 9 2026 | Nothing yet |\n")
+
+    def test_lines_at_3_without_the_users_answer_are_found(self):
+        root = self.repo({"docs/MISTAKES.md": self.MISTAKES})
+        found = docs_check.undecided_mistakes(root)
+        self.assertEqual(len(found), 2, found)
+        self.assertIn("docs/MISTAKES.md:7", found[0])
+        self.assertIn("Proposed only", found[0])
+        self.assertIn("docs/MISTAKES.md:11", found[1])
+        self.assertIn("count 12", found[1])
+
+    def test_no_mistakes_file_finds_none(self):
+        self.assertEqual(docs_check.undecided_mistakes(self.repo({"README.md": "x\n"})), [])
+
+    def test_the_report_names_them(self):
+        root = self.repo({"docs/MISTAKES.md": self.MISTAKES})
+        with contextlib.redirect_stdout(io.StringIO()) as output:
+            docs_check.main(["--report"], root)
+        self.assertIn("Proposed only", output.getvalue())
+
+
 if __name__ == "__main__":
     # The report on stdout: PowerShell 5.1 wraps a program's stderr in error records, which clutter the suite's log.
     unittest.main(testRunner=unittest.TextTestRunner(stream=sys.stdout))

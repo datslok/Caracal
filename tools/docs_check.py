@@ -61,6 +61,11 @@ USERS_DECISION = re.compile(r"[Tt]he user's [a-z ]+, (Jan|Feb|Mar|Apr|May|Jun|Ju
 # A timing ("16 ms", "60 fps"): measured, it belongs in the build log; a budget may stay.
 MEASUREMENT = re.compile(r"\b\d+(\.\d+)? ?(ms|us|fps|FPS)\b")
 
+# Where Claude's mistakes are counted; at this count Claude asks the user for a fix, and the line records the answer.
+MISTAKES_FILE = "docs/MISTAKES.md"
+MISTAKE_PROPOSAL_COUNT = 3
+USERS_ANSWER = re.compile(r"the user (approved|declined)", re.IGNORECASE)
+
 # The files that hold the compiler's clock interface, the only ones that may read the OS's (rule 9).
 CLOCK_FILES = ("src/base/clock.h", "src/base/clock.cpp")
 
@@ -490,10 +495,26 @@ def docs_warnings(root):
     return warnings
 
 
+# Lines of MISTAKES.md's table at the proposal mark whose fix the user has not yet answered (the user's rule, Dec 3
+# 2026; shown each session after four proposals went unseen). The table's columns: mistake, count, last, prevention.
+def undecided_mistakes(root):
+    file = root / MISTAKES_FILE
+    if not file.exists():
+        return []
+    found = []
+    for number, line in enumerate(file.read_text(encoding="utf-8").splitlines(), start=1):
+        cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
+        if len(cells) < 4 or not cells[1].isdigit() or int(cells[1]) < MISTAKE_PROPOSAL_COUNT:
+            continue
+        if USERS_ANSWER.search(cells[-1]) is None:
+            found.append(f"{MISTAKES_FILE}:{number}, count {cells[1]}: {cells[0]}")
+    return found
+
+
 # tools/docs_check.py [--report]: the check fails on any problem; --report prints the warnings and never fails.
 def main(arguments, root):
     if "--report" in arguments:
-        warnings = docs_warnings(root)
+        warnings = docs_warnings(root) + [f"{line}: waits for the user's answer" for line in undecided_mistakes(root)]
         for warning in warnings:
             print(warning)
         print(f"{len(warnings)} docs warnings")

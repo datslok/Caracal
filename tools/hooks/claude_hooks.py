@@ -624,8 +624,21 @@ def check_runs(event):
               f"check Get-Process caracal (CLAUDE.md rule 11).")
 
 
+# The session-start check (SessionStart): mistakes at 3 whose fix still waits for the user's answer, told to Claude
+# and shown to the user, so a proposal can't sit unseen in a table (docs/MISTAKES_FIXED.md).
+def check_session_start(event):
+    root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or REPO_ROOT)
+    undecided = docs_check.undecided_mistakes(root)
+    if not undecided:
+        return
+    text = ("Decision needed: mistakes at 3 with no fix decided. Ask the user about each, one at a time, as its own "
+            "question headed 'Decision needed: mistake at 3':\n" + "\n".join(f"- {line}" for line in undecided))
+    print(json.dumps({"systemMessage": text,
+                      "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
+
+
 CHECKS = {"commands": check_commands, "build-files": check_build_files, "format": check_format,
-          "changed-format": check_changed_format, "runs": check_runs}
+          "changed-format": check_changed_format, "runs": check_runs, "session-start": check_session_start}
 
 
 # The hook event Claude Code writes on stdin. utf-8-sig: a PowerShell pipe puts a byte-order mark first.

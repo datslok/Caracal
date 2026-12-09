@@ -27,6 +27,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 | `format` | PostToolUse, Edit and Write | Formats the C++ file just written with `.clang-format` |
 | `changed-format` | PostToolUse, Bash and PowerShell | Formats the C++ files git sees changed or new, as a script's edit skips `format` |
 | `runs` | Stop | Keeps Claude's turn going while one of its runs of caracal goes |
+| `session-start` | SessionStart | Reminds Claude and the user of each mistake at 3 whose fix the user hasn't answered (`undecided_mistakes` in the docs check), so Claude asks about it |
 
 **Low priority** (the user's rule, Dec 6 2026, after a build on every core made the user's voice call lag): the `commands` check blocks a builder (`cmake`, `ninja`, a compiler), the compiler and its test and speed programs, and the Python scripts that build them (`update_messages.py`, `plant.py`) unless `nice` runs them; `nice -n 10` is Windows' below normal, as `tools/visible_tests.ps1` sets for itself, and the programs they start inherit it.
 

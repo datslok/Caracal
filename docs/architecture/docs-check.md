@@ -48,6 +48,7 @@ Shingling (Broder 1997, how search engines spot copied pages): each run of twelv
 - **Dates** (`2026-11-25`, `Nov 25`): history goes in the build log or roadmap. A decision's attribution keeps its date by Caracal's docs rules ("the user's rule, Dec 1 2026"), so its date is not warned of.
 - **Timings** (`16 ms`, `60 fps`): if measured, the build log; a budget may stay.
 - **Names the code no longer has:** a code span that looks like one name in code (a capital past its first letter, an underscore, `::` or a call, and no spaces) whose parts are not names in `src/`, `tests/`, `tools/` or the root build files. A span with spaces is Caracal code or a command, not one name. Hex numbers in capitals (`BF`) are not names. Warned once per span in a doc. A rule may name what a later branch builds, or a style (`camelCase`), which is why these are warnings.
+- **Undecided mistakes:** a row of `docs/MISTAKES.md`'s table at count 3 or more (`MISTAKE_PROPOSAL_COUNT`) whose last cell doesn't say "the user approved" or "the user declined" (`USERS_ANSWER`). The session-start hook (`hooks.md`) shows the same lines each session.
 
 ## Tests
 
