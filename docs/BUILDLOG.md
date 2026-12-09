@@ -241,3 +241,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `p: Pair` is `Pair[T]` with a blank the function can't name.
 - Found by it, older than it: `applyTwo(equal)`, a generic function given as a value that can't take its inputs, was left out of the program with no message.
 - Planted bugs caught: a variable's pair changing its kind, a `mut` argument converted, a clash naming the wrong argument, a `T` given back not made the call's type, `s: Sum` forgetting its struct's condition, a struct in a field's blank not held, the silence above, the types beside a `T` unchecked. The last had no test; it has one now.
+
+### `blank-methods` (Dec 9 2026)
+
+- A method of `Pair[T]` is `swapped[T](self: Pair[T])` to the checker: its own blanks, named as the struct's, with its conditions. Calls, a copy per kind and the check where written came from generics with no code of their own; a method's own `[U]` worked at once.
+- Sharing the struct's placeholders was dropped: a `where T: Adds` on one method would have given `+` to every method's `T`, where it is checked.
+- Two messages changed while reading them: in a method the help for a `T` asked too little says `where T: Asks`, as `[T: Asks]` there would be "already defined"; and `self: Pair[T]` written out passes, as `self: Circle` does.
+- Planted bugs caught: a kind without its struct's methods, `self` not matched as `Pair[T]`, the struct's condition not passed to its methods, the `where` help, `self: Pair[f64]` accepted. The condition had no test; it has one now.

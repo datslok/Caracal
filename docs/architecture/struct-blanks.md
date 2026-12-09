@@ -1,6 +1,6 @@
 # Structs with blanks, in the compiler
 
-Covers: `src/check/struct_blanks.cpp`, `tests/struct_blank_test.cpp`
+Covers: `src/check/struct_blanks.cpp`, `tests/struct_blank_test.cpp`, `tests/blank_method_test.cpp`
 
 How `Pair[T] := struct` becomes `Pair[f64]`. Decided in docs/design/structs.md; [research](../research/STRUCT_BLANKS.md); other structs: [structs.md](structs.md).
 
@@ -13,4 +13,5 @@ How `Pair[T] := struct` becomes `Pair[f64]`. Decided in docs/design/structs.md; 
 - **A default** is checked once, where it is written, with `T` a placeholder ([interface-check.md](interface-check.md)).
 - **Cost:** grows with the kinds a program uses.
 - **A field may hold a blank inside its type,** `sides: (T, T)`, read and matched as a parameter's ([generics.md](generics.md)).
-- **Not built yet:** methods and `implements`; a default for a `T`.
+- **A method is a generic function of its own,** `swapped[T](self: Pair[T])` to the checker (`giveStructBlanks`): blanks named as the struct's, with its conditions, but new placeholders, so a `where T: Adds` asks only of that method's `T`; `self` is the pattern `Pair[T]`. So calls, a copy per kind and the check where written are the generics' own ([generics.md](generics.md)). Each kind lists its struct's methods (`giveFields`).
+- **Not built yet:** `implements`; a default for a `T`.

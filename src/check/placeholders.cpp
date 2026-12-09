@@ -48,7 +48,7 @@ namespace {
 
 // What the interfaces ask for, made the placeholder's own. A thing two of them ask for is the first's.
 void fillPlaceholder(Context& context, Type type, std::vector<std::uint32_t> interfaces,
-                     std::optional<std::uint32_t> unnamedOf = std::nullopt) {
+                     std::optional<std::uint32_t> unnamedOf = std::nullopt, bool ofStruct = false) {
     std::vector<Type> fields;
     std::vector<base::NameId> names;
     const std::size_t at = Context::noDefinition - context.program.types.shape(type).definition - 1;
@@ -99,6 +99,7 @@ void fillPlaceholder(Context& context, Type type, std::vector<std::uint32_t> int
     }
     stands.interfaces = std::move(interfaces);
     stands.unnamedOf = unnamedOf;
+    stands.ofStruct = ofStruct;
     context.placeholders[at] = std::move(stands);
     context.program.types.setFields(type, std::move(fields), std::move(names));
 }
@@ -135,7 +136,7 @@ void Context::givePlaceholders() {
             continue;
         }
         for (const Blank& blank : blanks) {
-            fillPlaceholder(*this, blank.placeholder, blank.interfaces, blank.unnamedOf);
+            fillPlaceholder(*this, blank.placeholder, blank.interfaces, blank.unnamedOf, blank.ofStruct);
         }
         std::vector<Type> standIns;
         for (std::size_t index = 0; index < taken.size(); ++index) {
@@ -198,6 +199,12 @@ diagnostics::Help Context::askHelp(Type type, std::string_view line) const {
         return {.text =
                     std::format("name it and give it a condition, as in `[{}](p: {}[{}])`, with `Asks` holding `{}`",
                                 conditions, names.text(structure.name), blanks, line)};
+    }
+    if (stands.interfaces.empty() && stands.ofStruct) {
+        return {
+            .text = std::format(
+                R"(give `{0}` a condition before the `:=`, as in `where {0}: Asks`, with an interface `Asks` holding `{1}`)",
+                names.text(stands.like.name), line)};
     }
     if (stands.interfaces.empty()) {
         return {.text =

@@ -1,0 +1,37 @@
+# Methods in a struct with a blank (docs/design/structs.md): a method's own condition, `self`, and a mistake in a
+# method's body, told once where it is written.
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Pair[T] := struct
+    first: T
+    second: T
+
+    total(self) where T: Adds := self.first + self.second
+    setFirst(self: mut, value: T) := self.first = value
+    # `T` can be anything here, so it may have no `+`; told once, though no call makes it.
+    # message at 33: not-asked-for: `T` can be any type, so it may have no `+` (1)
+    # help: give `T` a condition before the `:=`, as in `where T: Asks`, with an interface `Asks` holding `(a: ThisType) + (b: ThisType) -> ThisType`
+    plusOne(self) := self.first + 1
+    # A condition only for a blank of the struct's own.
+    # message at 23: blank-definition: `U` isn't a blank here; blanks go after the function's name, as in `sized[U]` (1)
+    sized(self) where U: Adds := self.first
+    # `self` is always the struct's, and may say so.
+    named(self: Pair[T]) := self.first
+    # message at 11: method-needs-self: `self` is always a Pair[T] here, so it needs no type (4)
+    typed(self: Pair[f64]) := self.first
+    # message at 5: method-needs-self: a method's first parameter is `self`, what it is called on, as in `noSelf(self)` (6)
+    # help: add `self`
+    # fix maybe: 12 (0) "self"
+    noSelf() := 1
+
+# A method's condition is checked where it is called.
+yes := Pair(true, false)
+# message at 7: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (3)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+print(yes.total())
+whole := Pair(1, 2)
+# message at 16: mismatched-types: `T` is one type, but it is an i64 in `self` and a bool in `value` (4)
+whole.setFirst(true)
+# message at 13: no-such-field: `Pair` has no field or method `third`; it has `first`, `second`, `total`, `setFirst`, `plusOne`, `sized`, `named`, `typed` and `noSelf` (5)
+print(whole.third())
