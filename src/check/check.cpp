@@ -136,6 +136,7 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
                 const bool bound = bindGlobal(context, name, span, BindingKind::structWithBlanks, id);
                 context.functions.push_back(
                     {.builds = Type::nothing, .nodes = statement, .name = name, .nameSpan = span, .bound = bound});
+                collectMethods(context, id);
                 continue;
             }
             const Type type = context.program.types.intern(
@@ -587,11 +588,12 @@ void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base:
     info.parameterNames.insert(info.parameterNames.begin(), *self);
     info.parameterSpans.insert(info.parameterSpans.begin(), info.nameSpan);
     info.parameterTokens.insert(info.parameterTokens.begin(), token);
+    const bool hasBlanks = context.holdsBlank(info, *info.methodOf);
     info.parameterMuts.insert(info.parameterMuts.begin(), true);
-    info.parameterTypes.insert(info.parameterTypes.begin(), info.methodOf);
+    info.parameterTypes.insert(info.parameterTypes.begin(), hasBlanks ? std::nullopt : info.methodOf);
     info.parameterInterfaces.insert(info.parameterInterfaces.begin(), std::nullopt);
     info.parameterSignatures.insert(info.parameterSignatures.begin(), std::nullopt);
-    info.parameterPatterns.insert(info.parameterPatterns.begin(), std::nullopt);
+    info.parameterPatterns.insert(info.parameterPatterns.begin(), hasBlanks ? info.methodOf : std::nullopt);
     info.defaults.insert(info.defaults.begin(), std::nullopt);
     info.brokenDefaults.insert(info.brokenDefaults.begin(), false);
 }
@@ -604,21 +606,47 @@ void readSelf(Context& context, FunctionInfo& info) {
         return;
     }
     const std::optional<Type> written = info.parameterTypes.front();
-    const bool otherType = written && *written != Type::nothing && *written != *info.methodOf;
-    if (otherType || info.parameterInterfaces.front() || info.parameterSignatures.front() ||
-        info.parameterPatterns.front()) {
+    const std::optional<Type> pattern = info.parameterPatterns.front();
+    const bool otherType =
+        (written && *written != Type::nothing && *written != *info.methodOf) || (pattern && *pattern != *info.methodOf);
+    if (otherType || info.parameterInterfaces.front() || info.parameterSignatures.front()) {
         context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
                        std::format("`self` is always {} here, so it needs no type", context.describe(*info.methodOf)));
     }
-    info.parameterTypes.front() = info.methodOf;
+    const bool hasBlanks = context.holdsBlank(info, *info.methodOf);
+    info.parameterTypes.front() = hasBlanks ? std::nullopt : info.methodOf;
     info.parameterInterfaces.front() = std::nullopt;
     info.parameterSignatures.front() = std::nullopt;
-    info.parameterPatterns.front() = std::nullopt;
+    info.parameterPatterns.front() = hasBlanks ? info.methodOf : std::nullopt;
     if (info.defaults.front()) {
         context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
                        "`self` is what the method is called on, so it takes no default");
         info.defaults.front() = std::nullopt;
     }
+}
+
+/*
+ * A method of `Pair[T]` is `swapped[T](self: Pair[T])` to the checker: blanks of its own named as the struct's, with
+ * its conditions, so its `where T: Adds` asks only of this method's `T` (docs/architecture/struct-blanks.md).
+ */
+void giveStructBlanks(Context& context, FunctionInfo& info) {
+    if (!info.methodOf || context.program.types.shape(*info.methodOf).blankTypes.empty()) {
+        return;
+    }
+    const std::uint32_t structure = context.program.types.shape(*info.methodOf).definition;
+    std::vector<Type> placeholders;
+    for (const Blank& blank : context.functions[structure].blanks) {
+        placeholders.push_back(context.newPlaceholder(blank.name));
+        info.blanks.push_back({.name = blank.name,
+                               .span = blank.span,
+                               .placeholder = placeholders.back(),
+                               .interfaces = blank.interfaces,
+                               .ofStruct = true});
+        context.scopes.define(blank.name, {.kind = BindingKind::type,
+                                           .id = static_cast<std::uint32_t>(placeholders.back()),
+                                           .definedAt = blank.span.start});
+    }
+    info.methodOf = context.kindOf(structure, std::move(placeholders));
 }
 
 void readSignature(Context& context, FunctionInfo& info) {
@@ -628,6 +656,7 @@ void readSignature(Context& context, FunctionInfo& info) {
     info.bodyBegin = info.isAsked ? functionNode : shape.subtreeBegin(functionNode - 1);
     info.bodyStart = context.nodeSpan(functionNode).start;
     context.scopes.open();
+    giveStructBlanks(context, info);
     readBlanks(context, info);
     std::uint32_t last = info.bodyBegin - 1;
     if (context.node(last).kind == parse::NodeKind::whereConditions) {
@@ -774,6 +803,9 @@ void readStructBlanks(Context& context, std::uint32_t definition) {
     info.builds = context.kindOf(definition, Context::placeholdersOf(info));
     info.returnWritten = true;
     info.writtenReturnType = info.builds;
+    for (const std::uint32_t method : info.methods) {
+        context.functions[method].methodOf = info.builds;
+    }
 }
 
 // A field's type, each blank in it its placeholder; nothing for one written wrong.
@@ -795,11 +827,9 @@ void readFields(Context& context, FunctionInfo& info) {
     }
     for (const std::uint32_t line : memberLines(shape, info.nodes)) {
         const parse::NodeKind kind = context.node(line).kind;
-        const bool isMethod = kind == parse::NodeKind::function;
-        if (!info.blanks.empty() && (isMethod || kind == parse::NodeKind::implementsLine)) {
-            context.report(
-                diagnostics::Kind::notBuiltYet, context.nodeSpan(shape.subtreeBegin(line)),
-                std::format("{} in a struct with a blank isn't built yet", isMethod ? "a method" : "`implements`"));
+        if (!info.blanks.empty() && kind == parse::NodeKind::implementsLine) {
+            context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(shape.subtreeBegin(line)),
+                           "`implements` in a struct with a blank isn't built yet");
             info.signatureBroken = true;
             continue;
         }

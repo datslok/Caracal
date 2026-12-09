@@ -44,6 +44,8 @@ struct Blank {
     program::Type placeholder;
     std::vector<std::uint32_t> interfaces = {};
     std::optional<std::uint32_t> unnamedOf = std::nullopt;
+    // A method's own `T`, named as its struct's: a condition is asked for with `where`.
+    bool ofStruct = false;
 };
 
 enum class OperandKind : std::uint8_t;
@@ -134,8 +136,9 @@ struct FunctionInfo {
 struct Placeholder {
     FunctionInfo like;
     std::vector<std::uint32_t> interfaces = {};
-    // Blank::unnamedOf.
+    // Blank::unnamedOf and Blank::ofStruct.
     std::optional<std::uint32_t> unnamedOf = std::nullopt;
+    bool ofStruct = false;
     // Whether a written number can be one.
     bool takesWhole = false;
     bool takesDecimal = false;

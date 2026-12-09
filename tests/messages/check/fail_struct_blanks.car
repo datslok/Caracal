@@ -155,12 +155,6 @@ Defaulted[T] := struct
     # message at 5: not-built-yet: a default for a blank's parameter isn't built yet (1)
     x: T = 1
 
-WithMethod[T] := struct
-    x: T
-
-    # message at 5: not-built-yet: a method in a struct with a blank isn't built yet (3)
-    get(self) := self.x
-
 Says[T] := struct
     # message at 5: not-built-yet: `implements` in a struct with a blank isn't built yet (10)
     implements Adds

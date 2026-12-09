@@ -212,7 +212,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A pair written in place takes the kind it meets, `p: Pair[f64] = Pair(1, 2)` (structs.md): `written-pairs`
         - [x] A `T` inside a parameter's or a field's type, `p: Pair[T]` and `p: (T, T)`; `p: Pair`: `blanks-inside-types`
         - [x] Found by it: a generic function given as a value that couldn't take its inputs left the line out in silence
-        - [ ] Methods, with a `where` of their own, checked where they are written
+        - [x] Methods, with a `where` of their own, checked where they are written: `blank-methods`
         - [ ] Operators with a blank; a `Pair[f64]` fitting an interface; a lesson
     - [ ] A default for a `T`
     - [ ] `use Body` inside a struct, lending its fields and methods (structs.md)
