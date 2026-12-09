@@ -55,3 +55,13 @@ Part of [Caracal's design](../DESIGN.md). A field written `use body: Body` lends
   ```
 
   **Why:** what is passed is seen, with no hidden conversion and no half-inheritance ("a Ball is a Body" for calls but not for its methods); allowing it later breaks no program. Weighed: the ball passed as its part (Odin, Jai's `#as`, Carbon), shorter, but needing rules for two parts of one type and for operators (`b1 + b2` giving a `Body`, the radius lost) ([research](../research/EMBEDDING.md)).
+- **Rule (the user's, Dec 9 2026): building names lent fields directly, or the whole part, never both:**
+
+  ```
+  b := Ball(position = Vec2(0, 5), radius = 0.5)             # velocity from Body's default
+  b := Ball(motion = Body(Vec2(0, 5)), radius = 0.5)         # the whole part, also fine
+  b := Ball(Body(Vec2(0, 5)), 0.5)                           # by position, the part is one argument
+  b := Ball(motion = m, position = Vec2(0, 5), radius = 0.5) # error: position is set twice
+  ```
+
+  A name two parts lend is set through its part. **Why:** building matches reading, `b.position`, and the writer needn't know or track which part a field comes from (the user's reason). Go users asked for this about ten years ([#9859](https://github.com/golang/go/issues/9859)) until Go 1.27; V does it too. Weighed: only the whole part (Go before 1.27), one rule, but `Body(...)` nested each time ([research](../research/EMBEDDING.md)).

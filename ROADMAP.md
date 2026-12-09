@@ -236,6 +236,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: a name two parts lend is an error only where used alone: `research-embedding`
         - [x] Decided: lent methods and fields count for interfaces by themselves: `research-embedding`
         - [x] Decided: a `Ball` never goes where a `Body` is asked; `b.motion` is written: `research-embedding`
+        - [x] Decided: building names lent fields directly, or the whole part, never both: `research-embedding`
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
 - [ ] Lists, windows and `last`
     - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")
