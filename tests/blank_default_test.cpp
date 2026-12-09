@@ -40,6 +40,15 @@ print(add(255 -> u8))
 }
 
 // `Lone()` is `Lone(x = 1)`: an i64 alone, the kind it meets otherwise; a given field decides the rest.
+// A default may name its blank once the call, or a default before it, has said what it is (the user's choice, Dec 10).
+TEST(aBlankDefaultMayNameItsBlankOnceKnown) {
+    const ProgramRun run =
+        buildAndRun("blankDefaultNamesBlank", whole + R"(both[T: Whole](a: T = 1, b: T = (2 -> T)) := a + b
+print(both(), both(0.5), both(a = (1 -> u8)))
+)");
+    CHECK_EQUAL(run.output, "3 2.5 3\n");
+}
+
 TEST(aStructsBlankDefaultTakesTheKindItMeets) {
     const ProgramRun run = buildAndRun("blankDefaultStruct", whole + R"(Lone[T: Whole] := struct
     x: T = 1

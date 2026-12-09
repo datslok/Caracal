@@ -120,6 +120,56 @@ void BodyChecker::bindGivenBefore(std::size_t parameter) {
         context.scopes.define(
             name, {.kind = BindingKind::local, .id = *local, .definedAt = info->parameterSpans[boundParameters].start});
     }
+    bindBlanksBefore(parameter);
+}
+
+/*
+ * Before a left-out default: each `T` the parameters so far say, in reach. One its default names that nothing says yet
+ * is told at the call, once, and is broken with that receipt (the user's choice, Dec 10 2026:
+ * docs/design/functions.md).
+ */
+void BodyChecker::bindBlanksBefore(std::size_t parameter) {
+    if (info->builds || info->blanks.empty()) {
+        return;
+    }
+    OrderedArguments soFar{.values = {}, .given = std::vector<bool>(parameterLocals.size(), false)};
+    const base::Span callSpan = context.copies[*copy].madeBy.value();
+    for (std::size_t index = 0; index < parameterLocals.size(); ++index) {
+        if (const std::optional<std::uint32_t> local = parameterLocals[index]) {
+            const Type type = body().locals[program::LocalId{.value = *local}].type;
+            soFar.values.push_back({.kind = OperandKind::local, .span = callSpan, .type = type, .id = *local});
+            soFar.given[index] = true;
+        }
+    }
+    BlankArguments found;
+    if (matchPatterns(*info, soFar, found)) {
+        return;
+    }
+    const std::vector<UsedName> named = namesUsed(info->defaults[parameter]->begin, info->defaults[parameter]->end);
+    for (std::size_t index = 0; index < info->blanks.size(); ++index) {
+        const Blank& blank = info->blanks[index];
+        if (blank.unnamedOf || context.scopes.find(blank.name).kind != BindingKind::none) {
+            continue;
+        }
+        if (!found[index].empty()) {
+            if (const std::optional<Type> type = sharedType(found[index])) {
+                context.scopes.define(blank.name, {.kind = BindingKind::type,
+                                                   .id = static_cast<std::uint32_t>(*type),
+                                                   .definedAt = blank.span.start});
+            }
+            continue;
+        }
+        if (std::ranges::contains(named, blank.name, &UsedName::name)) {
+            const std::string_view blankName = context.names.text(blank.name);
+            const std::string_view left = context.names.text(info->parameterNames[parameter]);
+            const diagnostics::Reported told = context.reportError(
+                diagnostics::Kind::blankDefaultUnknown, callSpan,
+                std::format("`{}` leaves out `{}`, whose default needs `{}`, but nothing in the call gives `{}`",
+                            context.textOf(callSpan), left, blankName, blankName),
+                {{.text = std::format("give `{}` in the call, so it says what `{}` is", left, blankName)}});
+            context.scopes.define(blank.name, Binding::broken(told, blank.span.start));
+        }
+    }
 }
 
 // The parameters with a local so far, given or worked out, and `value` as `parameter`'s, as a call would have them.

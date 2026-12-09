@@ -1261,6 +1261,7 @@ private:
     // parameter once worked out, then the call of the definition's copy, which may pause for it.
     void startFilling();
     void bindGivenBefore(std::size_t parameter);
+    void bindBlanksBefore(std::size_t parameter);
     OrderedArguments filledSoFar(std::size_t parameter, const Operand& value);
     TypeRead blankDefaultType(std::size_t parameter, const Operand& value);
     void takeDefault(std::size_t parameter);

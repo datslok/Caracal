@@ -61,6 +61,16 @@ notABlank[T](a: T) where U: Adds := a
 withDefault[T](a: T = 1) := a
 # message at 29: mismatched-types: `a` is a T, but this is a whole number (1)
 addsDefault[T: Adds](a: T = 1) := a
+# A left-out default needing a `T` nothing in the call gives (the user's choice, Dec 10 2026).
+Whole := interface
+    writtenWhole -> ThisType
+    (a: ThisType) + (b: ThisType) -> ThisType
+fillOut[T: Whole](n: i64, value: T = (0 -> T)) := value + value
+# message at 7: blank-default-unknown: `fillOut(3)` leaves out `value`, whose default needs `T`, but nothing in the call gives `T` (10)
+# note at 7: the call leaves out `value` (10)
+# help: give `value` in the call, so it says what `T` is
+print(fillOut(3))
+print(fillOut(3, 2.5))
 unused(1)
 twice(1)
 
@@ -76,7 +86,7 @@ uncalled[T: Adds](a: T) -> T :=
 wrongReturn[T](a: T) -> T := true
 wrongReturn(1)
 # message at 1: recursion-needs-return-type: `before` calls itself before any `return` says what it gives, so write its return type after `->` (6)
-# note at 51:1: n is an i64 in this copy, made by the call (9)
+# note at 58:1: n is an i64 in this copy, made by the call (9)
 # help: write what it gives after `->`: before[T](n: T) -> ... :=
 before[T](n: T) := before(n) + 1
 before(1)

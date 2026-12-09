@@ -119,8 +119,17 @@ void BodyChecker::defineBlanks(const std::vector<Type>& types) {
             context.scopes.define(blank.name, Binding::broken(unknown(), blank.span.start));
             continue;
         }
+        // One no parameter holds was told at the first line.
+        if (types[index] == Type::nothing && info->brokenSignature) {
+            context.scopes.define(blank.name, Binding::broken(*info->brokenSignature, blank.span.start));
+            continue;
+        }
+        // Else only a filler leaves one out, held by left-out defaults alone: it binds it once worked out
+        // (bindBlanksBefore).
         if (types[index] == Type::nothing) {
-            context.scopes.define(blank.name, Binding::broken(ErrorCause{Unknown()}, blank.span.start));
+            if (!copy || context.copies[*copy].given.empty()) {
+                throw std::logic_error("a copy's blank not worked out");
+            }
             continue;
         }
         context.scopes.define(
