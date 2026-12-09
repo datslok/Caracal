@@ -328,3 +328,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A `printf > ../x.tmp` got past the backup hook, which read copies only; the user approved widening it at count 4.
 - One question, "what does this command write?" (`written_paths`), now serves copies, redirects, `tee` and PowerShell's file commands, so a new writer is one line.
 - Tests committed failing first, under the tests-first hook. Planted bug caught: the joined form `>../a` forgotten, 1 failure.
+
+### `tests-after-failed-build` (Dec 9 2026)
+
+- The user approved a hook at count 4: a test program after a build must be joined to it by `&&` alone, as half the slips were ordinary failed builds that `tools/plant.py` never sees.
+- A pipe after the build breaks the join too: `cmake --build x | tail && tests.exe` hides the build's exit code.
+- Tests committed failing first. Planted bug caught: a `;` after the build no longer breaking the join, 1 failure.

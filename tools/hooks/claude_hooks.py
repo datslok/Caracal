@@ -172,6 +172,24 @@ def normal_priority_run(command_line):
     return None
 
 
+# Why a command line must not run, or None: a test program run after a build it isn't joined to by && alone, so a
+# failed build leaves the old program to run and pass; four times (docs/MISTAKES_FIXED.md). A pipe, ;, || or a line
+# break anywhere between them breaks the join. PowerShell's `if ($LASTEXITCODE -eq 0) { ... }` is one command, `if`.
+def tests_after_failed_build(command_line):
+    built = False
+    joined = False
+    for command in commands_run(command_line):
+        if built and not command.after_success:
+            joined = False
+        if command.program in BUILDERS:
+            built = True
+            joined = True
+        elif command.program in TEST_PROGRAMS and built and not joined:
+            return ("A test program runs after a build without && between them, so a failed build would run the old "
+                    "program: join them with && (in PowerShell, if ($LASTEXITCODE -eq 0) { ... }).")
+    return None
+
+
 # Why a command line must not run, or None: the whole suite's output piped on, which hides its exit code and may cut
 # off the line that failed; done three times (docs/MISTAKES_FIXED.md).
 def piped_suite(command_line):
@@ -603,7 +621,7 @@ def check_commands(event):
     command_line = event.get("tool_input", {}).get("command", "")
     problem = (forbidden_flags(command_line) or untagged_run(command_line) or heredoc_backslash(command_line) or
                backup_outside(command_line) or discarding_in_chain(command_line) or normal_priority_run(command_line) or
-               piped_suite(command_line))
+               piped_suite(command_line) or tests_after_failed_build(command_line))
     subcommands = [name for name, _ in git_subcommands(command_line)]
     if problem is None and ("commit" in subcommands or "merge" in subcommands):
         branch = git("rev-parse", "--abbrev-ref", "HEAD")

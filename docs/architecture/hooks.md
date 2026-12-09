@@ -22,7 +22,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 
 | Check | Event | Does |
 |---|---|---|
-| `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, a heredoc with a backslash, a copy or write into /tmp or above the repo, the suite piped on, a command throwing work away (`git checkout --`, `restore`, `stash`, `reset --hard`, `clean`) in a chain with others, breaks of the branch flow, a commit on a feature branch changing code but not `ROADMAP.md`, and one bringing code before the branch committed tests; asks before slow runs; reminds of the docs before a commit |
+| `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, a heredoc with a backslash, a copy or write into /tmp or above the repo, the suite piped on, a test program after a build not joined by `&&`, a command throwing work away (`git checkout --`, `restore`, `stash`, `reset --hard`, `clean`) in a chain with others, breaks of the branch flow, a commit on a feature branch changing code but not `ROADMAP.md`, and one bringing code before the branch committed tests; asks before slow runs; reminds of the docs before a commit |
 | `build-files` | PreToolUse, Edit and Write | Blocks a forbidden flag written into a build file |
 | `format` | PostToolUse, Edit and Write | Formats the C++ file just written with `.clang-format` |
 | `changed-format` | PostToolUse, Bash and PowerShell | Formats the C++ files git sees changed or new, as a script's edit skips `format` |
@@ -40,6 +40,8 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 **Heredocs** (`docs/MISTAKES_FIXED.md`): a heredoc whose body holds a backslash is blocked. The Bash tool turned an escaped line break in one into a real one three times; the refusal says to write the script with Write, or change the file with Edit.
 
 **The suite's output** (`docs/MISTAKES_FIXED.md`): `tools/visible_tests.ps1` piped into anything is blocked, as a pipe hides its exit code and `tail` or `grep` may cut off the one failure; three times it did or could have. The refusal says to send the output to `build/suite.txt`, print the exit code and search the file. Reading the script itself through a pipe passes.
+
+**Tests after a build** (`docs/MISTAKES_FIXED.md`): a test program (`TEST_PROGRAMS`) run after a builder (`BUILDERS`) is blocked unless only `&&` joins them, since a failed build would leave the old program to run and pass; four times it did. A pipe, `;`, `||` or a line break anywhere between them breaks the join. PowerShell's `if ($LASTEXITCODE -eq 0) { ... }` reads as one command, `if`, so it passes; so do tests run before a build, or with none.
 
 **Backups and temporary files** (`docs/MISTAKES_FIXED.md`): a write into /tmp, C:/tmp or a path starting `..` is blocked (`is_outside`); four went there instead of the session's scratchpad. A write is a `cp`, `copy` or `Copy-Item`'s last word, a redirect's target (`> f`, `>>f`, `2> f`), and `tee`'s, `Out-File`'s, `Set-Content`'s and `Add-Content`'s paths (`written_paths`). Reading from there, `2>&1`, the null device, and paths inside a quoted message pass.
 
