@@ -22,7 +22,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 
 | Check | Event | Does |
 |---|---|---|
-| `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, a heredoc with a backslash, a copy into /tmp or above the repo, the suite piped on, a command throwing work away (`git checkout --`, `restore`, `stash`, `reset --hard`, `clean`) in a chain with others, breaks of the branch flow, a commit on a feature branch changing code but not `ROADMAP.md`, and one bringing code before the branch committed tests; asks before slow runs; reminds of the docs before a commit |
+| `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, a heredoc with a backslash, a copy or write into /tmp or above the repo, the suite piped on, a command throwing work away (`git checkout --`, `restore`, `stash`, `reset --hard`, `clean`) in a chain with others, breaks of the branch flow, a commit on a feature branch changing code but not `ROADMAP.md`, and one bringing code before the branch committed tests; asks before slow runs; reminds of the docs before a commit |
 | `build-files` | PreToolUse, Edit and Write | Blocks a forbidden flag written into a build file |
 | `format` | PostToolUse, Edit and Write | Formats the C++ file just written with `.clang-format` |
 | `changed-format` | PostToolUse, Bash and PowerShell | Formats the C++ files git sees changed or new, as a script's edit skips `format` |
@@ -41,7 +41,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 
 **The suite's output** (`docs/MISTAKES_FIXED.md`): `tools/visible_tests.ps1` piped into anything is blocked, as a pipe hides its exit code and `tail` or `grep` may cut off the one failure; three times it did or could have. The refusal says to send the output to `build/suite.txt`, print the exit code and search the file. Reading the script itself through a pipe passes.
 
-**Backups** (`docs/MISTAKES_FIXED.md`): a `cp`, `copy` or `Copy-Item` whose last word, the destination, is /tmp, C:/tmp or a path starting `..` is blocked; three backups went there instead of the session's scratchpad. Copying back from /tmp, or /tmp inside a quoted message, passes.
+**Backups and temporary files** (`docs/MISTAKES_FIXED.md`): a write into /tmp, C:/tmp or a path starting `..` is blocked (`is_outside`); four went there instead of the session's scratchpad. A write is a `cp`, `copy` or `Copy-Item`'s last word, a redirect's target (`> f`, `>>f`, `2> f`), and `tee`'s, `Out-File`'s, `Set-Content`'s and `Add-Content`'s paths (`written_paths`). Reading from there, `2>&1`, the null device, and paths inside a quoted message pass.
 
 **The roadmap line** (rule 2, and Docs in `CLAUDE.md`): on a feature branch, a commit changing code (`src/`, `tests/`, `tools/`, the root build files) must change `ROADMAP.md` too, ticking or rewriting its step's line, or listing the piece it finishes. Docs-only commits and merge commits pass, and so does a commit after `sed -i … ROADMAP.md` joined to it by `&&`, as the hook runs before the line edits the file. It cannot see a split only announced in chat, which rule 2 covers: the pieces go on the roadmap before their code.
 
