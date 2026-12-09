@@ -315,3 +315,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Four fixes proposed at 3 sat in the mistakes table's last column; the user had never seen them. A SessionStart hook now shows each line at 3 without "the user approved" or "declined", to Claude and the user.
 - The test lives with the docs check (`undecided_mistakes`), which the hook imports, so the table is read in one place; `--report` lists them too.
 - Planted bug caught: `<=` for `<` at the mark, 2 failures.
+
+### `tests-first-hook` (Dec 9 2026)
+
+- The user approved a hook for code written before its tests, at count 5. It checks order only: what the branch changed since `main` must hold a test before a commit brings `src/` or a tool's code.
+- Tests in the same commit as the code don't count, or the hook would pass exactly the slip it is for.
+- `No new tests:` in the message lets a rename or comment pass, so a refactor branch isn't stuck.
+- This branch's own tests were committed failing first. Planted bug caught: counting `tests/CMakeLists.txt` as a test, 1 failure.
