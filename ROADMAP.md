@@ -213,7 +213,10 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A `T` inside a parameter's or a field's type, `p: Pair[T]` and `p: (T, T)`; `p: Pair`: `blanks-inside-types`
         - [x] Found by it: a generic function given as a value that couldn't take its inputs left the line out in silence
         - [x] Methods, with a `where` of their own, checked where they are written: `blank-methods`
-        - [ ] Operators with a blank; a `Pair[f64]` fitting an interface; a lesson
+        - [x] Operators with a blank, `[T: Adds](a: Pair[T]) + (b: Pair[T])` ([how](docs/architecture/own-operators.md)): `blank-operators`
+        - [x] Found by it: two `p: Pair` given to one `T` were "a T in `a` and a T in `b`"; now "may hold two different types"
+        - [ ] `implements` in a struct with a blank, and a `Pair[f64]` fitting an interface
+        - [ ] A lesson on structs with a blank
     - [ ] A default for a `T`
     - [ ] `use Body` inside a struct, lending its fields and methods (structs.md)
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type

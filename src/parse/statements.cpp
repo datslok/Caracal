@@ -700,18 +700,33 @@ std::uint32_t Parser::afterBrackets(std::uint32_t index) const {
     }
 }
 
+// The token after `[T: Adds, U]` at `index`, or `index` if none starts there.
+std::uint32_t Parser::afterBlanks(std::uint32_t index) const {
+    if (kindAt(index) != lex::TokenKind::leftSquare) {
+        return index;
+    }
+    std::uint32_t after = index + 1;
+    while (kindAt(after) != lex::TokenKind::rightSquare && kindAt(after) != lex::TokenKind::endOfLine &&
+           kindAt(after) != lex::TokenKind::endOfFile) {
+        ++after;
+    }
+    return kindAt(after) == lex::TokenKind::rightSquare ? after + 1 : index;
+}
+
 /*
- * The operator a line defines, `(v: Vec2) * (k: f64) := ...` or `-(v: Vec2) := ...`: its brackets end at a `:=`, a
+ * The operator a line defines, `(v: Vec2) * (k: f64) := ...` or `-(v: Vec2) := ...`, its blanks first or not,
+ * `[T](a: Pair[T]) + ...`: its brackets end at a `:=`, a
  * return type between them or not; or its first side is written `(v: ...)`, as no value is. One look along a line that
  * starts with a bracket or a sign, so parsing still grows with the tokens.
  */
 std::optional<lex::TokenIndex> Parser::operatorDefined() const {
-    const bool isPrefix = prefixGroup(kind()).has_value();
-    const std::uint32_t first = isPrefix ? current + 1 : current;
+    const std::uint32_t start = afterBlanks(current);
+    const bool isPrefix = prefixGroup(kindAt(start)).has_value();
+    const std::uint32_t first = isPrefix ? start + 1 : start;
     if (kindAt(first) != lex::TokenKind::leftParen) {
         return std::nullopt;
     }
-    const std::uint32_t symbol = isPrefix ? current : afterBrackets(first);
+    const std::uint32_t symbol = isPrefix ? start : afterBrackets(first);
     const lex::TokenKind symbolKind = kindAt(symbol);
     if (!isPrefix && !binaryGroup(symbolKind) && symbolKind != lex::TokenKind::at &&
         (symbolKind == lex::TokenKind::equal || !isAssignment(symbolKind))) {
@@ -740,11 +755,14 @@ bool Parser::parseOperatorDefinition(lex::TokenIndex symbol) {
 }
 
 bool Parser::parseOperatorSides(lex::TokenIndex symbol) {
-    const bool isPrefix = symbol == here();
+    const bool isPrefix = symbol.value == afterBlanks(current);
     if (failUndefinable(symbol, isPrefix)) {
         return false;
     }
     add(NodeKind::functionStart, here());
+    if (!parseBlanksAfterName()) {
+        return false;
+    }
     add(NodeKind::parametersStart, symbol);
     if (!isPrefix && !parseOperatorSide()) {
         return false;
@@ -982,6 +1000,10 @@ bool Parser::parseRequirement() {
         }
         fail(diagnostics::Kind::interfaceLine,
              "expected a method, as in `area(self) -> f64`, or a field, as in `radius: f64`");
+        return false;
+    }
+    if (symbol && kind() == lex::TokenKind::leftSquare) {
+        fail(diagnostics::Kind::notBuiltYet, "a blank in an interface's line isn't built yet");
         return false;
     }
     if (asksWritten) {

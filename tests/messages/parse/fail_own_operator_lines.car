@@ -41,5 +41,12 @@ not (a: Vec2) := true
 +(a: Vec2) := a
 # message at 10: header-after-colon: an operator's definition can't share a line with the `:` before it; start it on the line below, indented (1)
 if true: (a: Vec2) + (b: Vec2) := a
+# A blank comes first, read as a function's; the rest is any operator's line.
+# message at 4: expected-name: expected an interface's name, as in `T: Adds` (1)
+[T:](a: Vec2) + (b: T) := a
+# message at 16: operator-definition: each side of an operator's definition is a name and its type, as in `(v: Vec2)` (1)
+[T](a: Vec2) + (b) := a
+# message at 5: operator-definition: only `-` can be defined before one value (1)
+[T] +(a: Vec2) := a
 # A definition that couldn't be read may be this one.
 print(Vec2(1, 2) + Vec2(3, 4))

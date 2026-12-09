@@ -248,3 +248,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Sharing the struct's placeholders was dropped: a `where T: Adds` on one method would have given `+` to every method's `T`, where it is checked.
 - Two messages changed while reading them: in a method the help for a `T` asked too little says `where T: Asks`, as `[T: Asks]` there would be "already defined"; and `self: Pair[T]` written out passes, as `self: Circle` does.
 - Planted bugs caught: a kind without its struct's methods, `self` not matched as `Pair[T]`, the struct's condition not passed to its methods, the `where` help, `self: Pair[f64]` accepted. The condition had no test; it has one now.
+
+### `blank-operators` (Dec 9 2026)
+
+- An operator with a blank is a generic function with no name, so its copies per kind, its check where written and its pause for a body left untyped came from generics. Its blanks are read by the functions' own parser.
+- A version is listed under the struct's own `Pair[T]`, where every kind looks too, so a lookup still grows with one struct's versions. A second list keyed by the definition was weighed; the one list needed no new field.
+- A version fits only with its conditions met, or `Pair[bool]` would implement `Adds`; one whose shapes fit but whose conditions don't is still called, so the call says which (`a bool doesn't implement Adds`), not "`+` isn't defined".
+- Found by it, older than it: two bare `p: Pair` given to one `T` were told "a T in `a` and a T in `b`"; now "`p` and `q` may hold two different types".
+- Also fixed: GCC's missing-initializer warning on an operator's `FunctionInfo` (check.cpp), told the user Dec 9.
+- A version with a blank counted as one of the exact types, the rule that picks `2.0`'s f64 version, so between two with a blank the first in the file won in silence; now it never does, and the help says both take these types.
+- The every-type test's `Couple[T]` has a generic `+`: sums, `+=`, `wrap` and `adds(x)` over every value.
+- Planted bugs caught: blanks not skipped, a blank in an interface's line, a version listed under its kind, a placeholder taken as a struct, two versions never the same, conditions not asked, no near version, no pause, no interface fit, the `<=` line without its blank, the clash wording, a blank counted as exact, the number help for two with a blank. Conditions not asked had no test; it has one now.

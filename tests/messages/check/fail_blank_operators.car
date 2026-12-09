@@ -1,0 +1,54 @@
+# Operators on a struct with a blank (docs/design/structs.md): what a definition must say, and a call whose kinds
+# don't fit.
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Pair[T] := struct
+    first: T
+    second: T
+
+[T: Adds](a: Pair[T]) + (b: Pair[T]) := Pair(a.first + b.first, a.second + b.second)
+# message at 23: already-defined: `Pair[U] + Pair[U]` is already defined on line 10 (1)
+[U: Adds](x: Pair[U]) + (y: Pair[U]) := x
+# message at 11: operator-definition: an operator is defined for a struct, but `T * T` takes none (1)
+[T](a: T) * (b: T) := a
+# message at 5: blank-definition: no parameter is a `U`, so a call can't say what `U` is (1)
+# help: give it to one, as in `x: U`, or take it out
+[T, U](a: Pair[T]) / (b: T) := a
+# message at 20: operator-definition: `==` is defined between two of one struct, not `Pair[T] == Pair[U]` (2)
+[T, U](a: Pair[T]) == (b: Pair[U]) := true
+# `T` can be anything here, so it may have no `-`.
+# message at 48: not-asked-for: `T` can be any type, so it may have no `-` (1)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `(a: ThisType) - (b: ThisType) -> ThisType`
+# message at 68: not-asked-for: `T` can be any type, so it may have no `-` (1)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `(a: ThisType) - (b: ThisType) -> ThisType`
+[T](a: Pair[T]) - (b: Pair[T]) := Pair(a.first - b.first, a.second - b.second)
+# Each bare `Pair` may hold its own type, and `+` takes two of one kind.
+# message at 33: mismatched-types: `T` is one type, but `p` and `q` may hold two different types (1)
+sumAll(p: Pair, q: Pair) := p + q
+
+# The condition is checked at the use.
+# message at 7: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (17)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+print(Pair(true, false) + Pair(false, true))
+# Two kinds of pair, one `T`.
+whole := Pair(1, 2)
+half := Pair[f32](0.5, 0.5)
+# message at 15: mismatched-types: `T` is one type, but it is an i64 in `a` and an f32 in `b` (4)
+print(whole + half)
+# `<=` made from a `<` with a blank: the line to add keeps its blank.
+[T: Ordered](a: Pair[T]) < (b: Pair[T]) := a.first < b.first
+# message at 18: missed-ties: `<=` misses ties here: `<` compares only `first`, but `==` compares `second` too (2)
+# help: write `[T: Ordered](a: Pair[T]) <= (b: Pair[T]) := a.first <= b.first`
+print(Pair(1, 2) <= Pair(1, 3))
+# A pair of bools has no `+`, as a bool has none, so it doesn't implement `Adds`.
+twice[T: Adds](x: T) := x + x
+# message at 13: doesnt-implement: a Pair[bool] doesn't implement `Adds`: `+` isn't defined for a Pair[bool] and a Pair[bool] (17)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+print(twice(Pair(true, false)))
+# Two versions with a blank both take a `Pair[f64]` and an f64: neither wins by its place in the file.
+[T: Adds](a: Pair[T]) * (k: T) := a
+[T](a: Pair[T]) * (k: f64) := a
+# message at 22: no-such-operator: `*` could be `Pair[T] * T` or `Pair[T] * f64` here (1)
+# help: both take these types; change one's sides so that only one does
+print(Pair(1.5, 2.5) * 2.0)

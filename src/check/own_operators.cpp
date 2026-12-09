@@ -18,11 +18,22 @@ std::string_view Context::nameOf(const FunctionInfo& info) const {
     return info.symbol ? lex::spelling(*info.symbol) : names.text(info.name);
 }
 
-// `Vec2 * f64`, or `-Vec2`: a version as its types are written.
+// A side's type as written: `Pair[T]` for one with a blank.
+Type Context::sideAsWritten(const FunctionInfo& version, std::size_t side) {
+    return version.parameterTypes[side].value_or(version.parameterPatterns[side].value_or(Type::nothing));
+}
+
+// The struct a kind is one of, as its definition has it: `Pair[T]` for a `Pair[f64]`. None for another type.
+std::optional<Type> Context::structOfKind(Type type) const {
+    if (!program.types.isStruct(type) || program.types.shape(type).blankTypes.empty()) {
+        return std::nullopt;
+    }
+    return functions[program.types.shape(type).definition].builds;
+}
+
+// `Vec2 * f64`, or `-Vec2`: a version as its types are written, `Pair[T] + Pair[T]` with a blank.
 std::string Context::versionName(const FunctionInfo& version) const {
-    const auto typeName = [&](std::size_t side) {
-        return program.types.name(version.parameterTypes[side].value_or(Type::nothing), names);
-    };
+    const auto typeName = [&](std::size_t side) { return program.types.name(sideAsWritten(version, side), names); };
     const std::string_view symbol = lex::spelling(*version.symbol);
     return version.parameterTypes.size() == 1 ? std::format("{}{}", symbol, typeName(0))
                                               : std::format("{} {} {}", typeName(0), symbol, typeName(1));
@@ -34,10 +45,26 @@ const std::vector<std::uint32_t>& Context::versionsOf(lex::TokenKind symbol, std
     return found == operators.end() ? none : found->second;
 }
 
+// Whether two versions take the same sides, the blanks of one put in for the other's: `[T](a: Pair[T]) + (b: Pair[T])`
+// and `[U](x: Pair[U]) + (y: Pair[U])` do.
+bool Context::sameSides(const FunctionInfo& version, const FunctionInfo& other) {
+    if (version.blanks.size() != other.blanks.size()) {
+        return false;
+    }
+    for (std::size_t side = 0; side < version.parameterTypes.size(); ++side) {
+        const Type mine = replaced(sideAsWritten(version, side), placeholdersOf(version), placeholdersOf(other));
+        if (mine != sideAsWritten(other, side)) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /*
  * A definition's types, checked: a struct on at least one side, as numbers' operators are built in; `==`, `<` and `<=`
  * between two of one struct, giving a bool; each pair of types once. It is then listed under each struct it takes, so a
- * lookup's cost grows with one struct's versions, never with the program's.
+ * lookup's cost grows with one struct's versions, never with the program's. A side with a blank, `Pair[T]`, is listed
+ * under the struct's own `Pair[T]`, where every kind of pair looks too.
  */
 void Context::addOperator(std::uint32_t definition) {
     FunctionInfo& info = functions[definition];
@@ -53,9 +80,13 @@ void Context::addOperator(std::uint32_t definition) {
         brokenOperators.push_back(symbol);
     };
     std::vector<Type> structures;
-    for (const std::optional<Type>& side : info.parameterTypes) {
-        if (program.types.isStruct(*side) && !std::ranges::contains(structures, *side)) {
-            structures.push_back(*side);
+    for (std::size_t side = 0; side < sides; ++side) {
+        const Type type = sideAsWritten(info, side);
+        const Type listedUnder = info.parameterPatterns[side] ? structOfKind(type).value_or(type) : type;
+        // A blank's placeholder is a struct to the type table, but stands for any type.
+        const bool isStruct = program.types.isStruct(type) && !isPlaceholder(type);
+        if (isStruct && !std::ranges::contains(structures, listedUnder)) {
+            structures.push_back(listedUnder);
         }
     }
     if (structures.empty()) {
@@ -63,7 +94,7 @@ void Context::addOperator(std::uint32_t definition) {
         return;
     }
     if (symbol == lex::TokenKind::equalEqual || symbol == lex::TokenKind::less || symbol == lex::TokenKind::lessEqual) {
-        if (info.parameterTypes[0] != info.parameterTypes[1]) {
+        if (sideAsWritten(info, 0) != sideAsWritten(info, 1)) {
             refuse(std::format("`{}` is defined between two of one struct, not `{}`", lex::spelling(symbol),
                                versionName(info)));
             return;
@@ -78,7 +109,7 @@ void Context::addOperator(std::uint32_t definition) {
         info.writtenReturnType = Type::boolean;
     }
     for (const std::uint32_t other : versionsOf(symbol, sides, structures.front())) {
-        if (functions[other].parameterTypes == info.parameterTypes) {
+        if (sameSides(info, functions[other])) {
             report(diagnostics::Kind::alreadyDefined, info.nameSpan,
                    std::format("`{}` is already defined on line {}", versionName(info),
                                lineOf(functions[other].nameSpan.start)));
@@ -151,8 +182,7 @@ std::optional<Type> BodyChecker::structAmong(const std::vector<Operand>& sides) 
 // The versions whose types the sides fit; if none, those where a typed whole number meets a decimal, as in `n * 0.5`
 // (the user's rule). Several can fit a written number or tuple: then the one of the types it has alone, if there is
 // one.
-std::vector<std::uint32_t> BodyChecker::fittingVersions(lex::TokenKind symbol,
-                                                        const std::vector<Operand>& sides) const {
+std::vector<std::uint32_t> BodyChecker::fittingVersions(lex::TokenKind symbol, const std::vector<Operand>& sides) {
     const std::optional<Type> structure = structAmong(sides);
     const bool known =
         std::ranges::all_of(sides, [&](const Operand& side) { return typeOf(side) || isConstant(side); });
@@ -161,15 +191,24 @@ std::vector<std::uint32_t> BodyChecker::fittingVersions(lex::TokenKind symbol,
     if (!structure || !known) {
         return fitting;
     }
-    for (const std::uint32_t version : context.versionsOf(symbol, sides.size(), *structure)) {
-        const std::vector<std::optional<Type>>& types = context.functions[version].parameterTypes;
+    for (const std::uint32_t version : versionsTaking(symbol, sides.size(), *structure)) {
+        const FunctionInfo& info = context.functions[version];
+        const std::vector<std::optional<Type>>& types = info.parameterTypes;
         bool meetsAll = true;
         bool fitsAll = true;
-        bool exact = true;
+        // A version with a blank is never the one of the exact types, so file order never picks between two.
+        bool exact = info.blanks.empty();
         for (std::size_t side = 0; side < sides.size(); ++side) {
+            // A side with a blank is matched below, as a call's argument is.
+            if (!types[side]) {
+                continue;
+            }
             meetsAll = meetsAll && meets(sides[side], *types[side]);
             fitsAll = fitsAll && fits(sides[side], *types[side]);
             exact = exact && defaultType(sides[side]) == *types[side];
+        }
+        if (!info.blanks.empty() && !blanksTakeSides(info, sides)) {
+            continue;
         }
         if (fitsAll && exact) {
             return {version};
@@ -181,6 +220,44 @@ std::vector<std::uint32_t> BodyChecker::fittingVersions(lex::TokenKind symbol,
         }
     }
     return fitting.empty() ? meeting : fitting;
+}
+
+// The versions listed under a struct, then, for a kind of one with blanks, those under the struct's own `Pair[T]`.
+std::vector<std::uint32_t> BodyChecker::versionsTaking(lex::TokenKind symbol, std::size_t sides, Type structure) const {
+    std::vector<std::uint32_t> versions = context.versionsOf(symbol, sides, structure);
+    if (const std::optional<Type> own = context.structOfKind(structure); own && *own != structure) {
+        for (const std::uint32_t version : context.versionsOf(symbol, sides, *own)) {
+            if (!std::ranges::contains(versions, version)) {
+                versions.push_back(version);
+            }
+        }
+    }
+    return versions;
+}
+
+// Whether a version's blanks take the sides, as a call's do: each laid beside its side as written, every blank's
+// conditions met. One that needs a body checked first takes them, as the use pauses for it (operatorNeededAt).
+bool BodyChecker::blanksTakeSides(const FunctionInfo& version, const std::vector<Operand>& sides) {
+    const Fit fit = blanksFit(version, {.values = sides, .given = std::vector<bool>(sides.size(), true)});
+    return fit.misfits.empty() && !fit.unknown;
+}
+
+// A version with blanks whose sides' shapes fit, though not its blanks' types: `Pair[bool] + Pair[bool]` for a `[T:
+// Adds]`. Its call tells why, as a function's does.
+std::optional<std::uint32_t> BodyChecker::nearVersion(lex::TokenKind symbol, const std::vector<Operand>& sides) const {
+    const std::optional<Type> structure = structAmong(sides);
+    if (!structure) {
+        return std::nullopt;
+    }
+    const OrderedArguments arguments = {.values = sides, .given = std::vector<bool>(sides.size(), true)};
+    for (const std::uint32_t version : versionsTaking(symbol, sides.size(), *structure)) {
+        const FunctionInfo& info = context.functions[version];
+        BlankArguments found;
+        if (!info.blanks.empty() && !matchPatterns(info, arguments, found)) {
+            return version;
+        }
+    }
+    return std::nullopt;
 }
 
 // At an operator on a struct whose version's return type is left out and whose body no one has started: that copy,
@@ -203,13 +280,40 @@ std::optional<std::uint32_t> BodyChecker::operatorNeededAt(std::uint32_t node) {
     if (!anyStruct) {
         return std::nullopt;
     }
-    const std::vector<std::uint32_t> fitting =
-        fittingVersions(*symbol, std::vector<Operand>(operands.end() - count, operands.end()));
-    if (fitting.size() != 1 || context.functions[fitting.front()].returnWritten) {
+    const std::vector<Operand> sides(operands.end() - count, operands.end());
+    const std::vector<std::uint32_t> fitting = fittingVersions(*symbol, sides);
+    if (fitting.size() != 1) {
         return std::nullopt;
     }
-    const std::uint32_t needed = context.functions[fitting.front()].copies.front();
+    const FunctionInfo& version = context.functions[fitting.front()];
+    if (!version.blanks.empty()) {
+        return blankVersionNeeded(fitting.front(), sides, context.nodeSpan(node));
+    }
+    if (version.returnWritten) {
+        return std::nullopt;
+    }
+    const std::uint32_t needed = version.copies.front();
     return context.copies[needed].state == BodyState::unchecked ? std::optional(needed) : std::nullopt;
+}
+
+// A version with blanks has a copy per kind, as a generic function does: the one for these sides, made here if it is
+// the first, or a body its blanks' conditions need checked first.
+std::optional<std::uint32_t> BodyChecker::blankVersionNeeded(std::uint32_t version, const std::vector<Operand>& sides,
+                                                             base::Span span) {
+    const FunctionInfo& info = context.functions[version];
+    const OrderedArguments arguments = {.values = sides, .given = std::vector<bool>(sides.size(), true)};
+    if (const Fit fit = argumentsFit(info, arguments); !fit.fits()) {
+        return fit.needs;
+    }
+    const std::optional<std::vector<Type>> key = copyKey(info, arguments);
+    if (!key) {
+        return std::nullopt;
+    }
+    const std::optional<std::uint32_t> needed = context.copyFor(version, *key, span, copy, {});
+    if (!needed || info.returnWritten || context.copies[*needed].state != BodyState::unchecked) {
+        return std::nullopt;
+    }
+    return needed;
 }
 
 // `v + w`, `v += w` or `-v`, a struct on some side: the call of the version its sides fit.
@@ -219,16 +323,22 @@ Operand BodyChecker::ownOperator(lex::TokenKind op, base::Span opSpan, const std
     if (reportedNegativePower(symbol, sides)) {
         return {.kind = OperandKind::error, .span = span};
     }
-    const std::vector<std::uint32_t> fitting = fittingVersions(symbol, sides);
+    std::vector<std::uint32_t> fitting = fittingVersions(symbol, sides);
+    if (fitting.empty()) {
+        if (const std::optional<std::uint32_t> near = nearVersion(symbol, sides)) {
+            fitting = {*near};
+        }
+    }
     if (fitting.size() != 1) {
         reportNoVersion(symbol, opSpan, sides, fitting);
         return {.kind = OperandKind::error, .span = span};
     }
     std::vector<Operand> arguments = sides;
     for (std::size_t side = 0; side < sides.size(); ++side) {
-        const Type type = *context.functions[fitting.front()].parameterTypes[side];
-        if (!fits(sides[side], type)) {
-            arguments[side] = valueOperand(widened(sides[side], type, opSpan), type, sides[side].span);
+        // A side with a blank is widened by the call, to what the blank is.
+        const std::optional<Type> type = context.functions[fitting.front()].parameterTypes[side];
+        if (type && !fits(sides[side], *type) && meets(sides[side], *type)) {
+            arguments[side] = valueOperand(widened(sides[side], *type, opSpan), *type, sides[side].span);
         }
     }
     Operand result =
@@ -289,7 +399,11 @@ void BodyChecker::reportNoVersion(lex::TokenKind symbol, base::Span opSpan, cons
     if (!fitting.empty()) {
         const auto number = std::ranges::find_if(
             sides, [&](const Operand& side) { return typeOf(side) && program::isWhole(side.type); });
-        const std::string help = number == sides.end()
+        // Versions with a blank may both take the very types the sides have: no conversion picks one.
+        const bool anyBlank = std::ranges::any_of(
+            fitting, [&](std::uint32_t version) { return !context.functions[version].blanks.empty(); });
+        const std::string help = anyBlank ? "both take these types; change one's sides so that only one does"
+                                 : number == sides.end()
                                      ? "give the written number its type, as in `(2 -> f64)`"
                                      : std::format("say which, as in `({} -> f64)`", context.textOf(number->span));
         context.report(diagnostics::Kind::noSuchOperator, opSpan,
@@ -306,7 +420,7 @@ void BodyChecker::reportNoVersion(lex::TokenKind symbol, base::Span opSpan, cons
                    {versionHelp(symbol, sides)});
 }
 
-diagnostics::Help BodyChecker::versionHelp(lex::TokenKind symbol, const std::vector<Operand>& sides) const {
+diagnostics::Help BodyChecker::versionHelp(lex::TokenKind symbol, const std::vector<Operand>& sides) {
     const std::string_view text = lex::spelling(symbol);
     const std::vector<std::uint32_t>& versions = context.versionsOf(symbol, sides.size(), structAmong(sides).value());
     const auto typeName = [&](Type type) { return context.program.types.name(type, context.names); };
@@ -321,12 +435,15 @@ diagnostics::Help BodyChecker::versionHelp(lex::TokenKind symbol, const std::vec
             const std::string_view first = context.names.text(version.parameterNames[0]);
             const std::string_view second = context.names.text(version.parameterNames[1]);
             return {.text = std::format("each order is its own line: add `({}: {}) {} ({}: {}) := {} {} {}`", second,
-                                        typeName(*version.parameterTypes[1]), text, first,
-                                        typeName(*version.parameterTypes[0]), first, text, second)};
+                                        typeName(Context::sideAsWritten(version, 1)), text, first,
+                                        typeName(Context::sideAsWritten(version, 0)), first, text, second)};
         }
         // A number of another type than a version takes.
         for (const std::uint32_t version : versions) {
             const std::vector<std::optional<Type>>& types = context.functions[version].parameterTypes;
+            if (!types[0] || !types[1]) {
+                continue;
+            }
             for (std::size_t side = 0; side < 2; ++side) {
                 const bool otherFits = fits(sides[1 - side], *types[1 - side]);
                 const bool converts =
@@ -360,6 +477,11 @@ Operand BodyChecker::workedOut(const Operand& side, Type asked) {
     return valueOperand(materialize(side, type), type, side.span);
 }
 
+// The type a comparison's side is worked out as: its version's, or with a blank, the kind both sides meet in.
+Type BodyChecker::comparedAs(std::uint32_t version, std::size_t side, const std::vector<Operand>& sides) const {
+    return context.functions[version].parameterTypes[side].value_or(structAmong(sides).value());
+}
+
 // `==` written by hand for this struct, used wherever two of it are compared, `!=` being its opposite (the user's
 // rule); none when there is no such definition.
 std::optional<Operand> BodyChecker::ownEquality(lex::TokenKind op, base::Span opSpan, const Operand& left,
@@ -368,9 +490,8 @@ std::optional<Operand> BodyChecker::ownEquality(lex::TokenKind op, base::Span op
     if (fitting.empty()) {
         return std::nullopt;
     }
-    const std::vector<std::optional<Type>>& asked = context.functions[fitting.front()].parameterTypes;
-    const Operand leftValue = workedOut(left, *asked[0]);
-    const Operand rightValue = workedOut(right, *asked[1]);
+    const Operand leftValue = workedOut(left, comparedAs(fitting.front(), 0, {left, right}));
+    const Operand rightValue = workedOut(right, comparedAs(fitting.front(), 1, {left, right}));
     Operand answer = ownOperator(lex::TokenKind::equalEqual, opSpan, {leftValue, rightValue});
     if (answer.kind != OperandKind::value) {
         return answer;

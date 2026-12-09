@@ -609,6 +609,9 @@ struct Context {
     // own_operators.cpp: a definition's name in a message, an operator's its symbol; and the operators defined.
     std::string_view nameOf(const FunctionInfo& info) const;
     std::string versionName(const FunctionInfo& version) const;
+    static program::Type sideAsWritten(const FunctionInfo& version, std::size_t side);
+    std::optional<program::Type> structOfKind(program::Type type) const;
+    bool sameSides(const FunctionInfo& version, const FunctionInfo& other);
     void addOperator(std::uint32_t definition);
     // Whether an operator not found may be one whose definition had a mistake, already told.
     bool mayBeUnread(lex::TokenKind symbol) const;
@@ -922,16 +925,22 @@ private:
     std::optional<diagnostics::Help> mutHelp(base::NameId name) const;
     // own_operators.cpp: operators on structs.
     std::optional<program::Type> structAmong(const std::vector<Operand>& sides) const;
-    std::vector<std::uint32_t> fittingVersions(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
+    std::vector<std::uint32_t> fittingVersions(lex::TokenKind symbol, const std::vector<Operand>& sides);
+    std::vector<std::uint32_t> versionsTaking(lex::TokenKind symbol, std::size_t sides, program::Type structure) const;
+    bool blanksTakeSides(const FunctionInfo& version, const std::vector<Operand>& sides);
+    std::optional<std::uint32_t> nearVersion(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
+    std::optional<std::uint32_t> blankVersionNeeded(std::uint32_t version, const std::vector<Operand>& sides,
+                                                    base::Span span);
     std::optional<std::uint32_t> operatorNeededAt(std::uint32_t node);
     Operand ownOperator(lex::TokenKind op, base::Span opSpan, const std::vector<Operand>& sides);
     void reportNoVersion(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides,
                          const std::vector<std::uint32_t>& fitting);
-    diagnostics::Help versionHelp(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
+    diagnostics::Help versionHelp(lex::TokenKind symbol, const std::vector<Operand>& sides);
     Operand workedOut(const Operand& side, program::Type asked);
+    program::Type comparedAs(std::uint32_t version, std::size_t side, const std::vector<Operand>& sides) const;
     std::optional<Operand> ownEquality(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     // own_order.cpp: `<`, `<=`, `>` and `>=` on structs.
-    bool comparesInOrder(lex::TokenKind symbol, program::Type left, program::Type right) const;
+    bool comparesInOrder(lex::TokenKind symbol, program::Type left, program::Type right);
     Operand orderComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     void reportNoOrder(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     void warnOfMissedTies(lex::TokenKind op, base::Span opSpan, program::Type structure, std::uint32_t less);
@@ -944,8 +953,8 @@ private:
         std::optional<std::uint32_t> needs = std::nullopt;
     };
     Given givenBy(std::uint32_t definition, const std::vector<program::Type>& types, base::Span at);
-    bool comparesEqual(program::Type left, program::Type right) const;
-    std::optional<program::Type> builtInResult(lex::TokenKind symbol, const std::vector<Operand>& sides) const;
+    bool comparesEqual(program::Type left, program::Type right);
+    std::optional<program::Type> builtInResult(lex::TokenKind symbol, const std::vector<Operand>& sides);
     void checkGiven(const Given& given, const FunctionInfo& asked, program::Type actual, const std::string& what,
                     Fit& fit);
     void checkFieldAsked(const FunctionInfo& asked, program::Type actual, Fit& fit);

@@ -14,4 +14,5 @@ How `Pair[T] := struct` becomes `Pair[f64]`. Decided in docs/design/structs.md; 
 - **Cost:** grows with the kinds a program uses.
 - **A field may hold a blank inside its type,** `sides: (T, T)`, read and matched as a parameter's ([generics.md](generics.md)).
 - **A method is a generic function of its own,** `swapped[T](self: Pair[T])` to the checker (`giveStructBlanks`): blanks named as the struct's, with its conditions, but new placeholders, so a `where T: Adds` asks only of that method's `T`; `self` is the pattern `Pair[T]`. So calls, a copy per kind and the check where written are the generics' own ([generics.md](generics.md)). Each kind lists its struct's methods (`giveFields`).
+- **Operators with a blank** are generic functions too, found by the struct ([own-operators.md](own-operators.md)).
 - **Not built yet:** `implements`; a default for a `T`.

@@ -26,6 +26,8 @@ Wrong := interface
     (a: ThisType) > (b: ThisType) -> bool
     # message at 19: operator-definition: `a += b` is always `a = a + b`, so define `+` (2)
     (a: ThisType) += (b: ThisType) -> ThisType
+    # message at 5: not-built-yet: a blank in an interface's line isn't built yet (1)
+    [T](a: ThisType) * (k: T) -> ThisType
     good(self) -> ThisType
         # message at 9: unexpected-indent: this line is indented more than the line above it (5)
         stray(self)

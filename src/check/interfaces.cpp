@@ -82,7 +82,7 @@ BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vec
 }
 
 // Whether `==` compares the two: what `comparison` would accept.
-bool BodyChecker::comparesEqual(Type left, Type right) const {
+bool BodyChecker::comparesEqual(Type left, Type right) {
     if (program::isNumber(left) || left == Type::boolean) {
         return program::isNumber(left) ? program::isNumber(right) : right == Type::boolean;
     }
@@ -104,7 +104,7 @@ bool BodyChecker::comparesEqual(Type left, Type right) const {
 }
 
 // What an operator built in gives for values of these types; none when it refuses them (numbers.md, powers.md).
-std::optional<Type> BodyChecker::builtInResult(lex::TokenKind symbol, const std::vector<Operand>& sides) const {
+std::optional<Type> BodyChecker::builtInResult(lex::TokenKind symbol, const std::vector<Operand>& sides) {
     if (symbol == lex::TokenKind::equalEqual) {
         return comparesEqual(sides[0].type, sides[1].type) ? std::optional(Type::boolean) : std::nullopt;
     }
@@ -197,9 +197,22 @@ void BodyChecker::checkOperatorAsked(const FunctionInfo& asked, Type actual, bas
     if (structAmong(sides)) {
         const std::vector<std::uint32_t> versions = fittingVersions(symbol, sides);
         if (versions.size() == 1) {
+            const FunctionInfo& version = context.functions[versions.front()];
             std::vector<Type> types;
-            for (const std::optional<Type>& type : context.functions[versions.front()].parameterTypes) {
-                types.push_back(*type);
+            for (std::size_t side = 0; side < sides.size(); ++side) {
+                types.push_back(version.parameterTypes[side].value_or(sides[side].type));
+            }
+            // One with blanks, `Pair[T] + Pair[T]`: its copy for these sides, as a call's.
+            if (!version.blanks.empty()) {
+                const OrderedArguments arguments = {.values = sides, .given = std::vector<bool>(sides.size(), true)};
+                const std::optional<std::vector<Type>> key = copyKey(version, arguments);
+                const Fit blanks = blanksFit(version, arguments);
+                fit.needs = blanks.needs;
+                fit.unknown = blanks.unknown || !key;
+                if (!key || !blanks.fits()) {
+                    return;
+                }
+                types = *key;
             }
             checkGiven(givenBy(versions.front(), types, at), asked, actual, text, fit);
             return;

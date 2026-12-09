@@ -115,6 +115,7 @@ Pair[T] := struct
 - **A variable's pair stays what it is:** with `join[T](p: Pair[T], x: T)`, `join(wholes, 2.5)` is an error for a `Pair[i64]` variable, while `join(Pair(1, 2), 2.5)` makes both decimals.
 - **`Pair` alone is a whole parameter's type only,** not inside another, `(Pair, i64)`; `p: Pair, q: Pair` may be two kinds. With a condition on the struct, `Sum[T: Adds]`, a `s: Sum` may add.
 - **A method's `T` is its struct's,** with the struct's conditions; `self: Pair[T]` may be written, `self: Pair[f64]` is an error, and `[T]` after a method's name is already defined. A method may have blanks of its own, `withOther[U](self, x: U)`. In a method, the help for a `T` asked too little says `where T: Asks` (told to the user, Dec 9 2026).
+- **An operator with a blank** (told to the user, Dec 9 2026): `[T](a: T) * (b: T)` takes no struct, so it is refused; two that take the same sides, `T` renamed, are one defined twice. A hand-written `(a: Pair[f64]) + (b: Pair[f64])` beside `[T: Adds](a: Pair[T]) + …` is used for exactly a `Pair[f64]`, as the version of the exact types is between numbers; two with a blank that both take the sides are an error at the use. Asked, no answer yet: whether such an overlap is refused where defined instead.
 - **In place means everywhere a written number takes a type:** a variable, an argument, a field, a `return`, beside `==` or an operator whose other side is a pair; whole-number variables too, `Pair(n, 2)`. Not yet through an `if`: `p: Pair[f64] = Pair(1, 2) if c else Pair(3, 4)` is an error.
 
 ## Printing and `==`
