@@ -282,3 +282,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Every example came from a run of the real compiler first; the lessons test still caught one output written by hand wrongly, a `Pair` printed as if swapped.
 - 15 kinds of message now name one of the four lessons. The message files never show `lesson:` lines, so none changed; the lessons' own error blocks check the new lines.
 - The exercises were run too, though no test holds them: a bounce that only turned the speed round below 0 left the ball stuck under the floor, so it now says "and still falling".
+
+### `blank-defaults` (Dec 9 2026)
+
+- Research: Swift 5.7 and Julia take `T` from a default when nothing else gives it; C++ refuses. The user chose B: a default works for every `T`, checked where written, as a body is; loosening to Swift's per-call check later breaks no program.
+- With the stopgap taken out first, `add(2.5)` with `b: T = 1` printed nothing and exited 0: the filler keyed its copy by the locals' raw types, not through `copyKey`. It does now.
+- The filler gives a default its `T` from the given arguments and the defaults taken so far, this one beside them as written, so `add(7 -> u8)` adds two u8s.
+- A struct's kind is made before any filler runs, so `Lone()` keeps each default's own type from the definition (`defaultsAlone`), and waits for the kind it meets, as `Pair(1, 2)` does.
+- `withDefault(p: Pair = Pair(1, 2))` is now refused at the definition: `p` takes a pair of any kind, and `Pair(1, 2)` isn't one of every kind.
+- Planted bugs caught: the default's own type kept, the struct not waiting, a defaults-only blank taken for a clash, the definition's check skipped.

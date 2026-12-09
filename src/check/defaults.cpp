@@ -21,20 +21,23 @@ BodyChecker::BodyChecker(Context& context, DefinitionDefaults defaults)
  * whose check told a mistake is marked, so the calls leaving it out stay silent (docs/design/functions.md).
  */
 void BodyChecker::checkDefaults() {
+    info->defaultsAlone.assign(info->parameterNames.size(), std::nullopt);
     for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
         const base::NameId name = info->parameterNames[index];
         const Type type = info->parameterTypes[index].value_or(Type::nothing);
         // One taking an interface can do what that asks for, in the defaults after it too.
         const Type inReach = info->standIns.empty() ? type : info->standIns[index];
+        // A `T` in its type: the default must be one for every `T` allowed (docs/design/functions.md).
+        const Type asked = info->parameterPatterns[index] ? inReach : type;
         if (info->defaults[index]) {
             const std::size_t errorsBefore = context.collector.errorCount();
             defaultOf = index;
             checkNodes(*info->defaults[index]);
             defaultOf.reset();
             const Operand value = asValue(pop());
-            if (value.kind != OperandKind::error && isValue(value) && type != Type::nothing && !meets(value, type)) {
-                reportMisfit(value, type, info->parameterSpans[index],
-                             std::format("`{}` is {}, but this is {}", context.names.text(name), describe(type),
+            if (value.kind != OperandKind::error && isValue(value) && asked != Type::nothing && !meets(value, asked)) {
+                reportMisfit(value, asked, info->parameterSpans[index],
+                             std::format("`{}` is {}, but this is {}", context.names.text(name), describe(asked),
                                          describeOperand(value)));
             }
             const std::optional<std::uint32_t> interface = info->parameterInterfaces[index];
@@ -43,6 +46,10 @@ void BodyChecker::checkDefaults() {
                 takenByInterface(value, *interface);
             }
             info->brokenDefaults[index] = context.collector.errorCount() > errorsBefore;
+            if (!info->brokenDefaults[index] && value.kind != OperandKind::error && isValue(value) &&
+                !context.holdsBlank(*info, defaultType(value))) {
+                info->defaultsAlone[index] = defaultType(value);
+            }
         }
         // A name taken twice is the body's to report; its uses here stay silent.
         const BindingKind existing = context.scopes.find(name).kind;
@@ -97,13 +104,50 @@ void BodyChecker::bindGivenBefore(std::size_t parameter) {
     }
 }
 
+// The parameters with a local so far, given or worked out, and `value` as `parameter`'s, as a call would have them.
+OrderedArguments BodyChecker::filledSoFar(std::size_t parameter, const Operand& value) {
+    OrderedArguments arguments{.given = std::vector<bool>(parameterLocals.size(), false)};
+    const base::Span callSpan = context.copies[*copy].madeBy.value();
+    for (std::size_t index = 0; index < parameterLocals.size(); ++index) {
+        if (index == parameter) {
+            arguments.values.push_back(value);
+        } else if (const std::optional<std::uint32_t> local = parameterLocals[index]) {
+            const Type type = body().locals[program::LocalId{.value = *local}].type;
+            arguments.values.push_back({.kind = OperandKind::local, .span = callSpan, .type = type, .id = *local});
+        } else {
+            continue;
+        }
+        arguments.given[index] = true;
+    }
+    return arguments;
+}
+
+/*
+ * A default's type with a `T` in it: each `T` as the given parameters and the defaults worked out so far make it,
+ * this default as if the caller had written it beside them, so `add(7 -> u8)` makes `b: T = 1` a u8, and `fill(3)`
+ * makes `value: T = 0` an i64 (docs/design/functions.md). None after telling a clash.
+ */
+std::optional<Type> BodyChecker::blankDefaultType(std::size_t parameter, const Operand& value) {
+    const OrderedArguments arguments = filledSoFar(parameter, value);
+    const std::optional<std::vector<Type>> blanks = solvedBlanks(*info, arguments);
+    if (!blanks) {
+        blanksFine(*info, arguments);
+        return std::nullopt;
+    }
+    return context.replaced(*info->parameterPatterns[parameter], Context::placeholdersOf(*info), *blanks);
+}
+
 // A default's value, as if the caller had written it: its parameter's written type, else its own (a written number
 // an i64 or an f64). One that is no value, or doesn't fit, leaves its parameter without a local, so no call is made.
 void BodyChecker::takeDefault(std::size_t parameter) {
     const Operand value = asValue(pop());
     const base::NameId name = info->parameterNames[parameter];
-    const std::optional<Type> declared = info->parameterTypes[parameter];
     if (value.kind == OperandKind::error || !isValue(value)) {
+        return;
+    }
+    const std::optional<Type> declared =
+        info->parameterPatterns[parameter] ? blankDefaultType(parameter, value) : info->parameterTypes[parameter];
+    if (info->parameterPatterns[parameter] && !declared) {
         return;
     }
     if (declared && !meets(value, *declared)) {
@@ -134,7 +178,6 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
     const auto definition = context.copies[*copy].definition;
     const base::Span callSpan = context.copies[*copy].madeBy.value();
     std::vector<Operand> arguments;
-    std::vector<Type> key;
     for (const std::optional<std::uint32_t> local : parameterLocals) {
         if (!local) {
             filledCalled = true;
@@ -142,17 +185,15 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
         }
         const Type type = body().locals[program::LocalId{.value = *local}].type;
         arguments.push_back({.kind = OperandKind::local, .span = callSpan, .type = type, .id = *local});
-        const std::optional<Type> signature = info->parameterSignatures[key.size()];
-        key.push_back(signature && context.program.types.isFunction(type) ? context.withSignature(type, *signature)
-                                                                          : type);
     }
-    const Fit fit = argumentsFit(*info, {.values = arguments, .given = std::vector<bool>(arguments.size(), true)});
+    const OrderedArguments ordered = {.values = arguments, .given = std::vector<bool>(arguments.size(), true)};
+    const Fit fit = argumentsFit(*info, ordered);
     if (fit.needs) {
         return fit.needs;
     }
-    // A struct has no copy to call: its fields are put together here.
-    const std::optional<std::uint32_t> needed =
-        info->builds || !fit.fits() ? std::nullopt : context.copyFor(definition, key, callSpan, copy);
+    // The copy a call with these arguments makes, each `T` put in; a struct has none: its fields are put together here.
+    const std::optional<std::vector<Type>> key = info->builds || !fit.fits() ? std::nullopt : copyKey(*info, ordered);
+    const std::optional<std::uint32_t> needed = key ? context.copyFor(definition, *key, callSpan, copy) : std::nullopt;
     context.copies[*copy].fills = needed;
     if (needed && !info->returnWritten && context.copies[*needed].state == BodyState::unchecked) {
         return needed;

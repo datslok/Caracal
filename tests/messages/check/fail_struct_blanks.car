@@ -150,9 +150,9 @@ Node := struct
     # message at 5: struct-holds-itself: `Node` would hold itself, without end (4)
     next: Pair[Node]
 
-# Not built yet.
+# A default works for every `T`.
 Defaulted[T] := struct
-    # message at 5: not-built-yet: a default for a blank's parameter isn't built yet (1)
+    # message at 12: mismatched-types: `x` is a T, but this is a whole number (1)
     x: T = 1
 
 # A default is checked where it is written, for whatever `T` is.
