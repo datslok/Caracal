@@ -21,7 +21,7 @@ void BodyChecker::unpack(std::uint32_t node) {
         return;
     }
     const Operand& value = line.values.front();
-    const std::optional<program::InstructionId> whole = tupleToUnpack(value);
+    const UnpackedPart whole = tupleToUnpack(value);
     unpackInto(line.targets, whole, whole ? value.type : Type::nothing, std::string(context.textOf(value.span)));
 }
 
@@ -44,48 +44,48 @@ BodyChecker::UnpackedLine BodyChecker::takeUnpackedLine(std::uint32_t node) {
 }
 
 // Values without brackets: one for each name, else reported.
-bool BodyChecker::sameCount(const UnpackedLine& line) {
+std::expected<void, diagnostics::Reported> BodyChecker::sameCount(const UnpackedLine& line) {
     if (line.values.size() == line.targets.size()) {
-        return true;
+        return {};
     }
-    context.report(diagnostics::Kind::wrongPartCount, spanOfTargets(line.targets),
-                   std::format("there are {} names but {} values", line.targets.size(), line.values.size()));
-    return false;
+    return std::unexpected(
+        context.reportError(diagnostics::Kind::wrongPartCount, spanOfTargets(line.targets),
+                            std::format("there are {} names but {} values", line.targets.size(), line.values.size())));
 }
 
 // A tuple's parts, one for each name, else reported; `written` is how the tuple is written: `pair[1]`.
-bool BodyChecker::partsFit(const std::vector<std::uint32_t>& targets, Type type, const std::string& written) {
+std::expected<void, diagnostics::Reported> BodyChecker::partsFit(const std::vector<std::uint32_t>& targets, Type type,
+                                                                 const std::string& written) {
     const std::size_t count = context.program.types.shape(type).parts.size();
     if (count == targets.size()) {
-        return true;
+        return {};
     }
-    context.report(
+    return std::unexpected(context.reportError(
         diagnostics::Kind::wrongPartCount, spanOfTargets(targets),
-        std::format("`{}` has {} parts, so it unpacks into {} names, not {}", written, count, count, targets.size()));
-    return false;
+        std::format("`{}` has {} parts, so it unpacks into {} names, not {}", written, count, count, targets.size())));
 }
 
 // The value as a tuple to take parts from; anything else is reported, unless already.
-std::optional<program::InstructionId> BodyChecker::tupleToUnpack(const Operand& value) {
-    if (value.kind == OperandKind::error || !isValue(value)) {
-        return std::nullopt;
+BodyChecker::UnpackedPart BodyChecker::tupleToUnpack(const Operand& value) {
+    if (const std::expected<void, ErrorCause> fine = isValue(value); !fine) {
+        return std::unexpected(fine.error());
     }
     const Type type = typeOf(value).value_or(Type::nothing);
     if (program::isBuilt(type) && context.program.types.isTuple(type)) {
         return materialize(value, type);
     }
-    context.report(diagnostics::Kind::mismatchedTypes, value.span,
-                   std::format("only a tuple unpacks into several names, but this is {}", describeOperand(value)));
-    return std::nullopt;
+    return std::unexpected(context.reportError(
+        diagnostics::Kind::mismatchedTypes, value.span,
+        std::format("only a tuple unpacks into several names, but this is {}", describeOperand(value))));
 }
 
 // `x, v := 0.0, 1.0`: each name takes its value as `x := 0.0` would; brackets take a tuple (the user's rule).
 void BodyChecker::unpackValues(const UnpackedLine& line) {
-    const bool counted = sameCount(line);
+    const std::expected<void, diagnostics::Reported> counted = sameCount(line);
     for (std::size_t index = 0; index < line.targets.size(); ++index) {
         const std::uint32_t target = line.targets[index];
         if (!counted) {
-            unpackTarget(target, std::nullopt, Type::nothing, "");
+            unpackTarget(target, std::unexpected(counted.error()), Type::nothing, "");
             continue;
         }
         const Operand& value = line.values[index];
@@ -97,26 +97,29 @@ void BodyChecker::unpackValues(const UnpackedLine& line) {
             define(binding, value, std::nullopt);
             continue;
         }
-        std::optional<program::InstructionId> part;
-        Type type = Type::nothing;
-        if (value.kind != OperandKind::error && isValue(value)) {
-            type = defaultType(value);
-            part = materialize(value, type);
-        }
+        const std::expected<void, ErrorCause> fine = isValue(value);
+        const Type type = fine ? defaultType(value) : Type::nothing;
+        const UnpackedPart part = fine ? UnpackedPart(materialize(value, type)) : std::unexpected(fine.error());
         unpackTarget(target, part, type, std::string(context.textOf(value.span)));
     }
 }
 
 // The targets take the tuple's parts in order; `written` is how the tuple is written, for messages: `pair[1]`.
-void BodyChecker::unpackInto(const std::vector<std::uint32_t>& targets, std::optional<program::InstructionId> whole,
-                             Type type, const std::string& written) {
-    if (whole && !partsFit(targets, type, written)) {
-        whole = std::nullopt;
+void BodyChecker::unpackInto(const std::vector<std::uint32_t>& targets, UnpackedPart whole, Type type,
+                             const std::string& written) {
+    if (whole) {
+        if (const std::expected<void, diagnostics::Reported> fit = partsFit(targets, type, written); !fit) {
+            whole = std::unexpected(fit.error());
+        }
     }
     for (std::uint32_t index = 0; index < targets.size(); ++index) {
-        std::optional<program::InstructionId> part;
+        // `_` keeps nothing.
+        if (context.node(targets[index]).kind == parse::NodeKind::ignoredPart) {
+            continue;
+        }
+        UnpackedPart part = whole;
         Type partType = Type::nothing;
-        if (whole && context.node(targets[index]).kind != parse::NodeKind::ignoredPart) {
+        if (whole) {
             partType = context.program.types.shape(type).parts[index];
             part = emit({.op = Op::tuplePart, .type = partType, .first = whole->value, .second = index});
         }
@@ -126,8 +129,7 @@ void BodyChecker::unpackInto(const std::vector<std::uint32_t>& targets, std::opt
 
 // One target takes its part: a name is defined, `_` keeps nothing, brackets unpack a part that is a tuple. With no
 // part, because the unpacking failed, its names are defined broken.
-void BodyChecker::unpackTarget(std::uint32_t target, std::optional<program::InstructionId> part, Type type,
-                               const std::string& written) {
+void BodyChecker::unpackTarget(std::uint32_t target, UnpackedPart part, Type type, const std::string& written) {
     const parse::NodeKind kind = context.node(target).kind;
     if (kind == parse::NodeKind::ignoredPart) {
         return;
@@ -138,23 +140,22 @@ void BodyChecker::unpackTarget(std::uint32_t target, std::optional<program::Inst
     }
     if (part && !(program::isBuilt(type) && context.program.types.isTuple(type))) {
         const base::Span groupSpan = spanOfTargets({target});
-        context.report(diagnostics::Kind::mismatchedTypes, groupSpan,
-                       std::format("only a tuple unpacks into `{}`, but `{}` is {}", context.textOf(groupSpan), written,
-                                   describe(type)));
-        part = std::nullopt;
+        part = std::unexpected(context.reportError(diagnostics::Kind::mismatchedTypes, groupSpan,
+                                                   std::format("only a tuple unpacks into `{}`, but `{}` is {}",
+                                                               context.textOf(groupSpan), written, describe(type))));
     }
     unpackInto(subtreeRoots(shape->subtreeBegin(target) + 1, target), part, type, written);
 }
 
 // A name taking its part; with no part, because the unpacking failed, the name is defined broken.
-void BodyChecker::definePart(std::uint32_t node, std::optional<program::InstructionId> part, Type type) {
+void BodyChecker::definePart(std::uint32_t node, UnpackedPart part, Type type) {
     const base::NameId name = context.nameAt(node);
     const base::Span span = context.nodeSpan(node);
     if (!mayDefine(name, span, nullptr)) {
         return;
     }
     if (!part) {
-        newLocal(name, Type::nothing, span.start, LocalRole::broken);
+        newBrokenLocal(name, Type::nothing, span.start, part.error());
         return;
     }
     const program::LocalId local = newLocal(name, type, span.start, LocalRole::variable);

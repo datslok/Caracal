@@ -22,6 +22,7 @@ BodyChecker::BodyChecker(Context& context, DefinitionDefaults defaults)
  */
 void BodyChecker::checkDefaults() {
     info->defaultsAlone.assign(info->parameterNames.size(), std::nullopt);
+    info->parameterClashes.assign(info->parameterNames.size(), std::nullopt);
     for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
         const base::NameId name = info->parameterNames[index];
         const Type type = info->parameterTypes[index].value_or(Type::nothing);
@@ -42,9 +43,10 @@ void BodyChecker::checkDefaults() {
                                          describeOperand(value)));
             }
             const std::optional<std::uint32_t> interface = info->parameterInterfaces[index];
-            if (value.kind != OperandKind::error && interface && isValue(value)) {
-                // One not known before a body is checked is told by the calls leaving it out.
-                takenByInterface(value, *interface);
+            // One not known before a body is checked is told by the calls leaving it out.
+            if (value.kind != OperandKind::error && interface && isValue(value) &&
+                !fitOf(defaultType(value), *interface, value.span).needs) {
+                std::ignore = takenByInterface(value, *interface);
             }
             info->brokenDefaults[index] =
                 context.collector.errorCount() > errorsBefore ? context.latestTold : std::nullopt;
@@ -53,16 +55,30 @@ void BodyChecker::checkDefaults() {
                 info->defaultsAlone[index] = defaultType(value);
             }
         }
-        // A name taken twice is the body's to report; its uses here stay silent.
-        const BindingKind existing = context.scopes.find(name).kind;
-        if (existing != BindingKind::none && existing != BindingKind::partial) {
-            clashingParameters.push_back(name);
+        // A name taken is told here, once; the body keeps its receipt. A struct's fields are no variables, so one may
+        // share a name with the script's; a line an interface asks for has no body, and a built-in one's parameters
+        // have no names.
+        if (info->builds || info->isAsked) {
+            const BindingKind existing = context.scopes.find(name).kind;
+            if (existing != BindingKind::none && existing != BindingKind::partial) {
+                // A scope can't hide the script's name, so it stays out of the defaults' reach.
+                fieldsOutOfReach.push_back(name);
+                continue;
+            }
+        } else if (const std::expected<void, ErrorCause> may = mayDefine(name, info->parameterSpans[index], nullptr);
+                   !may) {
+            info->parameterClashes[index] = may.error();
+            clashingParameters.emplace_back(name, may.error());
+            continue;
+        }
+        // One written wrong was told at the first line; one with no type is unknown, as in an uncalled body.
+        if (inReach == Type::nothing) {
+            newBrokenLocal(name, inReach, info->parameterSpans[index].start,
+                           info->brokenSignature ? *info->brokenSignature : unknown());
             continue;
         }
         newLocal(name, inReach, info->parameterSpans[index].start,
-                 inReach == Type::nothing     ? LocalRole::broken
-                 : info->parameterMuts[index] ? LocalRole::variable
-                                              : LocalRole::parameter);
+                 info->parameterMuts[index] ? LocalRole::variable : LocalRole::parameter);
     }
     context.scopes.close();
 }
@@ -108,7 +124,7 @@ void BodyChecker::bindGivenBefore(std::size_t parameter) {
 
 // The parameters with a local so far, given or worked out, and `value` as `parameter`'s, as a call would have them.
 OrderedArguments BodyChecker::filledSoFar(std::size_t parameter, const Operand& value) {
-    OrderedArguments arguments{.given = std::vector<bool>(parameterLocals.size(), false)};
+    OrderedArguments arguments{.values = {}, .given = std::vector<bool>(parameterLocals.size(), false)};
     const base::Span callSpan = context.copies[*copy].madeBy.value();
     for (std::size_t index = 0; index < parameterLocals.size(); ++index) {
         if (index == parameter) {

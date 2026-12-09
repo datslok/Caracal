@@ -96,7 +96,7 @@ void BodyChecker::defineParameters(const std::vector<Type>& types) {
             continue;
         }
         const base::Span span = info->parameterSpans[index];
-        if (const std::expected<void, ErrorCause> may = mayDefine(name, span, nullptr); !may) {
+        if (const std::expected<void, ErrorCause> may = mayBeParameter(index); !may) {
             // A second parameter of one name still takes its place, so the others keep theirs.
             clashingParameters.emplace_back(name, may.error());
             addBrokenLocal(name, type, may.error());
@@ -719,6 +719,17 @@ std::expected<void, ErrorCause> BodyChecker::mayDefine(base::NameId name, base::
     }
 }
 
+// The defaults' check told a taken name already; where it didn't run, it is told here.
+std::expected<void, ErrorCause> BodyChecker::mayBeParameter(std::size_t index) {
+    if (info->parameterClashes.empty()) {
+        return mayDefine(info->parameterNames[index], info->parameterSpans[index], nullptr);
+    }
+    if (const std::optional<ErrorCause>& clash = info->parameterClashes[index]) {
+        return std::unexpected(*clash);
+    }
+    return {};
+}
+
 program::LocalId BodyChecker::newLocal(base::NameId name, Type type, base::Position at, LocalRole role) {
     const program::LocalId id = addLocal(name, type, role);
     context.scopes.define(name, {.kind = BindingKind::local, .id = id.value, .definedAt = at});
@@ -729,7 +740,9 @@ program::LocalId BodyChecker::newLocal(base::NameId name, Type type, base::Posit
 program::LocalId BodyChecker::addLocal(base::NameId name, Type type, LocalRole role) {
     const auto id = program::LocalId{.value = static_cast<std::uint32_t>(body().locals.size())};
     body().locals.push({.name = name, .type = type, .storage = id});
-    assert(role != LocalRole::broken || brokenLocals.contains(id.value));
+    if (role == LocalRole::broken && !brokenLocals.contains(id.value)) {
+        throw std::logic_error("a broken local with no cause");
+    }
     roles.push_back(role);
     return id;
 }
@@ -745,7 +758,9 @@ program::LocalId BodyChecker::addBrokenLocal(base::NameId name, Type type, Error
 }
 
 ErrorCause BodyChecker::unknown() const {
-    assert(uncalledBody);
+    if (!uncalledBody && !(copy && context.copies[*copy].scratch)) {
+        throw std::logic_error("unknown outside a body nothing called or checked where written");
+    }
     return Unknown();
 }
 

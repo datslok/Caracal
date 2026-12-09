@@ -65,7 +65,8 @@ void Context::giveFields(Type kind) {
     info.parameterPatterns.assign(fields.size(), std::nullopt);
     info.defaults = origin.defaults;
     info.brokenDefaults = origin.brokenDefaults;
-    info.signatureBroken = origin.signatureBroken;
+    info.parameterClashes = origin.parameterClashes;
+    info.brokenSignature = origin.brokenSignature;
     info.methods = origin.methods;
     info.lends = origin.lends;
     program.types.setFields(kind, std::move(fields), origin.parameterNames);
@@ -144,8 +145,41 @@ std::optional<std::uint32_t> BodyChecker::checkWrittenCondition(std::uint32_t in
     if (const Fit fit = fitOf(written.type, interface, written.span); fit.needs) {
         return fit.needs;
     }
-    takenByInterface({.kind = OperandKind::value, .span = written.span, .type = written.type}, interface);
+    const std::expected<void, ErrorCause> taken =
+        takenByInterface({.kind = OperandKind::value, .span = written.span, .type = written.type}, interface);
+    const std::pair<std::uint32_t, std::uint32_t> place = {written.span.start.value, interface};
+    const auto owed = context.writtenConditionMessages.find(place);
+    if (owed == context.writtenConditionMessages.end()) {
+        if (!taken && std::holds_alternative<diagnostics::Reported>(taken.error())) {
+            context.writtenConditionMessages.emplace(
+                place, OwedMessage{.promise = std::nullopt, .receipt = std::get<diagnostics::Reported>(taken.error())});
+        }
+        return std::nullopt;
+    }
+    // A call met this kind first and took a promise: covered by the message told here, or else a compiler bug.
+    if (taken || !std::holds_alternative<diagnostics::Reported>(taken.error())) {
+        throw std::logic_error("a written kind's condition promised a message it didn't tell");
+    }
+    context.collector.drop(owed->second.promise.value(), std::get<diagnostics::Reported>(taken.error()));
+    owed->second.promise.reset();
     return std::nullopt;
+}
+
+// A kind written where its blanks' conditions misfit, met by a call before that place is checked: the receipt of the
+// message told there, promised until then. Found among the places written, on a mistake's path only.
+diagnostics::Reported Context::writtenConditionReceipt(Type type, std::uint32_t interface) {
+    const auto written = std::ranges::find_if(writtenConditions, [&](const auto& entry) {
+        return entry.first.second == interface && entry.second.type == type;
+    });
+    if (written == writtenConditions.end()) {
+        throw std::logic_error("a kind misfitting its condition, written nowhere");
+    }
+    if (const auto found = writtenConditionMessages.find(written->first); found != writtenConditionMessages.end()) {
+        return found->second.receipt;
+    }
+    const diagnostics::Held held = collector.hold();
+    writtenConditionMessages.emplace(written->first, OwedMessage{.promise = held.promise, .receipt = held.receipt});
+    return held.receipt;
 }
 
 // `Pair(1, 2.5)`, its arguments fine: the kind they say it is, or, where they could be another's, waiting for the one

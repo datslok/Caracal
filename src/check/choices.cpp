@@ -44,7 +44,7 @@ bool BodyChecker::followChoice() {
         if (open.part == ChoicePart::first && cursor == open.nodes.condition) {
             // Off the stack, so nothing in the second value reads it there, where it may not have run.
             open.first = asValue(pop());
-            if (open.started) {
+            if (!open.brokenCondition) {
                 emit({.op = Op::choiceElse});
             }
             open.part = ChoicePart::second;
@@ -66,15 +66,15 @@ bool BodyChecker::followChoice() {
 // The condition is on the stack. One already told as a mistake starts nothing, though both values are still checked.
 void BodyChecker::startChoice(OpenChoice& open) {
     const Operand asked = pop();
-    const std::optional<program::InstructionId> value = condition(asked);
+    const std::expected<program::InstructionId, ErrorCause> value = condition(asked);
     if (!value) {
+        open.brokenCondition = value.error();
         return;
     }
     if (context.anyMut) {
         readWaitingVariables();
     }
     emit({.op = Op::choiceStart, .first = value->value});
-    open.started = true;
 }
 
 // Both values are known: each is turned into the type they share, in its own branch.
@@ -82,24 +82,32 @@ Operand BodyChecker::endChoice(std::uint32_t node) {
     const Operand second = asValue(pop());
     const OpenChoice open = std::move(openChoices.back());
     openChoices.pop_back();
-    const Operand& first = open.first;
+    const Operand& first = open.first.value();
     const base::Span span = joined(first.span, second.span);
-    const Operand broken = {.kind = OperandKind::error, .span = span};
-    const bool firstFine = first.kind != OperandKind::error && isValue(first);
-    const bool secondFine = second.kind != OperandKind::error && isValue(second);
-    if (!firstFine || !secondFine || !open.started) {
-        // Nothing is built after a mistake, so the branches may stay open.
-        return broken;
+    // Nothing is built after a mistake, so the branches may stay open.
+    if (open.brokenCondition) {
+        return Operand::broken(*open.brokenCondition, span);
+    }
+    // Both are checked, so each mistake is told; the first one's cause is the choice's.
+    std::optional<ErrorCause> broken;
+    for (const Operand& value : {first, second}) {
+        if (const std::expected<void, ErrorCause> fine = isValue(value); !fine) {
+            broken = broken.value_or(fine.error());
+        }
+    }
+    if (broken) {
+        return Operand::broken(*broken, span);
     }
     if (isWrittenNumber(first) && isWrittenNumber(second)) {
         return writtenChoice(first, second, span);
     }
     const std::optional<Type> type = choiceType(first, second);
     if (!type) {
-        context.report(diagnostics::Kind::mismatchedTypes, context.nodeSpan(node),
-                       std::format("the two values around `if` and `else` have one type, but these are {} and {}",
-                                   describeOperand(first), describeOperand(second)));
-        return broken;
+        const diagnostics::Reported told = context.reportError(
+            diagnostics::Kind::mismatchedTypes, context.nodeSpan(node),
+            std::format("the two values around `if` and `else` have one type, but these are {} and {}",
+                        describeOperand(first), describeOperand(second)));
+        return Operand::broken(told, span);
     }
     const program::InstructionId secondValue = widened(second, *type, second.span);
     emit({.op = Op::choiceFirst});

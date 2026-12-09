@@ -59,22 +59,22 @@ bool changesName(const Context& context, std::uint32_t node) {
            (kind == parse::NodeKind::name && parse::isAssignment(context.tokens.tokens[next].kind()));
 }
 
-// Whether a line that couldn't be read may define an operator: it starts with a bracket or a sign and holds a `:`, as
-// its sides do, or a `:=`.
-bool mayDefineOperator(const Context& context, std::uint32_t node) {
+// A line that couldn't be read that may define an operator, its receipt: it starts with a bracket or a sign and holds
+// a `:`, as its sides do, or a `:=`.
+std::optional<ErrorCause> mayDefineOperator(const Context& context, std::uint32_t node) {
     const lex::TokenKind start = context.tokenKind(node);
     if (context.node(node).kind != parse::NodeKind::errorStatement ||
         (start != lex::TokenKind::leftParen && start != lex::TokenKind::minus && start != lex::TokenKind::leftSquare)) {
-        return false;
+        return std::nullopt;
     }
     for (lex::TokenIndex token = context.node(node).token;; ++token.value) {
         switch (context.tokens.tokens[token].kind()) {
         case lex::TokenKind::colon:
         case lex::TokenKind::colonEqual:
-            return true;
+            return context.tree.errorReceipts.at({.value = node});
         case lex::TokenKind::endOfLine:
         case lex::TokenKind::endOfFile:
-            return false;
+            return std::nullopt;
         default:
             break;
         }
@@ -160,7 +160,9 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
             continue;
         }
         if (context.node(last).kind != parse::NodeKind::function) {
-            context.unreadOperator = context.unreadOperator || mayDefineOperator(context, last);
+            if (!context.unreadOperator) {
+                context.unreadOperator = mayDefineOperator(context, last);
+            }
             scriptStatements.push_back(statement);
             for (auto node = static_cast<std::uint32_t>(statement.begin); node < statement.end; ++node) {
                 const parse::NodeKind kind = context.node(node).kind;
@@ -1141,13 +1143,12 @@ void checkImplements(Context& context) {
         // A struct with a blank is checked with placeholders, as a function where it is written: its copies are
         // scratch, the program's own already made.
         context.checkingWritten = !context.functions[definition].blanks.empty();
-        // A copy: checking adds to `functions`.
-        const std::vector<Implemented> lines = context.functions[definition].implemented;
-        for (const Implemented& implemented : lines) {
+        const std::size_t lines = context.functions[definition].implemented.size();
+        for (std::size_t line = 0; line < lines; ++line) {
             std::optional<std::uint32_t> needed;
             do {
                 BodyChecker checker(context, std::nullopt, std::nullopt);
-                needed = checker.checkImplemented(definition, implemented);
+                needed = checker.checkImplemented({.definition = definition, .line = line});
                 checker.finishConsts();
                 if (needed) {
                     checkFrom(context, startBody(context, *needed), *needed);
@@ -1351,7 +1352,9 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
         }
     }
     for (const auto& [type, kind] : context.kinds) {
-        context.functions[kind].brokenDefaults = context.functions[*context.functions[kind].oneKindOf].brokenDefaults;
+        const FunctionInfo& origin = context.functions[*context.functions[kind].oneKindOf];
+        context.functions[kind].brokenDefaults = origin.brokenDefaults;
+        context.functions[kind].parameterClashes = origin.parameterClashes;
     }
     // The script's function follows the functions with every type written, so each of theirs is its place in the
     // file; copies made for calls come after.

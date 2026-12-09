@@ -19,7 +19,7 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
     std::vector<Change> changes;
     if (!line.bare) {
         const Operand& value = line.values.front();
-        if (const std::optional<program::InstructionId> whole = tupleToUnpack(value)) {
+        if (const UnpackedPart whole = tupleToUnpack(value)) {
             changeInto(line.targets, *whole, value.type, std::string(context.textOf(value.span)), changes);
         }
     } else if (sameCount(line)) {

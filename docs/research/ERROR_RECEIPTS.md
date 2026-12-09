@@ -39,14 +39,20 @@ Not checked: Carbon, Go's `Typ[Invalid]` and Zig's poisoned analysis.
 - **Designated initializers can't be stopped by the type alone:** `{.kind = OperandKind::error}` would still compile. Either the receipt field has no default, so leaving it out fails, or a test refuses the spelling outside the one maker.
 - **Delayed bugs as the only escape hatch,** if one is needed, checked at the end of the run, Rust's way. This is a local check made when the compiler is built, better than Swift's "any error yet?".
 
-## Building it: places with no receipt at hand (Dec 9 2026, in progress)
+## Building it: places with no receipt at hand (Dec 10 2026, in progress)
 
-Found while converting the checker (`error-operands`); each now calls the temporary `BodyChecker::toldLater`, which throws, or is noted:
+Found while converting the checker (`error-operands`).
 
-- **A struct promising an interface it misfits** (`takenByInterface`): told later at its `implements` line, after the script's body. Idea: check that line on demand, keep its receipt; `checkImplements` skips lines done.
-- **A bare struct's kind misfitting its condition** (`blanksFine`, `s: Sum`): told later where the kind is written (`checkWrittenConditions`). Same idea.
-- **A copy too deep met by an interface's fit** (`givenBy`): only a call tells `copies-too-deep`.
-- **A parameter name taken twice, in the defaults' check** (`defaults.cpp`): the body tells it. Idea: tell clashes at the first line, keep the receipt per parameter.
-- **An operator with blanks a fit can't solve** (`interfaces.cpp`, `!key`): silent, its misfits dropped.
+**Solved:**
+
+- **Told later, where written:** a struct promising an interface it misfits (told at its `implements` line) and a bare struct's kind misfitting its condition (`s: Sum`, told where the kind is written). The call takes a collector promise for that place (`Context::implementsReceipt`, `writtenConditionReceipt`); the place's check keeps it, or drops it for the receipt it told. Same messages, same order; an unkept promise stops the run as a compiler bug. Chosen over checking the line on demand, which would run body checks inside another's.
+- **A parameter name taken:** told once by the defaults' check, its receipt kept per parameter (`FunctionInfo::parameterClashes`); the body reuses it.
+- **"Unknown" widened:** also in a body checked where it is written, its types standing for any, as a body nothing called.
+- **An operator with blanks a fit can't solve:** can't happen, as `fittingVersions` keeps only a version whose blanks the sides solve; `blanksFit` calls unsolved blanks a misfit, told only by `blanksFine`.
+
+**Still the throwing `BodyChecker::toldLater`, no test reaching them:**
+
+- **A blank a filler hasn't worked out** (`defineBlanks`): `fill[T](n: i64, value: T = (0 -> T))` with `fill(3)`. Before, it built and printed nothing. The filler also never binds a `T` it did work out. Needs a message: the user's decision.
+- **A default reading a field that shares the script's name** (`fieldsOutOfReach`): a scope can't hide a global, so such a field was out of reach, its uses silent. Needs a rule: the user's decision.
+- **A copy too deep met by an interface's fit** (`givenBy`), and **a fit asked of nothing** (`fitOf`): only a call tells `copies-too-deep`.
 - **Now throwing, once silent:** `isValue` on an operand the parser never gives as a value; a function given with a written type giving another (`call`).
-- **To watch:** placeholders now start unbroken, marked only when left unfilled for a cause.

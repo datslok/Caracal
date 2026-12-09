@@ -240,6 +240,9 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
     if (clash != clashingParameters.end()) {
         return Operand::broken(clash->second, span);
     }
+    if (std::ranges::contains(fieldsOutOfReach, name)) {
+        return Operand::broken(toldLater("a default reading a field that shares the script's name"), span);
+    }
     const Binding& binding = context.scopes.find(name);
     switch (binding.kind) {
     case BindingKind::local: {

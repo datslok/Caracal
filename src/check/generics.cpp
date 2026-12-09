@@ -115,10 +115,17 @@ void BodyChecker::defineBlanks(const std::vector<Type>& types) {
         if (blank.unnamedOf || context.scopes.find(blank.name).kind != BindingKind::none) {
             continue;
         }
-        const Type type = types.empty() ? Type::nothing : types[index];
-        context.scopes.define(blank.name, {.kind = type == Type::nothing ? BindingKind::broken : BindingKind::type,
-                                           .id = static_cast<std::uint32_t>(type),
-                                           .definedAt = blank.span.start});
+        if (types.empty()) {
+            context.scopes.define(blank.name, Binding::broken(unknown(), blank.span.start));
+            continue;
+        }
+        if (types[index] == Type::nothing) {
+            context.scopes.define(blank.name, Binding::broken(ErrorCause{Unknown()}, blank.span.start));
+            continue;
+        }
+        context.scopes.define(
+            blank.name,
+            {.kind = BindingKind::type, .id = static_cast<std::uint32_t>(types[index]), .definedAt = blank.span.start});
     }
 }
 
@@ -344,8 +351,13 @@ std::expected<void, ErrorCause> BodyChecker::blanksFine(const FunctionInfo& call
         for (const std::uint32_t interface : blank.interfaces) {
             // A `s: Sum` asks what its struct does: a mistake told where the argument's kind was written.
             if (blank.unnamedOf) {
-                if (!fitOf(*type, interface, value.span).fits()) {
-                    broken = broken.value_or(toldLater("a bare struct's kind misfitting its condition"));
+                const Fit fit = fitOf(*type, interface, value.span);
+                if (fit.unknown) {
+                    broken = broken.value_or(*fit.unknown);
+                } else if (!fit.misfits.empty()) {
+                    broken = broken.value_or(context.writtenConditionReceipt(*type, interface));
+                } else if (fit.needs) {
+                    throw std::logic_error("a bare struct's kind waiting on a body where none may wait");
                 }
             } else if (const std::expected<void, ErrorCause> taken = takenByInterface(value, interface); !taken) {
                 broken = broken.value_or(taken.error());
@@ -363,7 +375,8 @@ std::expected<void, ErrorCause> BodyChecker::blanksFine(const FunctionInfo& call
     return {};
 }
 
-// The first blank whose type doesn't fit a condition, or may not yet; a fit when all do, a clash left to blanksFine.
+// The first blank whose type doesn't fit a condition, or may not yet; a fit when all do. Blanks the arguments can't
+// work out are a misfit, which only blanksFine tells.
 // `missed`, if given, names the blank, its type and the condition.
 Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& arguments,
                            std::optional<MissedCondition>* missed) {
@@ -371,7 +384,7 @@ Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& a
     const std::optional<std::vector<Type>> types =
         matchPatterns(called, arguments, found) ? std::nullopt : sharedTypes(found, &called);
     if (!types) {
-        return {.unknown = true};
+        return {.misfits = {{.asked = nullptr, .why = "its blanks can't be worked out from these"}}};
     }
     for (std::size_t index = 0; index < called.blanks.size(); ++index) {
         if (found[index].empty()) {

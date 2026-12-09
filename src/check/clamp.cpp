@@ -42,31 +42,36 @@ bool isNumberOperand(const Operand& operand) {
  * sides do: a written end takes the number's type, a whole number meeting decimal ends becomes a decimal.
  */
 Operand BodyChecker::callClamp(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan) {
-    const Operand broken = {.kind = OperandKind::error, .span = callSpan};
-    if (reportThreeNumbers(callee, arguments) || !unnamedArguments("clamp", callee, arguments, 2)) {
-        return broken;
+    if (const std::optional<diagnostics::Reported> told = reportThreeNumbers(callee, arguments)) {
+        return Operand::broken(*told, callSpan);
+    }
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments("clamp", callee, arguments, 2); !fine) {
+        return Operand::broken(fine.error(), callSpan);
     }
     const Operand& number = arguments[0];
     const Operand& interval = arguments[1];
     if (!isConstant(number) && !program::isNumber(number.type)) {
-        context.report(diagnostics::Kind::mismatchedTypes, number.span,
-                       std::format("`clamp` takes a number, but this is {}", describeOperand(number)));
-        return broken;
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::mismatchedTypes, number.span,
+                                std::format("`clamp` takes a number, but this is {}", describeOperand(number))),
+            callSpan);
     }
     const std::optional<Type> intervalType = typeOf(interval);
     if (!intervalType || !program::isBuilt(*intervalType) ||
         context.program.types.shape(*intervalType).kind != program::BuiltKind::interval) {
-        context.report(diagnostics::Kind::mismatchedTypes, interval.span,
-                       std::format("`clamp` keeps a number inside an interval, such as `0 .. 255`, but this is {}",
-                                   describeOperand(interval)));
-        return broken;
+        return Operand::broken(
+            context.reportError(
+                diagnostics::Kind::mismatchedTypes, interval.span,
+                std::format("`clamp` keeps a number inside an interval, such as `0 .. 255`, but this is {}",
+                            describeOperand(interval))),
+            callSpan);
     }
     if (isConstant(number) && interval.kind == OperandKind::writtenInterval) {
         return clampWritten(number, interval, callSpan);
     }
-    const std::optional<Type> type = clampType(number, interval);
+    const std::expected<Type, diagnostics::Reported> type = clampType(number, interval);
     if (!type) {
-        return broken;
+        return Operand::broken(type.error(), callSpan);
     }
     const program::InstructionId value = widened(number, *type, callSpan);
     // Written ends are made in the number's type; typed ones keep theirs, whole ends becoming decimals as they're read.
@@ -84,24 +89,25 @@ Operand BodyChecker::callClamp(const Operand& callee, const std::vector<Operand>
 }
 
 // `clamp(x, 0, 255)`, three numbers as C++ and Rust take them: the sure fix writes the limits as an interval.
-bool BodyChecker::reportThreeNumbers(const Operand& callee, const std::vector<Operand>& arguments) {
+std::optional<diagnostics::Reported> BodyChecker::reportThreeNumbers(const Operand& callee,
+                                                                     const std::vector<Operand>& arguments) {
     if (arguments.size() != 3 || !std::ranges::all_of(arguments, isNumberOperand) ||
         std::ranges::any_of(arguments, [](const Operand& argument) { return argument.argumentName.has_value(); })) {
-        return false;
+        return std::nullopt;
     }
     const Operand& start = arguments[1];
     const Operand& end = arguments[2];
     const std::string limits = std::format("{} .. {}", context.textOf(start.span), context.textOf(end.span));
-    context.report(diagnostics::Kind::wrongArgumentCount, callee.span,
-                   "`clamp` takes a number and an interval, but was given 3 numbers",
-                   {{.text = std::format("write the limits as an interval, `{}`", limits),
-                     .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
-                                             .edits = {{.span = joined(start.span, end.span), .text = limits}}}}});
-    return true;
+    return context.reportError(
+        diagnostics::Kind::wrongArgumentCount, callee.span,
+        "`clamp` takes a number and an interval, but was given 3 numbers",
+        {{.text = std::format("write the limits as an interval, `{}`", limits),
+          .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                  .edits = {{.span = joined(start.span, end.span), .text = limits}}}}});
 }
 
-// The type the number and the interval's ends take together, as a sum's sides would; none after telling a mismatch.
-std::optional<Type> BodyChecker::clampType(const Operand& number, const Operand& interval) {
+// The type the number and the interval's ends take together, as a sum's sides would; or the mismatch's receipt.
+std::expected<Type, diagnostics::Reported> BodyChecker::clampType(const Operand& number, const Operand& interval) {
     const Operand typedEnd = {
         .kind = OperandKind::value, .span = interval.span, .type = context.program.types.shape(interval.type).element};
     const std::vector<Operand> ends =
@@ -114,11 +120,11 @@ std::optional<Type> BodyChecker::clampType(const Operand& number, const Operand&
     if (meets(number, type) && std::ranges::all_of(ends, [&](const Operand& end) { return meets(end, type); })) {
         return type;
     }
-    context.report(diagnostics::Kind::mismatchedTypes, interval.span,
-                   std::format("`clamp`'s number and the interval's ends have one type, but these are {} and {}",
-                               describeOperand(number), describeOperand(interval)),
-                   {{.text = "convert one with `->`, so they have one type"}});
-    return std::nullopt;
+    return std::unexpected(context.reportError(
+        diagnostics::Kind::mismatchedTypes, interval.span,
+        std::format("`clamp`'s number and the interval's ends have one type, but these are {} and {}",
+                    describeOperand(number), describeOperand(interval)),
+        {{.text = "convert one with `->`, so they have one type"}}));
 }
 
 /*
@@ -131,9 +137,10 @@ Operand BodyChecker::clampWritten(const Operand& number, const Operand& interval
     const Operand& end = interval.writtenParts[1];
     const lex::TokenKind op = context.tokenKind(interval.id);
     const auto empty = [&] {
-        context.report(diagnostics::Kind::emptyClamp, interval.span,
-                       std::format("can't clamp to an empty interval, {}", context.textOf(interval.span)));
-        return Operand{.kind = OperandKind::error, .span = callSpan};
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::emptyClamp, interval.span,
+                                std::format("can't clamp to an empty interval, {}", context.textOf(interval.span))),
+            callSpan);
     };
     if (number.kind == OperandKind::wholeNumber && start.kind == OperandKind::wholeNumber &&
         end.kind == OperandKind::wholeNumber) {
@@ -146,8 +153,8 @@ Operand BodyChecker::clampWritten(const Operand& number, const Operand& interval
         const base::BigInteger kept = number.whole < low ? low : (number.whole > high ? high : number.whole);
         return {.kind = OperandKind::wholeNumber, .span = callSpan, .whole = kept, .fromConst = number.fromConst};
     }
-    if (reportTooLargeForF64({&number, &start, &end})) {
-        return {.kind = OperandKind::error, .span = callSpan};
+    if (const std::optional<diagnostics::Reported> told = reportTooLargeForF64({&number, &start, &end})) {
+        return Operand::broken(*told, callSpan);
     }
     const std::optional<double> wide =
         clampedDecimal(asDouble(number), asDouble(start), asDouble(end), opensStart(op), opensEnd(op));
