@@ -209,6 +209,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A method may ask more of `T`, `total(self) where T: Adds` (structs.md): `decide-method-condition`
         - [x] How to build them ([STRUCT_BLANKS.md](docs/research/STRUCT_BLANKS.md)): `research-struct-blanks`
         - [x] Defined, built, printed, compared; `Pair[f32](1.5, 2.5)`, and `Pair[f64]` as a type ([how](docs/architecture/struct-blanks.md)): `struct-blanks`
+        - [x] A pair written in place takes the kind it meets, `p: Pair[f64] = Pair(1, 2)` (structs.md): `written-pairs`
         - [ ] A `T` inside a parameter's type, `p: Pair[T]` and `p: (T, T)`; `p: Pair`
         - [ ] Methods, with a `where` of their own, checked where they are written
         - [ ] Operators with a blank; a `Pair[f64]` fitting an interface; a lesson

@@ -839,6 +839,10 @@ std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target,
 // statement's node comes right after its expression's.
 void BodyChecker::checkValueUsed(std::uint32_t statement, const Operand& alone) {
     const parse::NodeKind value = context.node(statement - 1).kind;
+    if (value == parse::NodeKind::call && alone.kind == OperandKind::writtenTuple) {
+        // A struct no one takes is still built, as its defaults may print.
+        materialize(alone, alone.type);
+    }
     // A function's name, its brackets forgotten, has a message of its own.
     if (value == parse::NodeKind::call || alone.kind == OperandKind::error || !isValue(alone)) {
         return;

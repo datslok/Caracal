@@ -227,3 +227,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `grow(p) := grow(Pair(p, p))` stops at the limit of 128, its types written as `Pair[Pair[Pair[…]]]`.
 - The every-type test has a `Couple[f64]` among its values.
 - Planted bugs caught: fields never given to a kind named early, a condition dropped, a line's first type kept, a struct in a blank not held, `T` meaning nothing in a default, a blank kept in what a call gives, a condition's body not waited for. The last had no test; it has one now.
+
+### `written-pairs` (Dec 9 2026)
+
+- The user chose that a pair written in place takes the kind it meets, `p: Pair[f64] = Pair(1, 2)`; until then it was an error.
+- A written tuple already waited for its type, so a written pair became one to the checker, and returns, choices and nesting came with it.
+- Building it at once and again when the kind is known was dropped: `huge: Pair[u64] = Pair(1, 18446744073709551615)` would be told its number is too large for an i64.
+- Planted bugs caught: typed whole numbers, or typed tuples, keeping a pair from waiting, `==` and an operator going by the written pair's own kind, a `return`'s filler left the first kind's, a pair refused as its own kind, a pair no one takes not built. The typed tuples had no test; they have one now.

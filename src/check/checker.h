@@ -345,7 +345,8 @@ enum class OperandKind : std::uint8_t {
     valuesStart,
     // A tuple holding a written number, `(1, 2.5)`, made only when it meets a type, so its numbers take that type's
     // parts as a written number takes the type it meets (docs/design/numbers.md): its parts in `writtenParts`; `type`
-    // is the one it takes alone, `(i64, f64)`.
+    // is the one it takes alone, `(i64, f64)`. A struct with blanks written in place, `Pair(1, 2)`, is one too: its
+    // parts are the fields given, `type` its kind alone, `Pair[i64]` (the user's rule, docs/design/structs.md).
     writtenTuple,
     // An interval of two written ends, `0 .. 10`, made only when it meets a type, as a written tuple: its ends in
     // `writtenParts`, `id` its operator's node; `type` is the one it takes alone, `Interval[i64]`.
@@ -395,8 +396,10 @@ struct Operand {
     // A call's argument given by name, `damping = 0.3`: the name and where it is written, until the call matches it.
     std::optional<base::NameId> argumentName = std::nullopt;
     base::Span argumentNameSpan = {};
-    // A writtenTuple's parts, each a value or a written number or tuple itself.
+    // A writtenTuple's parts, each a value or a written number or tuple itself; for a struct leaving a default out,
+    // which fields those are.
     std::vector<Operand> writtenParts = {};
+    std::vector<bool> given = {};
     // A part read from a variable's tuple, `pair[1][0]`: the variable's LocalId and the parts' numbers, outermost
     // first, so an assignment can write it back (docs/design/functions.md).
     std::optional<std::uint32_t> placeLocal = std::nullopt;
@@ -889,6 +892,11 @@ private:
     Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields);
     Operand buildKind(const Operand& callee, const OrderedArguments& arguments, const std::vector<Operand>& written,
                       base::Span callSpan);
+    bool mayBeOtherKind(const Operand& field) const;
+    std::optional<std::vector<program::Type>> partTypesAs(const Operand& written, program::Type type) const;
+    program::InstructionId buildWritten(const Operand& written, program::Type type);
+    std::optional<Operand> joinedStructs(const Operand& left, const Operand& right);
+    Operand metBy(const Operand& side, const Operand& other);
     // methods.cpp: methods, and what `mut` parameters are given.
     Operand methodOn(const Operand& receiver, std::uint32_t definition, base::Span nameSpan);
     static std::vector<Operand> withReceiver(const Operand& callee, std::vector<Operand> arguments);

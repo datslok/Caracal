@@ -485,6 +485,7 @@ Values valuesWith(const std::string& keyword) {
                                        {.code = "Spot", .sort = Sort::notAValue},
                                        {.code = "couple", .sort = Sort::structure, .type = "Couple[f64]"},
                                        {.code = "Couple[f64](1, 2.5)", .sort = Sort::structure, .type = "Couple[f64]"},
+                                       {.code = "Couple(1, 2.5)", .sort = Sort::structure, .type = "Couple[f64]"},
                                        {.code = "Couple", .sort = Sort::notAValue},
                                        {.code = "double", .sort = Sort::notAValue},
                                        {.code = "quiet()", .sort = Sort::notAValue},

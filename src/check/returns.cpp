@@ -164,9 +164,16 @@ void BodyChecker::redoPending(const Operand& written, program::InstructionId at,
     if (written.kind != OperandKind::writtenTuple) {
         return;
     }
+    const std::vector<Type> partTypes = partTypesAs(written, type).value();
     body().instructions[at].type = type;
-    const std::uint32_t firstPart = body().instructions[at].first;
-    const std::vector<Type> partTypes = context.program.types.shape(type).parts;
+    std::uint32_t firstPart = body().instructions[at].first;
+    if (!written.given.empty()) {
+        // A struct leaving a default out was made by a call of its kind's filler.
+        const std::optional<std::uint32_t> filler =
+            context.copyFor(context.structDefinition(type), partTypes, written.span, copy, written.given);
+        firstPart = body().instructions[at].second;
+        body().instructions[at].first = context.copies[filler.value()].function.value;
+    }
     for (std::size_t part = 0; part < partTypes.size(); ++part) {
         redoPending(written.writtenParts[part], context.program.arguments[firstPart + part], partTypes[part]);
     }
@@ -193,6 +200,12 @@ std::optional<Operand> BodyChecker::joinedReturns(const Operand& leftReturn, con
         return left.kind == OperandKind::decimalNumber ? left : right;
     }
     if (left.kind == OperandKind::writtenTuple && right.kind == OperandKind::writtenTuple) {
+        if (context.program.types.isStruct(left.type)) {
+            return joinedStructs(left, right);
+        }
+        if (context.program.types.isStruct(right.type)) {
+            return std::nullopt;
+        }
         if (!context.namesClash(left.type, right.type).has_value() &&
             left.writtenParts.size() == right.writtenParts.size()) {
             return joinedTuples(left, right);

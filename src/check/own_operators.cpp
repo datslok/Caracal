@@ -130,16 +130,22 @@ std::optional<lex::TokenKind> definedSymbol(lex::TokenKind op) {
 } // namespace
 
 // The first side that is a struct; a placeholder before any other, as only it has the operators it is asked for.
+// One written in place comes after the kind it meets on the other side, `Pair(1, 2) + p`.
 std::optional<Type> BodyChecker::structAmong(const std::vector<Operand>& sides) const {
     if (const std::optional<Type> placeholder = placeholderAmong(sides)) {
         return placeholder;
     }
+    std::optional<Type> found;
     for (const Operand& side : sides) {
-        if (typeOf(side) && context.program.types.isStruct(side.type)) {
-            return side.type;
+        if (!typeOf(side) || !context.program.types.isStruct(side.type)) {
+            continue;
+        }
+        const bool meetsIt = sides.front().kind == OperandKind::writtenTuple && meets(sides.front(), side.type);
+        if (!found || meetsIt) {
+            found = side.type;
         }
     }
-    return std::nullopt;
+    return found;
 }
 
 // The versions whose types the sides fit; if none, those where a typed whole number meets a decimal, as in `n * 0.5`

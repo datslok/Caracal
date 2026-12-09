@@ -406,7 +406,7 @@ std::optional<Type> BodyChecker::typeOf(const Operand& operand) const {
 }
 
 // A tuple fits a type of the same parts whose names are the same or missing on either side (the user's rules); a
-// written tuple's numbers fit as written numbers do.
+// written tuple's numbers fit as written numbers do, and a struct's written in place.
 bool BodyChecker::fits(const Operand& operand, Type type) const {
     switch (operand.kind) {
     case OperandKind::wholeNumber:
@@ -415,17 +415,14 @@ bool BodyChecker::fits(const Operand& operand, Type type) const {
     case OperandKind::writtenChoice:
         return fits(decidingNumber(operand), type);
     case OperandKind::writtenTuple: {
-        if (!program::isBuilt(type) || !context.program.types.isTuple(type)) {
+        const std::optional<std::vector<Type>> parts = partTypesAs(operand, type);
+        if (!parts) {
             return false;
         }
-        const program::BuiltType& shape = context.program.types.shape(type);
-        const std::vector<base::NameId>& names = context.program.types.shape(operand.type).names;
-        if (shape.parts.size() != operand.writtenParts.size() ||
-            (!names.empty() && !shape.names.empty() && names != shape.names)) {
-            return false;
-        }
-        for (std::size_t part = 0; part < shape.parts.size(); ++part) {
-            if (!fits(operand.writtenParts[part], shape.parts[part])) {
+        // A struct's field may be a whole number where its own kind holds a decimal, `Pair(n, 2.5)`.
+        const std::vector<Type> own = partTypesAs(operand, operand.type).value();
+        for (std::size_t part = 0; part < parts->size(); ++part) {
+            if ((*parts)[part] != own[part] && !fits(operand.writtenParts[part], (*parts)[part])) {
                 return false;
             }
         }
@@ -456,6 +453,9 @@ std::string BodyChecker::describeOperand(const Operand& operand) const {
     case OperandKind::writtenChoice:
         return describeOperand(decidingNumber(operand));
     case OperandKind::writtenTuple:
+        if (context.program.types.isStruct(operand.type)) {
+            return describe(operand.type);
+        }
         return "a tuple " + writtenTupleName(operand, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
     default:
         return describe(operand.type);
@@ -476,7 +476,7 @@ std::string BodyChecker::writtenTupleName(const Operand& tuple, std::size_t dept
         if (!names.empty()) {
             text += std::format("{}: ", context.names.text(names[index]));
         }
-        if (part.kind == OperandKind::writtenTuple) {
+        if (part.kind == OperandKind::writtenTuple && context.program.types.isTuple(part.type)) {
             text += writtenTupleName(part, depth - 1);
         } else if (part.kind == OperandKind::wholeNumber) {
             text += "whole number";
@@ -609,7 +609,7 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
         }
         return emit({.op = Op::readLocal, .type = operand.type, .first = operand.id});
     case OperandKind::writtenTuple:
-        return makeTuple(operand.writtenParts, type);
+        return operand.given.empty() ? makeTuple(operand.writtenParts, type) : buildWritten(operand, type);
     case OperandKind::writtenChoice:
         makeWrittenChoice(operand, type);
         return {.value = operand.id};
@@ -783,9 +783,9 @@ bool BodyChecker::meets(const Operand& value, Type type) const {
     if (value.kind != OperandKind::writtenTuple) {
         return typeOf(value) && context.widens(value.type, type);
     }
-    const program::TypeTable& types = context.program.types;
-    return types.isTuple(type) && !context.namesClash(value.type, type) &&
-           std::ranges::equal(value.writtenParts, types.shape(type).parts,
+    const std::optional<std::vector<Type>> parts = partTypesAs(value, type);
+    return parts && !context.namesClash(value.type, type) &&
+           std::ranges::equal(value.writtenParts, *parts,
                               [&](const Operand& part, Type partType) { return meets(part, partType); });
 }
 
@@ -936,7 +936,10 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
         }
     }
     if (structAmong({left, right})) {
-        return isEquality(op) ? structComparison(op, opSpan, left, right) : orderComparison(op, opSpan, left, right);
+        const Operand first = metBy(left, right);
+        const Operand second = metBy(right, first);
+        return isEquality(op) ? structComparison(op, opSpan, first, second)
+                              : orderComparison(op, opSpan, first, second);
     }
     for (const Operand* side : {&left, &right}) {
         if (isEquality(op) && typeOf(*side) && program::isBuilt(side->type)) {
