@@ -15,7 +15,7 @@ Player := struct
     health: f64
 ```
 
-**Why:** it stays readable however long the list grows, and sits beside `use Body`, a line of the same kind; Elixir's `@behaviour` is near it *(from memory)*. Weighed: `Player := struct(Drawable, Movable)`, which Python's readers know and brackets can split, but which there means inheritance; and `Player: Drawable, Movable := struct`, the `:` of `T: Ordered`, but only brackets join lines, so a long list couldn't be split, and `(A, B)` after a `:` is a tuple.
+**Why:** it stays readable however long the list grows, and sits beside `use body: Body`, a line of the same kind; Elixir's `@behaviour` is near it *(from memory)*. Weighed: `Player := struct(Drawable, Movable)`, which Python's readers know and brackets can split, but which there means inheritance; and `Player: Drawable, Movable := struct`, the `:` of `T: Ordered`, but only brackets join lines, so a long list couldn't be split, and `(A, B)` after a `:` is a tuple.
 
 **Why `implements`:** it's descriptive and honest (the user's reason), Java, TypeScript and PHP use it for just this, and nobody wants it as a variable's name. Weighed: `fits`, shorter and plainer, but a name for curve fits; `is`, the shortest, but Python's "the same object", and `is HasArea` reads badly; `promises`, but JavaScript's are something else.
 

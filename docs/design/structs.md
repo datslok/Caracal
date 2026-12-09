@@ -21,7 +21,20 @@ c.moveBy(Vec2(1, 0))
 
 - **Structs are values,** packed side by side in a list.
 - **Interfaces** say what a type can do; any struct with the right methods can be used where the interface is asked for. A struct can keep several interfaces at once.
-- **Reuse by embedding:** `use Body` inside a struct lends it `Body`'s fields and methods (Go's embedding).
+- **Reuse by embedding:** a field written `use body: Body` lends its struct `Body`'s fields and methods (Go's embedding).
+- **Rule (the user's, Dec 9 2026): the lent part is an ordinary field with `use` in front, named by its writer.**
+
+  ```
+  Ball := struct
+      use motion: Body
+      radius: f64
+
+  b.position          # the same as b.motion.position
+  b.step(0.01)        # the same as b.motion.step(0.01)
+  simulate(b.motion)  # the whole Body
+  ```
+
+  **Why:** nothing new to learn, a `use` field is a field; its name is seen where it is written (Zig dropped `usingnamespace` for hiding where names come from); the name can say what the part means here, and `use limits: Pair[f64]` needs no extra rule. Weighed: the part called by its type's name, `b.Body` (Go, V), shortest but a capital field reading like a type, and `b.Pair[f64]`; and `use Body` giving `b.body` by itself, short but a name never written, with a further rule for `Pair[f64]` ([research](../research/EMBEDDING.md)). Odin, Jai and Kotlin name the part too.
 - **Explicit `self`,** as in Python. For cleaner formulas, unpack first: `r := self.radius`.
 - **Rule (the user's): `private` hides a field or a method; both are public unless they say so.**
 
