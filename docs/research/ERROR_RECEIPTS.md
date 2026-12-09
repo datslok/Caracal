@@ -49,11 +49,10 @@ Found while converting the checker (`error-operands`).
 - **A parameter name taken:** told once by the defaults' check, its receipt kept per parameter (`FunctionInfo::parameterClashes`); the body reuses it.
 - **"Unknown" widened:** also in a body checked where it is written, its types standing for any, as a body nothing called.
 - **An operator with blanks a fit can't solve:** can't happen, as `fittingVersions` keeps only a version whose blanks the sides solve; `blanksFit` calls unsolved blanks a misfit, told only by `blanksFine`.
-
 - **A blank a filler hasn't worked out:** `fill[T](n: i64, value: T = (0 -> T))` with `fill(3)` built and printed nothing, and the filler never bound a `T` it did work out. Now it binds each once known, and a default naming one nothing gives is told at the call, `blank-default-unknown` (the user's choice, Dec 10 2026, [functions.md](../design/functions.md)). A `T` no parameter holds takes its first line's receipt.
+- **A default reading a field that shares the script's name** (`fieldsOutOfReach`): a scope can't hide a global, so such a field was out of reach, its uses silent. Now told where read, `ambiguous-name` (the user's choice, Dec 10 2026, [structs.md](../design/structs.md)); the filler marks it too, and there a parameter's clash keeps its receipt.
 
 **Still the throwing `BodyChecker::toldLater`, no test reaching them:**
 
-- **A default reading a field that shares the script's name** (`fieldsOutOfReach`): a scope can't hide a global, so such a field was out of reach, its uses silent. Needs a rule: the user's decision.
 - **A copy too deep met by an interface's fit** (`givenBy`), and **a fit asked of nothing** (`fitOf`): only a call tells `copies-too-deep`.
 - **Now throwing, once silent:** `isValue` on an operand the parser never gives as a value; a function given with a written type giving another (`call`).

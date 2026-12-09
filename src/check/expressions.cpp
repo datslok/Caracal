@@ -235,13 +235,27 @@ Operand BodyChecker::boolOperand(bool value, base::Span span) {
     return valueOperand(emit({.op = Op::integer, .type = Type::boolean, .first = id.value}), Type::boolean, span);
 }
 
+// A field's default reading a name both an earlier field and the script's (the user's choice, Dec 10 2026: no name
+// hides another, docs/design/structs.md).
+diagnostics::Reported BodyChecker::reportAmbiguousField(base::NameId name, base::Span span) {
+    const BindingKind kind = context.scopes.find(name).kind;
+    const std::string_view what = kind == BindingKind::constant   ? "const"
+                                  : kind == BindingKind::function ? "function"
+                                                                  : "name";
+    return context.reportError(
+        diagnostics::Kind::ambiguousName, span,
+        std::format("`{}` is both a field of `{}` and the script's {}, so the default can't " "tell which",
+                    context.names.text(name), context.names.text(info->name), what),
+        {{.text = "rename one of them"}});
+}
+
 Operand BodyChecker::resolve(base::NameId name, base::Span span) {
     const auto clash = std::ranges::find(clashingParameters, name, &std::pair<base::NameId, ErrorCause>::first);
     if (clash != clashingParameters.end()) {
         return Operand::broken(clash->second, span);
     }
     if (std::ranges::contains(fieldsOutOfReach, name)) {
-        return Operand::broken(toldLater("a default reading a field that shares the script's name"), span);
+        return Operand::broken(reportAmbiguousField(name, span), span);
     }
     const Binding& binding = context.scopes.find(name);
     switch (binding.kind) {

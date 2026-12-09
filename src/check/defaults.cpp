@@ -108,13 +108,23 @@ void BodyChecker::startFilling() {
     }
 }
 
-// The parameters left of `parameter` brought in reach, given or worked out; a name taken twice stays out, as the
-// definition's check did.
+// The parameters left of `parameter` brought in reach, given or worked out; a name taken stays out, as the
+// definition's check had it: a parameter's clash keeps its receipt, a field's is told where read.
 void BodyChecker::bindGivenBefore(std::size_t parameter) {
     for (; boundParameters < parameter; ++boundParameters) {
         const base::NameId name = info->parameterNames[boundParameters];
         const std::optional<std::uint32_t> local = parameterLocals[boundParameters];
-        if (!local || context.scopes.find(name).kind != BindingKind::none) {
+        if (!local) {
+            continue;
+        }
+        if (context.scopes.find(name).kind != BindingKind::none) {
+            const std::optional<ErrorCause> clash =
+                info->parameterClashes.empty() ? std::nullopt : info->parameterClashes[boundParameters];
+            if (clash) {
+                clashingParameters.emplace_back(name, *clash);
+            } else if (info->builds) {
+                fieldsOutOfReach.push_back(name);
+            }
             continue;
         }
         context.scopes.define(

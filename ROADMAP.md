@@ -212,8 +212,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] `Operand::broken`, the one maker; `Context::reportError`; the docs check's refusal, written and tested
         - [x] The lexer's error tokens and the parser's failed lines keep their receipts, handed to the checker
         - [x] Broken names: `Binding::broken`, the one maker; the docs check refuses others
-        - [ ] The checker's broken flags, roles and types hold receipts; one place waits on the user's choice (research)
+        - [ ] The checker's broken flags, roles and types hold receipts; two rare places still throw (research)
             - [x] A filler binds each `T` once worked out; a default needing one nothing gives is told at the call
+            - [x] A field's default reading a name both a field and the script's is told, not silent
         - [ ] The 78 makers converted, helpers giving back receipts; the refusal joins the docs check
     - [ ] Types left unknown after a message (`Type::nothing`, `nullopt`): each holds its receipt
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")

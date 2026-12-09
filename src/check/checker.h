@@ -887,6 +887,7 @@ private:
 
     // expressions.cpp: operands, operators and calls.
     Operand resolve(base::NameId name, base::Span span);
+    diagnostics::Reported reportAmbiguousField(base::NameId name, base::Span span);
     Operand undefined(base::NameId name, base::Span span);
     Operand annotation(const Operand& type);
     // Nothing for a value; otherwise the cause: what it is instead told, or an error's own.
