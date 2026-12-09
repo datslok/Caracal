@@ -4,14 +4,14 @@ Covers: `src/check/interfaces.cpp`, `tests/interface_test.cpp`
 
 How `HasArea := interface` is read, and how a call knows its argument fits. Decided in docs/design/interfaces.md. What a function taking one may do: [interface-check.md](interface-check.md).
 
-- **Read as functions without a body** (`parseRequirement`): each line is a `requirement` node, a method's or an operator's first line; a field asked for is a `typedParameter`, as a struct's; `writtenWhole -> ThisType` is a first line with no brackets (`FunctionInfo::asksWritten`). The checker keeps it as a `FunctionInfo` (`isAsked`) in its `InterfaceInfo`, apart from the file's functions, so it has no copies. A mistake in a line marks the interface `broken`, and everything fits it in silence.
+- **Read as functions without a body** (`parseRequirement`): each line is a `requirement` node, a method's or an operator's first line; a blank on an operator's line, `[T]`, is `not-built-yet`; a field asked for is a `typedParameter`, as a struct's; `writtenWhole -> ThisType` is a first line with no brackets (`FunctionInfo::asksWritten`). The checker keeps it as a `FunctionInfo` (`isAsked`) in its `InterfaceInfo`, apart from the file's functions, so it has no copies. A mistake in a line marks the interface `broken`, and everything fits it in silence.
 - **`Ordered`, built in** (`addOrdered`), is put together by hand, first in the list, only in a file that names it; having no nodes, its line for a message is `FunctionInfo::builtInLine`.
 - **`ThisType`** is a type no value has, a struct with no definition (`Context::thisType`), so tuples may hold it; `withThisType` puts the real type in its place.
 - **A parameter taking an interface is one with its type left out** (`FunctionInfo::parameterInterfaces`): a copy per argument type ([calls.md](calls.md)), so nothing is looked up as the program runs. The call checks the argument first (`takenByInterface`), and `bodyNeededAt` makes no copy for one that doesn't fit.
 - **Whether a type fits** (`fitOf`): each thing asked for, in order, every lack collected.
     - A field (`asksField`): a struct's, or a tuple's named part, of exactly that type, as a `mut` function may write it.
     - A method: as many parameters, each taking what is asked as a call would (`takes`), none `mut` where the interface only looks, and the same type given.
-    - An operator: what using it would give, `fittingVersions` for a struct and `builtInResult` for the rest. `every_type_test.cpp` holds the second to what the operators really do.
+    - An operator: what using it would give, `fittingVersions` for a struct (one with a blank, its copy for those sides, as a call's) and `builtInResult` for the rest. `every_type_test.cpp` holds the second to what the operators really do.
 - **Once for each type and interface** (`Context::fits`), so a call costs a lookup however large the interface.
 - **A return type left out** must be worked out first: `Fit::needs` is the method's copy, and the body asking pauses for it, as at a call.
 - **Questions that come back to themselves:** a struct's method may take an interface, whose methods take the struct. One still open is taken as fitting; an answer resting on that is remembered only if it is no, or the outermost.
