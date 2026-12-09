@@ -49,6 +49,19 @@ c.moveBy(Vec2(1, 0))
   ```
 
   Seen from outside it works like overriding; inside, `self` in Body's methods is only the part, so they keep Body's own (no inheritance). Code wanting any `step` takes an interface. **Why:** a library adding a name to `Body` breaks no program using it, and each program's names keep their meaning (Go's reason; the user's worry about complex libraries). Weighed: an error in the struct (Odin, C11), one meaning per name and loosenable later, but every name a library adds could break its users ([research](../research/EMBEDDING.md)).
+- **Rule (the user's, Dec 9 2026): a name two parts lend is an error only where it is used alone,** and the help names the parts:
+
+  ```
+  Ball := struct
+      use motion: Body       # has position, velocity
+      use shape: Circle      # has position, radius
+
+  b.velocity                 # fine: only motion lends it
+  b.position                 # error: `position` is lent by both `motion` and `shape`
+  b.motion.position          # fine
+  ```
+
+  Ball may also choose once, with a name of its own that wins: `position(self) := self.motion.position`, read `b.position()` (a calculated field, still open, would drop the brackets). **Why:** two parts sharing a plain name like `position` is common, and both stay usable; a name a library adds breaks nothing unless used (Go's way). Weighed: an error in the struct (Odin, C11), told at once, but `Ball` couldn't use both parts, and a library's new name could break it ([research](../research/EMBEDDING.md)).
 - **Explicit `self`,** as in Python. For cleaner formulas, unpack first: `r := self.radius`.
 - **Rule (the user's): `private` hides a field or a method; both are public unless they say so.**
 
