@@ -26,6 +26,11 @@ Of the three compilers looked at, only Rust's enforces this with its types. Swif
 
 Not checked: Carbon, Go's `Typ[Invalid]` and Zig's poisoned analysis.
 
+## Caracal's choice
+
+- **A receipt on every error value** (the user approved, Dec 9 2026, after three error values came with no message).
+- **Strict, with no escape hatch** (the user's choice, Dec 9 2026): no delayed bugs or IOUs. A receipt is passed along from the message that made it, even across phases. If a place truly can't get one, that one case goes to the user.
+
 ## What it suggests for Caracal
 
 - **A receipt type whose constructor is private,** a friend of the collector, so only telling an error makes one. It can be copied freely: it's a proof, not a resource, as Rust's is `Copy`.
