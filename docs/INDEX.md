@@ -127,4 +127,5 @@
 | [buildlog/phase-3-part-3.md](buildlog/phase-3-part-3.md) | The build log's third part for phase 3: its Dec 5 entries |
 | [buildlog/phase-3-part-4.md](buildlog/phase-3-part-4.md) | The build log's fourth part for phase 3: its Dec 6 to 8 entries |
 | [buildlog/phase-4-part-1.md](buildlog/phase-4-part-1.md) | The build log's first part for phase 4: `readme-rewrite` to `large-structs` |
+| [buildlog/phase-4-part-2.md](buildlog/phase-4-part-2.md) | The build log's second part for phase 4: `decide-interfaces` to `asked-in-unnamed` |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

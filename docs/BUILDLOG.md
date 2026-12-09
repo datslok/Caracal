@@ -11,184 +11,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 | [buildlog/phase-3-part-3.md](buildlog/phase-3-part-3.md) | 3, numbers and functions: its Dec 5 entries |
 | [buildlog/phase-3-part-4.md](buildlog/phase-3-part-4.md) | 3, numbers and functions: its Dec 6 to 8 entries |
 | [buildlog/phase-4-part-1.md](buildlog/phase-4-part-1.md) | 4, ownership and structs: `readme-rewrite` to `large-structs`, Dec 8 |
+| [buildlog/phase-4-part-2.md](buildlog/phase-4-part-2.md) | 4, ownership and structs: `decide-interfaces` to `asked-in-unnamed`, Dec 8 |
 
 ---
 
 ## Phase 4: Ownership and structs
-
-### `decide-interfaces` (Dec 8 2026)
-
-- The user chose fitting by methods with an optional, checked line. `Square: HasArea := struct` was recommended first; the user asked about long lists, and it can't be split over lines, so the line went inside the struct.
-- The user chose `implements` over the recommended `fits`. It is a keyword now; in a struct it says "isn't built yet".
-
-### `this-type` (Dec 8 2026)
-
-- The user chose `ThisType` for "the type that fits this interface", after finding that `SameType` reads weirdly: read aloud, `ThisType` is the one that makes a sentence. It is a keyword now, the first with capitals.
-
-### `interfaces` (Dec 8 2026)
-
-- A parameter taking an interface is one with its type left out, its argument checked first. Copies, defaults, `mut` and the call stack worked at once.
-- A struct's `area(self) := ...` says no type, so whether it fits can need its body checked first. The pausing made for calls does it.
-- A struct's method may itself take an interface, so "does it fit?" can ask itself; the answers taken on trust on the way aren't remembered.
-- An older bug turned up: `const b := g(1)`, `g`'s type left out, gave no message, and `print(b)` then printed nothing. Now it's refused as any call in a const is.
-- Planted bugs caught: `mut` the wrong way round, `ThisType` kept inside a tuple, `/` on whole numbers, an unsigned `-`, a wrong type given, answers taken on trust remembered, one lack told twice, an inner interface not checked, no pause at a call or for a default. The last had no test; it has one now.
-
-### `implement-wording` (Dec 8 2026)
-
-- The user asked what "doesn't fit" meant, so the message now says "doesn't implement", the word in the code.
-
-### `interface-promise` (Dec 8 2026)
-
-- The user chose N, decided only, not built: a function taking an interface uses only what it asks for. Two parameters of one interface may be two types, so `a + b` then needs `[T: Adds]`; the two are built together.
-
-### `interface-fields` (Dec 8 2026)
-
-- The user chose S: an interface may ask for a field. Asked whether it replaces getters and setters: yes, those that only hand a value over.
-- A struct's field line and an interface's share one reader, so the messages are the same.
-- Planted bugs caught: a field of another type let through, a tuple's part not counted.
-
-### `research-generics` (Dec 8 2026)
-
-- Rust, Swift and Carbon check a generic body once, where it is written; GCC, tried here, only per call. `ThisType`, a type no value has, is already the kind of thing Swift puts in `T`'s place.
-- The decided `double(x: Numeric) := 2 * x` wouldn't pass the decided check: nothing yet lets an interface say that a written `2` may meet its type. Four questions go to the user before building.
-
-### `decide-print-anything` (Dec 8 2026)
-
-- The user chose A, decided only, not built: `print` takes anything inside a function taking an interface. They asked first what it would show: the real value, `Circle(radius = 2.0)`.
-
-### `decide-written-number-interface` (Dec 8 2026)
-
-- The user chose D, decided only, not built: an interface asks once that a written whole number can be its type, not once for each operator.
-
-### `decide-whole-to-decimal` (Dec 8 2026)
-
-- Asked whether `biggest(n, 2.5)` should convert `n`, the user asked why not, "when that's the only solution anyway". The recommendation had rested on "function calls don't convert", which was only built so, never decided; so the question became the bigger one, and the user chose M: it converts everywhere. Decided only, not built.
-
-### `last-for-end` (Dec 8 2026)
-
-- Claude kept tripping over keywords as names, so the user asked whether `last` would be better than `end`. Nothing indexes yet, so only the keyword and the docs changed. Three test programs had a variable called `last`; a count in the user's projects showed `end` is still the commoner name.
-- `no-first`: the user then weighed `first` beside it and chose to leave it out.
-
-### `generic-blanks` (Dec 8 2026)
-
-- A parameter that is a `T` is one with its type left out, as one taking an interface is, so copies, defaults, `mut` and the call stack worked at once. The day's rule for whole numbers decides `T`: `sum(n, 2.5)` is a sum.
-- Planted bugs caught: a misfit let through, only `mut` arguments converted, `where` defining blanks, a generic method's joined types unused. That last had no test that could see it; now it has. A fifth, written numbers deciding first, changed nothing, so the order went.
-
-### `decide-number-too-big` (Dec 8 2026)
-
-- The user chose P: `300 * x` is fine for any `Numeric`, and an error where a `u8` is passed. Their reason is better than the one offered: too small isn't the same as not numeric.
-
-### `whole-to-decimal` (Dec 8 2026)
-
-- The user asked for it "everywhere sensible". Sums already had the conversion, so each place asks `meets` instead of `fits`; tuples were new, converted part by part.
-- Left strict: a `mut` parameter, which changes the variable itself (its message now says so), what a method gives an interface, and two `return`s of different types with no `->` written, the user's own rule of Dec 2.
-- Planted bugs caught: a tuple's parts all the first, `mut` taking anything, clashing part names let through, in a kept tuple and a written one.
-
-### `decide-untyped-helper` (Dec 8 2026)
-
-- The user chose H, decided only, not built: a function taking an interface may call a helper with no types written, which is then checked as if given "something with an area".
-
-### `decide-written-whole` (Dec 8 2026)
-
-- The user chose F, decided only, not built: the line is `writtenWhole -> ThisType`, by name, not by the example `2 -> ThisType`.
-
-### `interface-check` (Dec 8 2026)
-
-- The type standing for "anything that fits" is to the checker a struct with just the members asked for, so fields, methods, `mut` and passing it on worked at once; only operators, written numbers and messages needed code.
-- Checked after the whole program, on copies thrown away, so nothing it makes reaches the .exe.
-- Found while building: `x^-1` is a decimal for a whole `x`, so an interface's `^ -> ThisType` can't be trusted there; and a struct may name a method's parameters otherwise than the interface, so an argument by name is refused.
-- `design/structs.md` was full, so the interfaces' rules moved to `design/interfaces.md`, whole.
-- Planted bugs caught: two parameters sharing one type, a decimal where only whole numbers are asked for, a mistake told again in the copies, types not put in at a call, copies joining the program, defaults' helpers unchecked, a negative power let through, first-line messages swallowed. `==` taken as given when handing a value on had no test; now it has.
-
-### `ordered-before-private` (Dec 8 2026)
-
-- The user chose A: `<` with `Ordered` comes next, and `private` waits for phase 5's `import`, as in one file it hides nothing.
-
-### `research-ordered` (Dec 8 2026)
-
-- Swift and Julia make `<=` from `<` in two ways, which disagree on `nan` and on two values level in order but not equal; so it is the user's to choose.
-
-### `decide-less-or-equal` (Dec 8 2026)
-
-- The user chose B, decided only, not built: `<=` is "`<` or `==`", a hand-written `<=` used instead, with a warning where `<` compares fewer fields than `==`. Claude first recommended "not `b < a`"; the user's liking for the maths led to a second look, which changed the recommendation.
-
-### `own-order` (Dec 8 2026)
-
-- The user chose D: `Ordered` is built in, no import. Numbers fit it by the rule already decided, decimals with their `nan` too.
-- It is put together in the checker, not read from Caracal source, as the checker reads one file's tree until phase 5's modules.
-- Found while building: "ask for it in `Ordered`" can't be followed for a built-in interface, so that help says to write one of your own.
-- Planted bugs caught: `>` not turned round, `<=` without its `==`, a `<=` by hand ignored, a chain going on from its left side, an `==` by hand ignored in the warning, `<=` not given by `<` when asked for, the offered line the wrong way round, a side used whole taken as no field, a broken `<` not silencing `>=`. The chain and the last two had no test at first; now they have.
-
-### `session-end-64` (Dec 8 2026)
-
-- The checker's table of files now lists the two for operators; Mojo's `Comparable`, known only from a search's summary, is on the list to check.
-
-### `conditional-values` (Dec 8 2026)
-
-- `a if c else b`, researched first. The user chose brackets round a side with an operator, none for several in a row (brackets or several lines as best practice), and a whole number becoming a decimal beside one.
-- The condition is written second and runs first, while the checker reads the tree front to back: the walk jumps, so the tree stays as written and nothing recurses.
-- The first value's conversion needs the second's type, known only after the second's code: `choiceFirst` goes back to the first branch's end, so every operand still comes from an earlier instruction.
-- `else not b` had been refused with the other operators; a test showed it reads only one way, so it is allowed.
-- Choosing between two large structs copies nothing: the choice is one of two addresses.
-- Planted bugs caught: the two values swapped, the condition turned round, a large struct read too late, only the first value's type tried, a decimal among written numbers missed, the wrong operator named, a power refused, written returns not joined.
-
-### `session-end-65` (Dec 8 2026)
-
-- The line rule ("an unfinished line goes on to the next") is a roadmap step of its own, no longer under the ticked `a if c else b`; the testing doc names the new operation.
-- The user asked whether structs were done: `use Body`, `Pair[T]` and moves had no step of their own, and now do.
-
-### `unfinished-lines` (Dec 8 2026)
-
-- The user chose, one at a time: the operator last or first (both), a long `if` line's rest one level deeper than its block, and a piecewise function below its `:=` without `return`. They asked first whether the choice costs speed: none at run time, as the tree is the one-line one.
-- Trying today's compiler for the research found a trap: `t := k` with an unindented `- p` below ran, and `t` was silently `k`. A value alone on a line is an error now; two old tests had held a bare `42` as fine.
-- Lines are joined in the lexer, not the parser, so every look along a line in the parser works unchanged.
-- A body that was one call gave nothing; it now gives what the call gives, as on the `:=` line.
-- Planted bugs: 11, ten caught at once. The eleventh, lines joining at the same indent outside a function's first line, got a test of its own.
-
-### `session-end-66` (Dec 8 2026)
-
-- `unfinished-lines`' tests were written before its code but not run until after it: counted in `docs/MISTAKES.md`, now at 3, with a rule proposed.
-
-### `research-function-values` (Dec 8 2026)
-
-- Functions as values researched, then decided one at a time. The user asked of the first, "doesn't that make k a constant rather than a variable?": inside the function it does, so a warning was added for a `k` changed after the function was made.
-- A long unnamed function needs no block: `t => damped(t, k, ω)` hands the variables on to a named one.
-
-### `function-values` (Dec 8 2026)
-
-- A function value's type is the function itself, so the copies per type and the methods' `self` did most of the work: lowering needed only a name for the call stack.
-- Each unnamed function is a definition per body it is made in. One definition shared by a function's copies was weighed: fewer of them, but a const or a `T` it keeps can differ from copy to copy.
-- The warning follows the instructions, not the text: going by lines would warn for a change in the other branch of an `if`, and miss one at a loop's end.
-- The warning's help first said "make it again", which a variable holding another function can't do yet; trying it showed that.
-- Found by odd programs: an unnamed function inside a default lent its inputs to the function's own first line; one in a const's formula crashed the check of defaults.
-
-### `session-end-67` (Dec 8 2026)
-
-- GCC's "dangling pointer" warning at the end of `BodyChecker::call` was seen in `function-values`' last build and not looked into: on the roadmap.
-
-### `wait-mistake` (Dec 8 2026)
-
-- The user asked why a wait went on after the tests had passed: `tail -f` doesn't stop by itself, counted in `docs/MISTAKES.md`.
-
-### `roadmap-order` (Dec 8 2026)
-
-- The user asked for the roadmap to be reordered rather than worked out of order: phase 4's open steps, scattered among the done ones, are now one list in working order.
-- The rest of structs comes before lists, as `List[T]` reuses `Pair[T]`'s filled-in blanks; the benchmark comes right after the particle box it times.
-
-### `two-possible-bugs` (Dec 8 2026)
-
-- A generic function's `x => k * x`, used in another generic function, was refused ("`useIt` returns a T, but this is a T"): `T` was replaced inside tuples, not inside function values. Replacing the kept types alone isn't enough, as the body also rests on each `T` and const it names, so each set of types gets a definition of its own.
-- Found while fixing it: a function with no inputs, `() => x`, cut the chain of calls that made a copy, so the 128-deep limit never counted and `grow(x) := (() => grow((x, 1)))()` compiled forever. A mistake inside one lost its notes the same way.
-- GCC's dangling-pointer warning pointed at a list of help lines made inside `a ? b : c`; C++ keeps such a list alive to the end of the call, so no bug was found in our code. Filling a named list instead ended the warning.
-
-### `suite-output-hook` (Dec 8 2026)
-
-- Claude cut the suite's output short a third time; the user approved the hook. It blocks every pipe, not only `tail`, `head` and `grep`: any of them hides the exit code.
-
-### `asked-in-unnamed` (Dec 8 2026)
-
-- `adder[T: Times](k: T) := x => k + x` was accepted though `Times` asks for no `+`; so were `<`, `==`, `^` and a helper's `k + 1`. A function given back and never called had only the light check of an uncalled body, where an unknown input silences its operator.
-- It is now a scratch copy with unknown inputs. That also ended a repeated message: such a function is a definition of its own for each body that makes it, and each told the same mistake.
 
 ### `decide-struct-blank` (Dec 9 2026)
 
@@ -334,3 +161,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user approved a hook at count 4: a test program after a build must be joined to it by `&&` alone, as half the slips were ordinary failed builds that `tools/plant.py` never sees.
 - A pipe after the build breaks the join too: `cmake --build x | tail && tests.exe` hides the build's exit code.
 - Tests committed failing first. Planted bug caught: a `;` after the build no longer breaking the join, 1 failure.
+
+### `error-receipts`, step 1 (Dec 9 2026)
+
+- The user chose Strict: every error value carries a receipt, with no IOU, after three error values came with no message. Rust's `ErrorGuaranteed` was the model ([research](research/ERROR_RECEIPTS.md)).
+- A copy's message waits until every copy is checked, so its receipt is a promise to the collector: kept by telling it, or dropped only for another receipt. An assert at the end catches one left owing; a planted forgotten drop fired it at once.
+- What used to be "true" for "told already" (`failedWhereWritten`, `brokenDefaults`) now holds the receipt of that message, so a skipped copy message points at the one that covers it.
+- A scratch copy's mistake inside a default used to be dropped in silence; it is now covered by the default's receipt, or told if the default's check told nothing. No test's messages changed.
+- Planted bugs caught: a public receipt constructor (the build refused it), a promise never cleared, a covered error never dropped.
+- Found on the way: the new tests-after-build hook blocked `build && tests | tail && tests`. A pipe after a test no longer counts (MISTAKES.md).
