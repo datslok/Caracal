@@ -159,7 +159,7 @@ void Context::addParameter(FunctionInfo& info, base::NameId name, base::Span spa
     info.parameterTypes.push_back(type);
     info.parameterInterfaces.emplace_back();
     info.parameterSignatures.emplace_back();
-    info.parameterBlanks.emplace_back();
+    info.parameterPatterns.emplace_back();
     info.defaults.emplace_back();
     info.brokenDefaults.push_back(false);
 }
@@ -487,10 +487,14 @@ Fit BodyChecker::calledFit(const Operand& value, const std::vector<Type>& inputs
         if (called.parameterMuts[index]) {
             return misfit(std::format("`{}` changes `{}`, which a function given here can't", name, parameter));
         }
-        if (called.parameterTypes[index] && !takes(called, index, arguments.values[index])) {
+        if (called.parameterTypes[index] &&
+            !takes(called, index, arguments.values[index], *called.parameterTypes[index])) {
             return misfit(std::format("`{}` takes {} for `{}`, not {}", name, describe(*called.parameterTypes[index]),
                                       parameter, describe(arguments.values[index].type)));
         }
+    }
+    if (!solvedBlanks(called, arguments)) {
+        return misfit(std::format("`{}` can't take what it would be given", name));
     }
     const Fit inner = argumentsFit(called, arguments);
     if (inner.needs || inner.unknown) {

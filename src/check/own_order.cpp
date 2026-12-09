@@ -25,7 +25,7 @@ std::uint32_t Context::addOrdered(base::NameId name) {
                          .parameterTypes = {thisType(), thisType()},
                          .parameterInterfaces = std::vector<std::optional<std::uint32_t>>(2),
                          .parameterSignatures = std::vector<std::optional<Type>>(2),
-                         .parameterBlanks = std::vector<std::optional<std::size_t>>(2),
+                         .parameterPatterns = std::vector<std::optional<Type>>(2),
                          .defaults = std::vector<std::optional<parse::NodeRange>>(2),
                          .brokenDefaults = std::vector<bool>(2, false),
                          .returnWritten = true,

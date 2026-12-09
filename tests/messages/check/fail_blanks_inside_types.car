@@ -1,0 +1,227 @@
+# A `T` inside a parameter's type, `p: Pair[T]` and `t: (T, T)`, and `p: Pair` (docs/design/structs.md).
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Pair[T] := struct
+    first: T
+    second: T
+
+Entry[K, V] := struct
+    key: K
+    value: V
+
+Sum[T: Adds] := struct
+    left: T
+    right: T
+
+total[T: Adds](p: Pair[T]) := p.first + p.second
+join[T](p: Pair[T], x: T) := (p.first, x)
+same[T](t: (T, T)) := t[0]
+named[T](t: (x: T, y: T)) := t.x
+half[T](e: Entry[T, f64]) := e.key
+fill[T](t: mut (T, T), x: T) := t = (x, x)
+swapped(p: Pair) := Pair(p.second, p.first)
+added(s: Sum) := s.left + s.right
+wholes := Pair(1, 2)
+n := 3
+
+# An argument of another shape.
+# message at 7: wrong-argument-type: `total` takes a Pair[T] here, but this is a whole number (1)
+total(5)
+# message at 7: wrong-argument-type: `total` takes a Pair[T] here, but this is a tuple (whole number, whole number) (6)
+total((1, 2))
+# message at 7: wrong-argument-type: `total` takes a Pair[T] here, but this is an Entry[i64, i64] (11)
+total(Entry(1, 2))
+# message at 9: wrong-argument-type: `swapped` takes a Pair here, but this is a whole number (1)
+swapped(5)
+# message at 9: wrong-argument-type: `swapped` takes a Pair here, but this is an Entry[i64, i64] (11)
+swapped(Entry(1, 2))
+# message at 6: wrong-argument-type: `same` takes a tuple (T, T) here, but this is a tuple (whole number, whole number, whole number) (9)
+same((1, 2, 3))
+# message at 6: wrong-argument-type: `same` takes a tuple (T, T) here, but this is a Pair[i64] (6)
+same(wholes)
+# message at 7: part-names-differ: `x` and `y` are swapped (16)
+named((y := 1, x := 2))
+# message at 6: wrong-argument-type: `half` takes an Entry[T, f64] here, but this is an Entry[i64, bool] (14)
+half(Entry(1, true))
+half(Entry(n, n))
+entry := Entry(n, n)
+# message at 6: wrong-argument-type: `half` takes an Entry[T, f64] here, but this is an Entry[i64, i64] (5)
+half(entry)
+three := (1, 2, 3)
+# message at 6: wrong-argument-type: `same` takes a tuple (T, T) here, but this is a tuple (i64, i64, i64) (5)
+same(three)
+alone := (n, (n, n))
+same(alone[1])
+# message at 6: mismatched-types: `T` is one type, but in `t` it is both an i64 and a tuple (i64, i64) (5)
+same(alone)
+
+# One type for every `T`.
+# message at 10: mismatched-types: `T` is one type, but in `t` it is both a whole number and a bool (4)
+same((1, true))
+# message at 14: mismatched-types: `T` is one type, but it is an i64 in `p` and a decimal in `x` (3)
+join(wholes, 2.5)
+# message at 14: mismatched-types: `T` is one type, but it is an i64 in `p` and a bool in `x` (4)
+join(wholes, true)
+# message at 18: mismatched-types: `T` is one type, but it is a whole number in `p` and a bool in `x` (4)
+join(Pair(1, 2), true)
+both := (1, 2)
+# message at 12: mismatched-types: `T` is one type, but it is an i64 in `t` and a decimal in `x` (3)
+fill(both, 2.5)
+mixed := (1, 2.5)
+# message at 6: mismatched-types: `T` is one type, but in `t` it is both an i64 and an f64 (5)
+fill(mixed, 1)
+
+# The condition, told once.
+# message at 7: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (17)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+total(Pair(true, false))
+# message at 11: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (4)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+added(Sum(true, false))
+# message at 10: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (4)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+# message at 22: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (4)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+bad: Sum[bool] = Sum[bool](true, false)
+added(bad)
+
+# What a pair of anything can do.
+# message at 27: not-asked-for: the `Pair`'s `T` can be any type, so it may have no `+` (1)
+# help: name it and give it a condition, as in `[T: Asks](p: Pair[T])`, with `Asks` holding `(a: ThisType) + (b: ThisType) -> ThisType`
+plain(p: Pair) := p.first + p.second
+# message at 28: not-asked-for: the `Entry`'s `V` can be any type, so it may have no `+` (1)
+# help: name it and give it a condition, as in `[K, V: Asks](p: Entry[K, V])`, with `Asks` holding `(a: ThisType) + (b: ThisType) -> ThisType`
+value(e: Entry) := e.value + e.value
+# message at 27: not-asked-for: the `Pair`'s `T` can be any type, so it may have no `x` (1)
+# help: name it and give it a condition, as in `[T: Asks](p: Pair[T])`, with `Asks` holding `x: f64`
+field(p: Pair) := p.first.x
+# message at 34: not-asked-for: the `Pair`'s `T` can be any type, so it may have no `==` (2)
+# help: name it and give it a condition, as in `[T: Asks](p: Pair[T])`, with `Asks` holding `(a: ThisType) == (b: ThisType) -> bool`
+two(p: Pair, q: Pair) := p.first == q.first
+# message at 24: not-asked-for: `Adds` doesn't ask for `*`, so not every type that implements it has one (1)
+# help: ask for it in `Adds`, as in `(a: ThisType) * (b: ThisType) -> ThisType`
+sums(s: Sum) := s.left * s.right
+# message at 33: not-asked-for: `T` can be any type, so it may have no `+` (1)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `(a: ThisType) + (b: ThisType) -> ThisType`
+asked[T](p: Pair[T]) := p.first + p.second
+# message at 21: no-such-field: `Pair` has no field `third`; it has `first` and `second` (5)
+third(p: Pair) := p.third
+unchanged(p: Pair) :=
+    # message at 5: parameter-cant-change: `p` is a parameter, which can't change (7)
+    # help: copy it into a variable first, such as `remaining := p`
+    # help: to change the caller's own, write `p: mut Pair`
+    # fix maybe: 71:14 (0) "mut "
+    p.first = p.second
+unchangedToo[T](p: Pair[T]) :=
+    # message at 5: parameter-cant-change: `p` is a parameter, which can't change (7)
+    # help: copy it into a variable first, such as `remaining := p`
+    # help: to change the caller's own, write `p: mut Pair[T]`
+    # fix maybe: 73:20 (0) "mut "
+    p.first = p.second
+plain(Pair(1, 2))
+
+# `Pair` alone is only a parameter's type, and names no `T`.
+# message at 13: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
+inTuple(t: (Pair, i64)) := t[1]
+# message at 16: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
+inPair(p: Pair[Pair]) := p.first
+# message at 20: unknown-name: `T` isn't defined (1)
+noName(p: Pair) -> T := p.first
+# message at 5: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
+# message at 17: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
+(a: Pair) + (b: Pair) := a
+# message at 13: not-built-yet: a default for a blank's parameter isn't built yet (1)
+withDefault(p: Pair = Pair(1, 2)) := p.first
+Holds := struct
+    # message at 8: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
+    x: Pair
+    # message at 9: method-needs-self: `self` is always a Holds here, so it needs no type (4)
+    get(self: Pair) := 1
+Asks := interface
+    # message at 19: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
+    take(self, p: Pair) -> f64
+
+# A blank in a field's type.
+Triangle[T] := struct
+    sides: (T, T, T)
+# message at 10: wrong-argument-type: `sides` is a tuple (T, T, T), but this is a tuple (whole number, whole number) (6)
+Triangle((1, 2))
+# message at 10: wrong-argument-type: `sides` is a tuple (T, T, T), but this is a whole number (1)
+Triangle(5)
+# message at 17: mismatched-types: `T` is one type, but in `sides` it is both a whole number and a bool (4)
+Triangle((1, 2, true))
+Loop[T] := struct
+    value: T
+    # message at 5: struct-holds-itself: `Loop` would hold itself, without end (4)
+    next: Pair[Loop[T]]
+# message at 11: blank-definition: no field is a `U`, so a call can't say what `U` is (1)
+# help: give it to one, as in `x: U`, or take it out
+Unused[T, U] := struct
+    x: (T, T)
+
+# A function given as a value.
+apply(f: i64 -> i64) := f(1)
+applyTwo(f: (i64, bool) -> i64) := f(1, true)
+equal[T](a: T, b: T) := 1
+# message at 13: wrong-argument-type: `f` is a function i64 -> i64, but `total` can't take what it would be given (5)
+print(apply(total))
+# message at 13: wrong-argument-type: `f` is a function i64 -> i64, but `swapped` can't take what it would be given (7)
+print(apply(swapped))
+# message at 16: wrong-argument-type: `f` is a function (i64, bool) -> i64, but `equal` can't take what it would be given (5)
+print(applyTwo(equal))
+applyEntry(f: Entry[i64, bool] -> i64) := f(Entry(1, true))
+# message at 18: wrong-argument-type: `f` is a function Entry[i64, bool] -> i64, but `half` can't take what it would be given (4)
+print(applyEntry(half))
+
+# Calling itself.
+# message at 1: recursion-needs-return-type: `again` calls itself before any `return` says what it gives, so write its return type after `->` (5)
+# note at 113:1: p is a Pair[i64] in this copy, made by the call (13)
+# help: write what it gives after `->`: again[T](p: Pair[T]) -> ... :=
+again[T](p: Pair[T]) := again(p) + 1
+again(wholes)
+# message at 1: recursion-needs-return-type: `againPlain` calls itself before any `return` says what it gives, so write its return type after `->` (10)
+# note at 115:1: p is a Pair[i64] in this copy, made by the call (18)
+# help: write what it gives after `->`: againPlain(p: Pair) -> ... :=
+againPlain(p: Pair) := againPlain(p) + 1
+againPlain(wholes)
+# message at 1: recursion-needs-return-type: `late` calls itself before any `return` says what it gives, so write its return type after `->` (4)
+# note at 120:1: p is a Pair[i64] in this copy, made by the call (12)
+# help: write what it gives after `->`: late(p: Pair) -> ... :=
+late(p: Pair) :=
+    if n2(p): return late(p)
+    return p.first
+n2(p) := true
+late(wholes)
+# message at 1: recursion-needs-return-type: `bigger` calls itself before any `return` says what it gives, so write its return type after `->` (6)
+# help: write what it gives after `->`: bigger(p: Pair) -> ... :=
+bigger(p: Pair) := bigger(Pair(p, p))
+bigger(wholes)
+# message at 25: copies-too-deep: `grow` keeps asking for a bigger copy of itself: 128 deep (16)
+# note at 25: p is a Pair[Pair[Pair[…]]] in this copy, made by the call (16)
+# note at 25: p is a Pair[Pair[Pair[…]]] in this copy of `grow`, made by the call (16)
+# note at 25: p is a Pair[Pair[Pair[…]]] in this copy of `grow`, made by the call (16)
+# note at 25: p is a Pair[Pair[Pair[…]]] in this copy of `grow`, made by the call (16)
+# note at 25: p is a Pair[Pair[Pair[…]]] in this copy of `grow`, made by the call (16)
+# note: 118 more calls between these; `--set maxCallNotes=0` shows every one
+# note at 25: p is a Pair[Pair[Pair[…]]] in this copy of `grow`, made by the call (16)
+# note at 25: p is a Pair[Pair[Pair[…]]] in this copy of `grow`, made by the call (16)
+# note at 25: p is a Pair[Pair[Pair[i64]]] in this copy of `grow`, made by the call (16)
+# note at 25: p is a Pair[Pair[i64]] in this copy of `grow`, made by the call (16)
+# note at 124:1: p is a Pair[i64] in this copy of `grow`, made by the call (12)
+grow(p: Pair) -> i64 := grow(Pair(p, p))
+grow(wholes)
+# message at 35: copies-too-deep: `growTuple` keeps asking for a bigger copy of itself: 128 deep (17)
+# note at 35: t is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy, made by the call (17)
+# note at 35: t is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy of `growTuple`, made by the call (17)
+# note at 35: t is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy of `growTuple`, made by the call (17)
+# note at 35: t is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy of `growTuple`, made by the call (17)
+# note at 35: t is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy of `growTuple`, made by the call (17)
+# note: 118 more calls between these; `--set maxCallNotes=0` shows every one
+# note at 35: t is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy of `growTuple`, made by the call (17)
+# note at 35: t is a tuple (((…, …), (…, …)), ((…, …), (…, …))) in this copy of `growTuple`, made by the call (17)
+# note at 35: t is a tuple (((i64, i64), (i64, i64)), ((i64, i64), (i64, i64))) in this copy of `growTuple`, made by the call (17)
+# note at 35: t is a tuple ((i64, i64), (i64, i64)) in this copy of `growTuple`, made by the call (17)
+# note at 126:1: t is a tuple (i64, i64) in this copy of `growTuple`, made by the call (17)
+growTuple[T](t: (T, T)) -> i64 := growTuple((t, t))
+growTuple((1, 2))

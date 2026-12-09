@@ -49,10 +49,7 @@ Type Context::kindOf(std::uint32_t definition, std::vector<Type> blankTypes) {
 void Context::giveFields(Type kind) {
     const program::BuiltType shape = program.types.shape(kind);
     const FunctionInfo& origin = functions[shape.definition];
-    std::vector<Type> blanks;
-    for (const Blank& blank : origin.blanks) {
-        blanks.push_back(blank.placeholder);
-    }
+    const std::vector<Type> blanks = placeholdersOf(origin);
     std::vector<Type> fields = program.types.shape(*origin.builds).parts;
     for (Type& field : fields) {
         field = replaced(field, blanks, shape.blankTypes);
@@ -65,7 +62,7 @@ void Context::giveFields(Type kind) {
     info.parameterTypes.assign(fields.begin(), fields.end());
     info.parameterInterfaces = origin.parameterInterfaces;
     info.parameterSignatures = origin.parameterSignatures;
-    info.parameterBlanks.assign(fields.size(), std::nullopt);
+    info.parameterPatterns.assign(fields.size(), std::nullopt);
     info.defaults = origin.defaults;
     info.brokenDefaults = origin.brokenDefaults;
     info.signatureBroken = origin.signatureBroken;
@@ -154,15 +151,15 @@ std::optional<std::uint32_t> BodyChecker::checkWrittenCondition(std::uint32_t in
 Operand BodyChecker::buildKind(const Operand& callee, const OrderedArguments& arguments,
                                const std::vector<Operand>& written, base::Span callSpan) {
     const FunctionInfo& origin = context.functions[callee.id];
-    std::vector<Type> types;
     bool waits = false;
-    for (std::size_t blank = 0; blank < origin.blanks.size(); ++blank) {
-        const std::vector<BlankArgument> fields = argumentsOf(origin, arguments, blank);
-        types.push_back(sharedType(origin, fields).value());
-        waits = waits ||
-                std::ranges::any_of(fields, [&](const BlankArgument& field) { return mayBeOtherKind(*field.value); });
+    std::size_t next = 0;
+    for (std::size_t field = 0; field < arguments.given.size(); ++field) {
+        if (arguments.given[field]) {
+            const Operand& value = arguments.values[next++];
+            waits = waits || (origin.parameterPatterns[field] && mayBeOtherKind(value));
+        }
     }
-    const Type kind = context.kindOf(callee.id, std::move(types));
+    const Type kind = context.kindOf(callee.id, solvedBlanks(origin, arguments).value());
     const bool leavesDefaultOut = std::ranges::contains(arguments.given, false);
     if (!waits || scriptConst || (leavesDefaultOut && uncalledBody)) {
         return callFunction({.kind = OperandKind::function, .span = callee.span, .id = context.structDefinition(kind)},
@@ -242,26 +239,22 @@ std::optional<Operand> BodyChecker::joinedStructs(const Operand& left, const Ope
         both.given.insert(both.given.end(), given.begin(), given.end());
         both.writtenParts.insert(both.writtenParts.end(), side->writtenParts.begin(), side->writtenParts.end());
     }
-    std::vector<std::vector<BlankArgument>> fields(origin.blanks.size());
+    BlankArguments fields(origin.blanks.size());
     std::size_t next = 0;
     for (std::size_t place = 0; place < both.given.size(); ++place) {
         if (!both.given[place]) {
             continue;
         }
         const Operand& value = both.writtenParts[next++];
-        if (const std::optional<std::size_t> blank = origin.parameterBlanks[place % count]) {
-            fields[*blank].push_back({.parameter = place % count, .value = &value});
-        }
-    }
-    std::vector<Type> types;
-    for (const std::vector<BlankArgument>& ofBlank : fields) {
-        const std::optional<Type> shared = sharedType(origin, ofBlank);
-        if (!shared) {
+        if (!addBlankArguments(origin, place % count, value, fields)) {
             return std::nullopt;
         }
-        types.push_back(*shared);
     }
-    both.type = context.kindOf(definition, std::move(types));
+    std::optional<std::vector<Type>> types = sharedTypes(fields);
+    if (!types) {
+        return std::nullopt;
+    }
+    both.type = context.kindOf(definition, std::move(*types));
     return both;
 }
 

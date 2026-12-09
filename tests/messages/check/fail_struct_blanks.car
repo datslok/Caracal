@@ -155,10 +155,6 @@ Defaulted[T] := struct
     # message at 5: not-built-yet: a default for a blank's parameter isn't built yet (1)
     x: T = 1
 
-Inside[T] := struct
-    # message at 5: not-built-yet: a blank inside another type isn't built yet, only a parameter that is one (1)
-    x: (T, T)
-
 WithMethod[T] := struct
     x: T
 

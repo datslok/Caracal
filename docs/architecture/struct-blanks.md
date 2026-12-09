@@ -12,4 +12,5 @@ How `Pair[T] := struct` becomes `Pair[f64]`. Decided in docs/design/structs.md; 
 - **A condition, `Sum[T: Adds]`,** is checked at the call for `Sum(a, b)`. For a written `Sum[bool]` it is kept by its place (`writtenConditions`) and checked last, as an operator's body may have to be checked first; a line inside a generic function is kept as it is where written, so its mistake is told once, about `T`.
 - **A default** is checked once, where it is written, with `T` a placeholder ([interface-check.md](interface-check.md)).
 - **Cost:** grows with the kinds a program uses.
-- **Not built yet:** a blank inside another type, `x: (T, T)`; methods and `implements`; a default for a `T`.
+- **A field may hold a blank inside its type,** `sides: (T, T)`, read and matched as a parameter's ([generics.md](generics.md)).
+- **Not built yet:** methods and `implements`; a default for a `T`.

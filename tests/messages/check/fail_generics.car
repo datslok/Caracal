@@ -56,8 +56,6 @@ wrong[T: Spot](a: T) := a
 unknown[T: Ads](a: T) := a
 # message at 26: blank-definition: `U` isn't a blank here; blanks go after the function's name, as in `notABlank[U]` (1)
 notABlank[T](a: T) where U: Adds := a
-# message at 11: not-built-yet: a blank inside another type isn't built yet, only a parameter that is one (1)
-inside[T](p: (T, T)) := p[0]
 # message at 16: not-built-yet: a default for a blank's parameter isn't built yet (1)
 withDefault[T](a: T = 1) := a
 unused(1)
@@ -75,7 +73,7 @@ uncalled[T: Adds](a: T) -> T :=
 wrongReturn[T](a: T) -> T := true
 wrongReturn(1)
 # message at 1: recursion-needs-return-type: `before` calls itself before any `return` says what it gives, so write its return type after `->` (6)
-# note at 50:1: n is an i64 in this copy, made by the call (9)
+# note at 49:1: n is an i64 in this copy, made by the call (9)
 # help: write what it gives after `->`: before[T](n: T) -> ... :=
 before[T](n: T) := before(n) + 1
 before(1)

@@ -163,10 +163,13 @@ std::optional<diagnostics::Help> BodyChecker::mutHelp(base::NameId name) const {
     }
     const base::Position type = context.spanOf({.value = colon.value + 1}).start;
     const std::optional<std::uint32_t> interface = info->parameterInterfaces[index];
-    const std::optional<std::size_t> blank = info->parameterBlanks[index];
-    const std::string typeName = interface ? std::string(context.names.text(context.interfaces[*interface].name))
-                                 : blank   ? std::string(context.names.text(info->blanks[*blank].name))
-                                           : context.program.types.name(*info->parameterTypes[index], context.names);
+    const std::optional<Type> pattern = info->parameterPatterns[index];
+    std::string typeName =
+        interface ? std::string(context.names.text(context.interfaces[*interface].name))
+                  : context.program.types.name(pattern ? *pattern : *info->parameterTypes[index], context.names);
+    if (pattern && context.isBareStruct(*info, *pattern)) {
+        typeName = context.names.text(context.program.types.shape(*pattern).structName);
+    }
     return diagnostics::Help{.text = std::format("to change the caller's own, write `{}: mut {}`", text, typeName),
                              .fix =
                                  diagnostics::Fix{.edits = {{.span = {.start = type, .length = 0}, .text = "mut "}}}};

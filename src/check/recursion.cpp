@@ -42,7 +42,7 @@ std::optional<std::vector<Insertion>> typesWritten(const Context& context, const
             continue;
         }
         const Type type = copy.parameterTypes[next++];
-        if (info.parameterTypes[index] || info.parameterInterfaces[index] || info.parameterBlanks[index] ||
+        if (info.parameterTypes[index] || info.parameterInterfaces[index] || info.parameterPatterns[index] ||
             info.parameterSignatures[index]) {
             continue;
         }
@@ -112,7 +112,9 @@ std::optional<diagnostics::Help> typesHelp(const Context& context, const CopyInf
     const FunctionInfo& definition = context.functions[copy.definition];
     const std::vector<Type> blanks = context.blankTypes(definition, copy.parameterTypes, copy.given);
     if (const auto blank = std::ranges::find(blanks, copy.returnType.value_or(Type::nothing)); blank != blanks.end()) {
-        returns = context.names.text(definition.blanks[static_cast<std::size_t>(blank - blanks.begin())].name);
+        // A `p: Pair`'s has no name to write.
+        const Blank& found = definition.blanks[static_cast<std::size_t>(blank - blanks.begin())];
+        returns = found.unnamedOf ? std::nullopt : std::optional<std::string>(context.names.text(found.name));
     }
     const std::optional<std::vector<Insertion>> insertions = typesWritten(context, copy, returns.value_or("..."));
     if (!insertions) {

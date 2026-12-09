@@ -1549,8 +1549,11 @@ bool BodyChecker::unnamedArguments(std::string_view name, const Operand& callee,
         arguments, [&](const Operand& argument) { return argument.kind != OperandKind::error && isValue(argument); });
 }
 
-std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called,
-                                                      const OrderedArguments& arguments) const {
+std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called, const OrderedArguments& arguments) {
+    const std::optional<std::vector<Type>> blanks = solvedBlanks(called, arguments);
+    if (!blanks) {
+        return std::nullopt;
+    }
     std::vector<Type> key;
     std::size_t next = 0;
     for (std::size_t index = 0; index < arguments.given.size(); ++index) {
@@ -1561,12 +1564,8 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
         const bool isNumber = argument.kind == OperandKind::wholeNumber || argument.kind == OperandKind::decimalNumber;
         if (called.parameterTypes[index]) {
             key.push_back(*called.parameterTypes[index]);
-        } else if (const std::optional<std::size_t> blank = called.parameterBlanks[index]) {
-            const std::optional<Type> shared = sharedType(called, argumentsOf(called, arguments, *blank));
-            if (!shared) {
-                return std::nullopt;
-            }
-            key.push_back(*shared);
+        } else if (const std::optional<Type> pattern = called.parameterPatterns[index]) {
+            key.push_back(context.replaced(*pattern, Context::placeholdersOf(called), *blanks));
         } else if (const std::optional<Type> signature = called.parameterSignatures[index]) {
             if (!typeOf(argument) || !context.program.types.isFunction(argument.type)) {
                 return std::nullopt;
@@ -1601,14 +1600,47 @@ std::optional<Type> BodyChecker::returnTypeOf(std::uint32_t called) {
 
 std::optional<Type> BodyChecker::returnTypeOf(std::uint32_t called, const std::vector<Type>& types) {
     const std::optional<Type> given = returnTypeOf(called);
-    const std::vector<Type>& own = context.copies[called].parameterTypes;
-    return given && own != types ? context.replaced(*given, own, types) : given;
+    const CopyInfo& copied = context.copies[called];
+    if (!given || copied.parameterTypes == types) {
+        return given;
+    }
+    // With `p: Pair[T]` it may give a `T`, which is no parameter's type.
+    const FunctionInfo& definition = context.functions[copied.definition];
+    std::vector<Type> from = copied.parameterTypes;
+    std::vector<Type> to = types;
+    from.append_range(context.blankTypes(definition, copied.parameterTypes, copied.given));
+    to.append_range(context.blankTypes(definition, types, copied.given));
+    return context.replaced(*given, from, to);
 }
 
-// Whether the parameter, its type written, takes the value; a `mut` one only its own type, as it changes the variable.
-bool BodyChecker::takes(const FunctionInfo& called, std::size_t parameter, const Operand& value) const {
-    const Type type = *called.parameterTypes[parameter];
+// Whether the parameter, of this type, takes the value; a `mut` one only its own type, as it changes the variable.
+bool BodyChecker::takes(const FunctionInfo& called, std::size_t parameter, const Operand& value, Type type) const {
     return called.parameterMuts[parameter] ? fits(value, type) : meets(value, type);
+}
+
+// An argument its parameter doesn't take; `type` is the parameter's, each blank in it its placeholder.
+void BodyChecker::reportWrongArgument(const FunctionInfo& called, std::size_t parameter, const Operand& argument,
+                                      Type type) {
+    // Clashing tuple names are told as in assigning, the parameter taking the value.
+    if (const std::optional<NamesClash> clash = context.namesClash(type, argument.type)) {
+        context.report(diagnostics::Kind::partNamesDiffer, argument.span,
+                       context.clashMessage(*clash, called.parameterSpans[parameter], argument.span));
+        return;
+    }
+    const std::string_view name = context.nameOf(called);
+    std::string wanted = describe(type);
+    if (context.isBareStruct(called, type)) {
+        wanted = wanted.substr(0, wanted.find('['));
+    }
+    const std::string takes =
+        called.builds ? std::format("`{}` is {}", context.names.text(called.parameterNames[parameter]), wanted)
+                      : std::format("`{}` takes {} here", name, wanted);
+    std::vector<diagnostics::Help> help;
+    if (meets(argument, type)) {
+        help.push_back({.text = std::format("`{}` changes it, so nothing is converted", name)});
+    }
+    context.report(diagnostics::Kind::wrongArgumentType, argument.span,
+                   std::format("{}, but this is {}", takes, describeOperand(argument)), std::move(help));
 }
 
 Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& written, base::Span callSpan) {
@@ -1643,23 +1675,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const std::optional<Type> parameterType = called.parameterTypes[index];
         if (argument.kind == OperandKind::error || !isValue(argument)) {
             fine = false;
-        } else if (!called.signatureBroken && parameterType && !takes(called, index, argument)) {
-            // Clashing tuple names are told as in assigning, the parameter taking the value.
-            if (const std::optional<NamesClash> clash = context.namesClash(*parameterType, argument.type)) {
-                context.report(diagnostics::Kind::partNamesDiffer, argument.span,
-                               context.clashMessage(*clash, called.parameterSpans[index], argument.span));
-            } else {
-                const std::string takes =
-                    called.builds ? std::format("`{}` is {}", context.names.text(called.parameterNames[index]),
-                                                describe(*parameterType))
-                                  : std::format("`{}` takes {} here", name, describe(*parameterType));
-                std::vector<diagnostics::Help> help;
-                if (meets(argument, *parameterType)) {
-                    help.push_back({.text = std::format("`{}` changes it, so nothing is converted", name)});
-                }
-                context.report(diagnostics::Kind::wrongArgumentType, argument.span,
-                               std::format("{}, but this is {}", takes, describeOperand(argument)), std::move(help));
-            }
+        } else if (!called.signatureBroken && parameterType && !takes(called, index, argument, *parameterType)) {
+            reportWrongArgument(called, index, argument, *parameterType);
             fine = false;
         } else if (!called.signatureBroken && !called.builds) {
             const std::optional<std::uint32_t> interface = called.parameterInterfaces[index];

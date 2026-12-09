@@ -1,13 +1,16 @@
 # Generics, in the compiler
 
-Covers: `src/check/generics.cpp`, `tests/generic_test.cpp`
+Covers: `src/check/generics.cpp`, `tests/generic_test.cpp`, `tests/blank_inside_test.cpp`
 
 How `sum[T: Adds](a: T, b: T)` is read, and how a call knows what `T` is. Decided in docs/design/functions.md; what its body may do: [interface-check.md](interface-check.md).
 
 - **Read as a function** whose name is followed by `[ ]` (`startsFunction`, `parseBlanks`): a `blank` node for each `T`, then a `condition` node for its interface; `where` holds the same nodes after the return type.
-- **A blank** (`FunctionInfo::blanks`) has a placeholder, a type no value has, made as `ThisType`'s is (`newPlaceholder`), which its name means while the first line is read (`readBlanks`). Every blank must be some parameter's type, or a call couldn't say what it is.
-- **A parameter that is a `T` is one with its type left out** (`parameterBlanks`): a copy per type ([calls.md](calls.md)), nothing looked up as the program runs.
-- **What `T` is at a call** (`sharedType`): the first argument's type that every other one meets, so numbers join as in a sum; a `mut` argument keeps its own. `copyKey` gives it to every `T`, and the call widens each argument to it. `blanksFine` tells a clash or a condition not met; `blanksFit` is the same question asked in silence, before a copy is made.
+- **A blank** (`FunctionInfo::blanks`) has a placeholder, a type no value has, made as `ThisType`'s is (`newPlaceholder`), which its name means while the first line is read (`readBlanks`). Every blank must be in some parameter's type, or a call couldn't say what it is.
+- **A parameter with a `T` in its type is one with its type left out** (`parameterPatterns`, the type as written with placeholders: `T`, `Pair[T]`, `(T, T)`): a copy per type ([calls.md](calls.md)), nothing looked up as the program runs.
+- **The argument is laid beside the written type** (`addBlankArguments`): each part standing where a `T` does is one of that blank's arguments. A pair written in place gives its fields, as it isn't any kind yet; a variable's `Pair[i64]` gives the i64, which nothing may change (`BlankRule::same`).
+- **`p: Pair`** (`bareStructAt`) is `Pair[T]` with a blank the function can't name (`Blank::unnamedOf`), asking what the struct's own does; each such parameter has its own.
+- **What `T` is at a call** (`sharedType`): the first argument's type that every other one meets, so numbers join as in a sum; a `mut` argument keeps its own. The types written beside a `T`, as in `(T, f64)`, are then checked (`untakenAs`). `copyKey` puts each `T` in, and the call widens each argument to that. `blanksFine` tells a clash or a condition not met; `blanksFit` is the same question asked in silence, before a copy is made.
 - **In a copy** `T` is a name for its type (`defineBlanks`), and a written return type has it put in (`writtenReturn`). Where the function is written, and in defaults, it is the placeholder ([interface-check.md](interface-check.md)).
 - **A method with blanks fits an interface** by the types asked for, joined as a call's arguments are (`checkMethodAsked`).
-- **Not built yet:** a blank inside another type, `p: (T, T)`; a default for a `T`.
+- **Cost:** matching grows with the type as written, never with the argument's.
+- **Not built yet:** a `T` in a function's type, `f: T -> T`; a default for a `T`.

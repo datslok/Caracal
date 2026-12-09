@@ -47,7 +47,8 @@ bool Context::takesWritten(Type type, OperandKind number) const {
 namespace {
 
 // What the interfaces ask for, made the placeholder's own. A thing two of them ask for is the first's.
-void fillPlaceholder(Context& context, Type type, std::vector<std::uint32_t> interfaces) {
+void fillPlaceholder(Context& context, Type type, std::vector<std::uint32_t> interfaces,
+                     std::optional<std::uint32_t> unnamedOf = std::nullopt) {
     std::vector<Type> fields;
     std::vector<base::NameId> names;
     const std::size_t at = Context::noDefinition - context.program.types.shape(type).definition - 1;
@@ -97,6 +98,7 @@ void fillPlaceholder(Context& context, Type type, std::vector<std::uint32_t> int
         }
     }
     stands.interfaces = std::move(interfaces);
+    stands.unnamedOf = unnamedOf;
     context.placeholders[at] = std::move(stands);
     context.program.types.setFields(type, std::move(fields), std::move(names));
 }
@@ -109,9 +111,9 @@ bool allFine(const Context& context, const std::vector<std::uint32_t>& interface
 } // namespace
 
 /*
- * Each function to check where it is written gets its parameters' types there (FunctionInfo::standIns): a blank's
- * placeholder, or one for a parameter's interface. Functions share the latter, so a helper they all call is checked
- * once; two parameters of one function never do, as they may be two types. A struct
+ * Each function to check where it is written gets its parameters' types there (FunctionInfo::standIns): the one
+ * written, each blank in it its placeholder, or one for a parameter's interface. Functions share the latter, so a
+ * helper they all call is checked once; two parameters of one function never do, as they may be two types. A struct
  * with blanks gets its fields' types there, for its defaults. Grows with what those functions ask for.
  */
 void Context::givePlaceholders() {
@@ -133,12 +135,12 @@ void Context::givePlaceholders() {
             continue;
         }
         for (const Blank& blank : blanks) {
-            fillPlaceholder(*this, blank.placeholder, blank.interfaces);
+            fillPlaceholder(*this, blank.placeholder, blank.interfaces, blank.unnamedOf);
         }
         std::vector<Type> standIns;
         for (std::size_t index = 0; index < taken.size(); ++index) {
-            if (const std::optional<std::size_t> blank = functions[id].parameterBlanks[index]) {
-                standIns.push_back(blanks[*blank].placeholder);
+            if (const std::optional<Type> pattern = functions[id].parameterPatterns[index]) {
+                standIns.push_back(*pattern);
                 continue;
             }
             if (signatures[index]) {
@@ -167,7 +169,9 @@ void Context::givePlaceholders() {
 std::string Context::doesntAsk(Type type, std::string_view what) const {
     const Placeholder& stands = placeholder(type);
     if (stands.interfaces.empty()) {
-        return std::format("`{}` can be any type, so it may have no {}", names.text(stands.like.name), what);
+        const std::string owner =
+            stands.unnamedOf ? std::format("the `{}`'s ", names.text(functions[*stands.unnamedOf].name)) : "";
+        return std::format("{}`{}` can be any type, so it may have no {}", owner, names.text(stands.like.name), what);
     }
     std::vector<std::string_view> asking;
     for (const std::uint32_t interface : stands.interfaces) {
@@ -181,6 +185,20 @@ std::string Context::doesntAsk(Type type, std::string_view what) const {
 // Where to ask for it: the interface, one of the file's own, or a condition on a `T` that has none.
 diagnostics::Help Context::askHelp(Type type, std::string_view line) const {
     const Placeholder& stands = placeholder(type);
+    if (stands.interfaces.empty() && stands.unnamedOf) {
+        // `p: Entry`: its blanks named, the one meant with the condition.
+        const FunctionInfo& structure = functions[*stands.unnamedOf];
+        std::string blanks;
+        std::string conditions;
+        for (const Blank& blank : structure.blanks) {
+            const std::string name = (blanks.empty() ? "" : ", ") + std::string(names.text(blank.name));
+            blanks += name;
+            conditions += name + (blank.name == stands.like.name ? ": Asks" : "");
+        }
+        return {.text =
+                    std::format("name it and give it a condition, as in `[{}](p: {}[{}])`, with `Asks` holding `{}`",
+                                conditions, names.text(structure.name), blanks, line)};
+    }
     if (stands.interfaces.empty()) {
         return {.text =
                     std::format("give `{0}` a condition, as in `[{0}: Asks]`, with an interface `Asks` holding `{1}`",
