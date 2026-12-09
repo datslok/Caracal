@@ -205,6 +205,7 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] A hook refuses a branch's code before its tests are committed (hooks.md): `tests-first-hook`
 - [x] The backup hook blocks any write into /tmp or above the repo, not only copies (hooks.md): `backup-hook-writes`
 - [x] A hook refuses tests run after a build not joined by && (hooks.md): `tests-after-failed-build`
+- [ ] Every error value carries a receipt only telling an error gives ([research](docs/research/ERROR_RECEIPTS.md)): `error-receipts`
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
         - [x] The blank goes after the name, `Pair[T] := struct` (structs.md): `decide-struct-blank`
