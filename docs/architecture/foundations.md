@@ -40,7 +40,7 @@ A position is one 32-bit number across every loaded file: each file takes the ne
 - **`Diagnostic`:** a kind, an optional span (none for a message about no place, like a file that can't be read) its text, lowercase with no full stop (`docs/design/errors.md`), its notes and its help lines.
 - **`Note`:** another place the message needs, with its words (the call that made a copy, `docs/architecture/checker.md`); no span for words alone ("2 more calls between these").
 - **`Help`:** something to do, printed on its own `help:` line ("did you mean `fib`?"); a fact ("the largest is …") stays in the message. A help line may carry a `Fix`: edits (a span and the text put there; an empty span inserts) and how sure it is. `sure` only when the layer went on as if the fix were made: `x'` is then read as `x′`, `**` as `^`, a forgotten `:` as written; `maybe` for guesses.
-- **`Collector`:** `report` keeps every message and counts errors; `sorted` gives them by position, those without one first, and messages at one place in the order reported, so the output never depends on which phase ran first (rule 9).
+- **`Collector`:** `report` keeps every message and counts errors, and gives an error a receipt (`Reported`, which only the collector can make: [research](../research/ERROR_RECEIPTS.md)); `hold` gives one for an error told later, a promise kept by `keep` or dropped by `drop` for another receipt, `unkept` counting those still owed; `sorted` gives them by position, those without one first, and messages at one place in the order reported, so the output never depends on which phase ran first (rule 9).
 
 ## Printing messages
 

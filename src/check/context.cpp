@@ -3,6 +3,7 @@
 #include "check/suggest.h"
 
 #include <algorithm>
+#include <cassert>
 #include <format>
 
 namespace check {
@@ -102,16 +103,16 @@ bool holdsOnlyIfEveryCopy(diagnostics::Kind kind) {
     return kind == diagnostics::Kind::alwaysTrueOrFalse;
 }
 
-// Whether the place is in a parameter's default: after its name, before the next one's or the `:=`.
-bool inDefault(const FunctionInfo& info, base::Position at) {
+// The parameter whose default holds the place, if any: after its name, before the next one's or the `:=`.
+std::optional<std::size_t> defaultAt(const FunctionInfo& info, base::Position at) {
     for (std::size_t index = 0; index < info.defaults.size(); ++index) {
         const base::Position end =
             index + 1 < info.defaults.size() ? info.parameterSpans[index + 1].start : info.bodyStart;
         if (info.defaults[index] && at > info.parameterSpans[index].start && at < end) {
-            return true;
+            return index;
         }
     }
-    return false;
+    return std::nullopt;
 }
 
 // Checked where its function is written, so what it tells holds for every call.
@@ -119,62 +120,85 @@ bool isWrittenCopy(const CopyInfo& copy) {
     return copy.scratch && !copy.madeBy;
 }
 
-// Whether a mistake in this copy comes of one told where a function is written: on the way out to the script there is a
-// call of that function, and it, or a helper below it, failed there.
-bool toldWhereWritten(const Context& context, std::uint32_t failing) {
-    bool failed = false;
+// The receipt of the mistake told where a function is written that this copy's mistake comes of, if any: on the way
+// out to the script there is a call of that function, and it, or a helper below it, failed there.
+std::optional<diagnostics::Reported> toldWhereWritten(const Context& context, std::uint32_t failing) {
+    std::optional<diagnostics::Reported> failed = std::nullopt;
     for (std::optional<std::uint32_t> at = failing; at; at = context.copies[*at].madeIn) {
         const FunctionInfo& definition = context.functions[context.copies[*at].definition];
-        failed = failed || definition.failedWhereWritten;
-        if (definition.isUnnamed && context.unnamedFailedWhereWritten.contains(definition.nodes.begin)) {
-            return true;
+        failed = failed ? failed : definition.failedWhereWritten;
+        const auto unnamed = context.unnamedFailedWhereWritten.find(definition.nodes.begin);
+        if (definition.isUnnamed && unnamed != context.unnamedFailedWhereWritten.end()) {
+            return unnamed->second;
         }
         if (failed && definition.writtenCopy && !isWrittenCopy(context.copies[*at])) {
-            return true;
+            return failed;
         }
     }
-    return false;
+    return std::nullopt;
 }
 
 } // namespace
 
-void Context::report(diagnostics::Kind kind, base::Span span, std::string message,
-                     std::vector<diagnostics::Help> help) {
+std::optional<diagnostics::Reported> Context::report(diagnostics::Kind kind, base::Span span, std::string message,
+                                                     std::vector<diagnostics::Help> help) {
     diagnostics::Diagnostic diagnostic = {
         .kind = kind, .span = span, .message = std::move(message), .help = std::move(help)};
+    const bool error = diagnostics::severity(kind) == diagnostics::Severity::error;
     if (openBodies.empty() || (!copies[openBodies.back()].madeBy && !copies[openBodies.back()].scratch)) {
-        collector.report(std::move(diagnostic));
-        return;
+        const std::optional<diagnostics::Reported> told = collector.report(std::move(diagnostic));
+        latestTold = told ? told : latestTold;
+        return told;
     }
     const std::uint32_t copy = openBodies.back();
     if (copies[copy].scratch) {
-        FunctionInfo& definition = functions[copies[copy].definition];
-        // A default's own mistakes were told when the defaults were checked; what depends on one copy's types is the
-        // program's copies' to tell.
-        const bool toldThere = !copies[copy].madeBy && inDefault(definition, span.start);
-        if (toldThere || (copies[copy].madeBy && holdsOnlyIfEveryCopy(kind))) {
-            return;
+        const FunctionInfo& definition = functions[copies[copy].definition];
+        // A default's own mistakes were told when the defaults were checked: that message's receipt covers this one.
+        // One that check didn't tell is told here, so no mistake goes untold.
+        const std::optional<std::size_t> inDefault = defaultAt(definition, span.start);
+        if (!copies[copy].madeBy && inDefault) {
+            const std::optional<diagnostics::Reported> toldThere = definition.brokenDefaults[*inDefault];
+            if (toldThere || !error) {
+                return toldThere;
+            }
+            return collector.report(std::move(diagnostic));
         }
+        // What depends on one copy's types is the program's copies' to tell; only warnings are such.
+        if (copies[copy].madeBy && holdsOnlyIfEveryCopy(kind)) {
+            assert(!error);
+            return std::nullopt;
+        }
+    }
+    const std::optional<diagnostics::Reported> receipt = holdCopyMessage(copy, std::move(diagnostic));
+    if (copies[copy].scratch && error) {
+        FunctionInfo& definition = functions[copies[copy].definition];
         // An uncalled unnamed function of the program's own bodies is told of here too, but not where it is written.
         const std::optional<std::uint32_t> maker = definition.madeInCopy;
         const bool whereWritten = !copies[copy].inputsUnknown || (maker && copies[*maker].scratch);
-        if (whereWritten && diagnostics::severity(kind) == diagnostics::Severity::error) {
-            definition.failedWhereWritten = true;
+        if (whereWritten) {
+            definition.failedWhereWritten = receipt;
             if (copies[copy].inputsUnknown && !copies[copy].madeBy) {
-                unnamedFailedWhereWritten.insert(definition.nodes.begin);
+                unnamedFailedWhereWritten.try_emplace(definition.nodes.begin, *receipt);
             }
         }
     }
-    const auto [at, added] =
-        copyMessageAt.try_emplace({span.start.value, span.length, kind, diagnostic.message}, copyMessages.size());
+    return receipt;
+}
+
+std::optional<diagnostics::Reported> Context::holdCopyMessage(std::uint32_t copy, diagnostics::Diagnostic diagnostic) {
+    const base::Span span = *diagnostic.span;
+    const auto [at, added] = copyMessageAt.try_emplace(
+        {span.start.value, span.length, diagnostic.kind, diagnostic.message}, copyMessages.size());
     if (added) {
-        copyMessages.push_back({.message = std::move(diagnostic), .copies = {copy}});
-        return;
+        const bool error = diagnostics::severity(diagnostic.kind) == diagnostics::Severity::error;
+        copyMessages.push_back({.message = std::move(diagnostic),
+                                .copies = {copy},
+                                .held = error ? std::optional(collector.hold()) : std::nullopt});
+    } else if (std::ranges::find(copyMessages[at->second].copies, copy) == copyMessages[at->second].copies.end()) {
+        copyMessages[at->second].copies.push_back(copy);
     }
-    std::vector<std::uint32_t>& alike = copyMessages[at->second].copies;
-    if (std::ranges::find(alike, copy) == alike.end()) {
-        alike.push_back(copy);
-    }
+    const std::optional<diagnostics::Held>& held = copyMessages[at->second].held;
+    return held ? std::optional(held->receipt) : std::nullopt;
 }
 
 namespace {
@@ -272,19 +296,38 @@ copiesWarningAt(const std::vector<CopyMessage>& held) {
 
 } // namespace
 
+void Context::tellHeld(CopyMessage& held) {
+    if (held.held) {
+        collector.keep(held.held->promise, std::move(held.message));
+        return;
+    }
+    collector.report(std::move(held.message));
+}
+
 void Context::reportCopyMessages() {
     const auto warning = copiesWarningAt(copyMessages);
     for (CopyMessage& held : copyMessages) {
         // Told where its function is written, it holds whatever the call: no notes.
         if (std::ranges::any_of(held.copies, [&](std::uint32_t copy) { return isWrittenCopy(copies[copy]); })) {
-            collector.report(std::move(held.message));
+            tellHeld(held);
             continue;
         }
-        std::erase_if(held.copies, [&](std::uint32_t copy) { return toldWhereWritten(*this, copy); });
+        // A copy whose mistake comes of one told where its function is written is covered by that message.
+        std::optional<diagnostics::Reported> cover = std::nullopt;
+        std::erase_if(held.copies, [&](std::uint32_t copy) {
+            const std::optional<diagnostics::Reported> told = toldWhereWritten(*this, copy);
+            cover = cover ? cover : told;
+            return told.has_value();
+        });
         if (held.copies.empty()) {
+            if (held.held) {
+                collector.drop(held.held->promise, *cover);
+            }
             continue;
         }
         if (holdsOnlyIfEveryCopy(held.message.kind)) {
+            // Warnings only, so nothing is owed for one left out.
+            assert(!held.held);
             const base::Span span = *held.message.span;
             const std::size_t warned = warning.at({span.start.value, span.length}).size();
             const CopyInfo& first = copies[held.copies.front()];
@@ -298,8 +341,10 @@ void Context::reportCopyMessages() {
         for (const std::uint32_t copy : held.copies) {
             std::ranges::move(callNotes(*this, copy), std::back_inserter(held.message.notes));
         }
-        collector.report(std::move(held.message));
+        tellHeld(held);
     }
+    // Every held error was told or covered: one left owing is a mistake untold.
+    assert(collector.unkept() == 0);
     copyMessages.clear();
     copyMessageAt.clear();
 }

@@ -27,7 +27,7 @@ std::uint32_t Context::addOrdered(base::NameId name) {
                          .parameterSignatures = std::vector<std::optional<Type>>(2),
                          .parameterPatterns = std::vector<std::optional<Type>>(2),
                          .defaults = std::vector<std::optional<parse::NodeRange>>(2),
-                         .brokenDefaults = std::vector<bool>(2, false),
+                         .brokenDefaults = std::vector<std::optional<diagnostics::Reported>>(2),
                          .returnWritten = true,
                          .writtenReturnType = Type::boolean};
     interfaces.push_back(

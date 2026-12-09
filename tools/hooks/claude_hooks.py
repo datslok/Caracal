@@ -178,9 +178,13 @@ def normal_priority_run(command_line):
 def tests_after_failed_build(command_line):
     built = False
     joined = False
+    previous = None
     for command in commands_run(command_line):
-        if built and not command.after_success:
+        # A pipeline's status is its last command's: a pipe hides the build's failure, not a test's.
+        after_pipe = previous is not None and previous.piped
+        if built and not command.after_success and not (after_pipe and previous.program not in BUILDERS):
             joined = False
+        previous = command
         if command.program in BUILDERS:
             built = True
             joined = True

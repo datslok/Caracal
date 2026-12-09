@@ -30,6 +30,7 @@ void BodyChecker::checkDefaults() {
         // A `T` in its type: the default must be one for every `T` allowed (docs/design/functions.md).
         const Type asked = info->parameterPatterns[index] ? inReach : type;
         if (info->defaults[index]) {
+            // What the default's check tells goes out at once, not held: its latest receipt is this default's.
             const std::size_t errorsBefore = context.collector.errorCount();
             defaultOf = index;
             checkNodes(*info->defaults[index]);
@@ -45,7 +46,8 @@ void BodyChecker::checkDefaults() {
                 // One not known before a body is checked is told by the calls leaving it out.
                 takenByInterface(value, *interface);
             }
-            info->brokenDefaults[index] = context.collector.errorCount() > errorsBefore;
+            info->brokenDefaults[index] =
+                context.collector.errorCount() > errorsBefore ? context.latestTold : std::nullopt;
             if (!info->brokenDefaults[index] && value.kind != OperandKind::error && isValue(value) &&
                 !context.holdsBlank(*info, defaultType(value))) {
                 info->defaultsAlone[index] = defaultType(value);
