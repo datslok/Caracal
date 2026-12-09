@@ -323,6 +323,26 @@ class Backups(unittest.TestCase):
             self.assertIsNone(claude_hooks.backup_outside(line), line)
 
 
+class TestsAfterABuild(unittest.TestCase):
+    # A failed build left the old tests.exe to run and pass, so a broken plant looked uncaught (docs/MISTAKES_FIXED.md).
+    def test_tests_after_a_build_not_joined_by_and_are_blocked(self):
+        for line in ["nice -n 10 cmake --build build/debug; nice -n 10 build/debug/tests.exe struct",
+                     "nice -n 10 cmake --build build/debug | tail -3 && nice -n 10 build/debug/tests.exe x",
+                     "nice -n 10 ninja -C build/debug || echo failed; nice -n 10 build/debug/tests.exe x",
+                     "nice -n 10 cmake --build build/debug && echo built; nice -n 10 build/debug/caracal run a.car",
+                     "nice -n 10 cmake --build build/debug\nnice -n 10 build/debug/tests.exe x"]:
+            self.assertIsNotNone(claude_hooks.tests_after_failed_build(line), line)
+
+    def test_joined_by_and_guarded_or_without_a_build_pass(self):
+        for line in ["nice -n 10 cmake --build build/debug && nice -n 10 build/debug/tests.exe struct",
+                     "cd x && nice -n 10 cmake --build build/debug && echo ok && nice -n 10 build/debug/tests.exe x",
+                     "cmake --build build/debug; if ($LASTEXITCODE -eq 0) { build/debug/tests.exe struct }",
+                     "nice -n 10 build/debug/tests.exe x; nice -n 10 build/debug/tests.exe y",
+                     "nice -n 10 build/debug/tests.exe x; nice -n 10 cmake --build build/debug",
+                     "git commit -m 'cmake --build b; tests.exe'"]:
+            self.assertIsNone(claude_hooks.tests_after_failed_build(line), line)
+
+
 class TestsFirst(unittest.TestCase):
     # Rule 3: a branch's tests are committed before its code (docs/MISTAKES_FIXED.md, count 5).
     def test_code_on_a_branch_without_tests_yet_is_blocked(self):
