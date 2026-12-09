@@ -140,6 +140,12 @@ std::optional<diagnostics::Reported> toldWhereWritten(const Context& context, st
 
 } // namespace
 
+diagnostics::Reported Context::reportError(diagnostics::Kind kind, base::Span span, std::string message,
+                                           std::vector<diagnostics::Help> help) {
+    assert(diagnostics::severity(kind) == diagnostics::Severity::error);
+    return report(kind, span, std::move(message), std::move(help)).value();
+}
+
 std::optional<diagnostics::Reported> Context::report(diagnostics::Kind kind, base::Span span, std::string message,
                                                      std::vector<diagnostics::Help> help) {
     diagnostics::Diagnostic diagnostic = {

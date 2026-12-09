@@ -66,6 +66,11 @@ MISTAKES_FILE = "docs/MISTAKES.md"
 MISTAKE_PROPOSAL_COUNT = 3
 USERS_ANSWER = re.compile(r"the user (approved|declined)", re.IGNORECASE)
 
+# The one place an error operand is made (`Operand::broken`), and what making one looks like: `OperandKind::error`
+# after an `=` that isn't `==` or `!=`, or after a choice's `?` or `:`.
+ERROR_OPERAND_MAKER = "src/check/checker.h"
+MAKES_ERROR_OPERAND = re.compile(r"((?<![=!<>])=|\?|(?<![:\w]):)\s*OperandKind::error\b")
+
 # The files that hold the compiler's clock interface, the only ones that may read the OS's (rule 9).
 CLOCK_FILES = ("src/base/clock.h", "src/base/clock.cpp")
 
@@ -371,6 +376,24 @@ def check_os_clock(root):
             if found is not None:
                 problems.append(f"{path}:{number}: reads the OS clock (`{found.group(0).strip()}`): the compiler "
                                 f"reads time only through its clock interface (rule 9)")
+    return problems
+
+
+# Lines in src/ that make an error operand other than its one maker, `Operand::broken`, which takes a receipt
+# (docs/research/ERROR_RECEIPTS.md): an assignment, initializer or choice giving `OperandKind::error`. Comparing with
+# it, a `case` and passing it to a search pass.
+def check_error_operands(root):
+    problems = []
+    makers_seen = 0
+    for file, path, folder in src_code_files(root):
+        for number, line in enumerate(file.read_text(encoding="utf-8").split("\n"), start=1):
+            if MAKES_ERROR_OPERAND.search(line.split("//")[0]) is None:
+                continue
+            if path == ERROR_OPERAND_MAKER and makers_seen == 0:
+                makers_seen += 1
+                continue
+            problems.append(f"{path}:{number}: makes an error operand without a receipt: use `Operand::broken` with "
+                            f"the receipt of the message told")
     return problems
 
 

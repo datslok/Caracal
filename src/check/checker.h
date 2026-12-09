@@ -425,7 +425,22 @@ struct Operand {
     std::optional<std::uint32_t> readAs = std::nullopt;
     // A callee called through a value with a written type: what the call must give.
     std::optional<program::Type> gives = std::nullopt;
+    // An error's receipt: the message that made it, so it can't be silent without one
+    // (docs/research/ERROR_RECEIPTS.md).
+    std::optional<diagnostics::Reported> reported = std::nullopt;
+
+    // The one way to make an error operand; the docs check refuses any other.
+    static Operand broken(diagnostics::Reported receipt, base::Span span = {}) {
+        Operand operand = {.kind = OperandKind::error, .span = span};
+        operand.reported = receipt;
+        return operand;
+    }
 };
+
+// The receipt an error operand holds, to pass on to what is made from it.
+inline diagnostics::Reported receiptOf(const Operand& error) {
+    return *error.reported;
+}
 
 // A call's arguments in its parameters' order, unnamed from the left, then each named one in its parameter; none if
 // any is wrong; a parameter with a default may be left out. Silent: a call's own matching tells the mistakes
@@ -546,6 +561,9 @@ struct Context {
     // receipt: told, held, or one an earlier message already gave.
     std::optional<diagnostics::Reported> report(diagnostics::Kind kind, base::Span span, std::string message,
                                                 std::vector<diagnostics::Help> help = {});
+    // The same for a kind that is an error, which always gives a receipt.
+    diagnostics::Reported reportError(diagnostics::Kind kind, base::Span span, std::string message,
+                                      std::vector<diagnostics::Help> help = {});
     // A copy's mistake held to be merged with its alike, and its receipt if an error.
     std::optional<diagnostics::Reported> holdCopyMessage(std::uint32_t copy, diagnostics::Diagnostic diagnostic);
     // The held mistakes, each with the calls that made its copies in notes; once every body is checked.
