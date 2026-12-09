@@ -9,6 +9,10 @@ set(LESSONS
     07-maths.md
     08-tables.md
     09-functions-as-values.md
+    10-structs.md
+    11-operators.md
+    12-interfaces.md
+    13-blanks.md
 )
 list(TRANSFORM LESSONS PREPEND ${CMAKE_SOURCE_DIR}/docs/learn/)
 find_package(Python3 REQUIRED COMPONENTS Interpreter)

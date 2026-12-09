@@ -76,6 +76,10 @@ Short lessons, one page each, with programs to predict and then run. To run them
 7. [Maths functions](docs/learn/07-maths.md): roots, sines, rounding
 8. [Tables](docs/learn/08-tables.md): numbers in neat columns
 9. [Functions as values](docs/learn/09-functions-as-values.md): `x => x^2`, and giving one function to another
+10. [Structs](docs/learn/10-structs.md): your own types, with fields and methods
+11. [Operators](docs/learn/11-operators.md): `+` and `<` for your own types
+12. [Interfaces](docs/learn/12-interfaces.md): one function for every type that can do something
+13. [Blanks](docs/learn/13-blanks.md): `[T]`, one function or struct for many types
 
 - **Whole programs:** [examples/](examples/)
 - **Coming from Python?** [What's different, on one page](.claude/rules/caracal.md). It is written for AI agents and includes features that aren't built yet.
@@ -90,7 +94,7 @@ Short lessons, one page each, with programs to predict and then run. To run them
 
 Caracal is young: good for small programs with numbers, not yet for a game.
 
-- **Works today, on Windows:** whole numbers and decimals of every size from `i8` to `f64`, variables and constants, `if` and loops, functions with default and named arguments, functions as values (`x => x^2`), tuples, structs with methods and operators of their own, interfaces, intervals, the everyday maths functions, and tables of numbers.
+- **Works today, on Windows:** whole numbers and decimals of every size from `i8` to `f64`, variables and constants, `if` and loops, functions with default and named arguments, functions as values (`x => x^2`), tuples, structs with methods and operators of their own, interfaces, functions and structs with a blank (`Pair[T]`), intervals, the everyday maths functions, and tables of numbers.
 - **Next:** interfaces, lists and text, with a thousand particles bouncing in a box as the goal.
 - **Later:** modules, whole-array maths, plotting, then Linux and ClowderOS.
 

@@ -275,3 +275,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - First try showed no help: the tried kind's `+` has no written return type, so its fit first needs the body checked. The need is passed up to `checkImplements`' loop; the kind is kept per struct and interface, or each retry would make a new one and never end.
 - At a call, the help names only what the `where` adds to the struct's own conditions: `Ranked[T: Swaps]` says `T: Adds`, not `T: Swaps, T: Adds`.
 - Planted bugs caught: a `where` suggested that wouldn't help, the body never checked first, the call's help left out, the struct's own condition shown. All four had tests.
+
+### `struct-lessons` (Dec 9 2026)
+
+- No lesson taught a struct yet, so one on `Pair[T]` would have been the first a reader saw. The user chose four pages over three: structs, operators, interfaces, blanks.
+- Every example came from a run of the real compiler first; the lessons test still caught one output written by hand wrongly, a `Pair` printed as if swapped.
+- 15 kinds of message now name one of the four lessons. The message files never show `lesson:` lines, so none changed; the lessons' own error blocks check the new lines.
+- The exercises were run too, though no test holds them: a bounce that only turned the speed round below 0 left the ball stuck under the floor, so it now says "and still falling".

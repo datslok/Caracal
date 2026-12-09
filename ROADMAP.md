@@ -202,7 +202,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] Found by it: a mistake in an uncalled `x => ...` was told once per body that made it, up to three times
 - [x] One shared tool plants bugs; it and the message updater start `tests.exe` from any Python (testing.md): `plant-tool`
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
-    - [ ] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
+    - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
         - [x] The blank goes after the name, `Pair[T] := struct` (structs.md): `decide-struct-blank`
         - [x] A parameter `p: Pair` takes a `Pair` of anything (structs.md): `decide-any-pair`
         - [x] An operator's blank comes first, `[T: Adds](a: Pair[T]) + (b: Pair[T])`: `decide-operator-blank`
@@ -219,7 +219,12 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] `implements` in a struct with a blank, and a `Pair[f64]` fitting an interface ([how](docs/architecture/struct-blanks.md)): `blank-implements`
         - [x] Found by it: a method's missed `where` said "can't take what is asked as its blanks"; now names `T` and `Adds`
         - [x] Helps: a broken promise suggests `where T: Adds`; a call outside it hears the `where`: `implements-helps`
-        - [ ] A lesson on structs with a blank
+        - [x] Lessons on your own types, four pages (the user's choice, lessons.md): `struct-lessons`
+            - [x] Structs: fields, building, printing, `==`, methods, `mut`
+            - [x] Operators: `(v: Vec2) * (k: f64)`, `+=`, `<` and what it gives
+            - [x] Interfaces: fitting one, `implements`, `ThisType`, a field asked for
+            - [x] Blanks: `[T: Ordered]`, `Pair[T]`, `where`
+            - [x] Their messages name their lesson, `caracal learn structs`
     - [ ] A default for a `T`
     - [ ] `use Body` inside a struct, lending its fields and methods (structs.md)
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
