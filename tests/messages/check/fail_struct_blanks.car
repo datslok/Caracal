@@ -56,11 +56,33 @@ print(Pair)
 # message at 7: not-a-value: `Pair[f64]` is a type, not a value (9)
 print(Pair[f64])
 
-# Two kinds of pair are two types.
-# message at 16: mismatched-types: `o` is a Pair[f64], but this is a Pair[i64] (10)
-o: Pair[f64] = Pair(1, 2)
-# message at 18: mismatched-types: `==` can't mix a Pair[i64] and a Pair[f64] (2)
-print(Pair(1, 2) == Pair(1.0, 2.0))
+# Two kinds of pair are two types; only a pair written in place takes the kind it meets.
+whole := Pair(1, 2)
+# message at 16: mismatched-types: `o` is a Pair[f64], but this is a Pair[i64] (5)
+o: Pair[f64] = whole
+# message at 13: mismatched-types: `==` can't mix a Pair[i64] and a Pair[f64] (2)
+print(whole == Pair(1.0, 2.0))
+# message at 16: mismatched-types: `s` is a Pair[i64], but this is a Pair[f64] (12)
+s: Pair[i64] = Pair(1, 2.5)
+# message at 23: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+t: Pair[u8] = Pair(1, 300)
+# message at 22: mismatched-types: `u` is an Entry[f64, f64], but this is a Pair[i64] (10)
+u: Entry[f64, f64] = Pair(1, 2)
+# message at 17: mismatched-types: `v` is a tuple (i64, i64), but this is a Pair[i64] (10)
+v: (i64, i64) = Pair(1, 2)
+# message at 16: mismatched-types: `w` is a Pair[i64], but this is a tuple (whole number, whole number) (6)
+w: Pair[i64] = (1, 2)
+# message at 17: mismatched-types: the two values around `if` and `else` have one type, but these are a Pair[i64] and a tuple (whole number, whole number) (2)
+x := Pair(1, 2) if true else (1, 2)
+Pair(1, 2)
+returns(n: i64) :=
+    if n > 0: return Pair(1, 2)
+    # message at 12: return-types-differ: `returns` returns a Pair[i64] on line 53 but a tuple (whole number, whole number) on line 54 (6)
+    return (1, 2)
+returnsTyped(n: i64, x: f64) :=
+    # message at 22: return-types-differ: `returnsTyped` returns a Pair[f64] on line 57 but a Pair[i64] on line 56 (10)
+    if n > 0: return Pair(n, n)
+    return Pair(x, x)
 # message at 18: no-such-field: `Pair` has no field `third`; it has `first` and `second` (5)
 print(Pair(1, 2).third)
 # message at 18: no-such-operator: `+` isn't defined for a Pair[i64] and a Pair[i64] (1)
@@ -110,7 +132,7 @@ NoField[T] := struct
 Taken[Vec2] := struct
     x: Vec2
 
-# message at 10: already-defined: `T` is already defined on line 68 (1)
+# message at 10: already-defined: `T` is already defined on line 82 (1)
 # help: pick another name
 Twice[T, T] := struct
     x: T

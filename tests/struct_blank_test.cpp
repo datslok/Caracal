@@ -159,3 +159,98 @@ print(Pair(1.0, 2.0) + Pair(0.5, 0.5), Pair(1, 2) + Pair(1, 1), firstOf(Pair(0.5
 )");
     CHECK_EQUAL(run.output, "Pair(first = 1.5, second = 2.5) Pair(first = 0, second = 1) 0.5\n");
 }
+
+// Written in place, a pair takes the kind it meets, as if that were written: in a variable, a call, a field, a tuple,
+// another pair, beside `==` and in an operator of its own.
+TEST(structBlankWrittenInPlaceTakesTheKindItMeets) {
+    const ProgramRun run = buildAndRun("structBlankInPlace", pair + R"(n := 3
+p: Pair[f64] = Pair(1, n)
+print(p, p == Pair(1, 3), Pair(1, 2) == p, Pair(1, 2) != Pair(1.0, 2.5))
+p = Pair(second = n, first = 2)
+single: Pair[f32] = Pair(1, 0.1)
+huge: Pair[u64] = Pair(1, 18446744073709551615)
+print(p, single.first / 3, huge.second, half(Pair(5, n)))
+nested: Pair[Pair[f64]] = Pair(Pair(1, 2), Pair(n, n))
+tuple: (Pair[f64], i64) = (Pair(1, 2), 3)
+inTuple: Pair[(f64, f64)] = Pair((1, 2), (n, n))
+wholes := (4, 5)
+fromTuple: Pair[(f64, f64)] = Pair(wholes, wholes)
+print(nested.second, tuple[0].first, inTuple.second, fromTuple.first, Holder(Pair(7, 8)))
+print(Pair(1, 2) + p, p + Pair(1, 2), both(p, Pair(1, 2)), Pair(p, Pair(1, 2)).second)
+
+Holder := struct
+    inside: Pair[f64]
+
+(a: Pair[f64]) + (b: Pair[f64]) := Pair(a.first + b.first, a.second + b.second)
+half(p: Pair[f64]) := p.first / 2
+both[T](a: T, b: T) := b
+)");
+    CHECK_EQUAL(run.output, R"(Pair(first = 1.0, second = 3.0) true false true
+Pair(first = 2.0, second = 3.0) 0.33333334 18446744073709551615 2.5
+Pair(first = 3.0, second = 3.0) 1.0 (3.0, 3.0) (4.0, 5.0) Holder(inside = Pair(first = 7.0, second = 8.0))
+Pair(first = 3.0, second = 5.0) Pair(first = 3.0, second = 5.0) Pair(first = 1.0, second = 2.0) Pair(first = 1.0, second = 2.0)
+)");
+}
+
+// The same in what a function returns, whichever `return` comes first, and around an `if` and `else`.
+TEST(structBlankWrittenInPlaceIsReturnedAsTheKindItMeets) {
+    const ProgramRun run = buildAndRun("structBlankReturned", pair + R"(told(n: i64) -> Pair[f64] := Pair(n, 2)
+later(n: i64) :=
+    if n > 0: return Pair(1, 2)
+    if n == 0: return Pair(1, 2.5)
+    return Pair(3, 4)
+typed(n: i64, x: f32) :=
+    if n > 0: return Pair(1, 2)
+    return Pair(x, x)
+mixed(n: i64) :=
+    if n > 0: return Pair(n, 2.5)
+    return Pair(1, 2)
+print(told(1), later(1), later(0), later(-1))
+print(typed(1, 0.5).first / 3, mixed(4), mixed(0))
+yes := true
+p := Pair(1, 2) if yes else Pair(0.5, 1)
+print(p, Pair(1, 2.5) if yes else Pair(0.5, 1))
+)");
+    CHECK_EQUAL(
+        run.output,
+        R"(Pair(first = 1.0, second = 2.0) Pair(first = 1.0, second = 2.0) Pair(first = 1.0, second = 2.5) Pair(first = 3.0, second = 4.0)
+0.33333334 Pair(first = 4.0, second = 2.5) Pair(first = 1.0, second = 2.0)
+Pair(first = 1.0, second = 2.0) Pair(first = 1.0, second = 2.5)
+)");
+}
+
+// With a default left out, which then sees the fields as that kind's; built once, even where nothing takes it.
+TEST(structBlankWrittenInPlaceLeavesDefaultsOut) {
+    const ProgramRun run = buildAndRun("structBlankInPlaceDefaults", R"(Counted[T] := struct
+    value: T
+    size: f64 = 2
+    count: i64 = whichKind(value)
+
+whichKind(x) := floor(thirdOf(x) * 1000000000)
+thirdOf(x) := (x / 3) -> f64
+later(n: i64) :=
+    if n > 0: return Counted(1)
+    return Counted(2.5, count = n)
+c: Counted[f32] = Counted(1)
+d: Counted[f64] = Counted(1, count = 7)
+print(c, d, Counted(1) == c)
+print(later(1), later(0))
+
+Loud[T] := struct
+    value: T
+    told: i64 = tell(value)
+
+tell(x) :=
+    print(x)
+    return 1
+
+Loud(5)
+loud: Loud[f64] = Loud(6)
+)");
+    CHECK_EQUAL(run.output,
+                R"(Counted(value = 1.0, size = 2.0, count = 333333343) Counted(value = 1.0, size = 2.0, count = 7) true
+Counted(value = 1.0, size = 2.0, count = 333333333) Counted(value = 2.5, size = 2.0, count = 0)
+5
+6.0
+)");
+}

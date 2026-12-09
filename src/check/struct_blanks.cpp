@@ -149,16 +149,129 @@ std::optional<std::uint32_t> BodyChecker::checkWrittenCondition(std::uint32_t in
     return std::nullopt;
 }
 
-// `Pair(1, 2.5)`, its arguments fine: built as the kind they say it is.
+// `Pair(1, 2.5)`, its arguments fine: the kind they say it is, or, where they could be another's, waiting for the one
+// it meets.
 Operand BodyChecker::buildKind(const Operand& callee, const OrderedArguments& arguments,
                                const std::vector<Operand>& written, base::Span callSpan) {
     const FunctionInfo& origin = context.functions[callee.id];
     std::vector<Type> types;
+    bool waits = false;
     for (std::size_t blank = 0; blank < origin.blanks.size(); ++blank) {
-        types.push_back(sharedType(origin, argumentsOf(origin, arguments, blank)).value());
+        const std::vector<BlankArgument> fields = argumentsOf(origin, arguments, blank);
+        types.push_back(sharedType(origin, fields).value());
+        waits = waits ||
+                std::ranges::any_of(fields, [&](const BlankArgument& field) { return mayBeOtherKind(*field.value); });
     }
-    const std::uint32_t kind = context.structDefinition(context.kindOf(callee.id, std::move(types)));
-    return callFunction({.kind = OperandKind::function, .span = callee.span, .id = kind}, written, callSpan);
+    const Type kind = context.kindOf(callee.id, std::move(types));
+    const bool leavesDefaultOut = std::ranges::contains(arguments.given, false);
+    if (!waits || scriptConst || (leavesDefaultOut && uncalledBody)) {
+        return callFunction({.kind = OperandKind::function, .span = callee.span, .id = context.structDefinition(kind)},
+                            written, callSpan);
+    }
+    Operand made = {.kind = OperandKind::writtenTuple,
+                    .span = callSpan,
+                    .type = kind,
+                    .given = leavesDefaultOut ? arguments.given : std::vector<bool>{}};
+    for (const Operand& field : arguments.values) {
+        // A variable is read now, where it is written, as in a tuple.
+        made.writtenParts.push_back(field.kind == OperandKind::local
+                                        ? valueOperand(materialize(field, field.type), field.type, field.span)
+                                        : field);
+    }
+    return made;
+}
+
+// Whether a field's value could also be a kind's it isn't alone: a written number, or a whole number, which may become
+// a decimal, also in a tuple.
+bool BodyChecker::mayBeOtherKind(const Operand& field) const {
+    return isWritten(field) || program::isWhole(field.type) || context.program.types.isTuple(field.type);
+}
+
+// The types a written tuple's or struct's parts take once it is made `type`; none if it can't be that.
+std::optional<std::vector<Type>> BodyChecker::partTypesAs(const Operand& written, Type type) const {
+    const program::TypeTable& types = context.program.types;
+    const bool isTuple = types.isTuple(written.type);
+    if (isTuple ? !types.isTuple(type) : !types.isStruct(type)) {
+        return std::nullopt;
+    }
+    const program::BuiltType& own = types.shape(written.type);
+    const program::BuiltType& shape = types.shape(type);
+    if (isTuple) {
+        const bool clash = !own.names.empty() && !shape.names.empty() && own.names != shape.names;
+        return clash || own.parts.size() != shape.parts.size() ? std::nullopt : std::optional(shape.parts);
+    }
+    if (own.definition != shape.definition) {
+        return std::nullopt;
+    }
+    std::vector<Type> parts;
+    for (std::size_t field = 0; field < shape.parts.size(); ++field) {
+        if (written.given.empty() || written.given[field]) {
+            parts.push_back(shape.parts[field]);
+        }
+    }
+    return parts;
+}
+
+// A written struct leaving a default out, built as this kind: its fields given by name, as one in the middle may be
+// left out.
+program::InstructionId BodyChecker::buildWritten(const Operand& written, Type type) {
+    const std::uint32_t definition = context.structDefinition(type);
+    std::vector<Operand> fields = written.writtenParts;
+    std::size_t next = 0;
+    for (std::size_t field = 0; field < written.given.size(); ++field) {
+        if (written.given[field]) {
+            fields[next++].argumentName = context.functions[definition].parameterNames[field];
+        }
+    }
+    const Operand callee = {.kind = OperandKind::function, .span = written.span, .id = definition};
+    return {.value = callFunction(callee, fields, written.span).id};
+}
+
+// Two written structs as one, to find the kind they share: the fields of both, `given` saying for each in turn which.
+std::optional<Operand> BodyChecker::joinedStructs(const Operand& left, const Operand& right) {
+    const std::uint32_t definition = context.program.types.shape(left.type).definition;
+    if (!context.program.types.isStruct(right.type) ||
+        context.program.types.shape(right.type).definition != definition) {
+        return std::nullopt;
+    }
+    const FunctionInfo& origin = context.functions[definition];
+    const std::size_t count = origin.parameterNames.size();
+    Operand both = {.kind = OperandKind::writtenTuple, .span = left.span};
+    for (const Operand* side : {&left, &right}) {
+        const std::vector<bool> given = side->given.empty() ? std::vector<bool>(count, true) : side->given;
+        both.given.insert(both.given.end(), given.begin(), given.end());
+        both.writtenParts.insert(both.writtenParts.end(), side->writtenParts.begin(), side->writtenParts.end());
+    }
+    std::vector<std::vector<BlankArgument>> fields(origin.blanks.size());
+    std::size_t next = 0;
+    for (std::size_t place = 0; place < both.given.size(); ++place) {
+        if (!both.given[place]) {
+            continue;
+        }
+        const Operand& value = both.writtenParts[next++];
+        if (const std::optional<std::size_t> blank = origin.parameterBlanks[place % count]) {
+            fields[*blank].push_back({.parameter = place % count, .value = &value});
+        }
+    }
+    std::vector<Type> types;
+    for (const std::vector<BlankArgument>& ofBlank : fields) {
+        const std::optional<Type> shared = sharedType(origin, ofBlank);
+        if (!shared) {
+            return std::nullopt;
+        }
+        types.push_back(*shared);
+    }
+    both.type = context.kindOf(definition, std::move(types));
+    return both;
+}
+
+// One side of `==` or `<`: a struct written in place is made the other side's kind, if it can be.
+Operand BodyChecker::metBy(const Operand& side, const Operand& other) {
+    const bool isWrittenStruct = side.kind == OperandKind::writtenTuple && context.program.types.isStruct(side.type);
+    if (!isWrittenStruct || !typeOf(other) || side.type == other.type || !meets(side, other.type)) {
+        return side;
+    }
+    return valueOperand(widened(side, other.type, side.span), other.type, side.span);
 }
 
 } // namespace check

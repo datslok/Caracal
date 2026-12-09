@@ -66,6 +66,16 @@ Pair[T] := struct
 
 - **`Pair(1, 2.5)` is a `Pair[f64]`** (told to the user, Dec 9 2026): it follows from building being a call, and from a whole number and a decimal for one `T` making it the decimal's type ([functions](functions.md)).
 
+**Rule (the user's, Dec 9 2026): a pair written in place takes the kind it meets:** `p: Pair[f64] = Pair(1, 2)` holds `1.0` and `2.0`, as if it said `Pair[f64](1, 2)`.
+
+```
+p: Pair[f64] = Pair(1, 2)    # fine
+q := Pair(1, 2)              # a Pair[i64]
+p = q                        # error: q is a Pair[i64]
+```
+
+**Why:** it does what was meant, and a written `1` takes the type it meets everywhere else. Weighed: an error, so `Pair(1, 2)` means one thing wherever it stands, but easy to trip over, with `f64` written twice on one line. Against it: moving the pair to a line of its own changes the answer. Going from the error to this later would break no program; the reverse would.
+
 **Rule (the user's, Dec 9 2026): a parameter that is just `p: Pair` takes a `Pair` of anything;** `[T]` is only for naming its type:
 
 ```
@@ -102,7 +112,7 @@ Pair[T] := struct
 **As built** (told to the user, Dec 9 2026):
 
 - **Every blank is some field's type,** or `Pair(1, 2)` couldn't say what it is; a struct can't hold its own kind, `Pair[Pair[T]]` inside `Pair[T]`.
-- **`Pair[i64]` and `Pair[f64]` are two types:** they don't compare, and `p: Pair[f64] = Pair(1, 2)` is an error; write `Pair[f64](1, 2)` or `Pair(1.0, 2.0)`.
+- **In place means everywhere a written number takes a type:** a variable, an argument, a field, a `return`, beside `==` or an operator whose other side is a pair; whole-number variables too, `Pair(n, 2)`. Not yet through an `if`: `p: Pair[f64] = Pair(1, 2) if c else Pair(3, 4)` is an error.
 
 ## Printing and `==`
 
