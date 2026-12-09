@@ -105,8 +105,9 @@ private:
     bool endHeader(lex::TokenIndex keyword);
     bool endLine();
     void fail(diagnostics::Kind messageKind, std::string message, std::vector<diagnostics::Help> help = {});
-    void report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message,
-                std::vector<diagnostics::Help> help = {});
+    // Every message the parser tells is an error.
+    diagnostics::Reported report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message,
+                                 std::vector<diagnostics::Help> help = {});
     base::Span tokenSpan(lex::TokenIndex token) const;
 
     // statements.cpp
@@ -216,8 +217,13 @@ private:
         return lex::TokenIndex{.value = current};
     }
 
-    void add(NodeKind nodeKind, lex::TokenIndex token, bool hasError = false) {
-        tree.push({.kind = nodeKind, .hasError = hasError, .token = token});
+    void add(NodeKind nodeKind, lex::TokenIndex token) {
+        tree.push({.kind = nodeKind, .token = token});
+    }
+
+    // A node standing for what a message told, holding its receipt.
+    void addError(NodeKind nodeKind, lex::TokenIndex token, diagnostics::Reported receipt) {
+        tree.errorReceipts.emplace(tree.push({.kind = nodeKind, .token = token}), receipt);
     }
 
     // Adds a node at the current token and moves past it.
@@ -241,8 +247,8 @@ private:
     bool linesUp = false;
     // The expression is a type, which may be a function's.
     bool readingType = false;
-    // A failed line has reported its one message.
-    bool failed = false;
+    // A failed line has reported its one message: its receipt.
+    std::optional<diagnostics::Reported> failure = std::nullopt;
     // The names the line defines, so a failure leaves an invalid definition at each rather than an error statement.
     std::vector<lex::TokenIndex> definedNames;
     // An `if` line failed: its `elif` and `else` lines are skipped in silence, with their blocks.

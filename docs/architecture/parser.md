@@ -39,11 +39,11 @@ Tokens into a syntax tree, after the lexer (`compiling.md`). The grammar it read
 
 ## Mistakes
 
-- **One message a line:** the first problem is reported, what was built of the line dropped, and one `errorStatement` left at its first token. On a definition's line it is an `invalidDefinition` at the name instead, after `const` too, so the checker can keep later uses of the name quiet.
+- **One message a line:** the first problem is reported, what was built of the line dropped, and one `errorStatement` left at its first token. On a definition's line it is an `invalidDefinition` at the name instead, after `const` too, so the checker can keep later uses of the name quiet. Each error node holds the receipt of its line's message in the tree's `errorReceipts`; a line failed at a lexer's error token takes that token's. A message that ends a line sets `failure` to its receipt: one that didn't left a line dropped with nothing to show for it.
 - **A broken line skips its block,** and a broken `if` its `elif` and `else` lines with theirs, so a lost header gives no ghost messages from lines that depended on it.
 - **A forgotten `:` at a header's end** is reported (`expected-colon`) and taken as written, so the block below is still read; its fix, `sure`, puts the `:` right after the line's last token, before any comment.
 - **No block below a header:** `expected-block` and an empty block marked with the error. **A block below no header:** `unexpected-indent` once, its lines read as if they weren't indented.
-- **Its messages:** `expected-expression`, `expected-closing-bracket`, `expected-end-of-line`, `brackets-needed` (both readings shown), `mixed-chain` (the fix with `and`), `expected-colon`, `expected-block`, `header-after-colon`, `body-and-block`, `unexpected-indent`, `misplaced-clause`, `expected-name`, `expected-in`, `expected-equal`, `too-few-parts`, `defaults-last`, `underscore-holds-nothing`, `names-in-brackets`, `tuple-needs-brackets`. An error token from the lexer adds no second message.
+- **Its messages:** `expected-expression`, `expected-closing-bracket`, `expected-end-of-line`, `brackets-needed` (both readings shown), `mixed-chain` (the fix with `and`), `expected-colon`, `expected-block`, `header-after-colon`, `body-and-block`, `unexpected-indent`, `misplaced-clause`, `expected-name`, `expected-in`, `expected-equal`, `too-few-parts`, `defaults-last`, `underscore-holds-nothing`, `names-in-brackets`, `tuple-needs-brackets`. An error token from the lexer adds no second message; every message the parser tells is an error.
 - **Not yet:** a comma after the last argument is refused until decided (`docs/DESIGN.md`, "Still open"); lists, dictionaries and `@` come with their phases.
 
 ## Speed

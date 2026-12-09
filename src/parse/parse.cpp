@@ -94,9 +94,9 @@ bool Parser::inside(Opened kind) const {
 // Lines indented under a field, a one-line method or an interface's line: one message, then skipped, as they may be no
 // fields at all.
 void Parser::skipIndentedInStruct() {
-    report(diagnostics::Kind::unexpectedIndent, {.value = current + 1},
-           "this line is indented more than the line above it");
-    add(NodeKind::errorStatement, {.value = current + 1}, true);
+    addError(NodeKind::errorStatement, {.value = current + 1},
+             report(diagnostics::Kind::unexpectedIndent, {.value = current + 1},
+                    "this line is indented more than the line above it"));
     skipBlock();
 }
 
@@ -110,7 +110,7 @@ void Parser::parseLine() {
     const std::size_t lineStart = tree.size();
     const std::size_t opensAtLineStart = opens.size();
     const lex::TokenIndex firstToken = here();
-    failed = false;
+    failure = std::nullopt;
     definedNames.clear();
     const bool parsed = inside(Opened::structBlock)      ? parseField()
                         : inside(Opened::interfaceBlock) ? parseRequirement()
@@ -125,11 +125,12 @@ void Parser::parseLine() {
 void Parser::recover(std::size_t lineStart, std::size_t opensAtLineStart, lex::TokenIndex firstToken) {
     tree.truncate(lineStart);
     opens.resize(opensAtLineStart);
+    const diagnostics::Reported receipt = failure.value();
     if (definedNames.empty()) {
-        add(NodeKind::errorStatement, firstToken, true);
+        addError(NodeKind::errorStatement, firstToken, receipt);
     }
     for (const lex::TokenIndex name : definedNames) {
-        add(NodeKind::invalidDefinition, name, true);
+        addError(NodeKind::invalidDefinition, name, receipt);
     }
     skippingClauses = tokens.tokens[firstToken].kind() == lex::TokenKind::ifKeyword;
     skipLine();
@@ -175,9 +176,10 @@ bool Parser::openBlock(Opened opened, lex::TokenIndex token) {
         opens.push_back({.kind = opened, .token = token, .firstToken = here(), .startNode = startNode});
         return true;
     }
-    report(diagnostics::Kind::expectedBlock, here(), "expected an indented block below the line ending in `:`");
-    add(NodeKind::blockStart, here(), true);
-    add(NodeKind::block, here(), true);
+    const diagnostics::Reported receipt =
+        report(diagnostics::Kind::expectedBlock, here(), "expected an indented block below the line ending in `:`");
+    addError(NodeKind::blockStart, here(), receipt);
+    addError(NodeKind::block, here(), receipt);
     finishOpened({.kind = opened, .token = token});
     return true;
 }
@@ -250,16 +252,18 @@ bool Parser::endLine() {
 // One message per line: the first problem is reported, the rest of the line skipped. An error token already has its
 // message from the lexer, so it adds none.
 void Parser::fail(diagnostics::Kind messageKind, std::string message, std::vector<diagnostics::Help> help) {
-    if (!failed && kind() != lex::TokenKind::error) {
-        report(messageKind, here(), std::move(message), std::move(help));
+    if (failure) {
+        return;
     }
-    failed = true;
+    failure = kind() == lex::TokenKind::error ? tokens.errorReceipts.at(here())
+                                              : report(messageKind, here(), std::move(message), std::move(help));
 }
 
-void Parser::report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message,
-                    std::vector<diagnostics::Help> help) {
-    collector.report(
-        {.kind = messageKind, .span = tokenSpan(at), .message = std::move(message), .help = std::move(help)});
+diagnostics::Reported Parser::report(diagnostics::Kind messageKind, lex::TokenIndex at, std::string message,
+                                     std::vector<diagnostics::Help> help) {
+    return collector
+        .report({.kind = messageKind, .span = tokenSpan(at), .message = std::move(message), .help = std::move(help)})
+        .value();
 }
 
 base::Span Parser::tokenSpan(lex::TokenIndex token) const {

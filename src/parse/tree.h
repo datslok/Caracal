@@ -23,7 +23,6 @@ using NodeIndex = base::Index<struct NodeTag>;
 
 struct Node {
     NodeKind kind;
-    bool hasError = false;
     lex::TokenIndex token;
 };
 
