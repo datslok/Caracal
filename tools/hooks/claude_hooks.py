@@ -32,6 +32,9 @@ NUMBER = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s?(%|[kKMG]?B\b|ms\b|us\b|min\b|
 # The most vanished facts or uncovered paths a reminder names, so a big rewrite stays readable.
 MOST_NAMED = 30
 
+# What a commit message says when its code changes nothing a test could see, so the tests-first check lets it pass.
+NO_NEW_TESTS = "No new tests:"
+
 # Flags that break the tests (CLAUDE.md rule 3): -DNDEBUG removes the asserts, -ffast-math changes floating-point
 # results, and -Ofast turns -ffast-math on.
 FORBIDDEN_FLAG = re.compile(r"-D\s*NDEBUG\b|-ffast-math\b|-Ofast\b")
@@ -400,6 +403,37 @@ def roadmap_problem(changed, branch, merging, roadmap_edited=False):
             "step's line, or list the piece it finishes under its step first (CLAUDE.md rule 2 and Docs).")
 
 
+# A test: anything in tests/ but its build file, or a tool's test (tools/test_x.py, tools/hooks/test_x.py).
+def is_test(path):
+    if path.startswith("tests/"):
+        return path != "tests/CMakeLists.txt"
+    return path.startswith("tools/") and path.rsplit("/", 1)[-1].startswith("test_")
+
+
+# Code a test should come before: the compiler's, or a tool's that isn't itself a test.
+def is_tested_code(path):
+    return path.startswith("src/") or (path.startswith("tools/") and path.endswith(".py") and not is_test(path))
+
+
+# Why a commit on a feature branch brings code before the branch has committed tests, or None (rule 3; the user
+# approved, Dec 9 2026, after code came first five times). `earlier` is what the branch's commits changed. A change no
+# test can see says "No new tests:" and why in its message.
+def tests_first_problem(changed, branch, merging, earlier, command_line):
+    if branch == "main" or merging or NO_NEW_TESTS in command_line:
+        return None
+    code = [path for path in changed if is_tested_code(path)]
+    if not code or any(is_test(path) for path in earlier):
+        return None
+    return (f"This commit changes code ({', '.join(code[:MOST_NAMED])}) but no earlier commit on this branch added "
+            f"tests: commit the step's tests first, seen failing, in their own command (CLAUDE.md rule 3). A change no "
+            f"test can see (a rename, a comment) puts '{NO_NEW_TESTS} <why>' in its message.")
+
+
+# What the feature branch's own commits changed: since it left main.
+def branch_changes():
+    return git("diff", "--name-only", "main...HEAD").splitlines()
+
+
 # Runs git in the repo and returns its output, or "" when git fails.
 def git(*arguments):
     # UTF-8 as the docs are, not the Windows code page.
@@ -553,8 +587,10 @@ def check_commands(event):
         merging = git("rev-parse", "-q", "--verify", "MERGE_HEAD") != ""
         problem = main_branch_problem(command_line, branch, merging)
         if problem is None and "commit" in subcommands:
-            problem = roadmap_problem(changed_paths(), commit_branch(command_line, branch), merging,
-                                      roadmap_edited_before_commit(command_line))
+            committing_on = commit_branch(command_line, branch)
+            problem = (roadmap_problem(changed_paths(), committing_on, merging,
+                                       roadmap_edited_before_commit(command_line))
+                       or tests_first_problem(changed_paths(), committing_on, merging, branch_changes(), command_line))
     if problem is not None:
         block(problem)
     question = slow_run(command_line)
