@@ -1,0 +1,56 @@
+# Embedding (docs/design/embedding.md): a field written `use motion: Body` lends its struct Body's fields and methods.
+Body := struct
+    position: f64
+    velocity: f64
+
+Circle := struct
+    position: f64
+    radius: f64
+
+Ball := struct
+    use motion: Body
+    use shape: Circle
+
+b := Ball(Body(1, 2), Circle(3, 4))
+
+# A name two parts lend is an error where it is used alone; the help names each part.
+# message at 8: lent-by-two: `position` is lent by both `motion` and `shape` (8)
+# help: write it through its part: `b.motion.position` or `b.shape.position`
+x := b.position
+# message at 3: lent-by-two: `position` is lent by both `motion` and `shape` (8)
+# help: write it through its part: `b.motion.position` or `b.shape.position`
+b.position = 5.0
+
+# Only a struct lends.
+Wrong := struct
+    # message at 9: use-needs-struct: `use` lends a struct's fields and methods, but `count` is an i64 (5)
+    # help: take out the `use`
+    use count: i64
+
+Paired := struct
+    # message at 9: use-needs-struct: `use` lends a struct's fields and methods, but `pair` is a tuple (f64, f64) (4)
+    # help: take out the `use`
+    use pair: (f64, f64)
+
+# A misspelt name offers the lent ones too.
+# message at 8: no-such-field: `Ball` has no field `radus`; it has `motion` and `shape` (5)
+# help: did you mean `radius`?
+# fix maybe: 8 (5) "radius"
+y := b.radus
+
+print(x, y, b.velocity)
+
+# A blank may be any type, so it lends nothing; a struct with one is fine.
+Odd[T] := struct
+    # message at 9: use-needs-struct: `use` lends a struct's fields and methods, but `inner` is a `T`, which may be any type (5)
+    # help: take out the `use`
+    use inner: T
+
+Pair[T] := struct
+    low: T
+    high: T
+
+Box[T] := struct
+    use limits: Pair[T]
+
+print(Box(Pair(1, 2)).high)

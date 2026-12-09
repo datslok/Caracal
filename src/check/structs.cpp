@@ -57,6 +57,14 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
     if (const std::optional<std::uint32_t> method = methodNamed(whole.type, wanted)) {
         return methodOn(whole, *method, nameSpan);
     }
+    const std::vector<std::uint32_t> lenders = partsLending(whole.type, wanted);
+    if (lenders.size() == 1) {
+        return fieldNamed(node, readPart(whole, lenders.front(), span), span);
+    }
+    if (lenders.size() > 1) {
+        reportLentByTwo(whole, lenders, node);
+        return broken;
+    }
     if (structInfo(whole.type).signatureBroken) {
         return broken;
     }
@@ -71,17 +79,20 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
     for (const std::uint32_t method : structInfo(whole.type).methods) {
         candidates.push_back(context.names.text(context.functions[method].name));
     }
+    const std::size_t ownNames = candidates.size();
+    addLentNames(whole.type, candidates);
     std::vector<diagnostics::Help> help;
     if (const std::optional<std::size_t> closest = closestName(context.names.text(wanted), candidates)) {
         help.push_back(
             {.text = std::format("did you mean `{}`?", candidates[*closest]),
              .fix = diagnostics::Fix{.edits = {{.span = nameSpan, .text = std::string(candidates[*closest])}}}});
     }
-    context.report(diagnostics::Kind::noSuchField, nameSpan,
-                   std::format("`{}` has no field{} `{}`; it has {}", context.names.text(shape.structName),
-                               structInfo(whole.type).methods.empty() ? "" : " or method", context.names.text(wanted),
-                               listed(candidates)),
-                   std::move(help));
+    context.report(
+        diagnostics::Kind::noSuchField, nameSpan,
+        std::format("`{}` has no field{} `{}`; it has {}", context.names.text(shape.structName),
+                    structInfo(whole.type).methods.empty() ? "" : " or method", context.names.text(wanted),
+                    listed({candidates.begin(), candidates.begin() + static_cast<std::ptrdiff_t>(ownNames)})),
+        std::move(help));
     return broken;
 }
 

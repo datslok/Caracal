@@ -1039,8 +1039,22 @@ bool Parser::parseField() {
     if (kind() == lex::TokenKind::implementsKeyword) {
         return parseImplements();
     }
-    if (kind() == lex::TokenKind::privateKeyword || kind() == lex::TokenKind::useKeyword) {
-        fail(diagnostics::Kind::notBuiltYet, std::format("`{}` in a struct isn't built yet", lex::spelling(kind())));
+    if (kind() == lex::TokenKind::privateKeyword) {
+        fail(diagnostics::Kind::notBuiltYet, "`private` in a struct isn't built yet");
+        return false;
+    }
+    // `use motion: Body`: a field lending its fields and methods (docs/design/embedding.md). The checker reads the
+    // word before the field's name.
+    if (kind() == lex::TokenKind::useKeyword) {
+        ++current;
+        if (kind() == lex::TokenKind::name && kindAt(current + 1) == lex::TokenKind::colon) {
+            return parseTypedField();
+        }
+        if (kind() == lex::TokenKind::name && kindAt(current + 1) == lex::TokenKind::endOfLine) {
+            reportUnnamedPart();
+        } else {
+            fail(diagnostics::Kind::fieldNeedsType, "`use` comes before a field, as in `use motion: Body`");
+        }
         return false;
     }
     if (operatorDefined()) {
@@ -1060,6 +1074,23 @@ bool Parser::parseField() {
         return false;
     }
     return parseTypedField();
+}
+
+// `use Body`, Go's way, at the type: the part needs a name (the user's rule, docs/design/embedding.md). The fix names
+// it after its type, `use body: Body`, when that starts with an ASCII capital.
+void Parser::reportUnnamedPart() {
+    const std::string_view type = tokenText(here());
+    const std::string help = "name the part, as in `use part: " + std::string(type) + "`";
+    if (type.front() < 'A' || type.front() > 'Z') {
+        fail(diagnostics::Kind::useNeedsName, "`use` needs the part's name before its type", {{.text = help}});
+        return;
+    }
+    std::string name(type);
+    name.front() = static_cast<char>(name.front() - 'A' + 'a');
+    const base::Span at = {.start = tokenSpan(here()).start, .length = 0};
+    fail(diagnostics::Kind::useNeedsName, "`use` needs the part's name before its type",
+         {{.text = std::format("name the part, as in `use {}: {}`", name, type),
+           .fix = diagnostics::Fix{.edits = {{.span = at, .text = name + ": "}}}}});
 }
 
 // `x: f64`, in a struct, where a default may follow, or asked for by an interface.

@@ -28,6 +28,7 @@ add_library(check STATIC
     tree_shape.cpp
     struct_blanks.cpp
     structs.cpp
+    embedding.cpp
     tuples.cpp
     several_changed.cpp
     unpacking.cpp

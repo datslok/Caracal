@@ -510,6 +510,26 @@ void reportUnusedBlanks(Context& context, FunctionInfo& info) {
     }
 }
 
+// A field written `use motion: Body`, the next of the struct's: it lends only if it holds a struct, its own fields and
+// methods to lend (docs/design/embedding.md). One whose type is wrong was told already.
+void readLender(Context& context, FunctionInfo& info, std::optional<Type> held, base::Span nameSpan) {
+    if (!held || *held == Type::nothing) {
+        return;
+    }
+    if (!context.program.types.isStruct(*held) || context.isPlaceholder(*held)) {
+        const std::string is =
+            context.isPlaceholder(*held)
+                ? std::format("a `{}`, which may be any type", context.names.text(context.placeholder(*held).like.name))
+                : context.describe(*held);
+        context.report(
+            diagnostics::Kind::useNeedsStruct, nameSpan,
+            std::format("`use` lends a struct's fields and methods, but `{}` is {}", context.textOf(nameSpan), is),
+            {{.text = "take out the `use`"}});
+        return;
+    }
+    info.lends.push_back(static_cast<std::uint32_t>(info.parameterNames.size()));
+}
+
 // Reads the node if it is a parameter, or a struct's field; whether it was one.
 bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info, std::uint32_t node) {
     const parse::NodeKind kind = context.node(node).kind;
@@ -547,6 +567,9 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     const bool isMut = context.tokens.tokens[{.value = token.value + 1}].kind() == lex::TokenKind::colon &&
                        context.tokens.tokens[{.value = token.value + 2}].kind() == lex::TokenKind::mutKeyword;
     context.anyMut = context.anyMut || isMut;
+    if (info.builds && context.tokens.tokens[{.value = token.value - 1}].kind() == lex::TokenKind::useKeyword) {
+        readLender(context, info, type ? type : pattern, context.nodeSpan(nameNode));
+    }
     info.parameterNames.push_back(context.nameAt(nameNode));
     info.parameterSpans.push_back(context.nodeSpan(nameNode));
     info.parameterTokens.push_back(token);

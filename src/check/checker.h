@@ -64,6 +64,8 @@ struct FunctionInfo {
     // A method's struct; its first parameter is `self`, of that type. A struct's methods, in file order.
     std::optional<program::Type> methodOf = std::nullopt;
     std::vector<std::uint32_t> methods = {};
+    // A struct's fields written `use motion: Body`, lending theirs, in file order (docs/design/embedding.md).
+    std::vector<std::uint32_t> lends = {};
     // A struct's `implements` lines, in file order.
     std::vector<Implemented> implemented = {};
     // An unnamed function, `x => k * x` (function_values.cpp): its first parameter is the function value, holding the
@@ -929,6 +931,11 @@ private:
     program::InstructionId buildWritten(const Operand& written, program::Type type);
     std::optional<Operand> joinedStructs(const Operand& left, const Operand& right);
     Operand metBy(const Operand& side, const Operand& other);
+    // embedding.cpp: what a field written `use motion: Body` lends (docs/design/embedding.md).
+    std::vector<std::uint32_t> partsLending(program::Type type, base::NameId name) const;
+    bool reaches(program::Type type, base::NameId name) const;
+    void addLentNames(program::Type type, std::vector<std::string_view>& names) const;
+    void reportLentByTwo(const Operand& whole, const std::vector<std::uint32_t>& lenders, std::uint32_t node);
     // methods.cpp: methods, and what `mut` parameters are given.
     Operand methodOn(const Operand& receiver, std::uint32_t definition, base::Span nameSpan);
     static std::vector<Operand> withReceiver(const Operand& callee, std::vector<Operand> arguments);

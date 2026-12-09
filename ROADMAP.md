@@ -237,8 +237,8 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: lent methods and fields count for interfaces by themselves: `research-embedding`
         - [x] Decided: a `Ball` never goes where a `Body` is asked; `b.motion` is written: `research-embedding`
         - [x] Decided: building names lent fields directly, or the whole part, never both: `research-embedding`
-        - [ ] `use motion: Body` parsed and stored as a field; `b.position` and `b.step()` reach through it
-        - [ ] A name two parts lend: an error where used alone; the struct's own wins
+        - [x] `use motion: Body` parsed and stored as a field; `b.position` and `b.step()` reach through it
+        - [x] A name two parts lend: an error where used alone; the struct's own wins
         - [ ] Lent methods and fields count for interfaces
         - [ ] Building by lent fields; the part and its field together an error
         - [ ] The warning: a lent method calling a name the struct hides

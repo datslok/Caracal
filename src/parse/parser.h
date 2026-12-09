@@ -141,6 +141,7 @@ private:
     bool openMembers(NodeKind start, Opened block, const std::string& lines, const std::string& has);
     bool parseField();
     bool parseTypedField();
+    void reportUnnamedPart();
     bool parseImplements();
     bool parseRequirement();
     bool parseExpressionLine();
