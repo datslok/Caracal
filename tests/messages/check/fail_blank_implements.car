@@ -10,6 +10,7 @@ Swaps := interface
 Pair[T] := struct
     # message at 16: doesnt-implement: `Pair` implements `Adds`, but `+` isn't defined for a Pair[T] and a Pair[T] (4)
     # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+    # help: to promise it only where `T` implements `Adds`, write `implements Adds where T: Adds`
     implements Adds
     first: T
     second: T
@@ -52,12 +53,14 @@ twice[T: Adds](x: T) := x + x
 print(twice(Sum(1)))
 # message at 13: doesnt-implement: a Sum[bool] doesn't implement `Adds`: `+` isn't defined for a Sum[bool] and a Sum[bool] (9)
 # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+# help: `Sum` implements `Adds` only where `T: Adds`
 print(twice(Sum(true)))
 # A parameter taking the interface itself: the promise doesn't cover a Sum[bool] either.
 shown(x: Adds) := print(x)
 shown(Sum(1))
 # message at 7: doesnt-implement: a Sum[bool] doesn't implement `Adds`: `+` isn't defined for a Sum[bool] and a Sum[bool] (9)
 # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+# help: `Sum` implements `Adds` only where `T: Adds`
 shown(Sum(true))
 
 # A method's own condition missed, at a call taking an interface: the condition named.
@@ -77,3 +80,27 @@ showTotal(Totals(true, false))
 
 # A broken promise is told once, at the struct, not again at each call.
 shown(Pair(true, false))
+
+# No `where` would help, as nothing swaps: none is suggested.
+Lone[T] := struct
+    # message at 16: doesnt-implement: `Lone` implements `Swaps`, but it has no `swapped` (5)
+    # help: `Swaps` asks for `swapped(self) -> ThisType`
+    implements Swaps
+    x: T
+
+# The call's help names only what the `where` adds to the struct's own condition.
+Flip := struct
+    x: i64
+
+    swapped(self) := self
+
+Ranked[T: Swaps] := struct
+    implements Adds where T: Adds
+    x: T
+
+[T: Swaps](a: Ranked[T]) + (b: Ranked[T]) where T: Adds := Ranked(a.x + b.x)
+
+# message at 7: doesnt-implement: a Ranked[Flip] doesn't implement `Adds`: `+` isn't defined for a Ranked[Flip] and a Ranked[Flip] (15)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+# help: `Ranked` implements `Adds` only where `T: Adds`
+shown(Ranked(Flip(1)))

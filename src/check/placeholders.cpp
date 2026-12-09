@@ -111,6 +111,15 @@ bool allFine(const Context& context, const std::vector<std::uint32_t>& interface
 
 } // namespace
 
+// A placeholder made and filled at once, once every first line is read: for a question asked while checking.
+Type Context::placeholderFitting(base::NameId name, std::vector<std::uint32_t> fitted) {
+    const Type type = newPlaceholder(name);
+    if (allFine(*this, fitted)) {
+        fillPlaceholder(*this, type, std::move(fitted));
+    }
+    return type;
+}
+
 /*
  * Each function to check where it is written gets its parameters' types there (FunctionInfo::standIns): the one
  * written, each blank in it its placeholder, or one for a parameter's interface. Functions share the latter, so a
