@@ -291,3 +291,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A struct's kind is made before any filler runs, so `Lone()` keeps each default's own type from the definition (`defaultsAlone`), and waits for the kind it meets, as `Pair(1, 2)` does.
 - `withDefault(p: Pair = Pair(1, 2))` is now refused at the definition: `p` takes a pair of any kind, and `Pair(1, 2)` isn't one of every kind.
 - Planted bugs caught: the default's own type kept, the struct not waiting, a defaults-only blank taken for a clash, the definition's check skipped.
+
+### `research-embedding` (Dec 9 2026)
+
+- Research of twelve languages (EMBEDDING.md): Go lets the outer name win and lent methods fit interfaces, Odin makes every clash an error in the struct; Zig removed `usingnamespace` for hiding where names come from.
+- Six decisions, all the user's (embedding.md): the part is a named field, `use motion: Body`; the struct's own name wins; two parts' shared name an error only where used alone; lent methods count for interfaces; the part written where a `Body` is asked; lent fields named when building.
+- I first recommended a clash with the struct's own name be an error in the struct; the user asked about complex libraries, and every name a library adds could then break its users, so Go's way won.
+- structs.md went over its 20 KB budget; the embedding rules moved to their own topic file.
