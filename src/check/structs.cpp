@@ -80,7 +80,7 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
         candidates.push_back(context.names.text(context.functions[method].name));
     }
     const std::size_t ownNames = candidates.size();
-    addLentNames(whole.type, candidates);
+    addLentNames(whole.type, candidates, true);
     std::vector<diagnostics::Help> help;
     if (const std::optional<std::size_t> closest = closestName(context.names.text(wanted), candidates)) {
         help.push_back(

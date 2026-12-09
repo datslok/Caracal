@@ -151,3 +151,75 @@ print(total(s, Circle(2)), placeOf(s))
     CHECK_EQUAL(run.output, "123.0 4.0\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// Building names lent fields directly, or the whole part (the user's rule); a part's left-out fields take its
+// defaults, and a part's part lends through it.
+TEST(aStructIsBuiltByItsLentFields) {
+    const ProgramRun run = buildAndRun("builtByLent", R"(Point := struct
+    x: f64
+    y: f64 = 9
+
+Body := struct
+    use at: Point
+    mass: f64
+    velocity: f64 = 0
+
+Ball := struct
+    use motion: Body
+    radius: f64
+
+print(Ball(x = 1, mass = 2, radius = 3))
+print(Ball(radius = 3, velocity = 5, mass = 2, y = 4, x = 1))
+print(Ball(motion = Body(Point(1, 2), mass = 6), radius = 3))
+print(Ball(Body(at = Point(7), mass = 1), 2))
+)");
+    CHECK_EQUAL(run.output,
+                R"(Ball(motion = Body(at = Point(x = 1.0, y = 9.0), mass = 2.0, velocity = 0.0), radius = 3.0)
+Ball(motion = Body(at = Point(x = 1.0, y = 4.0), mass = 2.0, velocity = 5.0), radius = 3.0)
+Ball(motion = Body(at = Point(x = 1.0, y = 2.0), mass = 6.0, velocity = 0.0), radius = 3.0)
+Ball(motion = Body(at = Point(x = 7.0, y = 9.0), mass = 1.0, velocity = 0.0), radius = 2.0)
+)");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A part with the struct's blank takes its kind from the lent fields given, as `Pair(1.5, 4)` would.
+TEST(aPartWithABlankIsBuiltByItsLentFields) {
+    const ProgramRun run = buildAndRun("lentBlank", R"(Pair[T] := struct
+    low: T
+    high: T
+
+Box[T] := struct
+    use limits: Pair[T]
+    label: i64
+
+print(Box(low = 1.5, high = 4, label = 7))
+print(Box[f32](low = 1, high = 2, label = 0))
+print(Box(label = 3, high = 2, low = 1).high)
+)");
+    CHECK_EQUAL(run.output, R"(Box(limits = Pair(low = 1.5, high = 4.0), label = 7)
+Box(limits = Pair(low = 1.0, high = 2.0), label = 0)
+2
+)");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Each named value is worked out once, in the order written, as any call's arguments.
+TEST(lentFieldsAreWorkedOutInTheOrderWritten) {
+    const ProgramRun run = buildAndRun("lentOrder", R"(Body := struct
+    position: f64
+    mass: f64
+
+Ball := struct
+    use motion: Body
+    radius: f64
+
+said(n: f64) -> f64 :=
+    print(n)
+    return n
+
+b := Ball(radius = said(1), mass = said(2), position = said(3))
+print(b.position, b.mass, b.radius)
+)");
+    CHECK_EQUAL(run.output, "1.0\n2.0\n3.0\n3.0 2.0 1.0\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}

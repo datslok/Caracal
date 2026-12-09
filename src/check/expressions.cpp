@@ -1643,8 +1643,15 @@ void BodyChecker::reportWrongArgument(const FunctionInfo& called, std::size_t pa
                    std::format("{}, but this is {}", takes, describeOperand(argument)), std::move(help));
 }
 
-Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& written, base::Span callSpan) {
+Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& asWritten, base::Span callSpan) {
     const FunctionInfo& called = context.functions[callee.id];
+    // A struct built by the fields its parts lend, `Ball(position = p)`, is given each part (docs/design/embedding.md).
+    std::optional<std::vector<Operand>> withParts;
+    if (called.builds && !called.lends.empty() &&
+        !(withParts = withLentFieldsBuilt(called, callee, asWritten, callSpan))) {
+        return {.kind = OperandKind::error};
+    }
+    const std::vector<Operand>& written = withParts ? *withParts : asWritten;
     const std::string_view name = context.nameOf(called);
     const std::size_t count = called.parameterTypes.size();
     if (const std::optional<Operand> named = reportedNamedForAsked(called, written)) {

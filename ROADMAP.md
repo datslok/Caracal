@@ -240,7 +240,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] `use motion: Body` parsed and stored as a field; `b.position` and `b.step()` reach through it
         - [x] A name two parts lend: an error where used alone; the struct's own wins
         - [x] Lent methods and fields count for interfaces
-        - [ ] Building by lent fields; the part and its field together an error
+        - [x] Building by lent fields; the part and its field together an error
         - [ ] The warning: a lent method calling a name the struct hides
         - [ ] The lesson on structs shows it
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type

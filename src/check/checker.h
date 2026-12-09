@@ -936,7 +936,15 @@ private:
     bool reaches(program::Type type, base::NameId name) const;
     program::Type holderOf(program::Type type, base::NameId name) const;
     bool lentByTwo(program::Type type, const FunctionInfo& asked, Fit& fit) const;
-    void addLentNames(program::Type type, std::vector<std::string_view>& names) const;
+    std::vector<std::string_view> lenderNames(program::Type type, const std::vector<std::uint32_t>& lenders) const;
+    std::optional<std::vector<Operand>> withLentFieldsBuilt(const FunctionInfo& called, const Operand& callee,
+                                                            const std::vector<Operand>& written, base::Span callSpan);
+    bool givenWhole(const std::vector<Operand>& written, std::uint32_t part, base::NameId name) const;
+    Operand buildPart(const FunctionInfo& called, program::Type part, const std::vector<Operand>& fields,
+                      base::Span calleeSpan, base::Span callSpan);
+    void reportNoFieldNorLent(program::Type type, const Operand& argument);
+    void reportLentByTwoBuilt(program::Type type, const std::vector<std::uint32_t>& lenders, const Operand& argument);
+    void addLentNames(program::Type type, std::vector<std::string_view>& names, bool methodsToo) const;
     void reportLentByTwo(const Operand& whole, const std::vector<std::uint32_t>& lenders, std::uint32_t node);
     // methods.cpp: methods, and what `mut` parameters are given.
     Operand methodOn(const Operand& receiver, std::uint32_t definition, base::Span nameSpan);

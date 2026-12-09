@@ -71,3 +71,26 @@ Twice := struct
 # message at 14: doesnt-implement: a Ball doesn't implement `Placed`: its `position` is lent by both `motion` and `shape` (1)
 # help: `Placed` asks for `position: f64`
 z := placeOf(b)
+
+# Building: a lent field named, or the whole part, never both; a name two parts lend goes through its part.
+Rolling := struct
+    use motion: Body
+    spin: f64
+
+# message at 36: given-twice: `position` is given twice: `motion` holds it too (8)
+r1 := Rolling(motion = Body(1, 2), position = 3, spin = 0)
+# message at 7: missing-argument: `position` is missing (7)
+r2 := Rolling(velocity = 2, spin = 0)
+# message at 7: missing-argument: `motion` is missing (7)
+r3 := Rolling(spin = 0)
+# message at 12: lent-by-two: `position` is lent by both `motion` and `shape` (8)
+# help: give it through its part: `motion = Body(position = ...)` or `shape = Circle(position = ...)`
+r4 := Ball(position = 1, velocity = 2, radius = 3)
+# message at 15: unknown-parameter: `Rolling` has no field `positon`, nor does a part lend one (7)
+# help: did you mean `position`?
+# fix maybe: 15 (7) "position"
+r5 := Rolling(positon = 1, velocity = 2, spin = 0)
+# message at 7: wrong-argument-count: `Rolling` has 2 fields, but was given 3 (7)
+r6 := Rolling(1, 2, 3)
+# message at 27: given-twice: `position` is given twice: `motion` holds it too (8)
+r7 := Rolling(Body(1, 2), position = 3, spin = 0)

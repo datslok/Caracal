@@ -1,4 +1,5 @@
 #include "check/checker.h"
+#include "check/suggest.h"
 
 #include <algorithm>
 #include <format>
@@ -11,6 +12,25 @@
 namespace check {
 
 using program::Type;
+
+namespace {
+
+// "`position` is lent by both `motion` and `shape`"
+std::string lentBy(std::string_view name, const std::vector<std::string_view>& parts) {
+    return std::format("`{}` is lent by {}{}", name, parts.size() == 2 ? "both " : "", listed(parts));
+}
+
+// "`a`, `b` or `c`"
+std::string eitherOf(const std::vector<std::string>& choices) {
+    std::string text;
+    for (std::size_t index = 0; index < choices.size(); ++index) {
+        const char* before = index == 0 ? "" : index + 1 == choices.size() ? " or " : ", ";
+        text += std::format("{}`{}`", before, choices[index]);
+    }
+    return text;
+}
+
+} // namespace
 
 // The struct's `use` fields that reach the name, in file order: more than one, and it is reached only through each.
 std::vector<std::uint32_t> BodyChecker::partsLending(Type type, base::NameId name) const {
@@ -46,6 +66,14 @@ Type BodyChecker::holderOf(Type type, base::NameId name) const {
     return lenders.size() == 1 ? holderOf(context.program.types.shape(type).parts[lenders.front()], name) : type;
 }
 
+std::vector<std::string_view> BodyChecker::lenderNames(Type type, const std::vector<std::uint32_t>& lenders) const {
+    std::vector<std::string_view> parts;
+    for (const std::uint32_t part : lenders) {
+        parts.push_back(context.names.text(context.program.types.shape(type).names[part]));
+    }
+    return parts;
+}
+
 // An interface asks for a name two parts lend: the struct doesn't fit, as `b.position` alone is an error.
 bool BodyChecker::lentByTwo(Type type, const FunctionInfo& asked, Fit& fit) const {
     if (!context.program.types.isStruct(type)) {
@@ -55,18 +83,13 @@ bool BodyChecker::lentByTwo(Type type, const FunctionInfo& asked, Fit& fit) cons
     if (lenders.size() < 2) {
         return false;
     }
-    std::vector<std::string_view> parts;
-    for (const std::uint32_t part : lenders) {
-        parts.push_back(context.names.text(context.program.types.shape(type).names[part]));
-    }
-    fit.misfits.push_back({.asked = &asked,
-                           .why = std::format("its `{}` is lent by {}{}", context.names.text(asked.name),
-                                              parts.size() == 2 ? "both " : "", listed(parts))});
+    fit.misfits.push_back(
+        {.asked = &asked, .why = "its " + lentBy(context.names.text(asked.name), lenderNames(type, lenders))});
     return true;
 }
 
-// Every name the struct's parts lend, for a misspelt one's closest.
-void BodyChecker::addLentNames(Type type, std::vector<std::string_view>& names) const {
+// Every name the struct's parts lend, for a misspelt one's closest: their methods too, when one may be meant.
+void BodyChecker::addLentNames(Type type, std::vector<std::string_view>& names, bool methodsToo) const {
     const program::BuiltType& shape = context.program.types.shape(type);
     for (const std::uint32_t part : structInfo(type).lends) {
         const Type held = shape.parts[part];
@@ -76,35 +99,146 @@ void BodyChecker::addLentNames(Type type, std::vector<std::string_view>& names) 
         for (const base::NameId name : context.program.types.shape(held).names) {
             names.push_back(context.names.text(name));
         }
-        for (const std::uint32_t method : structInfo(held).methods) {
+        for (const std::uint32_t method : methodsToo ? structInfo(held).methods : std::vector<std::uint32_t>{}) {
             names.push_back(context.names.text(context.functions[method].name));
         }
-        addLentNames(held, names);
+        addLentNames(held, names, methodsToo);
     }
 }
 
 // `b.position` when `motion` and `shape` both lend one: each is written through its part.
 void BodyChecker::reportLentByTwo(const Operand& whole, const std::vector<std::uint32_t>& lenders, std::uint32_t node) {
-    const std::vector<base::NameId>& names = context.program.types.shape(whole.type).names;
     const std::string_view wanted = context.names.text(context.nameAt(node));
     const std::string_view written = context.textOf(whole.span);
-    std::vector<std::string_view> parts;
+    const std::vector<std::string_view> parts = lenderNames(whole.type, lenders);
     std::vector<std::string> throughEach;
-    for (const std::uint32_t part : lenders) {
-        parts.push_back(context.names.text(names[part]));
-        throughEach.push_back(std::format("{}.{}.{}", written, parts.back(), wanted));
+    for (const std::string_view part : parts) {
+        throughEach.push_back(std::format("{}.{}.{}", written, part, wanted));
     }
-    std::string help = "write it through its part:";
-    for (std::size_t index = 0; index < throughEach.size(); ++index) {
-        help += std::format("{} `{}`",
-                            index == 0                        ? ""
-                            : index + 1 == throughEach.size() ? " or"
-                                                              : ",",
-                            throughEach[index]);
+    context.report(diagnostics::Kind::lentByTwo, context.nodeSpan(node), lentBy(wanted, parts),
+                   {{.text = "write it through its part: " + eitherOf(throughEach)}});
+}
+
+/*
+ * `Ball(position = p, radius = r)`: the lent fields named are handed to their part, built as `Body(position = p)`
+ * would be, so its left-out fields take its defaults and its own parts lend in turn (the user's rule). The values were
+ * worked out in the order written; the part takes the place of its first. Nothing, when a mistake was told.
+ */
+std::optional<std::vector<Operand>> BodyChecker::withLentFieldsBuilt(const FunctionInfo& called, const Operand& callee,
+                                                                     const std::vector<Operand>& written,
+                                                                     base::Span callSpan) {
+    const Type type = *called.builds;
+    // Copied: building a part may make new types, moving the shapes.
+    const std::vector<base::NameId> names = context.program.types.shape(type).names;
+    const std::vector<Type> fieldTypes = context.program.types.shape(type).parts;
+    std::vector<std::vector<Operand>> forPart(names.size());
+    std::vector<std::size_t> partPlace(names.size());
+    std::vector<Operand> arguments;
+    bool unknown = false;
+    for (const Operand& argument : written) {
+        const bool lent = argument.argumentName && !std::ranges::contains(names, *argument.argumentName);
+        const std::vector<std::uint32_t> lenders =
+            lent ? partsLending(type, *argument.argumentName) : std::vector<std::uint32_t>{};
+        if (lent && lenders.empty()) {
+            reportNoFieldNorLent(type, argument);
+            unknown = true;
+            continue;
+        }
+        if (lenders.empty()) {
+            arguments.push_back(argument);
+            continue;
+        }
+        if (lenders.size() > 1) {
+            reportLentByTwoBuilt(type, lenders, argument);
+            return std::nullopt;
+        }
+        if (forPart[lenders.front()].empty()) {
+            partPlace[lenders.front()] = arguments.size();
+            arguments.push_back({});
+        }
+        forPart[lenders.front()].push_back(argument);
     }
-    context.report(diagnostics::Kind::lentByTwo, context.nodeSpan(node),
-                   std::format("`{}` is lent by {}{}", wanted, parts.size() == 2 ? "both " : "", listed(parts)),
-                   {{.text = help}});
+    if (unknown) {
+        return std::nullopt;
+    }
+    for (std::uint32_t part = 0; part < names.size(); ++part) {
+        if (forPart[part].empty()) {
+            continue;
+        }
+        if (givenWhole(written, part, names[part])) {
+            const Operand& first = forPart[part].front();
+            context.report(diagnostics::Kind::givenTwice, first.argumentNameSpan,
+                           std::format("`{}` is given twice: `{}` holds it too",
+                                       context.names.text(*first.argumentName), context.names.text(names[part])));
+            return std::nullopt;
+        }
+        Operand built = buildPart(called, fieldTypes[part], forPart[part], callee.span, callSpan);
+        if (built.kind == OperandKind::error) {
+            return std::nullopt;
+        }
+        built.argumentName = names[part];
+        built.argumentNameSpan = forPart[part].front().argumentNameSpan;
+        arguments[partPlace[part]] = built;
+    }
+    return arguments;
+}
+
+// Whether the call gives the part itself, by position or by its name.
+bool BodyChecker::givenWhole(const std::vector<Operand>& written, std::uint32_t part, base::NameId name) const {
+    std::size_t unnamed = 0;
+    while (unnamed < written.size() && !written[unnamed].argumentName) {
+        ++unnamed;
+    }
+    return part < unnamed || std::ranges::contains(written, std::optional(name), &Operand::argumentName);
+}
+
+// A part built from its lent fields: one with the struct's blank, `use limits: Pair[T]`, takes its kind from them. A
+// lent field left out is told at the struct's name, `Ball`, where the call is written.
+Operand BodyChecker::buildPart(const FunctionInfo& called, Type part, const std::vector<Operand>& fields,
+                               base::Span calleeSpan, base::Span callSpan) {
+    const Operand builder =
+        context.holdsBlank(called, part)
+            ? Operand{.kind = OperandKind::structWithBlanks,
+                      .span = calleeSpan,
+                      .id = context.program.types.shape(part).definition}
+            : Operand{.kind = OperandKind::function, .span = calleeSpan, .id = context.structDefinition(part)};
+    Operand built = callFunction(builder, fields, callSpan);
+    built.span = fields.front().span;
+    return built;
+}
+
+// `Ball(positon = 1)`: neither a field nor lent; the closest of both is offered.
+void BodyChecker::reportNoFieldNorLent(Type type, const Operand& argument) {
+    const std::string_view typed = context.names.text(*argument.argumentName);
+    std::vector<std::string_view> candidates;
+    for (const base::NameId name : context.program.types.shape(type).names) {
+        candidates.push_back(context.names.text(name));
+    }
+    addLentNames(type, candidates, false);
+    std::vector<diagnostics::Help> help;
+    if (const std::optional<std::size_t> closest = closestName(typed, candidates)) {
+        help.push_back({.text = std::format("did you mean `{}`?", candidates[*closest]),
+                        .fix = diagnostics::Fix{.edits = {{.span = argument.argumentNameSpan,
+                                                           .text = std::string(candidates[*closest])}}}});
+    }
+    context.report(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
+                   std::format("`{}` has no field `{}`, nor does a part lend one",
+                               context.names.text(context.program.types.shape(type).structName), typed),
+                   std::move(help));
+}
+
+// `Ball(position = 1)` when `motion` and `shape` both lend `position`: it is given through its part.
+void BodyChecker::reportLentByTwoBuilt(Type type, const std::vector<std::uint32_t>& lenders, const Operand& argument) {
+    const std::string_view wanted = context.names.text(*argument.argumentName);
+    const std::vector<std::string_view> parts = lenderNames(type, lenders);
+    std::vector<std::string> throughEach;
+    for (std::size_t index = 0; index < parts.size(); ++index) {
+        const Type held = context.program.types.shape(type).parts[lenders[index]];
+        throughEach.push_back(std::format("{} = {}({} = ...)", parts[index],
+                                          context.names.text(context.program.types.shape(held).structName), wanted));
+    }
+    context.report(diagnostics::Kind::lentByTwo, argument.argumentNameSpan, lentBy(wanted, parts),
+                   {{.text = "give it through its part: " + eitherOf(throughEach)}});
 }
 
 } // namespace check
