@@ -36,7 +36,7 @@ std::uint32_t Context::addOrdered(base::NameId name) {
 }
 
 // Whether `<` or `<=` compares the two: what `comparison` would accept.
-bool BodyChecker::comparesInOrder(lex::TokenKind symbol, Type left, Type right) const {
+bool BodyChecker::comparesInOrder(lex::TokenKind symbol, Type left, Type right) {
     if (program::isNumber(left) && program::isNumber(right)) {
         return true;
     }
@@ -81,9 +81,8 @@ Operand BodyChecker::orderComparison(lex::TokenKind op, base::Span opSpan, const
         reportNoOrder(op, opSpan, left, right);
         return broken;
     }
-    const std::vector<std::optional<Type>> types = context.functions[fitting.front()].parameterTypes;
-    const Operand leftValue = workedOut(left, *types[swaps ? 1 : 0]);
-    const Operand rightValue = workedOut(right, *types[swaps ? 0 : 1]);
+    const Operand leftValue = workedOut(left, comparedAs(fitting.front(), swaps ? 1 : 0, sides));
+    const Operand rightValue = workedOut(right, comparedAs(fitting.front(), swaps ? 0 : 1, sides));
     Operand answer =
         ownOperator(symbol, opSpan, swaps ? std::vector{rightValue, leftValue} : std::vector{leftValue, rightValue});
     if (answer.kind != OperandKind::value) {
@@ -161,9 +160,21 @@ std::string Context::lessEqualLine(const FunctionInfo& less) const {
         body = std::format("{} {}= {}", textOf(joined(nodeSpan(first), nodeSpan(first + 1))), textOf(nodeSpan(last)),
                            textOf(joined(nodeSpan(first + 2), nodeSpan(first + 3))));
     }
-    const std::string type = program.types.name(*less.parameterTypes[0], names);
-    return std::format("({}: {}) <= ({}: {}) := {}", names.text(less.parameterNames[0]), type,
-                       names.text(less.parameterNames[1]), type, body);
+    // Its blanks and `where` as written, `[T: Ordered]`.
+    std::string blanks;
+    std::string where;
+    const TreeShape shape(tree, less.nodes);
+    for (auto at = static_cast<std::uint32_t>(less.nodes.begin); at < less.bodyBegin; ++at) {
+        const parse::NodeKind kind = node(at).kind;
+        if (kind == parse::NodeKind::blanksStart) {
+            blanks = std::string(textOf(joined(nodeSpan(at), nodeSpan(shape.closingOf(at)))));
+        } else if (kind == parse::NodeKind::whereStart) {
+            where = std::format(" {}", textOf(joined(nodeSpan(at), nodeSpan(shape.closingOf(at)))));
+        }
+    }
+    const std::string type = program.types.name(sideAsWritten(less, 0), names);
+    return std::format("{}({}: {}) <= ({}: {}){} := {}", blanks, names.text(less.parameterNames[0]), type,
+                       names.text(less.parameterNames[1]), type, where, body);
 }
 
 // The user's choice: `<=` made from a `<` that looks at fewer fields than `==` does. Two that differ only in the others

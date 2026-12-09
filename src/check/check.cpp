@@ -64,7 +64,7 @@ bool changesName(const Context& context, std::uint32_t node) {
 bool mayDefineOperator(const Context& context, std::uint32_t node) {
     const lex::TokenKind start = context.tokenKind(node);
     if (context.node(node).kind != parse::NodeKind::errorStatement ||
-        (start != lex::TokenKind::leftParen && start != lex::TokenKind::minus)) {
+        (start != lex::TokenKind::leftParen && start != lex::TokenKind::minus && start != lex::TokenKind::leftSquare)) {
         return false;
     }
     for (lex::TokenIndex token = context.node(node).token;; ++token.value) {
@@ -184,9 +184,15 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
             continue;
         }
         if (context.tokenKind(first) != lex::TokenKind::name) {
-            // An operator's definition: its symbol is the second node's (parse/node_kinds.def).
-            context.functions.push_back(
-                {.symbol = context.tokenKind(first + 1), .nodes = statement, .nameSpan = context.nodeSpan(first + 1)});
+            // An operator's definition: its symbol is its parametersStart's, after its blanks (parse/node_kinds.def).
+            std::uint32_t symbol = first + 1;
+            if (context.node(symbol).kind == parse::NodeKind::blanksStart) {
+                symbol = TreeShape(context.tree, statement).closingOf(symbol) + 1;
+            }
+            context.functions.push_back({.symbol = context.tokenKind(symbol),
+                                         .nodes = statement,
+                                         .name = {},
+                                         .nameSpan = context.nodeSpan(symbol)});
             continue;
         }
         FunctionInfo info = {.nodes = statement, .name = context.nameAt(first), .nameSpan = context.nodeSpan(first)};

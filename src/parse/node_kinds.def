@@ -44,7 +44,7 @@ CARACAL_NODE(elseStart, 0, elseStart)
 CARACAL_NODE(whileStart, 0, whileStart)
 CARACAL_NODE(forStart, 0, forStart)
 // At the function's name; for an operator's definition, `(v: Vec2) * (k: f64) := ...`, at the line's first token, its
-// parametersStart at the operator.
+// parametersStart at the operator, after its blanks if any, `[T](a: Pair[T]) + ...`.
 CARACAL_NODE(functionStart, 0, functionStart)
 CARACAL_NODE(parametersStart, 0, parametersStart)
 // At the `[` of a function's or a struct's blanks, `[T: Adds]`, and at a function's `where`; a blank at its name, then

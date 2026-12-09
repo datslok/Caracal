@@ -294,7 +294,11 @@ void BodyChecker::reportBlankClash(const FunctionInfo& called, const Blank& blan
         const std::string otherType = describeBlankArgument(other);
         const std::string type = describeBlankArgument(clashing);
         std::string message;
-        if (other.whole && clashing.whole) {
+        if (otherType == type) {
+            // Two blanks of one name, as two `p: Pair` parameters have: each a pair of its own type.
+            message = std::format("`{}` is one type, but `{}` and `{}` may hold two different types", blankName,
+                                  context.textOf(other.span), context.textOf(clashing.span));
+        } else if (other.whole && clashing.whole) {
             message = std::format("`{}` and `{}` are both `{}`, one type, but `{}` is {} and `{}` is {}", otherName,
                                   name, blankName, otherName, otherType, name, type);
         } else if (other.parameter == clashing.parameter) {

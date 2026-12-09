@@ -149,7 +149,17 @@ std::optional<Number> arithmetic(const std::string& op, const Value& left, const
     return Number{.type = result, .value = workedOut(op, left.number, right.number)};
 }
 
+// `+` is defined for every kind of `Couple`, with a blank (structs.md); every couple here holds 1.0 and 2.5.
+bool addsCouples(const std::string& op, const Value& left, const Value& right) {
+    return op == "+" && left.type == "Couple[f64]" && right.type == "Couple[f64]";
+}
+
+const std::string coupleSum = "Couple(first = 2.0, second = 5.0)";
+
 Answer arithmeticAnswer(const std::string& op, const Value& left, const Value& right) {
+    if (addsCouples(op, left, right)) {
+        return coupleSum;
+    }
     const std::optional<Number> number = arithmetic(op, left, right);
     return number ? std::optional(shown(number->value, number->type)) : std::nullopt;
 }
@@ -178,6 +188,9 @@ Answer wrapAnswer(const std::string& op, const Value& left, const Value& right) 
 
 // `x := left` then `x += right`: x keeps its type, so the answer must have it.
 Answer changeAnswer(const std::string& op, Value left, const Value& right) {
+    if (addsCouples(op, left, right)) {
+        return coupleSum;
+    }
     if (isNumber(left) && isWritten(left)) {
         left.type = left.sort == Sort::decimal ? "f64" : "i64";
     }
@@ -343,7 +356,7 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
         const std::optional<Number> number = arithmetic(op, own, own);
         return number && number->type == type;
     };
-    addFit("adds", gives("+", ownType));
+    addFit("adds", gives("+", ownType) || addsCouples("+", value, value));
     addFit("divides", gives("/", "f64"));
     addFit("powers", gives("^", ownType));
     addFit("meetsDecimal", isNumber(value) && ownType != "f32");
@@ -438,6 +451,7 @@ Spot := struct
 Couple[T] := struct
     first: T
     second: T
+[T: Adds](a: Couple[T]) + (b: Couple[T]) := Couple(a.first + b.first, a.second + b.second)
 )";
     std::vector<Value> left;
     std::vector<Value> right;

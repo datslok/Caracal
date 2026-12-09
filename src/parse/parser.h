@@ -129,6 +129,7 @@ private:
     bool parseFunctionBody();
     std::optional<lex::TokenIndex> operatorDefined() const;
     std::uint32_t afterBrackets(std::uint32_t index) const;
+    std::uint32_t afterBlanks(std::uint32_t index) const;
     bool parseOperatorDefinition(lex::TokenIndex symbol);
     bool parseOperatorSides(lex::TokenIndex symbol);
     bool parseOperatorSide();
