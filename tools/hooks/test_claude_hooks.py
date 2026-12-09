@@ -589,6 +589,32 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
 
+# The session-start check (SessionStart): mistakes at 3 still waiting for the user's answer, shown to both.
+class UndecidedMistakesAtStart(unittest.TestCase):
+    def project(self, mistakes):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        root = Path(folder.name)
+        (root / "docs").mkdir()
+        (root / "docs" / "MISTAKES.md").write_text(mistakes, encoding="utf-8", newline="\n")
+        return root
+
+    def test_undecided_ones_reach_claude_and_the_user(self):
+        root = self.project("| Mistake | Count | Last | Fix |\n|---|---|---|---|\n| Stray cat | 3 | Dec 9 2026 | x |\n")
+        result = run_hook("session-start", {}, root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        answer = json.loads(result.stdout)
+        self.assertEqual(answer["hookSpecificOutput"]["hookEventName"], "SessionStart")
+        self.assertIn("Stray cat", answer["hookSpecificOutput"]["additionalContext"])
+        self.assertIn("Stray cat", answer["systemMessage"])
+
+    def test_none_undecided_says_nothing(self):
+        root = self.project("| Mistake | Count | Last | Fix |\n|---|---|---|---|\n"
+                            "| Stray cat | 3 | Dec 9 2026 | the user approved: a hook |\n")
+        result = run_hook("session-start", {}, root)
+        self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
+
+
 if __name__ == "__main__":
     # The report on stdout: PowerShell 5.1 wraps a program's stderr in error records, which clutter the suite's log.
     unittest.main(testRunner=unittest.TextTestRunner(stream=sys.stdout, verbosity=1))

@@ -201,6 +201,7 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] Found by it: `adder[T: Times](k: T) := x => k + x` was accepted with no `+` asked for; refused: `asked-in-unnamed`
     - [x] Found by it: a mistake in an uncalled `x => ...` was told once per body that made it, up to three times
 - [x] One shared tool plants bugs; it and the message updater start `tests.exe` from any Python (testing.md): `plant-tool`
+- [x] Mistakes at 3 left undecided are shown each session (docs-check.md): `mistake-proposals-check`
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
         - [x] The blank goes after the name, `Pair[T] := struct` (structs.md): `decide-struct-blank`

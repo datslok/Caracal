@@ -309,3 +309,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The warning follows the part's methods called on `self`, so a hidden field reached through `run` → `step` is warned; a plant taking any `x.name` for `self.name` went uncaught until a method reading `other.position` joined the message test.
 - `use inner: T` was accepted in silence: a blank's stand-in counts as a struct inside the checker. Refused.
 - Planted bugs caught: 21 of 21, two only after a test was added for them. Interface fitting was written before its tests (MISTAKES.md).
+
+### `mistake-proposals-check` (Dec 9 2026)
+
+- Four fixes proposed at 3 sat in the mistakes table's last column; the user had never seen them. A SessionStart hook now shows each line at 3 without "the user approved" or "declined", to Claude and the user.
+- The test lives with the docs check (`undecided_mistakes`), which the hook imports, so the table is read in one place; `--report` lists them too.
+- Planted bug caught: `<=` for `<` at the mark, 2 failures.

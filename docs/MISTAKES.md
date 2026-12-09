@@ -3,6 +3,7 @@
 What can still go wrong in Claude's work on Caracal, since only remembering prevents it: a shell that crashes, a command eaten, a bug made, a tool misread. Those something automatic now stops: [MISTAKES_FIXED.md](MISTAKES_FIXED.md).
 
 - **Rule (the user's, Dec 3 2026):** each goes here when it happens; one already here gets its count raised and its date updated. At 3, Claude proposes a rule, a skill or a hook that prevents it, and the line says which one was made.
+- **Rule (the user's, Dec 9 2026): a fix at 3 is asked as its own question,** headed "Decision needed: mistake at 3", with options and a recommendation, never tucked into a summary or this table. The line records "the user approved" or "the user declined"; until it does, the session-start hook shows it each session.
 - **Rule (the user's, Dec 8 2026): a mistake a hook, check or test stops is not counted,** and its line moves to the fixed file. One that gets through anyway moves back here, its count raised. Search both files before adding a line.
 - Counts before Dec 3 2026 weren't kept: those mistakes start at 1, noted "earlier".
 

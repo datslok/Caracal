@@ -4,6 +4,7 @@ Mistakes in Claude's work that a hook, check or test now stops; the rules for bo
 
 | Mistake | Count | Last | What prevents it |
 |---|---|---|---|
+| Fixes for mistakes at 3 proposed only in the table's last column or in passing at a turn's end, never asked; the user never saw four of them | 4 | Dec 9 2026 | Hook (`mistake-proposals-check`): each session starts by showing every line at 3 without "the user approved" or "declined"; such a fix is asked as its own question (MISTAKES.md's rule) |
 | The Bash tool turns `\n` inside heredoc'd Python into real newlines, breaking C++ string escapes written that way; the third time, the user caught it | 3 | Dec 3 2026 | Hook (`mistake-hooks`): a heredoc whose body holds a backslash is blocked; use Write or Edit |
 | The branch hook checks a command before it runs, so `git checkout -b x && … git commit` in one command is refused as a commit on `main` | 3 | Dec 3 2026 | Hook (`mistake-hooks`): a branch made earlier in the command, joined by `&&`, counts; otherwise the refusal says to join with `&&` |
 | `git switch -c x && cat >> f <<'EOF'` … `EOF` then `git commit` in one command: the line after a heredoc's end starts a new chain, so the branch hook saw a commit on `main` and blocked the whole command | 1 | Dec 4 2026 | Make the branch in its own command before a heredoc |
