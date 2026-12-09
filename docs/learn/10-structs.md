@@ -85,10 +85,45 @@ found 1 error
 
 A plain function works the same way: `stop(b: mut Ball) := b.speed = 0` may change the ball it is given, and `stop(b: Ball)` may not. So when a function you call has no `mut`, your value comes back as it went in.
 
+## A struct inside a struct
+
+Anything that falls has a height and a speed, not only balls. Write that once, as a `Body`, and let a ball use it:
+
+```car
+Body := struct
+    height: f64
+    speed: f64 = 0.0
+
+    fall(self: mut, dt: f64) :=
+        self.speed -= 9.81 * dt
+        self.height += self.speed * dt
+
+Ball := struct
+    use motion: Body
+    radius: f64
+
+ball := Ball(height = 20, radius = 0.1)
+ball.fall(0.1)
+print(ball.height, ball.radius)
+print(ball.motion, decimals = 3)
+```
+
+```output
+19.9019 0.1
+Body(height = 19.902, speed = -0.981)
+```
+
+- **`use motion: Body`** is a field like any other, and it lends the ball Body's fields and methods: `ball.height` means `ball.motion.height`, and `ball.fall(0.1)` means `ball.motion.fall(0.1)`.
+- **Building** names the lent fields directly, as above, or the whole part: `Ball(motion = Body(20), radius = 0.1)`.
+- **The ball's own names win.** Give `Ball` its own `fall` and `ball.fall` is that one, while Body's methods keep calling Body's own; the compiler warns where that could surprise you.
+- **Where a `Body` is asked for, write `ball.motion`.** A function taking an interface takes the ball itself, lent methods and all.
+- **Two parts lending one name,** say a `shape` with its own `height`: `ball.height` is then an error, and `ball.motion.height` says which.
+
 ## Try it
 
 - Build a ball with `Ball()`. What does the message say is missing?
 - Give `Ball` a method `bounce(self: mut)` that turns the speed round when the ball is below 0 and still falling.
 - Run the fall for 20 steps with a `bounce` inside the loop. Does the ball come back up?
+- Give the last `Ball` a field `height` of its own. Which height does `ball.fall(0.1)` change, and what does the compiler warn?
 
 **Next:** [Operators](11-operators.md)

@@ -94,8 +94,8 @@ Short lessons, one page each, with programs to predict and then run. To run them
 
 Caracal is young: good for small programs with numbers, not yet for a game.
 
-- **Works today, on Windows:** whole numbers and decimals of every size from `i8` to `f64`, variables and constants, `if` and loops, functions with default and named arguments, functions as values (`x => x^2`), tuples, structs with methods and operators of their own, interfaces, functions and structs with a blank (`Pair[T]`), intervals, the everyday maths functions, and tables of numbers.
-- **Next:** interfaces, lists and text, with a thousand particles bouncing in a box as the goal.
+- **Works today, on Windows:** whole numbers and decimals of every size from `i8` to `f64`, variables and constants, `if` and loops, functions with default and named arguments, functions as values (`x => x^2`), tuples, structs with methods and operators of their own, a struct lending another's fields and methods (`use motion: Body`), interfaces, functions and structs with a blank (`Pair[T]`), intervals, the everyday maths functions, and tables of numbers.
+- **Next:** lists and text, with a thousand particles bouncing in a box as the goal.
 - **Later:** modules, whole-array maths, plotting, then Linux and ClowderOS.
 
 Two big ideas are decided but not built:

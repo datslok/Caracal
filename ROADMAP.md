@@ -230,7 +230,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] At the definition: `[T](value: T = 0)` refused, `[T: Numeric]` fine
         - [x] A call leaving it out: `T` from the others, the default as if written there, else from it alone
         - [x] A struct: `Lone()` takes its kind from the default, or from what it meets
-    - [ ] `use body: Body` inside a struct, lending its fields and methods (embedding.md, [research](docs/research/EMBEDDING.md))
+    - [x] `use body: Body` inside a struct, lending its fields and methods (embedding.md, [how](docs/architecture/embedding.md)): `embedding`
         - [x] Decided: the part is a field named by its writer, `use motion: Body` (embedding.md): `research-embedding`
         - [x] Decided: the struct's own name wins; a lent method calling a hidden one warns: `research-embedding`
         - [x] Decided: a name two parts lend is an error only where used alone: `research-embedding`
@@ -242,7 +242,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Lent methods and fields count for interfaces
         - [x] Building by lent fields; the part and its field together an error
         - [x] The warning: a lent method calling a name the struct hides
-        - [ ] The lesson on structs shows it
+        - [x] The lesson on structs shows it
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
 - [ ] Lists, windows and `last`
     - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")

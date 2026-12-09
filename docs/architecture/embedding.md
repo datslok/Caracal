@@ -1,0 +1,12 @@
+# Embedding, in the compiler
+
+Covers: `src/check/embedding.cpp`, `tests/embedding_test.cpp`, `tests/messages/check/fail_embedding.car`
+
+How `use motion: Body` lends a struct its part's fields and methods. Decided in [docs/design/embedding.md](../design/embedding.md); [research](../research/EMBEDDING.md); other structs: [structs.md](structs.md).
+
+- **A part is a field with a mark.** The parser skips the `use` (`parseField`), so the part is laid out and built as any field; the checker sees the word before the field's name (`readLender`) and lists the field in `FunctionInfo::lends`, which each kind of a struct with a blank copies (`giveFields`). Only a struct lends: a number, a tuple or a bare `T` is `use-needs-struct`. `use Body` without a name is `use-needs-name`, its fix naming the part after its type.
+- **Reading `b.x`** (`fieldNamed`): the struct's own field, then its own method, then the one part that reaches `x` (`partsLending`, `reaches`), read through it as `b.motion.x` would be, so a change writes in place and a `mut` method takes the part's address. A part reaches what its own fields, methods and parts give, so the struct's own name wins at every depth. Two parts reaching it is `lent-by-two` where used alone.
+- **Interfaces:** a field or method asked for is looked for on the struct holding it (`holderOf`), the part's own as its `self`; one two parts lend fits none.
+- **Building by lent fields** (`withLentFieldsBuilt`): named arguments that are no field of the struct are gathered by the part reaching them, each part built by the same call as `Body(position = p)` (`buildPart`) and put where its first field was, so its defaults, its own parts and every check are the call's own. A part with the struct's blank, `use limits: Pair[T]`, is built from the generic struct and takes its kind from the fields. The part and one of its fields both given is `given-twice`; a name neither a field nor lent gets the closest of both.
+- **The warning** (`warnHiddenFromLent`): at a call reaching a lent method through the struct, the names the method uses on `self`, followed into the part's own methods it calls there (`addUsedOnSelf`), against the struct's own names. Field and method both count; `b.motion.run()` is never warned.
+- **Cost:** a name is found through the parts it passes, so the cost grows with the parts a struct holds; the warning looks at each of the part's methods once a call.

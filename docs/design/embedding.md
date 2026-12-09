@@ -65,3 +65,10 @@ Part of [Caracal's design](../DESIGN.md). A field written `use body: Body` lends
   ```
 
   A name two parts lend is set through its part. **Why:** building matches reading, `b.position`, and the writer needn't know or track which part a field comes from (the user's reason). Go users asked for this about ten years ([#9859](https://github.com/golang/go/issues/9859)) until Go 1.27; V does it too. Weighed: only the whole part (Go before 1.27), one rule, but `Body(...)` nested each time ([research](../research/EMBEDDING.md)).
+
+## As built (told to the user, Dec 9 2026)
+
+- **The warning counts a hidden field too,** not only a method: Body's `step` changing `self.position` while `b.position` reads Ball's own is the same surprise. It follows the part's own methods called on `self`, so `run` calling `step` calling on `position` is warned.
+- **A part lends what `b.motion.x` reaches,** its own parts' names included. Two parts reaching one name is an error where used alone, whatever their depth (Go would take the shallower).
+- **`use Body` without a name** is an error, its fix naming the part after its type, `use body: Body`.
+- **A bare `T` lends nothing,** `use inner: T`, as it may be any type; `use limits: Pair[T]` lends.

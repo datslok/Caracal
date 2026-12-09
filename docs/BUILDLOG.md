@@ -298,3 +298,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Six decisions, all the user's (embedding.md): the part is a named field, `use motion: Body`; the struct's own name wins; two parts' shared name an error only where used alone; lent methods count for interfaces; the part written where a `Body` is asked; lent fields named when building.
 - I first recommended a clash with the struct's own name be an error in the struct; the user asked about complex libraries, and every name a library adds could then break its users, so Go's way won.
 - structs.md went over its 20 KB budget; the embedding rules moved to their own topic file.
+
+### `embedding` (Dec 9 2026)
+
+- A part is a field with a mark: the parser skips `use`, the checker lists the field in `lends`, so layout, building, printing and `==` needed nothing new.
+- Reading `b.x` goes own field, own method, then the one part reaching it, through `readPart`, so `b.position.x += 1` writes in place and a `mut` method takes the part's address; `grow(c: mut Ball) := c.step(1)` worked first time.
+- Interfaces look on the struct holding the name (`holderOf`); the lent method's `self` is compared with the part, not the whole, or nothing lent would ever fit.
+- Building by lent fields reuses the call: each part is `Body(position = p)` checked as written, so defaults, deeper parts and a `Pair[T]` part's kind came free. Its first try put "`position` is missing" at line 1, the builder having no place; it now takes the struct's name.
+- A misspelt lent field first gave two messages, unknown and missing; names neither own nor lent are now told first, with the lent ones as candidates.
+- The warning follows the part's methods called on `self`, so a hidden field reached through `run` → `step` is warned; a plant taking any `x.name` for `self.name` went uncaught until a method reading `other.position` joined the message test.
+- `use inner: T` was accepted in silence: a blank's stand-in counts as a struct inside the checker. Refused.
+- Planted bugs caught: 21 of 21, two only after a test was added for them. Interface fitting was written before its tests (MISTAKES.md).
