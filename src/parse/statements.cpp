@@ -964,7 +964,7 @@ bool Parser::openMembers(NodeKind start, Opened block, const std::string& lines,
     return true;
 }
 
-// `implements HasArea, Drawable`, one line of a struct.
+// `implements HasArea, Drawable`, one line of a struct; in one with a blank, `where T: Adds` may end it.
 bool Parser::parseImplements() {
     take(NodeKind::implementsStart);
     while (true) {
@@ -977,6 +977,9 @@ bool Parser::parseImplements() {
             break;
         }
         ++current;
+    }
+    if (kind() == lex::TokenKind::whereKeyword && !parseWhere()) {
+        return false;
     }
     add(NodeKind::implementsLine, {.value = current - 1});
     return endLine();

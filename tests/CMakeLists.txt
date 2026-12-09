@@ -13,6 +13,7 @@ add_executable(tests
     settings_test.cpp
     base_test.cpp
     blank_inside_test.cpp
+    blank_implements_test.cpp
     blank_method_test.cpp
     blank_operator_test.cpp
     big_integer_test.cpp

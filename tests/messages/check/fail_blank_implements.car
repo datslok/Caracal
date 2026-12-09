@@ -1,0 +1,79 @@
+# `implements` in a struct with a blank (docs/design/structs.md): checked at the struct, used or not, for every kind or
+# for those its `where` names.
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Swaps := interface
+    swapped(self) -> ThisType
+
+# Promised for every pair, but a pair of bools can't add.
+Pair[T] := struct
+    # message at 16: doesnt-implement: `Pair` implements `Adds`, but `+` isn't defined for a Pair[T] and a Pair[T] (4)
+    # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+    implements Adds
+    first: T
+    second: T
+
+[T: Adds](a: Pair[T]) + (b: Pair[T]) := Pair(a.first + b.first, a.second + b.second)
+
+# Promised where `T` adds, but nothing swaps; told though no `Unused` is ever made.
+Unused[T] := struct
+    # message at 16: doesnt-implement: `Unused` implements `Swaps`, but it has no `swapped` (5)
+    # help: `Swaps` asks for `swapped(self) -> ThisType`
+    implements Swaps where T: Adds
+    x: T
+
+# A `where` names the struct's own blanks.
+Box[T] := struct
+    # message at 27: blank-definition: `U` isn't a blank of `Box` (1)
+    implements Adds where U: Adds
+    x: T
+
+# A condition is an interface.
+Cell[T] := struct
+    # message at 30: blank-definition: a condition is an interface, but `f64` isn't one (3)
+    implements Adds where T: f64
+    x: T
+
+# A struct with no blank has no `where`.
+Vec2 := struct
+    # message at 27: blank-definition: `Vec2` has no blanks, so its `implements` has no `where` (1)
+    implements Adds where T: Adds
+    x: f64
+
+# Promised only where `T` adds: a pair of bools is told at the call.
+Sum[T] := struct
+    implements Adds where T: Adds
+    x: T
+
+[T: Adds](a: Sum[T]) + (b: Sum[T]) := Sum(a.x + b.x)
+
+twice[T: Adds](x: T) := x + x
+print(twice(Sum(1)))
+# message at 13: doesnt-implement: a Sum[bool] doesn't implement `Adds`: `+` isn't defined for a Sum[bool] and a Sum[bool] (9)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+print(twice(Sum(true)))
+# A parameter taking the interface itself: the promise doesn't cover a Sum[bool] either.
+shown(x: Adds) := print(x)
+shown(Sum(1))
+# message at 7: doesnt-implement: a Sum[bool] doesn't implement `Adds`: `+` isn't defined for a Sum[bool] and a Sum[bool] (9)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+shown(Sum(true))
+
+# A method's own condition missed, at a call taking an interface: the condition named.
+Totals[T] := struct
+    x: T
+    y: T
+
+    total(self) where T: Adds := self.x + self.y
+
+HasTotal := interface
+    total(self) -> f64
+
+showTotal(t: HasTotal) := print(t)
+# message at 11: doesnt-implement: a Totals[bool] doesn't implement `HasTotal`: its `total` asks that `T` implements `Adds`, but a bool doesn't: `+` isn't defined for a bool and a bool (19)
+# help: `HasTotal` asks for `total(self) -> f64`
+showTotal(Totals(true, false))
+
+# A broken promise is told once, at the struct, not again at each call.
+shown(Pair(true, false))

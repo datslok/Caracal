@@ -138,6 +138,15 @@ void Context::givePlaceholders() {
         for (const Blank& blank : blanks) {
             fillPlaceholder(*this, blank.placeholder, blank.interfaces, blank.unnamedOf, blank.ofStruct);
         }
+        // A copy: filling adds to `functions`.
+        const std::vector<Implemented> implemented = functions[id].implemented;
+        for (const Implemented& line : implemented) {
+            for (const Blank& blank : line.blanks) {
+                if (allFine(*this, blank.interfaces)) {
+                    fillPlaceholder(*this, blank.placeholder, blank.interfaces);
+                }
+            }
+        }
         std::vector<Type> standIns;
         for (std::size_t index = 0; index < taken.size(); ++index) {
             if (const std::optional<Type> pattern = functions[id].parameterPatterns[index]) {

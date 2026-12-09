@@ -259,3 +259,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A version with a blank counted as one of the exact types, the rule that picks `2.0`'s f64 version, so between two with a blank the first in the file won in silence; now it never does, and the help says both take these types.
 - The every-type test's `Couple[T]` has a generic `+`: sums, `+=`, `wrap` and `adds(x)` over every value.
 - Planted bugs caught: blanks not skipped, a blank in an interface's line, a version listed under its kind, a placeholder taken as a struct, two versions never the same, conditions not asked, no near version, no pause, no interface fit, the `<=` line without its blank, the clash wording, a blank counted as exact, the number help for two with a blank. Conditions not asked had no test; it has one now.
+
+### `blank-implements` (Dec 9 2026)
+
+- `implements` in `Pair[T]` is checked with placeholders, as a function where it is written; a `where` on its line gives that line placeholders of its own, holding the struct's conditions and its own. So `fitOf` and the generics' copies needed no new code.
+- First try crashed in LLVM: the copy of `+` made for `Pair[placeholder]` reached the program. `checkImplements` now marks a struct with blanks' copies scratch, and checks their own copies before leaving.
+- A kind, `Sum[bool]`, has a record of its own without the struct's `implements` lines, so a call read none and told a broken promise twice. It reads the struct's now.
+- Found by it, older than it: a method's missed `where`, met at a call taking an interface, said "its `total` can't take what is asked as its blanks"; now it names the blank, the interface and why. `blanksFit` says which blank missed which condition.
+- Handing a `Pair[f64]` to an interface parameter already worked; the tests now hold it.
+- Planted bugs caught: the missed condition not named, a call trusting the promise whatever its `where`, the `where`'s kind unused, the copies kept (a crash), a `where` naming no blank, a kind's empty lines. The call's case had no test; it has one now.

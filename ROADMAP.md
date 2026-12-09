@@ -215,7 +215,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Methods, with a `where` of their own, checked where they are written: `blank-methods`
         - [x] Operators with a blank, `[T: Adds](a: Pair[T]) + (b: Pair[T])` ([how](docs/architecture/own-operators.md)): `blank-operators`
         - [x] Found by it: two `p: Pair` given to one `T` were "a T in `a` and a T in `b`"; now "may hold two different types"
-        - [ ] `implements` in a struct with a blank, and a `Pair[f64]` fitting an interface
+        - [x] `implements` in one promises every kind, or those meeting its `where` (structs.md): `decide-blank-implements`
+        - [x] `implements` in a struct with a blank, and a `Pair[f64]` fitting an interface ([how](docs/architecture/struct-blanks.md)): `blank-implements`
+        - [x] Found by it: a method's missed `where` said "can't take what is asked as its blanks"; now names `T` and `Adds`
         - [ ] A lesson on structs with a blank
     - [ ] A default for a `T`
     - [ ] `use Body` inside a struct, lending its fields and methods (structs.md)

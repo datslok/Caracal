@@ -420,24 +420,24 @@ std::optional<Type> bareStructAt(Context& context, FunctionInfo& info, std::uint
     return context.kindOf(definition, std::move(types));
 }
 
-// A condition on a blank, `Adds` in `T: Adds`: an interface's name.
-void readCondition(Context& context, FunctionInfo& info, std::size_t blank, std::uint32_t node) {
+// A condition on a blank, `Adds` in `T: Adds`: an interface's name. Whether it is one; a mistake is told.
+bool readCondition(Context& context, Blank& blank, std::uint32_t node) {
     const base::NameId name = context.nameAt(node);
     const base::Span span = context.nodeSpan(node);
     const Binding& binding = context.scopes.find(name);
     if (binding.kind == BindingKind::interface) {
-        if (!std::ranges::contains(info.blanks[blank].interfaces, binding.id)) {
-            info.blanks[blank].interfaces.push_back(binding.id);
+        if (!std::ranges::contains(blank.interfaces, binding.id)) {
+            blank.interfaces.push_back(binding.id);
         }
-        return;
+        return true;
     }
-    info.signatureBroken = true;
     if (binding.kind == BindingKind::none) {
         context.reportUnknown(name, span);
     } else if (binding.kind != BindingKind::broken) {
         context.report(diagnostics::Kind::blankDefinition, span,
                        std::format("a condition is an interface, but `{}` isn't one", context.names.text(name)));
     }
+    return false;
 }
 
 // `[T: Adds, U]` and `where U: HasArea`: each blank defined, for the rest of the first line, with its conditions.
@@ -448,7 +448,7 @@ void readBlanks(Context& context, FunctionInfo& info) {
         const parse::NodeKind kind = context.node(node).kind;
         afterWhere = afterWhere || kind == parse::NodeKind::whereStart;
         if (kind == parse::NodeKind::condition && current) {
-            readCondition(context, info, *current, node);
+            info.signatureBroken = !readCondition(context, info.blanks[*current], node) || info.signatureBroken;
         }
         if (kind != parse::NodeKind::blank) {
             continue;
@@ -710,28 +710,82 @@ void addMember(Context& context, FunctionInfo& info, std::vector<Member>& member
     info.signatureBroken = true;
 }
 
-// `implements HasArea, Drawable`: each name an interface's, once.
+// `where T: Adds` ending an `implements` line, from its `whereStart`: the struct's blanks, each with its own conditions
+// and the line's; nothing for a mistake, told.
+std::optional<std::vector<Blank>> readImplementsWhere(Context& context, FunctionInfo& info, std::uint32_t start,
+                                                      std::uint32_t end) {
+    std::vector<Blank> blanks = info.blanks;
+    bool fine = true;
+    std::optional<std::size_t> current;
+    for (std::uint32_t node = start + 1; node < end; ++node) {
+        const parse::NodeKind kind = context.node(node).kind;
+        if (kind == parse::NodeKind::condition && current) {
+            fine = readCondition(context, blanks[*current], node) && fine;
+        }
+        if (kind != parse::NodeKind::blank) {
+            continue;
+        }
+        const base::NameId name = context.nameAt(node);
+        const auto known = std::ranges::find(blanks, name, &Blank::name);
+        current = known == blanks.end() ? std::nullopt : std::optional<std::size_t>(known - blanks.begin());
+        if (!current) {
+            const std::string_view structName = context.names.text(info.name);
+            context.report(diagnostics::Kind::blankDefinition, context.nodeSpan(node),
+                           info.blanks.empty()
+                               ? std::format("`{}` has no blanks, so its `implements` has no `where`", structName)
+                               : std::format("`{}` isn't a blank of `{}`", context.names.text(name), structName));
+            fine = false;
+        }
+    }
+    if (!fine) {
+        return std::nullopt;
+    }
+    return blanks;
+}
+
+// `implements HasArea, Drawable`: each name an interface's, once; a `where` after them holds for each.
 void readImplements(Context& context, FunctionInfo& info, parse::NodeRange line) {
-    // Between the start and the line's own node.
-    for (auto node = static_cast<std::uint32_t>(line.begin + 1); node + 1 < line.end; ++node) {
+    // The names are between the start and the line's own node, or its `where`.
+    const auto lineNode = static_cast<std::uint32_t>(line.end - 1);
+    auto namesEnd = static_cast<std::uint32_t>(line.begin + 1);
+    while (namesEnd < lineNode && context.node(namesEnd).kind == parse::NodeKind::name) {
+        ++namesEnd;
+    }
+    std::vector<Implemented> said;
+    for (auto node = static_cast<std::uint32_t>(line.begin + 1); node < namesEnd; ++node) {
         const base::NameId name = context.nameAt(node);
         const base::Span span = context.nodeSpan(node);
         const Binding& binding = context.scopes.find(name);
         if (binding.kind == BindingKind::none) {
             context.reportUnknown(name, span);
         } else if (binding.kind == BindingKind::interface) {
-            if (std::ranges::contains(info.implemented, binding.id, &Implemented::interface)) {
+            if (std::ranges::contains(info.implemented, binding.id, &Implemented::interface) ||
+                std::ranges::contains(said, binding.id, &Implemented::interface)) {
                 context.report(diagnostics::Kind::alreadyDefined, span,
                                std::format("`{}` already implements `{}`", context.names.text(info.name),
                                            context.names.text(name)));
                 continue;
             }
-            info.implemented.push_back({.interface = binding.id, .span = span});
+            said.push_back({.interface = binding.id, .span = span});
         } else if (binding.kind != BindingKind::broken) {
             context.report(diagnostics::Kind::interfaceLine, span,
                            std::format("a struct implements interfaces, but `{}` isn't one", context.names.text(name)));
         }
     }
+    if (namesEnd < lineNode) {
+        const std::optional<std::vector<Blank>> blanks = readImplementsWhere(context, info, namesEnd, lineNode);
+        if (!blanks) {
+            return;
+        }
+        // Each its own placeholders, filled from its own blanks (Context::givePlaceholders).
+        for (Implemented& one : said) {
+            one.blanks = *blanks;
+            for (Blank& blank : one.blanks) {
+                blank.placeholder = context.newPlaceholder(blank.name);
+            }
+        }
+    }
+    info.implemented.append_range(said);
 }
 
 // Checks one line of an interface, its first line read as a function's: every type written, and no defaults.
@@ -832,13 +886,6 @@ void readFields(Context& context, FunctionInfo& info) {
                                            .definedAt = blank.span.start});
     }
     for (const std::uint32_t line : memberLines(shape, info.nodes)) {
-        const parse::NodeKind kind = context.node(line).kind;
-        if (!info.blanks.empty() && kind == parse::NodeKind::implementsLine) {
-            context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(shape.subtreeBegin(line)),
-                           "`implements` in a struct with a blank isn't built yet");
-            info.signatureBroken = true;
-            continue;
-        }
         if (readParameter(context, shape, info, line)) {
             addMember(context, info, members, {.name = info.parameterNames.back(), .isMethod = false},
                       info.parameterSpans.back());
@@ -1044,7 +1091,12 @@ void checkWaitingCopies(Context& context) {
 // Each `implements` line, whether its struct is used or not; a method whose return type is left out is checked first.
 void checkImplements(Context& context) {
     for (std::uint32_t definition = 0; definition < context.functions.size(); ++definition) {
-        for (const Implemented& implemented : context.functions[definition].implemented) {
+        // A struct with a blank is checked with placeholders, as a function where it is written: its copies are
+        // scratch, the program's own already made.
+        context.checkingWritten = !context.functions[definition].blanks.empty();
+        // A copy: checking adds to `functions`.
+        const std::vector<Implemented> lines = context.functions[definition].implemented;
+        for (const Implemented& implemented : lines) {
             std::optional<std::uint32_t> needed;
             do {
                 BodyChecker checker(context, std::nullopt, std::nullopt);
@@ -1055,7 +1107,12 @@ void checkImplements(Context& context) {
                 }
             } while (needed);
         }
+        // Those copies' own copies are scratch too.
+        if (context.checkingWritten) {
+            checkWaitingCopies(context);
+        }
     }
+    context.checkingWritten = false;
     checkWaitingCopies(context);
 }
 
