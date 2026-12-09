@@ -211,7 +211,8 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Error operands, and each broken flag, role and binding they come of, hold a receipt: `error-operands`
         - [x] `Operand::broken`, the one maker; `Context::reportError`; the docs check's refusal, written and tested
         - [x] The lexer's error tokens and the parser's failed lines keep their receipts, handed to the checker
-        - [ ] The checker's broken flags, bindings, roles and types read wrong hold receipts
+        - [ ] Broken names: `Binding::broken`, the one maker; the docs check refuses others
+        - [ ] The checker's broken flags, roles and types read wrong hold receipts
         - [ ] The 78 makers converted, helpers giving back receipts; the refusal joins the docs check
     - [ ] Types left unknown after a message (`Type::nothing`, `nullopt`): each holds its receipt
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")

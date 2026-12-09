@@ -382,7 +382,7 @@ def check_os_clock(root):
 # Lines in src/ that make an error operand other than its one maker, `Operand::broken`, which takes a receipt
 # (docs/research/ERROR_RECEIPTS.md): an assignment, initializer or choice giving `OperandKind::error`. Comparing with
 # it, a `case` and passing it to a search pass.
-def check_error_operands(root):
+def check_error_values(root):
     problems = []
     makers_seen = 0
     for file, path, folder in src_code_files(root):
