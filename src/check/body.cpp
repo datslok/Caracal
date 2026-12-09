@@ -1,6 +1,7 @@
 #include "check/checker.h"
 
 #include <algorithm>
+#include <cassert>
 #include <cmath>
 #include <format>
 #include <limits>
@@ -37,8 +38,7 @@ Operand BodyChecker::writtenDecimal(base::Span span) {
     const std::string digits = decimalDigits(context.textOf(span));
     const double value = nearestF64(digits);
     if (std::isinf(value)) {
-        reportTooLarge(span, Type::f64);
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(reportTooLarge(span, Type::f64), span);
     }
     Operand number = {
         .kind = OperandKind::decimalNumber, .span = span, .decimal = value, .decimalF32 = nearestF32(digits)};
@@ -84,7 +84,8 @@ BodyChecker::BodyChecker(Context& context, UncalledDefinition uncalled)
     defineKept();
 }
 
-// A parameter of type nothing, as one left out in an uncalled body or written wrong, is taken as already reported.
+// A parameter of type nothing is one written wrong, its first line's mistake told, or one left out in an uncalled
+// body, unknown.
 void BodyChecker::defineParameters(const std::vector<Type>& types) {
     for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
         const base::NameId name = info->parameterNames[index];
@@ -94,20 +95,21 @@ void BodyChecker::defineParameters(const std::vector<Type>& types) {
             addLocal({}, type, LocalRole::parameter);
             continue;
         }
-        // One the function may change is a variable to it, the caller's own.
-        const LocalRole role = type == Type::nothing ? LocalRole::broken
-                               : isMut               ? LocalRole::variable
-                                                     : LocalRole::parameter;
-        if (mayDefine(name, info->parameterSpans[index], nullptr)) {
-            const program::LocalId local = newLocal(name, type, info->parameterSpans[index].start, role);
-            body().locals[local].byAddress = isMut;
-        } else {
+        const base::Span span = info->parameterSpans[index];
+        if (const std::expected<void, ErrorCause> may = mayDefine(name, span, nullptr); !may) {
             // A second parameter of one name still takes its place, so the others keep theirs.
-            clashingParameters.push_back(name);
-            const auto id = program::LocalId{.value = static_cast<std::uint32_t>(body().locals.size())};
-            body().locals.push({.name = name, .type = type, .storage = id});
-            roles.push_back(LocalRole::broken);
+            clashingParameters.emplace_back(name, may.error());
+            addBrokenLocal(name, type, may.error());
+            continue;
         }
+        if (type == Type::nothing) {
+            newBrokenLocal(name, type, span.start, info->brokenSignature ? *info->brokenSignature : unknown());
+            continue;
+        }
+        // One the function may change is a variable to it, the caller's own.
+        const program::LocalId local =
+            newLocal(name, type, span.start, isMut ? LocalRole::variable : LocalRole::parameter);
+        body().locals[local].byAddress = isMut;
     }
 }
 
@@ -395,7 +397,7 @@ void BodyChecker::visit(std::uint32_t node) {
         const Operand declared = pop();
         const Operand binding = pop();
         if (declared.kind != OperandKind::annotation) {
-            define(binding, {.kind = OperandKind::error, .span = value.span}, std::nullopt);
+            define(binding, Operand::broken(causeOf(declared), value.span), std::nullopt);
             return;
         }
         define(binding, value, declared.type);
@@ -450,7 +452,7 @@ void BodyChecker::visit(std::uint32_t node) {
         const base::NameId name = context.nameAt(node);
         const BindingKind kind = context.scopes.find(name).kind;
         if (kind == BindingKind::none || kind == BindingKind::partial) {
-            context.scopes.define(name, {.kind = BindingKind::broken, .definedAt = span.start});
+            context.scopes.define(name, Binding::broken(context.tree.errorReceipts.at({.value = node}), span.start));
         }
         return;
     }
@@ -509,7 +511,7 @@ void BodyChecker::startBlock() {
     switch (frame.kind) {
     case FrameKind::ifChain:
         if (frame.awaitingCondition) {
-            const std::optional<program::InstructionId> value = condition(pop());
+            const std::expected<program::InstructionId, ErrorCause> value = condition(pop());
             emit({.op = Op::ifStart, .first = value ? value->value : 0});
             frame.awaitingCondition = false;
         }
@@ -517,14 +519,14 @@ void BodyChecker::startBlock() {
         blocks.push_back({.owner = BlockOwner::branch});
         return;
     case FrameKind::whileLoop: {
-        const std::optional<program::InstructionId> value = condition(pop());
+        const std::expected<program::InstructionId, ErrorCause> value = condition(pop());
         emit({.op = Op::exitUnless, .first = value ? value->value : 0});
         break;
     }
     case FrameKind::forLoop: {
         const Operand over = pop();
         context.scopes.open();
-        const std::optional<Type> element = loopElement(over);
+        const TypeRead element = loopElement(over);
         const std::uint32_t local = loopLocal(element, frame.ignoresElement);
         const std::uint32_t interval = element ? materialize(over, over.type).value : 0;
         emit({.op = Op::forStart, .type = element.value_or(Type::i64), .first = local, .second = interval});
@@ -604,36 +606,40 @@ void BodyChecker::endIf() {
 
 // What a `for` loop's variable is: the whole numbers of an interval, or a range's points, in its type; reported
 // otherwise.
-std::optional<Type> BodyChecker::loopElement(const Operand& over) {
-    if (over.kind == OperandKind::error || !isValue(over)) {
-        return std::nullopt;
+TypeRead BodyChecker::loopElement(const Operand& over) {
+    if (const std::expected<void, ErrorCause> value = isValue(over); !value) {
+        return std::unexpected(value.error());
     }
     const std::optional<Type> type = typeOf(over);
     if (!type || !program::isBuilt(*type) || context.program.types.hasParts(*type)) {
-        context.report(diagnostics::Kind::notBuiltYet, over.span,
-                       "so far a `for` loop runs over an interval or a range, such as `0 ..< n`");
-        return std::nullopt;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notBuiltYet, over.span,
+                                "so far a `for` loop runs over an interval or a range, such as `0 ..< n`"));
     }
     const Type element = context.program.types.shape(*type).element;
     if (isDecimal(element)) {
-        context.report(diagnostics::Kind::mismatchedTypes, over.span,
-                       "an interval with decimal ends needs `by` to make a range to loop over");
-        return std::nullopt;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::mismatchedTypes, over.span,
+                                "an interval with decimal ends needs `by` to make a range to loop over"));
     }
     warnIfNoWholeInside(over);
     return element;
 }
 
 // The local a `for` loop counts in: its variable, or for `_` one that no name finds.
-std::uint32_t BodyChecker::loopLocal(std::optional<Type> element, bool ignored) {
+std::uint32_t BodyChecker::loopLocal(TypeRead element, bool ignored) {
     const Type type = element.value_or(Type::i64);
-    const LocalRole role = element ? LocalRole::loopVariable : LocalRole::broken;
+    const auto add = [&](base::NameId name, base::Position at) {
+        return element ? newLocal(name, type, at, LocalRole::loopVariable)
+                       : newBrokenLocal(name, type, at, element.error());
+    };
     if (ignored) {
-        return addLocal({}, type, role).value;
+        return element ? addLocal({}, type, LocalRole::loopVariable).value
+                       : addBrokenLocal({}, type, element.error()).value;
     }
     const Operand binding = pop();
     const base::NameId name{.value = binding.id};
-    return mayDefine(name, binding.span, nullptr) ? newLocal(name, type, binding.span.start, role).value : 0;
+    return mayDefine(name, binding.span, nullptr) ? add(name, binding.span.start).value : 0;
 }
 
 void BodyChecker::endLoop() {
@@ -651,8 +657,12 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
         return;
     }
     const base::Position at = binding.span.start;
-    if (value.kind == OperandKind::error || !isValue(value)) {
-        newLocal(name, declared.value_or(Type::nothing), at, declared ? LocalRole::variable : LocalRole::broken);
+    if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
+        if (declared) {
+            newLocal(name, *declared, at, LocalRole::variable);
+        } else {
+            newBrokenLocal(name, Type::nothing, at, isOne.error());
+        }
         return;
     }
     if (declared && !meets(value, *declared)) {
@@ -669,15 +679,15 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
 }
 
 // Whether the name may be defined here: a name is defined once while it lives (docs/design/syntax.md).
-bool BodyChecker::mayDefine(base::NameId name, base::Span span, const Operand* value) {
+std::expected<void, ErrorCause> BodyChecker::mayDefine(base::NameId name, base::Span span, const Operand* value) {
     const Binding& existing = context.scopes.find(name);
     const std::string_view text = context.names.text(name);
     switch (existing.kind) {
     case BindingKind::none:
     case BindingKind::partial:
-        return true;
+        return {};
     case BindingKind::broken:
-        return false;
+        return std::unexpected(existing.cause.value());
     case BindingKind::local: {
         std::string message =
             std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt));
@@ -688,24 +698,24 @@ bool BodyChecker::mayDefine(base::NameId name, base::Span span, const Operand* v
             help.push_back({.text = std::format("to change it, write `{}`", change),
                             .fix = diagnostics::Fix{.edits = {{.span = joined(span, value->span), .text = change}}}});
         }
-        context.report(diagnostics::Kind::alreadyDefined, span, std::move(message), std::move(help));
-        return false;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::alreadyDefined, span, std::move(message), std::move(help)));
     }
     case BindingKind::function:
     case BindingKind::constant:
-        context.report(diagnostics::Kind::alreadyDefined, span,
-                       std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)));
-        return false;
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::alreadyDefined, span,
+            std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt))));
     default:
         if (!existing.builtIn) {
             // A struct.
-            context.report(diagnostics::Kind::alreadyDefined, span,
-                           std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)));
-            return false;
+            return std::unexpected(context.reportError(
+                diagnostics::Kind::alreadyDefined, span,
+                std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt))));
         }
-        context.report(diagnostics::Kind::alreadyDefined, span, std::format("`{}` is built in", text),
-                       {{.text = "pick another name"}});
-        return false;
+        return std::unexpected(context.reportError(diagnostics::Kind::alreadyDefined, span,
+                                                   std::format("`{}` is built in", text),
+                                                   {{.text = "pick another name"}}));
     }
 }
 
@@ -719,8 +729,28 @@ program::LocalId BodyChecker::newLocal(base::NameId name, Type type, base::Posit
 program::LocalId BodyChecker::addLocal(base::NameId name, Type type, LocalRole role) {
     const auto id = program::LocalId{.value = static_cast<std::uint32_t>(body().locals.size())};
     body().locals.push({.name = name, .type = type, .storage = id});
+    assert(role != LocalRole::broken || brokenLocals.contains(id.value));
     roles.push_back(role);
     return id;
+}
+
+program::LocalId BodyChecker::newBrokenLocal(base::NameId name, Type type, base::Position at, ErrorCause cause) {
+    brokenLocals.emplace(static_cast<std::uint32_t>(body().locals.size()), cause);
+    return newLocal(name, type, at, LocalRole::broken);
+}
+
+program::LocalId BodyChecker::addBrokenLocal(base::NameId name, Type type, ErrorCause cause) {
+    brokenLocals.emplace(static_cast<std::uint32_t>(body().locals.size()), cause);
+    return addLocal(name, type, LocalRole::broken);
+}
+
+ErrorCause BodyChecker::unknown() const {
+    assert(uncalledBody);
+    return Unknown();
+}
+
+ErrorCause BodyChecker::toldLater(const char* where) {
+    throw std::logic_error(std::string("no receipt yet: ") + where);
 }
 
 // `x = value`, or `x += value` and the like.
@@ -735,7 +765,7 @@ void BodyChecker::assign(std::uint32_t node) {
     const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;
     const bool namesConst = context.node(targetRoot).kind == parse::NodeKind::name &&
                             context.scopes.find(context.nameAt(targetRoot)).kind == BindingKind::constant;
-    const std::optional<std::uint32_t> changed = changeableLocal(target, namesConst);
+    const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(target, namesConst);
     if (!changed) {
         return;
     }
@@ -776,25 +806,24 @@ void BodyChecker::assign(std::uint32_t node) {
 }
 
 // The variable an `=` or `+=` changes, the target's own or the one holding its part; or why it can't change,
-// reported. `namesConst`: the target is a const's name.
-std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target, bool namesConst,
-                                                          std::string_view changer) {
+// reported, its cause. `namesConst`: the target is a const's name.
+std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Operand& target, bool namesConst,
+                                                                      std::string_view changer) {
     if (namesConst) {
-        context.report(diagnostics::Kind::constCantChange, target.span,
-                       std::format("`{}` is a const, which can't change", context.textOf(target.span)));
-        return std::nullopt;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::constCantChange, target.span,
+                                std::format("`{}` is a const, which can't change", context.textOf(target.span))));
     }
     // A part of a variable's tuple or struct changes as the variable does (the user's rule, docs/design/tuples.md).
     const bool isPart = target.placeLocal.has_value();
     if (target.kind != OperandKind::local && !isPart && !changer.empty()) {
-        context.report(diagnostics::Kind::mutNeedsVariable, target.span,
-                       std::format("`{}` changes this, so it needs a variable, or a part of one", changer));
-        return std::nullopt;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::mutNeedsVariable, target.span,
+                                std::format("`{}` changes this, so it needs a variable, or a part of one", changer)));
     }
     if (target.kind != OperandKind::local && !isPart) {
-        context.report(diagnostics::Kind::notAssignable, target.span,
-                       "only a variable, or a part of one, can be changed");
-        return std::nullopt;
+        return std::unexpected(context.reportError(diagnostics::Kind::notAssignable, target.span,
+                                                   "only a variable, or a part of one, can be changed"));
     }
     const std::uint32_t local = isPart ? *target.placeLocal : target.id;
     const base::NameId variableName = body().locals[program::LocalId{.value = local}].name;
@@ -811,24 +840,22 @@ std::optional<std::uint32_t> BodyChecker::changeableLocal(const Operand& target,
             // meant.
             help.erase(help.begin());
         }
-        context.report(diagnostics::Kind::parameterCantChange, target.span,
-                       changer.empty()
-                           ? std::format("`{}` is a parameter, which can't change", variable)
-                           : std::format("`{}` changes `{}`, a parameter, which can't change", changer, variable),
-                       std::move(help));
-        return std::nullopt;
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::parameterCantChange, target.span,
+            changer.empty() ? std::format("`{}` is a parameter, which can't change", variable)
+                            : std::format("`{}` changes `{}`, a parameter, which can't change", changer, variable),
+            std::move(help)));
     }
     case LocalRole::kept:
-        context.report(
+        return std::unexpected(context.reportError(
             diagnostics::Kind::outerCantChange, target.span,
-            std::format("`{}` changes `{}`, but an unnamed function only keeps its value", changer, variable));
-        return std::nullopt;
+            std::format("`{}` changes `{}`, but an unnamed function only keeps its value", changer, variable)));
     case LocalRole::loopVariable:
-        context.report(diagnostics::Kind::notBuiltYet, target.span,
-                       "changing a `for` loop's variable isn't built yet; it waits for a decision");
-        return std::nullopt;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notBuiltYet, target.span,
+                                "changing a `for` loop's variable isn't built yet; it waits for a decision"));
     case LocalRole::broken:
-        return std::nullopt;
+        return std::unexpected(brokenLocals.at(local));
     case LocalRole::variable:
         break;
     }
@@ -849,17 +876,22 @@ void BodyChecker::checkValueUsed(std::uint32_t statement, const Operand& alone) 
     }
     const lex::TokenKind first = context.tokenKind(statement);
     std::vector<diagnostics::Help> help;
+    bool probablyGiven = false;
     if (value == parse::NodeKind::comparison && context.tokenKind(statement - 1) == lex::TokenKind::equalEqual) {
         help.push_back({.text = "to change a variable, write `=`"});
     } else if (first == lex::TokenKind::minus || first == lex::TokenKind::plus) {
         help.push_back({.text = "to go on from the line above, indent this line"});
     } else if (info != nullptr) {
         help.push_back({.text = "to give it back, write `return` before it"});
-        // Probably what the function gives, so its calls stay silent.
-        brokenReturn = true;
+        probablyGiven = true;
     }
-    context.report(diagnostics::Kind::unusedValue, context.nodeSpan(statement),
-                   "this line works out a value and does nothing with it", std::move(help));
+    const diagnostics::Reported told =
+        context.reportError(diagnostics::Kind::unusedValue, context.nodeSpan(statement),
+                            "this line works out a value and does nothing with it", std::move(help));
+    if (probablyGiven) {
+        // Probably what the function gives, so its calls stay silent.
+        brokenReturn = brokenReturn.value_or(told);
+    }
 }
 
 void BodyChecker::statementReturns(bool returns) {
@@ -881,6 +913,9 @@ void BodyChecker::finish() {
     if (filling) {
         // A filler gives what the definition's copy gives.
         context.copies[*copy].returnType = filledReturn;
+        if (!filledReturn) {
+            context.copies[*copy].returnUnknown = filledUnknown.value();
+        }
         program::Function& filler = body();
         filler.returnType = filledReturn.value_or(Type::nothing);
         filler.parameterCount = static_cast<std::uint32_t>(context.copies[*copy].parameterTypes.size());
@@ -912,6 +947,12 @@ void BodyChecker::finish() {
         }
         if (copy) {
             context.copies[*copy].returnType = returns;
+            if (!returns) {
+                // A return type written wrong, or a `T` not known here; else its only returns were mistakes.
+                context.copies[*copy].returnUnknown = !info->returnWritten ? brokenReturn.value()
+                                                      : info->brokenReturn ? *info->brokenReturn
+                                                                           : unknown();
+            }
             context.copies[*copy].baseCaseLine = baseCaseLine;
             body().returnType = returns.value_or(Type::nothing);
             body().parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());

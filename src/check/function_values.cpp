@@ -145,9 +145,9 @@ Type Context::replacedInFunction(Type type, const std::vector<Type>& from, const
     return withSignature(own, value.element);
 }
 
-void Context::reportFunctionType(base::Span span) {
-    report(diagnostics::Kind::notBuiltYet, span,
-           "so far a function's type goes only after a parameter's name, as in `f: f64 -> f64`");
+diagnostics::Reported Context::reportFunctionType(base::Span span) {
+    return reportError(diagnostics::Kind::notBuiltYet, span,
+                       "so far a function's type goes only after a parameter's name, as in `f: f64 -> f64`");
 }
 
 // A parameter of a definition made here, not read from a first line.
@@ -544,14 +544,21 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
 }
 
 // The same, told if it doesn't fit; `parameter` is the one taking it.
-bool BodyChecker::takenBySignature(const Operand& value, Type signature, base::NameId parameter) {
+std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& value, Type signature,
+                                                              base::NameId parameter) {
     const Fit fit = signatureFit(value, signature);
     if (!fit.misfits.empty()) {
-        context.report(diagnostics::Kind::wrongArgumentType, value.span,
-                       std::format("`{}` is {}, but {}", context.names.text(parameter), describe(signature),
-                                   fit.misfits.front().why));
+        return std::unexpected(context.reportError(diagnostics::Kind::wrongArgumentType, value.span,
+                                                   std::format("`{}` is {}, but {}", context.names.text(parameter),
+                                                               describe(signature), fit.misfits.front().why)));
     }
-    return fit.fits();
+    if (fit.unknown) {
+        return std::unexpected(*fit.unknown);
+    }
+    if (fit.needs) {
+        throw std::logic_error("a fit waiting on a body where none may wait");
+    }
+    return {};
 }
 
 } // namespace check

@@ -29,7 +29,8 @@ Not checked: Carbon, Go's `Typ[Invalid]` and Zig's poisoned analysis.
 ## Caracal's choice
 
 - **A receipt on every error value** (the user approved, Dec 9 2026, after three error values came with no message).
-- **Strict, with no escape hatch** (the user's choice, Dec 9 2026): no delayed bugs or IOUs. A receipt is passed along from the message that made it, even across phases. If a place truly can't get one, that one case goes to the user.
+- **Strict, with no escape hatch** (the user's choice, Dec 9 2026): no delayed bugs or IOUs. A receipt is passed along from the message that made it, even across phases. If a place truly can't get one, that one case goes to the user. Kept when the work was re-measured at about 150 places, not 78 (the user's choice, Dec 9 2026, over a single end-of-run check).
+- **Unknown is not an error** (Claude's recommendation, taken by the user's "keep going", Dec 9 2026): in a body nothing called, an untyped parameter, a blank's `T` and what is built on them are unknown, not broken, as no mistake was made. They get a mark of their own, silent as an error is but holding no receipt, made only while checking such a body.
 
 ## What it suggests for Caracal
 
@@ -37,3 +38,15 @@ Not checked: Carbon, Go's `Typ[Invalid]` and Zig's poisoned analysis.
 - **Every error state requires one:** the error operand, and each "broken" flag that silences later checks. An error passed on from an input passes on that input's receipt.
 - **Designated initializers can't be stopped by the type alone:** `{.kind = OperandKind::error}` would still compile. Either the receipt field has no default, so leaving it out fails, or a test refuses the spelling outside the one maker.
 - **Delayed bugs as the only escape hatch,** if one is needed, checked at the end of the run, Rust's way. This is a local check made when the compiler is built, better than Swift's "any error yet?".
+
+## Building it: places with no receipt at hand (Dec 9 2026, in progress)
+
+Found while converting the checker (`error-operands`); each now calls the temporary `BodyChecker::toldLater`, which throws, or is noted:
+
+- **A struct promising an interface it misfits** (`takenByInterface`): told later at its `implements` line, after the script's body. Idea: check that line on demand, keep its receipt; `checkImplements` skips lines done.
+- **A bare struct's kind misfitting its condition** (`blanksFine`, `s: Sum`): told later where the kind is written (`checkWrittenConditions`). Same idea.
+- **A copy too deep met by an interface's fit** (`givenBy`): only a call tells `copies-too-deep`.
+- **A parameter name taken twice, in the defaults' check** (`defaults.cpp`): the body tells it. Idea: tell clashes at the first line, keep the receipt per parameter.
+- **An operator with blanks a fit can't solve** (`interfaces.cpp`, `!key`): silent, its misfits dropped.
+- **Now throwing, once silent:** `isValue` on an operand the parser never gives as a value; a function given with a written type giving another (`call`).
+- **To watch:** placeholders now start unbroken, marked only when left unfilled for a cause.

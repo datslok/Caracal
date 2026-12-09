@@ -204,7 +204,8 @@ std::vector<parse::NodeRange> collectDefinitions(Context& context) {
     for (const std::uint32_t node : brokenDefinitions) {
         const base::NameId name = context.nameAt(node);
         if (context.scopes.find(name).kind == BindingKind::none) {
-            context.scopes.defineGlobal(name, {.kind = BindingKind::broken, .definedAt = context.nodeSpan(node).start});
+            context.scopes.defineGlobal(
+                name, Binding::broken(context.tree.errorReceipts.at({.value = node}), context.nodeSpan(node).start));
         }
     }
     return scriptStatements;
@@ -222,34 +223,39 @@ LabelPart labelPartAt(Context& context, const TreeShape& shape, std::uint32_t pa
     case BindingKind::type:
         return {.type = static_cast<Type>(binding.id), .span = span};
     case BindingKind::interface:
-        context.reportInterfaceAsType(span);
-        return {.span = span, .broken = true};
+        return {.span = span, .brokenBy = context.reportInterfaceAsType(span)};
     case BindingKind::none:
-        context.reportUnknown(context.nameAt(partRoot), span);
-        return {.span = span, .broken = true};
+        return {.span = span, .brokenBy = context.reportUnknown(context.nameAt(partRoot), span)};
     case BindingKind::broken:
-        return {.span = span, .broken = true};
+        return {.span = span, .brokenBy = binding.cause};
     default:
         return {.span = span};
     }
 }
 
-std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot);
+// A label's part as a struct's blank reads it: a type, or the cause of its not being one.
+LabelPart typedPart(TypeRead read, base::Span span) {
+    if (!read) {
+        return {.span = span, .brokenBy = read.error()};
+    }
+    return {.type = *read, .span = span};
+}
+
+TypeRead typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot);
 
 // `Interval[f64]` or `Pair[f64]` in a function's first line: the label's name, `[`, the parts, `]`.
-std::optional<Type> labelledTypeAt(Context& context, const TreeShape& shape, std::uint32_t indexRoot) {
+TypeRead labelledTypeAt(Context& context, const TreeShape& shape, std::uint32_t indexRoot) {
     const std::uint32_t begin = shape.subtreeBegin(indexRoot);
     const base::Span labelSpan = context.nodeSpan(begin);
     const Binding& label =
         context.node(begin).kind == parse::NodeKind::name ? context.scopes.find(context.nameAt(begin)) : Binding{};
     const bool isStruct = label.kind == BindingKind::structWithBlanks;
     if (label.kind == BindingKind::type) {
-        context.reportNoBlank(labelSpan);
-        return std::nullopt;
+        return std::unexpected(context.reportNoBlank(labelSpan));
     }
     if (label.kind != BindingKind::box && !isStruct) {
-        context.report(diagnostics::Kind::notAType, labelSpan, "expected a type, such as i64 or f64");
-        return std::nullopt;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notAType, labelSpan, "expected a type, such as i64 or f64"));
     }
     std::vector<std::uint32_t> roots;
     // The parts' roots, last first: each subtree ends just before the next.
@@ -259,8 +265,7 @@ std::optional<Type> labelledTypeAt(Context& context, const TreeShape& shape, std
     std::vector<LabelPart> parts;
     for (const std::uint32_t root : roots) {
         const base::Span span = joined(context.nodeSpan(shape.subtreeBegin(root)), context.nodeSpan(root));
-        parts.push_back(isStruct ? LabelPart{.type = typeAt(context, shape, root), .span = span}
-                                 : labelPartAt(context, shape, root));
+        parts.push_back(isStruct ? typedPart(typeAt(context, shape, root), span) : labelPartAt(context, shape, root));
     }
     if (isStruct) {
         return context.writtenKind(label.id, labelSpan, parts);
@@ -269,7 +274,7 @@ std::optional<Type> labelledTypeAt(Context& context, const TreeShape& shape, std
 }
 
 // `(low: f64, high: f64)` in a function's first line: each part's name if given, then its type.
-std::optional<Type> tupleTypeAt(Context& context, const TreeShape& shape, std::uint32_t tupleRoot) {
+TypeRead tupleTypeAt(Context& context, const TreeShape& shape, std::uint32_t tupleRoot) {
     const std::uint32_t begin = shape.subtreeBegin(tupleRoot);
     std::vector<std::uint32_t> roots;
     // The parts' roots, last first: each subtree ends just before the next.
@@ -278,7 +283,7 @@ std::optional<Type> tupleTypeAt(Context& context, const TreeShape& shape, std::u
     }
     program::BuiltType built = {.kind = program::BuiltKind::tuple};
     std::vector<PartName> names;
-    bool fine = true;
+    std::optional<ErrorCause> broken;
     for (const std::uint32_t root : roots) {
         const parse::NodeKind kind = context.node(root).kind;
         const bool named = kind == parse::NodeKind::typedPart || kind == parse::NodeKind::namedPart;
@@ -289,19 +294,24 @@ std::optional<Type> tupleTypeAt(Context& context, const TreeShape& shape, std::u
             name.nameSpan = context.nodeSpan(partBegin);
             name.typed = kind == parse::NodeKind::typedPart;
         }
-        const std::optional<Type> type = typeAt(context, shape, named ? root - 1 : root);
-        fine = type.has_value() && fine;
+        const TypeRead type = typeAt(context, shape, named ? root - 1 : root);
+        if (!type) {
+            broken = broken.value_or(type.error());
+        }
         built.parts.push_back(type.value_or(Type::nothing));
         names.push_back(name);
     }
-    if (!fine || !context.partNamesFine(names, true, built.names)) {
-        return std::nullopt;
+    if (broken) {
+        return std::unexpected(*broken);
+    }
+    if (const std::optional<diagnostics::Reported> clash = context.partNamesBroken(names, true, built.names)) {
+        return std::unexpected(*clash);
     }
     return context.program.types.intern(std::move(built));
 }
 
 // A type written in a function's first line: a name, i64 or f64, a box's label, `Interval[f64]`, or a tuple's type.
-std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
+TypeRead typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
     if (context.node(typeRoot).kind == parse::NodeKind::index) {
         return labelledTypeAt(context, shape, typeRoot);
     }
@@ -314,12 +324,11 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
     const std::uint32_t begin = shape.subtreeBegin(typeRoot);
     const base::Span span = context.nodeSpan(begin);
     if (context.node(typeRoot).kind == parse::NodeKind::conversion) {
-        context.reportFunctionType(joined(span, context.nodeSpan(typeRoot - 1)));
-        return std::nullopt;
+        return std::unexpected(context.reportFunctionType(joined(span, context.nodeSpan(typeRoot - 1))));
     }
     if (begin != typeRoot || context.node(typeRoot).kind != parse::NodeKind::name) {
-        context.report(diagnostics::Kind::notAType, span, "expected a type, such as i64 or f64");
-        return std::nullopt;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notAType, span, "expected a type, such as i64 or f64"));
     }
     const base::NameId name = context.nameAt(typeRoot);
     const Binding& binding = context.scopes.find(name);
@@ -327,28 +336,23 @@ std::optional<Type> typeAt(Context& context, const TreeShape& shape, std::uint32
     case BindingKind::type:
         return static_cast<Type>(binding.id);
     case BindingKind::box:
-        context.reportBareBox(static_cast<program::BuiltKind>(binding.id), span);
-        return std::nullopt;
+        return std::unexpected(context.reportBareBox(static_cast<program::BuiltKind>(binding.id), span));
     case BindingKind::structWithBlanks:
-        context.reportBareStruct(binding.id, span);
-        return std::nullopt;
+        return std::unexpected(context.reportBareStruct(binding.id, span));
     case BindingKind::interface:
-        context.reportInterfaceAsType(span);
-        return std::nullopt;
+        return std::unexpected(context.reportInterfaceAsType(span));
     case BindingKind::none:
-        context.reportUnknown(name, span);
-        return std::nullopt;
+        return std::unexpected(context.reportUnknown(name, span));
     case BindingKind::broken:
-        return std::nullopt;
+        return std::unexpected(binding.cause.value());
     default:
-        context.report(diagnostics::Kind::notAType, span, "expected a type, such as i64 or f64");
-        return std::nullopt;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notAType, span, "expected a type, such as i64 or f64"));
     }
 }
 
 // `(f64, i64) -> f64`, a function's type in a first line: its inputs, brackets round several, and what it gives.
-std::optional<Type> signatureAt(Context& context, const TreeShape& shape, const FunctionInfo& info,
-                                std::uint32_t typeRoot) {
+TypeRead signatureAt(Context& context, const TreeShape& shape, const FunctionInfo& info, std::uint32_t typeRoot) {
     const std::uint32_t inputsRoot = shape.subtreeBegin(typeRoot - 1) - 1;
     const std::uint32_t begin = shape.subtreeBegin(inputsRoot);
     std::vector<std::uint32_t> roots = {inputsRoot};
@@ -362,24 +366,27 @@ std::optional<Type> signatureAt(Context& context, const TreeShape& shape, const 
     }
     program::BuiltType built = {.kind = program::BuiltKind::signature};
     roots.push_back(typeRoot - 1);
-    bool fine = true;
+    std::optional<ErrorCause> broken;
     for (const std::uint32_t root : roots) {
         const base::Span span = joined(context.nodeSpan(shape.subtreeBegin(root)), context.nodeSpan(root));
         if (context.node(root).kind == parse::NodeKind::typedPart) {
-            context.report(diagnostics::Kind::notBuiltYet, span, "a name in a function's type isn't built yet");
-            fine = false;
+            const diagnostics::Reported told = context.reportError(diagnostics::Kind::notBuiltYet, span,
+                                                                   "a name in a function's type isn't built yet");
+            broken = broken.value_or(told);
             continue;
         }
-        const std::optional<Type> type = typeAt(context, shape, root);
-        const bool isBlank = type && context.holdsBlank(info, *type);
-        if (isBlank) {
-            context.report(diagnostics::Kind::notBuiltYet, span, "a blank in a function's type isn't built yet");
+        const TypeRead type = typeAt(context, shape, root);
+        if (!type) {
+            broken = broken.value_or(type.error());
+        } else if (context.holdsBlank(info, *type)) {
+            const diagnostics::Reported told = context.reportError(diagnostics::Kind::notBuiltYet, span,
+                                                                   "a blank in a function's type isn't built yet");
+            broken = broken.value_or(told);
         }
-        fine = fine && type && !isBlank;
         built.parts.push_back(type.value_or(Type::nothing));
     }
-    if (!fine) {
-        return std::nullopt;
+    if (broken) {
+        return std::unexpected(*broken);
     }
     built.element = built.parts.back();
     built.parts.pop_back();
@@ -420,8 +427,8 @@ std::optional<Type> bareStructAt(Context& context, FunctionInfo& info, std::uint
     return context.kindOf(definition, std::move(types));
 }
 
-// A condition on a blank, `Adds` in `T: Adds`: an interface's name. Whether it is one; a mistake is told.
-bool readCondition(Context& context, Blank& blank, std::uint32_t node) {
+// A condition on a blank, `Adds` in `T: Adds`: an interface's name. When it isn't one, the cause of the mistake told.
+std::optional<ErrorCause> readCondition(Context& context, Blank& blank, std::uint32_t node) {
     const base::NameId name = context.nameAt(node);
     const base::Span span = context.nodeSpan(node);
     const Binding& binding = context.scopes.find(name);
@@ -429,15 +436,17 @@ bool readCondition(Context& context, Blank& blank, std::uint32_t node) {
         if (!std::ranges::contains(blank.interfaces, binding.id)) {
             blank.interfaces.push_back(binding.id);
         }
-        return true;
+        return std::nullopt;
     }
     if (binding.kind == BindingKind::none) {
-        context.reportUnknown(name, span);
-    } else if (binding.kind != BindingKind::broken) {
-        context.report(diagnostics::Kind::blankDefinition, span,
-                       std::format("a condition is an interface, but `{}` isn't one", context.names.text(name)));
+        return context.reportUnknown(name, span);
     }
-    return false;
+    if (binding.kind == BindingKind::broken) {
+        return binding.cause;
+    }
+    return context.reportError(
+        diagnostics::Kind::blankDefinition, span,
+        std::format("a condition is an interface, but `{}` isn't one", context.names.text(name)));
 }
 
 // `[T: Adds, U]` and `where U: HasArea`: each blank defined, for the rest of the first line, with its conditions.
@@ -448,7 +457,9 @@ void readBlanks(Context& context, FunctionInfo& info) {
         const parse::NodeKind kind = context.node(node).kind;
         afterWhere = afterWhere || kind == parse::NodeKind::whereStart;
         if (kind == parse::NodeKind::condition && current) {
-            info.signatureBroken = !readCondition(context, info.blanks[*current], node) || info.signatureBroken;
+            if (const std::optional<ErrorCause> broken = readCondition(context, info.blanks[*current], node)) {
+                info.breakSignature(*broken);
+            }
         }
         if (kind != parse::NodeKind::blank) {
             continue;
@@ -460,11 +471,10 @@ void readBlanks(Context& context, FunctionInfo& info) {
             current =
                 known == info.blanks.end() ? std::nullopt : std::optional<std::size_t>(known - info.blanks.begin());
             if (!current) {
-                context.report(
+                info.breakSignature(context.reportError(
                     diagnostics::Kind::blankDefinition, span,
                     std::format("`{0}` isn't a blank here; blanks go after the function's name, as in `{1}[{0}]`",
-                                context.names.text(name), context.names.text(info.name)));
-                info.signatureBroken = true;
+                                context.names.text(name), context.names.text(info.name))));
             }
             continue;
         }
@@ -472,12 +482,12 @@ void readBlanks(Context& context, FunctionInfo& info) {
         current = std::nullopt;
         if (existing.kind != BindingKind::none) {
             const std::string_view text = context.names.text(name);
-            context.report(diagnostics::Kind::alreadyDefined, span,
-                           existing.builtIn ? std::format("`{}` is built in", text)
-                                            : std::format("`{}` is already defined on line {}", text,
-                                                          context.lineOf(existing.definedAt)),
-                           {{.text = "pick another name"}});
-            info.signatureBroken = true;
+            info.breakSignature(context.reportError(
+                diagnostics::Kind::alreadyDefined, span,
+                existing.builtIn
+                    ? std::format("`{}` is built in", text)
+                    : std::format("`{}` is already defined on line {}", text, context.lineOf(existing.definedAt)),
+                {{.text = "pick another name"}}));
             continue;
         }
         const Type placeholder = context.newPlaceholder(name);
@@ -498,15 +508,15 @@ void reportUnusedBlanks(Context& context, FunctionInfo& info) {
     }
     for (std::size_t index = 0; index < info.blanks.size(); ++index) {
         // An unnamed one is unused only for a `self: Pair`, already told.
-        if (info.signatureBroken || used[index] != Type::nothing || info.blanks[index].unnamedOf) {
+        if (info.brokenSignature || used[index] != Type::nothing || info.blanks[index].unnamedOf) {
             continue;
         }
         const std::string_view name = context.names.text(info.blanks[index].name);
-        context.report(diagnostics::Kind::blankDefinition, info.blanks[index].span,
-                       std::format("no {1} is a `{0}`, so a call can't say what `{0}` is", name,
-                                   info.builds ? "field" : "parameter"),
-                       {{.text = std::format("give it to one, as in `x: {}`, or take it out", name)}});
-        info.signatureBroken = true;
+        info.breakSignature(
+            context.reportError(diagnostics::Kind::blankDefinition, info.blanks[index].span,
+                                std::format("no {1} is a `{0}`, so a call can't say what `{0}` is", name,
+                                            info.builds ? "field" : "parameter"),
+                                {{.text = std::format("give it to one, as in `x: {}`, or take it out", name)}}));
     }
 }
 
@@ -548,13 +558,21 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     std::optional<Type> signature;
     if (typed && !info.builds && !info.symbol && !info.isAsked &&
         context.node(annotation - 1).kind == parse::NodeKind::conversion) {
-        signature = signatureAt(context, shape, info, annotation - 1);
-        info.signatureBroken = info.signatureBroken || !signature;
+        const TypeRead read = signatureAt(context, shape, info, annotation - 1);
+        if (!read) {
+            info.breakSignature(read.error());
+        }
+        signature = read ? std::optional(*read) : std::nullopt;
         type = signature ? std::nullopt : std::optional(Type::nothing);
     } else if (typed && !interface) {
         type = bareStructAt(context, info, annotation - 1);
-        type = type ? type : typeAt(context, shape, annotation - 1);
-        info.signatureBroken = info.signatureBroken || !type;
+        if (!type) {
+            const TypeRead read = typeAt(context, shape, annotation - 1);
+            if (!read) {
+                info.breakSignature(read.error());
+            }
+            type = read ? std::optional(*read) : std::nullopt;
+        }
         pattern = type && context.holdsBlank(info, *type) ? type : std::nullopt;
         type = pattern ? std::nullopt : std::optional(type.value_or(Type::nothing));
     }
@@ -586,12 +604,12 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
 // A method without `self` first: told, with the fix; its calls are then accepted in silence, and its body still knows
 // `self`, if any method in the file writes it.
 void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base::NameId> self) {
-    info.signatureBroken = true;
     const std::string_view name = context.names.text(info.name);
     const lex::TokenIndex token = context.node(static_cast<std::uint32_t>(info.nodes.begin)).token;
     if (self && std::ranges::contains(info.parameterNames, *self)) {
-        context.report(diagnostics::Kind::methodNeedsSelf, info.nameSpan,
-                       std::format("`self` comes first in a method, before `{}`'s other parameters", name));
+        info.breakSignature(
+            context.reportError(diagnostics::Kind::methodNeedsSelf, info.nameSpan,
+                                std::format("`self` comes first in a method, before `{}`'s other parameters", name)));
         return;
     }
     lex::TokenIndex open = {.value = token.value + 1};
@@ -601,11 +619,12 @@ void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base:
     const base::Span bracket = context.spanOf(open);
     const base::Position inside = {.value = bracket.start.value + bracket.length};
     const std::string added = info.parameterNames.empty() ? "self" : "self, ";
-    context.report(diagnostics::Kind::methodNeedsSelf, info.nameSpan,
-                   std::format("a method's first parameter is `self`, what it is called on, as in `{}({}", name,
-                               info.parameterNames.empty() ? "self)`" : "self, ...)`"),
-                   {{.text = "add `self`",
-                     .fix = diagnostics::Fix{.edits = {{.span = {.start = inside, .length = 0}, .text = added}}}}});
+    info.breakSignature(context.reportError(
+        diagnostics::Kind::methodNeedsSelf, info.nameSpan,
+        std::format("a method's first parameter is `self`, what it is called on, as in `{}({}", name,
+                    info.parameterNames.empty() ? "self)`" : "self, ...)`"),
+        {{.text = "add `self`",
+          .fix = diagnostics::Fix{.edits = {{.span = {.start = inside, .length = 0}, .text = added}}}}}));
     if (!self) {
         return;
     }
@@ -688,7 +707,9 @@ void readSignature(Context& context, FunctionInfo& info) {
     }
     if (context.node(last).kind == parse::NodeKind::returnType) {
         info.returnWritten = true;
-        info.writtenReturnType = typeAt(context, shape, last - 1);
+        const TypeRead read = typeAt(context, shape, last - 1);
+        info.writtenReturnType = read ? std::optional(*read) : std::nullopt;
+        info.brokenReturn = read ? std::nullopt : std::optional(read.error());
     }
     for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
         // An unnamed function in a default has inputs of its own.
@@ -721,24 +742,26 @@ void addMember(Context& context, FunctionInfo& info, std::vector<Member>& member
     if (earlier->isMethod != added.isMethod) {
         help.push_back({.text = "a field and a method can't share a name; rename one of them"});
     }
-    context.report(diagnostics::Kind::alreadyDefined, span,
-                   std::format("`{}` already has a {} `{}`", context.names.text(info.name),
-                               earlier->isMethod ? "method" : "field", context.names.text(added.name)),
-                   std::move(help));
-    info.signatureBroken = true;
+    info.breakSignature(
+        context.reportError(diagnostics::Kind::alreadyDefined, span,
+                            std::format("`{}` already has a {} `{}`", context.names.text(info.name),
+                                        earlier->isMethod ? "method" : "field", context.names.text(added.name)),
+                            std::move(help)));
 }
 
 // `where T: Adds` ending an `implements` line, from its `whereStart`: the struct's blanks, each with its own conditions
-// and the line's; nothing for a mistake, told.
-std::optional<std::vector<Blank>> readImplementsWhere(Context& context, FunctionInfo& info, std::uint32_t start,
-                                                      std::uint32_t end) {
+// and the line's; for a mistake, the cause of the first told.
+std::expected<std::vector<Blank>, ErrorCause> readImplementsWhere(Context& context, FunctionInfo& info,
+                                                                  std::uint32_t start, std::uint32_t end) {
     std::vector<Blank> blanks = info.blanks;
-    bool fine = true;
+    std::optional<ErrorCause> broken;
     std::optional<std::size_t> current;
     for (std::uint32_t node = start + 1; node < end; ++node) {
         const parse::NodeKind kind = context.node(node).kind;
         if (kind == parse::NodeKind::condition && current) {
-            fine = readCondition(context, blanks[*current], node) && fine;
+            if (const std::optional<ErrorCause> wrong = readCondition(context, blanks[*current], node)) {
+                broken = broken.value_or(*wrong);
+            }
         }
         if (kind != parse::NodeKind::blank) {
             continue;
@@ -748,15 +771,15 @@ std::optional<std::vector<Blank>> readImplementsWhere(Context& context, Function
         current = known == blanks.end() ? std::nullopt : std::optional<std::size_t>(known - blanks.begin());
         if (!current) {
             const std::string_view structName = context.names.text(info.name);
-            context.report(diagnostics::Kind::blankDefinition, context.nodeSpan(node),
-                           info.blanks.empty()
-                               ? std::format("`{}` has no blanks, so its `implements` has no `where`", structName)
-                               : std::format("`{}` isn't a blank of `{}`", context.names.text(name), structName));
-            fine = false;
+            const diagnostics::Reported told = context.reportError(
+                diagnostics::Kind::blankDefinition, context.nodeSpan(node),
+                info.blanks.empty() ? std::format("`{}` has no blanks, so its `implements` has no `where`", structName)
+                                    : std::format("`{}` isn't a blank of `{}`", context.names.text(name), structName));
+            broken = broken.value_or(told);
         }
     }
-    if (!fine) {
-        return std::nullopt;
+    if (broken) {
+        return std::unexpected(*broken);
     }
     return blanks;
 }
@@ -791,7 +814,8 @@ void readImplements(Context& context, FunctionInfo& info, parse::NodeRange line)
         }
     }
     if (namesEnd < lineNode) {
-        const std::optional<std::vector<Blank>> blanks = readImplementsWhere(context, info, namesEnd, lineNode);
+        const std::expected<std::vector<Blank>, ErrorCause> blanks =
+            readImplementsWhere(context, info, namesEnd, lineNode);
         if (!blanks) {
             return;
         }
@@ -809,8 +833,9 @@ void readImplements(Context& context, FunctionInfo& info, parse::NodeRange line)
 // Checks one line of an interface, its first line read as a function's: every type written, and no defaults.
 void checkAsked(Context& context, InterfaceInfo& interface, FunctionInfo& asked) {
     const auto refuse = [&](base::Span span, std::string message) {
-        context.report(diagnostics::Kind::interfaceLine, span, std::move(message));
-        interface.broken = true;
+        const diagnostics::Reported told =
+            context.reportError(diagnostics::Kind::interfaceLine, span, std::move(message));
+        interface.brokenBy = interface.brokenBy.value_or(told);
     };
     for (std::size_t index = 0; index < asked.parameterTypes.size(); ++index) {
         if (!asked.parameterTypes[index]) {
@@ -827,15 +852,18 @@ void checkAsked(Context& context, InterfaceInfo& interface, FunctionInfo& asked)
             refuse(asked.nameSpan, std::format("`{}` already asks for `{}`", context.names.text(interface.name),
                                                context.names.text(asked.name)));
         }
-    } else if (!asked.signatureBroken && !std::ranges::contains(asked.parameterTypes, context.thisType())) {
+    } else if (!asked.brokenSignature && !std::ranges::contains(asked.parameterTypes, context.thisType())) {
         refuse(asked.nameSpan, "an operator in an interface has `ThisType` on some side");
     }
     if (asked.asksWritten && asked.writtenReturnType && *asked.writtenReturnType != context.thisType()) {
         refuse(asked.nameSpan, std::format("this line says what can be a `ThisType`: `{} -> ThisType`",
                                            context.names.text(asked.name)));
     }
-    const bool wrongReturn = asked.returnWritten && !asked.writtenReturnType;
-    interface.broken = interface.broken || asked.signatureBroken || wrongReturn;
+    for (const std::optional<ErrorCause>& cause : {asked.brokenSignature, asked.brokenReturn}) {
+        if (cause) {
+            interface.brokenBy = interface.brokenBy.value_or(*cause);
+        }
+    }
 }
 
 void readInterface(Context& context, InterfaceInfo& interface) {
@@ -862,7 +890,8 @@ void readInterface(Context& context, InterfaceInfo& interface) {
             }
             readSignature(context, asked);
         } else {
-            interface.broken = true;
+            // A line that couldn't be read.
+            interface.brokenBy = interface.brokenBy.value_or(context.tree.errorReceipts.at({.value = line}));
             continue;
         }
         checkAsked(context, interface, asked);
@@ -914,14 +943,15 @@ void readFields(Context& context, FunctionInfo& info) {
         } else if (context.node(line).kind == parse::NodeKind::implementsLine) {
             readImplements(context, info, {.begin = shape.subtreeBegin(line), .end = line + 1});
         } else {
-            info.signatureBroken = true;
+            // A line that couldn't be read.
+            info.breakSignature(context.tree.errorReceipts.at({.value = line}));
         }
     }
-    if (info.parameterNames.empty() && !info.signatureBroken) {
-        context.report(diagnostics::Kind::expectedBlock, info.nameSpan,
-                       std::format("`{}` has no fields; a struct needs at least one, as in `x: f64`",
-                                   context.names.text(info.name)));
-        info.signatureBroken = true;
+    if (info.parameterNames.empty() && !info.brokenSignature) {
+        info.breakSignature(
+            context.reportError(diagnostics::Kind::expectedBlock, info.nameSpan,
+                                std::format("`{}` has no fields; a struct needs at least one, as in " "`x: f64`",
+                                            context.names.text(info.name))));
     }
     context.scopes.close();
     reportUnusedBlanks(context, info);
@@ -1023,7 +1053,7 @@ void reportStructsHoldingThemselves(Context& context) {
     }
     orderByNeeds(held, walked, [&](std::uint32_t looped, std::uint32_t, std::uint32_t last) {
         FunctionInfo& info = context.functions[last];
-        bool told = false;
+        std::optional<diagnostics::Reported> told;
         std::vector<Type> fields;
         for (std::size_t field = 0; field < info.parameterTypes.size(); ++field) {
             std::vector<std::uint32_t> inField;
@@ -1035,14 +1065,13 @@ void reportStructsHoldingThemselves(Context& context) {
                     const std::string_view name = context.names.text(context.functions[looped].name);
                     const std::string through =
                         looped == last ? "" : std::format(", through `{}`", context.names.text(info.name));
-                    context.report(diagnostics::Kind::structHoldsItself, info.parameterSpans[field],
-                                   std::format("`{}` would hold itself{}, without end", name, through));
-                    told = true;
+                    told = context.reportError(diagnostics::Kind::structHoldsItself, info.parameterSpans[field],
+                                               std::format("`{}` would hold itself{}, without end", name, through));
                 }
             }
             fields.push_back(fieldType(info, field));
         }
-        info.signatureBroken = true;
+        info.breakSignature(told.value());
         context.program.types.setFields(*info.builds, std::move(fields), info.parameterNames);
     });
 }
@@ -1245,13 +1274,14 @@ void workOutScriptConsts(Context& context) {
     }
     const std::vector<std::uint32_t> order = orderByNeeds(
         used, std::vector<bool>(count, true), [&](std::uint32_t looped, std::uint32_t through, std::uint32_t) {
-            const ConstInfo& info = context.constants[looped];
+            ConstInfo& info = context.constants[looped];
             const std::string_view name = context.names.text(info.name);
             const std::string message = looped == through
                                             ? std::format("`{}` is worked out from itself", name)
                                             : std::format("`{}` is worked out from itself, through `{}`", name,
                                                           context.names.text(context.constants[through].name));
-            context.report(diagnostics::Kind::constLoop, info.nameSpan, message);
+            // The loop's way back to it is the one use met before it is worked out.
+            info.loopTold = context.reportError(diagnostics::Kind::constLoop, info.nameSpan, message);
         });
     BodyChecker consts(context, std::nullopt, std::nullopt);
     for (const std::uint32_t id : order) {

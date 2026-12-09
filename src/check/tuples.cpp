@@ -86,34 +86,33 @@ std::vector<PartName> BodyChecker::partNames(const std::vector<Operand>& parts) 
 }
 
 // Every part named or none (the user's rule); no name twice; `:=` names a value's part, `:` a type's. A mix is told
-// at its first unnamed part.
-bool Context::partNamesFine(const std::vector<PartName>& parts, bool inType, std::vector<base::NameId>& found) {
+// at its first unnamed part. The receipt of the mistake told, none when the names are fine.
+std::optional<diagnostics::Reported> Context::partNamesBroken(const std::vector<PartName>& parts, bool inType,
+                                                              std::vector<base::NameId>& found) {
     const auto unnamed = std::ranges::find_if(parts, [](const PartName& part) { return !part.name.has_value(); });
     const bool anyNamed = std::ranges::any_of(parts, [](const PartName& part) { return part.name.has_value(); });
     if (!anyNamed) {
-        return true;
+        return std::nullopt;
     }
     if (unnamed != parts.end()) {
-        report(diagnostics::Kind::mixedPartNames, unnamed->span,
-               "name every part of a tuple or none: this part has no name");
-        return false;
+        return reportError(diagnostics::Kind::mixedPartNames, unnamed->span,
+                           "name every part of a tuple or none: this part has no name");
     }
     for (const PartName& part : parts) {
         const std::string_view name = names.text(*part.name);
         if (part.typed != inType) {
-            report(diagnostics::Kind::partNameSign, part.nameSpan,
-                   inType ? std::format("a type's part takes its name with `:`, as in `{}: f64`", name)
-                          : std::format("a value's part takes its name with `:=`, as in `{} := 2.0`", name));
-            return false;
+            return reportError(diagnostics::Kind::partNameSign, part.nameSpan,
+                               inType
+                                   ? std::format("a type's part takes its name with `:`, as in `{}: f64`", name)
+                                   : std::format("a value's part takes its name with `:=`, as in `{} := 2.0`", name));
         }
         if (std::ranges::find(found, *part.name) != found.end()) {
-            report(diagnostics::Kind::alreadyDefined, part.nameSpan,
-                   std::format("this tuple already has a part named `{}`", name));
-            return false;
+            return reportError(diagnostics::Kind::alreadyDefined, part.nameSpan,
+                               std::format("this tuple already has a part named `{}`", name));
         }
         found.push_back(*part.name);
     }
-    return true;
+    return std::nullopt;
 }
 
 // Whether a value of `from` fits `to` with no change to its parts: the same parts, and names the same or missing on
@@ -232,13 +231,13 @@ std::string Context::clashMessage(const NamesClash& clash, base::Span left, base
                        listedNames(clash.right));
 }
 
-void BodyChecker::reportMisfit(const Operand& value, Type type, base::Span target, std::string otherwise) {
+diagnostics::Reported BodyChecker::reportMisfit(const Operand& value, Type type, base::Span target,
+                                                std::string otherwise) {
     if (const std::optional<NamesClash> clash = context.namesClash(type, value.type)) {
-        context.report(diagnostics::Kind::partNamesDiffer, value.span,
-                       context.clashMessage(*clash, target, value.span));
-        return;
+        return context.reportError(diagnostics::Kind::partNamesDiffer, value.span,
+                                   context.clashMessage(*clash, target, value.span));
     }
-    context.report(diagnostics::Kind::mismatchedTypes, value.span, std::move(otherwise));
+    return context.reportError(diagnostics::Kind::mismatchedTypes, value.span, std::move(otherwise));
 }
 
 /*

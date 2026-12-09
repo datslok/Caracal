@@ -16,7 +16,7 @@ using program::Type;
 // A type no value has, standing for any type that fits, as ThisType does in an interface. What it can do is given once
 // every first line is read (fillPlaceholder).
 Type Context::newPlaceholder(base::NameId name) {
-    placeholders.push_back({.like = {.nodes = {}, .name = name, .nameSpan = {}, .signatureBroken = true}});
+    placeholders.push_back({.like = {.nodes = {}, .name = name, .nameSpan = {}}});
     return program.types.intern({.kind = program::BuiltKind::structure,
                                  .structName = name,
                                  .definition = noDefinition - static_cast<std::uint32_t>(placeholders.size())});
@@ -104,9 +104,20 @@ void fillPlaceholder(Context& context, Type type, std::vector<std::uint32_t> int
     context.program.types.setFields(type, std::move(fields), std::move(names));
 }
 
-bool allFine(const Context& context, const std::vector<std::uint32_t>& interfaces) {
-    return std::ranges::none_of(interfaces,
-                                [&](std::uint32_t interface) { return context.interfaces[interface].broken; });
+// The cause of the first interface among them with a mistake in its lines, if any has one.
+std::optional<ErrorCause> brokenAmong(const Context& context, const std::vector<std::uint32_t>& interfaces) {
+    for (const std::uint32_t interface : interfaces) {
+        if (context.interfaces[interface].brokenBy) {
+            return context.interfaces[interface].brokenBy;
+        }
+    }
+    return std::nullopt;
+}
+
+// A placeholder left unfilled for a mistake told: what is asked of it is accepted in silence.
+void leaveUnfilled(Context& context, Type type, ErrorCause cause) {
+    context.placeholders[Context::noDefinition - context.program.types.shape(type).definition - 1].like.breakSignature(
+        cause);
 }
 
 } // namespace
@@ -114,7 +125,9 @@ bool allFine(const Context& context, const std::vector<std::uint32_t>& interface
 // A placeholder made and filled at once, once every first line is read: for a question asked while checking.
 Type Context::placeholderFitting(base::NameId name, std::vector<std::uint32_t> fitted) {
     const Type type = newPlaceholder(name);
-    if (allFine(*this, fitted)) {
+    if (const std::optional<ErrorCause> broken = brokenAmong(*this, fitted)) {
+        leaveUnfilled(*this, type, *broken);
+    } else {
         fillPlaceholder(*this, type, std::move(fitted));
     }
     return type;
@@ -136,12 +149,20 @@ void Context::givePlaceholders() {
         const std::vector<std::optional<Type>> signatures = functions[id].parameterSignatures;
         const bool asks = !blanks.empty() || std::ranges::any_of(signatures, &std::optional<Type>::has_value) ||
                           std::ranges::any_of(taken, &std::optional<std::uint32_t>::has_value);
-        const bool fine =
-            std::ranges::all_of(blanks, [&](const Blank& blank) { return allFine(*this, blank.interfaces); }) &&
-            std::ranges::all_of(taken, [&](const std::optional<std::uint32_t>& interface) {
-                return !interface || !interfaces[*interface].broken;
-            });
-        if (!asks || !fine || functions[id].signatureBroken) {
+        if (!asks) {
+            continue;
+        }
+        std::optional<ErrorCause> broken = functions[id].brokenSignature;
+        for (const Blank& blank : blanks) {
+            broken = broken ? broken : brokenAmong(*this, blank.interfaces);
+        }
+        for (const std::optional<std::uint32_t>& interface : taken) {
+            broken = broken || !interface ? broken : interfaces[*interface].brokenBy;
+        }
+        if (broken) {
+            for (const Blank& blank : blanks) {
+                leaveUnfilled(*this, blank.placeholder, *broken);
+            }
             continue;
         }
         for (const Blank& blank : blanks) {
@@ -151,7 +172,9 @@ void Context::givePlaceholders() {
         const std::vector<Implemented> implemented = functions[id].implemented;
         for (const Implemented& line : implemented) {
             for (const Blank& blank : line.blanks) {
-                if (allFine(*this, blank.interfaces)) {
+                if (const std::optional<ErrorCause> brokenLine = brokenAmong(*this, blank.interfaces)) {
+                    leaveUnfilled(*this, blank.placeholder, *brokenLine);
+                } else {
                     fillPlaceholder(*this, blank.placeholder, blank.interfaces);
                 }
             }
@@ -238,7 +261,7 @@ diagnostics::Help Context::askHelp(Type type, std::string_view line) const {
 }
 
 // `x.radius` or `x.area()`, not asked for: the closest thing that is, as a fix.
-void BodyChecker::reportFieldNotAsked(Type type, std::uint32_t node) {
+diagnostics::Reported BodyChecker::reportFieldNotAsked(Type type, std::uint32_t node) {
     const base::NameId name = context.nameAt(node);
     const base::Span span = context.nodeSpan(node);
     std::vector<std::string_view> candidates;
@@ -257,8 +280,8 @@ void BodyChecker::reportFieldNotAsked(Type type, std::uint32_t node) {
         const bool isCalled = context.node(node + 1).kind == parse::NodeKind::callStart;
         help.push_back(context.askHelp(type, std::format("{}{} f64", text, isCalled ? "(self) ->" : ":")));
     }
-    context.report(diagnostics::Kind::notAskedFor, span, context.doesntAsk(type, std::format("`{}`", text)),
-                   std::move(help));
+    return context.reportError(diagnostics::Kind::notAskedFor, span, context.doesntAsk(type, std::format("`{}`", text)),
+                               std::move(help));
 }
 
 // The first side that is a placeholder.
@@ -272,7 +295,8 @@ std::optional<Type> BodyChecker::placeholderAmong(const std::vector<Operand>& si
 }
 
 // An operator not asked for between these sides, and the nearest way on.
-void BodyChecker::reportOperatorNotAsked(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides) {
+diagnostics::Reported BodyChecker::reportOperatorNotAsked(lex::TokenKind symbol, base::Span opSpan,
+                                                          const std::vector<Operand>& sides) {
     const Type type = placeholderAmong(sides).value();
     const Placeholder& stands = context.placeholder(type);
     // `a > b` asks for a `<`, but is told as written.
@@ -289,9 +313,8 @@ void BodyChecker::reportOperatorNotAsked(lex::TokenKind symbol, base::Span opSpa
                 ? diagnostics::Help{.text = std::format("give `{0}` a condition: `[{0}: Ordered]`",
                                                         context.names.text(stands.like.name))}
                 : context.askHelp(type, line);
-        context.report(diagnostics::Kind::notAskedFor, opSpan, context.doesntAsk(type, std::format("`{}`", text)),
-                       {help});
-        return;
+        return context.reportError(diagnostics::Kind::notAskedFor, opSpan,
+                                   context.doesntAsk(type, std::format("`{}`", text)), {help});
     }
     // Two sides: with one, the one version fits.
     const std::string between =
@@ -308,20 +331,20 @@ void BodyChecker::reportOperatorNotAsked(lex::TokenKind symbol, base::Span opSpa
         help.push_back(
             {.text = std::format("they may be two types; one type for both is `[T: {}](a: T, b: T)`", interface)});
     }
-    context.report(diagnostics::Kind::notAskedFor, opSpan, std::format("`{}` doesn't ask for {}", interface, between),
-                   std::move(help));
+    return context.reportError(diagnostics::Kind::notAskedFor, opSpan,
+                               std::format("`{}` doesn't ask for {}", interface, between), std::move(help));
 }
 
 // `x^-1` is a decimal for a whole `x`, whatever the interface says `^` gives.
-bool BodyChecker::reportedNegativePower(lex::TokenKind symbol, const std::vector<Operand>& sides) {
+std::optional<diagnostics::Reported> BodyChecker::reportedNegativePower(lex::TokenKind symbol,
+                                                                        const std::vector<Operand>& sides) {
     if (symbol != lex::TokenKind::caret || !placeholderAmong({sides.front()}) ||
         sides.back().kind != OperandKind::wholeNumber || sides.back().whole >= base::BigInteger(0)) {
-        return false;
+        return std::nullopt;
     }
-    context.report(diagnostics::Kind::notAskedFor, sides.back().span,
-                   std::format("a whole number to a negative power is a decimal, so this may not be {}",
-                               describe(sides.front().type)));
-    return true;
+    return context.reportError(diagnostics::Kind::notAskedFor, sides.back().span,
+                               std::format("a whole number to a negative power is a decimal, so this may not be {}",
+                                           describe(sides.front().type)));
 }
 
 // A call of what an interface asks for. The struct behind it names its parameters itself, so none is given by name.
@@ -332,11 +355,11 @@ std::optional<Operand> BodyChecker::reportedNamedForAsked(const FunctionInfo& ca
     if (!called.isAsked || named == arguments.end()) {
         return std::nullopt;
     }
-    context.report(diagnostics::Kind::notAskedFor, named->argumentNameSpan,
-                   std::format("each type names `{}`'s parameters itself, so this can't be given by name",
-                               context.names.text(called.name)),
-                   {{.text = std::format("take out `{} =`", context.names.text(*named->argumentName))}});
-    return Operand{.kind = OperandKind::error};
+    return Operand::broken(
+        context.reportError(diagnostics::Kind::notAskedFor, named->argumentNameSpan,
+                            std::format("each type names `{}`'s parameters itself, so this can't be given by name",
+                                        context.names.text(called.name)),
+                            {{.text = std::format("take out `{} =`", context.names.text(*named->argumentName))}}));
 }
 
 } // namespace check

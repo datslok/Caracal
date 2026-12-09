@@ -370,7 +370,7 @@ std::string Context::describe(program::Type type) const {
     return (std::string_view("AEIOaeio").contains(name.front()) ? "an " : "a ") + name;
 }
 
-void Context::reportUnknown(base::NameId name, base::Span span) {
+diagnostics::Reported Context::reportUnknown(base::NameId name, base::Span span) {
     std::vector<std::string_view> candidates;
     std::vector<std::string> where;
     for (const BuiltIn& builtIn : builtIns()) {
@@ -390,7 +390,8 @@ void Context::reportUnknown(base::NameId name, base::Span span) {
         help.push_back({.text = std::format("did you mean `{}`? {}", candidate, where[*closest]),
                         .fix = diagnostics::Fix{.edits = {{.span = span, .text = std::string(candidate)}}}});
     }
-    report(diagnostics::Kind::unknownName, span, std::format("`{}` isn't defined", names.text(name)), std::move(help));
+    return reportError(diagnostics::Kind::unknownName, span, std::format("`{}` isn't defined", names.text(name)),
+                       std::move(help));
 }
 
 std::string listed(const std::vector<std::string_view>& names) {
@@ -459,37 +460,36 @@ std::string_view partsOf(program::BuiltKind kind) {
 
 } // namespace
 
-std::optional<program::Type> Context::boxType(program::BuiltKind kind, base::Span labelSpan,
-                                              const std::vector<LabelPart>& parts) {
+TypeRead Context::boxType(program::BuiltKind kind, base::Span labelSpan, const std::vector<LabelPart>& parts) {
     const std::string_view label = textOf(labelSpan);
     const std::string example =
         std::format("as in `{}[{}]`", label, kind == program::BuiltKind::interval ? "f64" : "i64");
     if (parts.size() > 1) {
-        report(diagnostics::Kind::notAType, parts[1].span, std::format("`{}` takes one type, {}", label, example));
-        return std::nullopt;
+        return std::unexpected(reportError(diagnostics::Kind::notAType, parts[1].span,
+                                           std::format("`{}` takes one type, {}", label, example)));
     }
     const LabelPart& part = parts.front();
-    if (part.broken) {
-        return std::nullopt;
+    if (part.brokenBy) {
+        return std::unexpected(*part.brokenBy);
     }
     if (!part.type) {
-        report(diagnostics::Kind::notAType, part.span, "a box's label is a type, " + example);
-        return std::nullopt;
+        return std::unexpected(
+            reportError(diagnostics::Kind::notAType, part.span, "a box's label is a type, " + example));
     }
     if (!program::isNumber(*part.type)) {
-        report(diagnostics::Kind::notAType, part.span,
-               std::format("{} are numbers, so its label is a number type", partsOf(kind)));
-        return std::nullopt;
+        return std::unexpected(
+            reportError(diagnostics::Kind::notAType, part.span,
+                        std::format("{} are numbers, so its label is a number type", partsOf(kind))));
     }
     return program.types.intern({.kind = kind, .element = *part.type});
 }
 
-void Context::reportBareBox(program::BuiltKind kind, base::Span span) {
+diagnostics::Reported Context::reportBareBox(program::BuiltKind kind, base::Span span) {
     const std::string_view label = textOf(span);
     const std::string_view what = kind == program::BuiltKind::interval ? "its ends" : "its points";
-    report(diagnostics::Kind::notAType, span,
-           std::format("`{}` needs the type of {}, as in `{}[{}]`", label, what, label,
-                       kind == program::BuiltKind::interval ? "f64" : "i64"));
+    return reportError(diagnostics::Kind::notAType, span,
+                       std::format("`{}` needs the type of {}, as in `{}[{}]`", label, what, label,
+                                   kind == program::BuiltKind::interval ? "f64" : "i64"));
 }
 
 } // namespace check

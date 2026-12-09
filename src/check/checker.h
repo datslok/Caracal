@@ -15,6 +15,7 @@
 
 #include <cstdint>
 #include <deque>
+#include <expected>
 #include <initializer_list>
 #include <map>
 #include <optional>
@@ -26,6 +27,9 @@
 #include <vector>
 
 namespace check {
+
+// A type read from what is written, or the cause of its not being one: the receipt of the message told.
+using TypeRead = std::expected<program::Type, ErrorCause>;
 
 // Where a function's body is in checking: open while checked or paused at a call, until finished.
 enum class BodyState : std::uint8_t { unchecked, open, done };
@@ -128,16 +132,22 @@ struct FunctionInfo {
     // only left-out defaults hold it, as in `Lone()` (docs/design/functions.md). Empty until the defaults are checked.
     std::vector<std::optional<program::Type>> defaultsAlone = {};
     // A parameter had a wrong type, or a struct's field couldn't be read: its calls are accepted in silence.
-    bool signatureBroken = false;
+    std::optional<ErrorCause> brokenSignature = std::nullopt;
     bool returnWritten = false;
-    // Unknown when written wrong (reported).
+    // Unknown when written wrong: then the cause of the message told.
     std::optional<program::Type> writtenReturnType = std::nullopt;
+    std::optional<ErrorCause> brokenReturn = std::nullopt;
     // The bindings its name got: false for a second definition of a name.
     bool bound = false;
     // Its copies, in the order made, each a CopyInfo.
     std::vector<std::uint32_t> copies = {};
     // Its fillers (CopyInfo::given), apart: a filler's body is its defaults, never the definition's own.
     std::vector<std::uint32_t> fillers = {};
+
+    // Its first line has a mistake, told: the first cause found is kept.
+    void breakSignature(ErrorCause cause) {
+        brokenSignature = brokenSignature.value_or(cause);
+    }
 };
 
 // A type standing for any type that fits its interfaces: what it can do, held as a struct's definition is.
@@ -166,7 +176,7 @@ struct InterfaceInfo {
     base::NameId name;
     base::Span nameSpan;
     std::vector<FunctionInfo> asked = {};
-    bool broken = false;
+    std::optional<ErrorCause> brokenBy = std::nullopt;
     bool builtIn = false;
 };
 
@@ -182,8 +192,8 @@ struct Fit {
     std::vector<Misfit> misfits = {};
     // A copy whose body must be checked first, as its return type is left out.
     std::optional<std::uint32_t> needs = std::nullopt;
-    // A mistake already reported, or a type not known here, leaves the answer open.
-    bool unknown = false;
+    // A mistake already reported, or a type not known here, leaves the answer open: its cause.
+    std::optional<ErrorCause> unknown = std::nullopt;
 
     bool fits() const {
         return misfits.empty() && !needs && !unknown;
@@ -206,8 +216,9 @@ struct CopyInfo {
     program::FunctionId function;
     std::vector<program::Type> parameterTypes;
     // Known once written, or once a return settles it, or once its body is checked; unknown when it couldn't be worked
-    // out (reported).
+    // out: then the cause.
     std::optional<program::Type> returnType = std::nullopt;
+    std::optional<ErrorCause> returnUnknown = std::nullopt;
     // A body still open whose returns so far were all written numbers or tuples: the type they take, `1` an i64 and
     // `(1, 2.5)` an (i64, f64), which a call of itself settles (docs/design/functions.md).
     std::optional<program::Type> returnGuess = std::nullopt;
@@ -253,6 +264,15 @@ struct ScriptVariable {
 struct PendingRecursion {
     std::uint32_t copy;
     std::string message;
+    // Promised when the call was met, so what it leaves unknown holds a receipt; kept by the message when told.
+    diagnostics::Promise promise;
+};
+
+// A recursion message's pair of definitions, the caller's (none for the script) and the called's, with its receipt.
+struct ToldRecursion {
+    std::optional<std::uint32_t> caller;
+    std::uint32_t called;
+    diagnostics::Reported receipt;
 };
 
 // Spans from the first's start to the last's end.
@@ -282,7 +302,7 @@ struct BuiltIn {
 struct LabelPart {
     std::optional<program::Type> type = std::nullopt;
     base::Span span;
-    bool broken = false;
+    std::optional<ErrorCause> brokenBy = std::nullopt;
 };
 // A type written in a struct's blank that must fit a condition, `bool` in `Sum[bool]`.
 struct WrittenCondition {
@@ -425,21 +445,21 @@ struct Operand {
     std::optional<std::uint32_t> readAs = std::nullopt;
     // A callee called through a value with a written type: what the call must give.
     std::optional<program::Type> gives = std::nullopt;
-    // An error's receipt: the message that made it, so it can't be silent without one
+    // An error's cause: the receipt of the message that made it, or unknown, so it can't be silent without one
     // (docs/research/ERROR_RECEIPTS.md).
-    std::optional<diagnostics::Reported> reported = std::nullopt;
+    std::optional<ErrorCause> cause = std::nullopt;
 
     // The one way to make an error operand; the docs check refuses any other.
-    static Operand broken(diagnostics::Reported receipt, base::Span span = {}) {
+    static Operand broken(ErrorCause cause, base::Span span = {}) {
         Operand operand = {.kind = OperandKind::error, .span = span};
-        operand.reported = receipt;
+        operand.cause = cause;
         return operand;
     }
 };
 
-// The receipt an error operand holds, to pass on to what is made from it.
-inline diagnostics::Reported receiptOf(const Operand& error) {
-    return *error.reported;
+// The cause an error operand holds, to pass on to what is made from it; asking a value for one is a compiler bug.
+inline ErrorCause causeOf(const Operand& error) {
+    return error.cause.value();
 }
 
 // A call's arguments in its parameters' order, unnamed from the left, then each named one in its parameter; none if
@@ -479,10 +499,11 @@ struct ConstInfo {
     parse::NodeRange nodes = {};
     base::NameId name;
     base::Span nameSpan;
-    bool workedOut = false;
-    // A whole or decimal number; an error operand when it couldn't be worked out (reported), so uses stay silent.
-    Operand value = {.kind = OperandKind::error};
+    // Once worked out, a whole or decimal number, or an error operand when it couldn't be, so uses stay silent.
+    std::optional<Operand> value = std::nullopt;
     std::optional<program::Type> type = std::nullopt;
+    // A script's const a loop of them comes back to: the loop's receipt, for a use met before it is worked out.
+    std::optional<diagnostics::Reported> loopTold = std::nullopt;
 };
 
 // Everything the checker's parts share while checking one file.
@@ -517,7 +538,7 @@ struct Context {
     std::vector<std::uint32_t> openBodies;
     // Calls of a definition with a copy still open, from one definition (the script: none) to another, already
     // reported: one message for each pair.
-    std::vector<std::pair<std::optional<std::uint32_t>, std::uint32_t>> reportedRecursion;
+    std::vector<ToldRecursion> reportedRecursion;
     // Those messages, each waiting for its copy's body to end, so its help can write the type the returns below the
     // call give (docs/design/functions.md); in the order reported.
     std::vector<PendingRecursion> pendingRecursion;
@@ -604,10 +625,9 @@ struct Context {
     void giveFields(program::Type kind);
     void giveWaitingFields();
     std::string exampleKind(std::uint32_t definition) const;
-    std::optional<program::Type> writtenKind(std::uint32_t definition, base::Span nameSpan,
-                                             const std::vector<LabelPart>& parts);
-    void reportBareStruct(std::uint32_t definition, base::Span span);
-    void reportNoBlank(base::Span nameSpan);
+    TypeRead writtenKind(std::uint32_t definition, base::Span nameSpan, const std::vector<LabelPart>& parts);
+    ErrorCause reportBareStruct(std::uint32_t definition, base::Span span);
+    diagnostics::Reported reportNoBlank(base::Span nameSpan);
     // placeholders.cpp: the types standing for any type that fits.
     std::vector<Placeholder> placeholders = {};
     // Whether functions are being checked where they are written, after the whole program: copies are then scratch.
@@ -628,7 +648,7 @@ struct Context {
     std::string doesntAsk(program::Type type, std::string_view what) const;
     diagnostics::Help askHelp(program::Type type, std::string_view line) const;
     // An interface's name where a type or a value goes.
-    void reportInterfaceAsType(base::Span span);
+    diagnostics::Reported reportInterfaceAsType(base::Span span);
 
     // function_values.cpp: functions as values; `anyFunctions` by their written types.
     std::map<program::Type, program::Type> anyFunctions = {};
@@ -642,7 +662,7 @@ struct Context {
                                      const std::vector<program::Type>& to);
     std::vector<program::Type> typesUsed(const FunctionInfo& unnamed) const;
     // `f64 -> f64` where only a value's type goes so far.
-    void reportFunctionType(base::Span span);
+    diagnostics::Reported reportFunctionType(base::Span span);
     static void addParameter(FunctionInfo& info, base::NameId name, base::Span span, std::optional<program::Type> type);
 
     // own_operators.cpp: a definition's name in a message, an operator's its symbol; and the operators defined.
@@ -663,15 +683,15 @@ struct Context {
     std::string lessEqualLine(const FunctionInfo& less) const;
 
     // `fibb` isn't defined, with "did you mean `fib`?" when a name in reach is close.
-    void reportUnknown(base::NameId name, base::Span span);
+    diagnostics::Reported reportUnknown(base::NameId name, base::Span span);
 
     // The type a box's label names, `Interval[f64]`, from what its `[ ]` holds; reported when it names none.
-    std::optional<program::Type> boxType(program::BuiltKind kind, base::Span labelSpan,
-                                         const std::vector<LabelPart>& parts);
+    TypeRead boxType(program::BuiltKind kind, base::Span labelSpan, const std::vector<LabelPart>& parts);
     // `Interval` written where a type goes, without its label.
-    void reportBareBox(program::BuiltKind kind, base::Span span);
+    diagnostics::Reported reportBareBox(program::BuiltKind kind, base::Span span);
     // A tuple's names, in a value or in a type (`inType`), checked by the user's rules and reported when broken.
-    bool partNamesFine(const std::vector<PartName>& parts, bool inType, std::vector<base::NameId>& found);
+    std::optional<diagnostics::Reported> partNamesBroken(const std::vector<PartName>& parts, bool inType,
+                                                         std::vector<base::NameId>& found);
     bool fitsExceptNames(program::Type from, program::Type to) const;
     bool widens(program::Type from, program::Type to) const;
     // Where two tuple types' names clash, `x` and `y` against `y` and `x`, nested ones too; none if at every level
@@ -782,7 +802,7 @@ private:
         // Its choiceStart was emitted: the condition was fine.
         bool started = false;
         // Its first value, once checked.
-        Operand first = {.kind = OperandKind::error};
+        std::optional<Operand> first = std::nullopt;
     };
 
     // body.cpp: the walk, blocks and statements.
@@ -793,22 +813,31 @@ private:
     void startBlock();
     void endBlock();
     void endIf();
-    std::optional<program::Type> loopElement(const Operand& over);
-    std::uint32_t loopLocal(std::optional<program::Type> element, bool ignored);
+    TypeRead loopElement(const Operand& over);
+    std::uint32_t loopLocal(TypeRead element, bool ignored);
     void endLoop();
     void define(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
-    bool mayDefine(base::NameId name, base::Span span, const Operand* value);
+    // Nothing when the name may be defined here; else the cause of its being refused, told or earlier.
+    std::expected<void, ErrorCause> mayDefine(base::NameId name, base::Span span, const Operand* value);
     program::LocalId newLocal(base::NameId name, program::Type type, base::Position at, LocalRole role);
     program::LocalId addLocal(base::NameId name, program::Type type, LocalRole role);
+    // The one way to give a local the broken role: with its cause, which its uses then hold.
+    program::LocalId newBrokenLocal(base::NameId name, program::Type type, base::Position at, ErrorCause cause);
+    program::LocalId addBrokenLocal(base::NameId name, program::Type type, ErrorCause cause);
+    // The cause of what is unknown in a body nothing called; anywhere else, a compiler bug.
+    ErrorCause unknown() const;
+    // TEMPORARY (error-operands, taken out before merging): a silent path whose message is told elsewhere, later.
+    [[noreturn]] static ErrorCause toldLater(const char* where);
     void assign(std::uint32_t node);
     // `changer` is the function a call gives the target to, as a `mut` argument; empty for a line changing it itself.
-    std::optional<std::uint32_t> changeableLocal(const Operand& target, bool namesConst, std::string_view changer = {});
+    std::expected<std::uint32_t, ErrorCause> changeableLocal(const Operand& target, bool namesConst,
+                                                             std::string_view changer = {});
     void defineConst(std::uint32_t node);
     void takeBack(std::uint32_t formulaStart);
     Operand constNumber(const Operand& value, std::uint32_t formulaStart, std::uint32_t definitionNode,
                         std::optional<program::Type>& type);
-    void reportNotConstant(const Operand& value, std::uint32_t definitionNode);
-    void reportCallInConst(base::Span span, base::Span calleeName);
+    diagnostics::Reported reportNotConstant(const Operand& value, std::uint32_t definitionNode);
+    diagnostics::Reported reportCallInConst(base::Span span, base::Span calleeName);
     Operand typedConstNumber(const Operand& number, std::optional<program::Type> numberType, program::Type declared,
                              const Operand& binding);
     // returns.cpp: returns, and a return type worked out from them.
@@ -832,9 +861,11 @@ private:
 
     // expressions.cpp: operands, operators and calls.
     Operand resolve(base::NameId name, base::Span span);
+    Operand undefined(base::NameId name, base::Span span);
     Operand annotation(const Operand& type);
-    // Whether the operand is a value; reports what it is instead if not.
-    bool isValue(const Operand& operand);
+    // Nothing for a value; otherwise the cause: what it is instead told, or an error's own.
+    std::expected<void, ErrorCause> isValue(const Operand& operand);
+    std::expected<void, ErrorCause> areValues(std::initializer_list<const Operand*> operands);
     std::optional<program::Type> typeOf(const Operand& operand) const;
     bool fits(const Operand& operand, program::Type type) const;
     // As the free describe, and a built type by its name: "an Interval[f64]".
@@ -848,7 +879,7 @@ private:
     program::InstructionId emit(program::Instruction instruction);
     program::InstructionId constant(const Operand& operand, program::Type type);
     // Whether a written whole number is outside the type, reported if so.
-    bool reportIfOutside(const Operand& operand, program::Type type);
+    std::optional<diagnostics::Reported> reportIfOutside(const Operand& operand, program::Type type);
     Operand valueOperand(program::InstructionId id, program::Type type, base::Span span) const;
     // `true` or `false`: a bool known while compiling, so a const may hold it.
     Operand boolOperand(bool value, base::Span span);
@@ -859,8 +890,8 @@ private:
     bool meets(const Operand& value, program::Type type) const;
     program::InstructionId widened(const Operand& value, program::Type type, base::Span at);
     bool takes(const FunctionInfo& called, std::size_t parameter, const Operand& value, program::Type type) const;
-    void reportWrongArgument(const FunctionInfo& called, std::size_t parameter, const Operand& argument,
-                             program::Type type);
+    diagnostics::Reported reportWrongArgument(const FunctionInfo& called, std::size_t parameter,
+                                              const Operand& argument, program::Type type);
     // powers.cpp: `^` and `fastPower`.
     Operand power(base::Span opSpan, const Operand& number, const Operand& exponent);
     Operand wholePower(base::Span opSpan, const Operand& number, const Operand& exponent, base::Span span);
@@ -868,8 +899,8 @@ private:
     Operand foldPower(const base::BigInteger& number, const base::BigInteger& exponent, base::Span span);
     Operand decimalPower(base::Span opSpan, const Operand& number, const Operand& exponent);
     Operand writtenDecimal(base::Span span);
-    void reportTooLarge(base::Span span, program::Type type);
-    bool reportTooLargeForF64(std::initializer_list<const Operand*> numbers);
+    diagnostics::Reported reportTooLarge(base::Span span, program::Type type);
+    std::optional<diagnostics::Reported> reportTooLargeForF64(std::initializer_list<const Operand*> numbers);
     Operand foldDecimalPower(const Operand& number, const Operand& exponent, base::Span span);
     Operand foldWholeExponent(const WholeExponentPowers& powers, const Operand& number, const Operand& exponent,
                               base::Span span);
@@ -919,7 +950,7 @@ private:
     static bool rangeIsEmpty(const WrittenEnds& ends, const base::BigInteger& step);
     void startShortCircuit(std::uint32_t logicNode);
     Operand endShortCircuit(const Operand& left, const Operand& right);
-    std::optional<program::InstructionId> condition(const Operand& operand);
+    std::expected<program::InstructionId, ErrorCause> condition(const Operand& operand);
     // choices.cpp: `a if c else b`.
     void noteChoice(std::uint32_t node);
     void moveTo(std::uint32_t node);
@@ -939,7 +970,8 @@ private:
     static std::vector<PartName> partNames(const std::vector<Operand>& parts);
     Operand tupleComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     // A value that doesn't fit `type`: clashing tuple names said as such, else `otherwise`; `target` is what takes it.
-    void reportMisfit(const Operand& value, program::Type type, base::Span target, std::string otherwise);
+    diagnostics::Reported reportMisfit(const Operand& value, program::Type type, base::Span target,
+                                       std::string otherwise);
     Operand partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
     Operand partNamed(std::uint32_t node, const Operand& tuple);
@@ -965,24 +997,28 @@ private:
     program::Type holderOf(program::Type type, base::NameId name) const;
     bool lentByTwo(program::Type type, const FunctionInfo& asked, Fit& fit) const;
     std::vector<std::string_view> lenderNames(program::Type type, const std::vector<std::uint32_t>& lenders) const;
-    std::optional<std::vector<Operand>> withLentFieldsBuilt(const FunctionInfo& called, const Operand& callee,
-                                                            const std::vector<Operand>& written, base::Span callSpan);
+    std::expected<std::vector<Operand>, ErrorCause> withLentFieldsBuilt(const FunctionInfo& called,
+                                                                        const Operand& callee,
+                                                                        const std::vector<Operand>& written,
+                                                                        base::Span callSpan);
     bool givenWhole(const std::vector<Operand>& written, std::uint32_t part, base::NameId name) const;
     Operand buildPart(const FunctionInfo& called, program::Type part, const std::vector<Operand>& fields,
                       base::Span calleeSpan, base::Span callSpan);
-    void reportNoFieldNorLent(program::Type type, const Operand& argument);
-    void reportLentByTwoBuilt(program::Type type, const std::vector<std::uint32_t>& lenders, const Operand& argument);
+    diagnostics::Reported reportNoFieldNorLent(program::Type type, const Operand& argument);
+    diagnostics::Reported reportLentByTwoBuilt(program::Type type, const std::vector<std::uint32_t>& lenders,
+                                               const Operand& argument);
     void addLentNames(program::Type type, std::vector<std::string_view>& names, bool methodsToo) const;
-    void reportLentByTwo(const Operand& whole, const std::vector<std::uint32_t>& lenders, std::uint32_t node);
+    diagnostics::Reported reportLentByTwo(const Operand& whole, const std::vector<std::uint32_t>& lenders,
+                                          std::uint32_t node);
     void addUsedOnSelf(std::uint32_t method, std::vector<base::NameId>& used, std::vector<std::uint32_t>& seen) const;
     void warnHiddenFromLent(const Operand& whole, std::uint32_t part, base::NameId wanted, base::Span nameSpan);
     // methods.cpp: methods, and what `mut` parameters are given.
     Operand methodOn(const Operand& receiver, std::uint32_t definition, base::Span nameSpan);
     static std::vector<Operand> withReceiver(const Operand& callee, std::vector<Operand> arguments);
-    void reportUncalledMethod(const Operand& method);
+    diagnostics::Reported reportUncalledMethod(const Operand& method);
     std::optional<std::uint32_t> methodNamed(program::Type type, base::NameId name) const;
     void readWaitingVariables();
-    bool mutArgumentsApart(const FunctionInfo& called, const OrderedArguments& arguments);
+    std::expected<void, ErrorCause> mutArgumentsApart(const FunctionInfo& called, const OrderedArguments& arguments);
     program::InstructionId addressOf(const Operand& argument);
     std::optional<diagnostics::Help> mutHelp(base::NameId name) const;
     // own_operators.cpp: operators on structs.
@@ -1010,9 +1046,11 @@ private:
     using Fit = check::Fit;
     using FitsAsked = std::vector<std::pair<std::uint32_t, program::Type>>;
     // What a call or an operator would give: none when not known, or not until `needs` is checked.
+    // What a call gives; or the body to check first to know it; or why it can't be known.
     struct Given {
         std::optional<program::Type> type = std::nullopt;
         std::optional<std::uint32_t> needs = std::nullopt;
+        std::optional<ErrorCause> unknown = std::nullopt;
     };
     Given givenBy(std::uint32_t definition, const std::vector<program::Type>& types, base::Span at);
     bool comparesEqual(program::Type left, program::Type right);
@@ -1026,7 +1064,7 @@ private:
     Fit fitOf(program::Type type, std::uint32_t interface, base::Span at);
     Fit argumentsFit(const FunctionInfo& called, const OrderedArguments& arguments);
     std::vector<diagnostics::Help> misfitHelp(std::uint32_t interface, const std::vector<Misfit>& misfits) const;
-    bool takenByInterface(const Operand& value, std::uint32_t interface);
+    std::expected<void, ErrorCause> takenByInterface(const Operand& value, std::uint32_t interface);
     // generics.cpp: what each blank is, from the arguments, or the parts of them, that stand where it does.
     enum class BlankRule : std::uint8_t {
         // A whole number may become a decimal.
@@ -1069,8 +1107,9 @@ private:
     std::optional<std::vector<program::Type>> solvedBlanks(const FunctionInfo& called,
                                                            const OrderedArguments& arguments);
     std::string describeBlankArgument(const BlankArgument& argument) const;
-    void reportBlankClash(const FunctionInfo& called, const Blank& blank, std::span<const BlankArgument> arguments);
-    bool blanksFine(const FunctionInfo& called, const OrderedArguments& arguments);
+    diagnostics::Reported reportBlankClash(const FunctionInfo& called, const Blank& blank,
+                                           std::span<const BlankArgument> arguments);
+    std::expected<void, ErrorCause> blanksFine(const FunctionInfo& called, const OrderedArguments& arguments);
     // Which blank's type missed which condition, for a message naming them.
     struct MissedCondition {
         std::size_t blank;
@@ -1081,13 +1120,15 @@ private:
                   std::optional<MissedCondition>* missed = nullptr);
     void checkWrittenAsked(const FunctionInfo& asked, program::Type actual, Fit& fit);
     // placeholders.cpp: what a placeholder isn't asked to do.
-    void reportFieldNotAsked(program::Type type, std::uint32_t node);
-    bool reportedNegativePower(lex::TokenKind symbol, const std::vector<Operand>& sides);
+    diagnostics::Reported reportFieldNotAsked(program::Type type, std::uint32_t node);
+    std::optional<diagnostics::Reported> reportedNegativePower(lex::TokenKind symbol,
+                                                               const std::vector<Operand>& sides);
     void reportNotAskedForAny(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     // Whether it told one: what follows from it stays silent.
     bool toldNotAskedForAny = false;
     std::optional<program::Type> placeholderAmong(const std::vector<Operand>& sides) const;
-    void reportOperatorNotAsked(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides);
+    diagnostics::Reported reportOperatorNotAsked(lex::TokenKind symbol, base::Span opSpan,
+                                                 const std::vector<Operand>& sides);
     std::optional<Operand> reportedNamedForAsked(const FunctionInfo& called, const std::vector<Operand>& arguments);
     // function_values.cpp: functions as values.
     struct UsedName {
@@ -1108,7 +1149,8 @@ private:
     Fit mathsFit(program::Type function, const std::vector<program::Type>& inputs, Given& given) const;
     Fit calledFit(const Operand& value, const std::vector<program::Type>& inputs, Given& given);
     Fit signatureFit(const Operand& value, program::Type signature);
-    bool takenBySignature(const Operand& value, program::Type signature, base::NameId parameter);
+    std::expected<void, ErrorCause> takenBySignature(const Operand& value, program::Type signature,
+                                                     base::NameId parameter);
     // changed_since.cpp
     void warnOfChangesSinceMade();
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
@@ -1147,10 +1189,10 @@ private:
     bool optionFits(const Operand& option);
     program::InstructionId printOption(const Operand& option, program::PrintOption which);
     // A named argument a built-in function has no parameter for.
-    void reportNoParameter(std::string_view function, const Operand& argument);
-    // So many arguments, none named, for a built-in function; false after telling a mistake.
-    bool unnamedArguments(std::string_view name, const Operand& callee, const std::vector<Operand>& arguments,
-                          std::size_t count);
+    diagnostics::Reported reportNoParameter(std::string_view function, const Operand& argument);
+    // So many arguments, none named, for a built-in function; the cause after telling a mistake.
+    std::expected<void, ErrorCause> unnamedArguments(std::string_view name, const Operand& callee,
+                                                     const std::vector<Operand>& arguments, std::size_t count);
     // maths.cpp: the built-in maths functions (docs/design/maths.md).
     Operand callMaths(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     Operand decimalAnswer(program::MathsFunction function, const Operand& argument, base::Span callSpan);
@@ -1164,30 +1206,32 @@ private:
     Operand clampWritten(const Operand& number, const Operand& interval, base::Span callSpan);
     Operand callFunction(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     // A call's arguments in its parameters' order, matched by place, then by name; none after telling a mistake.
-    std::optional<OrderedArguments> matchArguments(const FunctionInfo& called, const Operand& callee,
-                                                   const std::vector<Operand>& arguments);
-    void reportUnnamedAfterNamed(const Operand& argument, const FunctionInfo& called, std::vector<bool>& settled);
-    void reportUnknownParameter(const Operand& argument, const FunctionInfo& called, std::vector<bool>& settled);
+    std::expected<OrderedArguments, ErrorCause> matchArguments(const FunctionInfo& called, const Operand& callee,
+                                                               const std::vector<Operand>& arguments);
+    diagnostics::Reported reportUnnamedAfterNamed(const Operand& argument, const FunctionInfo& called,
+                                                  std::vector<bool>& settled);
+    diagnostics::Reported reportUnknownParameter(const Operand& argument, const FunctionInfo& called,
+                                                 std::vector<bool>& settled);
     // The parameter types of the copy a call needs: each as written, or its argument's where left out; none when an
     // argument is missing or is no value (the call reports it).
     std::optional<std::vector<program::Type>> copyKey(const FunctionInfo& called, const OrderedArguments& arguments);
     // What a checked or open copy gives; none when a mistake left it unknown, a call of itself too early told here.
-    std::optional<program::Type> returnTypeOf(std::uint32_t called);
+    TypeRead returnTypeOf(std::uint32_t called);
     // The same for a call with these types, which the copy a function is checked with where it is written stands for.
-    std::optional<program::Type> returnTypeOf(std::uint32_t called, const std::vector<program::Type>& types);
-    void holdRecursion(std::uint32_t called);
+    TypeRead returnTypeOf(std::uint32_t called, const std::vector<program::Type>& types);
+    diagnostics::Reported holdRecursion(std::uint32_t called);
     // While a default is checked: a parameter named that isn't to its left, reported; false for any other name.
-    bool reportedLaterParameter(base::NameId name, base::Span span);
+    std::optional<diagnostics::Reported> reportedLaterParameter(base::NameId name, base::Span span);
 
     // unseen_names.cpp
-    void reportScriptVariable(base::NameId name, base::Span span, const ScriptVariable& variable);
-    bool reportedLonePart(base::NameId name, base::Span span);
+    diagnostics::Reported reportScriptVariable(base::NameId name, base::Span span, const ScriptVariable& variable);
+    std::optional<diagnostics::Reported> reportedLonePart(base::NameId name, base::Span span);
     // A filler's body (defaults.cpp): its given parameters bound in order up to a default, each default defined as its
     // parameter once worked out, then the call of the definition's copy, which may pause for it.
     void startFilling();
     void bindGivenBefore(std::size_t parameter);
     OrderedArguments filledSoFar(std::size_t parameter, const Operand& value);
-    std::optional<program::Type> blankDefaultType(std::size_t parameter, const Operand& value);
+    TypeRead blankDefaultType(std::size_t parameter, const Operand& value);
     void takeDefault(std::size_t parameter);
     std::optional<std::uint32_t> callFilled();
 
@@ -1228,8 +1272,9 @@ private:
     std::size_t readOperands = 0;
     std::vector<Frame> frames;
     std::vector<Block> blocks;
-    // Indexed by local, counted from this body's first.
+    // Indexed by local, counted from this body's first; a broken one's cause by its number.
     std::vector<LocalRole> roles;
+    std::map<std::uint32_t, ErrorCause> brokenLocals = {};
     std::uint32_t loopDepth = 0;
     // A function whose return type is left out: what its returns have shown so far.
     std::optional<program::Type> returnType;
@@ -1238,10 +1283,10 @@ private:
     // move above the call of itself. A `return` at the body's own level isn't one: above the call, the call never runs.
     std::optional<std::uint32_t> baseCaseLine;
     std::vector<PendingReturn> pendingReturns;
-    // A return whose value was already reported: the return type may be unknowable, and calls stay silent.
-    bool brokenReturn = false;
-    // Parameters whose name was already taken, reported once: their uses are accepted in silence.
-    std::vector<base::NameId> clashingParameters;
+    // A return whose value was already reported, its cause: the return type may be unknowable, and calls stay silent.
+    std::optional<ErrorCause> brokenReturn = std::nullopt;
+    // Parameters whose name was already taken, reported once, with the cause: their uses are accepted in silence.
+    std::vector<std::pair<base::NameId, ErrorCause>> clashingParameters;
     // The parameter whose default is being checked.
     std::optional<std::size_t> defaultOf;
     // A filler's: the parameter of each queued default; each parameter's local once in reach; how many are bound; the
@@ -1252,6 +1297,9 @@ private:
     std::size_t boundParameters = 0;
     bool filledCalled = false;
     std::optional<program::Type> filledReturn;
+    // Why it stays unknown: a default that failed, or the call's own mistake.
+    std::optional<ErrorCause> defaultFailed;
+    std::optional<ErrorCause> filledUnknown;
     // The script's const being worked out, when this checker works them out.
     std::optional<std::uint32_t> scriptConst;
 };

@@ -16,8 +16,8 @@ using program::Type;
 // of a part just before it is taken back: `world.ball.step()` copies no ball.
 Operand BodyChecker::methodOn(const Operand& receiver, std::uint32_t definition, base::Span nameSpan) {
     const FunctionInfo& method = context.functions[definition];
-    if (method.signatureBroken) {
-        return {.kind = OperandKind::error, .span = joined(receiver.span, nameSpan)};
+    if (method.brokenSignature) {
+        return Operand::broken(*method.brokenSignature, joined(receiver.span, nameSpan));
     }
     if (method.parameterMuts.front() && receiver.placeLocal && receiver.id + 1 == body().instructions.size()) {
         body().instructions.truncate(receiver.id);
@@ -34,7 +34,7 @@ std::vector<Operand> BodyChecker::withReceiver(const Operand& callee, std::vecto
 }
 
 // `c.area` without its brackets: a fix adds them when the method needs nothing more.
-void BodyChecker::reportUncalledMethod(const Operand& method) {
+diagnostics::Reported BodyChecker::reportUncalledMethod(const Operand& method) {
     const FunctionInfo& called = context.functions[method.id];
     const base::Span written = joined(method.writtenParts.front().span, method.span);
     const bool needsMore = std::ranges::count(called.defaults, false, &std::optional<parse::NodeRange>::has_value) > 1;
@@ -44,8 +44,8 @@ void BodyChecker::reportUncalledMethod(const Operand& method) {
         help = {.text = std::format("call it: `{}()`", context.textOf(written)),
                 .fix = diagnostics::Fix{.edits = {{.span = {.start = end, .length = 0}, .text = "()"}}}};
     }
-    context.report(diagnostics::Kind::notAValue, method.span,
-                   std::format("`{}` is a method, not a value", context.names.text(called.name)), {help});
+    return context.reportError(diagnostics::Kind::notAValue, method.span,
+                               std::format("`{}` is a method, not a value", context.names.text(called.name)), {help});
 }
 
 // The struct's method of that name.
@@ -104,7 +104,8 @@ bool overlap(const Place& left, const Place& right) {
  * The user's overlap rule: two `mut` parameters never get one value, nor one a part of the other's. What the call only
  * looks at is small, so it is copied before the call and may overlap (docs/design/parameters.md).
  */
-bool BodyChecker::mutArgumentsApart(const FunctionInfo& called, const OrderedArguments& arguments) {
+std::expected<void, ErrorCause> BodyChecker::mutArgumentsApart(const FunctionInfo& called,
+                                                               const OrderedArguments& arguments) {
     std::vector<std::pair<std::size_t, const Operand*>> changed;
     std::size_t next = 0;
     for (std::size_t index = 0; index < arguments.given.size(); ++index) {
@@ -126,15 +127,15 @@ bool BodyChecker::mutArgumentsApart(const FunctionInfo& called, const OrderedArg
             const std::string how = firstDepth == secondDepth  ? std::format("both are `{}`", second)
                                     : firstDepth < secondDepth ? std::format("`{}` is part of `{}`", second, first)
                                                                : std::format("`{}` is part of `{}`", first, second);
-            context.report(diagnostics::Kind::mutOverlap, argument.span,
-                           std::format("`{}` changes both `{}` and `{}`, but here {}", context.nameOf(called),
-                                       context.names.text(called.parameterNames[earlier]),
-                                       context.names.text(called.parameterNames[index]), how));
-            return false;
+            return std::unexpected(
+                context.reportError(diagnostics::Kind::mutOverlap, argument.span,
+                                    std::format("`{}` changes both `{}` and `{}`, but here {}", context.nameOf(called),
+                                                context.names.text(called.parameterNames[earlier]),
+                                                context.names.text(called.parameterNames[index]), how)));
         }
         changed.emplace_back(index, &argument);
     }
-    return true;
+    return {};
 }
 
 // Where the argument is, for a `mut` parameter to change it there.

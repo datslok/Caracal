@@ -50,12 +50,12 @@ constexpr WholeExponentPowers bySquaring = {.whole = runtime::caracalFastPowerWh
  */
 Operand BodyChecker::power(base::Span opSpan, const Operand& number, const Operand& exponent) {
     const base::Span span = joined(number.span, exponent.span);
-    const Operand broken = {.kind = OperandKind::error, .span = span};
     for (const Operand* side : {&number, &exponent}) {
         if (!isConstant(*side) && !isNumber(side->type)) {
-            context.report(diagnostics::Kind::mismatchedTypes, side->span,
-                           std::format("`^` takes numbers, but this is {}", describe(side->type)));
-            return broken;
+            return Operand::broken(
+                context.reportError(diagnostics::Kind::mismatchedTypes, side->span,
+                                    std::format("`^` takes numbers, but this is {}", describe(side->type))),
+                span);
         }
     }
     if (isDecimalSide(number) || isDecimalSide(exponent) || isWrittenNegative(exponent)) {
@@ -89,24 +89,25 @@ Operand BodyChecker::wholePower(base::Span opSpan, const Operand& number, const 
  * digits off (the user's rule, docs/design/maths.md).
  */
 Operand BodyChecker::callFastPower(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan) {
-    const Operand broken = {.kind = OperandKind::error, .span = callSpan};
-    if (!unnamedArguments("fastPower", callee, arguments, 2)) {
-        return broken;
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments("fastPower", callee, arguments, 2); !fine) {
+        return Operand::broken(fine.error(), callSpan);
     }
     const Operand& number = arguments[0];
     const Operand& exponent = arguments[1];
     for (const Operand* side : {&number, &exponent}) {
         if (!isConstant(*side) && !isNumber(side->type)) {
-            context.report(diagnostics::Kind::mismatchedTypes, side->span,
-                           std::format("`fastPower` takes numbers, but this is {}", describe(side->type)));
-            return broken;
+            return Operand::broken(
+                context.reportError(diagnostics::Kind::mismatchedTypes, side->span,
+                                    std::format("`fastPower` takes numbers, but this is {}", describe(side->type))),
+                callSpan);
         }
     }
     if (isDecimalSide(exponent)) {
-        context.report(diagnostics::Kind::mismatchedTypes, exponent.span,
-                       std::format("`fastPower` takes a whole power, but this is {}", describeOperand(exponent)),
-                       {{.text = "use `^`, which takes any power"}});
-        return broken;
+        return Operand::broken(context.reportError(diagnostics::Kind::mismatchedTypes, exponent.span,
+                                                   std::format("`fastPower` takes a whole power, but this is {}",
+                                                               describeOperand(exponent)),
+                                                   {{.text = "use `^`, which takes any power"}}),
+                               callSpan);
     }
     if (!isDecimalSide(number) && !isWrittenNegative(exponent)) {
         return wholePower(callSpan, number, exponent, callSpan);
@@ -143,10 +144,11 @@ Operand BodyChecker::decimalPower(base::Span opSpan, const Operand& number, cons
         const std::string_view exponentText = context.textOf(exponent.span);
         const std::string fix = *numberType == Type::f32 ? std::format("({} -> f64)^{}", numberText, exponentText)
                                                          : std::format("{}^({} -> f64)", numberText, exponentText);
-        context.report(diagnostics::Kind::mismatchedTypes, opSpan,
-                       std::format("`^` can't mix {} and {}", describe(*numberType), describe(*exponentType)),
-                       {{.text = std::format("write `{}`", fix)}});
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::mismatchedTypes, opSpan,
+                                std::format("`^` can't mix {} and {}", describe(*numberType), describe(*exponentType)),
+                                {{.text = std::format("write `{}`", fix)}}),
+            span);
     }
     if (isConstant(number) && isConstant(exponent)) {
         Operand folded = foldDecimalPower(number, exponent, span);
@@ -177,8 +179,8 @@ program::InstructionId BodyChecker::wholeExponent(const Operand& exponent) {
 // In both decimal types a written number may meet, each by the runtime's function for that type, as the program.
 Operand BodyChecker::foldDecimalPower(const Operand& number, const Operand& exponent, base::Span span) {
     if (exponent.kind == OperandKind::decimalNumber) {
-        if (reportTooLargeForF64({&number})) {
-            return {.kind = OperandKind::error, .span = span};
+        if (const std::optional<diagnostics::Reported> tooLarge = reportTooLargeForF64({&number})) {
+            return Operand::broken(*tooLarge, span);
         }
         return {.kind = OperandKind::decimalNumber,
                 .decimal = runtime::caracalPower(asDouble(number), exponent.decimal),
@@ -191,8 +193,11 @@ Operand BodyChecker::foldDecimalPower(const Operand& number, const Operand& expo
 Operand BodyChecker::foldWholeExponent(const WholeExponentPowers& powers, const Operand& number,
                                        const Operand& exponent, base::Span span) {
     const Type exponentType = writtenExponentType(exponent.whole);
-    if (reportIfOutside(exponent, exponentType) || reportTooLargeForF64({&number})) {
-        return {.kind = OperandKind::error, .span = span};
+    if (const std::optional<diagnostics::Reported> outside = reportIfOutside(exponent, exponentType)) {
+        return Operand::broken(*outside, span);
+    }
+    if (const std::optional<diagnostics::Reported> tooLarge = reportTooLargeForF64({&number})) {
+        return Operand::broken(*tooLarge, span);
     }
     const std::uint64_t bits = exponent.whole.lowBits();
     if (exponentType == Type::u64) {
@@ -242,10 +247,9 @@ Operand BodyChecker::foldPower(const base::BigInteger& number, const base::BigIn
 }
 
 Operand BodyChecker::tooLargeToWorkOut(base::Span span) {
-    context.report(diagnostics::Kind::numberDoesntFit, span,
-                   lex::tooLargeToWorkOut(context.textOf(span), context.options),
-                   lex::largerLimitHelp(context.options));
-    return {.kind = OperandKind::error};
+    return Operand::broken(context.reportError(diagnostics::Kind::numberDoesntFit, span,
+                                               lex::tooLargeToWorkOut(context.textOf(span), context.options),
+                                               lex::largerLimitHelp(context.options)));
 }
 
 } // namespace check

@@ -72,34 +72,37 @@ Type Context::thisType() {
                                  .definition = noDefinition});
 }
 
-void Context::reportInterfaceAsType(base::Span span) {
-    report(diagnostics::Kind::notBuiltYet, span,
-           std::format("`{0}` is an interface: so far it goes only after a parameter's name, as in `x: {0}`",
-                       textOf(span)));
+diagnostics::Reported Context::reportInterfaceAsType(base::Span span) {
+    return reportError(
+        diagnostics::Kind::notBuiltYet, span,
+        std::format("`{0}` is an interface: so far it goes only after a parameter's name, as in `x: {0}`",
+                    textOf(span)));
 }
 
 // What a call of the definition with these types gives, its body checked first if its return type is left out.
 BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vector<Type>& types, base::Span at) {
     const FunctionInfo& called = context.functions[definition];
-    if (called.signatureBroken) {
-        return {};
+    if (called.brokenSignature) {
+        return {.unknown = called.brokenSignature};
     }
     if (called.returnWritten) {
-        return {.type = context.writtenReturn(called, types)};
+        const std::optional<Type> written = context.writtenReturn(called, types);
+        return written ? Given{.type = written} : Given{.unknown = called.brokenReturn.value()};
     }
     const bool everyTypeWritten = std::ranges::all_of(called.parameterTypes, &std::optional<Type>::has_value);
     // An uncalled body makes no copy, as at its calls.
     if (uncalledBody && !everyTypeWritten) {
-        return {};
+        return {.unknown = unknown()};
     }
     const std::optional<std::uint32_t> made = context.copyFor(definition, types, at, copy);
     if (!made) {
-        return {};
+        return {.unknown = toldLater("a copy too deep, met by an interface's fit")};
     }
     if (context.copies[*made].state == BodyState::unchecked) {
         return {.needs = made};
     }
-    return {.type = returnTypeOf(*made, types)};
+    const TypeRead returns = returnTypeOf(*made, types);
+    return returns ? Given{.type = *returns} : Given{.unknown = returns.error()};
 }
 
 // Whether `==` compares the two: what `comparison` would accept.
@@ -153,7 +156,7 @@ void BodyChecker::checkGiven(const Given& given, const FunctionInfo& asked, Type
                              Fit& fit) {
     fit.needs = given.needs;
     if (!given.type) {
-        fit.unknown = true;
+        fit.unknown = given.needs ? std::nullopt : std::optional(given.unknown.value());
         return;
     }
     // Left out in an interface, it gives nothing.
@@ -482,23 +485,30 @@ bool BodyChecker::promised(Type type, std::uint32_t interface, base::Span at) {
 
 // Whether the value fits the interface its parameter takes; told if not, but for a struct that says it does, which is
 // told at its `implements`.
-bool BodyChecker::takenByInterface(const Operand& value, std::uint32_t interface) {
+std::expected<void, ErrorCause> BodyChecker::takenByInterface(const Operand& value, std::uint32_t interface) {
     const Type type = defaultType(value);
     const Fit fit = fitOf(type, interface, value.span);
     if (fit.misfits.empty()) {
-        return fit.fits();
-    }
-    if (!promised(type, interface, value.span)) {
-        std::vector<diagnostics::Help> helps = misfitHelp(interface, fit.misfits);
-        if (const std::optional<std::string> limit = promiseLimit(type, interface)) {
-            helps.push_back({.text = *limit});
+        if (fit.unknown) {
+            return std::unexpected(*fit.unknown);
         }
-        context.report(diagnostics::Kind::doesntImplement, value.span,
-                       std::format("{} doesn't implement `{}`: {}", describe(type),
-                                   context.names.text(context.interfaces[interface].name), reasons(fit.misfits)),
-                       std::move(helps));
+        if (fit.needs) {
+            throw std::logic_error("a fit waiting on a body where none may wait");
+        }
+        return {};
     }
-    return false;
+    if (promised(type, interface, value.span)) {
+        return std::unexpected(toldLater("a struct promising an interface it misfits"));
+    }
+    std::vector<diagnostics::Help> helps = misfitHelp(interface, fit.misfits);
+    if (const std::optional<std::string> limit = promiseLimit(type, interface)) {
+        helps.push_back({.text = *limit});
+    }
+    return std::unexpected(
+        context.reportError(diagnostics::Kind::doesntImplement, value.span,
+                            std::format("{} doesn't implement `{}`: {}", describe(type),
+                                        context.names.text(context.interfaces[interface].name), reasons(fit.misfits)),
+                            std::move(helps)));
 }
 
 // "`Sum` implements `Adds` only where `T: Adds`", for a kind its struct's `where` leaves out; nothing for another type.

@@ -89,7 +89,7 @@ void BodyChecker::changeVariable(std::uint32_t target, const Operand& value, con
     if (variable.kind == OperandKind::error) {
         return;
     }
-    const std::optional<std::uint32_t> local =
+    const std::expected<std::uint32_t, ErrorCause> local =
         changeableLocal(variable, context.scopes.find(name).kind == BindingKind::constant);
     if (!local || value.kind == OperandKind::error || !isValue(value)) {
         return;

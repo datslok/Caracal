@@ -72,12 +72,13 @@ void BodyChecker::defineConst(std::uint32_t node) {
     statementReturns(false);
     const Operand value = pop();
     std::optional<Type> declared;
-    bool brokenType = false;
+    std::optional<ErrorCause> brokenType;
     if (context.node(node).kind == parse::NodeKind::typedConstDefinition) {
         const Operand annotation = pop();
-        brokenType = annotation.kind != OperandKind::annotation;
-        if (!brokenType) {
+        if (annotation.kind == OperandKind::annotation) {
             declared = annotation.type;
+        } else {
+            brokenType = causeOf(annotation);
         }
     }
     const Operand binding = pop();
@@ -95,9 +96,9 @@ void BodyChecker::defineConst(std::uint32_t node) {
         context.scopes.define(name, {.kind = BindingKind::constant, .id = id, .definedAt = binding.span.start});
     }
     ConstInfo& info = context.constants[id];
-    info.workedOut = true;
     if (brokenType) {
         takeBack(binding.second);
+        info.value = Operand::broken(*brokenType, value.span);
         return;
     }
     Operand number = constNumber(value, binding.second, node, info.type);
@@ -116,9 +117,8 @@ void BodyChecker::defineConst(std::uint32_t node) {
  */
 Operand BodyChecker::constNumber(const Operand& value, std::uint32_t formulaStart, std::uint32_t definitionNode,
                                  std::optional<Type>& type) {
-    const Operand broken = {.kind = OperandKind::error, .span = value.span};
     if (value.kind == OperandKind::error) {
-        return broken;
+        return value;
     }
     const std::size_t emitted = body().instructions.size() - formulaStart;
     if (isConstant(value) && emitted == 0) {
@@ -133,24 +133,22 @@ Operand BodyChecker::constNumber(const Operand& value, std::uint32_t formulaStar
             return number;
         }
     }
-    reportNotConstant(value, definitionNode);
-    return broken;
+    return Operand::broken(reportNotConstant(value, definitionNode), value.span);
 }
 
-void BodyChecker::reportCallInConst(base::Span span, base::Span calleeName) {
-    context.report(diagnostics::Kind::notConstant, span,
-                   std::format("a const is worked out from numbers and other consts, but this calls `{}`",
-                               context.textOf(calleeName)));
+diagnostics::Reported BodyChecker::reportCallInConst(base::Span span, base::Span calleeName) {
+    return context.reportError(diagnostics::Kind::notConstant, span,
+                               std::format("a const is worked out from numbers and other consts, but this calls `{}`",
+                                           context.textOf(calleeName)));
 }
 
 // Why a const's formula needs the program running: the first call, variable or parameter it names, else in general.
-void BodyChecker::reportNotConstant(const Operand& value, std::uint32_t definitionNode) {
+diagnostics::Reported BodyChecker::reportNotConstant(const Operand& value, std::uint32_t definitionNode) {
     const std::uint32_t bindingNode = shape->subtreeBegin(definitionNode);
     for (std::uint32_t node = bindingNode + 1; node < definitionNode; ++node) {
         const parse::NodeKind kind = context.node(node).kind;
         if (kind == parse::NodeKind::callStart) {
-            reportCallInConst(value.span, context.nodeSpan(node - 1));
-            return;
+            return reportCallInConst(value.span, context.nodeSpan(node - 1));
         }
         if (kind != parse::NodeKind::name) {
             continue;
@@ -160,13 +158,12 @@ void BodyChecker::reportNotConstant(const Operand& value, std::uint32_t definiti
             continue;
         }
         const bool parameter = roles[binding.id] == LocalRole::parameter;
-        context.report(
+        return context.reportError(
             diagnostics::Kind::notConstant, context.nodeSpan(node),
             knownOnlyRunning(context.textOf(context.nodeSpan(node)), parameter ? "a parameter" : "a variable"));
-        return;
     }
-    context.report(diagnostics::Kind::notConstant, value.span,
-                   "a const is worked out while compiling, from numbers and other consts only");
+    return context.reportError(diagnostics::Kind::notConstant, value.span,
+                               "a const is worked out while compiling, from numbers and other consts only");
 }
 
 // A const's number given the type written after its name, checked as a written number meeting that type is.
@@ -176,16 +173,19 @@ Operand BodyChecker::typedConstNumber(const Operand& number, std::optional<Type>
     // A typed whole number takes a decimal type as a written one does, the nearest decimal.
     const bool agrees = numberType ? context.widens(*numberType, declared) : fits(number, declared);
     if (!agrees) {
-        context.report(diagnostics::Kind::mismatchedTypes, number.span,
-                       std::format("`{}` is {}, but this is {}", name, describe(declared),
-                                   numberType ? describe(*numberType) : describeOperand(number)));
-        return {.kind = OperandKind::error, .span = number.span};
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::mismatchedTypes, number.span,
+                                std::format("`{}` is {}, but this is {}", name, describe(declared),
+                                            numberType ? describe(*numberType) : describeOperand(number))),
+            number.span);
     }
     if (numberType == declared) {
         return number;
     }
-    if (isWhole(declared) && reportIfOutside(number, declared)) {
-        return {.kind = OperandKind::error, .span = number.span};
+    if (isWhole(declared)) {
+        if (const std::optional<diagnostics::Reported> outside = reportIfOutside(number, declared)) {
+            return Operand::broken(*outside, number.span);
+        }
     }
     const program::InstructionId typed = constant(number, declared);
     return numberHeldBy(context.program, body().instructions[typed]);

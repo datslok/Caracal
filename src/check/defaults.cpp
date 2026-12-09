@@ -129,12 +129,15 @@ OrderedArguments BodyChecker::filledSoFar(std::size_t parameter, const Operand& 
  * this default as if the caller had written it beside them, so `add(7 -> u8)` makes `b: T = 1` a u8, and `fill(3)`
  * makes `value: T = 0` an i64 (docs/design/functions.md). None after telling a clash.
  */
-std::optional<Type> BodyChecker::blankDefaultType(std::size_t parameter, const Operand& value) {
+TypeRead BodyChecker::blankDefaultType(std::size_t parameter, const Operand& value) {
     const OrderedArguments arguments = filledSoFar(parameter, value);
     const std::optional<std::vector<Type>> blanks = solvedBlanks(*info, arguments);
     if (!blanks) {
-        blanksFine(*info, arguments);
-        return std::nullopt;
+        const std::expected<void, ErrorCause> fine = blanksFine(*info, arguments);
+        if (fine) {
+            throw std::logic_error("blanks a default can't solve told no clash");
+        }
+        return std::unexpected(fine.error());
     }
     return context.replaced(*info->parameterPatterns[parameter], Context::placeholdersOf(*info), *blanks);
 }
@@ -144,18 +147,24 @@ std::optional<Type> BodyChecker::blankDefaultType(std::size_t parameter, const O
 void BodyChecker::takeDefault(std::size_t parameter) {
     const Operand value = asValue(pop());
     const base::NameId name = info->parameterNames[parameter];
-    if (value.kind == OperandKind::error || !isValue(value)) {
+    const auto fail = [&](ErrorCause cause) { defaultFailed = defaultFailed.value_or(cause); };
+    if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
+        fail(isOne.error());
         return;
     }
-    const std::optional<Type> declared =
-        info->parameterPatterns[parameter] ? blankDefaultType(parameter, value) : info->parameterTypes[parameter];
-    if (info->parameterPatterns[parameter] && !declared) {
-        return;
+    std::optional<Type> declared = info->parameterTypes[parameter];
+    if (info->parameterPatterns[parameter]) {
+        const TypeRead read = blankDefaultType(parameter, value);
+        if (!read) {
+            fail(read.error());
+            return;
+        }
+        declared = *read;
     }
     if (declared && !meets(value, *declared)) {
-        reportMisfit(value, *declared, info->parameterSpans[parameter],
-                     std::format("`{}` is {}, but this is {}", context.names.text(name), describe(*declared),
-                                 describeOperand(value)));
+        fail(reportMisfit(value, *declared, info->parameterSpans[parameter],
+                          std::format("`{}` is {}, but this is {}", context.names.text(name), describe(*declared),
+                                      describeOperand(value))));
         return;
     }
     const Type type = declared.value_or(defaultType(value));
@@ -183,6 +192,7 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
     for (const std::optional<std::uint32_t> local : parameterLocals) {
         if (!local) {
             filledCalled = true;
+            filledUnknown = defaultFailed.value();
             return std::nullopt;
         }
         const Type type = body().locals[program::LocalId{.value = *local}].type;
@@ -205,7 +215,9 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
     const Operand result = callFunction(callee, arguments, callSpan);
     if (result.kind == OperandKind::nothing) {
         filledReturn = Type::nothing;
-    } else if (result.kind != OperandKind::error) {
+    } else if (result.kind == OperandKind::error) {
+        filledUnknown = causeOf(result);
+    } else {
         filledReturn = result.type;
         emit({.op = program::Op::returnValue, .type = result.type, .first = result.id});
     }
@@ -214,24 +226,23 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
 
 // A default naming its own parameter or one after it: out of reach, since only those to its left are known when it
 // is worked out. Reported here, so the name isn't called unknown.
-bool BodyChecker::reportedLaterParameter(base::NameId name, base::Span span) {
+std::optional<diagnostics::Reported> BodyChecker::reportedLaterParameter(base::NameId name, base::Span span) {
     if (!defaultOf) {
-        return false;
+        return std::nullopt;
     }
     const auto found = std::ranges::find_if(info->parameterNames,
                                             [&](base::NameId parameter) { return parameter.value == name.value; });
     if (found == info->parameterNames.end()) {
-        return false;
+        return std::nullopt;
     }
     const std::string_view owner = context.names.text(info->parameterNames[*defaultOf]);
     const std::string_view used = context.names.text(name);
     const std::string message = static_cast<std::size_t>(found - info->parameterNames.begin()) == *defaultOf
                                     ? std::format("`{}`'s default can't use `{}` itself", owner, used)
                                     : std::format("`{}`'s default can't use `{}`, which comes after it", owner, used);
-    context.report(diagnostics::Kind::defaultUsesLaterParameter, span, message,
-                   {{.text = info->builds ? "a default may use only the fields above it"
-                                          : "a default may use only the parameters to its left"}});
-    return true;
+    return context.reportError(diagnostics::Kind::defaultUsesLaterParameter, span, message,
+                               {{.text = info->builds ? "a default may use only the fields above it"
+                                                      : "a default may use only the parameters to its left"}});
 }
 
 } // namespace check

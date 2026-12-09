@@ -66,10 +66,17 @@ MISTAKES_FILE = "docs/MISTAKES.md"
 MISTAKE_PROPOSAL_COUNT = 3
 USERS_ANSWER = re.compile(r"the user (approved|declined)", re.IGNORECASE)
 
-# The one place an error operand is made (`Operand::broken`), and what making one looks like: `OperandKind::error`
-# after an `=` that isn't `==` or `!=`, or after a choice's `?` or `:`.
-ERROR_OPERAND_MAKER = "src/check/checker.h"
-MAKES_ERROR_OPERAND = re.compile(r"((?<![=!<>])=|\?|(?<![:\w]):)\s*OperandKind::error\b")
+# Each error value's kind, the file of its one maker, and the maker, which takes a receipt
+# (docs/research/ERROR_RECEIPTS.md).
+ERROR_VALUE_MAKERS = (
+    ("OperandKind::error", "src/check/checker.h", "Operand::broken", "an error operand"),
+    ("BindingKind::broken", "src/check/scopes.h", "Binding::broken", "a broken name"),
+)
+
+
+# What making one looks like: the kind after an `=` that isn't `==` or `!=`, or after a choice's `?` or `:`.
+def making(kind):
+    return re.compile(r"((?<![=!<>])=|\?|(?<![:\w]):)\s*" + re.escape(kind) + r"\b")
 
 # The files that hold the compiler's clock interface, the only ones that may read the OS's (rule 9).
 CLOCK_FILES = ("src/base/clock.h", "src/base/clock.cpp")
@@ -379,21 +386,23 @@ def check_os_clock(root):
     return problems
 
 
-# Lines in src/ that make an error operand other than its one maker, `Operand::broken`, which takes a receipt
-# (docs/research/ERROR_RECEIPTS.md): an assignment, initializer or choice giving `OperandKind::error`. Comparing with
-# it, a `case` and passing it to a search pass.
+# Lines in src/ that make an error value other than by its one maker (ERROR_VALUE_MAKERS): an assignment,
+# initializer or choice giving its kind. Comparing with it, a `case` and passing it to a search pass.
 def check_error_values(root):
     problems = []
-    makers_seen = 0
+    makers_seen = set()
+    patterns = [(making(kind), maker_file, maker, what) for kind, maker_file, maker, what in ERROR_VALUE_MAKERS]
     for file, path, folder in src_code_files(root):
         for number, line in enumerate(file.read_text(encoding="utf-8").split("\n"), start=1):
-            if MAKES_ERROR_OPERAND.search(line.split("//")[0]) is None:
-                continue
-            if path == ERROR_OPERAND_MAKER and makers_seen == 0:
-                makers_seen += 1
-                continue
-            problems.append(f"{path}:{number}: makes an error operand without a receipt: use `Operand::broken` with "
-                            f"the receipt of the message told")
+            code = line.split("//")[0]
+            for pattern, maker_file, maker, what in patterns:
+                if pattern.search(code) is None:
+                    continue
+                if path == maker_file and maker not in makers_seen:
+                    makers_seen.add(maker)
+                    continue
+                problems.append(f"{path}:{number}: makes {what} without a receipt: use `{maker}` with the receipt "
+                                f"of the message told")
     return problems
 
 
