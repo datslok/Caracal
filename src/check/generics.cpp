@@ -348,7 +348,9 @@ bool BodyChecker::blanksFine(const FunctionInfo& called, const OrderedArguments&
 }
 
 // The first blank whose type doesn't fit a condition, or may not yet; a fit when all do, a clash left to blanksFine.
-Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& arguments) {
+// `missed`, if given, names the blank, its type and the condition.
+Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& arguments,
+                           std::optional<MissedCondition>* missed) {
     BlankArguments found;
     const std::optional<std::vector<Type>> types =
         matchPatterns(called, arguments, found) ? std::nullopt : sharedTypes(found);
@@ -359,6 +361,9 @@ Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& a
         for (const std::uint32_t interface : called.blanks[index].interfaces) {
             Fit fit = fitOf((*types)[index], interface, found[index].front().span);
             if (!fit.fits()) {
+                if (missed) {
+                    *missed = MissedCondition{.blank = index, .type = (*types)[index], .interface = interface};
+                }
                 return fit;
             }
         }

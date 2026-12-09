@@ -121,6 +121,8 @@ Pair[T] := struct
 
 Each is checked at the struct, used or not, `T` standing for any type that meets the `where`: "pairs add, wherever their parts add". `Pair(true, false)` is still fine; it just doesn't add.
 
+- **As built** (told to the user, Dec 9 2026): a `where` holds for every interface on its line; it names only the struct's blanks, and a struct without one has none. A kind outside the `where`, a `Sum[bool]`, is told at the call; one inside it, never again after the struct's own message.
+
 **Why:** the same `where` methods have, and a promise true only for some pairs can be written instead of dropped with its check. Rust, Swift and Mojo allow the same ([research](../research/STRUCT_BLANKS.md)). Weighed: every kind only, the condition then on the whole struct, `Pair[T: Adds]`, one meaning, but banning pairs of bools or losing the check. Left out: checking each kind only where it's used (C++), as an unused struct would go unchecked. Against it: one more thing a line can say.
 
 **As built** (told to the user, Dec 9 2026):

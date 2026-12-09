@@ -1,6 +1,6 @@
 # Structs with blanks, in the compiler
 
-Covers: `src/check/struct_blanks.cpp`, `tests/struct_blank_test.cpp`, `tests/blank_method_test.cpp`
+Covers: `src/check/struct_blanks.cpp`, `tests/struct_blank_test.cpp`, `tests/blank_method_test.cpp`, `tests/blank_implements_test.cpp`
 
 How `Pair[T] := struct` becomes `Pair[f64]`. Decided in docs/design/structs.md; [research](../research/STRUCT_BLANKS.md); other structs: [structs.md](structs.md).
 
@@ -15,4 +15,5 @@ How `Pair[T] := struct` becomes `Pair[f64]`. Decided in docs/design/structs.md; 
 - **A field may hold a blank inside its type,** `sides: (T, T)`, read and matched as a parameter's ([generics.md](generics.md)).
 - **A method is a generic function of its own,** `swapped[T](self: Pair[T])` to the checker (`giveStructBlanks`): blanks named as the struct's, with its conditions, but new placeholders, so a `where T: Adds` asks only of that method's `T`; `self` is the pattern `Pair[T]`. So calls, a copy per kind and the check where written are the generics' own ([generics.md](generics.md)). Each kind lists its struct's methods (`giveFields`).
 - **Operators with a blank** are generic functions too, found by the struct ([own-operators.md](own-operators.md)).
-- **Not built yet:** `implements`; a default for a `T`.
+- **`implements`** is checked at the struct, its placeholders standing for every kind, as a function where it is written, so the copies it makes are scratch (`checkImplements`). With a `where`, the line's `Implemented::blanks` are the struct's with its conditions added, each with new placeholders, and the kind they make is checked. A call taking the interface is silent for a kind meeting the `where` (`promised`), as the struct has told it.
+- **Not built yet:** a default for a `T`.

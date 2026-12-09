@@ -30,12 +30,6 @@ namespace check {
 // Where a function's body is in checking: open while checked or paused at a call, until finished.
 enum class BodyState : std::uint8_t { unchecked, open, done };
 
-// An interface a struct's line says it fits, at its name there.
-struct Implemented {
-    std::uint32_t interface;
-    base::Span span;
-};
-
 // A blank of a function's, `T` in `sum[T: Adds]`: the type standing for it in the first line, and the interfaces it
 // must fit (docs/design/functions.md). A parameter `p: Pair` brings one no line names: `unnamedOf` is that struct.
 struct Blank {
@@ -46,6 +40,15 @@ struct Blank {
     std::optional<std::uint32_t> unnamedOf = std::nullopt;
     // A method's own `T`, named as its struct's: a condition is asked for with `where`.
     bool ofStruct = false;
+};
+
+// An interface a struct's line says it fits, at its name there. With a `where`, `implements Adds where T: Adds`, only
+// the kinds meeting it are promised: `blanks` are the struct's with the line's conditions, the struct with their
+// placeholders checked in place of its own (docs/design/structs.md).
+struct Implemented {
+    std::uint32_t interface;
+    base::Span span;
+    std::vector<Blank> blanks = {};
 };
 
 enum class OperandKind : std::uint8_t;
@@ -683,6 +686,7 @@ public:
     // interfaces.cpp: whether a struct fits an interface it says it does, told if not; or a body to check first. For a
     // checker with no body of its own.
     std::optional<std::uint32_t> checkImplemented(std::uint32_t definition, const Implemented& implemented);
+    bool promised(program::Type type, std::uint32_t interface, base::Span at);
     // struct_blanks.cpp: the same for a type written in a struct's blank.
     std::optional<std::uint32_t> checkWrittenCondition(std::uint32_t interface, const WrittenCondition& written);
     // Ends a checker with no body of its own, as the script's consts': nothing of it stays in the program.
@@ -1008,7 +1012,14 @@ private:
     std::string describeBlankArgument(const BlankArgument& argument) const;
     void reportBlankClash(const FunctionInfo& called, const Blank& blank, std::span<const BlankArgument> arguments);
     bool blanksFine(const FunctionInfo& called, const OrderedArguments& arguments);
-    Fit blanksFit(const FunctionInfo& called, const OrderedArguments& arguments);
+    // Which blank's type missed which condition, for a message naming them.
+    struct MissedCondition {
+        std::size_t blank;
+        program::Type type;
+        std::uint32_t interface;
+    };
+    Fit blanksFit(const FunctionInfo& called, const OrderedArguments& arguments,
+                  std::optional<MissedCondition>* missed = nullptr);
     void checkWrittenAsked(const FunctionInfo& asked, program::Type actual, Fit& fit);
     // placeholders.cpp: what a placeholder isn't asked to do.
     void reportFieldNotAsked(program::Type type, std::uint32_t node);

@@ -12,6 +12,18 @@ namespace check {
 
 using program::Type;
 
+namespace {
+
+std::string reasons(const std::vector<Misfit>& misfits) {
+    std::string text;
+    for (const Misfit& misfit : misfits) {
+        text += (text.empty() ? "" : ", and ") + misfit.why;
+    }
+    return text;
+}
+
+} // namespace
+
 // The type with `ThisType` made the type that should fit.
 Type Context::withThisType(Type type, Type actual) {
     return replaced(type, {thisType()}, {actual});
@@ -306,10 +318,17 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
             arguments.values.push_back({.kind = OperandKind::value, .span = at, .type = type});
         }
         const std::optional<std::vector<Type>> key = copyKey(method, arguments);
-        const Fit blanks = key ? blanksFit(method, arguments) : Fit{};
+        std::optional<MissedCondition> missed;
+        const Fit blanks = key ? blanksFit(method, arguments, &missed) : Fit{};
         fit.needs = blanks.needs;
         fit.unknown = blanks.unknown;
-        if (!key || !blanks.misfits.empty()) {
+        if (missed && !blanks.misfits.empty()) {
+            // "its `total` asks that `T` implements `Adds`, but a bool doesn't: `+` isn't defined for ..."
+            misfit(std::format("its `{}` asks that `{}` implements `{}`, but {} doesn't: {}", name,
+                               context.names.text(method.blanks[missed->blank].name),
+                               context.names.text(context.interfaces[missed->interface].name), describe(missed->type),
+                               reasons(blanks.misfits)));
+        } else if (!key || !blanks.misfits.empty()) {
             misfit(std::format("its `{}` can't take what is asked as its blanks", name));
         }
         if (!key || !blanks.fits()) {
@@ -394,18 +413,6 @@ BodyChecker::Fit BodyChecker::argumentsFit(const FunctionInfo& called, const Ord
     return blanksFit(called, arguments);
 }
 
-namespace {
-
-std::string reasons(const std::vector<Misfit>& misfits) {
-    std::string text;
-    for (const Misfit& misfit : misfits) {
-        text += (text.empty() ? "" : ", and ") + misfit.why;
-    }
-    return text;
-}
-
-} // namespace
-
 // What the interface asks for, each line as it is written, and a misspelt method.
 std::vector<diagnostics::Help> BodyChecker::misfitHelp(std::uint32_t interface,
                                                        const std::vector<Misfit>& misfits) const {
@@ -430,6 +437,30 @@ std::vector<diagnostics::Help> BodyChecker::misfitHelp(std::uint32_t interface,
     return helps;
 }
 
+// Whether the type's struct says it implements the interface: on a line naming it, whose `where` the type meets.
+bool BodyChecker::promised(Type type, std::uint32_t interface, base::Span at) {
+    if (!context.program.types.isStruct(type) || context.isPlaceholder(type)) {
+        return false;
+    }
+    // A kind, `Sum[bool]`, has its struct's lines.
+    const program::BuiltType shape = context.program.types.shape(type);
+    const std::vector<Implemented> lines = context.functions[shape.definition].implemented;
+    const std::vector<Type> blankTypes = shape.blankTypes;
+    return std::ranges::any_of(lines, [&](const Implemented& line) {
+        if (line.interface != interface) {
+            return false;
+        }
+        for (std::size_t index = 0; index < line.blanks.size(); ++index) {
+            for (const std::uint32_t condition : line.blanks[index].interfaces) {
+                if (!fitOf(blankTypes[index], condition, at).fits()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    });
+}
+
 // Whether the value fits the interface its parameter takes; told if not, but for a struct that says it does, which is
 // told at its `implements`.
 bool BodyChecker::takenByInterface(const Operand& value, std::uint32_t interface) {
@@ -438,9 +469,7 @@ bool BodyChecker::takenByInterface(const Operand& value, std::uint32_t interface
     if (fit.misfits.empty()) {
         return fit.fits();
     }
-    const bool saysSo = context.program.types.isStruct(type) &&
-                        std::ranges::contains(structInfo(type).implemented, interface, &Implemented::interface);
-    if (!saysSo) {
+    if (!promised(type, interface, value.span)) {
         context.report(diagnostics::Kind::doesntImplement, value.span,
                        std::format("{} doesn't implement `{}`: {}", describe(type),
                                    context.names.text(context.interfaces[interface].name), reasons(fit.misfits)),
@@ -450,8 +479,21 @@ bool BodyChecker::takenByInterface(const Operand& value, std::uint32_t interface
 }
 
 std::optional<std::uint32_t> BodyChecker::checkImplemented(std::uint32_t definition, const Implemented& implemented) {
+    // With a `where`, the kind standing for those meeting it; a mistake in one of its interfaces is already told.
+    Type kind = *context.functions[definition].builds;
+    if (!implemented.blanks.empty()) {
+        std::vector<Type> placeholders;
+        for (const Blank& blank : implemented.blanks) {
+            if (std::ranges::any_of(blank.interfaces,
+                                    [&](std::uint32_t one) { return context.interfaces[one].broken; })) {
+                return std::nullopt;
+            }
+            placeholders.push_back(blank.placeholder);
+        }
+        kind = context.kindOf(definition, std::move(placeholders));
+    }
     const FunctionInfo& structure = context.functions[definition];
-    const Fit fit = fitOf(*structure.builds, implemented.interface, implemented.span);
+    const Fit fit = fitOf(kind, implemented.interface, implemented.span);
     if (!fit.needs && !fit.misfits.empty()) {
         context.report(diagnostics::Kind::doesntImplement, implemented.span,
                        std::format("`{}` implements `{}`, but {}", context.names.text(structure.name),

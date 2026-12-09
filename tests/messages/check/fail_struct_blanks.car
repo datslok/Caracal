@@ -155,11 +155,6 @@ Defaulted[T] := struct
     # message at 5: not-built-yet: a default for a blank's parameter isn't built yet (1)
     x: T = 1
 
-Says[T] := struct
-    # message at 5: not-built-yet: `implements` in a struct with a blank isn't built yet (10)
-    implements Adds
-    x: T
-
 # A default is checked where it is written, for whatever `T` is.
 Uses[T] := struct
     x: T
