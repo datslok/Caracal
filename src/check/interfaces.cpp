@@ -22,6 +22,15 @@ std::string reasons(const std::vector<Misfit>& misfits) {
     return text;
 }
 
+// "T: Adds, U: Adds", as a `where` holds them.
+std::string commaJoined(const std::vector<std::string>& parts) {
+    std::string text;
+    for (const std::string& part : parts) {
+        text += (text.empty() ? "" : ", ") + part;
+    }
+    return text;
+}
+
 } // namespace
 
 // The type with `ThisType` made the type that should fit.
@@ -470,12 +479,80 @@ bool BodyChecker::takenByInterface(const Operand& value, std::uint32_t interface
         return fit.fits();
     }
     if (!promised(type, interface, value.span)) {
+        std::vector<diagnostics::Help> helps = misfitHelp(interface, fit.misfits);
+        if (const std::optional<std::string> limit = promiseLimit(type, interface)) {
+            helps.push_back({.text = *limit});
+        }
         context.report(diagnostics::Kind::doesntImplement, value.span,
                        std::format("{} doesn't implement `{}`: {}", describe(type),
                                    context.names.text(context.interfaces[interface].name), reasons(fit.misfits)),
-                       misfitHelp(interface, fit.misfits));
+                       std::move(helps));
     }
     return false;
+}
+
+// "`Sum` implements `Adds` only where `T: Adds`", for a kind its struct's `where` leaves out; nothing for another type.
+std::optional<std::string> BodyChecker::promiseLimit(Type type, std::uint32_t interface) const {
+    if (!context.program.types.isStruct(type) || context.isPlaceholder(type)) {
+        return std::nullopt;
+    }
+    const std::uint32_t definition = context.program.types.shape(type).definition;
+    const FunctionInfo& structure = context.functions[definition];
+    for (const Implemented& line : structure.implemented) {
+        if (line.interface != interface || line.blanks.empty()) {
+            continue;
+        }
+        // Only what the `where` adds to the struct's own conditions.
+        std::vector<std::string> conditions;
+        for (std::size_t index = 0; index < line.blanks.size(); ++index) {
+            for (const std::uint32_t condition : line.blanks[index].interfaces) {
+                if (!std::ranges::contains(structure.blanks[index].interfaces, condition)) {
+                    conditions.push_back(std::format("{}: {}", context.names.text(line.blanks[index].name),
+                                                     context.names.text(context.interfaces[condition].name)));
+                }
+            }
+        }
+        return std::format("`{}` implements `{}` only where `{}`", context.names.text(structure.name),
+                           context.names.text(context.interfaces[interface].name), commaJoined(conditions));
+    }
+    return std::nullopt;
+}
+
+// For a broken promise in a struct with blanks and no `where`: the `where` that would make it true, giving each blank
+// the interface itself, as "pairs add where their parts add"; nothing if that wouldn't do. The kind tried is made once
+// (Context::whereTrials), as its fit may first need a body checked: `needs`, for checkImplements to check and ask
+// again.
+std::optional<std::string> BodyChecker::whereHelp(std::uint32_t definition, std::uint32_t interface, base::Span at,
+                                                  std::optional<std::uint32_t>& needs) {
+    // Copies: making placeholders adds to `functions`.
+    const std::vector<Blank> blanks = context.functions[definition].blanks;
+    std::vector<Type> trial;
+    std::vector<std::string_view> names;
+    std::vector<std::string> conditions;
+    const std::string_view interfaceName = context.names.text(context.interfaces[interface].name);
+    const auto [made, isNew] = context.whereTrials.try_emplace({definition, interface}, Type::nothing);
+    for (const Blank& blank : blanks) {
+        std::vector<std::uint32_t> fitted = blank.interfaces;
+        if (!std::ranges::contains(fitted, interface)) {
+            fitted.push_back(interface);
+        }
+        if (isNew) {
+            trial.push_back(context.placeholderFitting(blank.name, std::move(fitted)));
+        }
+        names.push_back(context.names.text(blank.name));
+        conditions.push_back(std::format("{}: {}", names.back(), interfaceName));
+    }
+    if (isNew) {
+        made->second = context.kindOf(definition, std::move(trial));
+    }
+    const Fit fit = fitOf(made->second, interface, at);
+    needs = fit.needs;
+    if (!fit.fits()) {
+        return std::nullopt;
+    }
+    return std::format("to promise it only where {} {} `{}`, write `implements {} where {}`", listed(names),
+                       names.size() == 1 ? "implements" : "implement", interfaceName, interfaceName,
+                       commaJoined(conditions));
 }
 
 std::optional<std::uint32_t> BodyChecker::checkImplemented(std::uint32_t definition, const Implemented& implemented) {
@@ -492,14 +569,25 @@ std::optional<std::uint32_t> BodyChecker::checkImplemented(std::uint32_t definit
         }
         kind = context.kindOf(definition, std::move(placeholders));
     }
-    const FunctionInfo& structure = context.functions[definition];
     const Fit fit = fitOf(kind, implemented.interface, implemented.span);
     if (!fit.needs && !fit.misfits.empty()) {
-        context.report(diagnostics::Kind::doesntImplement, implemented.span,
-                       std::format("`{}` implements `{}`, but {}", context.names.text(structure.name),
-                                   context.names.text(context.interfaces[implemented.interface].name),
-                                   reasons(fit.misfits)),
-                       misfitHelp(implemented.interface, fit.misfits));
+        std::vector<diagnostics::Help> helps = misfitHelp(implemented.interface, fit.misfits);
+        if (implemented.blanks.empty() && !context.functions[definition].blanks.empty()) {
+            std::optional<std::uint32_t> needs;
+            const std::optional<std::string> where =
+                whereHelp(definition, implemented.interface, implemented.span, needs);
+            if (needs) {
+                return needs;
+            }
+            if (where) {
+                helps.push_back({.text = *where});
+            }
+        }
+        context.report(
+            diagnostics::Kind::doesntImplement, implemented.span,
+            std::format("`{}` implements `{}`, but {}", context.names.text(context.functions[definition].name),
+                        context.names.text(context.interfaces[implemented.interface].name), reasons(fit.misfits)),
+            std::move(helps));
     }
     return fit.needs;
 }

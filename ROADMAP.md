@@ -218,6 +218,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] `implements` in one promises every kind, or those meeting its `where` (structs.md): `decide-blank-implements`
         - [x] `implements` in a struct with a blank, and a `Pair[f64]` fitting an interface ([how](docs/architecture/struct-blanks.md)): `blank-implements`
         - [x] Found by it: a method's missed `where` said "can't take what is asked as its blanks"; now names `T` and `Adds`
+        - [x] Helps: a broken promise suggests `where T: Adds`; a call outside it hears the `where`: `implements-helps`
         - [ ] A lesson on structs with a blank
     - [ ] A default for a `T`
     - [ ] `use Body` inside a struct, lending its fields and methods (structs.md)

@@ -268,3 +268,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by it, older than it: a method's missed `where`, met at a call taking an interface, said "its `total` can't take what is asked as its blanks"; now it names the blank, the interface and why. `blanksFit` says which blank missed which condition.
 - Handing a `Pair[f64]` to an interface parameter already worked; the tests now hold it.
 - Planted bugs caught: the missed condition not named, a call trusting the promise whatever its `where`, the `where`'s kind unused, the copies kept (a crash), a `where` naming no blank, a kind's empty lines. The call's case had no test; it has one now.
+
+### `implements-helps` (Dec 9 2026)
+
+- At a broken `implements Adds` in `Pair[T]`, the help tries the kind whose `T` also implements `Adds` and suggests that `where` only if it fits; a struct that would fit no way, `Lone` with no `swapped`, gets none.
+- First try showed no help: the tried kind's `+` has no written return type, so its fit first needs the body checked. The need is passed up to `checkImplements`' loop; the kind is kept per struct and interface, or each retry would make a new one and never end.
+- At a call, the help names only what the `where` adds to the struct's own conditions: `Ranked[T: Swaps]` says `T: Adds`, not `T: Swaps, T: Adds`.
+- Planted bugs caught: a `where` suggested that wouldn't help, the body never checked first, the call's help left out, the struct's own condition shown. All four had tests.

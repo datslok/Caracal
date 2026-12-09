@@ -585,6 +585,9 @@ struct Context {
     // again.
     std::set<std::size_t> unnamedFailedWhereWritten = {};
     program::Type newPlaceholder(base::NameId name);
+    program::Type placeholderFitting(base::NameId name, std::vector<std::uint32_t> fitted);
+    // For a struct and an interface it implements, the kind tried for the `where` its help suggests (whereHelp).
+    std::map<std::pair<std::uint32_t, std::uint32_t>, program::Type> whereTrials = {};
     void givePlaceholders();
     bool isPlaceholder(program::Type type) const;
     const Placeholder& placeholder(program::Type type) const;
@@ -687,6 +690,9 @@ public:
     // checker with no body of its own.
     std::optional<std::uint32_t> checkImplemented(std::uint32_t definition, const Implemented& implemented);
     bool promised(program::Type type, std::uint32_t interface, base::Span at);
+    std::optional<std::string> promiseLimit(program::Type type, std::uint32_t interface) const;
+    std::optional<std::string> whereHelp(std::uint32_t definition, std::uint32_t interface, base::Span at,
+                                         std::optional<std::uint32_t>& needs);
     // struct_blanks.cpp: the same for a type written in a struct's blank.
     std::optional<std::uint32_t> checkWrittenCondition(std::uint32_t interface, const WrittenCondition& written);
     // Ends a checker with no body of its own, as the script's consts': nothing of it stays in the program.
