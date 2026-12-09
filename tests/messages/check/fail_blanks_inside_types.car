@@ -131,7 +131,7 @@ noName(p: Pair) -> T := p.first
 # message at 5: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
 # message at 17: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)
 (a: Pair) + (b: Pair) := a
-# message at 13: not-built-yet: a default for a blank's parameter isn't built yet (1)
+# message at 23: mismatched-types: `p` is a Pair[T], but this is a Pair[i64] (10)
 withDefault(p: Pair = Pair(1, 2)) := p.first
 Holds := struct
     # message at 8: not-a-type: `Pair` needs the type it holds, as in `Pair[f64]` (4)

@@ -160,7 +160,11 @@ Operand BodyChecker::buildKind(const Operand& callee, const OrderedArguments& ar
             waits = waits || (origin.parameterPatterns[field] && mayBeOtherKind(value));
         }
     }
-    const Type kind = context.kindOf(callee.id, solvedBlanks(origin, arguments).value());
+    const std::vector<Type> given = solvedBlanks(origin, arguments).value();
+    const std::vector<Type> blanks = blanksFromDefaults(origin, arguments, given, callSpan);
+    // A `T` only defaults hold is theirs as if written here, so it waits for the kind it meets, as `Pair(1, 2)` does.
+    waits = waits || blanks != given;
+    const Type kind = context.kindOf(callee.id, blanks);
     const bool leavesDefaultOut = std::ranges::contains(arguments.given, false);
     if (!waits || scriptConst || (leavesDefaultOut && uncalledBody)) {
         return callFunction({.kind = OperandKind::function, .span = callee.span, .id = context.structDefinition(kind)},
@@ -177,6 +181,39 @@ Operand BodyChecker::buildKind(const Operand& callee, const OrderedArguments& ar
                                         : field);
     }
     return made;
+}
+
+/*
+ * Each blank no given field holds, `Lone()`'s `T`, made what the left-out defaults' own types share: `x: T = 1` an i64
+ * (docs/design/functions.md). Every default works for every `T`, so one holding none is a written value, which says.
+ */
+std::vector<Type> BodyChecker::blanksFromDefaults(const FunctionInfo& origin, const OrderedArguments& arguments,
+                                                  std::vector<Type> blanks, base::Span callSpan) {
+    BlankArguments fromGiven;
+    matchPatterns(origin, arguments, fromGiven);
+    // Reserved, as each blank argument points at its value.
+    std::vector<Operand> defaults;
+    defaults.reserve(arguments.given.size());
+    BlankArguments found(origin.blanks.size());
+    for (std::size_t field = 0; field < arguments.given.size(); ++field) {
+        if (!arguments.given[field] && origin.defaultsAlone.at(field)) {
+            defaults.push_back({.kind = OperandKind::value, .span = callSpan, .type = *origin.defaultsAlone[field]});
+            addBlankArguments(origin, field, defaults.back(), found);
+        }
+    }
+    for (std::size_t index = 0; index < blanks.size(); ++index) {
+        // A placeholder from a given field is a `T` where the struct is built: checked where written, not left out.
+        if (!fromGiven[index].empty()) {
+            continue;
+        }
+        const std::optional<Type> shared = found[index].empty() ? std::nullopt : sharedType(found[index]);
+        if (!shared) {
+            // A broken default's calls stop before here (callFunction).
+            throw std::logic_error("a struct's blank held only by left-out defaults has no type");
+        }
+        blanks[index] = *shared;
+    }
+    return blanks;
 }
 
 // Whether a field's value could also be a kind's it isn't alone: a written number, or a whole number, which may become

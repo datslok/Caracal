@@ -122,6 +122,9 @@ struct FunctionInfo {
     // mistake (reported), so a call leaving it out is accepted in silence (docs/design/functions.md).
     std::vector<std::optional<parse::NodeRange>> defaults = {};
     std::vector<bool> brokenDefaults = {};
+    // A default's own type where it holds no blank's (`1`'s i64), found at the definition: what a struct's `T` is when
+    // only left-out defaults hold it, as in `Lone()` (docs/design/functions.md). Empty until the defaults are checked.
+    std::vector<std::optional<program::Type>> defaultsAlone = {};
     // A parameter had a wrong type, or a struct's field couldn't be read: its calls are accepted in silence.
     bool signatureBroken = false;
     bool returnWritten = false;
@@ -919,6 +922,8 @@ private:
     Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields);
     Operand buildKind(const Operand& callee, const OrderedArguments& arguments, const std::vector<Operand>& written,
                       base::Span callSpan);
+    std::vector<program::Type> blanksFromDefaults(const FunctionInfo& origin, const OrderedArguments& arguments,
+                                                  std::vector<program::Type> blanks, base::Span callSpan);
     bool mayBeOtherKind(const Operand& field) const;
     std::optional<std::vector<program::Type>> partTypesAs(const Operand& written, program::Type type) const;
     program::InstructionId buildWritten(const Operand& written, program::Type type);
@@ -1012,7 +1017,8 @@ private:
                                              const std::vector<program::Type>& types);
     bool takesBlank(const BlankArgument& argument, program::Type type) const;
     std::optional<program::Type> sharedType(std::span<const BlankArgument> arguments) const;
-    std::optional<std::vector<program::Type>> sharedTypes(const BlankArguments& found) const;
+    std::optional<std::vector<program::Type>> sharedTypes(const BlankArguments& found,
+                                                          const FunctionInfo* called = nullptr) const;
     std::optional<std::vector<program::Type>> solvedBlanks(const FunctionInfo& called,
                                                            const OrderedArguments& arguments);
     std::string describeBlankArgument(const BlankArgument& argument) const;
@@ -1133,6 +1139,8 @@ private:
     // parameter once worked out, then the call of the definition's copy, which may pause for it.
     void startFilling();
     void bindGivenBefore(std::size_t parameter);
+    OrderedArguments filledSoFar(std::size_t parameter, const Operand& value);
+    std::optional<program::Type> blankDefaultType(std::size_t parameter, const Operand& value);
     void takeDefault(std::size_t parameter);
     std::optional<std::uint32_t> callFilled();
 

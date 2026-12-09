@@ -225,7 +225,11 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Interfaces: fitting one, `implements`, `ThisType`, a field asked for
             - [x] Blanks: `[T: Ordered]`, `Pair[T]`, `where`
             - [x] Their messages name their lesson, `caracal learn structs`
-    - [ ] A default for a `T`
+    - [x] A default for a `T`, working for every `T` (functions.md, [research](docs/research/BLANK_DEFAULTS.md)): `blank-defaults`
+        - [x] Decided: checked where written, for every `T`; the default gives `T` when nothing else does
+        - [x] At the definition: `[T](value: T = 0)` refused, `[T: Numeric]` fine
+        - [x] A call leaving it out: `T` from the others, the default as if written there, else from it alone
+        - [x] A struct: `Lone()` takes its kind from the default, or from what it meets
     - [ ] `use Body` inside a struct, lending its fields and methods (structs.md)
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
 - [ ] Lists, windows and `last`

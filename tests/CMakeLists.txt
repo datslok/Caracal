@@ -12,6 +12,7 @@ add_executable(tests
     progress_test.cpp
     settings_test.cpp
     base_test.cpp
+    blank_default_test.cpp
     blank_inside_test.cpp
     blank_implements_test.cpp
     blank_method_test.cpp

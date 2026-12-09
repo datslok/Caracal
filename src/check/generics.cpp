@@ -246,9 +246,16 @@ std::optional<Type> BodyChecker::sharedType(std::span<const BlankArgument> argum
     return std::nullopt;
 }
 
-std::optional<std::vector<Type>> BodyChecker::sharedTypes(const BlankArguments& found) const {
+// With `called`, a blank only left-out defaults hold stays its placeholder: the call's filler works it out from them.
+std::optional<std::vector<Type>> BodyChecker::sharedTypes(const BlankArguments& found,
+                                                          const FunctionInfo* called) const {
     std::vector<Type> types;
-    for (const std::vector<BlankArgument>& arguments : found) {
+    for (std::size_t index = 0; index < found.size(); ++index) {
+        const std::vector<BlankArgument>& arguments = found[index];
+        if (called && arguments.empty()) {
+            types.push_back(called->blanks[index].placeholder);
+            continue;
+        }
         const std::optional<Type> type = sharedType(arguments);
         if (!type) {
             return std::nullopt;
@@ -268,7 +275,7 @@ std::optional<std::vector<Type>> BodyChecker::solvedBlanks(const FunctionInfo& c
     if (matchPatterns(called, arguments, found)) {
         return std::nullopt;
     }
-    std::optional<std::vector<Type>> types = sharedTypes(found);
+    std::optional<std::vector<Type>> types = sharedTypes(found, &called);
     return types && !untakenAs(called, arguments, *types) ? types : std::nullopt;
 }
 
@@ -323,6 +330,9 @@ bool BodyChecker::blanksFine(const FunctionInfo& called, const OrderedArguments&
     bool fine = true;
     for (std::size_t index = 0; index < called.blanks.size(); ++index) {
         const Blank& blank = called.blanks[index];
+        if (found[index].empty()) {
+            continue;
+        }
         const std::optional<Type> type = sharedType(found[index]);
         if (!type) {
             reportBlankClash(called, blank, found[index]);
@@ -340,7 +350,8 @@ bool BodyChecker::blanksFine(const FunctionInfo& called, const OrderedArguments&
     if (!fine) {
         return false;
     }
-    if (const std::optional<UntakenArgument> untaken = untakenAs(called, arguments, sharedTypes(found).value())) {
+    if (const std::optional<UntakenArgument> untaken =
+            untakenAs(called, arguments, sharedTypes(found, &called).value())) {
         reportWrongArgument(called, untaken->parameter, *untaken->value, *called.parameterPatterns[untaken->parameter]);
         return false;
     }
@@ -353,11 +364,14 @@ Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& a
                            std::optional<MissedCondition>* missed) {
     BlankArguments found;
     const std::optional<std::vector<Type>> types =
-        matchPatterns(called, arguments, found) ? std::nullopt : sharedTypes(found);
+        matchPatterns(called, arguments, found) ? std::nullopt : sharedTypes(found, &called);
     if (!types) {
         return {.unknown = true};
     }
     for (std::size_t index = 0; index < called.blanks.size(); ++index) {
+        if (found[index].empty()) {
+            continue;
+        }
         for (const std::uint32_t interface : called.blanks[index].interfaces) {
             Fit fit = fitOf((*types)[index], interface, found[index].front().span);
             if (!fit.fits()) {

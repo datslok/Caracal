@@ -538,11 +538,6 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
         pattern = type && context.holdsBlank(info, *type) ? type : std::nullopt;
         type = pattern ? std::nullopt : std::optional(type.value_or(Type::nothing));
     }
-    if (pattern && defaulted) {
-        context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(nameNode),
-                       "a default for a blank's parameter isn't built yet");
-        info.signatureBroken = true;
-    }
     std::optional<parse::NodeRange> defaultNodes;
     if (defaulted) {
         defaultNodes = parse::NodeRange{.begin = shape.subtreeBegin(node - 1), .end = node};
