@@ -300,6 +300,18 @@ class Backups(unittest.TestCase):
                      "cd x && cp -r src /tmp/", "cp a.cpp ..", "copy a.cpp C:/tmp/a.bak"]:
             self.assertIsNotNone(claude_hooks.backup_outside(line), line)
 
+    # A write by redirect, tee or PowerShell's file commands is the same slip (docs/MISTAKES_FIXED.md, count 4).
+    def test_writes_into_tmp_or_above_the_repo_are_blocked(self):
+        for line in ["printf x > ../row.tmp", "echo x >> /tmp/log", "make 2> /tmp/err", "echo x >../a",
+                     "cmd | tee ../out.txt", "cmd | tee -a /tmp/out", "echo x | Out-File C:/tmp/a.txt",
+                     "Set-Content -Path ../a.txt -Value x", "Add-Content ../a.txt x"]:
+            self.assertIsNotNone(claude_hooks.backup_outside(line), line)
+
+    def test_writes_inside_the_repo_or_discarded_pass(self):
+        for line in ["cmd > build/suite.txt 2>&1", "cmd > /dev/null", "cmd 2>$null", "echo x | tee build/a.txt",
+                     "git commit -m 'printf x > ../a'", "cat ../README.md", "Set-Content -Path build/a.txt -Value x"]:
+            self.assertIsNone(claude_hooks.backup_outside(line), line)
+
     # The refusal names where backups go.
     def test_refusal_says_where(self):
         self.assertIn("scratchpad", claude_hooks.backup_outside("cp a /tmp/a"))

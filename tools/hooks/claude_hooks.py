@@ -216,16 +216,39 @@ def discarding_in_chain(command_line):
     return None
 
 
-# Why a command line must not run, or None: a copy whose destination, its last word, is /tmp or above the repo.
-# Backups go in the session's scratchpad; three went elsewhere (docs/MISTAKES.md).
+# Whether a path is /tmp or above the repo, where nothing of a session's belongs.
+def is_outside(path):
+    path = path.strip("\"'").replace("\\", "/").lower()
+    return re.match(r"(/tmp|[a-z]:/tmp)(/|$)", path) is not None or re.match(r"\.\.(/|$)", path) is not None
+
+
+# The files a command writes: a copy's destination (its last word), a redirect's target (`> f`, `>>f`, `2> f`), tee's
+# files, and PowerShell's Out-File, Set-Content and Add-Content's path.
+def written_paths(command):
+    words = command.words
+    paths = []
+    if command.program in ("cp", "copy", "copy-item") and len(words) >= 3:
+        paths.append(words[-1])
+    if command.program in ("tee", "out-file", "set-content", "add-content"):
+        paths += [word for word in words[1:] if not word.startswith("-")]
+    for index, word in enumerate(words):
+        redirect = re.fullmatch(r"\d?>>?(.*)", word)
+        if redirect is None:
+            continue
+        if redirect.group(1):
+            paths.append(redirect.group(1))
+        elif index + 1 < len(words):
+            paths.append(words[index + 1])
+    return paths
+
+
+# Why a command line must not run, or None: a copy or write into /tmp or above the repo. Temporary files go in the
+# session's scratchpad; four went elsewhere (docs/MISTAKES_FIXED.md).
 def backup_outside(command_line):
     for command in commands_run(command_line):
-        if command.program not in ("cp", "copy", "copy-item") or len(command.words) < 3:
-            continue
-        destination = command.words[-1].strip("\"'").replace("\\", "/").lower()
-        if re.match(r"(/tmp|[a-z]:/tmp)(/|$)", destination) or re.match(r"\.\.(/|$)", destination):
-            return ("Backups go in the scratchpad (the system prompt names it), never /tmp or above the repo: "
-                    "copy there, or plant and undo the bug with sed or Edit.")
+        if any(is_outside(path) for path in written_paths(command)):
+            return ("Temporary files and backups go in the scratchpad (the system prompt names it), never /tmp or "
+                    "above the repo: write there, or plant and undo the bug with sed or Edit.")
     return None
 
 

@@ -322,3 +322,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Tests in the same commit as the code don't count, or the hook would pass exactly the slip it is for.
 - `No new tests:` in the message lets a rename or comment pass, so a refactor branch isn't stuck.
 - This branch's own tests were committed failing first. Planted bug caught: counting `tests/CMakeLists.txt` as a test, 1 failure.
+
+### `backup-hook-writes` (Dec 9 2026)
+
+- A `printf > ../x.tmp` got past the backup hook, which read copies only; the user approved widening it at count 4.
+- One question, "what does this command write?" (`written_paths`), now serves copies, redirects, `tee` and PowerShell's file commands, so a new writer is one line.
+- Tests committed failing first, under the tests-first hook. Planted bug caught: the joined form `>../a` forgotten, 1 failure.
