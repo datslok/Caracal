@@ -28,7 +28,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `if items:`, `while n:` | conditions, `and`, `or`, `not` take true or false: `while n != 0:` | syntax.md |
 | `True`, `False` | `true`, `false`, of type `bool`; printed `true` | names.md |
 | `lambda x: k*x`, `Callable` | `x => k * x`, `(x, y) => x + y`, one value, no block; `k` is its value when the function was made; it can't change outer variables; type `f64 -> f64` | function-values.md |
-| `class C:`, `def area(self):` | `C := struct`, `C[T] := struct` (`c: C` takes any), `I := interface`, fitted by having its methods and fields; a line `implements I` inside has it checked; `ThisType` in an interface is Python's `Self`; no inheritance, `use Body` embeds; methods inside, `area(self) := ...`, `self: mut` to change it; a field and a method never share a name | structs.md, interfaces.md |
+| `class C:`, `def area(self):` | `C := struct`, `C[T] := struct` (`c: C` takes any), `I := interface`, fitted by having its methods and fields; a line `implements I` inside has it checked (`implements I where T: J` for some kinds); `ThisType` in an interface is Python's `Self`; no inheritance, `use Body` embeds; methods inside, `area(self) := ...`, `self: mut` to change it; a field and a method never share a name | structs.md, interfaces.md |
 | `_private` | `private` keyword; public by default; a name starting with `_` is an error | structs.md |
 | `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81`, which takes the type it meets, as `9.81` would) | names.md, syntax.md |
 | `.5`, `5.` | `0.5`, `5.0`: digits on both sides of the dot; `3e8` is a decimal | numbers.md |

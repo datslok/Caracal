@@ -109,6 +109,20 @@ Pair[T] := struct
 
 **Why:** all a pair can do stays in one place, called like any method, with the `where` functions have; `numbers.sort()` needs a `<`, while a list of things without one is still allowed. Swift allows it too ([research](../research/STRUCT_BLANKS.md)), and Rust *(from memory)*. Weighed: no conditions on methods, a function outside instead, `total[T: Adds](p: Pair[T])`, so every method works on every pair, but then some things are `p.swapped()` and others `total(p)`, and a function's name has one version, so pairs would take `total`, and lists `sort`, from everything else. Against it: some methods work only for some pairs.
 
+**Rule (the user's, Dec 9 2026): `implements` in a struct with a blank promises every kind; a `where` on its line promises only the kinds that meet it:**
+
+```
+Pair[T] := struct
+    implements Adds where T: Adds
+    implements Swaps
+    first: T
+    second: T
+```
+
+Each is checked at the struct, used or not, `T` standing for any type that meets the `where`: "pairs add, wherever their parts add". `Pair(true, false)` is still fine; it just doesn't add.
+
+**Why:** the same `where` methods have, and a promise true only for some pairs can be written instead of dropped with its check. Rust, Swift and Mojo allow the same ([research](../research/STRUCT_BLANKS.md)). Weighed: every kind only, the condition then on the whole struct, `Pair[T: Adds]`, one meaning, but banning pairs of bools or losing the check. Left out: checking each kind only where it's used (C++), as an unused struct would go unchecked. Against it: one more thing a line can say.
+
 **As built** (told to the user, Dec 9 2026):
 
 - **Every blank is in some field's type,** `first: T` or `sides: (T, T)`, or `Pair(1, 2)` couldn't say what it is; a struct can't hold its own kind, `Pair[Pair[T]]` inside `Pair[T]`.

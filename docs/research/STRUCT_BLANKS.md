@@ -19,8 +19,21 @@ Research of Dec 9 2026 for `Pair[T] := struct`; what it means is decided in [str
 - **A method or function is one version per type,** as functions are now; the limit of 128 stops one that keeps asking for a bigger pair.
 - **Cost:** grows with the kinds of pair a program uses, never with how often it uses them; nothing is looked up as the program runs.
 
+## `implements` in a struct with a blank
+
+What a struct with a blank promises when it says it fits an interface (searched Dec 9 2026).
+
+- **Rust:** `impl<T> Trait for Pair<T>` promises every pair; `impl<T: Add> Trait for Pair<T>` only pairs whose `T` adds, the bound written after `impl` ([reference][rs-impl]). Such impls are called blanket impls.
+- **Swift:** `extension Array: Equatable where Element: Equatable`, conditional conformance, since Swift 4.1 or 4.2 (sources differ). A conformance with a condition doesn't bring the protocols it inherits ([SE-0143][se-0143]).
+- **Mojo:** a struct's list of traits may hold a `where` beside each trait, conditional and plain ones mixed; the condition may use only what is known while compiling ([struct declarations][mojo-struct]).
+- **C++** *(from memory)*: no promise is written; each kind is checked where it is used, as templates are.
+- **So:** the three languages with written promises all let one carry a condition on the blank. Caracal's methods already have `where` (structs.md), so the same word would fit here.
+
 [e0072]: https://doc.rust-lang.org/error_codes/E0072.html
 [e0392]: https://doc.rust-lang.org/error_codes/E0392.html
 [go-spec]: https://go.dev/ref/spec
+[mojo-struct]: https://mojolang.org/docs/reference/struct-declarations/
+[rs-impl]: https://doc.rust-lang.org/reference/items/implementations.html
+[se-0143]: https://github.com/apple/swift-evolution/blob/master/proposals/0143-conditional-conformances.md
 [rs-args]: https://rustc-dev-guide.rust-lang.org/ty-module/generic-arguments.html
 [sw-book]: https://raw.githubusercontent.com/swiftlang/swift-book/main/TSPL.docc/LanguageGuide/Generics.md
