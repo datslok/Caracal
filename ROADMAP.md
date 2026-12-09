@@ -230,7 +230,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] At the definition: `[T](value: T = 0)` refused, `[T: Numeric]` fine
         - [x] A call leaving it out: `T` from the others, the default as if written there, else from it alone
         - [x] A struct: `Lone()` takes its kind from the default, or from what it meets
-    - [x] `use body: Body` inside a struct, lending its fields and methods (embedding.md, [how](docs/architecture/embedding.md)): `embedding`
+    - [x] `use body: Body` lends a struct its fields and methods (embedding.md, [research](docs/research/EMBEDDING.md), [how](docs/architecture/embedding.md)): `embedding`
         - [x] Decided: the part is a field named by its writer, `use motion: Body` (embedding.md): `research-embedding`
         - [x] Decided: the struct's own name wins; a lent method calling a hidden one warns: `research-embedding`
         - [x] Decided: a name two parts lend is an error only where used alone: `research-embedding`
