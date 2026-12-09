@@ -169,13 +169,15 @@ void BodyChecker::checkGiven(const Given& given, const FunctionInfo& asked, Type
 void BodyChecker::checkFieldAsked(const FunctionInfo& asked, Type actual, Fit& fit) {
     const std::string_view name = context.names.text(asked.name);
     const Type wanted = context.withThisType(*asked.writtenReturnType, actual);
+    // A field a part lends counts as the struct's own (the user's rule, docs/design/embedding.md).
+    const Type holder = holderOf(actual, asked.name);
     std::vector<base::NameId> fields;
-    if (context.program.types.hasParts(actual)) {
-        fields = context.program.types.shape(actual).names;
+    if (context.program.types.hasParts(holder)) {
+        fields = context.program.types.shape(holder).names;
     }
     const auto found = std::ranges::find(fields, asked.name);
     if (found != fields.end()) {
-        const Type type = context.program.types.shape(actual).parts[static_cast<std::size_t>(found - fields.begin())];
+        const Type type = context.program.types.shape(holder).parts[static_cast<std::size_t>(found - fields.begin())];
         if (type != wanted) {
             fit.misfits.push_back(
                 {.asked = &asked,
@@ -183,8 +185,11 @@ void BodyChecker::checkFieldAsked(const FunctionInfo& asked, Type actual, Fit& f
         }
         return;
     }
-    if (context.program.types.isStruct(actual) && methodNamed(actual, asked.name)) {
+    if (context.program.types.isStruct(holder) && methodNamed(holder, asked.name)) {
         fit.misfits.push_back({.asked = &asked, .why = std::format("its `{}` is a method, not a field", name)});
+        return;
+    }
+    if (lentByTwo(actual, asked, fit)) {
         return;
     }
     std::vector<std::string_view> candidates;
@@ -259,10 +264,15 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
         fit.misfits.push_back({.asked = &asked, .why = std::move(why), .hint = std::move(hint)});
     };
     const bool isStruct = context.program.types.isStruct(actual);
-    const std::optional<std::uint32_t> found = isStruct ? methodNamed(actual, asked.name) : std::nullopt;
+    // A method a part lends counts as the struct's own; it takes the part as its `self` (docs/design/embedding.md).
+    const Type holder = holderOf(actual, asked.name);
+    const std::optional<std::uint32_t> found = isStruct ? methodNamed(holder, asked.name) : std::nullopt;
     if (!found) {
-        if (isStruct && std::ranges::contains(context.program.types.shape(actual).names, asked.name)) {
+        if (isStruct && std::ranges::contains(context.program.types.shape(holder).names, asked.name)) {
             misfit(std::format("its `{}` is a field, not a method", name));
+            return;
+        }
+        if (lentByTwo(actual, asked, fit)) {
             return;
         }
         std::vector<std::string_view> methods;
@@ -294,7 +304,7 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
             misfit(std::format("its `{}` changes `{}`, which the interface only looks at", name, parameter));
             return;
         }
-        const Type wanted = context.withThisType(*asked.parameterTypes[index], actual);
+        const Type wanted = index == 0 ? holder : context.withThisType(*asked.parameterTypes[index], actual);
         const std::optional<Type> taken = method.parameterTypes[index];
         if (taken && !takes(method, index, {.kind = OperandKind::value, .type = wanted}, *taken)) {
             misfit(

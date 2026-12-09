@@ -239,7 +239,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: building names lent fields directly, or the whole part, never both: `research-embedding`
         - [x] `use motion: Body` parsed and stored as a field; `b.position` and `b.step()` reach through it
         - [x] A name two parts lend: an error where used alone; the struct's own wins
-        - [ ] Lent methods and fields count for interfaces
+        - [x] Lent methods and fields count for interfaces
         - [ ] Building by lent fields; the part and its field together an error
         - [ ] The warning: a lent method calling a name the struct hides
         - [ ] The lesson on structs shows it

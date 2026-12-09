@@ -934,6 +934,8 @@ private:
     // embedding.cpp: what a field written `use motion: Body` lends (docs/design/embedding.md).
     std::vector<std::uint32_t> partsLending(program::Type type, base::NameId name) const;
     bool reaches(program::Type type, base::NameId name) const;
+    program::Type holderOf(program::Type type, base::NameId name) const;
+    bool lentByTwo(program::Type type, const FunctionInfo& asked, Fit& fit) const;
     void addLentNames(program::Type type, std::vector<std::string_view>& names) const;
     void reportLentByTwo(const Operand& whole, const std::vector<std::uint32_t>& lenders, std::uint32_t node);
     // methods.cpp: methods, and what `mut` parameters are given.

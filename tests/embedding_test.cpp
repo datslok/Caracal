@@ -119,3 +119,35 @@ print(b.velocity, b.radius, b.motion.position, b.shape.position)
     CHECK_EQUAL(run.output, "2.0 4.0 1.0 3.0\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+// Lent methods and fields count for interfaces (the user's rule): a lent method takes the part as its `self`.
+TEST(lentMethodsAndFieldsFitAnInterface) {
+    const ProgramRun run = buildAndRun("lentFits", R"(HasArea := interface
+    area(self) -> f64
+    scaled(self, k: f64) -> f64
+
+Placed := interface
+    x: f64
+
+Circle := struct
+    radius: f64
+    area(self) := 3 * self.radius^2
+    scaled(self, k: f64) := k * self.area()
+
+Spot := struct
+    use at: Point
+    use shape: Circle
+    implements HasArea, Placed
+
+Point := struct
+    x: f64
+
+total(a: HasArea, b: HasArea) := a.area() + b.scaled(10)
+placeOf(p: Placed) := p.x
+
+s := Spot(Point(4), Circle(1))
+print(total(s, Circle(2)), placeOf(s))
+)");
+    CHECK_EQUAL(run.output, "123.0 4.0\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}

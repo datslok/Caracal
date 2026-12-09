@@ -54,3 +54,20 @@ Box[T] := struct
     use limits: Pair[T]
 
 print(Box(Pair(1, 2)).high)
+
+# A name two parts lend fits no interface asking for it, as it can't be used alone.
+Placed := interface
+    position: f64
+
+placeOf(p: Placed) := p.position
+
+Twice := struct
+    use motion: Body
+    use shape: Circle
+    # message at 16: doesnt-implement: `Twice` implements `Placed`, but its `position` is lent by both `motion` and `shape` (6)
+    # help: `Placed` asks for `position: f64`
+    implements Placed
+
+# message at 14: doesnt-implement: a Ball doesn't implement `Placed`: its `position` is lent by both `motion` and `shape` (1)
+# help: `Placed` asks for `position: f64`
+z := placeOf(b)

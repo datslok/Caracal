@@ -35,6 +35,36 @@ bool BodyChecker::reaches(Type type, base::NameId name) const {
     return !partsLending(type, name).empty();
 }
 
+// The struct whose own field or method `x.name` is: this one, or the part's that lends it. Itself when nothing reaches
+// it, or two parts lend it, so the caller finds it missing.
+Type BodyChecker::holderOf(Type type, base::NameId name) const {
+    if (!context.program.types.isStruct(type) || std::ranges::contains(context.program.types.shape(type).names, name) ||
+        methodNamed(type, name)) {
+        return type;
+    }
+    const std::vector<std::uint32_t> lenders = partsLending(type, name);
+    return lenders.size() == 1 ? holderOf(context.program.types.shape(type).parts[lenders.front()], name) : type;
+}
+
+// An interface asks for a name two parts lend: the struct doesn't fit, as `b.position` alone is an error.
+bool BodyChecker::lentByTwo(Type type, const FunctionInfo& asked, Fit& fit) const {
+    if (!context.program.types.isStruct(type)) {
+        return false;
+    }
+    const std::vector<std::uint32_t> lenders = partsLending(type, asked.name);
+    if (lenders.size() < 2) {
+        return false;
+    }
+    std::vector<std::string_view> parts;
+    for (const std::uint32_t part : lenders) {
+        parts.push_back(context.names.text(context.program.types.shape(type).names[part]));
+    }
+    fit.misfits.push_back({.asked = &asked,
+                           .why = std::format("its `{}` is lent by {}{}", context.names.text(asked.name),
+                                              parts.size() == 2 ? "both " : "", listed(parts))});
+    return true;
+}
+
 // Every name the struct's parts lend, for a misspelt one's closest.
 void BodyChecker::addLentNames(Type type, std::vector<std::string_view>& names) const {
     const program::BuiltType& shape = context.program.types.shape(type);
