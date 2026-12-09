@@ -20,6 +20,7 @@
 | [design/wrapping.md](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping the program |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
 | [design/structs.md](design/structs.md) | Structs and methods |
+| [design/embedding.md](design/embedding.md) | Embedding, `use body: Body`: the part's name, clashes, interfaces |
 | [design/interfaces.md](design/interfaces.md) | Interfaces: fitting one, and what a function taking one may use |
 | [design/modules.md](design/modules.md) | Modules and imports |
 | [design/tests.md](design/tests.md) | Tests |
@@ -51,6 +52,7 @@
 | [research/TUPLES.md](research/TUPLES.md) | Building tuples: one part by position, printing, comparing, swap by unpacking, nesting, wrong counts, the nested-copies limit, LLVM |
 | [research/STRUCTS.md](research/STRUCTS.md) | Structs as a user sees them: building one, operators, `==` and printing, methods, generic structs, interfaces, embedding, messages |
 | [research/BLANK_DEFAULTS.md](research/BLANK_DEFAULTS.md) | A default for a `T`, `value: T = 0`: Swift, Julia, C++ and Rust |
+| [research/EMBEDDING.md](research/EMBEDDING.md) | `use Body`: Go, Odin, Jai, Zig, Kotlin, V, C11; clashes, interfaces, the part's name, building |
 | [research/STRUCT_BLANKS.md](research/STRUCT_BLANKS.md) | Structs with a blank, `Pair[T]`: how others build them, and the plan |
 | [research/GENERICS.md](research/GENERICS.md) | Generics: a function checked where it is written, what stands for `T`, printing, `==` and written numbers on a `T` |
 | [research/ORDERED.md](research/ORDERED.md) | Ordering your own types: what `<` gives in other languages, the two ways to make `<=`, `nan` |

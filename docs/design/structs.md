@@ -21,7 +21,7 @@ c.moveBy(Vec2(1, 0))
 
 - **Structs are values,** packed side by side in a list.
 - **Interfaces** say what a type can do; any struct with the right methods can be used where the interface is asked for. A struct can keep several interfaces at once.
-- **Reuse by embedding:** `use Body` inside a struct lends it `Body`'s fields and methods (Go's embedding).
+- **Reuse by embedding:** a field written `use body: Body` lends its struct `Body`'s fields and methods (Go's embedding). Its rules: [embedding](embedding.md).
 - **Explicit `self`,** as in Python. For cleaner formulas, unpack first: `r := self.radius`.
 - **Rule (the user's): `private` hides a field or a method; both are public unless they say so.**
 
