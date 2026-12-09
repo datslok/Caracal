@@ -35,6 +35,20 @@ c.moveBy(Vec2(1, 0))
   ```
 
   **Why:** nothing new to learn, a `use` field is a field; its name is seen where it is written (Zig dropped `usingnamespace` for hiding where names come from); the name can say what the part means here, and `use limits: Pair[f64]` needs no extra rule. Weighed: the part called by its type's name, `b.Body` (Go, V), shortest but a capital field reading like a type, and `b.Pair[f64]`; and `use Body` giving `b.body` by itself, short but a name never written, with a further rule for `Pair[f64]` ([research](../research/EMBEDDING.md)). Odin, Jai and Kotlin name the part too.
+- **Rule (the user's, Dec 9 2026): the struct's own name wins over a lent one,** and the lent one stays reachable through the part. A lent method that calls a hidden one gets a warning:
+
+  ```
+  Ball := struct
+      use motion: Body
+      step(self: mut, dt: f64) :=          # hides Body's step
+          self.velocity += dt * Vec2(0, -9.81)
+          self.motion.step(dt)
+
+  b.step(0.01)       # Ball's step
+  b.run(0.01, 100)   # warning: Body's `run` calls `step`, which is Body's own, not Ball's
+  ```
+
+  Seen from outside it works like overriding; inside, `self` in Body's methods is only the part, so they keep Body's own (no inheritance). Code wanting any `step` takes an interface. **Why:** a library adding a name to `Body` breaks no program using it, and each program's names keep their meaning (Go's reason; the user's worry about complex libraries). Weighed: an error in the struct (Odin, C11), one meaning per name and loosenable later, but every name a library adds could break its users ([research](../research/EMBEDDING.md)).
 - **Explicit `self`,** as in Python. For cleaner formulas, unpack first: `r := self.radius`.
 - **Rule (the user's): `private` hides a field or a method; both are public unless they say so.**
 

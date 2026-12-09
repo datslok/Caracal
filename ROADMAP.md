@@ -232,6 +232,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A struct: `Lone()` takes its kind from the default, or from what it meets
     - [ ] `use body: Body` inside a struct, lending its fields and methods ([research](docs/research/EMBEDDING.md))
         - [x] Decided: the part is a field named by its writer, `use motion: Body` (structs.md): `research-embedding`
+        - [x] Decided: the struct's own name wins; a lent method calling a hidden one warns: `research-embedding`
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
 - [ ] Lists, windows and `last`
     - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")
