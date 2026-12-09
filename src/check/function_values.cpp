@@ -120,7 +120,7 @@ Type Context::replacedInFunction(Type type, const std::vector<Type>& from, const
     FunctionInfo made = functions[origin];
     made.madeFrom = origin;
     made.copies.clear();
-    made.failedWhereWritten = false;
+    made.failedWhereWritten = std::nullopt;
     const auto keptEnd = types.begin() + static_cast<std::ptrdiff_t>(value.parts.size());
     const Type own = program.types.intern({.kind = program::BuiltKind::function,
                                            .parts = std::vector<Type>(types.begin(), keptEnd),
@@ -161,7 +161,7 @@ void Context::addParameter(FunctionInfo& info, base::NameId name, base::Span spa
     info.parameterSignatures.emplace_back();
     info.parameterPatterns.emplace_back();
     info.defaults.emplace_back();
-    info.brokenDefaults.push_back(false);
+    info.brokenDefaults.emplace_back();
 }
 
 // A function named where a value goes, as a value; anything else as it is.

@@ -207,7 +207,7 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] A hook refuses tests run after a build not joined by && (hooks.md): `tests-after-failed-build`
     - [x] Found by it: a pipe after a test, not the build, no longer breaks the build's `&&`
 - [ ] Every error value carries a receipt only telling an error gives ([research](docs/research/ERROR_RECEIPTS.md)): `error-receipts`
-    - [ ] Telling an error gives a receipt; a message held for later is a promise, kept or dropped by another receipt
+    - [x] Telling an error gives a receipt; a message held for later is a promise, kept or dropped by another receipt
     - [ ] Error operands made only with a receipt (`Operand::broken`); a test refuses any other spelling
     - [ ] Each broken flag and role holds its message's receipt (`brokenReturn`, `brokenDefaults`, ...)
     - [ ] Types left unknown after a message (`Type::nothing`, `nullopt`): each holds its receipt

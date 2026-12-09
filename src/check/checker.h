@@ -116,14 +116,14 @@ struct FunctionInfo {
     // Its parameters' types when it is checked where it is written: placeholders for those taking an interface or a
     // blank, nothing for one with no type written. Empty for a function asking for nothing (placeholders.cpp).
     std::vector<program::Type> standIns = {};
-    // Its copy with those types; and whether a copy made for such checks told a mistake, so the program's copies need
-    // not tell it again.
+    // Its copy with those types; and the receipt of a mistake a copy made for such checks told, so the program's
+    // copies need not tell it again.
     std::optional<std::uint32_t> writtenCopy = std::nullopt;
-    bool failedWhereWritten = false;
-    // Each parameter's default's nodes, none where it has none; and whether checking it at the definition found a
-    // mistake (reported), so a call leaving it out is accepted in silence (docs/design/functions.md).
+    std::optional<diagnostics::Reported> failedWhereWritten = std::nullopt;
+    // Each parameter's default's nodes, none where it has none; and the receipt of a mistake checking it at the
+    // definition told, so a call leaving it out is accepted in silence (docs/design/functions.md).
     std::vector<std::optional<parse::NodeRange>> defaults = {};
-    std::vector<bool> brokenDefaults = {};
+    std::vector<std::optional<diagnostics::Reported>> brokenDefaults = {};
     // A default's own type where it holds no blank's (`1`'s i64), found at the definition: what a struct's `T` is when
     // only left-out defaults hold it, as in `Lone()` (docs/design/functions.md). Empty until the defaults are checked.
     std::vector<std::optional<program::Type>> defaultsAlone = {};
@@ -235,6 +235,8 @@ struct CopyMessage {
     diagnostics::Diagnostic message;
     // The copies it came from, in the order they reported it.
     std::vector<std::uint32_t> copies;
+    // An error's promise to the collector: kept when told, dropped for a receipt that already covers it.
+    std::optional<diagnostics::Held> held = std::nullopt;
 };
 
 // A name the script's lines define, so a function using it hears why it can't.
@@ -540,10 +542,16 @@ struct Context {
                                          const std::vector<bool>& given = {});
     std::uint32_t copyDepth(std::uint32_t definition, std::optional<std::uint32_t> caller) const;
 
-    // A mistake in the body being checked; inside a copy a call made, held to be merged with its alike.
-    void report(diagnostics::Kind kind, base::Span span, std::string message, std::vector<diagnostics::Help> help = {});
+    // A mistake in the body being checked; inside a copy a call made, held to be merged with its alike. An error's
+    // receipt: told, held, or one an earlier message already gave.
+    std::optional<diagnostics::Reported> report(diagnostics::Kind kind, base::Span span, std::string message,
+                                                std::vector<diagnostics::Help> help = {});
+    // A copy's mistake held to be merged with its alike, and its receipt if an error.
+    std::optional<diagnostics::Reported> holdCopyMessage(std::uint32_t copy, diagnostics::Diagnostic diagnostic);
     // The held mistakes, each with the calls that made its copies in notes; once every body is checked.
     void reportCopyMessages();
+    // Tells a held mistake, keeping its promise if an error.
+    void tellHeld(CopyMessage& held);
     // A copy's body ended: its recursion messages, each with the first line it should have (recursion.cpp).
     void reportRecursion(std::uint32_t copy);
     // "an i64", and a built type by its name: "an Interval[f64]".
@@ -586,9 +594,11 @@ struct Context {
     std::vector<Placeholder> placeholders = {};
     // Whether functions are being checked where they are written, after the whole program: copies are then scratch.
     bool checkingWritten = false;
-    // The first nodes of the unnamed functions that failed there, uncalled: the program's copies need not tell it
-    // again.
-    std::set<std::size_t> unnamedFailedWhereWritten = {};
+    // The first nodes of the unnamed functions that failed there, uncalled, with the receipt: the program's copies need
+    // not tell it again.
+    std::map<std::size_t, diagnostics::Reported> unnamedFailedWhereWritten = {};
+    // The receipt of the latest error told at once, not held: what a default's check found.
+    std::optional<diagnostics::Reported> latestTold = std::nullopt;
     program::Type newPlaceholder(base::NameId name);
     program::Type placeholderFitting(base::NameId name, std::vector<std::uint32_t> fitted);
     // For a struct and an interface it implements, the kind tried for the `where` its help suggests (whereHelp).

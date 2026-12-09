@@ -579,7 +579,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     info.parameterSignatures.push_back(signature);
     info.parameterPatterns.push_back(pattern);
     info.defaults.push_back(defaultNodes);
-    info.brokenDefaults.push_back(false);
+    info.brokenDefaults.emplace_back();
     return true;
 }
 
@@ -619,7 +619,7 @@ void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base:
     info.parameterSignatures.insert(info.parameterSignatures.begin(), std::nullopt);
     info.parameterPatterns.insert(info.parameterPatterns.begin(), hasBlanks ? info.methodOf : std::nullopt);
     info.defaults.insert(info.defaults.begin(), std::nullopt);
-    info.brokenDefaults.insert(info.brokenDefaults.begin(), false);
+    info.brokenDefaults.insert(info.brokenDefaults.begin(), std::nullopt);
 }
 
 // A method's `self`: first, of its struct's type whether that is written or not, and never with a default.
