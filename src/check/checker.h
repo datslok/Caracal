@@ -37,12 +37,13 @@ struct Implemented {
 };
 
 // A blank of a function's, `T` in `sum[T: Adds]`: the type standing for it in the first line, and the interfaces it
-// must fit (docs/design/functions.md).
+// must fit (docs/design/functions.md). A parameter `p: Pair` brings one no line names: `unnamedOf` is that struct.
 struct Blank {
     base::NameId name;
     base::Span span;
     program::Type placeholder;
     std::vector<std::uint32_t> interfaces = {};
+    std::optional<std::uint32_t> unnamedOf = std::nullopt;
 };
 
 enum class OperandKind : std::uint8_t;
@@ -101,9 +102,10 @@ struct FunctionInfo {
     std::vector<std::optional<std::uint32_t>> parameterInterfaces = {};
     // The function's type a parameter takes, `f64 -> f64`, its type then left out: any function that fits.
     std::vector<std::optional<program::Type>> parameterSignatures = {};
-    // Its blanks, and the one a parameter is, `a: T`, its type then left out.
+    // Its blanks, and the types of the parameters holding any, as written, each blank its placeholder: `T`, `Pair[T]`
+    // or `(T, T)`. Such a parameter's type is then left out.
     std::vector<Blank> blanks = {};
-    std::vector<std::optional<std::size_t>> parameterBlanks = {};
+    std::vector<std::optional<program::Type>> parameterPatterns = {};
     // Its parameters' types when it is checked where it is written: placeholders for those taking an interface or a
     // blank, nothing for one with no type written. Empty for a function asking for nothing (placeholders.cpp).
     std::vector<program::Type> standIns = {};
@@ -132,6 +134,8 @@ struct FunctionInfo {
 struct Placeholder {
     FunctionInfo like;
     std::vector<std::uint32_t> interfaces = {};
+    // Blank::unnamedOf.
+    std::optional<std::uint32_t> unnamedOf = std::nullopt;
     // Whether a written number can be one.
     bool takesWhole = false;
     bool takesDecimal = false;
@@ -541,7 +545,12 @@ struct Context {
     program::Type replaced(program::Type type, const std::vector<program::Type>& from,
                            const std::vector<program::Type>& to);
     // generics.cpp: a function's blanks; `given` is a filler's, else empty.
+    static std::optional<std::size_t> blankOf(const FunctionInfo& info, program::Type type);
+    static std::vector<program::Type> placeholdersOf(const FunctionInfo& info);
     bool holdsBlank(const FunctionInfo& info, program::Type type) const;
+    bool isBareStruct(const FunctionInfo& info, program::Type pattern) const;
+    void matchBlanks(const FunctionInfo& info, program::Type pattern, program::Type type,
+                     std::vector<program::Type>& found) const;
     std::vector<program::Type> blankTypes(const FunctionInfo& info, const std::vector<program::Type>& parameterTypes,
                                           const std::vector<bool>& given = {}) const;
     std::optional<program::Type> writtenReturn(const FunctionInfo& info,
@@ -800,7 +809,9 @@ private:
     program::Type arithmeticType(const Operand& left, const Operand& right) const;
     bool meets(const Operand& value, program::Type type) const;
     program::InstructionId widened(const Operand& value, program::Type type, base::Span at);
-    bool takes(const FunctionInfo& called, std::size_t parameter, const Operand& value) const;
+    bool takes(const FunctionInfo& called, std::size_t parameter, const Operand& value, program::Type type) const;
+    void reportWrongArgument(const FunctionInfo& called, std::size_t parameter, const Operand& argument,
+                             program::Type type);
     // powers.cpp: `^` and `fastPower`.
     Operand power(base::Span opSpan, const Operand& number, const Operand& exponent);
     Operand wholePower(base::Span opSpan, const Operand& number, const Operand& exponent, base::Span span);
@@ -942,18 +953,48 @@ private:
     Fit argumentsFit(const FunctionInfo& called, const OrderedArguments& arguments);
     std::vector<diagnostics::Help> misfitHelp(std::uint32_t interface, const std::vector<Misfit>& misfits) const;
     bool takenByInterface(const Operand& value, std::uint32_t interface);
-    // generics.cpp: what each blank is, from the arguments that are it.
+    // generics.cpp: what each blank is, from the arguments, or the parts of them, that stand where it does.
+    enum class BlankRule : std::uint8_t {
+        // A whole number may become a decimal.
+        meets,
+        // In a `mut` argument nothing is converted.
+        fits,
+        // A struct's kind never changes: a variable's `Pair[i64]` says `T` is an i64.
+        same,
+    };
     struct BlankArgument {
+        std::size_t parameter;
+        // None for a part of a value, which has only a type.
+        const Operand* value;
+        program::Type type;
+        base::Span span;
+        BlankRule rule;
+        // The argument itself, not a part of it.
+        bool whole = false;
+    };
+    // For each blank, in the order written.
+    using BlankArguments = std::vector<std::vector<BlankArgument>>;
+    struct UntakenArgument {
         std::size_t parameter;
         const Operand* value;
     };
     std::optional<program::Type> writtenReturn() const;
     void defineBlanks(const std::vector<program::Type>& types);
-    std::vector<BlankArgument> argumentsOf(const FunctionInfo& called, const OrderedArguments& arguments,
-                                           std::size_t blank) const;
-    std::optional<program::Type> sharedType(const FunctionInfo& called,
-                                            const std::vector<BlankArgument>& arguments) const;
-    void reportBlankClash(const FunctionInfo& called, const Blank& blank, const std::vector<BlankArgument>& arguments);
+    bool addBlankArguments(const FunctionInfo& called, program::Type pattern, const BlankArgument& argument,
+                           BlankArguments& found) const;
+    bool addBlankArguments(const FunctionInfo& called, std::size_t parameter, const Operand& value,
+                           BlankArguments& found) const;
+    std::optional<UntakenArgument> matchPatterns(const FunctionInfo& called, const OrderedArguments& arguments,
+                                                 BlankArguments& found) const;
+    std::optional<UntakenArgument> untakenAs(const FunctionInfo& called, const OrderedArguments& arguments,
+                                             const std::vector<program::Type>& types);
+    bool takesBlank(const BlankArgument& argument, program::Type type) const;
+    std::optional<program::Type> sharedType(std::span<const BlankArgument> arguments) const;
+    std::optional<std::vector<program::Type>> sharedTypes(const BlankArguments& found) const;
+    std::optional<std::vector<program::Type>> solvedBlanks(const FunctionInfo& called,
+                                                           const OrderedArguments& arguments);
+    std::string describeBlankArgument(const BlankArgument& argument) const;
+    void reportBlankClash(const FunctionInfo& called, const Blank& blank, std::span<const BlankArgument> arguments);
     bool blanksFine(const FunctionInfo& called, const OrderedArguments& arguments);
     Fit blanksFit(const FunctionInfo& called, const OrderedArguments& arguments);
     void checkWrittenAsked(const FunctionInfo& asked, program::Type actual, Fit& fit);
@@ -1047,8 +1088,7 @@ private:
     void reportUnknownParameter(const Operand& argument, const FunctionInfo& called, std::vector<bool>& settled);
     // The parameter types of the copy a call needs: each as written, or its argument's where left out; none when an
     // argument is missing or is no value (the call reports it).
-    std::optional<std::vector<program::Type>> copyKey(const FunctionInfo& called,
-                                                      const OrderedArguments& arguments) const;
+    std::optional<std::vector<program::Type>> copyKey(const FunctionInfo& called, const OrderedArguments& arguments);
     // What a checked or open copy gives; none when a mistake left it unknown, a call of itself too early told here.
     std::optional<program::Type> returnTypeOf(std::uint32_t called);
     // The same for a call with these types, which the copy a function is checked with where it is written stands for.

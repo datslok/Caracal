@@ -12,6 +12,7 @@ add_executable(tests
     progress_test.cpp
     settings_test.cpp
     base_test.cpp
+    blank_inside_test.cpp
     big_integer_test.cpp
     stage_times_test.cpp
     time_report_test.cpp

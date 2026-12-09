@@ -389,20 +389,28 @@ std::optional<std::uint32_t> interfaceAt(const Context& context, const FunctionI
     return binding.kind == BindingKind::interface ? std::optional(binding.id) : std::nullopt;
 }
 
-// The blank a parameter of this type is; one inside another type, or with a default, isn't built yet.
-std::optional<std::size_t> blankTaken(Context& context, FunctionInfo& info, Type type, base::Span nameSpan,
-                                      bool defaulted) {
-    if (!context.holdsBlank(info, type)) {
+// `p: Pair`, a pair of anything (the user's rule, docs/design/structs.md): `Pair[T]` with a `T` the function can't
+// name, asking what the struct's own does. Only a function's parameter may be one.
+std::optional<Type> bareStructAt(Context& context, FunctionInfo& info, std::uint32_t typeRoot) {
+    if (info.builds || info.symbol || info.isAsked || context.node(typeRoot).kind != parse::NodeKind::name) {
         return std::nullopt;
     }
-    const auto found = std::ranges::find(info.blanks, type, &Blank::placeholder);
-    if (found == info.blanks.end() || defaulted) {
-        context.report(diagnostics::Kind::notBuiltYet, nameSpan,
-                       defaulted ? "a default for a blank's parameter isn't built yet"
-                                 : "a blank inside another type isn't built yet, only a parameter that is one");
-        info.signatureBroken = true;
+    const Binding& binding = context.scopes.find(context.nameAt(typeRoot));
+    // With no blanks, theirs had a mistake, already told.
+    if (binding.kind != BindingKind::structWithBlanks || context.functions[binding.id].blanks.empty()) {
+        return std::nullopt;
     }
-    return found == info.blanks.end() ? std::nullopt : std::optional<std::size_t>(found - info.blanks.begin());
+    const std::uint32_t definition = binding.id;
+    std::vector<Type> types;
+    for (const Blank& blank : context.functions[definition].blanks) {
+        types.push_back(context.newPlaceholder(blank.name));
+        info.blanks.push_back({.name = blank.name,
+                               .span = context.nodeSpan(typeRoot),
+                               .placeholder = types.back(),
+                               .interfaces = blank.interfaces,
+                               .unnamedOf = definition});
+    }
+    return context.kindOf(definition, std::move(types));
 }
 
 // A condition on a blank, `Adds` in `T: Adds`: an interface's name.
@@ -473,10 +481,17 @@ void readBlanks(Context& context, FunctionInfo& info) {
     }
 }
 
-// A blank no parameter, or no field, is: a call couldn't say what it stands for.
+// A blank in no parameter's type, or no field's: a call couldn't say what it stands for.
 void reportUnusedBlanks(Context& context, FunctionInfo& info) {
+    std::vector<Type> used(info.blanks.size(), Type::nothing);
+    for (const std::optional<Type>& pattern : info.parameterPatterns) {
+        if (pattern) {
+            context.matchBlanks(info, *pattern, *pattern, used);
+        }
+    }
     for (std::size_t index = 0; index < info.blanks.size(); ++index) {
-        if (info.signatureBroken || std::ranges::contains(info.parameterBlanks, std::optional(index))) {
+        // An unnamed one is unused only for a `self: Pair`, already told.
+        if (info.signatureBroken || used[index] != Type::nothing || info.blanks[index].unnamedOf) {
             continue;
         }
         const std::string_view name = context.names.text(info.blanks[index].name);
@@ -502,7 +517,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     const std::uint32_t annotation = defaulted ? shape.subtreeBegin(node - 1) - 1 : node - 1;
     const std::optional<std::uint32_t> interface = typed ? interfaceAt(context, info, annotation - 1) : std::nullopt;
     std::optional<Type> type;
-    std::optional<std::size_t> blank;
+    std::optional<Type> pattern;
     std::optional<Type> signature;
     if (typed && !info.builds && !info.symbol && !info.isAsked &&
         context.node(annotation - 1).kind == parse::NodeKind::conversion) {
@@ -510,10 +525,16 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
         info.signatureBroken = info.signatureBroken || !signature;
         type = signature ? std::nullopt : std::optional(Type::nothing);
     } else if (typed && !interface) {
-        type = typeAt(context, shape, annotation - 1);
+        type = bareStructAt(context, info, annotation - 1);
+        type = type ? type : typeAt(context, shape, annotation - 1);
         info.signatureBroken = info.signatureBroken || !type;
-        blank = type ? blankTaken(context, info, *type, context.nodeSpan(nameNode), defaulted) : std::nullopt;
-        type = blank ? std::nullopt : std::optional(type.value_or(Type::nothing));
+        pattern = type && context.holdsBlank(info, *type) ? type : std::nullopt;
+        type = pattern ? std::nullopt : std::optional(type.value_or(Type::nothing));
+    }
+    if (pattern && defaulted) {
+        context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(nameNode),
+                       "a default for a blank's parameter isn't built yet");
+        info.signatureBroken = true;
     }
     std::optional<parse::NodeRange> defaultNodes;
     if (defaulted) {
@@ -531,7 +552,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     info.parameterTypes.push_back(type);
     info.parameterInterfaces.push_back(interface);
     info.parameterSignatures.push_back(signature);
-    info.parameterBlanks.push_back(blank);
+    info.parameterPatterns.push_back(pattern);
     info.defaults.push_back(defaultNodes);
     info.brokenDefaults.push_back(false);
     return true;
@@ -570,7 +591,7 @@ void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base:
     info.parameterTypes.insert(info.parameterTypes.begin(), info.methodOf);
     info.parameterInterfaces.insert(info.parameterInterfaces.begin(), std::nullopt);
     info.parameterSignatures.insert(info.parameterSignatures.begin(), std::nullopt);
-    info.parameterBlanks.insert(info.parameterBlanks.begin(), std::nullopt);
+    info.parameterPatterns.insert(info.parameterPatterns.begin(), std::nullopt);
     info.defaults.insert(info.defaults.begin(), std::nullopt);
     info.brokenDefaults.insert(info.brokenDefaults.begin(), false);
 }
@@ -585,14 +606,14 @@ void readSelf(Context& context, FunctionInfo& info) {
     const std::optional<Type> written = info.parameterTypes.front();
     const bool otherType = written && *written != Type::nothing && *written != *info.methodOf;
     if (otherType || info.parameterInterfaces.front() || info.parameterSignatures.front() ||
-        info.parameterBlanks.front()) {
+        info.parameterPatterns.front()) {
         context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
                        std::format("`self` is always {} here, so it needs no type", context.describe(*info.methodOf)));
     }
     info.parameterTypes.front() = info.methodOf;
     info.parameterInterfaces.front() = std::nullopt;
     info.parameterSignatures.front() = std::nullopt;
-    info.parameterBlanks.front() = std::nullopt;
+    info.parameterPatterns.front() = std::nullopt;
     if (info.defaults.front()) {
         context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
                        "`self` is what the method is called on, so it takes no default");
@@ -750,13 +771,15 @@ void readStructBlanks(Context& context, std::uint32_t definition) {
     context.scopes.open();
     readBlanks(context, info);
     context.scopes.close();
-    std::vector<Type> placeholders;
-    for (const Blank& blank : info.blanks) {
-        placeholders.push_back(blank.placeholder);
-    }
-    info.builds = context.kindOf(definition, std::move(placeholders));
+    info.builds = context.kindOf(definition, Context::placeholdersOf(info));
     info.returnWritten = true;
     info.writtenReturnType = info.builds;
+}
+
+// A field's type, each blank in it its placeholder; nothing for one written wrong.
+Type fieldType(const FunctionInfo& info, std::size_t field) {
+    const std::optional<Type> pattern = info.parameterPatterns[field];
+    return pattern ? *pattern : info.parameterTypes[field].value_or(Type::nothing);
 }
 
 // A struct's fields, which also become its type's; a line that couldn't be read may be a field, so its struct's
@@ -803,8 +826,7 @@ void readFields(Context& context, FunctionInfo& info) {
     reportUnusedBlanks(context, info);
     std::vector<Type> fields;
     for (std::size_t field = 0; field < info.parameterTypes.size(); ++field) {
-        const std::optional<std::size_t> blank = info.parameterBlanks[field];
-        fields.push_back(blank ? info.blanks[*blank].placeholder : info.parameterTypes[field].value_or(Type::nothing));
+        fields.push_back(fieldType(info, field));
     }
     context.program.types.setFields(*info.builds, std::move(fields), info.parameterNames);
 }
@@ -894,8 +916,8 @@ void reportStructsHoldingThemselves(Context& context) {
             continue;
         }
         walked[id] = true;
-        for (const std::optional<Type>& field : context.functions[id].parameterTypes) {
-            addStructsHeld(context, field.value_or(Type::nothing), held[id]);
+        for (std::size_t field = 0; field < context.functions[id].parameterTypes.size(); ++field) {
+            addStructsHeld(context, fieldType(context.functions[id], field), held[id]);
         }
     }
     orderByNeeds(held, walked, [&](std::uint32_t looped, std::uint32_t, std::uint32_t last) {
@@ -904,9 +926,10 @@ void reportStructsHoldingThemselves(Context& context) {
         std::vector<Type> fields;
         for (std::size_t field = 0; field < info.parameterTypes.size(); ++field) {
             std::vector<std::uint32_t> inField;
-            addStructsHeld(context, info.parameterTypes[field].value_or(Type::nothing), inField);
+            addStructsHeld(context, fieldType(info, field), inField);
             if (std::ranges::find(inField, looped) != inField.end()) {
                 info.parameterTypes[field] = Type::nothing;
+                info.parameterPatterns[field] = std::nullopt;
                 if (!told) {
                     const std::string_view name = context.names.text(context.functions[looped].name);
                     const std::string through =
@@ -916,7 +939,7 @@ void reportStructsHoldingThemselves(Context& context) {
                     told = true;
                 }
             }
-            fields.push_back(info.parameterTypes[field].value_or(Type::nothing));
+            fields.push_back(fieldType(info, field));
         }
         info.signatureBroken = true;
         context.program.types.setFields(*info.builds, std::move(fields), info.parameterNames);

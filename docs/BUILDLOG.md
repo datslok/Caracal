@@ -234,3 +234,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A written tuple already waited for its type, so a written pair became one to the checker, and returns, choices and nesting came with it.
 - Building it at once and again when the kind is known was dropped: `huge: Pair[u64] = Pair(1, 18446744073709551615)` would be told its number is too large for an i64.
 - Planted bugs caught: typed whole numbers, or typed tuples, keeping a pair from waiting, `==` and an operator going by the written pair's own kind, a `return`'s filler left the first kind's, a pair refused as its own kind, a pair no one takes not built. The typed tuples had no test; they have one now.
+
+### `blanks-inside-types` (Dec 9 2026)
+
+- A parameter keeps its type as written, `Pair[T]` or `(T, T)`, and a call's argument is laid beside it; a plain `T` became the simplest case of that, so structs' fields got `sides: (T, T)` with no code of their own.
+- `p: Pair` is `Pair[T]` with a blank the function can't name.
+- Found by it, older than it: `applyTwo(equal)`, a generic function given as a value that can't take its inputs, was left out of the program with no message.
+- Planted bugs caught: a variable's pair changing its kind, a `mut` argument converted, a clash naming the wrong argument, a `T` given back not made the call's type, `s: Sum` forgetting its struct's condition, a struct in a field's blank not held, the silence above, the types beside a `T` unchecked. The last had no test; it has one now.

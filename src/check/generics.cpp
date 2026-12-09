@@ -4,16 +4,57 @@
 #include <format>
 #include <vector>
 
-// Functions with blanks, `sum[T: Adds](a: T, b: T)` (docs/design/functions.md). A parameter that is a `T` is one with
-// its type left out, so a call makes a copy per type; here every `T` of a call is given its one type
+// Functions with blanks, `sum[T: Adds](a: T, b: T)` (docs/design/functions.md). A parameter with a `T` in it is one
+// with its type left out, so a call makes a copy per type; here every `T` of a call is given its one type
 // (docs/architecture/generics.md).
 
 namespace check {
 
 using program::Type;
 
+std::optional<std::size_t> Context::blankOf(const FunctionInfo& info, Type type) {
+    const auto found = std::ranges::find(info.blanks, type, &Blank::placeholder);
+    return found == info.blanks.end() ? std::nullopt : std::optional<std::size_t>(found - info.blanks.begin());
+}
+
+std::vector<Type> Context::placeholdersOf(const FunctionInfo& info) {
+    std::vector<Type> placeholders;
+    for (const Blank& blank : info.blanks) {
+        placeholders.push_back(blank.placeholder);
+    }
+    return placeholders;
+}
+
+// Whether a parameter's type was written as just `Pair`.
+bool Context::isBareStruct(const FunctionInfo& info, Type pattern) const {
+    if (!program.types.isStruct(pattern) || program.types.shape(pattern).blankTypes.empty()) {
+        return false;
+    }
+    const std::optional<std::size_t> blank = blankOf(info, program.types.shape(pattern).blankTypes.front());
+    return blank && info.blanks[*blank].unnamedOf;
+}
+
+// `Pair[T]` laid beside `Pair[f64]`, a type made from it: what each blank in it is.
+void Context::matchBlanks(const FunctionInfo& info, Type pattern, Type type, std::vector<Type>& found) const {
+    if (const std::optional<std::size_t> blank = blankOf(info, pattern)) {
+        found[*blank] = type;
+        return;
+    }
+    if (!holdsBlank(info, pattern) || !program::isBuilt(type)) {
+        return;
+    }
+    const bool isTuple = program.types.isTuple(pattern);
+    const program::BuiltType& inPattern = program.types.shape(pattern);
+    const program::BuiltType& inType = program.types.shape(type);
+    const std::vector<Type>& patterns = isTuple ? inPattern.parts : inPattern.blankTypes;
+    const std::vector<Type>& types = isTuple ? inType.parts : inType.blankTypes;
+    for (std::size_t part = 0; part < std::min(patterns.size(), types.size()); ++part) {
+        matchBlanks(info, patterns[part], types[part], found);
+    }
+}
+
 bool Context::holdsBlank(const FunctionInfo& info, Type type) const {
-    if (std::ranges::contains(info.blanks, type, &Blank::placeholder)) {
+    if (blankOf(info, type)) {
         return true;
     }
     if (!program.types.isTuple(type) && !program.types.isStruct(type)) {
@@ -33,13 +74,13 @@ std::vector<Type> Context::blankTypes(const FunctionInfo& info, const std::vecto
     }
     std::vector<Type> types(info.blanks.size(), Type::nothing);
     std::size_t next = 0;
-    for (std::size_t index = 0; index < info.parameterBlanks.size(); ++index) {
+    for (std::size_t index = 0; index < info.parameterPatterns.size(); ++index) {
         if (!given.empty() && !given[index]) {
             continue;
         }
         const Type type = parameterTypes[next++];
-        if (info.parameterBlanks[index]) {
-            types[*info.parameterBlanks[index]] = type;
+        if (info.parameterPatterns[index]) {
+            matchBlanks(info, *info.parameterPatterns[index], type, types);
         }
     }
     return types;
@@ -51,11 +92,7 @@ std::optional<Type> Context::writtenReturn(const FunctionInfo& info, const std::
     if (!info.writtenReturnType || info.blanks.empty()) {
         return info.writtenReturnType;
     }
-    std::vector<Type> placeholdersHere;
-    for (const Blank& blank : info.blanks) {
-        placeholdersHere.push_back(blank.placeholder);
-    }
-    return replaced(*info.writtenReturnType, placeholdersHere, blankTypes(info, parameterTypes, given));
+    return replaced(*info.writtenReturnType, placeholdersOf(info), blankTypes(info, parameterTypes, given));
 }
 
 // The return type this body's returns must meet; none when unknown, as a `T` is in a body nothing called.
@@ -74,7 +111,7 @@ void BodyChecker::defineBlanks(const std::vector<Type>& types) {
     for (std::size_t index = 0; index < blanks.size(); ++index) {
         const Blank& blank = blanks[index];
         // A name taken was told at the first line.
-        if (context.scopes.find(blank.name).kind != BindingKind::none) {
+        if (blank.unnamedOf || context.scopes.find(blank.name).kind != BindingKind::none) {
             continue;
         }
         const Type type = types.empty() ? Type::nothing : types[index];
@@ -84,95 +121,239 @@ void BodyChecker::defineBlanks(const std::vector<Type>& types) {
     }
 }
 
-// The given arguments whose parameters are this blank, with their parameters' places.
-std::vector<BodyChecker::BlankArgument>
-BodyChecker::argumentsOf(const FunctionInfo& called, const OrderedArguments& arguments, std::size_t blank) const {
-    std::vector<BlankArgument> found;
+/*
+ * The parts of an argument that stand where a blank does in its parameter's type: all of it for `T`, two for `(T, T)`.
+ * A pair written in place gives its fields, as it isn't any kind yet. False when it hasn't the pattern's shape; the
+ * types in it that are no blank's are left to untakenAs.
+ */
+bool BodyChecker::addBlankArguments(const FunctionInfo& called, Type pattern, const BlankArgument& argument,
+                                    BlankArguments& found) const {
+    if (const std::optional<std::size_t> blank = Context::blankOf(called, pattern)) {
+        found[*blank].push_back(argument);
+        return true;
+    }
+    if (!context.holdsBlank(called, pattern)) {
+        return true;
+    }
+    BlankArgument part = argument;
+    part.whole = false;
+    if (argument.value && argument.value->kind == OperandKind::writtenTuple) {
+        const std::optional<std::vector<Type>> patterns = partTypesAs(*argument.value, pattern);
+        for (std::size_t index = 0; patterns && index < patterns->size(); ++index) {
+            part.value = &argument.value->writtenParts[index];
+            part.type = defaultType(*part.value);
+            part.span = part.value->span;
+            if (!addBlankArguments(called, (*patterns)[index], part, found)) {
+                return false;
+            }
+        }
+        return patterns.has_value();
+    }
+    const program::TypeTable& types = context.program.types;
+    const bool isTuple = types.isTuple(pattern);
+    const bool hasType = !argument.value || typeOf(*argument.value);
+    if (!hasType || (isTuple ? !types.isTuple(argument.type) : !types.isStruct(argument.type))) {
+        return false;
+    }
+    const program::BuiltType& inPattern = types.shape(pattern);
+    const program::BuiltType& inType = types.shape(argument.type);
+    if (isTuple ? inPattern.parts.size() != inType.parts.size() : inPattern.definition != inType.definition) {
+        return false;
+    }
+    part.value = nullptr;
+    part.rule = isTuple ? argument.rule : BlankRule::same;
+    const std::vector<Type>& patterns = isTuple ? inPattern.parts : inPattern.blankTypes;
+    const std::vector<Type>& partTypes = isTuple ? inType.parts : inType.blankTypes;
+    for (std::size_t index = 0; index < patterns.size(); ++index) {
+        part.type = partTypes[index];
+        if (!addBlankArguments(called, patterns[index], part, found)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+bool BodyChecker::addBlankArguments(const FunctionInfo& called, std::size_t parameter, const Operand& value,
+                                    BlankArguments& found) const {
+    const std::optional<Type> pattern = called.parameterPatterns[parameter];
+    const BlankArgument argument = {.parameter = parameter,
+                                    .value = &value,
+                                    .type = defaultType(value),
+                                    .span = value.span,
+                                    .rule = called.parameterMuts[parameter] ? BlankRule::fits : BlankRule::meets,
+                                    .whole = true};
+    return !pattern || addBlankArguments(called, *pattern, argument, found);
+}
+
+// Each blank's arguments among the given ones; or the first that hasn't its parameter's shape.
+std::optional<BodyChecker::UntakenArgument>
+BodyChecker::matchPatterns(const FunctionInfo& called, const OrderedArguments& arguments, BlankArguments& found) const {
+    found.resize(called.blanks.size());
     std::size_t next = 0;
     for (std::size_t index = 0; index < arguments.given.size(); ++index) {
         if (!arguments.given[index]) {
             continue;
         }
         const Operand& value = arguments.values[next++];
-        if (called.parameterBlanks[index] == blank) {
-            found.push_back({.parameter = index, .value = &value});
-        }
-    }
-    return found;
-}
-
-// The one type all these arguments take, as the sides of a sum do (the user's rule, docs/design/numbers.md): the first
-// one's that every argument meets, a written number's the one it has alone. A `mut` one keeps its own. None when they
-// clash, or one is no value.
-std::optional<Type> BodyChecker::sharedType(const FunctionInfo& called,
-                                            const std::vector<BlankArgument>& arguments) const {
-    for (const BlankArgument& candidate : arguments) {
-        if (!typeOf(*candidate.value) && !isConstant(*candidate.value)) {
-            return std::nullopt;
-        }
-        const Type type = defaultType(*candidate.value);
-        const bool meetsAll = std::ranges::all_of(arguments, [&](const BlankArgument& argument) {
-            return called.parameterMuts[argument.parameter] ? fits(*argument.value, type)
-                                                            : meets(*argument.value, type);
-        });
-        if (meetsAll) {
-            return type;
+        if (!addBlankArguments(called, index, value, found)) {
+            return UntakenArgument{.parameter = index, .value = &value};
         }
     }
     return std::nullopt;
 }
 
+// The first argument its parameter doesn't take once each blank is its type: `(1, true)` for a `(T, f64)`.
+std::optional<BodyChecker::UntakenArgument>
+BodyChecker::untakenAs(const FunctionInfo& called, const OrderedArguments& arguments, const std::vector<Type>& types) {
+    std::size_t next = 0;
+    for (std::size_t index = 0; index < arguments.given.size(); ++index) {
+        if (!arguments.given[index]) {
+            continue;
+        }
+        const Operand& value = arguments.values[next++];
+        const std::optional<Type> pattern = called.parameterPatterns[index];
+        if (!pattern || Context::blankOf(called, *pattern)) {
+            continue;
+        }
+        if (!takes(called, index, value, context.replaced(*pattern, Context::placeholdersOf(called), types))) {
+            return UntakenArgument{.parameter = index, .value = &value};
+        }
+    }
+    return std::nullopt;
+}
+
+bool BodyChecker::takesBlank(const BlankArgument& argument, Type type) const {
+    if (argument.rule == BlankRule::same) {
+        return argument.type == type;
+    }
+    const Operand part = {.kind = OperandKind::value, .type = argument.type};
+    const Operand& value = argument.value ? *argument.value : part;
+    return argument.rule == BlankRule::fits ? fits(value, type) : meets(value, type);
+}
+
+// The one type all these arguments take, as the sides of a sum do (the user's rule, docs/design/numbers.md): the first
+// one's that every argument takes, a written number's the one it has alone. None when they clash, or one is no value.
+std::optional<Type> BodyChecker::sharedType(std::span<const BlankArgument> arguments) const {
+    for (const BlankArgument& candidate : arguments) {
+        if (candidate.value && !typeOf(*candidate.value) && !isConstant(*candidate.value)) {
+            return std::nullopt;
+        }
+        if (std::ranges::all_of(arguments,
+                                [&](const BlankArgument& argument) { return takesBlank(argument, candidate.type); })) {
+            return candidate.type;
+        }
+    }
+    return std::nullopt;
+}
+
+std::optional<std::vector<Type>> BodyChecker::sharedTypes(const BlankArguments& found) const {
+    std::vector<Type> types;
+    for (const std::vector<BlankArgument>& arguments : found) {
+        const std::optional<Type> type = sharedType(arguments);
+        if (!type) {
+            return std::nullopt;
+        }
+        types.push_back(*type);
+    }
+    return types;
+}
+
+// What each blank is in this call; none if the arguments can't say, left to blanksFine to tell.
+std::optional<std::vector<Type>> BodyChecker::solvedBlanks(const FunctionInfo& called,
+                                                           const OrderedArguments& arguments) {
+    if (called.blanks.empty()) {
+        return std::vector<Type>{};
+    }
+    BlankArguments found;
+    if (matchPatterns(called, arguments, found)) {
+        return std::nullopt;
+    }
+    std::optional<std::vector<Type>> types = sharedTypes(found);
+    return types && !untakenAs(called, arguments, *types) ? types : std::nullopt;
+}
+
+std::string BodyChecker::describeBlankArgument(const BlankArgument& argument) const {
+    return argument.value ? describeOperand(*argument.value) : describe(argument.type);
+}
+
 // The first argument that can't share a type with those before it, and the one it clashes with.
 void BodyChecker::reportBlankClash(const FunctionInfo& called, const Blank& blank,
-                                   const std::vector<BlankArgument>& arguments) {
+                                   std::span<const BlankArgument> arguments) {
     for (std::size_t last = 1; last < arguments.size(); ++last) {
-        if (sharedType(called, {arguments.begin(), arguments.begin() + static_cast<std::ptrdiff_t>(last) + 1})) {
+        if (sharedType(arguments.first(last + 1))) {
             continue;
         }
         const BlankArgument& clashing = arguments[last];
-        const auto before = std::ranges::find_if(
-            arguments.begin(), arguments.begin() + static_cast<std::ptrdiff_t>(last),
-            [&](const BlankArgument& earlier) { return !sharedType(called, {earlier, clashing}); });
-        const BlankArgument& other = before->parameter == clashing.parameter ? arguments.front() : *before;
+        const auto before = std::ranges::find_if(arguments.first(last), [&](const BlankArgument& earlier) {
+            return !sharedType(std::vector{earlier, clashing});
+        });
+        const BlankArgument& other = before == arguments.first(last).end() ? arguments.front() : *before;
+        const std::string_view blankName = context.names.text(blank.name);
         const std::string_view otherName = context.names.text(called.parameterNames[other.parameter]);
         const std::string_view name = context.names.text(called.parameterNames[clashing.parameter]);
-        context.report(diagnostics::Kind::mismatchedTypes, clashing.value->span,
-                       std::format("`{}` and `{}` are both `{}`, one type, but `{}` is {} and `{}` is {}", otherName,
-                                   name, context.names.text(blank.name), otherName, describeOperand(*other.value), name,
-                                   describeOperand(*clashing.value)));
+        const std::string otherType = describeBlankArgument(other);
+        const std::string type = describeBlankArgument(clashing);
+        std::string message;
+        if (other.whole && clashing.whole) {
+            message = std::format("`{}` and `{}` are both `{}`, one type, but `{}` is {} and `{}` is {}", otherName,
+                                  name, blankName, otherName, otherType, name, type);
+        } else if (other.parameter == clashing.parameter) {
+            message =
+                std::format("`{}` is one type, but in `{}` it is both {} and {}", blankName, name, otherType, type);
+        } else {
+            message = std::format("`{}` is one type, but it is {} in `{}` and {} in `{}`", blankName, otherType,
+                                  otherName, type, name);
+        }
+        context.report(diagnostics::Kind::mismatchedTypes, clashing.span, std::move(message));
         return;
     }
 }
 
 // Whether each blank's arguments share a type that fits its conditions; told if not.
 bool BodyChecker::blanksFine(const FunctionInfo& called, const OrderedArguments& arguments) {
+    BlankArguments found;
+    if (const std::optional<UntakenArgument> untaken = matchPatterns(called, arguments, found)) {
+        reportWrongArgument(called, untaken->parameter, *untaken->value, *called.parameterPatterns[untaken->parameter]);
+        return false;
+    }
     bool fine = true;
     for (std::size_t index = 0; index < called.blanks.size(); ++index) {
-        const std::vector<BlankArgument> found = argumentsOf(called, arguments, index);
-        const std::optional<Type> type = sharedType(called, found);
+        const Blank& blank = called.blanks[index];
+        const std::optional<Type> type = sharedType(found[index]);
         if (!type) {
-            reportBlankClash(called, called.blanks[index], found);
+            reportBlankClash(called, blank, found[index]);
             fine = false;
             continue;
         }
-        const Operand value = {.kind = OperandKind::value, .span = found.front().value->span, .type = *type};
-        for (const std::uint32_t interface : called.blanks[index].interfaces) {
-            fine = takenByInterface(value, interface) && fine;
+        const Operand value = {.kind = OperandKind::value, .span = found[index].front().span, .type = *type};
+        for (const std::uint32_t interface : blank.interfaces) {
+            // A `s: Sum` asks what its struct does: a mistake told where the argument's kind was written.
+            fine =
+                (blank.unnamedOf ? fitOf(*type, interface, value.span).fits() : takenByInterface(value, interface)) &&
+                fine;
         }
     }
-    return fine;
+    if (!fine) {
+        return false;
+    }
+    if (const std::optional<UntakenArgument> untaken = untakenAs(called, arguments, sharedTypes(found).value())) {
+        reportWrongArgument(called, untaken->parameter, *untaken->value, *called.parameterPatterns[untaken->parameter]);
+        return false;
+    }
+    return true;
 }
 
 // The first blank whose type doesn't fit a condition, or may not yet; a fit when all do, a clash left to blanksFine.
 Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& arguments) {
+    BlankArguments found;
+    const std::optional<std::vector<Type>> types =
+        matchPatterns(called, arguments, found) ? std::nullopt : sharedTypes(found);
+    if (!types) {
+        return {.unknown = true};
+    }
     for (std::size_t index = 0; index < called.blanks.size(); ++index) {
-        const std::vector<BlankArgument> found = argumentsOf(called, arguments, index);
-        const std::optional<Type> type = sharedType(called, found);
-        if (!type) {
-            return {.unknown = true};
-        }
         for (const std::uint32_t interface : called.blanks[index].interfaces) {
-            Fit fit = fitOf(*type, interface, found.front().value->span);
+            Fit fit = fitOf((*types)[index], interface, found[index].front().span);
             if (!fit.fits()) {
                 return fit;
             }
