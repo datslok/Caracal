@@ -339,6 +339,8 @@ class TestsAfterABuild(unittest.TestCase):
                      "cmake --build build/debug; if ($LASTEXITCODE -eq 0) { build/debug/tests.exe struct }",
                      "nice -n 10 build/debug/tests.exe x; nice -n 10 build/debug/tests.exe y",
                      "nice -n 10 build/debug/tests.exe x; nice -n 10 cmake --build build/debug",
+                     # A pipe after a test, not after the build, leaves the build's && in force.
+                     "nice -n 10 cmake --build b && nice -n 10 b/tests.exe x | tail -3 && nice -n 10 b/tests.exe y",
                      "git commit -m 'cmake --build b; tests.exe'"]:
             self.assertIsNone(claude_hooks.tests_after_failed_build(line), line)
 

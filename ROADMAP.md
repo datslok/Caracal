@@ -205,6 +205,7 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] A hook refuses a branch's code before its tests are committed (hooks.md): `tests-first-hook`
 - [x] The backup hook blocks any write into /tmp or above the repo, not only copies (hooks.md): `backup-hook-writes`
 - [x] A hook refuses tests run after a build not joined by && (hooks.md): `tests-after-failed-build`
+    - [x] Found by it: a pipe after a test, not the build, no longer breaks the build's `&&`
 - [ ] Every error value carries a receipt only telling an error gives ([research](docs/research/ERROR_RECEIPTS.md)): `error-receipts`
     - [ ] Telling an error gives a receipt; a message held for later is a promise, kept or dropped by another receipt
     - [ ] Error operands made only with a receipt (`Operand::broken`); a test refuses any other spelling

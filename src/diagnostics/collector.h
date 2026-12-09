@@ -3,6 +3,7 @@
 #include "base/position.h"
 #include "diagnostics/kind.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <optional>
 #include <string>
@@ -47,10 +48,38 @@ struct Diagnostic {
     std::vector<Help> help = {};
 };
 
+// Proof that an error was told, or is held to be told (docs/research/ERROR_RECEIPTS.md): only the collector makes
+// one, so an error value that needs one can't exist without its message. Empty, so copying it costs nothing.
+class Reported {
+    friend class Collector;
+    Reported() = default;
+};
+
+// An error held to be told later, once its notes are known: kept by telling it, or dropped for another's receipt.
+struct Promise {
+    std::size_t index;
+};
+
+struct Held {
+    Promise promise;
+    Reported receipt;
+};
+
 // Every message of a run, collected instead of thrown, so one run reports many (CLAUDE.md).
 class Collector {
 public:
-    void report(Diagnostic diagnostic);
+    // A receipt for an error; none for a warning, which silences nothing.
+    std::optional<Reported> report(Diagnostic diagnostic);
+
+    Held hold();
+    void keep(Promise promise, Diagnostic diagnostic);
+    // Dropped because `cover`'s message already says it.
+    void drop(Promise promise, Reported cover);
+
+    // Held errors neither kept nor dropped: a compiler bug once checking ends.
+    std::size_t unkept() const {
+        return std::ranges::count(promised, true);
+    }
 
     // By position, those without one first; messages at one place keep the order reported. So the output never
     // depends on which phase ran first (rule 9).
@@ -67,6 +96,8 @@ public:
 private:
     std::vector<Diagnostic> diagnostics;
     std::size_t errors = 0;
+    // By promise: still owed.
+    std::vector<bool> promised;
 };
 
 } // namespace diagnostics
