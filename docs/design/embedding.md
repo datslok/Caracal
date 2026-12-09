@@ -43,3 +43,15 @@ Part of [Caracal's design](../DESIGN.md). A field written `use body: Body` lends
 
   Ball may also choose once, with a name of its own that wins: `position(self) := self.motion.position`, read `b.position()` (a calculated field, still open, would drop the brackets). **Why:** two parts sharing a plain name like `position` is common, and both stay usable; a name a library adds breaks nothing unless used (Go's way). Weighed: an error in the struct (Odin, C11), told at once, but `Ball` couldn't use both parts, and a library's new name could break it ([research](../research/EMBEDDING.md)).
 - **Rule (the user's, Dec 9 2026): lent methods and fields count for interfaces by themselves:** with `use shape: Circle`, a `Ball` fits `HasArea` through Circle's `area`, as `b.area()` works. **Why:** one rule, a struct fits by having what is asked; an `implements` line still checks it. Weighed: counting only with an `implements` line, no fitting by accident, but two rules, and `b.area()` working while `Ball` isn't `HasArea`. Go's accident (a lent method telling how to read a type from a file took over the outer struct, [research](../research/EMBEDDING.md)) came from a hook the language calls; whether such a hook is lent is decided when Caracal gets one, custom printing first.
+- **Rule (the user's, Dec 9 2026): a `Ball` never goes where a `Body` is asked; the part is written,** `simulate(b.motion, 0.01)`. A function for anything that moves takes an interface, which a `Ball` fits through its lent fields:
+
+  ```
+  Moves := interface
+      position: Vec2
+      velocity: Vec2
+
+  simulate(x: mut Moves, dt: f64) := ...
+  simulate(b, 0.01)          # fine: Ball fits Moves
+  ```
+
+  **Why:** what is passed is seen, with no hidden conversion and no half-inheritance ("a Ball is a Body" for calls but not for its methods); allowing it later breaks no program. Weighed: the ball passed as its part (Odin, Jai's `#as`, Carbon), shorter, but needing rules for two parts of one type and for operators (`b1 + b2` giving a `Body`, the radius lost) ([research](../research/EMBEDDING.md)).

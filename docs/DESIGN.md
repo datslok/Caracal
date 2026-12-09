@@ -75,7 +75,7 @@ To decide, roughly in this order:
   - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted
   - A calculated value that looks like a field, `c.radius` for `c.radius()`, as Python's and Swift's, if wanted
   - With `use`, lent methods count for interfaces (the user's choice, Dec 9 2026); whether a hook the language calls, custom printing first, is lent too, decided with that hook ([embedding](design/embedding.md))
-  - With `use`, still open: a `Ball` passed where a `Body` is asked, and naming lent fields when building one ([research](research/EMBEDDING.md))
+  - With `use`, still open: naming lent fields when building one ([research](research/EMBEDDING.md))
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them; what is an error until then: [functions as values](design/function-values.md)
 - Whether the first value of `a if c else b` settles a function's type as a `return` above a call of itself does, so `fact(n) := 1 if n < 2 else (n * fact(n - 1))` needs no `-> i64` ([functions](design/functions.md)); until decided it does
 - Whether `:=` of a variable, `=` or a comma may end a line that goes on without brackets ([lines](design/lines.md)); until decided an error
