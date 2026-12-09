@@ -206,6 +206,10 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] The backup hook blocks any write into /tmp or above the repo, not only copies (hooks.md): `backup-hook-writes`
 - [x] A hook refuses tests run after a build not joined by && (hooks.md): `tests-after-failed-build`
 - [ ] Every error value carries a receipt only telling an error gives ([research](docs/research/ERROR_RECEIPTS.md)): `error-receipts`
+    - [ ] Telling an error gives a receipt; a message held for later is a promise, kept or dropped by another receipt
+    - [ ] Error operands made only with a receipt (`Operand::broken`); a test refuses any other spelling
+    - [ ] Each broken flag and role holds its message's receipt (`brokenReturn`, `brokenDefaults`, ...)
+    - [ ] Types left unknown after a message (`Type::nothing`, `nullopt`): each holds its receipt
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
         - [x] The blank goes after the name, `Pair[T] := struct` (structs.md): `decide-struct-blank`

@@ -5,6 +5,7 @@
 #include "diagnostics/kind.h"
 
 #include <string>
+#include <type_traits>
 #include <vector>
 
 namespace {
@@ -48,6 +49,38 @@ TEST(theCollectorCountsErrors) {
     collector.report(at(2, "b"));
     CHECK(!collector.empty());
     CHECK_EQUAL(collector.errorCount(), 2);
+}
+
+// A receipt proves an error was told (docs/research/ERROR_RECEIPTS.md): only the collector makes one.
+static_assert(!std::is_default_constructible_v<diagnostics::Reported>);
+
+TEST(onlyTellingAnErrorGivesAReceipt) {
+    diagnostics::Collector collector;
+    CHECK(collector.report(at(1, "an error")).has_value());
+    diagnostics::Diagnostic warning = at(2, "a warning");
+    warning.kind = diagnostics::Kind::negativeSquareRoot;
+    CHECK(!collector.report(warning).has_value());
+}
+
+// A message held for later (a copy's, told once every copy is checked) gives its receipt at once, as a promise.
+TEST(aHeldErrorIsToldWhenKept) {
+    diagnostics::Collector collector;
+    const diagnostics::Held held = collector.hold();
+    CHECK_EQUAL(collector.unkept(), 1);
+    collector.keep(held.promise, at(3, "told later"));
+    CHECK_EQUAL(collector.unkept(), 0);
+    CHECK_EQUAL(collector.errorCount(), 1);
+    CHECK_EQUAL(messagesOf(collector.sorted()), (std::vector<std::string>{"told later"}));
+}
+
+// Dropping a held error needs another error's receipt, so a dropped one is still covered by a message.
+TEST(aHeldErrorIsDroppedOnlyForAnotherReceipt) {
+    diagnostics::Collector collector;
+    const diagnostics::Reported cover = *collector.report(at(1, "the first"));
+    const diagnostics::Held held = collector.hold();
+    collector.drop(held.promise, cover);
+    CHECK_EQUAL(collector.unkept(), 0);
+    CHECK_EQUAL(messagesOf(collector.sorted()), (std::vector<std::string>{"the first"}));
 }
 
 // Sorted by position, so the order never depends on which phase found what first (rule 9).
