@@ -59,6 +59,7 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
     }
     const std::vector<std::uint32_t> lenders = partsLending(whole.type, wanted);
     if (lenders.size() == 1) {
+        warnHiddenFromLent(whole, lenders.front(), wanted, nameSpan);
         return fieldNamed(node, readPart(whole, lenders.front(), span), span);
     }
     if (lenders.size() > 1) {

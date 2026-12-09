@@ -106,6 +106,63 @@ void BodyChecker::addLentNames(Type type, std::vector<std::string_view>& names, 
     }
 }
 
+// The names a method uses on `self`, and those its struct's methods it calls there use in turn: each method looked at
+// once, so the cost grows with the struct's methods.
+void BodyChecker::addUsedOnSelf(std::uint32_t method, std::vector<base::NameId>& used,
+                                std::vector<std::uint32_t>& seen) const {
+    if (std::ranges::contains(seen, method)) {
+        return;
+    }
+    seen.push_back(method);
+    const FunctionInfo& info = context.functions[method];
+    const base::NameId self = info.parameterNames.front();
+    for (auto node = static_cast<std::uint32_t>(info.nodes.begin) + 1; node < info.nodes.end; ++node) {
+        if (context.node(node).kind != parse::NodeKind::dotName ||
+            context.node(node - 1).kind != parse::NodeKind::name || context.nameAt(node - 1) != self) {
+            continue;
+        }
+        const base::NameId name = context.nameAt(node);
+        if (!std::ranges::contains(used, name)) {
+            used.push_back(name);
+        }
+        if (const std::optional<std::uint32_t> called = methodNamed(*info.methodOf, name)) {
+            addUsedOnSelf(*called, used, seen);
+        }
+    }
+}
+
+// `b.run()`, lent by `motion`, where Body's `run` uses a `step` that Ball hides with its own: `run` keeps Body's, so
+// what looks like overriding isn't (the user's rule). Warned at each such call.
+void BodyChecker::warnHiddenFromLent(const Operand& whole, std::uint32_t part, base::NameId wanted,
+                                     base::Span nameSpan) {
+    const program::BuiltType& shape = context.program.types.shape(whole.type);
+    const Type holder = holderOf(shape.parts[part], wanted);
+    const std::optional<std::uint32_t> method = methodNamed(holder, wanted);
+    if (!method) {
+        return;
+    }
+    std::vector<base::NameId> used;
+    std::vector<std::uint32_t> seen;
+    addUsedOnSelf(*method, used, seen);
+    std::vector<std::string_view> hidden;
+    for (const base::NameId name : used) {
+        if (std::ranges::contains(shape.names, name) || methodNamed(whole.type, name)) {
+            hidden.push_back(context.names.text(name));
+        }
+    }
+    if (hidden.empty()) {
+        return;
+    }
+    const std::string_view inner = context.names.text(context.program.types.shape(holder).structName);
+    const std::string_view outer = context.names.text(shape.structName);
+    context.report(diagnostics::Kind::hiddenFromLent, nameSpan,
+                   std::format("`{}`'s `{}` uses {}, which {} `{}`'s own, not `{}`'s", inner,
+                               context.names.text(wanted), listed(hidden), hidden.size() == 1 ? "is" : "are", inner,
+                               outer),
+                   {{.text = std::format("write `{}.{}.{}` to show `{}`'s own is meant", context.textOf(whole.span),
+                                         context.names.text(shape.names[part]), context.names.text(wanted), inner)}});
+}
+
 // `b.position` when `motion` and `shape` both lend one: each is written through its part.
 void BodyChecker::reportLentByTwo(const Operand& whole, const std::vector<std::uint32_t>& lenders, std::uint32_t node) {
     const std::string_view wanted = context.names.text(context.nameAt(node));

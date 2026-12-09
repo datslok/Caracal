@@ -946,6 +946,8 @@ private:
     void reportLentByTwoBuilt(program::Type type, const std::vector<std::uint32_t>& lenders, const Operand& argument);
     void addLentNames(program::Type type, std::vector<std::string_view>& names, bool methodsToo) const;
     void reportLentByTwo(const Operand& whole, const std::vector<std::uint32_t>& lenders, std::uint32_t node);
+    void addUsedOnSelf(std::uint32_t method, std::vector<base::NameId>& used, std::vector<std::uint32_t>& seen) const;
+    void warnHiddenFromLent(const Operand& whole, std::uint32_t part, base::NameId wanted, base::Span nameSpan);
     // methods.cpp: methods, and what `mut` parameters are given.
     Operand methodOn(const Operand& receiver, std::uint32_t definition, base::Span nameSpan);
     static std::vector<Operand> withReceiver(const Operand& callee, std::vector<Operand> arguments);

@@ -94,3 +94,36 @@ r5 := Rolling(positon = 1, velocity = 2, spin = 0)
 r6 := Rolling(1, 2, 3)
 # message at 27: given-twice: `position` is given twice: `motion` holds it too (8)
 r7 := Rolling(Body(1, 2), position = 3, spin = 0)
+
+# A lent method using a name the struct hides keeps its part's own, so it is warned where called through the struct.
+Mover := struct
+    position: f64
+    velocity: f64
+    step(self: mut, dt: f64) := self.position += dt * self.velocity
+    run(self: mut, dt: f64) := self.step(dt)
+    stop(self: mut) := self.velocity = 0
+    gap(self, other: Mover) := other.position
+
+Faller := struct
+    use motion: Mover
+    step(self: mut, dt: f64) :=
+        self.velocity -= 9.81 * dt
+        self.motion.step(dt)
+
+f := Faller(Mover(0, 0))
+# message at 3: hidden-from-lent: `Mover`'s `run` uses `step`, which is `Mover`'s own, not `Faller`'s (3)
+# help: write `f.motion.run` to show `Mover`'s own is meant
+f.run(0.1)
+f.motion.run(0.1)
+f.step(0.1)
+f.stop()
+
+Shown := struct
+    use motion: Mover
+    position: f64
+
+s := Shown(Mover(0, 1), 5)
+# message at 3: hidden-from-lent: `Mover`'s `run` uses `position`, which is `Mover`'s own, not `Shown`'s (3)
+# help: write `s.motion.run` to show `Mover`'s own is meant
+s.run(0.1)
+print(s.gap(Mover(1, 1)))
