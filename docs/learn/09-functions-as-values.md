@@ -54,3 +54,5 @@ print(k, triple(10))
 - Find the area under `x => x^3` from 0 to 2. What should it be?
 - Add `print(double(10))` as the last line of the second program, and read the warning.
 - Write `twice(f, x) := f(f(x))`. What is `twice(x => x * 10, 7)`?
+
+**Next:** [Structs](10-structs.md)

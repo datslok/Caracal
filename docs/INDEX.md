@@ -35,6 +35,10 @@
 | [learn/07-maths.md](learn/07-maths.md) | Lesson 7: `sqrt`, `sin`, `cos`, rounding, `clamp` |
 | [learn/08-tables.md](learn/08-tables.md) | Lesson 8: `print` of several values, `decimals` and `width` |
 | [learn/09-functions-as-values.md](learn/09-functions-as-values.md) | Lesson 9: giving a function to a function, `x => x^2`, the variables it keeps |
+| [learn/10-structs.md](learn/10-structs.md) | Lesson 10: your own types, fields, printing, `==`, methods and `mut` |
+| [learn/11-operators.md](learn/11-operators.md) | Lesson 11: `+`, `*` and `<` on your own types, each order its own line |
+| [learn/12-interfaces.md](learn/12-interfaces.md) | Lesson 12: interfaces, `implements`, a field asked for, `ThisType` |
+| [learn/13-blanks.md](learn/13-blanks.md) | Lesson 13: `[T: Ordered]`, `Pair[T]`, a method's `where` |
 | [MISTAKES.md](MISTAKES.md) | Mistakes in Claude's work that can still happen, each counted; at 3, a rule, skill or hook against it |
 | [MISTAKES_FIXED.md](MISTAKES_FIXED.md) | Mistakes a hook, check or test now stops, and which one |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |
