@@ -311,6 +311,40 @@ class Backups(unittest.TestCase):
             self.assertIsNone(claude_hooks.backup_outside(line), line)
 
 
+class TestsFirst(unittest.TestCase):
+    # Rule 3: a branch's tests are committed before its code (docs/MISTAKES_FIXED.md, count 5).
+    def test_code_on_a_branch_without_tests_yet_is_blocked(self):
+        for changed in [["src/check/check.cpp"], ["tools/docs_check.py", "ROADMAP.md"],
+                        ["src/x.cpp", "tests/x_test.cpp"], ["tools/hooks/claude_hooks.py", "tests/CMakeLists.txt"]]:
+            self.assertIsNotNone(claude_hooks.tests_first_problem(changed, "lexer", False, [], "git commit -m x"),
+                                 changed)
+
+    def test_code_after_a_commit_of_tests_passes(self):
+        for earlier in [["tests/lexer_test.cpp"], ["tests/messages/lexer.txt"], ["tools/test_docs_check.py"],
+                        ["tools/hooks/test_claude_hooks.py", "ROADMAP.md"]]:
+            self.assertIsNone(claude_hooks.tests_first_problem(["src/x.cpp"], "lexer", False, earlier, "git commit"),
+                              earlier)
+
+    # A build file is not a test: adding a test file to CMake comes with the test.
+    def test_an_earlier_build_file_alone_is_not_tests(self):
+        self.assertIsNotNone(claude_hooks.tests_first_problem(["src/x.cpp"], "lexer", False, ["tests/CMakeLists.txt"],
+                                                              "git commit -m x"))
+
+    def test_tests_docs_and_build_files_alone_pass(self):
+        for changed in [["tests/x_test.cpp"], ["tools/test_plant.py"], ["docs/BUILDLOG.md", "ROADMAP.md"],
+                        ["CMakeLists.txt"]]:
+            self.assertIsNone(claude_hooks.tests_first_problem(changed, "lexer", False, [], "git commit -m x"), changed)
+
+    def test_merges_and_main_pass(self):
+        self.assertIsNone(claude_hooks.tests_first_problem(["src/x.cpp"], "lexer", True, [], "git commit"))
+        self.assertIsNone(claude_hooks.tests_first_problem(["src/x.cpp"], "main", False, [], "git commit"))
+
+    # A change no test can see (a rename, a comment) says so in its message, with the reason.
+    def test_no_new_tests_in_the_message_passes(self):
+        line = "git commit -m 'Rename tokenStart. No new tests: a rename only'"
+        self.assertIsNone(claude_hooks.tests_first_problem(["src/x.cpp"], "lexer", False, [], line))
+
+
 class RoadmapLine(unittest.TestCase):
     # Each step's commit ticks or rewrites its roadmap line (CLAUDE.md, Docs): code changed without it is blocked.
     def test_code_without_the_roadmap_is_blocked(self):
