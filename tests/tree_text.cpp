@@ -1,5 +1,6 @@
 #include "tree_text.h"
 
+#include <cstdint>
 #include <stdexcept>
 #include <vector>
 
@@ -26,13 +27,15 @@ bool isLeafWithText(parse::NodeKind kind) {
 
 class TreePrinter {
 public:
-    TreePrinter(const lex::TokenizedFile& tokens, const source::SourceFiles& files) : tokens(tokens), files(files) {}
+    TreePrinter(const parse::Tree& tree, const lex::TokenizedFile& tokens, const source::SourceFiles& files)
+        : tree(tree), tokens(tokens), files(files) {}
 
-    void add(const parse::Node& node) {
+    void add(parse::NodeIndex index) {
+        const parse::Node& node = tree[index];
         const parse::Shape shape = parse::shapeOf(node.kind);
         std::vector<Printed> children =
             shape.children == parse::untilStart ? takeUntil(shape.start) : takeLast(shape.children);
-        printed.push_back({.kind = node.kind, .text = textOf(node, children)});
+        printed.push_back({.kind = node.kind, .text = textOf(index, children)});
     }
 
     std::string finish() const {
@@ -66,8 +69,9 @@ private:
         return children;
     }
 
-    std::string textOf(const parse::Node& node, const std::vector<Printed>& children) const {
-        const std::string mark = node.hasError ? "!" : "";
+    std::string textOf(parse::NodeIndex index, const std::vector<Printed>& children) const {
+        const parse::Node& node = tree[index];
+        const std::string mark = tree.errorReceipts.contains(index) ? "!" : "";
         if (isLeafWithText(node.kind)) {
             return std::string(tokenText(node.token)) + mark;
         }
@@ -119,6 +123,7 @@ private:
         return files.text(tokens.file).substr(tokens.tokens[token].offset(), tokens.lengths[token]);
     }
 
+    const parse::Tree& tree;
     const lex::TokenizedFile& tokens;
     const source::SourceFiles& files;
     std::vector<Printed> printed;
@@ -127,9 +132,9 @@ private:
 } // namespace
 
 std::string treeText(const parse::Tree& tree, const lex::TokenizedFile& tokens, const source::SourceFiles& files) {
-    TreePrinter printer(tokens, files);
-    for (const parse::Node& node : tree) {
-        printer.add(node);
+    TreePrinter printer(tree, tokens, files);
+    for (std::uint32_t index = 0; index < tree.size(); ++index) {
+        printer.add({.value = index});
     }
     return printer.finish();
 }
