@@ -271,7 +271,7 @@ pong(y, n) :=
 made(shape: HasArea) := Box(shape.area()).area() + Box(1).against(shape)
 grown[T: Adds](a: T) := Box(1).plus(a, 1)
 fill(x: HasArea, k = 2, b = Box(k)) := b.against(x) + k
-useFill(x: HasArea) := fill(x) + fill(x, 3) + fill(b = x, x = Box(1))
+useFill(x: HasArea) := fill(x) + fill(x, 3) + fill(b = Box(1), x = x)
 total[T: Adds](a: T, n: i64) :=
     sum: T = 0
     for i in 0 ..< n:

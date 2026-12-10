@@ -202,6 +202,47 @@ TEST(theCopyDepthCountsCopiesOfOneFunction) {
     CHECK_EQUAL(messages[0].notes[0].text, "x is a tuple ((…, i64), i64) in this copy, made by the call");
 }
 
+// A mistake in a copy made by a call inside a function checked where it is written is told: before, it was taken as
+// covered by its own message, so it and the program's line calling it went silent.
+TEST(aMistakeInACopyMadeWhereWrittenIsTold) {
+    auto front = runFrontEnd(R"(Shows := interface
+    show(self) -> i64
+
+Box := struct
+    v: i64
+    show(self) := self.v
+
+helper(s: Shows, x) := x + true
+outer(s: Shows) := helper(s, 1)
+print(outer(Box(1)))
+)");
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(front->files.locate(messages[0].span->start).line, 8);
+}
+
+// An interface's fit needing a copy past the limit, as a method's body grows a struct each time, is a misfit saying
+// so, as a function value's is: no copy is made for it. The method's growth is told where it is written, which covers
+// the program's copies.
+TEST(aFitNeedingACopyTooDeepSaysSo) {
+    auto front = runFrontEnd(R"(Steps := interface
+    step(self, x: i64) -> i64
+
+Box[T] := struct
+    v: T
+
+    step(self, x) := Box((self.v, 1)).step(x) + ask(self)
+
+ask(s: Steps) := s.step(1)
+
+print(Box(1).step(true))
+)",
+                             Through::check, {}, {.maxCallNotes = 0, .maxCopyDepth = 3});
+    const std::vector<diagnostics::Diagnostic> messages = front->collector.sorted();
+    REQUIRE_EQUAL(messages.size(), 1);
+    CHECK_EQUAL(messages[0].message, "`step` keeps asking for a bigger copy of itself: 3 deep");
+}
+
 // A function with every type written has one copy, so it warns as any line does.
 TEST(aWarningInAFunctionWithEveryTypeWrittenStays) {
     auto front = runFrontEnd("isAlive(health: u8) := health >= 0\n");
