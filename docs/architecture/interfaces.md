@@ -15,5 +15,5 @@ How `HasArea := interface` is read, and how a call knows its argument fits. Deci
 - **Once for each type and interface** (`Context::fits`), so a call costs a lookup however large the interface.
 - **A return type left out** must be worked out first: `Fit::needs` is the method's copy, and the body asking pauses for it, as at a call.
 - **Questions that come back to themselves:** a struct's method may take an interface, whose methods take the struct. One still open is taken as fitting; an answer resting on that is remembered only if it is no, or the outermost.
-- **`implements`** (`FunctionInfo::implemented`) is checked once every body is (`checkImplements`), used or not. A call giving such a struct stays silent, so one lack gives one message. In a struct with a blank: [struct-blanks.md](struct-blanks.md).
+- **`implements`** (`FunctionInfo::implemented`) is checked once every body is (`checkImplements`), used or not. A call giving such a struct stays silent, so one lack gives one message: its error value holds a promise of the `implements` line's message (`Context::implementsReceipt`), kept when that line's check tells it. In a struct with a blank: [struct-blanks.md](struct-blanks.md).
 - **An interface anywhere else,** a field, a return type, a variable, an operator's side or another interface's line, is `not-built-yet`.

@@ -170,3 +170,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A scratch copy's mistake inside a default used to be dropped in silence; it is now covered by the default's receipt, or told if the default's check told nothing. No test's messages changed.
 - Planted bugs caught: a public receipt constructor (the build refused it), a promise never cleared, a covered error never dropped.
 - Found on the way: the new tests-after-build hook blocked `build && tests | tail && tests`. A pipe after a test no longer counts (MISTAKES.md).
+
+### `error-operands` (Dec 10 to 11 2026)
+
+- Every error operand is made by `Operand::broken`, every broken name by `Binding::broken`, each taking a cause: a receipt, or `Unknown` in a body nothing called or checked where written. The lexer's error tokens and the parser's failed lines hand theirs to the checker. The docs check refuses any other making.
+- Re-measured at about 150 places, not 78; the user kept Strict over a one-hour check at the end of the run. The "unknown" mark was taken from the user's "keep going".
+- Places told later, a struct's `implements` and a bare struct's condition, give a promise at the use, kept or dropped by that place's check.
+- Silent bugs the receipts found, each now told: `fill(3)` leaving out a default needing a `T` nothing gave built and printed nothing (`blank-default-unknown`, the user's choice); a field's default reading a name also the script's (`ambiguous-name`, the user's choice).
+- Found reaching the throw for a copy too deep met by an interface's fit: a scratch copy's mistake was taken as covered by its own message, so a helper's `x + true`, called from another function checked where written, went untold and the calling line vanished. Older than this branch; one test program held such a mistake unseen. The fit's case is now a misfit.
+- Found trying shapes by hand: the conversion had broken two things no test covered. A guard moved behind a lookup read past the type table (crashed only on debug, whose bounds checks the release suite lacks), and a default calling a function with no `->` stopped the compiler. A default giving nothing to an interface was told twice.
+- One throw left, a fit asked of nothing: unreachable until blanks in a function's type are built (ROADMAP.md).
+- Tests 786 to 791, on release and debug. Planted bugs caught: a scratch copy's mistake covered again, the fit's throw back, the default's call reading an unchecked copy, `isValue` asked twice; the lost guard crashed the debug tests.

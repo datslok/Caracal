@@ -208,7 +208,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] Found by it: a pipe after a test, not the build, no longer breaks the build's `&&`
 - [ ] Every error value carries a receipt only telling an error gives ([research](docs/research/ERROR_RECEIPTS.md)): `error-receipts`
     - [x] Telling an error gives a receipt; a message held for later is a promise, kept or dropped by another receipt
-    - [ ] Error operands, and each broken flag, role and binding they come of, hold a receipt: `error-operands`
+    - [x] Error operands, and each broken flag, role and binding they come of, hold a receipt: `error-operands`
         - [x] `Operand::broken`, the one maker; `Context::reportError`; the docs check's refusal, written and tested
         - [x] The lexer's error tokens and the parser's failed lines keep their receipts, handed to the checker
         - [x] Broken names: `Binding::broken`, the one maker; the docs check refuses others
