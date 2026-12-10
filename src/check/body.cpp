@@ -84,8 +84,8 @@ BodyChecker::BodyChecker(Context& context, UncalledDefinition uncalled)
     defineKept();
 }
 
-// A parameter of type nothing is one written wrong, its first line's mistake told, or one left out in an uncalled
-// body, unknown.
+// A parameter of a broken type was written wrong, its first line's mistake told; one of type nothing is one left out in
+// an uncalled body, unknown.
 void BodyChecker::defineParameters(const std::vector<Type>& types) {
     for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
         const base::NameId name = info->parameterNames[index];
@@ -102,8 +102,12 @@ void BodyChecker::defineParameters(const std::vector<Type>& types) {
             addBrokenLocal(name, type, may.error());
             continue;
         }
+        if (isBroken(type)) {
+            newBrokenLocal(name, type, span.start, context.brokenTypes.causeOf(type));
+            continue;
+        }
         if (type == Type::nothing) {
-            newBrokenLocal(name, type, span.start, info->brokenSignature ? *info->brokenSignature : unknown());
+            newBrokenLocal(name, type, span.start, unknown());
             continue;
         }
         // One the function may change is a variable to it, the caller's own.
@@ -924,13 +928,21 @@ void BodyChecker::loopJump(std::uint32_t node) {
     emit({.op = isBreak ? Op::breakLoop : Op::continueLoop});
 }
 
+// Why a body's return type couldn't be worked out: its written one read wrong, its only returns mistakes, or a `T`
+// not known here.
+ErrorCause BodyChecker::unknownReturnCause() {
+    const std::optional<Type> written = info->writtenReturnType;
+    if (info->returnWritten && written && isBroken(*written)) {
+        return context.brokenTypes.causeOf(*written);
+    }
+    return info->returnWritten ? unknown() : brokenReturn.value();
+}
+
 void BodyChecker::finish() {
     if (filling) {
         // A filler gives what the definition's copy gives.
-        context.copies[*copy].returnType = filledReturn;
-        if (!filledReturn) {
-            context.copies[*copy].returnUnknown = filledUnknown.value();
-        }
+        context.copies[*copy].returnType =
+            filledReturn ? *filledReturn : context.brokenTypes.make(filledUnknown.value());
         program::Function& filler = body();
         filler.returnType = filledReturn.value_or(Type::nothing);
         filler.parameterCount = static_cast<std::uint32_t>(context.copies[*copy].parameterTypes.size());
@@ -961,13 +973,7 @@ void BodyChecker::finish() {
                            std::format("`{}` doesn't return a value on every path", context.nameOf(*info)));
         }
         if (copy) {
-            context.copies[*copy].returnType = returns;
-            if (!returns) {
-                // A return type written wrong, or a `T` not known here; else its only returns were mistakes.
-                context.copies[*copy].returnUnknown = !info->returnWritten ? brokenReturn.value()
-                                                      : info->brokenReturn ? *info->brokenReturn
-                                                                           : unknown();
-            }
+            context.copies[*copy].returnType = returns ? *returns : context.brokenTypes.make(unknownReturnCause());
             context.copies[*copy].baseCaseLine = baseCaseLine;
             body().returnType = returns.value_or(Type::nothing);
             body().parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());

@@ -71,10 +71,13 @@ void BodyChecker::checkDefaults() {
             clashingParameters.emplace_back(name, may.error());
             continue;
         }
-        // One written wrong was told at the first line; one with no type is unknown, as in an uncalled body.
+        // One written wrong holds why, told at the first line; one with no type is unknown, as in an uncalled body.
+        if (isBroken(inReach)) {
+            newBrokenLocal(name, inReach, info->parameterSpans[index].start, context.brokenTypes.causeOf(inReach));
+            continue;
+        }
         if (inReach == Type::nothing) {
-            newBrokenLocal(name, inReach, info->parameterSpans[index].start,
-                           info->brokenSignature ? *info->brokenSignature : unknown());
+            newBrokenLocal(name, inReach, info->parameterSpans[index].start, unknown());
             continue;
         }
         newLocal(name, inReach, info->parameterSpans[index].start,

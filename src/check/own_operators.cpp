@@ -101,8 +101,7 @@ void Context::addOperator(std::uint32_t definition) {
         if (info.returnWritten && info.writtenReturnType != Type::boolean) {
             refuse(
                 std::format("`{}` gives true or false, so its type is `-> bool`, or left out", lex::spelling(symbol)));
-            info.writtenReturnType = std::nullopt;
-            info.brokenReturn = info.brokenSignature;
+            info.writtenReturnType = brokenTypes.make(*info.brokenSignature);
             return;
         }
         info.returnWritten = true;

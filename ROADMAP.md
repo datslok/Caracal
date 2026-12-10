@@ -221,7 +221,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Types left unknown after a message hold their cause, as `Type::error` and `Type::unknown`: `unknown-types`
         - [x] Which way: an error type made only from a cause, Rust's (the user's choice, research)
         - [x] `BrokenTypes` (broken_types.h) makes them and gives the cause back; the docs check refuses others
-        - [ ] Each place making a broken type, and each reading one from a neighbour, converted
+        - [x] Parameters, fields, a struct holding itself and return types hold broken types; the neighbour fields gone
 - [ ] A blank in a function's type, `f: () -> T`, decided first; a `T` given nothing gets a message (`fitOf` throws)
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
