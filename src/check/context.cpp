@@ -318,9 +318,13 @@ void Context::reportCopyMessages() {
             tellHeld(held);
             continue;
         }
-        // A copy whose mistake comes of one told where its function is written is covered by that message.
+        // A copy whose mistake comes of one told where its function is written is covered by that message. A scratch
+        // copy's own is that telling, never covered: else a message could be taken as covered by itself, and go untold.
         std::optional<diagnostics::Reported> cover = std::nullopt;
         std::erase_if(held.copies, [&](std::uint32_t copy) {
+            if (copies[copy].scratch) {
+                return false;
+            }
             const std::optional<diagnostics::Reported> told = toldWhereWritten(*this, copy);
             cover = cover ? cover : told;
             return told.has_value();

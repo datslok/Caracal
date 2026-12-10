@@ -1078,6 +1078,8 @@ private:
         std::optional<program::Type> type = std::nullopt;
         std::optional<std::uint32_t> needs = std::nullopt;
         std::optional<ErrorCause> unknown = std::nullopt;
+        // The copy it needs would be past maxCopyDepth: a misfit saying so, as for a function value.
+        bool tooDeep = false;
     };
     Given givenBy(std::uint32_t definition, const std::vector<program::Type>& types, base::Span at);
     bool comparesEqual(program::Type left, program::Type right);

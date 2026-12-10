@@ -96,7 +96,7 @@ BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vec
     }
     const std::optional<std::uint32_t> made = context.copyFor(definition, types, at, copy);
     if (!made) {
-        return {.unknown = toldLater("a copy too deep, met by an interface's fit")};
+        return {.tooDeep = true};
     }
     if (context.copies[*made].state == BodyState::unchecked) {
         return {.needs = made};
@@ -155,6 +155,12 @@ std::optional<Type> BodyChecker::builtInResult(lex::TokenKind symbol, const std:
 void BodyChecker::checkGiven(const Given& given, const FunctionInfo& asked, Type actual, const std::string& what,
                              Fit& fit) {
     fit.needs = given.needs;
+    if (given.tooDeep) {
+        fit.misfits.push_back({.asked = &asked,
+                               .why = std::format("{} keeps asking for a bigger copy of itself: {} deep", what,
+                                                  context.checkOptions.maxCopyDepth)});
+        return;
+    }
     if (!given.type) {
         fit.unknown = given.needs ? std::nullopt : std::optional(given.unknown.value());
         return;

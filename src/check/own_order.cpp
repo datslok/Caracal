@@ -63,8 +63,9 @@ Operand BodyChecker::orderComparison(lex::TokenKind op, base::Span opSpan, const
                                                                describeOperand(left), describeOperand(right))),
                                span);
     }
-    if (const std::optional<ErrorCause>& brokenStruct = structInfo(left.type).brokenSignature; !asked && brokenStruct) {
-        return Operand::broken(*brokenStruct, span);
+    // Only a struct of the program's has an entry: a side standing for any type may be a bare number.
+    if (!asked && structInfo(left.type).brokenSignature) {
+        return Operand::broken(*structInfo(left.type).brokenSignature, span);
     }
     const bool swaps = op == lex::TokenKind::greater || op == lex::TokenKind::greaterEqual;
     const bool orEqual = op == lex::TokenKind::lessEqual || op == lex::TokenKind::greaterEqual;

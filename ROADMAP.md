@@ -215,6 +215,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [ ] The checker's broken flags, roles and types hold receipts; two rare places still throw (research)
             - [x] A filler binds each `T` once worked out; a default needing one nothing gives is told at the call
             - [x] A field's default reading a name both a field and the script's is told, not silent
+            - [x] A fit needing a copy too deep is a misfit; found by it: a scratch copy's mistake covered by itself
         - [ ] The 78 makers converted, helpers giving back receipts; the refusal joins the docs check
     - [ ] Types left unknown after a message (`Type::nothing`, `nullopt`): each holds its receipt
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")

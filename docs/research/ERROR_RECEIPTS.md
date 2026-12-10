@@ -51,8 +51,9 @@ Found while converting the checker (`error-operands`).
 - **An operator with blanks a fit can't solve:** can't happen, as `fittingVersions` keeps only a version whose blanks the sides solve; `blanksFit` calls unsolved blanks a misfit, told only by `blanksFine`.
 - **A blank a filler hasn't worked out:** `fill[T](n: i64, value: T = (0 -> T))` with `fill(3)` built and printed nothing, and the filler never bound a `T` it did work out. Now it binds each once known, and a default naming one nothing gives is told at the call, `blank-default-unknown` (the user's choice, Dec 10 2026, [functions.md](../design/functions.md)). A `T` no parameter holds takes its first line's receipt.
 - **A default reading a field that shares the script's name** (`fieldsOutOfReach`): a scope can't hide a global, so such a field was out of reach, its uses silent. Now told where read, `ambiguous-name` (the user's choice, Dec 10 2026, [structs.md](../design/structs.md)); the filler marks it too, and there a parameter's clash keeps its receipt.
+- **A copy too deep met by an interface's fit** (`givenBy`): a method growing its struct at each call, `step(self, x) := Box((self.v, 1)).step(x) + ask(self)`, reaches it. Now a misfit, "its `step` keeps asking for a bigger copy of itself", as a function value's is (`Given::tooDeep`). Reaching it found a silent bug older than this branch: a mistake in a scratch copy made by a call was taken as covered by its own message (`failedWhereWritten` pointed at it), so it and the program's line went untold. A scratch copy's mistake is now never covered; one test program had such a mistake hidden (`fill(b = x, ...)` asking `against` of any `HasArea`).
 
-**Still the throwing `BodyChecker::toldLater`, no test reaching them:**
+**Still the throwing `BodyChecker::toldLater`, no test reaching it:**
 
-- **A copy too deep met by an interface's fit** (`givenBy`), and **a fit asked of nothing** (`fitOf`): only a call tells `copies-too-deep`.
+- **A fit asked of nothing** (`fitOf`).
 - **Now throwing, once silent:** `isValue` on an operand the parser never gives as a value; a function given with a written type giving another (`call`).
