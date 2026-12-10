@@ -26,9 +26,34 @@ Of the three compilers looked at, only Rust's enforces this with its types. Swif
 
 Not checked: Carbon, Go's `Typ[Invalid]` and Zig's poisoned analysis.
 
+## Caracal's choice
+
+- **A receipt on every error value** (the user approved, Dec 9 2026, after three error values came with no message).
+- **Strict, with no escape hatch** (the user's choice, Dec 9 2026): no delayed bugs or IOUs. A receipt is passed along from the message that made it, even across phases. If a place truly can't get one, that one case goes to the user. Kept when the work was re-measured at about 150 places, not 78 (the user's choice, Dec 9 2026, over a single end-of-run check).
+- **Unknown is not an error** (Claude's recommendation, taken by the user's "keep going", Dec 9 2026): in a body nothing called, an untyped parameter, a blank's `T` and what is built on them are unknown, not broken, as no mistake was made. They get a mark of their own, silent as an error is but holding no receipt, made only while checking such a body.
+
 ## What it suggests for Caracal
 
 - **A receipt type whose constructor is private,** a friend of the collector, so only telling an error makes one. It can be copied freely: it's a proof, not a resource, as Rust's is `Copy`.
 - **Every error state requires one:** the error operand, and each "broken" flag that silences later checks. An error passed on from an input passes on that input's receipt.
 - **Designated initializers can't be stopped by the type alone:** `{.kind = OperandKind::error}` would still compile. Either the receipt field has no default, so leaving it out fails, or a test refuses the spelling outside the one maker.
 - **Delayed bugs as the only escape hatch,** if one is needed, checked at the end of the run, Rust's way. This is a local check made when the compiler is built, better than Swift's "any error yet?".
+
+## Building it: places with no receipt at hand (Dec 10 2026, in progress)
+
+Found while converting the checker (`error-operands`).
+
+**Solved:**
+
+- **Told later, where written:** a struct promising an interface it misfits (told at its `implements` line) and a bare struct's kind misfitting its condition (`s: Sum`, told where the kind is written). The call takes a collector promise for that place (`Context::implementsReceipt`, `writtenConditionReceipt`); the place's check keeps it, or drops it for the receipt it told. Same messages, same order; an unkept promise stops the run as a compiler bug. Chosen over checking the line on demand, which would run body checks inside another's.
+- **A parameter name taken:** told once by the defaults' check, its receipt kept per parameter (`FunctionInfo::parameterClashes`); the body reuses it.
+- **"Unknown" widened:** also in a body checked where it is written, its types standing for any, as a body nothing called.
+- **An operator with blanks a fit can't solve:** can't happen, as `fittingVersions` keeps only a version whose blanks the sides solve; `blanksFit` calls unsolved blanks a misfit, told only by `blanksFine`.
+- **A blank a filler hasn't worked out:** `fill[T](n: i64, value: T = (0 -> T))` with `fill(3)` built and printed nothing, and the filler never bound a `T` it did work out. Now it binds each once known, and a default naming one nothing gives is told at the call, `blank-default-unknown` (the user's choice, Dec 10 2026, [functions.md](../design/functions.md)). A `T` no parameter holds takes its first line's receipt.
+- **A default reading a field that shares the script's name** (`fieldsOutOfReach`): a scope can't hide a global, so such a field was out of reach, its uses silent. Now told where read, `ambiguous-name` (the user's choice, Dec 10 2026, [structs.md](../design/structs.md)); the filler marks it too, and there a parameter's clash keeps its receipt.
+- **A copy too deep met by an interface's fit** (`givenBy`): a method growing its struct at each call, `step(self, x) := Box((self.v, 1)).step(x) + ask(self)`, reaches it. Now a misfit, "its `step` keeps asking for a bigger copy of itself", as a function value's is (`Given::tooDeep`). Reaching it found a silent bug older than this branch: a mistake in a scratch copy made by a call was taken as covered by its own message (`failedWhereWritten` pointed at it), so it and the program's line went untold. A scratch copy's mistake is now never covered; one test program had such a mistake hidden (`fill(b = x, ...)` asking `against` of any `HasArea`).
+
+**Still the throwing `BodyChecker::toldLater`, no test reaching it:**
+
+- **A fit asked of nothing** (`fitOf`): unreachable today. Only a blank in a function's type, `f: () -> T` given a function giving nothing, could make a `T` nothing, and that isn't built yet (`not-built-yet`); its message is written when it is built. Until then a throw, as the compiler's own bug.
+- **Now throwing, once silent:** `isValue` on an operand the parser never gives as a value; a function given with a written type giving another (`call`).

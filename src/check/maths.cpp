@@ -79,14 +79,14 @@ Operand BodyChecker::callMaths(const Operand& callee, const std::vector<Operand>
     if (function == MathsFunction::fastPower) {
         return callFastPower(callee, arguments, callSpan);
     }
-    if (!unnamedArguments(row->text, callee, arguments, 1)) {
-        return {.kind = OperandKind::error};
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments(row->text, callee, arguments, 1); !fine) {
+        return Operand::broken(fine.error());
     }
     const Operand& argument = arguments.front();
     if (!isConstant(argument) && !program::isNumber(argument.type)) {
-        context.report(diagnostics::Kind::mismatchedTypes, argument.span,
-                       std::format("`{}` takes a number, but this is {}", row->text, describe(argument.type)));
-        return {.kind = OperandKind::error};
+        return Operand::broken(context.reportError(
+            diagnostics::Kind::mismatchedTypes, argument.span,
+            std::format("`{}` takes a number, but this is {}", row->text, describe(argument.type))));
     }
     switch (function) {
     case MathsFunction::squareRoot:
@@ -111,8 +111,8 @@ Operand BodyChecker::callMaths(const Operand& callee, const std::vector<Operand>
  */
 Operand BodyChecker::decimalAnswer(MathsFunction function, const Operand& argument, base::Span callSpan) {
     if (isConstant(argument)) {
-        if (reportTooLargeForF64({&argument})) {
-            return {.kind = OperandKind::error, .span = callSpan};
+        if (const std::optional<diagnostics::Reported> told = reportTooLargeForF64({&argument})) {
+            return Operand::broken(*told, callSpan);
         }
         if (function == MathsFunction::squareRoot) {
             warnNegativeSquareRoot(argument, callSpan);
@@ -169,11 +169,11 @@ Operand BodyChecker::madeWhole(MathsFunction function, const Operand& argument, 
 // A rounded written decimal as the exact whole number it is, within the setting wholeNumberBits; nan and the
 // infinities are no whole number.
 Operand BodyChecker::wholeFromWritten(double rounded, const Operand& argument, base::Span callSpan) {
-    const Operand broken = {.kind = OperandKind::error, .span = callSpan};
     if (!std::isfinite(rounded)) {
-        context.report(diagnostics::Kind::numberDoesntFit, argument.span,
-                       std::format("{} doesn't fit in any whole number", context.textOf(argument.span)));
-        return broken;
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::numberDoesntFit, argument.span,
+                                std::format("{} doesn't fit in any whole number", context.textOf(argument.span))),
+            callSpan);
     }
     std::optional<base::BigInteger> whole;
     if (std::fabs(rounded) < 0x1p63) {
@@ -187,9 +187,10 @@ Operand BodyChecker::wholeFromWritten(double rounded, const Operand& argument, b
         }
     }
     if (!whole) {
-        context.report(diagnostics::Kind::numberDoesntFit, argument.span,
-                       std::format("{} is too large for any whole number", context.textOf(argument.span)));
-        return broken;
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::numberDoesntFit, argument.span,
+                                std::format("{} is too large for any whole number", context.textOf(argument.span))),
+            callSpan);
     }
     return {.kind = OperandKind::wholeNumber, .span = callSpan, .whole = *whole, .fromConst = argument.fromConst};
 }

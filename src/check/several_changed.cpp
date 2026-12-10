@@ -19,7 +19,7 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
     std::vector<Change> changes;
     if (!line.bare) {
         const Operand& value = line.values.front();
-        if (const std::optional<program::InstructionId> whole = tupleToUnpack(value)) {
+        if (const UnpackedPart whole = tupleToUnpack(value)) {
             changeInto(line.targets, *whole, value.type, std::string(context.textOf(value.span)), changes);
         }
     } else if (sameCount(line)) {
@@ -89,7 +89,7 @@ void BodyChecker::changeVariable(std::uint32_t target, const Operand& value, con
     if (variable.kind == OperandKind::error) {
         return;
     }
-    const std::optional<std::uint32_t> local =
+    const std::expected<std::uint32_t, ErrorCause> local =
         changeableLocal(variable, context.scopes.find(name).kind == BindingKind::constant);
     if (!local || value.kind == OperandKind::error || !isValue(value)) {
         return;

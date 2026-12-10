@@ -22,14 +22,21 @@ Operand BodyChecker::tuple(base::Span closeSpan) {
     if (first == OperandKind::type || first == OperandKind::box || first == OperandKind::structWithBlanks) {
         return tupleType(parts, span);
     }
-    const Operand broken = {.kind = OperandKind::error, .span = span};
-    bool fine = true;
+    // Each part is checked, so each mistake is told; the first one's cause is the tuple's.
+    std::optional<ErrorCause> broken;
     for (const Operand& part : parts) {
-        fine = part.kind != OperandKind::error && isValue(part) && fine;
+        if (part.kind == OperandKind::error) {
+            broken = broken.value_or(causeOf(part));
+        } else if (const std::expected<void, ErrorCause> value = isValue(part); !value) {
+            broken = broken.value_or(value.error());
+        }
+    }
+    if (broken) {
+        return Operand::broken(*broken, span);
     }
     std::vector<base::NameId> names;
-    if (!fine || !context.partNamesFine(partNames(parts), false, names)) {
-        return broken;
+    if (const std::optional<diagnostics::Reported> clash = context.partNamesBroken(partNames(parts), false, names)) {
+        return Operand::broken(*clash, span);
     }
     program::BuiltType shape = {.kind = program::BuiltKind::tuple, .names = std::move(names)};
     for (const Operand& part : parts) {
@@ -64,14 +71,20 @@ program::InstructionId BodyChecker::makeTuple(const std::vector<Operand>& parts,
 // `(low: f64, high: f64)` or `(f64, f64)`: a tuple's type, each part a type.
 Operand BodyChecker::tupleType(const std::vector<Operand>& parts, base::Span span) {
     program::BuiltType shape = {.kind = program::BuiltKind::tuple};
-    bool fine = true;
+    std::optional<ErrorCause> broken;
     for (const Operand& part : parts) {
         const Operand annotated = annotation(part);
-        fine = annotated.kind == OperandKind::annotation && fine;
+        if (annotated.kind == OperandKind::error) {
+            broken = broken.value_or(causeOf(annotated));
+        }
         shape.parts.push_back(annotated.type);
     }
-    if (!fine || !context.partNamesFine(partNames(parts), true, shape.names)) {
-        return {.kind = OperandKind::error, .span = span};
+    if (broken) {
+        return Operand::broken(*broken, span);
+    }
+    if (const std::optional<diagnostics::Reported> clash =
+            context.partNamesBroken(partNames(parts), true, shape.names)) {
+        return Operand::broken(*clash, span);
     }
     return {.kind = OperandKind::type, .span = span, .type = context.program.types.intern(std::move(shape))};
 }
@@ -86,34 +99,33 @@ std::vector<PartName> BodyChecker::partNames(const std::vector<Operand>& parts) 
 }
 
 // Every part named or none (the user's rule); no name twice; `:=` names a value's part, `:` a type's. A mix is told
-// at its first unnamed part.
-bool Context::partNamesFine(const std::vector<PartName>& parts, bool inType, std::vector<base::NameId>& found) {
+// at its first unnamed part. The receipt of the mistake told, none when the names are fine.
+std::optional<diagnostics::Reported> Context::partNamesBroken(const std::vector<PartName>& parts, bool inType,
+                                                              std::vector<base::NameId>& found) {
     const auto unnamed = std::ranges::find_if(parts, [](const PartName& part) { return !part.name.has_value(); });
     const bool anyNamed = std::ranges::any_of(parts, [](const PartName& part) { return part.name.has_value(); });
     if (!anyNamed) {
-        return true;
+        return std::nullopt;
     }
     if (unnamed != parts.end()) {
-        report(diagnostics::Kind::mixedPartNames, unnamed->span,
-               "name every part of a tuple or none: this part has no name");
-        return false;
+        return reportError(diagnostics::Kind::mixedPartNames, unnamed->span,
+                           "name every part of a tuple or none: this part has no name");
     }
     for (const PartName& part : parts) {
         const std::string_view name = names.text(*part.name);
         if (part.typed != inType) {
-            report(diagnostics::Kind::partNameSign, part.nameSpan,
-                   inType ? std::format("a type's part takes its name with `:`, as in `{}: f64`", name)
-                          : std::format("a value's part takes its name with `:=`, as in `{} := 2.0`", name));
-            return false;
+            return reportError(diagnostics::Kind::partNameSign, part.nameSpan,
+                               inType
+                                   ? std::format("a type's part takes its name with `:`, as in `{}: f64`", name)
+                                   : std::format("a value's part takes its name with `:=`, as in `{} := 2.0`", name));
         }
         if (std::ranges::find(found, *part.name) != found.end()) {
-            report(diagnostics::Kind::alreadyDefined, part.nameSpan,
-                   std::format("this tuple already has a part named `{}`", name));
-            return false;
+            return reportError(diagnostics::Kind::alreadyDefined, part.nameSpan,
+                               std::format("this tuple already has a part named `{}`", name));
         }
         found.push_back(*part.name);
     }
-    return true;
+    return std::nullopt;
 }
 
 // Whether a value of `from` fits `to` with no change to its parts: the same parts, and names the same or missing on
@@ -232,13 +244,13 @@ std::string Context::clashMessage(const NamesClash& clash, base::Span left, base
                        listedNames(clash.right));
 }
 
-void BodyChecker::reportMisfit(const Operand& value, Type type, base::Span target, std::string otherwise) {
+diagnostics::Reported BodyChecker::reportMisfit(const Operand& value, Type type, base::Span target,
+                                                std::string otherwise) {
     if (const std::optional<NamesClash> clash = context.namesClash(type, value.type)) {
-        context.report(diagnostics::Kind::partNamesDiffer, value.span,
-                       context.clashMessage(*clash, target, value.span));
-        return;
+        return context.reportError(diagnostics::Kind::partNamesDiffer, value.span,
+                                   context.clashMessage(*clash, target, value.span));
     }
-    context.report(diagnostics::Kind::mismatchedTypes, value.span, std::move(otherwise));
+    return context.reportError(diagnostics::Kind::mismatchedTypes, value.span, std::move(otherwise));
 }
 
 /*
@@ -248,29 +260,29 @@ void BodyChecker::reportMisfit(const Operand& value, Type type, base::Span targe
  */
 Operand BodyChecker::tupleComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
-    const Operand broken = {.kind = OperandKind::error, .span = span};
     if (op != lex::TokenKind::equalEqual && op != lex::TokenKind::notEqual) {
-        context.report(
-            diagnostics::Kind::tuplesUnordered, opSpan,
-            std::format("`{}` doesn't compare tuples: their order waits for sorting", context.textOf(opSpan)),
-            {{.text = "compare a part, like `a[0] < b[0]`"}});
-        return broken;
+        return Operand::broken(
+            context.reportError(
+                diagnostics::Kind::tuplesUnordered, opSpan,
+                std::format("`{}` doesn't compare tuples: their order waits for sorting", context.textOf(opSpan)),
+                {{.text = "compare a part, like `a[0] < b[0]`"}}),
+            span);
     }
     const bool bothTuples = typeOf(left) && typeOf(right) && context.program.types.isTuple(left.type) &&
                             context.program.types.isTuple(right.type);
     if (bothTuples) {
         if (const std::optional<NamesClash> clash = context.namesClash(left.type, right.type)) {
-            context.report(diagnostics::Kind::partNamesDiffer, opSpan,
-                           context.clashMessage(*clash, left.span, right.span));
-            return broken;
+            return Operand::broken(context.reportError(diagnostics::Kind::partNamesDiffer, opSpan,
+                                                       context.clashMessage(*clash, left.span, right.span)),
+                                   span);
         }
     }
     const std::size_t count = bothTuples ? context.program.types.shape(left.type).parts.size() : 0;
     if (!bothTuples || context.program.types.shape(right.type).parts.size() != count) {
-        context.report(diagnostics::Kind::mismatchedTypes, opSpan,
-                       std::format("`{}` can't mix {} and {}", context.textOf(opSpan), describeOperand(left),
-                                   describeOperand(right)));
-        return broken;
+        return Operand::broken(context.reportError(diagnostics::Kind::mismatchedTypes, opSpan,
+                                                   std::format("`{}` can't mix {} and {}", context.textOf(opSpan),
+                                                               describeOperand(left), describeOperand(right))),
+                               span);
     }
     return partsComparison(op, opSpan, left, right);
 }
@@ -289,18 +301,21 @@ Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const
     // Each pair after the first is reached only if the answer isn't settled yet: one start per pair but the last,
     // closed innermost first.
     std::vector<program::InstructionId> answers;
-    bool fine = true;
+    std::optional<ErrorCause> broken;
     for (std::uint32_t part = 0; part < count; ++part) {
         if (part > 0) {
             emit({.op = op == lex::TokenKind::equalEqual ? Op::andStart : Op::orStart, .first = answers.back().value});
         }
         // After one mistake the other pairs are left out, as they would mostly tell it again.
         std::uint32_t answer = 0;
-        if (fine) {
+        if (!broken) {
             const Operand compared =
                 comparison(op, opSpan, partOf(left, leftValue, part), partOf(right, rightValue, part));
-            fine = compared.kind == OperandKind::value;
-            answer = fine ? compared.id : 0;
+            if (compared.kind == OperandKind::value) {
+                answer = compared.id;
+            } else {
+                broken = causeOf(compared);
+            }
         }
         answers.push_back({.value = answer});
     }
@@ -308,8 +323,8 @@ Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const
     for (std::size_t start = count - 1; start > 0; --start) {
         answer = emit({.op = Op::shortCircuitEnd, .type = Type::boolean, .first = answer.value});
     }
-    if (!fine) {
-        return {.kind = OperandKind::error, .span = span};
+    if (broken) {
+        return Operand::broken(*broken, span);
     }
     Operand result = valueOperand(answer, Type::boolean, span);
     result.chains = true;
@@ -321,23 +336,24 @@ Operand BodyChecker::partsComparison(lex::TokenKind op, base::Span opSpan, const
 // `pair[1]`: the number written there, as every part's type is settled before the program runs (the user's rule).
 Operand BodyChecker::partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span) {
     const std::string_view written = context.textOf(tuple.span);
-    const Operand broken = {.kind = OperandKind::error, .span = span};
     if (inside.size() == 1 && inside.front().kind == OperandKind::error) {
-        return broken;
+        return Operand::broken(causeOf(inside.front()), span);
     }
     if (inside.size() != 1 || inside.front().kind != OperandKind::wholeNumber) {
         const base::Span at = inside.empty() ? span : joined(inside.front().span, inside.back().span);
-        context.report(diagnostics::Kind::partNeedsNumber, at,
-                       std::format("a tuple's part needs its number written here, like `{}[0]`", written));
-        return broken;
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::partNeedsNumber, at,
+                                std::format("a tuple's part needs its number written here, like `{}[0]`", written)),
+            span);
     }
     const std::size_t count = context.program.types.shape(tuple.type).parts.size();
     const base::BigInteger& number = inside.front().whole;
     if (number < base::BigInteger(0) || number >= base::BigInteger(static_cast<std::int64_t>(count))) {
         const std::string between = count == 2 ? " and " : " to ";
-        context.report(diagnostics::Kind::noSuchPart, span,
-                       std::format("`{0}` has {1} parts, `{0}[0]`{2}`{0}[{3}]`", written, count, between, count - 1));
-        return broken;
+        return Operand::broken(context.reportError(diagnostics::Kind::noSuchPart, span,
+                                                   std::format("`{0}` has {1} parts, `{0}[0]`{2}`{0}[{3}]`", written,
+                                                               count, between, count - 1)),
+                               span);
     }
     return readPart(tuple, static_cast<std::uint32_t>(number.lowBits()), span);
 }
@@ -346,25 +362,27 @@ Operand BodyChecker::partAt(const Operand& tuple, const std::vector<Operand>& in
 Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
     const base::Span nameSpan = context.nodeSpan(node);
     const base::Span span = joined(tuple.span, nameSpan);
-    const Operand broken = {.kind = OperandKind::error, .span = span};
-    if (tuple.kind == OperandKind::error || !isValue(tuple)) {
-        return broken;
+    if (const std::expected<void, ErrorCause> value = isValue(tuple); !value) {
+        return Operand::broken(value.error(), span);
     }
     if (typeOf(tuple) && context.program.types.isStruct(tuple.type)) {
         return fieldNamed(node, tuple, span);
     }
     if (!context.program.types.isTuple(tuple.type)) {
-        context.report(
-            diagnostics::Kind::mismatchedTypes, tuple.span,
-            std::format("`.` reads a struct's field or a tuple's part, but this is {}", describeOperand(tuple)));
-        return broken;
+        return Operand::broken(
+            context.reportError(
+                diagnostics::Kind::mismatchedTypes, tuple.span,
+                std::format("`.` reads a struct's field or a tuple's part, but this is {}", describeOperand(tuple))),
+            span);
     }
     const std::string_view written = context.textOf(tuple.span);
     const std::vector<base::NameId>& names = context.program.types.shape(tuple.type).names;
     if (names.empty()) {
-        context.report(diagnostics::Kind::noSuchPart, nameSpan,
-                       std::format("`{0}`'s parts have no names; read one by its number, like `{0}[0]`", written));
-        return broken;
+        return Operand::broken(
+            context.reportError(
+                diagnostics::Kind::noSuchPart, nameSpan,
+                std::format("`{0}`'s parts have no names; read one by its number, like `{0}[0]`", written)),
+            span);
     }
     const base::NameId wanted = context.nameAt(node);
     const auto found = std::ranges::find(names, wanted);
@@ -381,11 +399,11 @@ Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
             {.text = std::format("did you mean `{}`?", candidates[*closest]),
              .fix = diagnostics::Fix{.edits = {{.span = nameSpan, .text = std::string(candidates[*closest])}}}});
     }
-    context.report(
-        diagnostics::Kind::noSuchPart, nameSpan,
-        std::format("`{}` has no part `{}`; its parts are {}", written, context.names.text(wanted), listed(candidates)),
-        std::move(help));
-    return broken;
+    return Operand::broken(context.reportError(diagnostics::Kind::noSuchPart, nameSpan,
+                                               std::format("`{}` has no part `{}`; its parts are {}", written,
+                                                           context.names.text(wanted), listed(candidates)),
+                                               std::move(help)),
+                           span);
 }
 
 /*

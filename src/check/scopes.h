@@ -2,10 +2,13 @@
 
 #include "base/interner.h"
 #include "base/position.h"
+#include "diagnostics/collector.h"
 
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <utility>
+#include <variant>
 #include <vector>
 
 namespace check {
@@ -41,12 +44,32 @@ enum class BindingKind : std::uint8_t {
     broken,
 };
 
+class BodyChecker;
+
+// In a body nothing called, what an untyped parameter or a blank's type holds, and what is built on them: not known,
+// with no mistake made, so silent with no message (docs/research/ERROR_RECEIPTS.md). Only a body checker makes one,
+// and only for such a body.
+class Unknown {
+    friend class BodyChecker;
+    Unknown() = default;
+};
+
+// Why a value or a name is silent: the receipt of the message told, or unknown.
+using ErrorCause = std::variant<diagnostics::Reported, Unknown>;
+
 struct Binding {
     BindingKind kind = BindingKind::none;
     std::uint32_t id = 0;
     // Where it is defined, for "defined on line 1"; built-in names have none.
     bool builtIn = false;
     base::Position definedAt;
+    // A broken one's cause: the receipt of the message that left it unread, or unknown.
+    std::optional<ErrorCause> cause = std::nullopt;
+
+    // The one way to make a broken one; the docs check refuses any other.
+    static Binding broken(ErrorCause cause, base::Position definedAt) {
+        return {.kind = BindingKind::broken, .definedAt = definedAt, .cause = cause};
+    }
 };
 
 // Why a name defined in an `if`'s branches doesn't live on after it.

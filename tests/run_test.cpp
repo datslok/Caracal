@@ -312,6 +312,37 @@ print(digits(4, 5))
     CHECK_EQUAL(run.exitCode, 0);
 }
 
+// A default may call a function whose return type is left out: defaults are checked before any body, so its type is
+// worked out at the calls. Before, the compiler stopped on it.
+TEST(aDefaultMayCallAFunctionWithItsReturnTypeLeftOut) {
+    const ProgramRun run = buildAndRun("defaultCallsUntyped", R"(start() := 5
+next(x = start()) := x + 1
+print(next(), next(1))
+)");
+    CHECK_EQUAL(run.output, "6 2\n");
+    CHECK_EQUAL(run.errors, "");
+}
+
+// Such a default giving nothing is told once, at the call leaving it out.
+TEST(aDefaultCallingAFunctionGivingNothingIsTold) {
+    const ProgramRun run = buildAndRun("defaultCallsNothing", R"(nothing() := print(1)
+next(x: i64 = nothing()) := x + 1
+print(next())
+)",
+                                       {"no-value: this call gives no value"});
+    CHECK_EQUAL(run.output, "(not built)");
+}
+
+// A default giving nothing to a parameter taking an interface is told once: before, twice at one place.
+TEST(aDefaultGivingNothingToAnInterfaceIsToldOnce) {
+    const ProgramRun run = buildAndRun("defaultNothingToInterface", R"(Shows := interface
+    show(self) -> i64
+shown(x: Shows = print(1)) := x.show()
+)",
+                                       {"no-value: this call gives no value"});
+    CHECK_EQUAL(run.output, "(not built)");
+}
+
 // A function leaving out its own default calls itself through the filling in.
 TEST(defaultsFillInRecursiveCalls) {
     const ProgramRun run = buildAndRun("defaultsRecursive", R"(depth(n: i64, unit: i64 = 1) -> i64 :=

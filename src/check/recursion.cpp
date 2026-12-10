@@ -158,14 +158,17 @@ std::vector<diagnostics::Help> recursionHelp(const Context& context, const CopyI
  * the functions paused above it (docs/design/functions.md). Told once for each caller and called function, when the
  * called copy's body ends.
  */
-void BodyChecker::holdRecursion(std::uint32_t called) {
+diagnostics::Reported BodyChecker::holdRecursion(std::uint32_t called) {
     const CopyInfo& calledCopy = context.copies[called];
     const std::optional<std::uint32_t> caller = copy ? std::optional(context.copies[*copy].definition) : std::nullopt;
-    const std::pair<std::optional<std::uint32_t>, std::uint32_t> pair = {caller, calledCopy.definition};
-    if (std::ranges::find(context.reportedRecursion, pair) != context.reportedRecursion.end()) {
-        return;
+    const auto told = std::ranges::find_if(context.reportedRecursion, [&](const ToldRecursion& one) {
+        return one.caller == caller && one.called == calledCopy.definition;
+    });
+    if (told != context.reportedRecursion.end()) {
+        return told->receipt;
     }
-    context.reportedRecursion.push_back(pair);
+    const diagnostics::Held held = context.collector.hold();
+    context.reportedRecursion.push_back({.caller = caller, .called = calledCopy.definition, .receipt = held.receipt});
     const auto at = std::ranges::find(context.openBodies, called);
     const std::uint32_t through = std::next(at) == context.openBodies.end() ? called : *std::next(at);
     const FunctionInfo& info = context.functions[calledCopy.definition];
@@ -176,15 +179,19 @@ void BodyChecker::holdRecursion(std::uint32_t called) {
     context.pendingRecursion.push_back(
         {.copy = calledCopy.fills.value_or(called),
          .message = std::format("`{}` calls itself{} before any `return` says what it gives{}", context.nameOf(info),
-                                throughText, info.isUnnamed ? "" : ", so write its return type after `->`")});
+                                throughText, info.isUnnamed ? "" : ", so write its return type after `->`"),
+         .promise = held.promise});
+    return held.receipt;
 }
 
 void Context::reportRecursion(std::uint32_t copy) {
     const auto ended = [copy](const PendingRecursion& pending) { return pending.copy == copy; };
     for (PendingRecursion& pending : pendingRecursion) {
         if (ended(pending)) {
-            report(diagnostics::Kind::recursionNeedsReturnType, functions[copies[copy].definition].nameSpan,
-                   std::move(pending.message), recursionHelp(*this, copies[copy]));
+            const diagnostics::Reported told =
+                reportError(diagnostics::Kind::recursionNeedsReturnType, functions[copies[copy].definition].nameSpan,
+                            std::move(pending.message), recursionHelp(*this, copies[copy]));
+            collector.drop(pending.promise, told);
         }
     }
     std::erase_if(pendingRecursion, ended);

@@ -11,8 +11,8 @@ using program::Type;
 void BodyChecker::returnValue(const Operand& returned) {
     statementReturns(true);
     const Operand value = asValue(returned);
-    if (value.kind == OperandKind::error || !isValue(value)) {
-        brokenReturn = true;
+    if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
+        brokenReturn = brokenReturn.value_or(isOne.error());
         return;
     }
     noteBaseCase(value.span);

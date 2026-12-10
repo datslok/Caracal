@@ -7,11 +7,16 @@
 #include "source/source_files.h"
 
 #include <cstddef>
+#include <map>
 #include <vector>
 
 namespace parse {
 
-using Tree = base::IndexVector<NodeIndex, Node>;
+// The nodes, and each error node's receipt for the message its line got (docs/research/ERROR_RECEIPTS.md).
+class Tree : public base::IndexVector<NodeIndex, Node> {
+public:
+    std::map<NodeIndex, diagnostics::Reported> errorReceipts = {};
+};
 
 /*
  * Tokens into the flat tree, with loops and stacks instead of recursion, so deep nesting can't overflow the

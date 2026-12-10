@@ -327,15 +327,16 @@ bool Parser::parseDotName() {
 // A tuple has two or more parts (docs/design/tuples.md): `()`, `(5,)` and `(low := 5)` aren't tuples.
 void Parser::failTooFewParts(const Pending& paren, bool trailingComma) {
     if (!trailingComma && !paren.named) {
-        report(diagnostics::Kind::tooFewParts, paren.token, "`()` holds nothing; a tuple has two or more parts");
+        failure =
+            report(diagnostics::Kind::tooFewParts, paren.token, "`()` holds nothing; a tuple has two or more parts");
         return;
     }
     const bool typed = kindAt(paren.token.value + 2) == lex::TokenKind::colon;
     const char* help = trailingComma ? "take out the `,` for the value alone"
                        : typed       ? "take out the name for the type alone"
                                      : "take out the name for the value alone";
-    report(diagnostics::Kind::tooFewParts, paren.token, "a tuple has two or more parts, so this can't be one",
-           {{.text = help}});
+    failure = report(diagnostics::Kind::tooFewParts, paren.token, "a tuple has two or more parts, so this can't be one",
+                     {{.text = help}});
 }
 
 // Finishes the operator on top of the stack: its operands are already in the tree.

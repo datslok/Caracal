@@ -30,8 +30,7 @@ std::uint32_t Context::addOrdered(base::NameId name) {
                          .brokenDefaults = std::vector<std::optional<diagnostics::Reported>>(2),
                          .returnWritten = true,
                          .writtenReturnType = Type::boolean};
-    interfaces.push_back(
-        {.nodes = {}, .name = name, .nameSpan = {}, .asked = {std::move(line)}, .broken = false, .builtIn = true});
+    interfaces.push_back({.nodes = {}, .name = name, .nameSpan = {}, .asked = {std::move(line)}, .builtIn = true});
     return static_cast<std::uint32_t>(interfaces.size() - 1);
 }
 
@@ -56,16 +55,17 @@ bool BodyChecker::comparesInOrder(lex::TokenKind symbol, Type left, Type right) 
  * used instead. Both sides are worked out first, each once, the left one before the right.
  */
 Operand BodyChecker::orderComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
-    const Operand broken = {.kind = OperandKind::error, .span = joined(left.span, right.span)};
+    const base::Span span = joined(left.span, right.span);
     const bool asked = placeholderAmong({left, right}).has_value();
     if (!asked && typeOf(left) != typeOf(right)) {
-        context.report(diagnostics::Kind::mismatchedTypes, opSpan,
-                       std::format("`{}` can't mix {} and {}", context.textOf(opSpan), describeOperand(left),
-                                   describeOperand(right)));
-        return broken;
+        return Operand::broken(context.reportError(diagnostics::Kind::mismatchedTypes, opSpan,
+                                                   std::format("`{}` can't mix {} and {}", context.textOf(opSpan),
+                                                               describeOperand(left), describeOperand(right))),
+                               span);
     }
-    if (!asked && structInfo(left.type).signatureBroken) {
-        return broken;
+    // Only a struct of the program's has an entry: a side standing for any type may be a bare number.
+    if (!asked && structInfo(left.type).brokenSignature) {
+        return Operand::broken(*structInfo(left.type).brokenSignature, span);
     }
     const bool swaps = op == lex::TokenKind::greater || op == lex::TokenKind::greaterEqual;
     const bool orEqual = op == lex::TokenKind::lessEqual || op == lex::TokenKind::greaterEqual;
@@ -78,15 +78,14 @@ Operand BodyChecker::orderComparison(lex::TokenKind op, base::Span opSpan, const
         fitting = fittingVersions(symbol, sides);
     }
     if (fitting.empty()) {
-        reportNoOrder(op, opSpan, left, right);
-        return broken;
+        return Operand::broken(reportNoOrder(op, opSpan, left, right), span);
     }
     const Operand leftValue = workedOut(left, comparedAs(fitting.front(), swaps ? 1 : 0, sides));
     const Operand rightValue = workedOut(right, comparedAs(fitting.front(), swaps ? 0 : 1, sides));
     Operand answer =
         ownOperator(symbol, opSpan, swaps ? std::vector{rightValue, leftValue} : std::vector{leftValue, rightValue});
     if (answer.kind != OperandKind::value) {
-        return broken;
+        return Operand::broken(causeOf(answer), span);
     }
     // Where a function is written, any type that fits has an `==`, so there is nothing to look up.
     if (fromLess && !asked) {
@@ -95,29 +94,28 @@ Operand BodyChecker::orderComparison(lex::TokenKind op, base::Span opSpan, const
         const std::uint32_t equalId = equal.kind == OperandKind::value ? equal.id : 0;
         answer.id = emit({.op = program::Op::shortCircuitEnd, .type = Type::boolean, .first = equalId}).value;
         if (equal.kind != OperandKind::value) {
-            return broken;
+            return Operand::broken(causeOf(equal), span);
         }
         warnOfMissedTies(op, opSpan, left.type, fitting.front());
     }
-    answer.span = broken.span;
+    answer.span = span;
     answer.chains = true;
     answer.chainRight = rightValue.id;
     answer.chainType = rightValue.type;
     return answer;
 }
 
-void BodyChecker::reportNoOrder(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
+ErrorCause BodyChecker::reportNoOrder(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     if (const std::optional<Type> placeholder = placeholderAmong({left, right})) {
         const bool orEqual = op == lex::TokenKind::lessEqual || op == lex::TokenKind::greaterEqual;
         const bool asksOrEqual = !context.versionsOf(lex::TokenKind::lessEqual, 2, *placeholder).empty();
-        reportOperatorNotAsked(orEqual && asksOrEqual ? lex::TokenKind::lessEqual : lex::TokenKind::less, opSpan,
-                               {left, right});
-        return;
+        return reportOperatorNotAsked(orEqual && asksOrEqual ? lex::TokenKind::lessEqual : lex::TokenKind::less, opSpan,
+                                      {left, right});
     }
-    if (context.mayBeUnread(lex::TokenKind::lessEqual)) {
-        return;
+    if (const std::optional<ErrorCause> unread = context.mayBeUnread(lex::TokenKind::lessEqual)) {
+        return *unread;
     }
-    context.report(
+    return context.reportError(
         diagnostics::Kind::noSuchOperator, opSpan,
         std::format("`{}` isn't defined for {} and {}", lex::spelling(op), describe(left.type), describe(right.type)),
         {{.text = std::format("define `<` on a line of its own: `(a: {0}) < (b: {0}) := ...`",

@@ -70,14 +70,13 @@ void Context::addOperator(std::uint32_t definition) {
     FunctionInfo& info = functions[definition];
     const lex::TokenKind symbol = *info.symbol;
     const std::size_t sides = info.parameterTypes.size();
-    if (info.signatureBroken) {
-        brokenOperators.push_back(symbol);
+    if (info.brokenSignature) {
+        brokenOperators.emplace_back(symbol, *info.brokenSignature);
         return;
     }
     const auto refuse = [&](std::string message) {
-        report(diagnostics::Kind::operatorDefinition, info.nameSpan, std::move(message));
-        info.signatureBroken = true;
-        brokenOperators.push_back(symbol);
+        info.breakSignature(reportError(diagnostics::Kind::operatorDefinition, info.nameSpan, std::move(message)));
+        brokenOperators.emplace_back(symbol, *info.brokenSignature);
     };
     std::vector<Type> structures;
     for (std::size_t side = 0; side < sides; ++side) {
@@ -103,6 +102,7 @@ void Context::addOperator(std::uint32_t definition) {
             refuse(
                 std::format("`{}` gives true or false, so its type is `-> bool`, or left out", lex::spelling(symbol)));
             info.writtenReturnType = std::nullopt;
+            info.brokenReturn = info.brokenSignature;
             return;
         }
         info.returnWritten = true;
@@ -122,9 +122,16 @@ void Context::addOperator(std::uint32_t definition) {
 }
 
 // `<=` may come from `<`.
-bool Context::mayBeUnread(lex::TokenKind symbol) const {
-    return unreadOperator || std::ranges::contains(brokenOperators, symbol) ||
-           (symbol == lex::TokenKind::lessEqual && std::ranges::contains(brokenOperators, lex::TokenKind::less));
+std::optional<ErrorCause> Context::mayBeUnread(lex::TokenKind symbol) const {
+    if (unreadOperator) {
+        return unreadOperator;
+    }
+    for (const auto& [broken, cause] : brokenOperators) {
+        if (broken == symbol || (symbol == lex::TokenKind::lessEqual && broken == lex::TokenKind::less)) {
+            return cause;
+        }
+    }
+    return std::nullopt;
 }
 
 namespace {
@@ -320,8 +327,8 @@ std::optional<std::uint32_t> BodyChecker::blankVersionNeeded(std::uint32_t versi
 Operand BodyChecker::ownOperator(lex::TokenKind op, base::Span opSpan, const std::vector<Operand>& sides) {
     const lex::TokenKind symbol = definedSymbol(op).value_or(op);
     const base::Span span = joined(sides.size() == 1 ? opSpan : sides.front().span, sides.back().span);
-    if (reportedNegativePower(symbol, sides)) {
-        return {.kind = OperandKind::error, .span = span};
+    if (const std::optional<diagnostics::Reported> told = reportedNegativePower(symbol, sides)) {
+        return Operand::broken(*told, span);
     }
     std::vector<std::uint32_t> fitting = fittingVersions(symbol, sides);
     if (fitting.empty()) {
@@ -330,8 +337,7 @@ Operand BodyChecker::ownOperator(lex::TokenKind op, base::Span opSpan, const std
         }
     }
     if (fitting.size() != 1) {
-        reportNoVersion(symbol, opSpan, sides, fitting);
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(reportNoVersion(symbol, opSpan, sides, fitting), span);
     }
     std::vector<Operand> arguments = sides;
     for (std::size_t side = 0; side < sides.size(); ++side) {
@@ -386,14 +392,15 @@ void BodyChecker::reportNotAskedForAny(lex::TokenKind op, base::Span opSpan, con
 }
 
 // None of the versions fits, or several do: the types it has, and the nearest way on.
-void BodyChecker::reportNoVersion(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides,
-                                  const std::vector<std::uint32_t>& fitting) {
-    if (fitting.empty() && !placeholderAmong(sides) && context.mayBeUnread(symbol)) {
-        return;
-    }
+ErrorCause BodyChecker::reportNoVersion(lex::TokenKind symbol, base::Span opSpan, const std::vector<Operand>& sides,
+                                        const std::vector<std::uint32_t>& fitting) {
     if (fitting.empty() && placeholderAmong(sides)) {
-        reportOperatorNotAsked(symbol, opSpan, sides);
-        return;
+        return reportOperatorNotAsked(symbol, opSpan, sides);
+    }
+    if (fitting.empty()) {
+        if (const std::optional<ErrorCause> unread = context.mayBeUnread(symbol)) {
+            return *unread;
+        }
     }
     const std::string_view text = lex::spelling(symbol);
     if (!fitting.empty()) {
@@ -406,18 +413,17 @@ void BodyChecker::reportNoVersion(lex::TokenKind symbol, base::Span opSpan, cons
                                  : number == sides.end()
                                      ? "give the written number its type, as in `(2 -> f64)`"
                                      : std::format("say which, as in `({} -> f64)`", context.textOf(number->span));
-        context.report(diagnostics::Kind::noSuchOperator, opSpan,
-                       std::format("`{}` could be `{}` or `{}` here", text,
-                                   context.versionName(context.functions[fitting[0]]),
-                                   context.versionName(context.functions[fitting[1]])),
-                       {{.text = help}});
-        return;
+        return context.reportError(diagnostics::Kind::noSuchOperator, opSpan,
+                                   std::format("`{}` could be `{}` or `{}` here", text,
+                                               context.versionName(context.functions[fitting[0]]),
+                                               context.versionName(context.functions[fitting[1]])),
+                                   {{.text = help}});
     }
     const std::string what = sides.size() == 1
                                  ? describeOperand(sides[0])
                                  : std::format("{} and {}", describeOperand(sides[0]), describeOperand(sides[1]));
-    context.report(diagnostics::Kind::noSuchOperator, opSpan, std::format("`{}` isn't defined for {}", text, what),
-                   {versionHelp(symbol, sides)});
+    return context.reportError(diagnostics::Kind::noSuchOperator, opSpan,
+                               std::format("`{}` isn't defined for {}", text, what), {versionHelp(symbol, sides)});
 }
 
 diagnostics::Help BodyChecker::versionHelp(lex::TokenKind symbol, const std::vector<Operand>& sides) {

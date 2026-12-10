@@ -145,9 +145,9 @@ Type Context::replacedInFunction(Type type, const std::vector<Type>& from, const
     return withSignature(own, value.element);
 }
 
-void Context::reportFunctionType(base::Span span) {
-    report(diagnostics::Kind::notBuiltYet, span,
-           "so far a function's type goes only after a parameter's name, as in `f: f64 -> f64`");
+diagnostics::Reported Context::reportFunctionType(base::Span span) {
+    return reportError(diagnostics::Kind::notBuiltYet, span,
+                       "so far a function's type goes only after a parameter's name, as in `f: f64 -> f64`");
 }
 
 // A parameter of a definition made here, not read from a first line.
@@ -288,8 +288,7 @@ Operand BodyChecker::makeUnnamed(std::uint32_t start) {
         }
         const Operand value = resolve(used.name, used.span);
         if (value.kind != OperandKind::local) {
-            made.keptMeanings.emplace_back(used.name,
-                                           Binding{.kind = BindingKind::broken, .definedAt = used.span.start});
+            made.keptMeanings.emplace_back(used.name, Binding::broken(causeOf(value), used.span.start));
             continue;
         }
         made.keptNames.push_back(used.name);
@@ -365,48 +364,49 @@ void BodyChecker::prepareCall(std::uint32_t node) {
     }
 }
 
-// Each argument made what a written type asks for, in its place; false after telling one that can't be.
-bool BodyChecker::takeInputs(const Operand& value, const std::vector<Type>& inputs, std::size_t firstArgument) {
+// Each argument made what a written type asks for, in its place; or the cause of one that can't be.
+std::expected<void, ErrorCause> BodyChecker::takeInputs(const Operand& value, const std::vector<Type>& inputs,
+                                                        std::size_t firstArgument) {
     const std::size_t count = operands.size() - firstArgument;
     const std::string_view name = context.textOf(value.span);
     if (inputs.size() != count) {
-        context.report(diagnostics::Kind::wrongArgumentCount, value.span,
-                       std::format("`{}` takes {}, but was given {}", name, counted(inputs.size()), count));
-        return false;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::wrongArgumentCount, value.span,
+                                std::format("`{}` takes {}, but was given {}", name, counted(inputs.size()), count)));
     }
     for (std::size_t index = 0; index < count; ++index) {
         const Operand argument = operands[firstArgument + index];
-        if (argument.kind == OperandKind::error || !isValue(argument)) {
-            return false;
+        if (const std::expected<void, ErrorCause> fine = isValue(argument); !fine) {
+            return fine;
         }
         if (!meets(argument, inputs[index])) {
-            context.report(diagnostics::Kind::wrongArgumentType, argument.span,
-                           std::format("`{}` takes {} here, but this is {}", name, describe(inputs[index]),
-                                       describeOperand(argument)));
-            return false;
+            return std::unexpected(
+                context.reportError(diagnostics::Kind::wrongArgumentType, argument.span,
+                                    std::format("`{}` takes {} here, but this is {}", name, describe(inputs[index]),
+                                                describeOperand(argument))));
         }
         operands[firstArgument + index] =
             valueOperand(widened(argument, inputs[index], argument.span), inputs[index], argument.span);
     }
-    return true;
+    return {};
 }
 
 // The function a value is, as a call's callee; an error operand after telling a mistake in the arguments.
 Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgument) {
-    const Operand broken = {.kind = OperandKind::error, .span = value.span};
     const program::BuiltType called = context.program.types.shape(value.type);
     for (std::size_t index = firstArgument; index < operands.size(); ++index) {
         if (operands[index].argumentName) {
-            context.report(diagnostics::Kind::notBuiltYet, operands[index].argumentNameSpan,
-                           "naming an argument isn't built yet when a function is called through a variable");
-            return broken;
+            return Operand::broken(
+                context.reportError(diagnostics::Kind::notBuiltYet, operands[index].argumentNameSpan,
+                                    "naming an argument isn't built yet when a function is called through a variable"),
+                value.span);
         }
     }
     std::optional<Type> gives;
     if (called.element != Type::nothing) {
         const program::BuiltType signature = context.program.types.shape(called.element);
-        if (!takeInputs(value, signature.parts, firstArgument)) {
-            return broken;
+        if (const std::expected<void, ErrorCause> taken = takeInputs(value, signature.parts, firstArgument); !taken) {
+            return Operand::broken(taken.error(), value.span);
         }
         gives = signature.element;
     }
@@ -424,10 +424,12 @@ Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgume
         const Type own = context.withSignature(value.type, Type::nothing);
         callee.writtenParts = {valueOperand(materialize(value, value.type), own, value.span)};
     } else if (count < function.defaults.size() && function.defaults[count]) {
-        context.report(diagnostics::Kind::notBuiltYet, value.span,
-                       std::format("leaving out `{}` isn't built yet when `{}` is called through a variable",
-                                   context.names.text(function.parameterNames[count]), context.nameOf(function)));
-        return broken;
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::notBuiltYet, value.span,
+                                std::format("leaving out `{}` isn't built yet when `{}` is called through a variable",
+                                            context.names.text(function.parameterNames[count]),
+                                            context.nameOf(function))),
+            value.span);
     }
     return callee;
 }
@@ -466,8 +468,8 @@ Fit BodyChecker::mathsFit(Type function, const std::vector<Type>& inputs, Given&
 Fit BodyChecker::calledFit(const Operand& value, const std::vector<Type>& inputs, Given& given) {
     const std::uint32_t definition = context.program.types.shape(value.type).definition;
     const FunctionInfo& called = context.functions[definition];
-    if (called.signatureBroken) {
-        return {.unknown = true};
+    if (called.brokenSignature) {
+        return {.unknown = called.brokenSignature};
     }
     const std::string_view name = context.nameOf(called);
     OrderedArguments arguments = {.values = {}, .given = std::vector<bool>(called.parameterTypes.size(), true)};
@@ -533,8 +535,11 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
     if (!fit.fits()) {
         return fit;
     }
-    if (given.needs || !given.type) {
-        return {.needs = given.needs, .unknown = true};
+    if (given.needs) {
+        return {.needs = given.needs};
+    }
+    if (!given.type) {
+        return {.unknown = given.unknown.value()};
     }
     if (!meets({.kind = OperandKind::value, .type = *given.type}, wanted.element)) {
         return misfit(std::format("`{}` gives {}, not {}", context.functionName(value.type), describe(*given.type),
@@ -544,14 +549,21 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
 }
 
 // The same, told if it doesn't fit; `parameter` is the one taking it.
-bool BodyChecker::takenBySignature(const Operand& value, Type signature, base::NameId parameter) {
+std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& value, Type signature,
+                                                              base::NameId parameter) {
     const Fit fit = signatureFit(value, signature);
     if (!fit.misfits.empty()) {
-        context.report(diagnostics::Kind::wrongArgumentType, value.span,
-                       std::format("`{}` is {}, but {}", context.names.text(parameter), describe(signature),
-                                   fit.misfits.front().why));
+        return std::unexpected(context.reportError(diagnostics::Kind::wrongArgumentType, value.span,
+                                                   std::format("`{}` is {}, but {}", context.names.text(parameter),
+                                                               describe(signature), fit.misfits.front().why)));
     }
-    return fit.fits();
+    if (fit.unknown) {
+        return std::unexpected(*fit.unknown);
+    }
+    if (fit.needs) {
+        throw std::logic_error("a fit waiting on a body where none may wait");
+    }
+    return {};
 }
 
 } // namespace check

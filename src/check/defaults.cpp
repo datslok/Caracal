@@ -22,6 +22,7 @@ BodyChecker::BodyChecker(Context& context, DefinitionDefaults defaults)
  */
 void BodyChecker::checkDefaults() {
     info->defaultsAlone.assign(info->parameterNames.size(), std::nullopt);
+    info->parameterClashes.assign(info->parameterNames.size(), std::nullopt);
     for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
         const base::NameId name = info->parameterNames[index];
         const Type type = info->parameterTypes[index].value_or(Type::nothing);
@@ -36,33 +37,48 @@ void BodyChecker::checkDefaults() {
             checkNodes(*info->defaults[index]);
             defaultOf.reset();
             const Operand value = asValue(pop());
-            if (value.kind != OperandKind::error && isValue(value) && asked != Type::nothing && !meets(value, asked)) {
+            // Asked once, as asking tells what isn't a value.
+            const bool usable = value.kind != OperandKind::error && isValue(value).has_value();
+            if (usable && asked != Type::nothing && !meets(value, asked)) {
                 reportMisfit(value, asked, info->parameterSpans[index],
                              std::format("`{}` is {}, but this is {}", context.names.text(name), describe(asked),
                                          describeOperand(value)));
             }
             const std::optional<std::uint32_t> interface = info->parameterInterfaces[index];
-            if (value.kind != OperandKind::error && interface && isValue(value)) {
-                // One not known before a body is checked is told by the calls leaving it out.
-                takenByInterface(value, *interface);
+            // One not known before a body is checked is told by the calls leaving it out.
+            if (usable && interface && !fitOf(defaultType(value), *interface, value.span).needs) {
+                std::ignore = takenByInterface(value, *interface);
             }
             info->brokenDefaults[index] =
                 context.collector.errorCount() > errorsBefore ? context.latestTold : std::nullopt;
-            if (!info->brokenDefaults[index] && value.kind != OperandKind::error && isValue(value) &&
-                !context.holdsBlank(*info, defaultType(value))) {
+            if (!info->brokenDefaults[index] && usable && !context.holdsBlank(*info, defaultType(value))) {
                 info->defaultsAlone[index] = defaultType(value);
             }
         }
-        // A name taken twice is the body's to report; its uses here stay silent.
-        const BindingKind existing = context.scopes.find(name).kind;
-        if (existing != BindingKind::none && existing != BindingKind::partial) {
-            clashingParameters.push_back(name);
+        // A name taken is told here, once; the body keeps its receipt. A struct's fields are no variables, so one may
+        // share a name with the script's; a line an interface asks for has no body, and a built-in one's parameters
+        // have no names.
+        if (info->builds || info->isAsked) {
+            const BindingKind existing = context.scopes.find(name).kind;
+            if (existing != BindingKind::none && existing != BindingKind::partial) {
+                // A scope can't hide the script's name, so it stays out of the defaults' reach.
+                fieldsOutOfReach.push_back(name);
+                continue;
+            }
+        } else if (const std::expected<void, ErrorCause> may = mayDefine(name, info->parameterSpans[index], nullptr);
+                   !may) {
+            info->parameterClashes[index] = may.error();
+            clashingParameters.emplace_back(name, may.error());
+            continue;
+        }
+        // One written wrong was told at the first line; one with no type is unknown, as in an uncalled body.
+        if (inReach == Type::nothing) {
+            newBrokenLocal(name, inReach, info->parameterSpans[index].start,
+                           info->brokenSignature ? *info->brokenSignature : unknown());
             continue;
         }
         newLocal(name, inReach, info->parameterSpans[index].start,
-                 inReach == Type::nothing     ? LocalRole::broken
-                 : info->parameterMuts[index] ? LocalRole::variable
-                                              : LocalRole::parameter);
+                 info->parameterMuts[index] ? LocalRole::variable : LocalRole::parameter);
     }
     context.scopes.close();
 }
@@ -92,23 +108,83 @@ void BodyChecker::startFilling() {
     }
 }
 
-// The parameters left of `parameter` brought in reach, given or worked out; a name taken twice stays out, as the
-// definition's check did.
+// The parameters left of `parameter` brought in reach, given or worked out; a name taken stays out, as the
+// definition's check had it: a parameter's clash keeps its receipt, a field's is told where read.
 void BodyChecker::bindGivenBefore(std::size_t parameter) {
     for (; boundParameters < parameter; ++boundParameters) {
         const base::NameId name = info->parameterNames[boundParameters];
         const std::optional<std::uint32_t> local = parameterLocals[boundParameters];
-        if (!local || context.scopes.find(name).kind != BindingKind::none) {
+        if (!local) {
+            continue;
+        }
+        if (context.scopes.find(name).kind != BindingKind::none) {
+            const std::optional<ErrorCause> clash =
+                info->parameterClashes.empty() ? std::nullopt : info->parameterClashes[boundParameters];
+            if (clash) {
+                clashingParameters.emplace_back(name, *clash);
+            } else if (info->builds) {
+                fieldsOutOfReach.push_back(name);
+            }
             continue;
         }
         context.scopes.define(
             name, {.kind = BindingKind::local, .id = *local, .definedAt = info->parameterSpans[boundParameters].start});
     }
+    bindBlanksBefore(parameter);
+}
+
+/*
+ * Before a left-out default: each `T` the parameters so far say, in reach. One its default names that nothing says yet
+ * is told at the call, once, and is broken with that receipt (the user's choice, Dec 10 2026:
+ * docs/design/functions.md).
+ */
+void BodyChecker::bindBlanksBefore(std::size_t parameter) {
+    if (info->builds || info->blanks.empty()) {
+        return;
+    }
+    OrderedArguments soFar{.values = {}, .given = std::vector<bool>(parameterLocals.size(), false)};
+    const base::Span callSpan = context.copies[*copy].madeBy.value();
+    for (std::size_t index = 0; index < parameterLocals.size(); ++index) {
+        if (const std::optional<std::uint32_t> local = parameterLocals[index]) {
+            const Type type = body().locals[program::LocalId{.value = *local}].type;
+            soFar.values.push_back({.kind = OperandKind::local, .span = callSpan, .type = type, .id = *local});
+            soFar.given[index] = true;
+        }
+    }
+    BlankArguments found;
+    if (matchPatterns(*info, soFar, found)) {
+        return;
+    }
+    const std::vector<UsedName> named = namesUsed(info->defaults[parameter]->begin, info->defaults[parameter]->end);
+    for (std::size_t index = 0; index < info->blanks.size(); ++index) {
+        const Blank& blank = info->blanks[index];
+        if (blank.unnamedOf || context.scopes.find(blank.name).kind != BindingKind::none) {
+            continue;
+        }
+        if (!found[index].empty()) {
+            if (const std::optional<Type> type = sharedType(found[index])) {
+                context.scopes.define(blank.name, {.kind = BindingKind::type,
+                                                   .id = static_cast<std::uint32_t>(*type),
+                                                   .definedAt = blank.span.start});
+            }
+            continue;
+        }
+        if (std::ranges::contains(named, blank.name, &UsedName::name)) {
+            const std::string_view blankName = context.names.text(blank.name);
+            const std::string_view left = context.names.text(info->parameterNames[parameter]);
+            const diagnostics::Reported told = context.reportError(
+                diagnostics::Kind::blankDefaultUnknown, callSpan,
+                std::format("`{}` leaves out `{}`, whose default needs `{}`, but nothing in the call gives `{}`",
+                            context.textOf(callSpan), left, blankName, blankName),
+                {{.text = std::format("give `{}` in the call, so it says what `{}` is", left, blankName)}});
+            context.scopes.define(blank.name, Binding::broken(told, blank.span.start));
+        }
+    }
 }
 
 // The parameters with a local so far, given or worked out, and `value` as `parameter`'s, as a call would have them.
 OrderedArguments BodyChecker::filledSoFar(std::size_t parameter, const Operand& value) {
-    OrderedArguments arguments{.given = std::vector<bool>(parameterLocals.size(), false)};
+    OrderedArguments arguments{.values = {}, .given = std::vector<bool>(parameterLocals.size(), false)};
     const base::Span callSpan = context.copies[*copy].madeBy.value();
     for (std::size_t index = 0; index < parameterLocals.size(); ++index) {
         if (index == parameter) {
@@ -129,12 +205,15 @@ OrderedArguments BodyChecker::filledSoFar(std::size_t parameter, const Operand& 
  * this default as if the caller had written it beside them, so `add(7 -> u8)` makes `b: T = 1` a u8, and `fill(3)`
  * makes `value: T = 0` an i64 (docs/design/functions.md). None after telling a clash.
  */
-std::optional<Type> BodyChecker::blankDefaultType(std::size_t parameter, const Operand& value) {
+TypeRead BodyChecker::blankDefaultType(std::size_t parameter, const Operand& value) {
     const OrderedArguments arguments = filledSoFar(parameter, value);
     const std::optional<std::vector<Type>> blanks = solvedBlanks(*info, arguments);
     if (!blanks) {
-        blanksFine(*info, arguments);
-        return std::nullopt;
+        const std::expected<void, ErrorCause> fine = blanksFine(*info, arguments);
+        if (fine) {
+            throw std::logic_error("blanks a default can't solve told no clash");
+        }
+        return std::unexpected(fine.error());
     }
     return context.replaced(*info->parameterPatterns[parameter], Context::placeholdersOf(*info), *blanks);
 }
@@ -144,18 +223,24 @@ std::optional<Type> BodyChecker::blankDefaultType(std::size_t parameter, const O
 void BodyChecker::takeDefault(std::size_t parameter) {
     const Operand value = asValue(pop());
     const base::NameId name = info->parameterNames[parameter];
-    if (value.kind == OperandKind::error || !isValue(value)) {
+    const auto fail = [&](ErrorCause cause) { defaultFailed = defaultFailed.value_or(cause); };
+    if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
+        fail(isOne.error());
         return;
     }
-    const std::optional<Type> declared =
-        info->parameterPatterns[parameter] ? blankDefaultType(parameter, value) : info->parameterTypes[parameter];
-    if (info->parameterPatterns[parameter] && !declared) {
-        return;
+    std::optional<Type> declared = info->parameterTypes[parameter];
+    if (info->parameterPatterns[parameter]) {
+        const TypeRead read = blankDefaultType(parameter, value);
+        if (!read) {
+            fail(read.error());
+            return;
+        }
+        declared = *read;
     }
     if (declared && !meets(value, *declared)) {
-        reportMisfit(value, *declared, info->parameterSpans[parameter],
-                     std::format("`{}` is {}, but this is {}", context.names.text(name), describe(*declared),
-                                 describeOperand(value)));
+        fail(reportMisfit(value, *declared, info->parameterSpans[parameter],
+                          std::format("`{}` is {}, but this is {}", context.names.text(name), describe(*declared),
+                                      describeOperand(value))));
         return;
     }
     const Type type = declared.value_or(defaultType(value));
@@ -183,6 +268,7 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
     for (const std::optional<std::uint32_t> local : parameterLocals) {
         if (!local) {
             filledCalled = true;
+            filledUnknown = defaultFailed.value();
             return std::nullopt;
         }
         const Type type = body().locals[program::LocalId{.value = *local}].type;
@@ -205,7 +291,9 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
     const Operand result = callFunction(callee, arguments, callSpan);
     if (result.kind == OperandKind::nothing) {
         filledReturn = Type::nothing;
-    } else if (result.kind != OperandKind::error) {
+    } else if (result.kind == OperandKind::error) {
+        filledUnknown = causeOf(result);
+    } else {
         filledReturn = result.type;
         emit({.op = program::Op::returnValue, .type = result.type, .first = result.id});
     }
@@ -214,24 +302,23 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
 
 // A default naming its own parameter or one after it: out of reach, since only those to its left are known when it
 // is worked out. Reported here, so the name isn't called unknown.
-bool BodyChecker::reportedLaterParameter(base::NameId name, base::Span span) {
+std::optional<diagnostics::Reported> BodyChecker::reportedLaterParameter(base::NameId name, base::Span span) {
     if (!defaultOf) {
-        return false;
+        return std::nullopt;
     }
     const auto found = std::ranges::find_if(info->parameterNames,
                                             [&](base::NameId parameter) { return parameter.value == name.value; });
     if (found == info->parameterNames.end()) {
-        return false;
+        return std::nullopt;
     }
     const std::string_view owner = context.names.text(info->parameterNames[*defaultOf]);
     const std::string_view used = context.names.text(name);
     const std::string message = static_cast<std::size_t>(found - info->parameterNames.begin()) == *defaultOf
                                     ? std::format("`{}`'s default can't use `{}` itself", owner, used)
                                     : std::format("`{}`'s default can't use `{}`, which comes after it", owner, used);
-    context.report(diagnostics::Kind::defaultUsesLaterParameter, span, message,
-                   {{.text = info->builds ? "a default may use only the fields above it"
-                                          : "a default may use only the parameters to its left"}});
-    return true;
+    return context.reportError(diagnostics::Kind::defaultUsesLaterParameter, span, message,
+                               {{.text = info->builds ? "a default may use only the fields above it"
+                                                      : "a default may use only the parameters to its left"}});
 }
 
 } // namespace check

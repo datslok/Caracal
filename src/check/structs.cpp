@@ -19,22 +19,21 @@ const FunctionInfo& BodyChecker::structInfo(Type type) const {
 
 // `==` and `!=` work on every struct by themselves, field by field (the user's rule), between two of one type.
 Operand BodyChecker::structComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
-    const Operand broken = {.kind = OperandKind::error, .span = joined(left.span, right.span)};
+    const base::Span span = joined(left.span, right.span);
     if (placeholderAmong({left, right})) {
         if (const std::optional<Operand> asked = ownEquality(op, opSpan, left, right)) {
             return *asked;
         }
-        reportOperatorNotAsked(lex::TokenKind::equalEqual, opSpan, {left, right});
-        return broken;
+        return Operand::broken(reportOperatorNotAsked(lex::TokenKind::equalEqual, opSpan, {left, right}), span);
     }
     if (typeOf(left) != typeOf(right)) {
-        context.report(diagnostics::Kind::mismatchedTypes, opSpan,
-                       std::format("`{}` can't mix {} and {}", context.textOf(opSpan), describeOperand(left),
-                                   describeOperand(right)));
-        return broken;
+        return Operand::broken(context.reportError(diagnostics::Kind::mismatchedTypes, opSpan,
+                                                   std::format("`{}` can't mix {} and {}", context.textOf(opSpan),
+                                                               describeOperand(left), describeOperand(right))),
+                               span);
     }
-    if (structInfo(left.type).signatureBroken) {
-        return broken;
+    if (const std::optional<ErrorCause> broken = structInfo(left.type).brokenSignature) {
+        return Operand::broken(*broken, span);
     }
     if (const std::optional<Operand> byHand = ownEquality(op, opSpan, left, right)) {
         return *byHand;
@@ -45,13 +44,15 @@ Operand BodyChecker::structComparison(lex::TokenKind op, base::Span opSpan, cons
 // `v.x`: a field or a method by its name; a misspelt one gets the closest as a fix. A struct with a mistake in its own
 // lines may be missing the field for that reason, so nothing more is said.
 Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::Span span) {
-    const Operand broken = {.kind = OperandKind::error, .span = span};
     const program::BuiltType& shape = context.program.types.shape(whole.type);
     const base::NameId wanted = context.nameAt(node);
     const auto found = std::ranges::find(shape.names, wanted);
     if (found != shape.names.end()) {
         const auto field = static_cast<std::uint32_t>(found - shape.names.begin());
-        return shape.parts[field] == Type::nothing ? broken : readPart(whole, field, span);
+        // A field's type read wrong broke its struct's first line.
+        return shape.parts[field] == Type::nothing
+                   ? Operand::broken(structInfo(whole.type).brokenSignature.value(), span)
+                   : readPart(whole, field, span);
     }
     const base::Span nameSpan = context.nodeSpan(node);
     if (const std::optional<std::uint32_t> method = methodNamed(whole.type, wanted)) {
@@ -63,15 +64,13 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
         return fieldNamed(node, readPart(whole, lenders.front(), span), span);
     }
     if (lenders.size() > 1) {
-        reportLentByTwo(whole, lenders, node);
-        return broken;
+        return Operand::broken(reportLentByTwo(whole, lenders, node), span);
     }
-    if (structInfo(whole.type).signatureBroken) {
-        return broken;
+    if (const std::optional<ErrorCause> broken = structInfo(whole.type).brokenSignature) {
+        return Operand::broken(*broken, span);
     }
     if (context.isPlaceholder(whole.type)) {
-        reportFieldNotAsked(whole.type, node);
-        return broken;
+        return Operand::broken(reportFieldNotAsked(whole.type, node), span);
     }
     std::vector<std::string_view> candidates;
     for (const base::NameId name : shape.names) {
@@ -88,13 +87,14 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
             {.text = std::format("did you mean `{}`?", candidates[*closest]),
              .fix = diagnostics::Fix{.edits = {{.span = nameSpan, .text = std::string(candidates[*closest])}}}});
     }
-    context.report(
-        diagnostics::Kind::noSuchField, nameSpan,
-        std::format("`{}` has no field{} `{}`; it has {}", context.names.text(shape.structName),
-                    structInfo(whole.type).methods.empty() ? "" : " or method", context.names.text(wanted),
-                    listed({candidates.begin(), candidates.begin() + static_cast<std::ptrdiff_t>(ownNames)})),
-        std::move(help));
-    return broken;
+    return Operand::broken(
+        context.reportError(
+            diagnostics::Kind::noSuchField, nameSpan,
+            std::format("`{}` has no field{} `{}`; it has {}", context.names.text(shape.structName),
+                        structInfo(whole.type).methods.empty() ? "" : " or method", context.names.text(wanted),
+                        listed({candidates.begin(), candidates.begin() + static_cast<std::ptrdiff_t>(ownNames)})),
+            std::move(help)),
+        span);
 }
 
 // Every field given, each fitting its type: the struct's value, with no function called.

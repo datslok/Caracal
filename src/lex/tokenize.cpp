@@ -1,5 +1,6 @@
 #include "lex/lexer.h"
 
+#include <cassert>
 #include <format>
 #include <stdexcept>
 
@@ -187,6 +188,17 @@ TokenKind Lexer::kindFromEnd(std::size_t count) const {
 }
 
 void Lexer::add(TokenKind kind, std::uint32_t payload, std::uint32_t start, std::uint32_t length) {
+    assert(kind != TokenKind::error);
+    push(kind, payload, start, length);
+}
+
+// An error token, with the receipt of the message it stands for.
+void Lexer::addErrorToken(diagnostics::Reported receipt, std::uint32_t start, std::uint32_t length) {
+    result.errorReceipts.emplace(TokenIndex{.value = static_cast<std::uint32_t>(result.tokens.size())}, receipt);
+    push(TokenKind::error, 0, start, length);
+}
+
+void Lexer::push(TokenKind kind, std::uint32_t payload, std::uint32_t start, std::uint32_t length) {
     if (payload >= Token::payloadLimit) {
         throw std::length_error("more names or numbers than a token's payload holds");
     }
@@ -201,14 +213,13 @@ void Lexer::add(TokenKind kind, std::uint32_t payload, std::uint32_t start, std:
 // The message, and an error token over its text so the layers after the lexer stay quiet about it.
 void Lexer::addError(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message,
                      std::vector<diagnostics::Help> help) {
-    report(kind, start, length, std::move(message), std::move(help));
-    add(TokenKind::error, 0, start, length);
+    addErrorToken(report(kind, start, length, std::move(message), std::move(help)).value(), start, length);
 }
 
 // A message with no token: for mistakes the lexer fully recovers from, as a tab, which counts as space.
-void Lexer::report(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message,
-                   std::vector<diagnostics::Help> help) {
-    collector.report(
+std::optional<diagnostics::Reported> Lexer::report(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length,
+                                                   std::string message, std::vector<diagnostics::Help> help) {
+    return collector.report(
         {.kind = kind, .span = span(start, length), .message = std::move(message), .help = std::move(help)});
 }
 

@@ -208,9 +208,18 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] Found by it: a pipe after a test, not the build, no longer breaks the build's `&&`
 - [ ] Every error value carries a receipt only telling an error gives ([research](docs/research/ERROR_RECEIPTS.md)): `error-receipts`
     - [x] Telling an error gives a receipt; a message held for later is a promise, kept or dropped by another receipt
-    - [ ] Error operands made only with a receipt (`Operand::broken`); a test refuses any other spelling
-    - [ ] Each broken flag and role holds its message's receipt (`brokenReturn`, `brokenDefaults`, ...)
+    - [x] Error operands, and each broken flag, role and binding they come of, hold a receipt: `error-operands`
+        - [x] `Operand::broken`, the one maker; `Context::reportError`; the docs check's refusal, written and tested
+        - [x] The lexer's error tokens and the parser's failed lines keep their receipts, handed to the checker
+        - [x] Broken names: `Binding::broken`, the one maker; the docs check refuses others
+        - [x] The checker's broken flags, roles and types hold receipts; one unreachable throw left (research)
+            - [x] A filler binds each `T` once worked out; a default needing one nothing gives is told at the call
+            - [x] A field's default reading a name both a field and the script's is told, not silent
+            - [x] A fit needing a copy too deep is a misfit; found by it: a scratch copy's mistake covered by itself
+            - [x] Found: a default calling a function with no `->` stopped the compiler; a default's no-value told twice
+        - [x] The 78 makers converted, helpers giving back receipts; the refusal joins the docs check
     - [ ] Types left unknown after a message (`Type::nothing`, `nullopt`): each holds its receipt
+- [ ] A blank in a function's type, `f: () -> T`, decided first; a `T` given nothing gets a message (`fitOf` throws)
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
         - [x] The blank goes after the name, `Pair[T] := struct` (structs.md): `decide-struct-blank`

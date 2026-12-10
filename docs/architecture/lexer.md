@@ -31,7 +31,7 @@ Text into tokens: the first layer of `compiling.md`'s table. What it reads is de
 ## Mistakes
 
 - **Mistakes** are an error token over the text plus a message, and lexing goes on: `unexpected-character` (a whole UTF-8 character; a `;` adds the help that one instruction goes on a line), `invalid-utf8` (a run of bad bytes, one message), `bad-name-start` (`_x`, `ₙ`, `′`), `bad-name-end` (`x₁y`, `x′₀`, with the fix), `too-many-marks` (past 30 in a row), `number-doesnt-fit` (past `wholeNumberBits`). Blocks, brackets, numbers and symbols add their own, named above. `apostrophe-for-prime` (`x'`) is the one name mistake read on as meant: the name is `x′`, so its fix is `sure`; past four apostrophes no prime fits and it is an error token.
-- **No mistake stops the lexer:** each is an error token (or, for one it fully recovers from, a message alone: a tab, an unmatched indent, `x'`, `**`), so later layers see a complete token list and one run reports every mistake.
+- **No mistake stops the lexer:** each is an error token (or, for one it fully recovers from, a message alone: a tab, an unmatched indent, `x'`, `**`), so later layers see a complete token list and one run reports every mistake. Each error token's receipt for its message is kept in `errorReceipts`, so a layer after it that stays quiet holds the proof (docs/research/ERROR_RECEIPTS.md).
 
 ## Speed
 

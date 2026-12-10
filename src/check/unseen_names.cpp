@@ -71,23 +71,25 @@ std::optional<diagnostics::Help> constInstead(const Context& context, const Scri
 
 } // namespace
 
-void BodyChecker::reportScriptVariable(base::NameId name, base::Span span, const ScriptVariable& variable) {
+diagnostics::Reported BodyChecker::reportScriptVariable(base::NameId name, base::Span span,
+                                                        const ScriptVariable& variable) {
     std::vector<diagnostics::Help> help;
     if (std::optional<diagnostics::Help> asConst = constInstead(context, variable)) {
         help.push_back(std::move(*asConst));
     }
     help.push_back({.text = help.empty() ? "pass it in as a parameter" : "or pass it in as a parameter"});
-    context.report(diagnostics::Kind::scriptVariableInFunction, span,
-                   std::format("`{}` can't see the script's variable `{}`, defined on line {}", context.nameOf(*info),
-                               context.names.text(name), context.lineOf(variable.definedAt)),
-                   std::move(help));
+    return context.reportError(diagnostics::Kind::scriptVariableInFunction, span,
+                               std::format("`{}` can't see the script's variable `{}`, defined on line {}",
+                                           context.nameOf(*info), context.names.text(name),
+                                           context.lineOf(variable.definedAt)),
+                               std::move(help));
 }
 
 // `low` alone, when a tuple or struct in reach has a part of that name: the first one defined. Whether it was reported.
-bool BodyChecker::reportedLonePart(base::NameId name, base::Span span) {
+std::optional<diagnostics::Reported> BodyChecker::reportedLonePart(base::NameId name, base::Span span) {
     for (const base::NameId inReach : context.scopes.namesInReach()) {
         const Binding& binding = context.scopes.find(inReach);
-        if (binding.kind != BindingKind::local || roles[binding.id] == LocalRole::broken) {
+        if (binding.kind != BindingKind::local || brokenLocals.contains(binding.id)) {
             continue;
         }
         const program::Type type = body().locals[program::LocalId{.value = binding.id}].type;
@@ -98,17 +100,16 @@ bool BodyChecker::reportedLonePart(base::NameId name, base::Span span) {
         }
         const std::string_view tuple = context.names.text(inReach);
         const std::string part = std::format("{}.{}", tuple, context.names.text(name));
-        context.report(diagnostics::Kind::unknownName, span,
-                       std::format("`{}` isn't defined", context.names.text(name)),
-                       {{.text = std::format("it's a {} of `{}`: write `{}`",
-                                             isMethod                              ? "method"
-                                             : context.program.types.isTuple(type) ? "part"
-                                                                                   : "field",
-                                             tuple, part),
-                         .fix = diagnostics::Fix{.edits = {{.span = span, .text = part}}}}});
-        return true;
+        return context.reportError(diagnostics::Kind::unknownName, span,
+                                   std::format("`{}` isn't defined", context.names.text(name)),
+                                   {{.text = std::format("it's a {} of `{}`: write `{}`",
+                                                         isMethod                              ? "method"
+                                                         : context.program.types.isTuple(type) ? "part"
+                                                                                               : "field",
+                                                         tuple, part),
+                                     .fix = diagnostics::Fix{.edits = {{.span = span, .text = part}}}}});
     }
-    return false;
+    return std::nullopt;
 }
 
 } // namespace check

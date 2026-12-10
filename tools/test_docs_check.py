@@ -364,6 +364,71 @@ class OsClock(LayeredTest):
         self.assertEqual(docs_check.check_os_clock(root), [])
 
 
+# An error operand is made only by `Operand::broken`, which takes a receipt (docs/research/ERROR_RECEIPTS.md).
+class ErrorOperands(LayeredTest):
+    MAKER = ("struct Operand {\n"
+             "    static Operand broken(diagnostics::Reported receipt, base::Span span) {\n"
+             "        Operand operand = {.kind = OperandKind::error, .span = span};\n")
+
+    def test_the_maker_alone_passes(self):
+        root = self.layered_repo({"src/check/checker.h": self.MAKER, "src/check/body.cpp": (
+            "if (value.kind == OperandKind::error || x.kind != OperandKind::error) {\n"
+            "case OperandKind::error:\n"
+            "std::ranges::contains(values, OperandKind::error, &Operand::kind);\n"
+            "return Operand::broken(*receipt, span);\n")})
+        self.assertEqual(docs_check.check_error_values(root), [])
+
+    def test_any_other_making_is_named_with_its_line(self):
+        root = self.layered_repo({"src/check/checker.h": self.MAKER, "src/check/body.cpp": (
+            "int a = 1;\n"
+            "return {.kind = OperandKind::error, .span = span};\n"
+            "result.kind = OperandKind::error;\n"
+            ".kind = known ? OperandKind::type : OperandKind::error,\n"
+            "Operand value = {.kind=OperandKind::error};\n")})
+        problems = docs_check.check_error_values(root)
+        self.assertEqual([problem.split(":")[1] for problem in problems], ["2", "3", "4", "5"], problems)
+        self.assertIn("Operand::broken", problems[0])
+
+    # A second maker would be a way round the receipt.
+    def test_making_elsewhere_in_the_makers_file_is_named(self):
+        root = self.layered_repo({"src/check/checker.h": self.MAKER + "Operand first = {.kind = OperandKind::error};\n"})
+        self.assertEqual(len(docs_check.check_error_values(root)), 1)
+
+    # A comment may name it.
+    def test_comments_pass(self):
+        root = self.layered_repo({"src/check/checker.h": self.MAKER + "// kind = OperandKind::error is made here\n"})
+        self.assertEqual(docs_check.check_error_values(root), [])
+
+    # The whole check refuses it too, so a commit can't bring one in.
+    def test_the_whole_check_refuses_it(self):
+        root = self.layered_repo({"src/check/checker.h": self.MAKER, "src/check/body.cpp": (
+            "result.kind = OperandKind::error;\n")})
+        self.assertTrue(any("without a receipt" in problem for problem in docs_check.all_problems(root)))
+
+
+# A broken name is made only by `Binding::broken`, which takes a receipt, as an error operand is.
+class ErrorBindings(LayeredTest):
+    MAKER = ("struct Binding {\n"
+             "    static Binding broken(diagnostics::Reported receipt, base::Position definedAt) {\n"
+             "        return {.kind = BindingKind::broken, .definedAt = definedAt, .reported = receipt};\n")
+
+    def test_the_maker_alone_passes(self):
+        root = self.layered_repo({"src/check/scopes.h": self.MAKER, "src/check/body.cpp": (
+            "} else if (binding.kind != BindingKind::broken) {\n"
+            "case BindingKind::broken:\n"
+            "context.scopes.define(name, Binding::broken(receipt, span.start));\n")})
+        self.assertEqual(docs_check.check_error_values(root), [])
+
+    def test_any_other_making_is_named_with_its_line(self):
+        root = self.layered_repo({"src/check/scopes.h": self.MAKER, "src/check/body.cpp": (
+            "int a = 1;\n"
+            "context.scopes.define(name, {.kind = BindingKind::broken, .definedAt = span.start});\n"
+            ".kind = type == Type::nothing ? BindingKind::broken : BindingKind::type,\n")})
+        problems = docs_check.check_error_values(root)
+        self.assertEqual([problem.split(":")[1] for problem in problems], ["2", "3"], problems)
+        self.assertIn("Binding::broken", problems[0])
+
+
 TWELVE = "one two three four five six seven eight nine ten eleven twelve"
 
 

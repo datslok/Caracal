@@ -65,16 +65,15 @@ void Lexer::lexContinuedLine() {
 // Each bracket opened on a line indented width or more is never closed: a message at it, and one error token
 // standing for the missing closing brackets, so the parser adds no second message.
 void Lexer::closeBracketsFrom(std::uint32_t width) {
-    bool closedAny = false;
+    std::optional<diagnostics::Reported> closed;
     while (!openBrackets.empty() && openBrackets.back().lineWidth >= width) {
         const std::uint32_t at = openBrackets.back().offset;
-        report(diagnostics::Kind::unclosedBracket, at, 1, std::format("this `{}` is never closed", text[at]),
-               {{.text = "close it, or indent the next line more"}});
+        closed = report(diagnostics::Kind::unclosedBracket, at, 1, std::format("this `{}` is never closed", text[at]),
+                        {{.text = "close it, or indent the next line more"}});
         openBrackets.pop_back();
-        closedAny = true;
     }
-    if (closedAny) {
-        add(TokenKind::error, 0, offset, 0);
+    if (closed) {
+        addErrorToken(*closed, offset, 0);
     }
 }
 

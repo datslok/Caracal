@@ -46,12 +46,15 @@ private:
     TokenKind lastKind() const;
     TokenKind kindFromEnd(std::size_t count) const;
     void add(TokenKind kind, std::uint32_t payload, std::uint32_t start, std::uint32_t length);
+    void addErrorToken(diagnostics::Reported receipt, std::uint32_t start, std::uint32_t length);
+    void push(TokenKind kind, std::uint32_t payload, std::uint32_t start, std::uint32_t length);
     void addError(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message,
                   std::vector<diagnostics::Help> help = {});
     // A stretch of this file as a span, for messages and their fixes.
     base::Span span(std::uint32_t start, std::uint32_t length) const;
-    void report(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length, std::string message,
-                std::vector<diagnostics::Help> help = {});
+    // A receipt for an error, none for a warning.
+    std::optional<diagnostics::Reported> report(diagnostics::Kind kind, std::uint32_t start, std::uint32_t length,
+                                                std::string message, std::vector<diagnostics::Help> help = {});
     unicode::DecodedCharacter characterAt(std::uint32_t at) const;
 
     // indentation.cpp

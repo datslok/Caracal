@@ -10,6 +10,7 @@
 #include <limits>
 #include <numbers>
 #include <optional>
+#include <stdexcept>
 
 namespace check {
 
@@ -234,16 +235,34 @@ Operand BodyChecker::boolOperand(bool value, base::Span span) {
     return valueOperand(emit({.op = Op::integer, .type = Type::boolean, .first = id.value}), Type::boolean, span);
 }
 
+// A field's default reading a name both an earlier field and the script's (the user's choice, Dec 10 2026: no name
+// hides another, docs/design/structs.md).
+diagnostics::Reported BodyChecker::reportAmbiguousField(base::NameId name, base::Span span) {
+    const BindingKind kind = context.scopes.find(name).kind;
+    const std::string_view what = kind == BindingKind::constant   ? "const"
+                                  : kind == BindingKind::function ? "function"
+                                                                  : "name";
+    return context.reportError(
+        diagnostics::Kind::ambiguousName, span,
+        std::format("`{}` is both a field of `{}` and the script's {}, so the default can't " "tell which",
+                    context.names.text(name), context.names.text(info->name), what),
+        {{.text = "rename one of them"}});
+}
+
 Operand BodyChecker::resolve(base::NameId name, base::Span span) {
-    if (std::ranges::find(clashingParameters, name) != clashingParameters.end()) {
-        return {.kind = OperandKind::error, .span = span};
+    const auto clash = std::ranges::find(clashingParameters, name, &std::pair<base::NameId, ErrorCause>::first);
+    if (clash != clashingParameters.end()) {
+        return Operand::broken(clash->second, span);
+    }
+    if (std::ranges::contains(fieldsOutOfReach, name)) {
+        return Operand::broken(reportAmbiguousField(name, span), span);
     }
     const Binding& binding = context.scopes.find(name);
     switch (binding.kind) {
     case BindingKind::local: {
         const program::LocalId local{.value = binding.id};
-        if (roles[local.value] == LocalRole::broken) {
-            return {.kind = OperandKind::error, .span = span};
+        if (const auto broken = brokenLocals.find(local.value); broken != brokenLocals.end()) {
+            return Operand::broken(broken->second, span);
         }
         return {.kind = OperandKind::local, .span = span, .type = body().locals[local].type, .id = binding.id};
     }
@@ -278,15 +297,17 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
     case BindingKind::box:
         return {.kind = OperandKind::box, .span = span, .id = binding.id};
     case BindingKind::interface:
-        context.reportInterfaceAsType(span);
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(context.reportInterfaceAsType(span), span);
     case BindingKind::constant: {
         // One not worked out is in a loop of consts, already reported.
         const ConstInfo& constInfo = context.constants[binding.id];
-        if (!constInfo.workedOut || constInfo.value.kind == OperandKind::error) {
-            return {.kind = OperandKind::error, .span = span};
+        if (!constInfo.value) {
+            return Operand::broken(constInfo.loopTold.value(), span);
         }
-        Operand number = constInfo.value;
+        if (constInfo.value->kind == OperandKind::error) {
+            return Operand::broken(causeOf(*constInfo.value), span);
+        }
+        Operand number = *constInfo.value;
         number.span = span;
         number.fromConst = true;
         if (number.tooLargeForF32) {
@@ -305,26 +326,40 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
             partial.typesDiffer
                 ? std::format("`{}` has a different type in each branch of the `if` on line {}", text, line)
                 : std::format("`{}` is defined only in some branches of the `if` on line {}", text, line);
-        context.report(diagnostics::Kind::definedInSomeBranches, span, where + ", so it doesn't live on after it");
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(context.reportError(diagnostics::Kind::definedInSomeBranches, span,
+                                                   where + ", so it doesn't live on after it"),
+                               span);
     }
     case BindingKind::broken:
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(binding.cause.value(), span);
     case BindingKind::none:
         break;
     }
-    if (reportedLaterParameter(name, span)) {
-        return {.kind = OperandKind::error, .span = span};
+    return undefined(name, span);
+}
+
+// A name defined nowhere in reach, told by what it most likely is: an error operand, or for Python's `True` and
+// `False`, told, the bool meant.
+Operand BodyChecker::undefined(base::NameId name, base::Span span) {
+    if (const std::optional<diagnostics::Reported> later = reportedLaterParameter(name, span)) {
+        return Operand::broken(*later, span);
     }
     const std::optional<ScriptVariable>& scriptVariable = context.scriptVariables[name.value];
     if (scriptConst && scriptVariable) {
-        context.report(diagnostics::Kind::notConstant, span,
-                       knownOnlyRunning(context.names.text(name), "the script's variable"));
-    } else if (info != nullptr && info->methodOf && reportedLonePart(name, span)) {
-        // In a method, a name its struct has too is its own, `self.` forgotten, rather than the script's variable.
-    } else if (info != nullptr && scriptVariable) {
-        reportScriptVariable(name, span, *scriptVariable);
-    } else if (const std::string_view text = context.names.text(name); text == "True" || text == "False") {
+        return Operand::broken(context.reportError(diagnostics::Kind::notConstant, span,
+                                                   knownOnlyRunning(context.names.text(name), "the script's variable")),
+                               span);
+    }
+    // In a method, a name its struct has too is its own, `self.` forgotten, rather than the script's variable.
+    if (info != nullptr && info->methodOf) {
+        if (const std::optional<diagnostics::Reported> lone = reportedLonePart(name, span)) {
+            return Operand::broken(*lone, span);
+        }
+    }
+    if (info != nullptr && scriptVariable) {
+        return Operand::broken(reportScriptVariable(name, span, *scriptVariable), span);
+    }
+    if (const std::string_view text = context.names.text(name); text == "True" || text == "False") {
         // Python's spelling: told, then taken as meant, so the fix is sure (docs/design/names.md).
         const std::string written = text == "True" ? "true" : "false";
         context.report(diagnostics::Kind::unknownName, span, std::format("`{}` isn't defined", text),
@@ -332,10 +367,11 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
                          .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
                                                  .edits = {{.span = span, .text = written}}}}});
         return boolOperand(text == "True", span);
-    } else if (!reportedLonePart(name, span)) {
-        context.reportUnknown(name, span);
     }
-    return {.kind = OperandKind::error, .span = span};
+    if (const std::optional<diagnostics::Reported> lone = reportedLonePart(name, span)) {
+        return Operand::broken(*lone, span);
+    }
+    return Operand::broken(context.reportUnknown(name, span), span);
 }
 
 Operand BodyChecker::annotation(const Operand& type) {
@@ -343,21 +379,19 @@ Operand BodyChecker::annotation(const Operand& type) {
     case OperandKind::type:
         return {.kind = OperandKind::annotation, .span = type.span, .type = type.type};
     case OperandKind::box:
-        context.reportBareBox(static_cast<program::BuiltKind>(type.id), type.span);
-        break;
+        return Operand::broken(context.reportBareBox(static_cast<program::BuiltKind>(type.id), type.span), type.span);
     case OperandKind::structWithBlanks:
-        context.reportBareStruct(type.id, type.span);
-        break;
+        return Operand::broken(context.reportBareStruct(type.id, type.span), type.span);
     case OperandKind::error:
-        break;
+        return Operand::broken(causeOf(type), type.span);
     default:
-        context.report(diagnostics::Kind::notAType, type.span, "expected a type, such as i64 or f64");
-        break;
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::notAType, type.span, "expected a type, such as i64 or f64"),
+            type.span);
     }
-    return {.kind = OperandKind::error, .span = type.span};
 }
 
-bool BodyChecker::isValue(const Operand& operand) {
+std::expected<void, ErrorCause> BodyChecker::isValue(const Operand& operand) {
     switch (operand.kind) {
     case OperandKind::value:
     case OperandKind::local:
@@ -366,30 +400,41 @@ bool BodyChecker::isValue(const Operand& operand) {
     case OperandKind::writtenTuple:
     case OperandKind::writtenInterval:
     case OperandKind::writtenChoice:
-        return true;
+        return {};
     case OperandKind::nothing:
-        context.report(diagnostics::Kind::noValue, operand.span, "this call gives no value");
-        return false;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::noValue, operand.span, "this call gives no value"));
     case OperandKind::function:
     case OperandKind::print:
     case OperandKind::wrap:
     case OperandKind::maths:
-        context.report(diagnostics::Kind::notAValue, operand.span,
-                       std::format("`{}` is a function, not a value", context.textOf(operand.span)),
-                       {{.text = "call it with `()`"}});
-        return false;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notAValue, operand.span,
+                                std::format("`{}` is a function, not a value", context.textOf(operand.span)),
+                                {{.text = "call it with `()`"}}));
     case OperandKind::method:
-        reportUncalledMethod(operand);
-        return false;
+        return std::unexpected(reportUncalledMethod(operand));
     case OperandKind::type:
     case OperandKind::structWithBlanks:
     case OperandKind::box:
-        context.report(diagnostics::Kind::notAValue, operand.span,
-                       std::format("`{}` is a type, not a value", context.textOf(operand.span)));
-        return false;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notAValue, operand.span,
+                                std::format("`{}` is a type, not a value", context.textOf(operand.span))));
+    case OperandKind::error:
+        return std::unexpected(causeOf(operand));
     default:
-        return false;
+        throw std::logic_error("a value asked of what the parser never gives as one");
     }
+}
+
+// Each a value, checked in order until one isn't: then its cause, the later ones unchecked.
+std::expected<void, ErrorCause> BodyChecker::areValues(std::initializer_list<const Operand*> operands) {
+    for (const Operand* operand : operands) {
+        if (const std::expected<void, ErrorCause> value = isValue(*operand); !value) {
+            return value;
+        }
+    }
+    return {};
 }
 
 std::optional<Type> BodyChecker::typeOf(const Operand& operand) const {
@@ -500,21 +545,20 @@ Type BodyChecker::defaultType(const Operand& operand) const {
     }
 }
 
-void BodyChecker::reportTooLarge(base::Span span, Type type) {
-    context.report(diagnostics::Kind::numberDoesntFit, span,
-                   std::format("`{}` is too large for {}; the largest is about {}", context.textOf(span),
-                               describe(type), type == Type::f32 ? "3.4e38" : "1.8e308"));
+diagnostics::Reported BodyChecker::reportTooLarge(base::Span span, Type type) {
+    return context.reportError(diagnostics::Kind::numberDoesntFit, span,
+                               std::format("`{}` is too large for {}; the largest is about {}", context.textOf(span),
+                                           describe(type), type == Type::f32 ? "3.4e38" : "1.8e308"));
 }
 
 // A whole number may be any size until it meets a decimal; then it must fit one (docs/design/numbers.md).
-bool BodyChecker::reportTooLargeForF64(std::initializer_list<const Operand*> numbers) {
+std::optional<diagnostics::Reported> BodyChecker::reportTooLargeForF64(std::initializer_list<const Operand*> numbers) {
     for (const Operand* number : numbers) {
         if (number->kind == OperandKind::wholeNumber && std::isinf(asDouble(*number))) {
-            reportTooLarge(number->span, Type::f64);
-            return true;
+            return reportTooLarge(number->span, Type::f64);
         }
     }
-    return false;
+    return std::nullopt;
 }
 
 // A written number as a value of the type it met, which it fits by kind; one out of the type's range is reported
@@ -550,27 +594,26 @@ program::InstructionId BodyChecker::constant(const Operand& operand, Type type) 
     return emit({.op = Op::decimal, .type = type, .first = id.value});
 }
 
-bool BodyChecker::reportIfOutside(const Operand& operand, Type type) {
+std::optional<diagnostics::Reported> BodyChecker::reportIfOutside(const Operand& operand, Type type) {
     if (operand.whole < base::BigInteger(program::smallestOf(type))) {
-        context.report(diagnostics::Kind::numberDoesntFit, operand.span,
-                       std::format("`{}` is too small for {}; the smallest is {}", context.textOf(operand.span),
-                                   describe(type), program::smallestOf(type)));
-        return true;
+        return context.reportError(diagnostics::Kind::numberDoesntFit, operand.span,
+                                   std::format("`{}` is too small for {}; the smallest is {}",
+                                               context.textOf(operand.span), describe(type),
+                                               program::smallestOf(type)));
     }
     if (operand.whole > base::BigInteger::fromUnsigned(program::largestOf(type))) {
-        context.report(diagnostics::Kind::numberDoesntFit, operand.span,
-                       std::format("`{}` is too large for {}; the largest is {}", context.textOf(operand.span),
-                                   describe(type), program::largestOf(type)));
-        return true;
+        return context.reportError(diagnostics::Kind::numberDoesntFit, operand.span,
+                                   std::format("`{}` is too large for {}; the largest is {}",
+                                               context.textOf(operand.span), describe(type), program::largestOf(type)));
     }
-    return false;
+    return std::nullopt;
 }
 
 // `wrap(formula)` gives the formula's value: its sums went round as they were emitted. A variable is read, so that
 // `wrap(x) = 5` changes nothing; a written number stays one.
 Operand BodyChecker::callWrap(const Operand& callee, const std::vector<Operand>& arguments) {
-    if (!unnamedArguments("wrap", callee, arguments, 1)) {
-        return {.kind = OperandKind::error};
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments("wrap", callee, arguments, 1); !fine) {
+        return Operand::broken(fine.error());
     }
     const Operand& formula = arguments.front();
     if (isWritten(formula)) {
@@ -628,13 +671,13 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
 Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
     const lex::TokenKind op = context.tokenKind(node);
     const base::Span span = joined(context.nodeSpan(node), operand.span);
-    if (!isValue(operand)) {
-        return {.kind = OperandKind::error, .span = span};
+    if (const std::expected<void, ErrorCause> value = isValue(operand); !value) {
+        return Operand::broken(value.error(), span);
     }
     if (op == lex::TokenKind::notKeyword) {
-        const std::optional<program::InstructionId> value = condition(operand);
+        const std::expected<program::InstructionId, ErrorCause> value = condition(operand);
         if (!value) {
-            return {.kind = OperandKind::error, .span = span};
+            return Operand::broken(value.error(), span);
         }
         return valueOperand(emit({.op = Op::logicalNot, .type = Type::boolean, .first = value->value}), Type::boolean,
                             span);
@@ -643,9 +686,10 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
         return ownOperator(op, context.nodeSpan(node), {operand});
     }
     if (!isConstant(operand) && !isNumber(operand.type)) {
-        context.report(diagnostics::Kind::mismatchedTypes, operand.span,
-                       std::format("`{}` takes a number, but this is {}", operatorText(op), describeOperand(operand)));
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(context.reportError(diagnostics::Kind::mismatchedTypes, operand.span,
+                                                   std::format("`{}` takes a number, but this is {}", operatorText(op),
+                                                               describeOperand(operand))),
+                               span);
     }
     if (op == lex::TokenKind::plus) {
         Operand same = operand;
@@ -670,9 +714,10 @@ Operand BodyChecker::prefix(std::uint32_t node, const Operand& operand) {
         const std::string_view text = context.textOf(operand.span);
         const std::string instead = wrapDepth > 0 ? std::format("to go round, write `0 - {}`", text)
                                                   : std::format("convert first: `-({} -> i64)`", text);
-        context.report(diagnostics::Kind::mismatchedTypes, span,
-                       std::format("{} can't be negative; {}", describe(operand.type), instead));
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::mismatchedTypes, span,
+                                std::format("{} can't be negative; {}", describe(operand.type), instead)),
+            span);
     }
     const program::InstructionId value = materialize(operand, operand.type);
     return valueOperand(
@@ -708,9 +753,8 @@ Operand BodyChecker::infix(std::uint32_t node, const Operand& left, const Operan
 
 Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
-    const Operand broken = {.kind = OperandKind::error, .span = span};
-    if (!isValue(left) || !isValue(right)) {
-        return broken;
+    if (const std::expected<void, ErrorCause> values = areValues({&left, &right}); !values) {
+        return Operand::broken(values.error(), span);
     }
     if (structAmong({left, right})) {
         return ownOperator(op, opSpan, {left, right});
@@ -729,16 +773,17 @@ Operand BodyChecker::arithmetic(lex::TokenKind op, base::Span opSpan, const Oper
     }
     for (const Operand* side : {&left, &right}) {
         if (!isConstant(*side) && !isNumber(side->type)) {
-            context.report(diagnostics::Kind::mismatchedTypes, side->span,
-                           std::format("`{}` takes numbers, but this is {}", operatorText(op), describe(side->type)));
-            return broken;
+            return Operand::broken(context.reportError(diagnostics::Kind::mismatchedTypes, side->span,
+                                                       std::format("`{}` takes numbers, but this is {}",
+                                                                   operatorText(op), describe(side->type))),
+                                   span);
         }
     }
     if (!meets(left, type) || !meets(right, type)) {
-        context.report(
-            diagnostics::Kind::mismatchedTypes, opSpan,
-            std::format("`{}` can't mix {} and {}", operatorText(op), describeOperand(left), describeOperand(right)));
-        return broken;
+        return Operand::broken(context.reportError(diagnostics::Kind::mismatchedTypes, opSpan,
+                                                   std::format("`{}` can't mix {} and {}", operatorText(op),
+                                                               describeOperand(left), describeOperand(right))),
+                               span);
     }
     const Op operation = arithmeticOp(op);
     // Dividing doesn't work mod 2^bits, so there a written number must fit.
@@ -816,42 +861,51 @@ program::InstructionId BodyChecker::widened(const Operand& value, Type type, bas
  */
 Operand BodyChecker::convert(base::Span arrowSpan, const Operand& value, const Operand& target) {
     const base::Span span = joined(value.span, target.span);
-    const Operand broken = {.kind = OperandKind::error, .span = span};
     if (value.kind == OperandKind::type) {
-        context.reportFunctionType(span);
-        return broken;
+        return Operand::broken(context.reportFunctionType(span), span);
     }
-    const bool isType = annotation(target).kind == OperandKind::annotation;
-    if (!isValue(value) || !isType) {
-        return broken;
+    // Both told, the value's first: its cause is kept.
+    const Operand type = annotation(target);
+    const std::expected<void, ErrorCause> isOne = isValue(value);
+    if (!isOne) {
+        return Operand::broken(isOne.error(), span);
+    }
+    if (type.kind != OperandKind::annotation) {
+        return Operand::broken(causeOf(type), span);
     }
     const Type to = target.type;
     if (context.isPlaceholder(to) && !fits(value, to)) {
-        context.report(
-            diagnostics::Kind::cantConvert, target.span,
-            std::format("`->` can't turn {} into any {}", describeOperand(value), context.textOf(target.span)),
-            isConstant(value) ? std::vector{context.askHelp(to, value.kind == OperandKind::wholeNumber
-                                                                    ? "writtenWhole -> ThisType"
-                                                                    : "writtenDecimal -> ThisType")}
-                              : std::vector<diagnostics::Help>{});
-        return broken;
+        return Operand::broken(
+            context.reportError(
+                diagnostics::Kind::cantConvert, target.span,
+                std::format("`->` can't turn {} into any {}", describeOperand(value), context.textOf(target.span)),
+                isConstant(value) ? std::vector{context.askHelp(to, value.kind == OperandKind::wholeNumber
+                                                                        ? "writtenWhole -> ThisType"
+                                                                        : "writtenDecimal -> ThisType")}
+                                  : std::vector<diagnostics::Help>{}),
+            span);
     }
     if (!isNumber(to) && !(context.isPlaceholder(to) && isConstant(value))) {
-        context.report(diagnostics::Kind::cantConvert, target.span,
-                       std::format("`->` turns a number into another number type, but this is {}", describe(to)));
-        return broken;
+        return Operand::broken(
+            context.reportError(
+                diagnostics::Kind::cantConvert, target.span,
+                std::format("`->` turns a number into another number type, but this is {}", describe(to))),
+            span);
     }
     if (!isConstant(value) && !isNumber(value.type)) {
-        context.report(diagnostics::Kind::cantConvert, value.span,
-                       std::format("`->` turns a number into another type, but this is {}", describe(value.type)));
-        return broken;
+        return Operand::broken(context.reportError(diagnostics::Kind::cantConvert, value.span,
+                                                   std::format("`->` turns a number into another type, but this is {}",
+                                                               describe(value.type))),
+                               span);
     }
     const bool fromDecimal = value.kind == OperandKind::decimalNumber || isDecimal(value.type);
     if (fromDecimal && isWhole(to)) {
         const std::string_view text = context.textOf(value.span);
-        context.report(diagnostics::Kind::cantConvert, span, "`->` doesn't turn a decimal into a whole number",
-                       {{.text = std::format("say how it rounds: `floor({0})`, `round({0})` or `trunc({0})`", text)}});
-        return broken;
+        return Operand::broken(
+            context.reportError(
+                diagnostics::Kind::cantConvert, span, "`->` doesn't turn a decimal into a whole number",
+                {{.text = std::format("say how it rounds: `floor({0})`, `round({0})` or `trunc({0})`", text)}}),
+            span);
     }
     if (isConstant(value)) {
         return valueOperand(constant(goneRound(value, to), to), to, span);
@@ -874,8 +928,7 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
     const bool byZero = isDivision(op) && asDouble(right) == 0;
     const bool fromConst = left.fromConst || right.fromConst;
     if (byZero && whole) {
-        context.report(diagnostics::Kind::divisionByZero, right.span, "division by zero");
-        return {.kind = OperandKind::error};
+        return Operand::broken(context.reportError(diagnostics::Kind::divisionByZero, right.span, "division by zero"));
     }
     if (whole && operation != Op::divide) {
         base::BigInteger result = foldWhole(operation, left.whole, right.whole);
@@ -884,8 +937,8 @@ Operand BodyChecker::foldNumbers(lex::TokenKind op, const Operand& left, const O
         }
         return {.kind = OperandKind::wholeNumber, .whole = std::move(result), .fromConst = fromConst};
     }
-    if (reportTooLargeForF64({&left, &right})) {
-        return {.kind = OperandKind::error};
+    if (const std::optional<diagnostics::Reported> tooLarge = reportTooLargeForF64({&left, &right})) {
+        return Operand::broken(*tooLarge);
     }
     const double result = foldDecimal(operation, asDouble(left), asDouble(right));
     if (byZero) {
@@ -926,9 +979,8 @@ void BodyChecker::warnWrittenZero(const Operand& divisor, std::optional<double> 
 
 Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
-    const Operand broken = {.kind = OperandKind::error, .span = span};
-    if (!isValue(left) || !isValue(right)) {
-        return broken;
+    if (const std::expected<void, ErrorCause> values = areValues({&left, &right}); !values) {
+        return Operand::broken(values.error(), span);
     }
     for (const Operand* side : {&left, &right}) {
         if (typeOf(*side) && context.program.types.isTuple(side->type)) {
@@ -948,13 +1000,15 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
             const std::string_view compared = kind == program::BuiltKind::interval ? "intervals"
                                               : kind == program::BuiltKind::range  ? "ranges"
                                                                                    : "functions";
-            context.report(diagnostics::Kind::notBuiltYet, span, std::format("comparing {} isn't built yet", compared));
-            return broken;
+            return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, span,
+                                                       std::format("comparing {} isn't built yet", compared)),
+                                   span);
         }
         if (!isEquality(op) && !isConstant(*side) && !isNumber(side->type)) {
-            context.report(diagnostics::Kind::mismatchedTypes, side->span,
-                           std::format("`{}` takes numbers, but this is {}", operatorText(op), describe(side->type)));
-            return broken;
+            return Operand::broken(context.reportError(diagnostics::Kind::mismatchedTypes, side->span,
+                                                       std::format("`{}` takes numbers, but this is {}",
+                                                                   operatorText(op), describe(side->type))),
+                                   span);
         }
     }
     const Type leftType = comparedType(left, right);
@@ -962,10 +1016,10 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
     // Numbers of any two types compare by their true values (the user's rule, docs/design/comparisons.md).
     const bool mixable = leftType == rightType || (isNumber(leftType) && isNumber(rightType));
     if (!mixable || !fits(left, leftType) || !fits(right, rightType)) {
-        context.report(
-            diagnostics::Kind::mismatchedTypes, opSpan,
-            std::format("`{}` can't mix {} and {}", operatorText(op), describeOperand(left), describeOperand(right)));
-        return broken;
+        return Operand::broken(context.reportError(diagnostics::Kind::mismatchedTypes, opSpan,
+                                                   std::format("`{}` can't mix {} and {}", operatorText(op),
+                                                               describeOperand(left), describeOperand(right))),
+                               span);
     }
     program::InstructionId result;
     program::InstructionId rightValue;
@@ -1175,7 +1229,8 @@ base::BigInteger BodyChecker::wholeBound(double whole) {
 Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, const Operand& left,
                                        const Operand& right) {
     if (left.kind != OperandKind::shortCircuit) {
-        return {.kind = OperandKind::error, .span = joined(left.span, right.span)};
+        // Its start failed, as an error.
+        return Operand::broken(causeOf(left), joined(left.span, right.span));
     }
     Operand middle = valueOperand({.value = left.chainRight}, left.chainType, left.span);
     if (left.chainKind != OperandKind::value) {
@@ -1210,24 +1265,25 @@ Operand BodyChecker::chainedComparison(lex::TokenKind op, base::Span opSpan, con
 Operand BodyChecker::interval(std::uint32_t node, const Operand& left, const Operand& right) {
     const base::Span opSpan = context.nodeSpan(node);
     const base::Span span = joined(left.span, right.span);
-    const Operand broken = {.kind = OperandKind::error, .span = span};
-    if (!isValue(left) || !isValue(right)) {
-        return broken;
+    if (const std::expected<void, ErrorCause> values = areValues({&left, &right}); !values) {
+        return Operand::broken(values.error(), span);
     }
     for (const Operand* side : {&left, &right}) {
         if (!isConstant(*side) && !isNumber(side->type)) {
-            context.report(diagnostics::Kind::mismatchedTypes, side->span,
-                           std::format("an interval's ends are numbers, but this is {}", describe(side->type)));
-            return broken;
+            return Operand::broken(context.reportError(diagnostics::Kind::mismatchedTypes, side->span,
+                                                       std::format("an interval's ends are numbers, but this is {}",
+                                                                   describe(side->type))),
+                                   span);
         }
     }
     const Type element = arithmeticType(left, right);
     if (!meets(left, element) || !meets(right, element)) {
-        context.report(diagnostics::Kind::mismatchedTypes, opSpan,
-                       std::format("an interval's two ends have one type, but these are {} and {}",
-                                   describeOperand(left), describeOperand(right)),
-                       {{.text = "convert one or both with `->`, so they have one type"}});
-        return broken;
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::mismatchedTypes, opSpan,
+                                std::format("an interval's two ends have one type, but these are {} and {}",
+                                            describeOperand(left), describeOperand(right)),
+                                {{.text = "convert one or both with `->`, so they have one type"}}),
+            span);
     }
     const Type type = context.program.types.intern({.kind = program::BuiltKind::interval, .element = element});
     Operand made = {.kind = OperandKind::writtenInterval, .span = span, .type = type, .id = node};
@@ -1265,33 +1321,35 @@ program::InstructionId BodyChecker::makeInterval(std::uint32_t node, program::In
  */
 Operand BodyChecker::range(base::Span opSpan, const Operand& interval, const Operand& step) {
     const base::Span span = joined(interval.span, step.span);
-    const Operand broken = {.kind = OperandKind::error, .span = span};
-    if (!isValue(interval) || !isValue(step)) {
-        return broken;
+    if (const std::expected<void, ErrorCause> values = areValues({&interval, &step}); !values) {
+        return Operand::broken(values.error(), span);
     }
     const std::optional<Type> intervalType = typeOf(interval);
     if (!intervalType || !program::isBuilt(*intervalType) ||
         context.program.types.shape(*intervalType).kind != program::BuiltKind::interval) {
-        context.report(diagnostics::Kind::mismatchedTypes, interval.span,
-                       std::format("`by` makes a range from an interval, such as `0 .. 10 by 2`, but this is {}",
-                                   describeOperand(interval)));
-        return broken;
+        return Operand::broken(
+            context.reportError(
+                diagnostics::Kind::mismatchedTypes, interval.span,
+                std::format("`by` makes a range from an interval, such as `0 .. 10 by 2`, but this is {}",
+                            describeOperand(interval))),
+            span);
     }
     if (!isConstant(step) && !isNumber(step.type)) {
-        context.report(diagnostics::Kind::mismatchedTypes, step.span,
-                       std::format("a range's step is a whole number, but this is {}", describe(step.type)));
-        return broken;
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::mismatchedTypes, step.span,
+                                std::format("a range's step is a whole number, but this is {}", describe(step.type))),
+            span);
     }
     const Type element = context.program.types.shape(*intervalType).element;
     const bool decimalStep = step.kind == OperandKind::decimalNumber || (!isConstant(step) && isDecimal(step.type));
     if (isDecimal(element) || decimalStep) {
-        context.report(diagnostics::Kind::notBuiltYet, span,
-                       "a range with a decimal step or decimal ends isn't built yet");
-        return broken;
+        return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, span,
+                                                   "a range with a decimal step or decimal ends isn't built yet"),
+                               span);
     }
     if (step.kind == OperandKind::wholeNumber && step.whole == base::BigInteger(0)) {
-        context.report(diagnostics::Kind::zeroStep, step.span, "a range's step can't be 0");
-        return broken;
+        return Operand::broken(context.reportError(diagnostics::Kind::zeroStep, step.span, "a range's step can't be 0"),
+                               span);
     }
     warnIfEmptyRange(interval, step, span);
     // A written step by its size: an i64, or a u64 past the i64's largest.
@@ -1308,21 +1366,23 @@ Operand BodyChecker::range(base::Span opSpan, const Operand& interval, const Ope
 
 Operand BodyChecker::membership(const Operand& number, const Operand& interval) {
     const base::Span span = joined(number.span, interval.span);
-    const Operand broken = {.kind = OperandKind::error, .span = span};
-    if (!isValue(number) || !isValue(interval)) {
-        return broken;
+    if (const std::expected<void, ErrorCause> values = areValues({&number, &interval}); !values) {
+        return Operand::broken(values.error(), span);
     }
     const std::optional<Type> intervalType = typeOf(interval);
     if (!intervalType || !program::isBuilt(*intervalType) || context.program.types.hasParts(*intervalType)) {
-        context.report(diagnostics::Kind::mismatchedTypes, interval.span,
-                       std::format("`in` tests against an interval or a range, such as `0 .. 10`, but this is {}",
-                                   describeOperand(interval)));
-        return broken;
+        return Operand::broken(
+            context.reportError(
+                diagnostics::Kind::mismatchedTypes, interval.span,
+                std::format("`in` tests against an interval or a range, such as `0 .. 10`, but this is {}",
+                            describeOperand(interval))),
+            span);
     }
     if (!isConstant(number) && !isNumber(number.type)) {
-        context.report(diagnostics::Kind::mismatchedTypes, number.span,
-                       std::format("`in` tests a number, but this is {}", describe(number.type)));
-        return broken;
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::mismatchedTypes, number.span,
+                                std::format("`in` tests a number, but this is {}", describe(number.type))),
+            span);
     }
     const Type element = context.program.types.shape(*intervalType).element;
     // A written whole number by its size too: `-1` against ends of u64 is an i64, a whole past it a u64.
@@ -1351,16 +1411,15 @@ void BodyChecker::startShortCircuit(std::uint32_t logicNode) {
     const parse::NodeKind kind = context.node(logicNode).kind;
     const bool isOr =
         kind == parse::NodeKind::infixOperator && context.tokenKind(logicNode) == lex::TokenKind::orKeyword;
-    std::optional<program::InstructionId> value;
-    if (kind == parse::NodeKind::chainedComparison) {
-        if (left.kind == OperandKind::value && left.chains) {
-            value = program::InstructionId{.value = left.id};
-        }
-    } else if (isValue(left)) {
+    std::expected<program::InstructionId, ErrorCause> value = program::InstructionId{.value = left.id};
+    if (kind != parse::NodeKind::chainedComparison) {
         value = condition(left);
+    } else if (left.kind != OperandKind::value || !left.chains) {
+        // A chain's first comparison failed, as an error.
+        value = std::unexpected(causeOf(left));
     }
     if (!value) {
-        operands.push_back({.kind = OperandKind::error, .span = left.span});
+        operands.push_back(Operand::broken(value.error(), left.span));
         return;
     }
     if (context.anyMut) {
@@ -1375,29 +1434,30 @@ void BodyChecker::startShortCircuit(std::uint32_t logicNode) {
 Operand BodyChecker::endShortCircuit(const Operand& left, const Operand& right) {
     const base::Span span = joined(left.span, right.span);
     if (left.kind != OperandKind::shortCircuit) {
-        return {.kind = OperandKind::error, .span = span};
+        // Its start failed, as an error.
+        return Operand::broken(causeOf(left), span);
     }
-    const std::optional<program::InstructionId> value = condition(right);
+    const std::expected<program::InstructionId, ErrorCause> value = condition(right);
     // The start was emitted, so its end is too, whatever the right side was: the blocks stay matched.
     const program::InstructionId end =
         emit({.op = Op::shortCircuitEnd, .type = Type::boolean, .first = value ? value->value : 0});
     if (!value) {
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(value.error(), span);
     }
     return valueOperand(end, Type::boolean, span);
 }
 
 // A value that must be true or false: a condition, or a side of `and`, `or` and `not` (docs/design/syntax.md).
-std::optional<program::InstructionId> BodyChecker::condition(const Operand& operand) {
-    if (operand.kind == OperandKind::error || !isValue(operand)) {
-        return std::nullopt;
+std::expected<program::InstructionId, ErrorCause> BodyChecker::condition(const Operand& operand) {
+    if (const std::expected<void, ErrorCause> value = isValue(operand); !value) {
+        return std::unexpected(value.error());
     }
     if (!fits(operand, Type::boolean)) {
         const std::string_view text = context.textOf(operand.span);
-        context.report(diagnostics::Kind::notABool, operand.span,
-                       std::format("`{}` is {}, not a bool", text, describeOperand(operand)),
-                       {{.text = std::format("compare it, as in `{} != 0`", text)}});
-        return std::nullopt;
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notABool, operand.span,
+                                std::format("`{}` is {}, not a bool", text, describeOperand(operand)),
+                                {{.text = std::format("compare it, as in `{} != 0`", text)}}));
     }
     return materialize(operand, Type::boolean);
 }
@@ -1413,49 +1473,52 @@ Operand BodyChecker::index(base::Span closeSpan) {
     const Operand base = pop();
     const base::Span span = joined(base.span, closeSpan);
     if (base.kind == OperandKind::error) {
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(causeOf(base), span);
     }
     if (typeOf(base) && context.program.types.isTuple(base.type)) {
         return partAt(base, inside, span);
     }
     if (typeOf(base) && context.isPlaceholder(base.type)) {
-        context.report(diagnostics::Kind::notAskedFor, span, context.doesntAsk(base.type, "`[ ]`"));
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::notAskedFor, span, context.doesntAsk(base.type, "`[ ]`")), span);
     }
     if (typeOf(base) && context.program.types.isStruct(base.type)) {
         const std::vector<base::NameId>& fields = context.program.types.shape(base.type).names;
-        context.report(diagnostics::Kind::noSuchField, span,
-                       std::format("a struct's field is read by its name, as in `{}.{}`", context.textOf(base.span),
-                                   fields.empty() ? "x" : context.names.text(fields.front())));
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::noSuchField, span,
+                                std::format("a struct's field is read by its name, as in `{}.{}`",
+                                            context.textOf(base.span),
+                                            fields.empty() ? "x" : context.names.text(fields.front()))),
+            span);
     }
     if (base.kind == OperandKind::structWithBlanks) {
         std::vector<LabelPart> parts;
         for (const Operand& part : inside) {
-            const bool isType = annotation(part).kind == OperandKind::annotation;
-            parts.push_back({.type = isType ? std::optional(part.type) : std::nullopt, .span = part.span});
+            const Operand type = annotation(part);
+            parts.push_back(type.kind == OperandKind::annotation
+                                ? LabelPart{.type = part.type, .span = part.span}
+                                : LabelPart{.span = part.span, .brokenBy = causeOf(type)});
         }
-        const std::optional<Type> kind = context.writtenKind(base.id, base.span, parts);
-        return {
-            .kind = kind ? OperandKind::type : OperandKind::error, .span = span, .type = kind.value_or(Type::nothing)};
+        const TypeRead kind = context.writtenKind(base.id, base.span, parts);
+        return kind ? Operand{.kind = OperandKind::type, .span = span, .type = *kind}
+                    : Operand::broken(kind.error(), span);
     }
     if (base.kind == OperandKind::type) {
-        context.reportNoBlank(base.span);
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(context.reportNoBlank(base.span), span);
     }
     if (base.kind != OperandKind::box) {
-        context.report(diagnostics::Kind::notBuiltYet, span, "indexing isn't built yet");
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, span, "indexing isn't built yet"),
+                               span);
     }
     std::vector<LabelPart> parts;
     for (const Operand& part : inside) {
         parts.push_back({.type = part.kind == OperandKind::type ? std::optional(part.type) : std::nullopt,
                          .span = part.span,
-                         .broken = part.kind == OperandKind::error});
+                         .brokenBy = part.kind == OperandKind::error ? std::optional(causeOf(part)) : std::nullopt});
     }
-    const std::optional<Type> type = context.boxType(static_cast<program::BuiltKind>(base.id), base.span, parts);
+    const TypeRead type = context.boxType(static_cast<program::BuiltKind>(base.id), base.span, parts);
     if (!type) {
-        return {.kind = OperandKind::error, .span = span};
+        return Operand::broken(type.error(), span);
     }
     return {.kind = OperandKind::type, .span = span, .type = *type};
 }
@@ -1469,7 +1532,7 @@ Operand BodyChecker::call(std::uint32_t node) {
     const Operand callee = pop();
     const base::Span span = joined(callee.kind == OperandKind::method ? callee.writtenParts.front().span : callee.span,
                                    context.nodeSpan(node));
-    Operand result = {.kind = OperandKind::error, .span = span};
+    Operand result;
     switch (callee.kind) {
     case OperandKind::print:
         result = callPrint(callee, arguments);
@@ -1486,6 +1549,7 @@ Operand BodyChecker::call(std::uint32_t node) {
         result = callFunction(callee, withReceiver(callee, std::move(arguments)), span);
         break;
     case OperandKind::error:
+        result = callee;
         break;
     case OperandKind::structWithBlanks:
         result = callFunction(callee, arguments, span);
@@ -1503,50 +1567,52 @@ Operand BodyChecker::call(std::uint32_t node) {
         if (typeOf(callee) && arguments.empty()) {
             help.push_back({.text = "it's a value: take out the `()`"});
         }
-        context.report(diagnostics::Kind::notCallable, callee.span, "this can't be called; it isn't a function",
-                       std::move(help));
+        result = Operand::broken(context.reportError(diagnostics::Kind::notCallable, callee.span,
+                                                     "this can't be called; it isn't a function", std::move(help)));
         break;
     }
     if (callee.gives && result.kind != OperandKind::error) {
         // The function was checked against its written type where it was given.
         const Type gives = *callee.gives;
-        if (meets(result, gives)) {
-            result = valueOperand(widened(result, gives, span), gives, span);
-        } else {
-            result.kind = OperandKind::error;
+        if (!meets(result, gives)) {
+            throw std::logic_error("a function given with a written type gave another");
         }
+        result = valueOperand(widened(result, gives, span), gives, span);
     }
     result.span = span;
     return result;
 }
 
-void BodyChecker::reportNoParameter(std::string_view function, const Operand& argument) {
+diagnostics::Reported BodyChecker::reportNoParameter(std::string_view function, const Operand& argument) {
     const std::string_view name = context.names.text(*argument.argumentName);
     // From the name up to its value: `x = ` in `sqrt(x = 1)`.
     const base::Span label = {.start = argument.argumentNameSpan.start,
                               .length = argument.span.start.value - argument.argumentNameSpan.start.value};
-    context.report(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
-                   std::format("`{}` has no parameter `{}`", function, name),
-                   {{.text = std::format("take out `{} =`", name),
-                     .fix = diagnostics::Fix{.edits = {{.span = label, .text = ""}}}}});
+    return context.reportError(diagnostics::Kind::unknownParameter, argument.argumentNameSpan,
+                               std::format("`{}` has no parameter `{}`", function, name),
+                               {{.text = std::format("take out `{} =`", name),
+                                 .fix = diagnostics::Fix{.edits = {{.span = label, .text = ""}}}}});
 }
 
-bool BodyChecker::unnamedArguments(std::string_view name, const Operand& callee, const std::vector<Operand>& arguments,
-                                   std::size_t count) {
+std::expected<void, ErrorCause> BodyChecker::unnamedArguments(std::string_view name, const Operand& callee,
+                                                              const std::vector<Operand>& arguments,
+                                                              std::size_t count) {
     if (arguments.size() != count) {
-        context.report(diagnostics::Kind::wrongArgumentCount, callee.span,
-                       std::format("`{}` takes {} argument{}, but was given {}", name, count, count == 1 ? "" : "s",
-                                   arguments.size()));
-        return false;
+        return std::unexpected(context.reportError(diagnostics::Kind::wrongArgumentCount, callee.span,
+                                                   std::format("`{}` takes {} argument{}, but was given {}", name,
+                                                               count, count == 1 ? "" : "s", arguments.size())));
     }
     for (const Operand& argument : arguments) {
         if (argument.argumentName) {
-            reportNoParameter(name, argument);
-            return false;
+            return std::unexpected(reportNoParameter(name, argument));
         }
     }
-    return std::ranges::all_of(
-        arguments, [&](const Operand& argument) { return argument.kind != OperandKind::error && isValue(argument); });
+    for (const Operand& argument : arguments) {
+        if (const std::expected<void, ErrorCause> value = isValue(argument); !value) {
+            return value;
+        }
+    }
+    return {};
 }
 
 std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called, const OrderedArguments& arguments) {
@@ -1583,7 +1649,7 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
 
 // A call of itself: a return above settled the type, or the written numbers returned so far settle it now. A filler
 // still open gives what the copy it calls gives, so that copy is the one settled.
-std::optional<Type> BodyChecker::returnTypeOf(std::uint32_t called) {
+TypeRead BodyChecker::returnTypeOf(std::uint32_t called) {
     CopyInfo& copied = context.copies[called];
     if (copied.state == BodyState::open && !context.functions[copied.definition].returnWritten && !copied.returnType) {
         CopyInfo& settled = context.copies[copied.fills.value_or(called)];
@@ -1592,14 +1658,17 @@ std::optional<Type> BodyChecker::returnTypeOf(std::uint32_t called) {
         }
         copied.returnType = settled.returnType;
         if (!copied.returnType) {
-            holdRecursion(called);
+            return std::unexpected(holdRecursion(called));
         }
     }
-    return copied.returnType;
+    if (!copied.returnType) {
+        return std::unexpected(copied.returnUnknown.value());
+    }
+    return *copied.returnType;
 }
 
-std::optional<Type> BodyChecker::returnTypeOf(std::uint32_t called, const std::vector<Type>& types) {
-    const std::optional<Type> given = returnTypeOf(called);
+TypeRead BodyChecker::returnTypeOf(std::uint32_t called, const std::vector<Type>& types) {
+    const TypeRead given = returnTypeOf(called);
     const CopyInfo& copied = context.copies[called];
     if (!given || copied.parameterTypes == types) {
         return given;
@@ -1619,13 +1688,12 @@ bool BodyChecker::takes(const FunctionInfo& called, std::size_t parameter, const
 }
 
 // An argument its parameter doesn't take; `type` is the parameter's, each blank in it its placeholder.
-void BodyChecker::reportWrongArgument(const FunctionInfo& called, std::size_t parameter, const Operand& argument,
-                                      Type type) {
+diagnostics::Reported BodyChecker::reportWrongArgument(const FunctionInfo& called, std::size_t parameter,
+                                                       const Operand& argument, Type type) {
     // Clashing tuple names are told as in assigning, the parameter taking the value.
     if (const std::optional<NamesClash> clash = context.namesClash(type, argument.type)) {
-        context.report(diagnostics::Kind::partNamesDiffer, argument.span,
-                       context.clashMessage(*clash, called.parameterSpans[parameter], argument.span));
-        return;
+        return context.reportError(diagnostics::Kind::partNamesDiffer, argument.span,
+                                   context.clashMessage(*clash, called.parameterSpans[parameter], argument.span));
     }
     const std::string_view name = context.nameOf(called);
     std::string wanted = describe(type);
@@ -1639,73 +1707,98 @@ void BodyChecker::reportWrongArgument(const FunctionInfo& called, std::size_t pa
     if (meets(argument, type)) {
         help.push_back({.text = std::format("`{}` changes it, so nothing is converted", name)});
     }
-    context.report(diagnostics::Kind::wrongArgumentType, argument.span,
-                   std::format("{}, but this is {}", takes, describeOperand(argument)), std::move(help));
+    return context.reportError(diagnostics::Kind::wrongArgumentType, argument.span,
+                               std::format("{}, but this is {}", takes, describeOperand(argument)), std::move(help));
 }
 
 Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& asWritten, base::Span callSpan) {
     const FunctionInfo& called = context.functions[callee.id];
     // A struct built by the fields its parts lend, `Ball(position = p)`, is given each part (docs/design/embedding.md).
-    std::optional<std::vector<Operand>> withParts;
-    if (called.builds && !called.lends.empty() &&
-        !(withParts = withLentFieldsBuilt(called, callee, asWritten, callSpan))) {
-        return {.kind = OperandKind::error};
+    std::vector<Operand> withParts;
+    if (called.builds && !called.lends.empty()) {
+        std::expected<std::vector<Operand>, ErrorCause> built =
+            withLentFieldsBuilt(called, callee, asWritten, callSpan);
+        if (!built) {
+            return Operand::broken(built.error());
+        }
+        withParts = std::move(*built);
     }
-    const std::vector<Operand>& written = withParts ? *withParts : asWritten;
+    const std::vector<Operand>& written = called.builds && !called.lends.empty() ? withParts : asWritten;
     const std::string_view name = context.nameOf(called);
     const std::size_t count = called.parameterTypes.size();
     if (const std::optional<Operand> named = reportedNamedForAsked(called, written)) {
         return *named;
     }
-    const std::optional<OrderedArguments> matched = matchArguments(called, callee, written);
+    const std::expected<OrderedArguments, ErrorCause> matched = matchArguments(called, callee, written);
     if (!matched) {
-        return {.kind = OperandKind::error};
+        return Operand::broken(matched.error());
     }
     const OrderedArguments& arguments = *matched;
     const bool leavesDefaultOut = std::ranges::find(arguments.given, false) != arguments.given.end();
     if (scriptConst && (!called.builds || leavesDefaultOut)) {
         // No body is checked yet, so what the call gives may not be known: told here, never left to the const.
-        if (!std::ranges::contains(arguments.values, OperandKind::error, &Operand::kind)) {
-            reportCallInConst(callSpan, callee.span);
-        }
-        return {.kind = OperandKind::error};
+        const auto failed = std::ranges::find(arguments.values, OperandKind::error, &Operand::kind);
+        return Operand::broken(failed != arguments.values.end() ? causeOf(*failed)
+                                                                : reportCallInConst(callSpan, callee.span));
     }
-    bool fine = !called.signatureBroken;
+    // The first mistake's cause; every argument's mistake is told.
+    std::optional<ErrorCause> broken = called.brokenSignature;
+    const auto note = [&](ErrorCause cause) { broken = broken.value_or(cause); };
     std::size_t next = 0;
     for (std::size_t index = 0; index < count; ++index) {
         if (!arguments.given[index]) {
             // A default whose check at the definition told a mistake: the calls leaving it out stay silent.
-            fine = fine && !called.brokenDefaults[index];
+            if (called.brokenDefaults[index]) {
+                note(*called.brokenDefaults[index]);
+            }
             continue;
         }
         const Operand& argument = arguments.values[next++];
         const std::optional<Type> parameterType = called.parameterTypes[index];
-        if (argument.kind == OperandKind::error || !isValue(argument)) {
-            fine = false;
-        } else if (!called.signatureBroken && parameterType && !takes(called, index, argument, *parameterType)) {
-            reportWrongArgument(called, index, argument, *parameterType);
-            fine = false;
-        } else if (!called.signatureBroken && !called.builds) {
+        if (const std::expected<void, ErrorCause> value = isValue(argument); !value) {
+            note(value.error());
+        } else if (!called.brokenSignature && parameterType && !takes(called, index, argument, *parameterType)) {
+            note(reportWrongArgument(called, index, argument, *parameterType));
+        } else if (!called.brokenSignature && !called.builds) {
             const std::optional<std::uint32_t> interface = called.parameterInterfaces[index];
             const std::optional<Type> signature = called.parameterSignatures[index];
-            const bool taken = (!interface || takenByInterface(argument, *interface)) &&
-                               (!signature || takenBySignature(argument, *signature, called.parameterNames[index]));
-            const bool mayChange =
-                !taken || !called.parameterMuts[index] || changeableLocal(argument, false, name).has_value();
-            fine = fine && taken && mayChange;
+            std::expected<void, ErrorCause> taken =
+                interface ? takenByInterface(argument, *interface) : std::expected<void, ErrorCause>{};
+            if (taken && signature) {
+                taken = takenBySignature(argument, *signature, called.parameterNames[index]);
+            }
+            if (!taken) {
+                note(taken.error());
+            } else if (called.parameterMuts[index]) {
+                if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(argument, false, name);
+                    !changed) {
+                    note(changed.error());
+                }
+            }
         }
     }
-    fine = fine && blanksFine(called, arguments);
-    if (called.builds && !called.blanks.empty()) {
-        return fine ? buildKind(callee, arguments, written, callSpan) : Operand{.kind = OperandKind::error};
+    if (!broken) {
+        if (const std::expected<void, ErrorCause> blanks = blanksFine(called, arguments); !blanks) {
+            note(blanks.error());
+        }
     }
-    fine = fine && (called.builds || mutArgumentsApart(called, arguments));
+    if (called.builds && !called.blanks.empty()) {
+        return broken ? Operand::broken(*broken) : buildKind(callee, arguments, written, callSpan);
+    }
+    if (!broken && !called.builds) {
+        if (const std::expected<void, ErrorCause> apart = mutArgumentsApart(called, arguments); !apart) {
+            note(apart.error());
+        }
+    }
+    if (broken) {
+        return Operand::broken(*broken);
+    }
     // An uncalled body makes no copy or filler: a call needing one gives a value whose type waits for a call.
     const bool needsCopy =
         leavesDefaultOut ||
         std::ranges::any_of(called.parameterTypes, [](const std::optional<Type>& type) { return !type.has_value(); });
-    if (!fine || (uncalledBody && needsCopy)) {
-        return {.kind = OperandKind::error};
+    if (uncalledBody && needsCopy) {
+        return Operand::broken(unknown());
     }
     if (called.isAsked) {
         // What an interface asks for, in a body that joins no program: only its type matters.
@@ -1721,15 +1814,18 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         context.copyFor(callee.id, key, callSpan, copy, leavesDefaultOut ? arguments.given : std::vector<bool>{});
     if (!made) {
         // Each copy asks for a bigger one: a tuple growing at every call (docs/design/functions.md).
-        context.report(diagnostics::Kind::copiesTooDeep, callSpan,
-                       std::format("`{}` keeps asking for a bigger copy of itself: {} deep", name,
-                                   context.checkOptions.maxCopyDepth));
-        return {.kind = OperandKind::error};
+        return Operand::broken(context.reportError(diagnostics::Kind::copiesTooDeep, callSpan,
+                                                   std::format("`{}` keeps asking for a bigger copy of itself: {} deep",
+                                                               name, context.checkOptions.maxCopyDepth)));
     }
     const std::uint32_t copied = *made;
-    const std::optional<Type> given = returnTypeOf(copied, key);
+    // Defaults are checked before any body, and an uncalled body never pauses: its type waits for a call.
+    if (uncalledBody && context.copies[copied].state == BodyState::unchecked && !called.returnWritten) {
+        return Operand::broken(unknown());
+    }
+    const TypeRead given = returnTypeOf(copied, key);
     if (!given) {
-        return {.kind = OperandKind::error};
+        return Operand::broken(given.error());
     }
     std::vector<bool> muts;
     for (std::size_t index = 0; index < count; ++index) {

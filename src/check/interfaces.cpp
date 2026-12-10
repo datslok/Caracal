@@ -72,34 +72,37 @@ Type Context::thisType() {
                                  .definition = noDefinition});
 }
 
-void Context::reportInterfaceAsType(base::Span span) {
-    report(diagnostics::Kind::notBuiltYet, span,
-           std::format("`{0}` is an interface: so far it goes only after a parameter's name, as in `x: {0}`",
-                       textOf(span)));
+diagnostics::Reported Context::reportInterfaceAsType(base::Span span) {
+    return reportError(
+        diagnostics::Kind::notBuiltYet, span,
+        std::format("`{0}` is an interface: so far it goes only after a parameter's name, as in `x: {0}`",
+                    textOf(span)));
 }
 
 // What a call of the definition with these types gives, its body checked first if its return type is left out.
 BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vector<Type>& types, base::Span at) {
     const FunctionInfo& called = context.functions[definition];
-    if (called.signatureBroken) {
-        return {};
+    if (called.brokenSignature) {
+        return {.unknown = called.brokenSignature};
     }
     if (called.returnWritten) {
-        return {.type = context.writtenReturn(called, types)};
+        const std::optional<Type> written = context.writtenReturn(called, types);
+        return written ? Given{.type = written} : Given{.unknown = called.brokenReturn.value()};
     }
     const bool everyTypeWritten = std::ranges::all_of(called.parameterTypes, &std::optional<Type>::has_value);
     // An uncalled body makes no copy, as at its calls.
     if (uncalledBody && !everyTypeWritten) {
-        return {};
+        return {.unknown = unknown()};
     }
     const std::optional<std::uint32_t> made = context.copyFor(definition, types, at, copy);
     if (!made) {
-        return {};
+        return {.tooDeep = true};
     }
     if (context.copies[*made].state == BodyState::unchecked) {
         return {.needs = made};
     }
-    return {.type = returnTypeOf(*made, types)};
+    const TypeRead returns = returnTypeOf(*made, types);
+    return returns ? Given{.type = *returns} : Given{.unknown = returns.error()};
 }
 
 // Whether `==` compares the two: what `comparison` would accept.
@@ -152,8 +155,14 @@ std::optional<Type> BodyChecker::builtInResult(lex::TokenKind symbol, const std:
 void BodyChecker::checkGiven(const Given& given, const FunctionInfo& asked, Type actual, const std::string& what,
                              Fit& fit) {
     fit.needs = given.needs;
+    if (given.tooDeep) {
+        fit.misfits.push_back({.asked = &asked,
+                               .why = std::format("{} keeps asking for a bigger copy of itself: {} deep", what,
+                                                  context.checkOptions.maxCopyDepth)});
+        return;
+    }
     if (!given.type) {
-        fit.unknown = true;
+        fit.unknown = given.needs ? std::nullopt : std::optional(given.unknown.value());
         return;
     }
     // Left out in an interface, it gives nothing.
@@ -231,20 +240,20 @@ void BodyChecker::checkOperatorAsked(const FunctionInfo& asked, Type actual, bas
             // One with blanks, `Pair[T] + Pair[T]`: its copy for these sides, as a call's.
             if (!version.blanks.empty()) {
                 const OrderedArguments arguments = {.values = sides, .given = std::vector<bool>(sides.size(), true)};
-                const std::optional<std::vector<Type>> key = copyKey(version, arguments);
                 const Fit blanks = blanksFit(version, arguments);
                 fit.needs = blanks.needs;
-                fit.unknown = blanks.unknown || !key;
-                if (!key || !blanks.fits()) {
+                fit.unknown = blanks.unknown;
+                if (!blanks.fits()) {
                     return;
                 }
-                types = *key;
+                // fittingVersions takes only a version whose blanks the sides work out.
+                types = copyKey(version, arguments).value();
             }
             checkGiven(givenBy(versions.front(), types, at), asked, actual, text, fit);
             return;
         }
-        if (context.mayBeUnread(symbol)) {
-            fit.unknown = true;
+        if (const std::optional<ErrorCause> unread = context.mayBeUnread(symbol)) {
+            fit.unknown = unread;
             return;
         }
     }
@@ -287,8 +296,8 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
         return;
     }
     const FunctionInfo& method = context.functions[*found];
-    if (method.signatureBroken) {
-        fit.unknown = true;
+    if (method.brokenSignature) {
+        fit.unknown = method.brokenSignature;
         return;
     }
     const std::size_t count = asked.parameterTypes.size();
@@ -319,7 +328,7 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
             const Fit inner = fitOf(wanted, *method.parameterInterfaces[index], at, open);
             if (inner.needs || inner.unknown) {
                 fit.needs = inner.needs;
-                fit.unknown = true;
+                fit.unknown = inner.unknown;
                 return;
             }
             if (!inner.misfits.empty()) {
@@ -369,9 +378,14 @@ BodyChecker::Fit BodyChecker::fitOf(Type type, std::uint32_t interface, base::Sp
         return known->second;
     }
     const InterfaceInfo& info = context.interfaces[interface];
-    const bool brokenStruct = context.program.types.isStruct(type) && structInfo(type).signatureBroken;
-    if (info.broken || brokenStruct || type == Type::nothing) {
-        return {.unknown = true};
+    if (info.brokenBy) {
+        return {.unknown = info.brokenBy};
+    }
+    if (context.program.types.isStruct(type) && structInfo(type).brokenSignature) {
+        return {.unknown = structInfo(type).brokenSignature};
+    }
+    if (type == Type::nothing) {
+        return {.unknown = toldLater("an interface's fit asked of nothing")};
     }
     if (std::ranges::contains(open, question)) {
         return {};
@@ -421,8 +435,11 @@ BodyChecker::Fit BodyChecker::argumentsFit(const FunctionInfo& called, const Ord
         if (!called.parameterInterfaces[index]) {
             continue;
         }
+        if (argument.kind == OperandKind::error) {
+            return {.unknown = causeOf(argument)};
+        }
         if (!typeOf(argument) && !isConstant(argument)) {
-            return {.unknown = true};
+            return {.misfits = {{.asked = nullptr, .why = "this isn't a value"}}};
         }
         Fit fit = fitOf(defaultType(argument), *called.parameterInterfaces[index], argument.span);
         if (!fit.fits()) {
@@ -456,19 +473,17 @@ std::vector<diagnostics::Help> BodyChecker::misfitHelp(std::uint32_t interface,
     return helps;
 }
 
-// Whether the type's struct says it implements the interface: on a line naming it, whose `where` the type meets.
-bool BodyChecker::promised(Type type, std::uint32_t interface, base::Span at) {
+// The line on which the type's struct says it implements the interface, if any: one naming it, whose `where` the type
+// meets.
+std::optional<ImplementsLine> BodyChecker::promised(Type type, std::uint32_t interface, base::Span at) {
     if (!context.program.types.isStruct(type) || context.isPlaceholder(type)) {
-        return false;
+        return std::nullopt;
     }
     // A kind, `Sum[bool]`, has its struct's lines.
     const program::BuiltType shape = context.program.types.shape(type);
     const std::vector<Implemented> lines = context.functions[shape.definition].implemented;
     const std::vector<Type> blankTypes = shape.blankTypes;
-    return std::ranges::any_of(lines, [&](const Implemented& line) {
-        if (line.interface != interface) {
-            return false;
-        }
+    const auto meetsWhere = [&](const Implemented& line) {
         for (std::size_t index = 0; index < line.blanks.size(); ++index) {
             for (const std::uint32_t condition : line.blanks[index].interfaces) {
                 if (!fitOf(blankTypes[index], condition, at).fits()) {
@@ -477,28 +492,51 @@ bool BodyChecker::promised(Type type, std::uint32_t interface, base::Span at) {
             }
         }
         return true;
-    });
+    };
+    for (std::size_t line = 0; line < lines.size(); ++line) {
+        if (lines[line].interface == interface && meetsWhere(lines[line])) {
+            return ImplementsLine{.definition = shape.definition, .line = line};
+        }
+    }
+    return std::nullopt;
+}
+
+// The receipt of an `implements` line's message: the one told, or a promise that its check will tell it.
+diagnostics::Reported Context::implementsReceipt(ImplementsLine line) {
+    if (const auto found = implementsMessages.find(line); found != implementsMessages.end()) {
+        return found->second.receipt;
+    }
+    const diagnostics::Held held = collector.hold();
+    implementsMessages.emplace(line, OwedMessage{.promise = held.promise, .receipt = held.receipt});
+    return held.receipt;
 }
 
 // Whether the value fits the interface its parameter takes; told if not, but for a struct that says it does, which is
 // told at its `implements`.
-bool BodyChecker::takenByInterface(const Operand& value, std::uint32_t interface) {
+std::expected<void, ErrorCause> BodyChecker::takenByInterface(const Operand& value, std::uint32_t interface) {
     const Type type = defaultType(value);
     const Fit fit = fitOf(type, interface, value.span);
     if (fit.misfits.empty()) {
-        return fit.fits();
-    }
-    if (!promised(type, interface, value.span)) {
-        std::vector<diagnostics::Help> helps = misfitHelp(interface, fit.misfits);
-        if (const std::optional<std::string> limit = promiseLimit(type, interface)) {
-            helps.push_back({.text = *limit});
+        if (fit.unknown) {
+            return std::unexpected(*fit.unknown);
         }
-        context.report(diagnostics::Kind::doesntImplement, value.span,
-                       std::format("{} doesn't implement `{}`: {}", describe(type),
-                                   context.names.text(context.interfaces[interface].name), reasons(fit.misfits)),
-                       std::move(helps));
+        if (fit.needs) {
+            throw std::logic_error("a fit waiting on a body where none may wait");
+        }
+        return {};
     }
-    return false;
+    if (const std::optional<ImplementsLine> line = promised(type, interface, value.span)) {
+        return std::unexpected(context.implementsReceipt(*line));
+    }
+    std::vector<diagnostics::Help> helps = misfitHelp(interface, fit.misfits);
+    if (const std::optional<std::string> limit = promiseLimit(type, interface)) {
+        helps.push_back({.text = *limit});
+    }
+    return std::unexpected(
+        context.reportError(diagnostics::Kind::doesntImplement, value.span,
+                            std::format("{} doesn't implement `{}`: {}", describe(type),
+                                        context.names.text(context.interfaces[interface].name), reasons(fit.misfits)),
+                            std::move(helps)));
 }
 
 // "`Sum` implements `Adds` only where `T: Adds`", for a kind its struct's `where` leaves out; nothing for another type.
@@ -565,14 +603,17 @@ std::optional<std::string> BodyChecker::whereHelp(std::uint32_t definition, std:
                        commaJoined(conditions));
 }
 
-std::optional<std::uint32_t> BodyChecker::checkImplemented(std::uint32_t definition, const Implemented& implemented) {
+std::optional<std::uint32_t> BodyChecker::checkImplemented(ImplementsLine line) {
+    const std::uint32_t definition = line.definition;
+    // A copy: checking adds to `functions`.
+    const Implemented implemented = context.functions[definition].implemented[line.line];
     // With a `where`, the kind standing for those meeting it; a mistake in one of its interfaces is already told.
     Type kind = *context.functions[definition].builds;
     if (!implemented.blanks.empty()) {
         std::vector<Type> placeholders;
         for (const Blank& blank : implemented.blanks) {
             if (std::ranges::any_of(blank.interfaces,
-                                    [&](std::uint32_t one) { return context.interfaces[one].broken; })) {
+                                    [&](std::uint32_t one) { return context.interfaces[one].brokenBy.has_value(); })) {
                 return std::nullopt;
             }
             placeholders.push_back(blank.placeholder);
@@ -593,13 +634,31 @@ std::optional<std::uint32_t> BodyChecker::checkImplemented(std::uint32_t definit
                 helps.push_back({.text = *where});
             }
         }
-        context.report(
-            diagnostics::Kind::doesntImplement, implemented.span,
-            std::format("`{}` implements `{}`, but {}", context.names.text(context.functions[definition].name),
-                        context.names.text(context.interfaces[implemented.interface].name), reasons(fit.misfits)),
-            std::move(helps));
+        context.tellImplements(
+            line, {.kind = diagnostics::Kind::doesntImplement,
+                   .span = implemented.span,
+                   .message = std::format(
+                       "`{}` implements `{}`, but {}", context.names.text(context.functions[definition].name),
+                       context.names.text(context.interfaces[implemented.interface].name), reasons(fit.misfits)),
+                   .help = std::move(helps)});
     }
     return fit.needs;
+}
+
+// Told once: keeping the promise a call took for it, if one did, so the call's error holds this message's receipt.
+void Context::tellImplements(ImplementsLine line, diagnostics::Diagnostic diagnostic) {
+    const auto found = implementsMessages.find(line);
+    if (found == implementsMessages.end()) {
+        const diagnostics::Reported receipt = reportError(diagnostic.kind, diagnostic.span.value(),
+                                                          std::move(diagnostic.message), std::move(diagnostic.help));
+        implementsMessages.emplace(line, OwedMessage{.promise = std::nullopt, .receipt = receipt});
+        return;
+    }
+    if (!found->second.promise) {
+        throw std::logic_error("an `implements` line told twice");
+    }
+    collector.keep(*found->second.promise, std::move(diagnostic));
+    found->second.promise.reset();
 }
 
 } // namespace check

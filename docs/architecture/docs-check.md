@@ -26,6 +26,7 @@ Every limit is a named constant at the top of the script.
 | Coverage | A code file in `src/`, `tests/` or `tools/` is on no architecture file's `Covers:` line |
 | Layers | A quoted `#include` in `src/` comes from a higher layer or another folder of the same layer of `docs/LAYOUT.md`, uses `../`, or has no folder; or a source folder is not in the table |
 | OS clock | A line in `src/` outside the clock's own files (`CLOCK_FILES`: `src/base/clock.h` and `.cpp`) reads the OS's time: `steady_clock`, `system_clock`, `high_resolution_clock`, `time()`, `clock()`, Windows' and POSIX's own (`OS_CLOCK`). A line comment, and a name only containing such a word (`runtime()`, `timer.clock()`), pass. Rule 9 |
+| Error values | A line in `src/` makes an error operand or a broken name other than by its one maker, `Operand::broken` or `Binding::broken`, which take the receipt of the message told (`ERROR_VALUE_MAKERS`; [research](../research/ERROR_RECEIPTS.md)). Comparing with the kind, a `case` and a comment pass |
 | Repeats | Twelve identical words in a row in two current docs (one fact with two homes) |
 
 **Current docs** are the ones saying how things are now: `CLAUDE.md` files, rules, skills, `README.md`, `docs/INDEX.md`, `docs/LAYOUT.md` and architecture files. The roadmap, build log, research and design docs name what is planned or gone, so paths, repeats and the report skip them. Fenced code blocks are skipped everywhere: they hold examples, not claims.

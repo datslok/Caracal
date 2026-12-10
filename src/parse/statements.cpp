@@ -516,10 +516,9 @@ bool Parser::parseUnpackParts(bool inBrackets) {
     if (count >= 2) {
         return true;
     }
-    report(diagnostics::Kind::tooFewParts, first,
-           inBrackets ? "brackets here hold two or more names split by commas, as in `(b, c)`"
-                      : "`_` alone keeps nothing; unpacking takes two or more names, as in `a, _ := pair`");
-    failed = true;
+    failure = report(diagnostics::Kind::tooFewParts, first,
+                     inBrackets ? "brackets here hold two or more names split by commas, as in `(b, c)`"
+                                : "`_` alone keeps nothing; unpacking takes two or more names, as in `a, _ := pair`");
     return false;
 }
 
@@ -817,8 +816,7 @@ bool Parser::failUndefinable(lex::TokenIndex symbol, bool isPrefix) {
                                            : std::format("`{}` can't be defined; `+ - * / // % ^ == < <=` can", text);
         break;
     }
-    report(messageKind, symbol, std::move(message));
-    failed = true;
+    failure = report(messageKind, symbol, std::move(message));
     return true;
 }
 
@@ -956,10 +954,11 @@ bool Parser::openMembers(NodeKind start, Opened block, const std::string& lines,
         opens.push_back({.kind = block, .token = define});
         return true;
     }
-    report(diagnostics::Kind::expectedBlock, name, std::format("`{}` {}", tokenText(name), has));
-    add(NodeKind::blockStart, here(), true);
-    add(NodeKind::errorStatement, here(), true);
-    add(NodeKind::block, here(), true);
+    const diagnostics::Reported receipt =
+        report(diagnostics::Kind::expectedBlock, name, std::format("`{}` {}", tokenText(name), has));
+    addError(NodeKind::blockStart, here(), receipt);
+    addError(NodeKind::errorStatement, here(), receipt);
+    addError(NodeKind::block, here(), receipt);
     finishOpened({.kind = block, .token = define});
     return true;
 }
@@ -1096,9 +1095,8 @@ void Parser::reportUnnamedPart() {
 // `x: f64`, in a struct, where a default may follow, or asked for by an interface.
 bool Parser::parseTypedField() {
     if (kindAt(current + 2) == lex::TokenKind::mutKeyword) {
-        report(diagnostics::Kind::misplacedMut, {.value = current + 2},
-               "`mut` is for a function's parameters; a field changes as the variable holding it does");
-        failed = true;
+        failure = report(diagnostics::Kind::misplacedMut, {.value = current + 2},
+                         "`mut` is for a function's parameters; a field changes as the variable holding it does");
         return false;
     }
     // An interface's field takes no default, so one written there (told by the checker) asks none of the next.

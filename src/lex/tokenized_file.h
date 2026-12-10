@@ -9,6 +9,7 @@
 #include "source/source_files.h"
 
 #include <cstdint>
+#include <map>
 
 namespace lex {
 
@@ -19,6 +20,8 @@ struct TokenizedFile {
     // Each token's length in bytes, for the span a message underlines.
     base::IndexVector<TokenIndex, std::uint32_t> lengths;
     base::IndexVector<IntegerId, base::BigInteger> integers;
+    // Each error token's receipt for the message it stands for (docs/research/ERROR_RECEIPTS.md).
+    std::map<TokenIndex, diagnostics::Reported> errorReceipts = {};
 };
 
 /*

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <stdexcept>
 #include <vector>
 
 // Functions with blanks, `sum[T: Adds](a: T, b: T)` (docs/design/functions.md). A parameter with a `T` in it is one
@@ -114,10 +115,26 @@ void BodyChecker::defineBlanks(const std::vector<Type>& types) {
         if (blank.unnamedOf || context.scopes.find(blank.name).kind != BindingKind::none) {
             continue;
         }
-        const Type type = types.empty() ? Type::nothing : types[index];
-        context.scopes.define(blank.name, {.kind = type == Type::nothing ? BindingKind::broken : BindingKind::type,
-                                           .id = static_cast<std::uint32_t>(type),
-                                           .definedAt = blank.span.start});
+        if (types.empty()) {
+            context.scopes.define(blank.name, Binding::broken(unknown(), blank.span.start));
+            continue;
+        }
+        // One no parameter holds was told at the first line.
+        if (types[index] == Type::nothing && info->brokenSignature) {
+            context.scopes.define(blank.name, Binding::broken(*info->brokenSignature, blank.span.start));
+            continue;
+        }
+        // Else only a filler leaves one out, held by left-out defaults alone: it binds it once worked out
+        // (bindBlanksBefore).
+        if (types[index] == Type::nothing) {
+            if (!copy || context.copies[*copy].given.empty()) {
+                throw std::logic_error("a copy's blank not worked out");
+            }
+            continue;
+        }
+        context.scopes.define(
+            blank.name,
+            {.kind = BindingKind::type, .id = static_cast<std::uint32_t>(types[index]), .definedAt = blank.span.start});
     }
 }
 
@@ -284,8 +301,8 @@ std::string BodyChecker::describeBlankArgument(const BlankArgument& argument) co
 }
 
 // The first argument that can't share a type with those before it, and the one it clashes with.
-void BodyChecker::reportBlankClash(const FunctionInfo& called, const Blank& blank,
-                                   std::span<const BlankArgument> arguments) {
+diagnostics::Reported BodyChecker::reportBlankClash(const FunctionInfo& called, const Blank& blank,
+                                                    std::span<const BlankArgument> arguments) {
     for (std::size_t last = 1; last < arguments.size(); ++last) {
         if (sharedType(arguments.first(last + 1))) {
             continue;
@@ -315,19 +332,19 @@ void BodyChecker::reportBlankClash(const FunctionInfo& called, const Blank& blan
             message = std::format("`{}` is one type, but it is {} in `{}` and {} in `{}`", blankName, otherType,
                                   otherName, type, name);
         }
-        context.report(diagnostics::Kind::mismatchedTypes, clashing.span, std::move(message));
-        return;
+        return context.reportError(diagnostics::Kind::mismatchedTypes, clashing.span, std::move(message));
     }
+    throw std::logic_error("blanks whose arguments share a type told as clashing");
 }
 
-// Whether each blank's arguments share a type that fits its conditions; told if not.
-bool BodyChecker::blanksFine(const FunctionInfo& called, const OrderedArguments& arguments) {
+// Whether each blank's arguments share a type that fits its conditions; told if not, the first mistake's cause.
+std::expected<void, ErrorCause> BodyChecker::blanksFine(const FunctionInfo& called, const OrderedArguments& arguments) {
     BlankArguments found;
     if (const std::optional<UntakenArgument> untaken = matchPatterns(called, arguments, found)) {
-        reportWrongArgument(called, untaken->parameter, *untaken->value, *called.parameterPatterns[untaken->parameter]);
-        return false;
+        return std::unexpected(reportWrongArgument(called, untaken->parameter, *untaken->value,
+                                                   *called.parameterPatterns[untaken->parameter]));
     }
-    bool fine = true;
+    std::optional<ErrorCause> broken;
     for (std::size_t index = 0; index < called.blanks.size(); ++index) {
         const Blank& blank = called.blanks[index];
         if (found[index].empty()) {
@@ -335,30 +352,40 @@ bool BodyChecker::blanksFine(const FunctionInfo& called, const OrderedArguments&
         }
         const std::optional<Type> type = sharedType(found[index]);
         if (!type) {
-            reportBlankClash(called, blank, found[index]);
-            fine = false;
+            const diagnostics::Reported told = reportBlankClash(called, blank, found[index]);
+            broken = broken.value_or(told);
             continue;
         }
         const Operand value = {.kind = OperandKind::value, .span = found[index].front().span, .type = *type};
         for (const std::uint32_t interface : blank.interfaces) {
             // A `s: Sum` asks what its struct does: a mistake told where the argument's kind was written.
-            fine =
-                (blank.unnamedOf ? fitOf(*type, interface, value.span).fits() : takenByInterface(value, interface)) &&
-                fine;
+            if (blank.unnamedOf) {
+                const Fit fit = fitOf(*type, interface, value.span);
+                if (fit.unknown) {
+                    broken = broken.value_or(*fit.unknown);
+                } else if (!fit.misfits.empty()) {
+                    broken = broken.value_or(context.writtenConditionReceipt(*type, interface));
+                } else if (fit.needs) {
+                    throw std::logic_error("a bare struct's kind waiting on a body where none may wait");
+                }
+            } else if (const std::expected<void, ErrorCause> taken = takenByInterface(value, interface); !taken) {
+                broken = broken.value_or(taken.error());
+            }
         }
     }
-    if (!fine) {
-        return false;
+    if (broken) {
+        return std::unexpected(*broken);
     }
     if (const std::optional<UntakenArgument> untaken =
             untakenAs(called, arguments, sharedTypes(found, &called).value())) {
-        reportWrongArgument(called, untaken->parameter, *untaken->value, *called.parameterPatterns[untaken->parameter]);
-        return false;
+        return std::unexpected(reportWrongArgument(called, untaken->parameter, *untaken->value,
+                                                   *called.parameterPatterns[untaken->parameter]));
     }
-    return true;
+    return {};
 }
 
-// The first blank whose type doesn't fit a condition, or may not yet; a fit when all do, a clash left to blanksFine.
+// The first blank whose type doesn't fit a condition, or may not yet; a fit when all do. Blanks the arguments can't
+// work out are a misfit, which only blanksFine tells.
 // `missed`, if given, names the blank, its type and the condition.
 Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& arguments,
                            std::optional<MissedCondition>* missed) {
@@ -366,7 +393,7 @@ Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& a
     const std::optional<std::vector<Type>> types =
         matchPatterns(called, arguments, found) ? std::nullopt : sharedTypes(found, &called);
     if (!types) {
-        return {.unknown = true};
+        return {.misfits = {{.asked = nullptr, .why = "its blanks can't be worked out from these"}}};
     }
     for (std::size_t index = 0; index < called.blanks.size(); ++index) {
         if (found[index].empty()) {

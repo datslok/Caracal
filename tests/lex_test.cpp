@@ -328,6 +328,24 @@ TEST(aBackslashEndingTheFileEndsIt) {
           (std::vector{TokenKind::name, TokenKind::error, TokenKind::endOfLine, TokenKind::endOfFile}));
 }
 
+// Each error token holds its message's receipt, for the layers after the lexer to pass on
+// (docs/research/ERROR_RECEIPTS.md); other tokens hold none.
+TEST(eachErrorTokenHoldsItsReceipt) {
+    auto lexed = lexOnly("a\rb 1x2\nf(1\ng \\\n    h\n");
+    std::vector<std::uint32_t> errors;
+    for (std::uint32_t index = 0; index < lexed->tokens.tokens.size(); ++index) {
+        if (tokenAt(*lexed, index).kind() == TokenKind::error) {
+            errors.push_back(index);
+        }
+    }
+    std::vector<std::uint32_t> receipts;
+    for (const auto& entry : lexed->tokens.errorReceipts) {
+        receipts.push_back(entry.first.value);
+    }
+    CHECK_EQUAL(errors.size(), 4);
+    CHECK(receipts == errors);
+}
+
 // A closing bracket may line up with the line that opened it (the user's rule).
 TEST(aClosingBracketMayLineUpWithItsLine) {
     auto lexed = lexOnly("f(\n    a\n)\nb\n");
