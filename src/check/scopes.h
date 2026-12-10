@@ -45,12 +45,14 @@ enum class BindingKind : std::uint8_t {
 };
 
 class BodyChecker;
+class BrokenTypes;
 
 // In a body nothing called, what an untyped parameter or a blank's type holds, and what is built on them: not known,
 // with no mistake made, so silent with no message (docs/research/ERROR_RECEIPTS.md). Only a body checker makes one,
-// and only for such a body.
+// and only for such a body; an unknown type gives back the one it was made from.
 class Unknown {
     friend class BodyChecker;
+    friend class BrokenTypes;
     Unknown() = default;
 };
 

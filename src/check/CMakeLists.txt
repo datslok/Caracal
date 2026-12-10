@@ -1,6 +1,7 @@
 add_library(check STATIC
     arguments.cpp
     body.cpp
+    broken_types.cpp
     check.cpp
     choices.cpp
     constants.cpp

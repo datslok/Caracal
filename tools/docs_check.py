@@ -74,9 +74,22 @@ ERROR_VALUE_MAKERS = (
 )
 
 
+# Each type left unknown after a message, the file of its one maker, and the maker, which takes the message's cause.
+ERROR_TYPE_MAKERS = (
+    ("Type::error", "src/check/broken_types.cpp", "BrokenTypes::make", "an error type"),
+    ("Type::unknown", "src/check/broken_types.cpp", "BrokenTypes::make", "an unknown type"),
+)
+
+
 # What making one looks like: the kind after an `=` that isn't `==` or `!=`, or after a choice's `?` or `:`.
 def making(kind):
     return re.compile(r"((?<![=!<>])=|\?|(?<![:\w]):)\s*" + re.escape(kind) + r"\b")
+
+
+# A type is a whole value, so any spelling of it makes one, but after `==`, `!=` or `case`, with or without
+# `program::`.
+def type_making(kind):
+    return re.compile(r"(?<![=!]=)(?<![=!]= )(?<!case )(?<!::)(?:program::)?" + re.escape(kind) + r"\b")
 
 # The files that hold the compiler's clock interface, the only ones that may read the OS's (rule 9).
 CLOCK_FILES = ("src/base/clock.h", "src/base/clock.cpp")
@@ -387,19 +400,23 @@ def check_os_clock(root):
 
 
 # Lines in src/ that make an error value other than by its one maker (ERROR_VALUE_MAKERS): an assignment,
-# initializer or choice giving its kind. Comparing with it, a `case` and passing it to a search pass.
+# initializer or choice giving its kind. Comparing with it, a `case` and passing it to a search pass. An error type
+# (ERROR_TYPE_MAKERS) is refused wherever it is spelled, but compared or a `case`.
 def check_error_values(root):
     problems = []
-    makers_seen = set()
-    patterns = [(making(kind), maker_file, maker, what) for kind, maker_file, maker, what in ERROR_VALUE_MAKERS]
+    kinds_seen = set()
+    patterns = ([(kind, making(kind), maker_file, maker, what) for kind, maker_file, maker, what in ERROR_VALUE_MAKERS]
+                + [(kind, type_making(kind), maker_file, maker, what)
+                   for kind, maker_file, maker, what in ERROR_TYPE_MAKERS])
     for file, path, folder in src_code_files(root):
         for number, line in enumerate(file.read_text(encoding="utf-8").split("\n"), start=1):
             code = line.split("//")[0]
-            for pattern, maker_file, maker, what in patterns:
+            for kind, pattern, maker_file, maker, what in patterns:
                 if pattern.search(code) is None:
                     continue
-                if path == maker_file and maker not in makers_seen:
-                    makers_seen.add(maker)
+                # Each kind once in its maker's file: the maker's own line.
+                if path == maker_file and kind not in kinds_seen:
+                    kinds_seen.add(kind)
                     continue
                 problems.append(f"{path}:{number}: makes {what} without a receipt: use `{maker}` with the receipt "
                                 f"of the message told")
