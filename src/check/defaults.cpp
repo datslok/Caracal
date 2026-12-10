@@ -37,21 +37,21 @@ void BodyChecker::checkDefaults() {
             checkNodes(*info->defaults[index]);
             defaultOf.reset();
             const Operand value = asValue(pop());
-            if (value.kind != OperandKind::error && isValue(value) && asked != Type::nothing && !meets(value, asked)) {
+            // Asked once, as asking tells what isn't a value.
+            const bool usable = value.kind != OperandKind::error && isValue(value).has_value();
+            if (usable && asked != Type::nothing && !meets(value, asked)) {
                 reportMisfit(value, asked, info->parameterSpans[index],
                              std::format("`{}` is {}, but this is {}", context.names.text(name), describe(asked),
                                          describeOperand(value)));
             }
             const std::optional<std::uint32_t> interface = info->parameterInterfaces[index];
             // One not known before a body is checked is told by the calls leaving it out.
-            if (value.kind != OperandKind::error && interface && isValue(value) &&
-                !fitOf(defaultType(value), *interface, value.span).needs) {
+            if (usable && interface && !fitOf(defaultType(value), *interface, value.span).needs) {
                 std::ignore = takenByInterface(value, *interface);
             }
             info->brokenDefaults[index] =
                 context.collector.errorCount() > errorsBefore ? context.latestTold : std::nullopt;
-            if (!info->brokenDefaults[index] && value.kind != OperandKind::error && isValue(value) &&
-                !context.holdsBlank(*info, defaultType(value))) {
+            if (!info->brokenDefaults[index] && usable && !context.holdsBlank(*info, defaultType(value))) {
                 info->defaultsAlone[index] = defaultType(value);
             }
         }

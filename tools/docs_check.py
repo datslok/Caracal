@@ -443,7 +443,7 @@ def all_problems(root):
     return (check_budgets(root) + check_rule_lines(root) + check_roadmap_steps(root) + check_lesson_links(root)
             + check_readme_lessons(root) + check_paths(root)
             + check_index(root) + check_coverage(root) + check_layers(root) + check_os_clock(root)
-            + check_repeats(root))
+            + check_error_values(root) + check_repeats(root))
 
 
 # ---- The docs report (warnings, never a failure) ----

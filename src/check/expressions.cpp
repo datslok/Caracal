@@ -1819,6 +1819,10 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                                                                name, context.checkOptions.maxCopyDepth)));
     }
     const std::uint32_t copied = *made;
+    // Defaults are checked before any body, and an uncalled body never pauses: its type waits for a call.
+    if (uncalledBody && context.copies[copied].state == BodyState::unchecked && !called.returnWritten) {
+        return Operand::broken(unknown());
+    }
     const TypeRead given = returnTypeOf(copied, key);
     if (!given) {
         return Operand::broken(given.error());
