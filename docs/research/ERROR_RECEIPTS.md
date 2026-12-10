@@ -39,6 +39,14 @@ Not checked: Carbon, Go's `Typ[Invalid]` and Zig's poisoned analysis.
 - **Designated initializers can't be stopped by the type alone:** `{.kind = OperandKind::error}` would still compile. Either the receipt field has no default, so leaving it out fails, or a test refuses the spelling outside the one maker.
 - **Delayed bugs as the only escape hatch,** if one is needed, checked at the end of the run, Rust's way. This is a local check made when the compiler is built, better than Swift's "any error yet?".
 
+## Types left unknown after a message (Dec 11 2026)
+
+A type that couldn't be worked out was left as `Type::nothing`, or empty, and a reader fetched the mistake's receipt from beside it: a struct's field written wrong is `nothing`, and reading it takes `brokenSignature.value()`. Two things kept in step by hand; on Dec 11 a `.value()` on an empty one stopped the compiler.
+
+- **Survey:** about 15 places make such a type (fields, tuple parts, parameters, unpacking, a struct holding itself), about 6 read one back from a neighbour, and 2 or 3 empty answers have their reason elsewhere (`writtenReturn`, a copy's `returnType` beside `returnUnknown`). About 40 other uses of `nothing` mean what it says, a call giving no value, and stay.
+- **The user's choice, Dec 11 2026: an error type holding its cause, Rust's way** (`TyKind::Error(ErrorGuaranteed)`, above). `Type::error` and `Type::unknown` are made only by `Context::brokenType`, from a cause; the docs check refuses any other spelling, as for error values. `causeOfType` gives the cause back, so a broken field read becomes an error operand at once. Since a receipt is empty, any proves a message was told: the context keeps one from the first error type made. `nothing` means only "gives no value" again; code generation asserts it never meets either.
+- **Chosen over** a cause kept beside each slot, as `brokenSignature` beside the fields: fewer lines now, but two things kept in step at each slot, and a new field for each new kind of slot, so its cost grows with the design, not with what is used (rule 8).
+
 ## Building it: places with no receipt at hand (Dec 10 2026, in progress)
 
 Found while converting the checker (`error-operands`).

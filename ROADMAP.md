@@ -218,7 +218,10 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] A fit needing a copy too deep is a misfit; found by it: a scratch copy's mistake covered by itself
             - [x] Found: a default calling a function with no `->` stopped the compiler; a default's no-value told twice
         - [x] The 78 makers converted, helpers giving back receipts; the refusal joins the docs check
-    - [ ] Types left unknown after a message (`Type::nothing`, `nullopt`): each holds its receipt
+    - [ ] Types left unknown after a message hold their cause, as `Type::error` and `Type::unknown`: `unknown-types`
+        - [x] Which way: an error type made only from a cause, Rust's (the user's choice, research)
+        - [ ] `brokenType` and `causeOfType`; the docs check refuses others; lowering asserts none reach it
+        - [ ] Each place making a broken type, and each reading one from a neighbour, converted
 - [ ] A blank in a function's type, `f: () -> T`, decided first; a `T` given nothing gets a message (`fitOf` throws)
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
