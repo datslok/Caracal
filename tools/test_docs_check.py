@@ -399,6 +399,12 @@ class ErrorOperands(LayeredTest):
         root = self.layered_repo({"src/check/checker.h": self.MAKER + "// kind = OperandKind::error is made here\n"})
         self.assertEqual(docs_check.check_error_values(root), [])
 
+    # The whole check refuses it too, so a commit can't bring one in.
+    def test_the_whole_check_refuses_it(self):
+        root = self.layered_repo({"src/check/checker.h": self.MAKER, "src/check/body.cpp": (
+            "result.kind = OperandKind::error;\n")})
+        self.assertTrue(any("without a receipt" in problem for problem in docs_check.all_problems(root)))
+
 
 # A broken name is made only by `Binding::broken`, which takes a receipt, as an error operand is.
 class ErrorBindings(LayeredTest):
