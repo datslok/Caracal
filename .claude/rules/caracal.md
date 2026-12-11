@@ -28,7 +28,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `if items:`, `while n:` | conditions, `and`, `or`, `not` take true or false: `while n != 0:` | syntax.md |
 | `True`, `False` | `true`, `false`, of type `bool`; printed `true` | names.md |
 | `lambda x: k*x`, `Callable` | `x => k * x`, `(x, y) => x + y`, one value, no block; `k` is its value when the function was made; it can't change outer variables; type `f64 -> f64` | function-values.md |
-| `class C:`, `def area(self):` | `C := struct`, `C[T] := struct` (`c: C` takes any), `I := interface`, fitted by having its methods and fields; a line `implements I` inside has it checked (`implements I where T: J` for some kinds); `ThisType` in an interface is Python's `Self`; no inheritance, a field `use body: Body` embeds (`b.position`, `b.body`; embedding.md); methods inside, `area(self) := ...`, `self: mut` to change it; a field and a method never share a name | structs.md, interfaces.md |
+| `class C:`, `def area(self):` | `C := struct`, `C[T] := struct` (`c: C` takes any), `I := interface`, fitted by having its methods and fields; a line `implements I` inside has it checked (`implements I where T: J` for some kinds); `ThisType` in an interface is Python's `Self`; no inheritance, a field `use body: Body` embeds (`b.position`, `b.body`; embedding.md); methods inside, `area(self) := ...`, `self: mut` to change it; a field and a method never share a name; `check r >= 0` inside checks each build | structs.md, interfaces.md |
 | `_private` | `private` keyword; public by default; a name starting with `_` is an error | structs.md |
 | `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81`, which takes the type it meets, as `9.81` would) | names.md, syntax.md |
 | `.5`, `5.` | `0.5`, `5.0`: digits on both sides of the dot; `3e8` is a decimal | numbers.md |
@@ -47,7 +47,7 @@ Caracal reads like Python; these are the places your Python habits are wrong. Ea
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls":` | tests.md |
 
-**Keywords:** Python's spellings (but `true false`) plus `const mut struct interface private use raises test shared weak where last by keep implements ThisType`, all reserved now (names.md).
+**Keywords:** Python's spellings (but `true false`) plus `const mut struct interface private use raises test shared weak where last by keep implements ThisType check`, all reserved now (names.md).
 
 **Same as Python:** indentation (spaces only; tabs are errors; no `\` at a line's end), `#` comments, `//` floor division, `%` remainder, `/` real division (also on integers), `if`/`for`/`while`, `try:`/`except`, tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
 

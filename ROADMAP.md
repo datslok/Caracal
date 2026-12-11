@@ -267,6 +267,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] The warning: a lent method calling a name the struct hides
         - [x] The lesson on structs shows it
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
+        - [x] Decided: a `check` line in a struct, run after every build; the word reserved: `decide-checked-values`
+        - [ ] Decided: whether a field changed later is checked again
+        - [ ] `check` built: reserved, parsed, run after each build, stopping as `assert` does
 - [ ] Lists, windows and `last`
     - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
