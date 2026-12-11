@@ -308,6 +308,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: out of memory stops with a message and the stack; `xs.tryReserve(n)` later (memory.md): `decide-out-of-memory`
         - [x] Decided: a list past 1000 elements prints as a summary, `all = true` for all (lists.md): `decide-long-list-print`
         - [x] Decided: the leak report names where each leftover block was made, a short stack (memory.md): `decide-leak-report`
+        - [x] Decided: a list never gives back room on its own; `shrinkToFit()` (lists.md): `decide-no-shrinking`
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision

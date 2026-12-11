@@ -130,7 +130,7 @@ Research for phase 4's "Lists, windows and `last`" (ROADMAP.md): how others buil
   - 2-D grids one block with a shape (numpy, Julia's `Matrix`: one allocation, rows of equal length), lists of lists for ragged rows.
 - **Printing a long list** (decided Dec 12 2026: the summary): everything, as Python does (pastes back), or numpy's summary past 1000 elements (fits a screen).
 - **What the leak report names** (decided Dec 12 2026: where each block was made): a count and size (cheap, no storage per block) or each block's place of allocation (Zig's stack, Odin's source position: says where to look, a few words per block in test builds).
-- **Shrinking:** never on its own, `shrinkToFit()` asked for (Rust: no surprise reallocation in a loop that empties and refills) or when far below capacity (frees memory unasked).
+- **Shrinking** (decided Dec 12 2026: never on its own): never on its own, `shrinkToFit()` asked for (Rust: no surprise reallocation in a loop that empties and refills) or when far below capacity (frees memory unasked).
 - **A packed list of true or false:** none, bytes only (Rust's) or a separate bits type later (Julia's `BitVector`: 8× smaller, no looks into it). Packing `List[bool]` itself is left out: it breaks looks and `mut`, C++'s lesson.
 
 [folly]: https://github.com/facebook/folly/blob/main/folly/docs/FBVector.md
