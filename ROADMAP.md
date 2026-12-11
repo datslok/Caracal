@@ -280,7 +280,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: methods only inside their struct, never added from another file: `decide-outside-methods`
         - [x] Decided: a calculation always has brackets, `c.area()`; no field-like `c.area`: `decide-calculated-fields`
         - [x] Decided: `sqrt(d)` on a struct calls its method `d.sqrt()`: `decide-own-maths-functions`
-        - [ ] Built: the maths built-ins calling a struct's method of their name, `√(d)` too
+        - [x] Built: each one-input maths built-in calling a struct's method of its name, `√(d)` too: `own-maths-functions`
         - [x] Researched: `x.f()` finding a free `f(x)`: `research-method-call-syntax`
         - [x] Decided: a dot calls only the struct's methods, never a free `f(x)`: `decide-method-call-syntax`
 - [ ] Lists, windows and `last`
@@ -290,6 +290,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
     - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
+        - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)
 - [ ] The milestone: the particle box in `examples/`, the leak report empty (memory.md)
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes

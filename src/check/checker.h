@@ -1246,6 +1246,7 @@ private:
                                                      const std::vector<Operand>& arguments, std::size_t count);
     // maths.cpp: the built-in maths functions (docs/design/maths.md).
     Operand callMaths(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
+    Operand ownMaths(const Operand& callee, std::string_view name, const Operand& argument, base::Span callSpan);
     Operand decimalAnswer(program::MathsFunction function, const Operand& argument, base::Span callSpan);
     void warnNegativeSquareRoot(const Operand& argument, base::Span callSpan);
     Operand madeWhole(program::MathsFunction function, const Operand& argument, base::Span callSpan);

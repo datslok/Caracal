@@ -96,7 +96,8 @@ ordered[T: Numeric](a: T, b: T) := a < b
 # Other things a type may not be.
 # message at 21: not-asked-for: `T` can be any type, so it may have no `[ ]` (4)
 indexed[T](a: T) := a[0]
-# message at 26: mismatched-types: `sqrt` takes a number, but this is a Numeric (1)
+# message at 21: not-asked-for: `Numeric` doesn't ask for `sqrt`, so not every type that implements it has one (4)
+# help: ask for it in `Numeric`, as in `sqrt(self) -> ThisType`
 root(a: Numeric) := sqrt(a)
 # message at 28: not-callable: this can't be called; it isn't a function (1)
 built[T: Numeric](a: T) := T(1)

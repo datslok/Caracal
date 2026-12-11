@@ -84,9 +84,7 @@ Operand BodyChecker::callMaths(const Operand& callee, const std::vector<Operand>
     }
     const Operand& argument = arguments.front();
     if (!isConstant(argument) && !program::isNumber(argument.type)) {
-        return Operand::broken(context.reportError(
-            diagnostics::Kind::mismatchedTypes, argument.span,
-            std::format("`{}` takes a number, but this is {}", row->text, describe(argument.type))));
+        return ownMaths(callee, row->text, argument, callSpan);
     }
     switch (function) {
     case MathsFunction::squareRoot:
@@ -102,6 +100,39 @@ Operand BodyChecker::callMaths(const Operand& callee, const std::vector<Operand>
         break;
     }
     throw std::logic_error("an unknown maths function");
+}
+
+/*
+ * A one-input built-in given what isn't a number: a struct's method of its name, `sqrt(d)` as `d.sqrt()`, or the one a
+ * `T`'s interface asks for (the user's rule, docs/design/maths.md). Without one, told what would take it.
+ */
+Operand BodyChecker::ownMaths(const Operand& callee, std::string_view name, const Operand& argument,
+                              base::Span callSpan) {
+    const bool isPlaceholder = context.isPlaceholder(argument.type);
+    const bool isStruct =
+        !isPlaceholder && program::isBuilt(argument.type) && context.program.types.isStruct(argument.type);
+    if (isStruct || isPlaceholder) {
+        const std::optional<base::NameId> methodName = context.names.find(name);
+        const std::optional<std::uint32_t> method = methodName ? methodNamed(argument.type, *methodName) : std::nullopt;
+        if (method) {
+            const Operand called = methodOn(argument, *method, callee.span);
+            return callFunction(called, withReceiver(called, {}), callSpan);
+        }
+    }
+    if (isPlaceholder) {
+        return Operand::broken(context.reportError(
+            diagnostics::Kind::notAskedFor, callee.span, context.doesntAsk(argument.type, std::format("`{}`", name)),
+            {context.askHelp(argument.type, std::format("{}(self) -> ThisType", name))}));
+    }
+    std::vector<diagnostics::Help> help;
+    if (isStruct) {
+        const std::string_view structName = context.names.text(context.program.types.shape(argument.type).structName);
+        help.push_back(
+            {.text = std::format("a struct goes in by a method of its own, `{}(self)` inside `{}`", name, structName)});
+    }
+    return Operand::broken(context.reportError(
+        diagnostics::Kind::mismatchedTypes, argument.span,
+        std::format("`{}` takes a number, but this is {}", name, describe(argument.type)), std::move(help)));
 }
 
 /*
