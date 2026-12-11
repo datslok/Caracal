@@ -116,7 +116,6 @@ Research for phase 4's "Lists, windows and `last`" (ROADMAP.md): how others buil
 
 ## What it leaves Caracal to decide
 
-- **The handle:** three words, pointer, length and capacity (Rust, Zig, Mojo, C++: 24 bytes, a window is its first two, no extra load on indexing) or one pointer to a block headed by them (Swift: 8 bytes, a struct of lists stays small; every length read goes through memory, and the empty list needs a shared empty block).
 - **Growth:** ×2 (Rust, Swift, Mojo, GCC, Clang, Odin: fewest copies, simplest) or ×1.5 (MSVC, Zig, folly, Nim when large: less memory wasted, freed blocks reusable). And the first capacity: by element size (Rust's 8/4/1, Zig's cache line) or a fixed count (Odin 8, Nim 4).
 - **Where memory comes from:** Windows' process heap, our own allocator only on Linux and ClowderOS (Rust's, Odin's: least code on Windows, two behaviours) or our own everywhere, on pages from `NtAllocateVirtualMemory` and `mmap` (Zig's: one behaviour, leak report and alignment built once; more code to test).
 - **Alignment of a list's numbers:** 16 bytes (what the heap gives; numpy) or 64 for big lists (Julia: a cache line, an AVX-512 register, at most 63 bytes lost a list).
@@ -126,6 +125,7 @@ Research for phase 4's "Lists, windows and `last`" (ROADMAP.md): how others buil
   - `[1, 2.5]` promoted to `List[f64]` (Julia, Swift; Rust and Mojo refuse), by the numbers rule.
   - `[]` typed from later use, `xs := []` then `xs.append(1.0)` (Rust; Swift wants it on the line).
   - The list is the maths array, one type (Julia; Python with numpy and Mojo have two).
+  - The handle three words, pointer, length, capacity (Rust, Zig, Mojo, C++: 24 bytes); Swift's one pointer to a headed block, 8.
   - 2-D grids one block with a shape (numpy, Julia's `Matrix`: one allocation, rows of equal length), lists of lists for ragged rows.
 - **Printing a long list:** everything, as Python does (pastes back), or numpy's summary past 1000 elements (fits a screen).
 - **What the leak report names:** a count and size (cheap, no storage per block) or each block's place of allocation (Zig's stack, Odin's source position: says where to look, a few words per block in test builds).
