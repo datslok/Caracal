@@ -20,4 +20,12 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
   **Why:** the fewest copies, about 17 regrowths over a million appends against ×1.5's 29, and the simplest code. Its waste, up to half the room, is for big lists mostly pages never written, which Windows and Linux don't back with memory until touched *(from memory)*. Weighed: ×1.5 (Microsoft's C++, Zig, folly, Nim for big lists), about 25% unused against 36–48%, and freed blocks reusable after a few growths ([research](../research/LISTS.md), section 2).
 - **Rule (the user's, Dec 11 2026): a big list's elements start on a 64-byte boundary;** smaller ones on 16. The threshold, about 2 KB as Julia's, is one named tuning value. **Why:** a cache line and an AVX-512 load are 64 bytes, so no vector load in a loop straddles two lines, and timings stay steady from run to run; at most 63 bytes are lost a big list. Weighed: 16 everywhere (numpy), one rule, but about half the vector loads crossing a line, which modern CPUs mostly absorb *(from memory)* ([research](../research/LISTS.md), section 3).
+- **Rule (the user's, Dec 12 2026): a list past 1000 elements prints as a summary,** its first and last 3 and its length; `print(xs, all = true)` prints all of it; the 1000 is one named tuning value:
+
+  ```
+  print(linspace(0, 1, 1_000_000))
+  # [0.0, 1.0e-6, 2.0e-6, ..., 0.999998, 0.999999, 1.0] (1000000 elements)
+  ```
+
+  **Why:** a forgotten `print` in a loop would otherwise flood the terminal for seconds, and a quick look at big data stays readable, as numpy users know. Weighed: everything, as Python's lists, which can always be pasted back as code, rarely wanted at that size ([research](../research/LISTS.md), section 9).
 - **Following from earlier rules,** not decided apart: `[1, 2.5]` is a `List[f64]`, as a whole number goes wherever a decimal is expected ([numbers](numbers.md)); a 2-D grid is one block with a shape, `d[i, j]`, as [arrays](arrays.md)' broadcasting and `reshape` need, its type's name decided when grids are built; a list of lists, `List[List[f64]]`, stays for ragged rows.
