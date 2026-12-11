@@ -14,4 +14,3 @@ How `sum[T: Adds](a: T, b: T)` is read, and how a call knows what `T` is. Decide
 - **A method with blanks fits an interface** by the types asked for, joined as a call's arguments are (`checkMethodAsked`).
 - **Cost:** matching grows with the type as written, never with the argument's.
 - **A default for a `T`** is checked against the placeholders at the definition (`checkDefaults`). Left out, its filler solves its `T` from the given arguments and the defaults taken so far, this one beside them as if written (`blankDefaultType`); a blank only defaults hold is the placeholder until then (`sharedTypes`). Each `T` is bound once worked out (`bindBlanksBefore`); a default naming one that nothing in the call gives is `blank-default-unknown` at the call, and the `T` a broken name holding its receipt.
-- **Not built yet:** a `T` in a function's type, `f: T -> T`.
