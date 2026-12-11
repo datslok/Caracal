@@ -135,7 +135,7 @@ Sources: [E0382](https://doc.rust-lang.org/error_codes/E0382.html), [SE-0377][37
 - **A small value both read and changed by one call** (decided: copied first) (`ball.moveBy(ball.velocity)`): an error, by the rule as written; or the small one copied first (Rust, Swift).
 - **Files and GPU handles:** how cleanup is written, and that such a type can't be copied, though it holds no list. `close()` that can fail: optional, or required as Mojo can.
 - **When cleanup runs** (decided Dec 11 2026: memory at last use, custom cleanup at the block's end, [memory](../design/memory.md)): block's end (guards work, memory held longer), last use (least memory, guards break), or memory at last use and custom cleanup at the block's end.
-- **Naming a big element or field** (`mesh := world.meshes[3]`): a window, as a slice is; or an error offering `.copy()`. For a field also a move, if the struct isn't used again whole.
+- **Naming a big element or field** (`mesh := world.meshes[3]`; decided Dec 11 2026: a look, `mut` to change it, [memory](../design/memory.md)): a window, as a slice is; or an error offering `.copy()`. For a field also a move, if the struct isn't used again whole.
 - **A mark at the call** (`move(mut ball)`; decided: none): none, arguments only, or methods too.
 - **Changes through closures and `shared`:** a captured variable counts as an argument, or captures can't change anything. For `shared`: a run-time check, or fields read and changed only for an instant, never lent as `mut`.
 - **Moving out of a `mut` parameter:** allowed if refilled before the end, or never, with a `swap`.
