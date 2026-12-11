@@ -415,6 +415,10 @@ std::string describe(program::Type type) {
     switch (type) {
     case program::Type::nothing:
         return "nothing";
+    // Silent wherever met, so never in a message; said plainly if one slips through.
+    case program::Type::error:
+    case program::Type::unknown:
+        return "an unknown type";
     case program::Type::boolean:
         return "a bool";
     default:

@@ -206,7 +206,7 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] The backup hook blocks any write into /tmp or above the repo, not only copies (hooks.md): `backup-hook-writes`
 - [x] A hook refuses tests run after a build not joined by && (hooks.md): `tests-after-failed-build`
     - [x] Found by it: a pipe after a test, not the build, no longer breaks the build's `&&`
-- [ ] Every error value carries a receipt only telling an error gives ([research](docs/research/ERROR_RECEIPTS.md)): `error-receipts`
+- [x] Every error value carries a receipt only telling an error gives ([research](docs/research/ERROR_RECEIPTS.md)): `error-receipts`
     - [x] Telling an error gives a receipt; a message held for later is a promise, kept or dropped by another receipt
     - [x] Error operands, and each broken flag, role and binding they come of, hold a receipt: `error-operands`
         - [x] `Operand::broken`, the one maker; `Context::reportError`; the docs check's refusal, written and tested
@@ -218,7 +218,11 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] A fit needing a copy too deep is a misfit; found by it: a scratch copy's mistake covered by itself
             - [x] Found: a default calling a function with no `->` stopped the compiler; a default's no-value told twice
         - [x] The 78 makers converted, helpers giving back receipts; the refusal joins the docs check
-    - [ ] Types left unknown after a message (`Type::nothing`, `nullopt`): each holds its receipt
+    - [x] Types left unknown after a message hold their cause, as `Type::error` and `Type::unknown`: `unknown-types`
+        - [x] Which way: an error type made only from a cause, Rust's (the user's choice, research)
+        - [x] `BrokenTypes` (broken_types.h) makes them and gives the cause back; the docs check refuses others
+        - [x] Parameters, fields, a struct holding itself and return types hold broken types; the neighbour fields gone
+        - [x] Found: a field holding its struct was asked for at a call; a broken base case told recursion too
 - [ ] A blank in a function's type, `f: () -> T`, decided first; a `T` given nothing gets a message (`fitOf` throws)
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`

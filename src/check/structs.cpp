@@ -49,10 +49,9 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
     const auto found = std::ranges::find(shape.names, wanted);
     if (found != shape.names.end()) {
         const auto field = static_cast<std::uint32_t>(found - shape.names.begin());
-        // A field's type read wrong broke its struct's first line.
-        return shape.parts[field] == Type::nothing
-                   ? Operand::broken(structInfo(whole.type).brokenSignature.value(), span)
-                   : readPart(whole, field, span);
+        // A field's type read wrong holds why.
+        return isBroken(shape.parts[field]) ? Operand::broken(context.brokenTypes.causeOf(shape.parts[field]), span)
+                                            : readPart(whole, field, span);
     }
     const base::Span nameSpan = context.nodeSpan(node);
     if (const std::optional<std::uint32_t> method = methodNamed(whole.type, wanted)) {

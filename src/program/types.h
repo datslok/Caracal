@@ -16,6 +16,10 @@ namespace program {
 enum class Type : std::uint16_t {
     // What a call that gives no value gives, such as print(1).
     nothing,
+    // A type that couldn't be worked out, holding why: after a message, or waiting for a call. Made only by the
+    // checker's BrokenTypes, from the cause (docs/research/ERROR_RECEIPTS.md); never reaches lowering.
+    error,
+    unknown,
     i8,
     i16,
     i32,

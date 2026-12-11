@@ -86,8 +86,8 @@ BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vec
         return {.unknown = called.brokenSignature};
     }
     if (called.returnWritten) {
-        const std::optional<Type> written = context.writtenReturn(called, types);
-        return written ? Given{.type = written} : Given{.unknown = called.brokenReturn.value()};
+        const Type written = context.writtenReturn(called, types).value();
+        return isBroken(written) ? Given{.unknown = context.brokenTypes.causeOf(written)} : Given{.type = written};
     }
     const bool everyTypeWritten = std::ranges::all_of(called.parameterTypes, &std::optional<Type>::has_value);
     // An uncalled body makes no copy, as at its calls.

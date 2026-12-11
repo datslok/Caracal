@@ -2,6 +2,8 @@
 
 #include <llvm/IR/DerivedTypes.h>
 
+#include <stdexcept>
+
 namespace lower {
 
 using program::Type;
@@ -70,6 +72,10 @@ llvm::Type* Types::made(Type type) {
     switch (type) {
     case Type::nothing:
         return llvm::Type::getVoidTy(context);
+    case Type::error:
+    case Type::unknown:
+        // A message stops the build before lowering, and an unknown type lives only in bodies joining no program.
+        throw std::logic_error("a broken type reached lowering");
     case Type::f32:
         return llvm::Type::getFloatTy(context);
     case Type::f64:

@@ -106,8 +106,9 @@ std::string firstLine(const Context& context, const FunctionInfo& info, const st
 
 // The first line with every type written; the return type `...` when no `return` gave one, then not a fix.
 std::optional<diagnostics::Help> typesHelp(const Context& context, const CopyInfo& copy) {
-    std::optional<std::string> returns =
-        copy.returnType ? spelling(context, *copy.returnType) : std::optional<std::string>();
+    std::optional<std::string> returns = copy.returnType && !isBroken(*copy.returnType)
+                                             ? spelling(context, *copy.returnType)
+                                             : std::optional<std::string>();
     // What a blank is in this copy goes by the blank's name, so the line holds for every call.
     const FunctionInfo& definition = context.functions[copy.definition];
     const std::vector<Type> blanks = context.blankTypes(definition, copy.parameterTypes, copy.given);

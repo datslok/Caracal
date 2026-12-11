@@ -4,6 +4,7 @@
 
 #include "base/big_integer.h"
 #include "base/interner.h"
+#include "check/broken_types.h"
 #include "check/options.h"
 #include "check/scopes.h"
 #include "check/tree_shape.h"
@@ -151,9 +152,8 @@ struct FunctionInfo {
     // A parameter had a wrong type, or a struct's field couldn't be read: its calls are accepted in silence.
     std::optional<ErrorCause> brokenSignature = std::nullopt;
     bool returnWritten = false;
-    // Unknown when written wrong: then the cause of the message told.
+    // A broken type when written wrong, holding the cause of the message told.
     std::optional<program::Type> writtenReturnType = std::nullopt;
-    std::optional<ErrorCause> brokenReturn = std::nullopt;
     // The bindings its name got: false for a second definition of a name.
     bool bound = false;
     // Its copies, in the order made, each a CopyInfo.
@@ -235,7 +235,6 @@ struct CopyInfo {
     // Known once written, or once a return settles it, or once its body is checked; unknown when it couldn't be worked
     // out: then the cause.
     std::optional<program::Type> returnType = std::nullopt;
-    std::optional<ErrorCause> returnUnknown = std::nullopt;
     // A body still open whose returns so far were all written numbers or tuples: the type they take, `1` an i64 and
     // `(1, 2.5)` an (i64, f64), which a call of itself settles (docs/design/functions.md).
     std::optional<program::Type> returnGuess = std::nullopt;
@@ -535,6 +534,8 @@ struct Context {
     diagnostics::Collector& collector;
     program::Program program;
     Scopes scopes;
+    // A type read wrong is an error type holding why; this makes and reads them.
+    BrokenTypes brokenTypes;
     // The definitions, in file order, then the unnamed functions as they are made: a deque, so one being read stays
     // where it is.
     std::deque<FunctionInfo> functions;
@@ -761,6 +762,7 @@ public:
     void showNames();
     // Ends the body: its returns worked out and checked, its ranges in the program filled in.
     void finish();
+    ErrorCause unknownReturnCause();
     // Works out one of the script's consts, from its statement; for a checker with no body of its own.
     void workOutScriptConst(std::uint32_t id);
     // interfaces.cpp: whether a struct fits an interface it says it does, told if not; or a body to check first. For a

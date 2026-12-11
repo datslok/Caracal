@@ -406,6 +406,40 @@ class ErrorOperands(LayeredTest):
         self.assertTrue(any("without a receipt" in problem for problem in docs_check.all_problems(root)))
 
 
+# A type left unknown after a message is made only by `BrokenTypes::make`, from a cause. A type is a whole value,
+# so any spelling of it is a making but a comparison and a `case`.
+class ErrorTypes(LayeredTest):
+    MAKER = ("program::Type BrokenTypes::make(ErrorCause cause) {\n"
+             "    if (const auto* receipt = std::get_if<diagnostics::Reported>(&cause)) {\n"
+             "        return program::Type::error;\n"
+             "    }\n"
+             "    return program::Type::unknown;\n")
+
+    def test_the_maker_alone_passes(self):
+        root = self.layered_repo({"src/check/broken_types.cpp": self.MAKER, "src/check/body.cpp": (
+            "if (type == Type::error || other != program::Type::unknown) {\n"
+            "case Type::error:\n"
+            "case program::Type::unknown:\n"
+            "// Type::error stands for a type written wrong\n")})
+        self.assertEqual(docs_check.check_error_values(root), [])
+
+    def test_any_other_making_is_named_with_its_line(self):
+        root = self.layered_repo({"src/check/broken_types.cpp": self.MAKER, "src/check/body.cpp": (
+            "int a = 1;\n"
+            "return Type::error;\n"
+            "types.push_back(program::Type::unknown);\n"
+            "const Type type = broken ? Type::error : Type::i64;\n"
+            "info.parameterTypes[field] = Type::unknown;\n")})
+        problems = docs_check.check_error_values(root)
+        self.assertEqual([problem.split(":")[1] for problem in problems], ["2", "3", "4", "5"], problems)
+        self.assertIn("BrokenTypes::make", problems[0])
+
+    # Each kind once in its maker; a second there is a way round it.
+    def test_a_second_making_in_the_makers_file_is_named(self):
+        root = self.layered_repo({"src/check/broken_types.cpp": self.MAKER + "Type spare = Type::error;\n"})
+        self.assertEqual(len(docs_check.check_error_values(root)), 1)
+
+
 # A broken name is made only by `Binding::broken`, which takes a receipt, as an error operand is.
 class ErrorBindings(LayeredTest):
     MAKER = ("struct Binding {\n"

@@ -299,8 +299,9 @@ TypeRead tupleTypeAt(Context& context, const TreeShape& shape, std::uint32_t tup
         const TypeRead type = typeAt(context, shape, named ? root - 1 : root);
         if (!type) {
             broken = broken.value_or(type.error());
+            continue;
         }
-        built.parts.push_back(type.value_or(Type::nothing));
+        built.parts.push_back(*type);
         names.push_back(name);
     }
     if (broken) {
@@ -385,7 +386,9 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, const FunctionInf
                                                                    "a blank in a function's type isn't built yet");
             broken = broken.value_or(told);
         }
-        built.parts.push_back(type.value_or(Type::nothing));
+        if (type) {
+            built.parts.push_back(*type);
+        }
     }
     if (broken) {
         return std::unexpected(*broken);
@@ -565,7 +568,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
             info.breakSignature(read.error());
         }
         signature = read ? std::optional(*read) : std::nullopt;
-        type = signature ? std::nullopt : std::optional(Type::nothing);
+        type = read ? std::nullopt : std::optional(context.brokenTypes.make(read.error()));
     } else if (typed && !interface) {
         type = bareStructAt(context, info, annotation - 1);
         if (!type) {
@@ -573,10 +576,10 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
             if (!read) {
                 info.breakSignature(read.error());
             }
-            type = read ? std::optional(*read) : std::nullopt;
+            type = read ? *read : context.brokenTypes.make(read.error());
         }
-        pattern = type && context.holdsBlank(info, *type) ? type : std::nullopt;
-        type = pattern ? std::nullopt : std::optional(type.value_or(Type::nothing));
+        pattern = context.holdsBlank(info, *type) ? type : std::nullopt;
+        type = pattern ? std::nullopt : type;
     }
     std::optional<parse::NodeRange> defaultNodes;
     if (defaulted) {
@@ -653,7 +656,7 @@ void readSelf(Context& context, FunctionInfo& info) {
     const std::optional<Type> written = info.parameterTypes.front();
     const std::optional<Type> pattern = info.parameterPatterns.front();
     const bool otherType =
-        (written && *written != Type::nothing && *written != *info.methodOf) || (pattern && *pattern != *info.methodOf);
+        (written && !isBroken(*written) && *written != *info.methodOf) || (pattern && *pattern != *info.methodOf);
     if (otherType || info.parameterInterfaces.front() || info.parameterSignatures.front()) {
         context.report(diagnostics::Kind::methodNeedsSelf, info.parameterSpans.front(),
                        std::format("`self` is always {} here, so it needs no type", context.describe(*info.methodOf)));
@@ -710,8 +713,7 @@ void readSignature(Context& context, FunctionInfo& info) {
     if (context.node(last).kind == parse::NodeKind::returnType) {
         info.returnWritten = true;
         const TypeRead read = typeAt(context, shape, last - 1);
-        info.writtenReturnType = read ? std::optional(*read) : std::nullopt;
-        info.brokenReturn = read ? std::nullopt : std::optional(read.error());
+        info.writtenReturnType = read ? *read : context.brokenTypes.make(read.error());
     }
     for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
         // An unnamed function in a default has inputs of its own.
@@ -857,14 +859,17 @@ void checkAsked(Context& context, InterfaceInfo& interface, FunctionInfo& asked)
     } else if (!asked.brokenSignature && !std::ranges::contains(asked.parameterTypes, context.thisType())) {
         refuse(asked.nameSpan, "an operator in an interface has `ThisType` on some side");
     }
-    if (asked.asksWritten && asked.writtenReturnType && *asked.writtenReturnType != context.thisType()) {
+    const bool returnBroken = asked.writtenReturnType && isBroken(*asked.writtenReturnType);
+    if (asked.asksWritten && asked.writtenReturnType && !returnBroken &&
+        *asked.writtenReturnType != context.thisType()) {
         refuse(asked.nameSpan, std::format("this line says what can be a `ThisType`: `{} -> ThisType`",
                                            context.names.text(asked.name)));
     }
-    for (const std::optional<ErrorCause>& cause : {asked.brokenSignature, asked.brokenReturn}) {
-        if (cause) {
-            interface.brokenBy = interface.brokenBy.value_or(*cause);
-        }
+    if (asked.brokenSignature) {
+        interface.brokenBy = interface.brokenBy.value_or(*asked.brokenSignature);
+    }
+    if (returnBroken) {
+        interface.brokenBy = interface.brokenBy.value_or(context.brokenTypes.causeOf(*asked.writtenReturnType));
     }
 }
 
@@ -917,7 +922,7 @@ void readStructBlanks(Context& context, std::uint32_t definition) {
     }
 }
 
-// A field's type, each blank in it its placeholder; nothing for one written wrong.
+// A field's type, each blank in it its placeholder; a broken type for one written wrong.
 Type fieldType(const FunctionInfo& info, std::size_t field) {
     const std::optional<Type> pattern = info.parameterPatterns[field];
     return pattern ? *pattern : info.parameterTypes[field].value_or(Type::nothing);
@@ -1061,8 +1066,6 @@ void reportStructsHoldingThemselves(Context& context) {
             std::vector<std::uint32_t> inField;
             addStructsHeld(context, fieldType(info, field), inField);
             if (std::ranges::find(inField, looped) != inField.end()) {
-                info.parameterTypes[field] = Type::nothing;
-                info.parameterPatterns[field] = std::nullopt;
                 if (!told) {
                     const std::string_view name = context.names.text(context.functions[looped].name);
                     const std::string through =
@@ -1070,6 +1073,8 @@ void reportStructsHoldingThemselves(Context& context) {
                     told = context.reportError(diagnostics::Kind::structHoldsItself, info.parameterSpans[field],
                                                std::format("`{}` would hold itself{}, without end", name, through));
                 }
+                info.parameterTypes[field] = context.brokenTypes.make(*told);
+                info.parameterPatterns[field] = std::nullopt;
             }
             fields.push_back(fieldType(info, field));
         }
@@ -1305,6 +1310,7 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
                        .collector = collector,
                        .program = {},
                        .scopes = Scopes(names.size()),
+                       .brokenTypes = {},
                        .functions = {},
                        .copies = {},
                        .openBodies = {},

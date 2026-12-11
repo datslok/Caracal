@@ -1662,7 +1662,10 @@ TypeRead BodyChecker::returnTypeOf(std::uint32_t called) {
         }
     }
     if (!copied.returnType) {
-        return std::unexpected(copied.returnUnknown.value());
+        throw std::logic_error("a return type asked of a copy not yet checked");
+    }
+    if (isBroken(*copied.returnType)) {
+        return std::unexpected(context.brokenTypes.causeOf(*copied.returnType));
     }
     return *copied.returnType;
 }

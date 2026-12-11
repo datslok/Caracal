@@ -18,6 +18,7 @@ add_executable(tests
     blank_method_test.cpp
     blank_operator_test.cpp
     big_integer_test.cpp
+    broken_type_test.cpp
     stage_times_test.cpp
     time_report_test.cpp
     diagnostics_test.cpp

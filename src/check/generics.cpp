@@ -98,11 +98,11 @@ std::optional<Type> Context::writtenReturn(const FunctionInfo& info, const std::
 
 // The return type this body's returns must meet; none when unknown, as a `T` is in a body nothing called.
 std::optional<Type> BodyChecker::writtenReturn() const {
-    if (copy) {
-        return context.copies[*copy].returnType;
+    const std::optional<Type> written = copy ? context.copies[*copy].returnType : info->writtenReturnType;
+    if (!written || isBroken(*written) || (!copy && context.holdsBlank(*info, *written))) {
+        return std::nullopt;
     }
-    const std::optional<Type> written = info->writtenReturnType;
-    return written && context.holdsBlank(*info, *written) ? std::nullopt : written;
+    return written;
 }
 
 // Each blank's name a type while its function's body or defaults are checked; with no types, as in a body nothing
