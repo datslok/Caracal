@@ -928,16 +928,6 @@ Type fieldType(const FunctionInfo& info, std::size_t field) {
     return pattern ? *pattern : info.parameterTypes[field].value_or(Type::nothing);
 }
 
-// A `check` line; in a struct with a blank it waits (docs/design/checks.md).
-void readCheck(Context& context, FunctionInfo& info, std::uint32_t line) {
-    if (info.blanks.empty()) {
-        info.checks.push_back(line);
-        return;
-    }
-    context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(line),
-                   "a check in a struct with a blank isn't built yet");
-}
-
 // A struct's fields, which also become its type's; a line that couldn't be read may be a field, so its struct's
 // mistakes stay silent. A mistake inside a method's body is the method's own.
 void readFields(Context& context, FunctionInfo& info) {
@@ -960,7 +950,7 @@ void readFields(Context& context, FunctionInfo& info) {
         } else if (context.node(line).kind == parse::NodeKind::implementsLine) {
             readImplements(context, info, {.begin = shape.subtreeBegin(line), .end = line + 1});
         } else if (context.node(line).kind == parse::NodeKind::checkLine) {
-            readCheck(context, info, line);
+            info.checks.push_back(line);
         } else {
             // A line that couldn't be read.
             info.breakSignature(context.tree.errorReceipts.at({.value = line}));
@@ -1105,18 +1095,19 @@ std::unique_ptr<BodyChecker> startBody(Context& context, std::uint32_t copy) {
     // A filler queued its defaults itself.
     if (opened.given.empty()) {
         const FunctionInfo& info = context.functions[opened.definition];
-        // Where it is written its defaults come too, for the helpers they call; their values are left unused.
-        for (std::size_t index = 0; info.writtenCopy == copy && index < info.defaults.size(); ++index) {
-            if (info.defaults[index] && !info.brokenDefaults[index]) {
-                checker->queue(*info.defaults[index]);
-            }
-        }
+        // A struct's defaults are checked on their own (checkDefaults).
         if (opened.checks) {
             const TreeShape shape(context.tree, info.nodes);
             for (const std::uint32_t line : info.checks) {
                 checker->queue({.begin = shape.subtreeBegin(line - 1), .end = line});
             }
             return checker;
+        }
+        // Where it is written its defaults come too, for the helpers they call; their values are left unused.
+        for (std::size_t index = 0; info.writtenCopy == copy && index < info.defaults.size(); ++index) {
+            if (info.defaults[index] && !info.brokenDefaults[index]) {
+                checker->queue(*info.defaults[index]);
+            }
         }
         checker->queue({.begin = info.bodyBegin, .end = info.nodes.end - 1});
     }
@@ -1252,6 +1243,11 @@ void checkWhereWritten(Context& context) {
             const std::optional<std::uint32_t> made = context.copyFor(definition, standIns);
             context.functions[definition].writtenCopy = made;
         }
+        // A struct with a blank: its checks, `low <= high` for any `T` that fits, told once for every kind.
+        const FunctionInfo& info = context.functions[definition];
+        if (info.builds && !info.blanks.empty() && !info.checks.empty() && !info.brokenSignature) {
+            context.makeCheckCopy(definition, context.program.types.shape(*info.builds).parts);
+        }
     }
     checkWaitingCopies(context);
     checkUncalledUnnamed(context);
@@ -1369,7 +1365,8 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
     }
     for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
         const FunctionInfo& info = context.functions[id];
-        if (info.builds && !info.oneKindOf && !info.checks.empty() && !info.brokenSignature) {
+        // A struct with a blank: each kind's, made by its first build (BodyChecker::checksOf).
+        if (info.builds && info.blanks.empty() && !info.oneKindOf && !info.checks.empty() && !info.brokenSignature) {
             context.makeCheckCopy(id, context.program.types.shape(*info.builds).parts);
         }
     }

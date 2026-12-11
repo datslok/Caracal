@@ -97,12 +97,24 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
         span);
 }
 
-// The copy running a struct's checks (docs/design/checks.md); none for a struct without any, or for anything else.
-std::optional<std::uint32_t> BodyChecker::checksOf(Type type) const {
+/*
+ * The copy running a struct's checks (docs/design/checks.md); none for a struct without any, or for anything else. A
+ * kind's, `Pair[f64]`'s, is made by the first build or change met, `at`, so the cost grows with the kinds used; a body
+ * emitting nothing for the program calls none, as its kinds may hold a `T`.
+ */
+std::optional<std::uint32_t> BodyChecker::checksOf(Type type, base::Span at) {
     if (!program::isBuilt(type) || context.isPlaceholder(type) || !context.program.types.isStruct(type)) {
         return std::nullopt;
     }
-    return context.functions[context.program.types.shape(type).definition].checkCopy;
+    const auto kind = context.kinds.find(type);
+    if (kind == context.kinds.end()) {
+        return context.functions[context.program.types.shape(type).definition].checkCopy;
+    }
+    const FunctionInfo& info = context.functions[kind->second];
+    if (info.checkCopy || info.checks.empty() || info.brokenSignature || scratch || uncalledBody) {
+        return info.checkCopy;
+    }
+    return context.makeCheckCopy(kind->second, context.program.types.shape(type).parts, at, copy);
 }
 
 // The checks called with each field's value, `at` the place a failure's call stack shows.
@@ -114,10 +126,10 @@ void BodyChecker::callChecks(std::uint32_t checks, const std::vector<program::In
 }
 
 // Every field given, each fitting its type: the struct's value, its checks run on it, `at` its name in the call.
-Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields, base::Position at) {
+Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields, base::Span at) {
     const Type type = *called.builds;
     const program::InstructionId made = makeTuple(fields, type);
-    if (const std::optional<std::uint32_t> checks = checksOf(type)) {
+    if (const std::optional<std::uint32_t> checks = checksOf(type, at)) {
         const std::vector<Type>& fieldTypes = context.program.types.shape(type).parts;
         std::vector<program::InstructionId> values;
         for (std::size_t field = 0; field < fieldTypes.size(); ++field) {
@@ -126,7 +138,7 @@ Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<O
                                    .first = made.value,
                                    .second = static_cast<std::uint32_t>(field)}));
         }
-        callChecks(*checks, values, at);
+        callChecks(*checks, values, at.start);
     }
     return valueOperand(made, type, {});
 }
@@ -136,8 +148,7 @@ Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<O
  * fields read where they lie; with `whole`, of the part too, which a `mut` call may have changed inside. One reached
  * through a `mut` parameter is its caller's, checked when the call returns. Grows with the path, not the struct.
  */
-void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint32_t>& path, bool whole,
-                               base::Position at) {
+void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint32_t>& path, bool whole, base::Span at) {
     const program::Local& changed = body().locals[program::LocalId{.value = local}];
     if (changed.byAddress || (!whole && path.empty())) {
         return;
@@ -147,7 +158,7 @@ void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint3
         held.push_back(context.program.types.shape(held.back()).parts[part]);
     }
     for (std::size_t depth = whole ? path.size() + 1 : path.size(); depth-- > 0;) {
-        const std::optional<std::uint32_t> checks = checksOf(held[depth]);
+        const std::optional<std::uint32_t> checks = checksOf(held[depth], at);
         if (!checks) {
             continue;
         }
@@ -160,7 +171,7 @@ void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint3
             values.push_back(
                 emit({.op = Op::readPlace, .type = fieldTypes[field], .first = local, .second = addPath(fieldPath)}));
         }
-        callChecks(*checks, values, at);
+        callChecks(*checks, values, at.start);
     }
 }
 

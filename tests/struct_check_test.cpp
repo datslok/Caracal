@@ -213,3 +213,30 @@ called from program.car:16:1
 )");
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
 }
+
+// A struct with a blank checks each kind built, `Pair[i64]` and `Pair[f64]` alike: a build, and a line changing a
+// field.
+TEST(aStructWithABlankChecksEachKind) {
+    const std::string source = R"(Pair[T: Ordered] := struct
+    low: T
+    high: T
+    check low <= high
+
+print(Pair(1, 2), Pair(0.5, 1.5))
+)";
+    const ProgramRun fine = buildAndRun("checkKindsFine", source);
+    CHECK_EQUAL(fine.output, "Pair(low = 1, high = 2) Pair(low = 0.5, high = 1.5)\n");
+    CHECK_EQUAL(fine.exitCode, 0);
+    const ProgramRun whole = buildAndRun("checkKindWhole", source + "print(Pair(3, 1))\n");
+    CHECK_EQUAL(whole.errors, R"(error at run time: check failed: low <= high
+ --> program.car:4:11 in Pair.check
+called from program.car:7:7
+)");
+    CHECK_EQUAL(whole.exitCode, runtimeErrorExitCode);
+    const ProgramRun changed = buildAndRun("checkKindChanged", source + "p := Pair(0.5, 1.0)\np.low = 2.0\n");
+    CHECK_EQUAL(changed.errors, R"(error at run time: check failed: low <= high
+ --> program.car:4:11 in Pair.check
+called from program.car:8:1
+)");
+    CHECK_EQUAL(changed.exitCode, runtimeErrorExitCode);
+}

@@ -652,7 +652,15 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
         }
         return emit({.op = Op::readLocal, .type = operand.type, .first = operand.id});
     case OperandKind::writtenTuple:
-        return operand.given.empty() ? makeTuple(operand.writtenParts, type) : buildWritten(operand, type);
+        if (!operand.given.empty()) {
+            return buildWritten(operand, type);
+        }
+        // A struct, `Pair(3, 1)` made a Pair[i64] once met, is built as any, its checks run.
+        if (context.program.types.isStruct(type)) {
+            const FunctionInfo& built = context.functions[context.structDefinition(type)];
+            return {.value = buildStruct(built, operand.writtenParts, operand.span).id};
+        }
+        return makeTuple(operand.writtenParts, type);
     case OperandKind::writtenChoice:
         makeWrittenChoice(operand, type);
         return {.value = operand.id};
@@ -1810,7 +1818,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                                      : valueOperand(emit({.op = Op::call, .type = type}), type, {});
     }
     if (called.builds && !leavesDefaultOut) {
-        return buildStruct(called, arguments.values, callee.span.start);
+        return buildStruct(called, arguments.values, callee.span);
     }
     const std::vector<Type> key = copyKey(called, arguments).value();
     const std::optional<std::uint32_t> made =
@@ -1856,7 +1864,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     for (std::size_t index = 0; index < arguments.values.size(); ++index) {
         const Operand& argument = arguments.values[index];
         if (muts[index]) {
-            checkChanged(argument.placeLocal.value_or(argument.id), argument.placePath, true, callee.span.start);
+            checkChanged(argument.placeLocal.value_or(argument.id), argument.placePath, true, callee.span);
         }
     }
     if (returns == Type::nothing) {

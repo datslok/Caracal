@@ -24,8 +24,19 @@ Counter := struct
 Pair[T] := struct
     first: T
     second: T
-    # message at 5: not-built-yet: a check in a struct with a blank isn't built yet (5)
-    check first != second
+    # message at 17: not-asked-for: `T` can be any type, so it may have no `<` (1)
+    # help: give `T` a condition: `[T: Ordered]`
+    check first < second
+
+# Checked where written, so two kinds built give one message.
+twoKinds := (Pair(1, 2), Pair(0.5, 1.5))
+
+Sorted[T: Ordered] := struct
+    low: T
+    high: T
+    # message at 11: not-a-bool: `low` is a T, not a bool (3)
+    # help: compare it, as in `low != 0`
+    check low
 
 const scale := 2.0
 

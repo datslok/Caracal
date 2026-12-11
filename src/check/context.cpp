@@ -35,17 +35,24 @@ std::uint32_t Context::copyDepth(std::uint32_t definition, std::optional<std::ui
     return 1;
 }
 
-std::uint32_t Context::makeCheckCopy(std::uint32_t definition, std::vector<program::Type> fieldTypes) {
+std::uint32_t Context::makeCheckCopy(std::uint32_t definition, std::vector<program::Type> fieldTypes,
+                                     std::optional<base::Span> madeBy, std::optional<std::uint32_t> madeIn) {
     FunctionInfo& info = functions[definition];
-    const program::FunctionId function = program.functions.push(
-        {.name = names.find("check").value(), .structName = info.name, .at = info.nameSpan.start});
+    program::FunctionId function;
+    if (!checkingWritten) {
+        function = program.functions.push(
+            {.name = names.find("check").value(), .structName = info.name, .at = info.nameSpan.start});
+    }
     const auto id = static_cast<std::uint32_t>(copies.size());
     copies.push_back({.definition = definition,
+                      .scratch = checkingWritten,
                       .function = function,
                       .parameterTypes = std::move(fieldTypes),
                       .returnType = program::Type::nothing,
-                      .checks = true});
-    info.checkCopy = id;
+                      .checks = true,
+                      .madeBy = madeBy,
+                      .madeIn = madeIn});
+    (checkingWritten ? info.writtenCopy : info.checkCopy) = id;
     return id;
 }
 
@@ -139,7 +146,10 @@ bool isWrittenCopy(const CopyInfo& copy) {
 std::optional<diagnostics::Reported> toldWhereWritten(const Context& context, std::uint32_t failing) {
     std::optional<diagnostics::Reported> failed = std::nullopt;
     for (std::optional<std::uint32_t> at = failing; at; at = context.copies[*at].madeIn) {
-        const FunctionInfo& definition = context.functions[context.copies[*at].definition];
+        const FunctionInfo& own = context.functions[context.copies[*at].definition];
+        // A kind's checks, `Pair[f64]`'s, are its struct's, checked where written.
+        const FunctionInfo& definition =
+            context.copies[*at].checks && own.oneKindOf ? context.functions[*own.oneKindOf] : own;
         failed = failed ? failed : definition.failedWhereWritten;
         const auto unnamed = context.unnamedFailedWhereWritten.find(definition.nodes.begin);
         if (definition.isUnnamed && unnamed != context.unnamedFailedWhereWritten.end()) {

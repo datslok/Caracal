@@ -218,3 +218,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - One helper, `checkChanged`, walks the changed part's path and calls each struct's checks, innermost first, reading the fields where they lie: hooked into a field's write and into each `mut` argument after its call. A local passed by address is skipped, which gives the user's "checked when the function returns" for nothing extra.
 - `a, b = ...` changes whole variables only, so it needs no check of its own yet.
 - A test first missed the order (the inner change broke only the inner check); changed to break both, then planted.
+
+### `check-in-generic-structs` (Dec 11 2026)
+
+- A struct with a blank gets a check copy per kind, made by its first build, and one scratch copy where written, so a mistake in a check is told once about `T` however many kinds are built.
+- Found by the test: a written `Pair(3, 1)`, which waits for the kind it meets, was made as a bare tuple and skipped its checks; it now goes through `buildStruct`.
+- Seen: a `T` in a check that isn't a bool gets the help "compare it, as in `low != 0`", which a `T` can't do; told to the user, not changed.

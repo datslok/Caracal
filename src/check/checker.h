@@ -603,8 +603,11 @@ struct Context {
                                          std::optional<std::uint32_t> caller = std::nullopt,
                                          const std::vector<bool>& given = {});
     std::uint32_t copyDepth(std::uint32_t definition, std::optional<std::uint32_t> caller) const;
-    // The copy running a struct's checks, its fields' types given: a function named `Range.check` in the call stack.
-    std::uint32_t makeCheckCopy(std::uint32_t definition, std::vector<program::Type> fieldTypes);
+    // The copy running a struct's checks, its fields' types given: a function named `Range.check` in the call stack;
+    // scratch while checking where written. A kind's, `Pair[f64]`'s, is made by its first build.
+    std::uint32_t makeCheckCopy(std::uint32_t definition, std::vector<program::Type> fieldTypes,
+                                std::optional<base::Span> madeBy = std::nullopt,
+                                std::optional<std::uint32_t> madeIn = std::nullopt);
 
     // A mistake in the body being checked; inside a copy a call made, held to be merged with its alike. An error's
     // receipt: told, held, or one an earlier message already gave.
@@ -1018,10 +1021,10 @@ private:
     const FunctionInfo& structInfo(program::Type type) const;
     Operand structComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand fieldNamed(std::uint32_t node, const Operand& whole, base::Span span);
-    Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields, base::Position at);
-    std::optional<std::uint32_t> checksOf(program::Type type) const;
+    Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields, base::Span at);
+    std::optional<std::uint32_t> checksOf(program::Type type, base::Span at);
     void callChecks(std::uint32_t checks, const std::vector<program::InstructionId>& fields, base::Position at);
-    void checkChanged(std::uint32_t local, const std::vector<std::uint32_t>& path, bool whole, base::Position at);
+    void checkChanged(std::uint32_t local, const std::vector<std::uint32_t>& path, bool whole, base::Span at);
     // One `check` line's condition, left by its range: true, or the program stops.
     void takeCheck();
     Operand buildKind(const Operand& callee, const OrderedArguments& arguments, const std::vector<Operand>& written,
