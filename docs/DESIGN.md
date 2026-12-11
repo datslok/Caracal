@@ -77,6 +77,7 @@ To decide, roughly in this order:
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them; what is an error until then: [functions as values](design/function-values.md)
 - Whether the first value of `a if c else b` settles a function's type as a `return` above a call of itself does, so `fact(n) := 1 if n < 2 else (n * fact(n - 1))` needs no `-> i64` ([functions](design/functions.md)); until decided it does
 - Whether `:=` of a variable, `=` or a comma may end a line that goes on without brackets ([lines](design/lines.md)); until decided an error
+- A pipe, `data |> clip(0, 1) |> smooth(3)` meaning `smooth(clip(data, 0, 1), 3)`, for chains of plain functions: weighed once lists give real chains ([research](research/METHOD_CALL_SYNTAX.md))
 - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
 - What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built
 - A function that ends by calling itself, endlessly: at `-O2` LLVM makes it a loop, which hangs instead of running out of stack ([building](design/building.md))
