@@ -15,7 +15,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `expressions.cpp` | Operands, written numbers, operators, comparisons, calls |
 | `arguments.cpp` | A call's arguments matched to its parameters |
 | `defaults.cpp` | Defaults checked at the definition, and the fillers of left-out ones |
-| `structs.cpp` | A struct built, then its checks run: a copy of the struct per struct with `check` lines (`makeCheckCopy`), its fields its parameters, so a check reads them bare as a default does; its body each line's condition and an `Op::checkHolds`, called after every build with the built fields; shown `Bounds.check` in the call stack |
+| `structs.cpp` | Structs built and compared, and their checks run ([structs.md](structs.md)) |
 | `powers.cpp` | `^` and `fastPower` |
 | `empty_intervals.cpp` | Warnings for written intervals and ranges holding nothing |
 | `maths.cpp` | The built-in maths functions: their one list of names, each call checked, written arguments worked out |
