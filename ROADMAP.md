@@ -293,6 +293,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")
         - [x] Decided: memory freed after its last use, visible cleanup at the block's end (memory.md): `decide-cleanup-time`
         - [x] Decided: a named element or field is a look, `row := mut grid[1]` to change it (memory.md): `decide-element-names`
+        - [x] Decided: `a := mut ps[i]` beside `b := ps[j]` stops if `i == j`, as calls do (memory.md): `decide-two-elements`
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
