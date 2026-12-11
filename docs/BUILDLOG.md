@@ -190,3 +190,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Left: broken locals keep their map, guarded where made; untyped stand-ins stay `nothing` with `unknown()`, no reader fetching a cause beside them now.
 - Found, older than the branch, each a second message from one mistake: a field holding its own struct was asked for at a call ("`link` is missing"), and a base case that was a mistake also told "calls itself before any `return`".
 - Tests 791 to 793 and three message-file cases. Planted bugs caught: both cascades back, and a broken field's read keyed on `nothing` again, after adding a read through a parameter, which no test made before.
+
+### `decide-checked-values`, `decide-outside-methods`, `decide-calculated-fields`, `research-own-maths-functions` (Dec 11 2026)
+
+- Decided only, not built: a struct's `check` line, run after every build and once each change ends (its line, or a `mut` method's return); methods only inside their struct; a calculation always with brackets. Each was the recommended option.
+- The user asked whether a re-check costs speed: one test per write, only for structs with a `check`, but in a hot loop it may block vectorising, as overflow checks may; the benchmark step measures it.
+- "Methods added elsewhere" took three tries to explain: abstract words ("extensions", "retrofit an interface") lost the user; two files, a friend's `Square` and your `game.car` wanting `s.area()`, landed. What a method is needed explaining first.
+- The `check` rules made structs.md pass 20 KB, so they moved to their own topic, design/checks.md. The cheat sheet's closing reminder went for room; docs.md holds the same rule.
+- Research for teaching `sqrt` and `abs` your own type: Python's and Mojo's hooks, Julia's methods, Rust's and Swift's library traits; Swift dropped free `exp(x)` over type-checking speed.

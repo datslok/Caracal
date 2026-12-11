@@ -30,6 +30,7 @@ A claim without a date was written on Dec 1 2026.
 | C++ lets a function with a deduced return type call itself once a `return` above has settled the type (Dec 2 2026) | DESIGN.md "Still open", a recursive function with no types |
 | Linux exit codes are 0 to 255; a Windows process ended by an unhandled exception exits with its code (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
 | x86-64-v2's extras (SSE4.1, SSE4.2, POPCNT) are in PCs from about 2008 on (Dec 2 2026) | building.md, x86-64-v2 by default; PRINT_DECIMALS.md, decision D |
+| LLVM drops a comparison it can prove, so `c.radius = abs(x)` needs no `check` test (Dec 11 2026) | checks.md, a change checked again |
 
 ### In the other research files
 
@@ -116,3 +117,4 @@ Background only: no decision rests on these.
 | Rust lets a method of a generic type have a `where` of its own (Dec 9 2026, from memory) | design/structs.md |
 | C++ writes no promise for a template; each kind is checked where it is used (Dec 9 2026, from memory) | STRUCT_BLANKS.md, `implements` |
 | Jai's `using` takes `only`/`except` filters (Dec 9 2026, unverified: no official docs found) | EMBEDDING.md |
+| ForwardDiff's dual numbers flow through Julia code that never heard of them; numpy's `__array_ufunc__` signature; Python turns a Fraction into a float through `__float__` in `math.sqrt`; Rust's maths libraries each pick their own trait (num-traits, nalgebra's `RealField`); Swift's `import Foundation` brings C's `sqrt`; an Odin procedure group can't be extended from another package; Odin has no overloaded free functions as Nim's (Dec 11 2026, from memory) | OWN_MATHS_FUNCTIONS.md |
