@@ -39,7 +39,10 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
       p.position += p.velocity * dt
   ```
 
-  **Why:** reading is the common case and costs nothing; changing takes `mut`, the word parameters and `for p in mut ps:` already use. A window (as a slice) would make one line change the list when an element is big and only a copy when it is small, so dropping a list field would silently stop the particles. An error offering `.copy()` would make every read of a row slow or long. Hylo's `let` and `inout` are much the same *(from memory)*. Pair forces, changing `ps[i]` while reading `ps[j]`, come under the overlap rule, decided apart.
+  **Why:** reading is the common case and costs nothing; changing takes `mut`, the word parameters and `for p in mut ps:` already use. A window (as a slice) would make one line change the list when an element is big and only a copy when it is small, so dropping a list field would silently stop the particles. An error offering `.copy()` would make every read of a row slow or long. Hylo's `let` and `inout` are much the same *(from memory)*.
+- **Rule (the user's, Dec 11 2026): two looks into one list follow the overlap rule of calls.** `a := mut ps[i]` beside `b := ps[j]` is allowed; if `i == j` the program stops with a message ("`ps[3]` is changed through `a` and read through `b`"), as `collide(mut ps[i], mut ps[j])` does ([parameters](parameters.md)). The check is left out where the compiler sees they differ, as with `j` in `i + 1 ..< n`. A small `b` is a copy and overlaps nothing.
+
+  **Why:** names and calls keep one rule, and pair loops over big particles read naturally. Refusing every other use of `ps` while `a` lives (as Rust does) needs no check but makes those loops clumsier.
 - **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it. To keep a value, a parameter says [`keep`](parameters.md). That one rule removes most of Rust's difficulty: there are no lifetime annotations.
 - **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
 
