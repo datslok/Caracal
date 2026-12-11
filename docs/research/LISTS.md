@@ -116,7 +116,7 @@ Research for phase 4's "Lists, windows and `last`" (ROADMAP.md): how others buil
 
 ## What it leaves Caracal to decide
 
-- **Growth:** ×2 (Rust, Swift, Mojo, GCC, Clang, Odin: fewest copies, simplest) or ×1.5 (MSVC, Zig, folly, Nim when large: less memory wasted, freed blocks reusable). And the first capacity: by element size (Rust's 8/4/1, Zig's cache line) or a fixed count (Odin 8, Nim 4).
+- **The first capacity:** by element size (Rust's 8/4/1, Zig's cache line) or a fixed count (Odin 8, Nim 4).
 - **Where memory comes from:** Windows' process heap, our own allocator only on Linux and ClowderOS (Rust's, Odin's: least code on Windows, two behaviours) or our own everywhere, on pages from `NtAllocateVirtualMemory` and `mmap` (Zig's: one behaviour, leak report and alignment built once; more code to test).
 - **Alignment of a list's numbers:** 16 bytes (what the heap gives; numpy) or 64 for big lists (Julia: a cache line, an AVX-512 register, at most 63 bytes lost a list).
 - **Running out of memory:** stop with a message and the call stack, as an index out of range does (Rust's abort, with Caracal's stack) or an error each `append` can return (Odin, Zig). Phase 5 decides errors in general (errors.md).
@@ -126,6 +126,7 @@ Research for phase 4's "Lists, windows and `last`" (ROADMAP.md): how others buil
   - `[]` typed from later use, `xs := []` then `xs.append(1.0)` (Rust; Swift wants it on the line).
   - The list is the maths array, one type (Julia; Python with numpy and Mojo have two).
   - The handle three words, pointer, length, capacity (Rust, Zig, Mojo, C++: 24 bytes); Swift's one pointer to a headed block, 8.
+  - Growth ×2 (Rust, Swift, Mojo, GCC, Clang, Odin); ×1.5 (MSVC, Zig, folly, Nim when large) wastes less.
   - 2-D grids one block with a shape (numpy, Julia's `Matrix`: one allocation, rows of equal length), lists of lists for ragged rows.
 - **Printing a long list:** everything, as Python does (pastes back), or numpy's summary past 1000 elements (fits a screen).
 - **What the leak report names:** a count and size (cheap, no storage per block) or each block's place of allocation (Zig's stack, Odin's source position: says where to look, a few words per block in test builds).
