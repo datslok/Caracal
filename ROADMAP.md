@@ -270,6 +270,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: a `check` line in a struct, run after every build; the word reserved: `decide-checked-values`
         - [x] Decided: a change is checked again once it ends: its line, or a `mut` method's return: `decide-checked-values`
         - [ ] `check` built: reserved, parsed, run after each build and change, stopping as `assert` does
+        - [x] Decided: methods only inside their struct, never added from another file: `decide-outside-methods`
 - [ ] Lists, windows and `last`
     - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
