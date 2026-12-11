@@ -31,6 +31,9 @@ A claim without a date was written on Dec 1 2026.
 | Linux exit codes are 0 to 255; a Windows process ended by an unhandled exception exits with its code (Dec 2 2026) | errors.md, exit code 101; LOWERING.md |
 | x86-64-v2's extras (SSE4.1, SSE4.2, POPCNT) are in PCs from about 2008 on (Dec 2 2026) | building.md, x86-64-v2 by default; PRINT_DECIMALS.md, decision D |
 | LLVM drops a comparison it can prove, so `c.radius = abs(x)` needs no `check` test (Dec 11 2026) | checks.md, a change checked again |
+| Windows and Linux back a page with memory only when it's first written, so a doubled list's unused room costs little real memory (Dec 11 2026) | lists.md, growth ×2 |
+| Modern CPUs absorb most vector loads that cross a cache line, at a small cost (Dec 11 2026) | lists.md, 64-byte alignment |
+| A small block from a good allocator costs about 10–50 ns made and freed; `std::string` keeps short text inside, about 15–22 characters; LLVM, Boost, Abseil and folly have short-list types (Dec 12 2026) | lists.md, every list a block |
 
 ### In the other research files
 
@@ -120,3 +123,4 @@ Background only: no decision rests on these.
 | ForwardDiff's dual numbers flow through Julia code that never heard of them; numpy's `__array_ufunc__` signature; Python turns a Fraction into a float through `__float__` in `math.sqrt`; Rust's maths libraries each pick their own trait (num-traits, nalgebra's `RealField`); Swift's `import Foundation` brings C's `sqrt`; an Odin procedure group can't be extended from another package; Odin has no overloaded free functions as Nim's (Dec 11 2026, from memory) | OWN_MATHS_FUNCTIONS.md |
 | D's UFCS inside a template looks in the template's module, not the caller's; D's typo wording "no property `fliter`"; Go has no fallback to free functions; Julia's pipe into a many-input function needs an unnamed one; F#'s `|>` puts the value last with curried functions; C++'s P3021 not adopted after R0; Rust calls `Trait::f(x)` fully qualified syntax (Dec 11 2026, from memory) | METHOD_CALL_SYNTAX.md |
 | Rust makes a `T` the unit type `()` for a closure giving nothing; Kotlin makes it `Unit`; P0146's Regular Void not adopted; `()` and `Void` fit no numeric trait; LLVM's `{}` has size zero; Kotlin's lambdas are postponed arguments; C#'s lambdas fixed in its second inference phase; Swift solves a call order-free; C++ never deduces a `std::function`'s `T` from a lambda (Dec 11 2026, from memory) | BLANKS_IN_FUNCTION_TYPES.md |
+| LISTS.md's claims marked *(from memory)* or *(unconfirmed)*: Mojo's handle size, Odin's 40 B, IRCE at `-O2`, Julia's 64-byte threshold, Windows' 64 KB steps, Python's and Swift's index messages, Rust's `Vec<bool>`, Miri and Valgrind, Julia's `print` (Dec 11 2026) | LISTS.md |
