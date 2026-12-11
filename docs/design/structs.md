@@ -45,6 +45,9 @@ c.moveBy(Vec2(1, 0))
 - **Rule (the user's, Dec 11 2026): a struct's methods are written only inside it,** by whoever wrote the struct. Another file wanting `s.area()` on a `Square` it didn't write uses a plain function, `squareArea(s)`, or a struct of its own holding `use square: Square`.
 
   **Why:** everything a struct can do is in one place, and which files are imported never changes what `s.area()` means. Weighed: methods added anywhere (Swift's and Kotlin's extensions), so anyone's type can fit an interface without a wrapper, but two files adding `area` to one struct clash, the "type piracy" Julia warns of; and added elsewhere in the struct's own file (Rust), only a second place to write them. Widening it later breaks no program ([research](../research/STRUCTS.md)).
+- **Rule (the user's, Dec 11 2026): a calculation always has brackets,** `c.area()`; nothing calculated reads like a field, `c.area`.
+
+  **Why:** what is stored (`c.radius`, free) and what is worked out (`c.area()`, some work) show at a glance, which helps when hunting for speed; one way to write it, and a forgotten `()` is an error. Weighed: a calculated value that looks like a field (Python's `@property`, Swift's computed properties), read like maths, and a field turned calculated changes no code using it, but a slow calculation hides behind a free-looking read, and it is a second way needing rules of its own (`c.area = 5` refused). Adding it later breaks no program.
 - **As built** (told to the user, Dec 8 2026): `self` is always the first parameter and needs no type; fields and methods may come in any order; a struct needs at least one field.
 
 **Why no inheritance:** inheritance is best at "this is a kind of that"; interfaces are best at "this can do that", which is what games and simulations mostly ask. A `FlyingEnemy` is simply both `Flies` and `Enemy`, with no single parent to choose. It's also how Mewton's ECS and Whisker's driver tables already work.
