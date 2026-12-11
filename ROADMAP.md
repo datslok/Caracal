@@ -230,7 +230,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] A `T` read in a function's type, `f: T -> T`, `() -> T`, `T -> U`; the body checked where written
     - [x] At a call, functions given last: each called with its known inputs, what it gives settling the rest
     - [x] Lesson 13 shows `apply` and `made`; their messages in a fail file
-- [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
+- [x] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
         - [x] The blank goes after the name, `Pair[T] := struct` (structs.md): `decide-struct-blank`
         - [x] A parameter `p: Pair` takes a `Pair` of anything (structs.md): `decide-any-pair`
@@ -272,7 +272,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Building by lent fields; the part and its field together an error
         - [x] The warning: a lent method calling a name the struct hides
         - [x] The lesson on structs shows it
-    - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
+    - [x] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
         - [x] Decided: a `check` line in a struct, run after every build; the word reserved: `decide-checked-values`
         - [x] Decided: a change is checked again once it ends: its line, or a `mut` method's return: `decide-checked-values`
         - [x] Decided: a function taking the struct as `mut` is checked when it returns: `decide-check-mut-functions`
