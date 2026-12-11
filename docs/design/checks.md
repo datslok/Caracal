@@ -45,6 +45,7 @@ shift(r, -5)                # fine: checked once shift returns
 
 - **A failed check stops at the check, its call stack showing where the struct was built:** `error at run time: check failed: low <= high`, ` --> game.car:4:11 in Bounds.check`, `called from game.car:7:7`. Checks run in the order written; the first false one is told.
 - **A check only reads:** fields, consts and functions; a call changing a field through `mut` is an error, "`grow` changes `count`, but a check only reads the fields". A field sharing the script's name is refused where read, as in a default.
-- **With no message the stop shows the condition;** the message after a comma waits for text (phase 4), refused until then. A check in a struct with a blank, `Pair[T]`, waits too.
+- **With no message the stop shows the condition;** the message after a comma waits for text (phase 4), refused until then.
+- **A struct with a blank checks every kind,** `Pair[i64]` and `Pair[f64]` alike. A mistake in its check is told once, about `T`, as in a generic function, even when nothing builds it: `check first < second` with a bare `T` asks for `[T: Ordered]`.
 - **A change checks every struct holding it, the innermost first:** `s.large.radius = -1` checks `Circle`, then `Scene`; giving a whole field, `s.large = Circle(0.5)`, checks `Scene`, the new `Circle` checked when built. A failure's stack points at the changing line, or at the `mut` call, never inside the method or function.
 - **Writes through a `mut` parameter or `self` are the caller's:** checked once, when the call returns, so a `mut` call inside another checks nothing until the outermost returns.
