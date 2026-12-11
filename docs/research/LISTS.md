@@ -116,7 +116,7 @@ Research for phase 4's "Lists, windows and `last`" (ROADMAP.md): how others buil
 
 ## What it leaves Caracal to decide
 
-- **The first capacity:** by element size (Rust's 8/4/1, Zig's cache line) or a fixed count (Odin 8, Nim 4).
+- **The first capacity** (decided Dec 11 2026: a cache line's worth): by element size (Rust's 8/4/1, Zig's cache line) or a fixed count (Odin 8, Nim 4).
 - **Where memory comes from:** Windows' process heap, our own allocator only on Linux and ClowderOS (Rust's, Odin's: least code on Windows, two behaviours) or our own everywhere, on pages from `NtAllocateVirtualMemory` and `mmap` (Zig's: one behaviour, leak report and alignment built once; more code to test).
 - **Alignment of a list's numbers:** 16 bytes (what the heap gives; numpy) or 64 for big lists (Julia: a cache line, an AVX-512 register, at most 63 bytes lost a list).
 - **Running out of memory:** stop with a message and the call stack, as an index out of range does (Rust's abort, with Caracal's stack) or an error each `append` can return (Odin, Zig). Phase 5 decides errors in general (errors.md).

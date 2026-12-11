@@ -302,6 +302,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: an empty `[]` takes its type from later use (lists.md): `decide-empty-list`
         - [x] Decided: a list variable holds where, how many, room for how many, 24 bytes (lists.md): `decide-list-handle`
         - [x] Decided: a full list doubles its room, ×2 (lists.md): `decide-list-growth`
+        - [x] Decided: a new list's first room is 64 bytes' worth, at least one element (lists.md): `decide-first-room`
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
