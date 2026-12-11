@@ -245,6 +245,12 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return inInterval(instruction);
     case Op::makeRange:
         return makeRange(instruction);
+    case Op::checkHolds: {
+        llvm::BasicBlock* fine = startFailure(builder.CreateNot(valueOf(instruction.first)));
+        parts.runtime.checkFailed(builder, parts.program.checkTexts[instruction.second], place(instruction.at));
+        enter(fine);
+        return nullptr;
+    }
     case Op::inRange:
         return inRange(instruction);
     case Op::forStart:

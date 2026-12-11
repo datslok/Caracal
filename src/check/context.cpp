@@ -35,6 +35,20 @@ std::uint32_t Context::copyDepth(std::uint32_t definition, std::optional<std::ui
     return 1;
 }
 
+std::uint32_t Context::makeCheckCopy(std::uint32_t definition, std::vector<program::Type> fieldTypes) {
+    FunctionInfo& info = functions[definition];
+    const program::FunctionId function = program.functions.push(
+        {.name = names.find("check").value(), .structName = info.name, .at = info.nameSpan.start});
+    const auto id = static_cast<std::uint32_t>(copies.size());
+    copies.push_back({.definition = definition,
+                      .function = function,
+                      .parameterTypes = std::move(fieldTypes),
+                      .returnType = program::Type::nothing,
+                      .checks = true});
+    info.checkCopy = id;
+    return id;
+}
+
 // Found among the definition's own copies, or its fillers, so the search grows with how many types and shapes it is
 // called with, not with the program.
 std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,

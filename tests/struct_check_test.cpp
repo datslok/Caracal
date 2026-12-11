@@ -7,9 +7,9 @@
 
 namespace {
 
-const std::string ranges = R"(Range := struct
-    low: f64 = 0.0
-    high: f64
+const std::string ranges = R"(Bounds := struct
+    low: f64
+    high: f64 = 10.0
     check low <= high
 
 )";
@@ -18,23 +18,23 @@ const std::string ranges = R"(Range := struct
 
 // A struct whose checks hold is built by position, by name and with defaults as any other.
 TEST(aCheckThatHoldsChangesNothing) {
-    const ProgramRun run = buildAndRun("checkHolds", ranges + R"(r := Range(1, 2)
-print(r, Range(high = 3), Range(low = -1, high = -1))
+    const ProgramRun run = buildAndRun("checkHolds", ranges + R"(r := Bounds(1, 2)
+print(r, Bounds(3), Bounds(low = -1, high = -1))
 )");
     CHECK_EQUAL(run.output,
-                "Range(low = 1.0, high = 2.0) Range(low = 0.0, high = 3.0) Range(low = -1.0, high = -1.0)\n");
+                "Bounds(low = 1.0, high = 2.0) Bounds(low = 3.0, high = 10.0) Bounds(low = -1.0, high = -1.0)\n");
     CHECK_EQUAL(run.exitCode, 0);
 }
 
 // A false check stops the program at it; the stack names the struct's check and the line that built it.
 TEST(aFalseCheckStopsTheProgram) {
-    const ProgramRun run = buildAndRun("checkFails", ranges + R"(print(Range(1, 2))
-print(Range(5, 1))
+    const ProgramRun run = buildAndRun("checkFails", ranges + R"(print(Bounds(1, 2))
+print(Bounds(5, 1))
 print(3)
 )");
-    CHECK_EQUAL(run.output, "Range(low = 1.0, high = 2.0)\n");
+    CHECK_EQUAL(run.output, "Bounds(low = 1.0, high = 2.0)\n");
     CHECK_EQUAL(run.errors, R"(error at run time: check failed: low <= high
- --> program.car:4:11 in Range.check
+ --> program.car:4:11 in Bounds.check
 called from program.car:7:7
 )");
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
@@ -42,11 +42,11 @@ called from program.car:7:7
 
 // A left-out default is checked as a given field is.
 TEST(aDefaultIsCheckedToo) {
-    const ProgramRun run = buildAndRun("checkDefault", ranges + R"(print(Range(high = -1))
+    const ProgramRun run = buildAndRun("checkDefault", ranges + R"(print(Bounds(20))
 )");
     CHECK_EQUAL(run.output, "");
-    CHECK(
-        run.errors.starts_with("error at run time: check failed: low <= high\n --> program.car:4:11 in Range.check\n"));
+    CHECK(run.errors.starts_with(
+        "error at run time: check failed: low <= high\n --> program.car:4:11 in Bounds.check\n"));
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
 }
 
@@ -84,7 +84,7 @@ Ball := struct
     shape: Circle
     mass: f64 = 1.0
 
-grown(c: Circle, by: f64) := Circle(c.radius + by)
+grown(c: Circle, amount: f64) := Circle(c.radius + amount)
 
 b := Ball(Circle(2))
 print(grown(b.shape, -1))
@@ -93,7 +93,7 @@ print(grown(b.shape, -3))
     CHECK_EQUAL(run.output, "Circle(radius = 1.0)\n");
     CHECK_EQUAL(run.errors, R"(error at run time: check failed: radius >= 0
  --> program.car:3:11 in Circle.check
-called from program.car:9:30 in grown
+called from program.car:9:34 in grown
 called from program.car:13:7
 )");
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);

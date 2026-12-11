@@ -102,6 +102,8 @@ public:
     void divisionByZero(llvm::IRBuilder<>& builder, std::string_view place);
     // "… a range's step can't be 0".
     void zeroStep(llvm::IRBuilder<>& builder, std::string_view place);
+    // "… check failed: low <= high", the struct's condition as written (docs/design/checks.md).
+    void checkFailed(llvm::IRBuilder<>& builder, std::string_view condition, std::string_view place);
 
     // At the program's start: keeps the bytes of stack back and sets up the handler that, when the stack runs out,
     // prints the run-time error and the call stack from where it broke in them (docs/design/errors.md).
@@ -171,6 +173,7 @@ private:
     llvm::Function* emptyClampF32 = nullptr;
     llvm::Function* divisionError = nullptr;
     llvm::Function* zeroStepError = nullptr;
+    llvm::Function* checkError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
     // By the runtime function's kind, `SignedCell`; only looked up, as the texts are.
     std::map<std::string, llvm::Function*> cellWriters;

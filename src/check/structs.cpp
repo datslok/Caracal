@@ -10,6 +10,7 @@
 
 namespace check {
 
+using program::Op;
 using program::Type;
 
 const FunctionInfo& BodyChecker::structInfo(Type type) const {
@@ -97,8 +98,38 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
 }
 
 // Every field given, each fitting its type: the struct's value, with no function called.
-Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields) {
-    return valueOperand(makeTuple(fields, *called.builds), *called.builds, {});
+// Its checks, if it has any, run on what was built, `at` the struct's name in the call (docs/design/checks.md).
+Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields, base::Position at) {
+    const Type type = *called.builds;
+    const program::InstructionId made = makeTuple(fields, type);
+    const std::optional<std::uint32_t> checks =
+        context.isPlaceholder(type) ? std::nullopt
+                                    : context.functions[context.program.types.shape(type).definition].checkCopy;
+    if (checks) {
+        const std::vector<Type>& fieldTypes = context.program.types.shape(type).parts;
+        std::vector<program::InstructionId> values;
+        for (std::size_t field = 0; field < fieldTypes.size(); ++field) {
+            values.push_back(emit({.op = Op::tuplePart,
+                                   .type = fieldTypes[field],
+                                   .first = made.value,
+                                   .second = static_cast<std::uint32_t>(field)}));
+        }
+        const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
+        context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());
+        emit({.op = Op::call, .first = context.copies[*checks].function.value, .second = firstArgument, .at = at});
+    }
+    return valueOperand(made, type, {});
+}
+
+void BodyChecker::takeCheck() {
+    const Operand value = asValue(pop());
+    const std::expected<program::InstructionId, ErrorCause> holds = condition(value);
+    if (!holds) {
+        return;
+    }
+    const auto text = static_cast<std::uint32_t>(context.program.checkTexts.size());
+    context.program.checkTexts.emplace_back(context.textOf(value.span));
+    emit({.op = Op::checkHolds, .first = holds->value, .second = text, .at = value.span.start});
 }
 
 } // namespace check

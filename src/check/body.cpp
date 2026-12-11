@@ -62,6 +62,7 @@ BodyChecker::BodyChecker(Context& context, std::optional<program::FunctionId> fu
     info = &context.functions[context.copies[*copy].definition];
     uncalledBody = context.copies[*copy].makesNoCopies;
     defineBlanks(context.blankTypes(*info, context.copies[*copy].parameterTypes, context.copies[*copy].given));
+    checking = context.copies[*copy].checks;
     if (context.copies[*copy].given.empty()) {
         defineParameters(context.copies[*copy].parameterTypes);
         defineKept();
@@ -96,6 +97,15 @@ void BodyChecker::defineParameters(const std::vector<Type>& types) {
             continue;
         }
         const base::Span span = info->parameterSpans[index];
+        // A struct's field sharing the script's name is out of its checks' reach, as of its defaults'.
+        if (info->builds) {
+            const BindingKind existing = context.scopes.find(name).kind;
+            if (existing != BindingKind::none && existing != BindingKind::partial) {
+                fieldsOutOfReach.push_back(name);
+                addLocal(name, type, LocalRole::parameter);
+                continue;
+            }
+        }
         if (const std::expected<void, ErrorCause> may = mayBeParameter(index); !may) {
             // A second parameter of one name still takes its place, so the others keep theirs.
             clashingParameters.emplace_back(name, may.error());
@@ -171,6 +181,9 @@ std::optional<std::uint32_t> BodyChecker::run() {
         rangeStarted = false;
         if (filling) {
             takeDefault(fillingParameters[nextRange]);
+        }
+        if (checking) {
+            takeCheck();
         }
     }
     if (filling) {
@@ -847,6 +860,12 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
     const std::uint32_t local = isPart ? *target.placeLocal : target.id;
     const base::NameId variableName = body().locals[program::LocalId{.value = local}].name;
     const std::string_view variable = context.names.text(variableName);
+    // A struct's check only reads its fields (docs/design/checks.md): no copy or `mut` would help.
+    if (checking && roles[local] == LocalRole::parameter) {
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::parameterCantChange, target.span,
+            std::format("`{}` changes `{}`, but a check only reads the fields", changer, variable)));
+    }
     switch (roles[local]) {
     case LocalRole::parameter: {
         std::vector<diagnostics::Help> help = {
@@ -939,7 +958,10 @@ ErrorCause BodyChecker::unknownReturnCause() {
 }
 
 void BodyChecker::finish() {
-    if (filling) {
+    if (checking) {
+        body().returnType = Type::nothing;
+        body().parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());
+    } else if (filling) {
         // A filler gives what the definition's copy gives.
         context.copies[*copy].returnType =
             filledReturn ? *filledReturn : context.brokenTypes.make(filledUnknown.value());

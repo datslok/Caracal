@@ -5,19 +5,20 @@ Circle := struct
     # help: compare it, as in `radius != 0`
     check radius
 
-Range := struct
+Bounds := struct
     low: f64
     high: f64
-    # message at 18: unknown-name: `hight` isn't defined (5)
-    # help: did you mean `high`?
     # fix: 18 (5) "high"
+    # message at 18: unknown-name: `hight` isn't defined (5)
+    # help: did you mean `high`? It's defined on line 8
+    # fix maybe: 18 (5) "high"
     check low <= hight
 
 grow(x: mut f64) := x += 1.0
 
 Counter := struct
     count: f64
-    # message at 17: parameter-cant-change: `count` can't be changed here (5)
+    # message at 16: parameter-cant-change: `grow` changes `count`, but a check only reads the fields (5)
     check grow(count) == 0
 
 Pair[T] := struct
@@ -25,3 +26,11 @@ Pair[T] := struct
     second: T
     # message at 5: not-built-yet: a check in a struct with a blank isn't built yet (5)
     check first != second
+
+const scale := 2.0
+
+Sized := struct
+    scale: f64
+    # message at 11: ambiguous-name: `scale` is both a field of `Sized` and the script's const, so the check can't tell which (5)
+    # help: rename one of them
+    check scale > 0

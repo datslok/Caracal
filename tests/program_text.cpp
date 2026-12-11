@@ -73,6 +73,8 @@ const char* opName(Op op) {
         return "call";
     case Op::print:
         return "print";
+    case Op::checkHolds:
+        return "checkHolds";
     case Op::printOption:
         return "printOption";
     case Op::maths:

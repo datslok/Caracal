@@ -720,6 +720,22 @@ void Runtime::divisionByZero(llvm::IRBuilder<>& builder, std::string_view place)
     plainError(builder, divisionError, "caracal.divisionByZero", "division by zero", place);
 }
 
+void Runtime::checkFailed(llvm::IRBuilder<>& builder, std::string_view condition, std::string_view place) {
+    llvm::Type* pointer = builder.getPtrTy();
+    llvm::Type* i32 = builder.getInt32Ty();
+    if (!checkError) {
+        checkError = errorFunction("caracal.checkFailed", {pointer, i32, pointer, i32});
+        llvm::IRBuilder<> body(&checkError->getEntryBlock());
+        writeText(body, std::string(errorStart) + "check failed: ");
+        writeText(body, checkError->getArg(0), checkError->getArg(1));
+        writeText(body, "\n");
+        printStack(body, checkError->getArg(2), checkError->getArg(3));
+        stop(body);
+    }
+    callError(builder, checkError, {text(condition), builder.getInt32(static_cast<std::uint32_t>(condition.size()))},
+              place);
+}
+
 void Runtime::zeroStep(llvm::IRBuilder<>& builder, std::string_view place) {
     plainError(builder, zeroStepError, "caracal.zeroStep", "a range's step can't be 0", place);
 }

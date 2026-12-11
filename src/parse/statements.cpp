@@ -38,6 +38,9 @@ bool Parser::parseStatement() {
         return parseBare(NodeKind::continueStatement);
     case lex::TokenKind::constKeyword:
         return parseConst();
+    case lex::TokenKind::checkKeyword:
+        fail(diagnostics::Kind::checkOutsideStruct, "`check` is a line in a struct, as in `check radius >= 0`");
+        return false;
     case lex::TokenKind::name:
         break;
     default:
@@ -984,6 +987,21 @@ bool Parser::parseImplements() {
     return endLine();
 }
 
+// `check low <= high`, a struct's line (docs/design/checks.md). Its message, after a comma, waits for text.
+bool Parser::parseCheck() {
+    const lex::TokenIndex keyword = here();
+    ++current;
+    if (!parseExpression()) {
+        return false;
+    }
+    if (kind() == lex::TokenKind::comma) {
+        fail(diagnostics::Kind::notBuiltYet, "a check's message isn't built yet; it comes with text");
+        return false;
+    }
+    add(NodeKind::checkLine, keyword);
+    return endLine();
+}
+
 // An interface's line: a field, or a method or an operator as it is defined, but with no `:=` and body.
 bool Parser::parseRequirement() {
     statementStart = here();
@@ -1037,6 +1055,9 @@ bool Parser::parseField() {
     statementStart = here();
     if (kind() == lex::TokenKind::implementsKeyword) {
         return parseImplements();
+    }
+    if (kind() == lex::TokenKind::checkKeyword) {
+        return parseCheck();
     }
     if (kind() == lex::TokenKind::privateKeyword) {
         fail(diagnostics::Kind::notBuiltYet, "`private` in a struct isn't built yet");

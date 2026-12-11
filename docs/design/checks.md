@@ -40,3 +40,10 @@ shift(r, -5)                # fine: checked once shift returns
 **Why:** one rule for every change through `mut`, so a function doing the right thing is never stopped halfway; the price is that a real break is reported at the call, `shift(r, -5)`, its call stack showing the way in. Weighed: a check after each line inside the function, which points at the exact line but stops correct changes made in the wrong order and treats functions unlike methods.
 
 **Why:** the promise always holds, and the failure stops at the line that broke it; Ada checks on every assignment alike. The cost: one test per write to a field of a struct with a `check` (reading is free, structs without one pay nothing); in a hot loop it may block vectorising, as overflow checks may, so `check` suits settings, ranges and accounts more than the hottest struct; LLVM drops tests it can prove *(from memory)*; the benchmark step measures it. Weighed: checked only when built (D, Julia), free on writes, but the promise is dodged by changing a field later. Left out: a check after every single write, even inside a method, which fails halfway through one changing `low` then `high`, and gains nothing.
+
+**As built (Dec 11 2026), my choices, told to the user:**
+
+- **A failed check stops at the check, its call stack showing where the struct was built:** `error at run time: check failed: low <= high`, ` --> game.car:4:11 in Bounds.check`, `called from game.car:7:7`. Checks run in the order written; the first false one is told.
+- **A check only reads:** fields, consts and functions; a call changing a field through `mut` is an error, "`grow` changes `count`, but a check only reads the fields". A field sharing the script's name is refused where read, as in a default.
+- **With no message the stop shows the condition;** the message after a comma waits for text (phase 4), refused until then. A check in a struct with a blank, `Pair[T]`, waits too.
+- **Changes aren't checked yet:** a line changing a field, and a `mut` method's or function's return, are the next step (ROADMAP.md).

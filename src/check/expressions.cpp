@@ -244,8 +244,8 @@ diagnostics::Reported BodyChecker::reportAmbiguousField(base::NameId name, base:
                                                                   : "name";
     return context.reportError(
         diagnostics::Kind::ambiguousName, span,
-        std::format("`{}` is both a field of `{}` and the script's {}, so the default can't " "tell which",
-                    context.names.text(name), context.names.text(info->name), what),
+        std::format("`{}` is both a field of `{}` and the script's {}, so the {} can't tell which",
+                    context.names.text(name), context.names.text(info->name), what, checking ? "check" : "default"),
         {{.text = "rename one of them"}});
 }
 
@@ -1810,7 +1810,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                                      : valueOperand(emit({.op = Op::call, .type = type}), type, {});
     }
     if (called.builds && !leavesDefaultOut) {
-        return buildStruct(called, arguments.values);
+        return buildStruct(called, arguments.values, callee.span.start);
     }
     const std::vector<Type> key = copyKey(called, arguments).value();
     const std::optional<std::uint32_t> made =
