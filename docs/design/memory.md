@@ -43,6 +43,9 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 - **Rule (the user's, Dec 11 2026): two looks into one list follow the overlap rule of calls.** `a := mut ps[i]` beside `b := ps[j]` is allowed; if `i == j` the program stops with a message ("`ps[3]` is changed through `a` and read through `b`"), as `collide(mut ps[i], mut ps[j])` does ([parameters](parameters.md)). The check is left out where the compiler sees they differ, as with `j` in `i + 1 ..< n`. A small `b` is a copy and overlaps nothing.
 
   **Why:** names and calls keep one rule, and pair loops over big particles read naturally. Refusing every other use of `ps` while `a` lives (as Rust does) needs no check but makes those loops clumsier.
+- **Rule (the user's, Dec 11 2026): `ps[i], ps[j] = ps[j], ps[i]` swaps anything.** On big elements it is one exchange of their contents: nothing copied, no hole left, `i == j` does nothing. A line that only looks like a swap, `ps[i], ps[j] = ps[j], other`, moves out of the list and stays an error.
+
+  **Why:** it is Python's line, and `a, b = b, a` already swaps variables, so it means the same for big and small elements. A `swap(mut ps[i], mut ps[j])` function (Swift's `swapAt`) would make the line fail only when elements happen to be big, and would need an exception to the overlap rule for `i == j`.
 - **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it. To keep a value, a parameter says [`keep`](parameters.md). That one rule removes most of Rust's difficulty: there are no lifetime annotations.
 - **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
 
