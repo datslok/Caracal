@@ -98,3 +98,118 @@ called from program.car:13:7
 )");
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
 }
+
+// A line changing a field checks the struct after it, `+=` too; the stack points at that line.
+TEST(aLineChangingAFieldIsChecked) {
+    const ProgramRun run = buildAndRun("checkFieldWrite", ranges + R"(b := Bounds(1, 2)
+b.high = 5
+b.high -= 1
+print(b)
+b.low += 7
+print(3)
+)");
+    CHECK_EQUAL(run.output, "Bounds(low = 1.0, high = 4.0)\n");
+    CHECK_EQUAL(run.errors, R"(error at run time: check failed: low <= high
+ --> program.car:4:11 in Bounds.check
+called from program.car:10:1
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
+// A change deep inside checks each struct holding it, the innermost first; a whole field given, the one holding it.
+TEST(eachStructHoldingAChangeIsChecked) {
+    const std::string scenes = R"(Circle := struct
+    radius: f64
+    check radius >= 0
+
+Scene := struct
+    small: Circle
+    large: Circle
+    check small.radius <= large.radius
+
+s := Scene(Circle(1), Circle(2))
+s.small.radius = 1.5
+print(s.small.radius)
+)";
+    const ProgramRun outer = buildAndRun("checkOuter", scenes + "s.large.radius = 1\n");
+    CHECK_EQUAL(outer.output, "1.5\n");
+    CHECK_EQUAL(outer.errors, R"(error at run time: check failed: small.radius <= large.radius
+ --> program.car:8:11 in Scene.check
+called from program.car:13:1
+)");
+    const ProgramRun inner = buildAndRun("checkInner", scenes + "s.large.radius = -1\n");
+    CHECK(inner.errors.starts_with(R"(error at run time: check failed: radius >= 0
+ --> program.car:3:11 in Circle.check
+)"));
+    const ProgramRun whole = buildAndRun("checkWholeField", scenes + "s.large = Circle(0.5)\n");
+    CHECK(whole.errors.starts_with("error at run time: check failed: small.radius <= large.radius\n"));
+    CHECK_EQUAL(whole.exitCode, runtimeErrorExitCode);
+}
+
+// A `mut` method or function may break a check on the way, as long as it holds when it returns (the user's rule);
+// one that leaves it broken stops at the call, not inside.
+TEST(aMutCallIsCheckedWhenItReturns) {
+    const std::string source = R"(Bounds := struct
+    low: f64
+    high: f64
+    check low <= high
+    shift(self: mut, amount: f64) :=
+        self.high += amount
+        self.low += amount
+    squeeze(self: mut) := self.low = self.high + 1
+
+moved(r: mut Bounds, amount: f64) :=
+    r.high += amount
+    r.low += amount
+
+breaks(r: mut Bounds) := r.low = 100
+
+b := Bounds(0, 1)
+b.shift(-5)
+moved(b, -5)
+print(b)
+)";
+    const ProgramRun fine = buildAndRun("checkMutFine", source);
+    CHECK_EQUAL(fine.output, "Bounds(low = -10.0, high = -9.0)\n");
+    CHECK_EQUAL(fine.exitCode, 0);
+    const ProgramRun method = buildAndRun("checkMutMethod", source + "b.squeeze()\n");
+    const std::string stopsAtTheCall = R"(error at run time: check failed: low <= high
+ --> program.car:4:11 in Bounds.check
+called from program.car:20:)";
+    CHECK(method.errors.starts_with(stopsAtTheCall));
+    CHECK(!method.errors.contains("squeeze"));
+    const ProgramRun function = buildAndRun("checkMutFunction", source + "breaks(b)\n");
+    CHECK_EQUAL(function.errors, R"(error at run time: check failed: low <= high
+ --> program.car:4:11 in Bounds.check
+called from program.car:20:1
+)");
+    CHECK_EQUAL(function.exitCode, runtimeErrorExitCode);
+}
+
+// A struct in a function's own variable is checked there; a `mut` call on its field checks the field's struct.
+TEST(aVariableInAFunctionIsChecked) {
+    const ProgramRun run = buildAndRun("checkInFunction", R"(Circle := struct
+    radius: f64
+    check radius >= 0
+
+shrink(c: mut Circle) := c.radius -= 5
+
+Ball := struct
+    shape: Circle
+
+play() :=
+    ball := Ball(Circle(8))
+    shrink(ball.shape)
+    print(ball.shape.radius)
+    shrink(ball.shape)
+
+play()
+)");
+    CHECK_EQUAL(run.output, "3.0\n");
+    CHECK_EQUAL(run.errors, R"(error at run time: check failed: radius >= 0
+ --> program.car:3:11 in Circle.check
+called from program.car:14:5 in play
+called from program.car:16:1
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}

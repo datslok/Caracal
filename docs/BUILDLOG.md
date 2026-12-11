@@ -212,3 +212,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Text isn't lexed yet, so a check's message is refused at the comma; a struct with a blank waits too.
 - Found writing the tests: `parameter-cant-change`'s help offered `count: mut f64` on a field, where `mut` is refused; a check gets a message of its own.
 - Six bugs planted, six caught. My own test slips: `Range` is built in, `by` is a keyword.
+
+### `check-after-changes` (Dec 11 2026)
+
+- One helper, `checkChanged`, walks the changed part's path and calls each struct's checks, innermost first, reading the fields where they lie: hooked into a field's write and into each `mut` argument after its call. A local passed by address is skipped, which gives the user's "checked when the function returns" for nothing extra.
+- `a, b = ...` changes whole variables only, so it needs no check of its own yet.
+- A test first missed the order (the inner change broke only the inner check); changed to break both, then planted.

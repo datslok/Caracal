@@ -85,6 +85,41 @@ found 1 error
 
 A plain function works the same way: `stop(b: mut Ball) := b.speed = 0` may change the ball it is given, and `stop(b: Ball)` may not. So when a function you call has no `mut`, your value comes back as it went in.
 
+## Values that make sense
+
+Some values never make sense: a ball's radius below 0, or a range whose low end is above its high end. A `check` line says so once, inside the struct:
+
+```car exit=101
+Bounds := struct
+    low: f64
+    high: f64
+    check low <= high
+
+    shift(self: mut, amount: f64) :=
+        self.high += amount
+        self.low += amount
+
+b := Bounds(0, 1)
+b.shift(-5)
+print(b)
+b.low = 7
+print(b)
+```
+
+```output
+Bounds(low = -5.0, high = -4.0)
+```
+
+```error
+error at run time: check failed: low <= high
+ --> program.car:4:11 in Bounds.check
+called from program.car:13:1
+```
+
+- **The check runs after every build** and after every change: a line changing a field, or a `mut` method or function once it returns.
+- **In between, it may break.** `shift` moves `high` down first, so for a moment `low` is above it; only the end counts.
+- **A failed check is a bug,** so the program stops there, showing the check and the line that broke it.
+
 ## A struct inside a struct
 
 Anything that falls has a height and a speed, not only balls. Write that once, as a `Body`, and let a ball use it:

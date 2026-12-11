@@ -1019,6 +1019,9 @@ private:
     Operand structComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand fieldNamed(std::uint32_t node, const Operand& whole, base::Span span);
     Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields, base::Position at);
+    std::optional<std::uint32_t> checksOf(program::Type type) const;
+    void callChecks(std::uint32_t checks, const std::vector<program::InstructionId>& fields, base::Position at);
+    void checkChanged(std::uint32_t local, const std::vector<std::uint32_t>& path, bool whole, base::Position at);
     // One `check` line's condition, left by its range: true, or the program stops.
     void takeCheck();
     Operand buildKind(const Operand& callee, const OrderedArguments& arguments, const std::vector<Operand>& written,

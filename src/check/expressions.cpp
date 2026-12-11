@@ -1852,6 +1852,13 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                                                 .first = context.copies[copied].function.value,
                                                 .second = firstArgument,
                                                 .at = callee.span.start});
+    // What it changed is checked now it has returned (docs/design/checks.md).
+    for (std::size_t index = 0; index < arguments.values.size(); ++index) {
+        const Operand& argument = arguments.values[index];
+        if (muts[index]) {
+            checkChanged(argument.placeLocal.value_or(argument.id), argument.placePath, true, callee.span.start);
+        }
+    }
     if (returns == Type::nothing) {
         return {.kind = OperandKind::nothing};
     }
