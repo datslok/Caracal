@@ -296,6 +296,8 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: `a := mut ps[i]` beside `b := ps[j]` stops if `i == j`, as calls do (memory.md): `decide-two-elements`
         - [x] Decided: `ps[i], ps[j] = ps[j], ps[i]` swaps big elements too, `i == j` doing nothing (memory.md): `decide-big-swaps`
         - [x] Decided: while a window or look is used, nothing on its path is replaced or resized (memory.md): `decide-path-rule`
+    - [x] How others build lists ([LISTS.md](docs/research/LISTS.md)): `research-lists`
+    - [ ] The list decisions LISTS.md leaves, one at a time, before building
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
