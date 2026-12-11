@@ -297,7 +297,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: `ps[i], ps[j] = ps[j], ps[i]` swaps big elements too, `i == j` doing nothing (memory.md): `decide-big-swaps`
         - [x] Decided: while a window or look is used, nothing on its path is replaced or resized (memory.md): `decide-path-rule`
     - [x] How others build lists ([LISTS.md](docs/research/LISTS.md)): `research-lists`
-    - [ ] The list decisions LISTS.md leaves, one at a time, before building
+    - [x] The list decisions LISTS.md leaves, one at a time, before building
         - [x] Decided: the list is the maths array, one type `List[f64]` (arrays.md): `decide-one-list-type`
         - [x] Decided: an empty `[]` takes its type from later use (lists.md): `decide-empty-list`
         - [x] Decided: a list variable holds where, how many, room for how many, 24 bytes (lists.md): `decide-list-handle`
@@ -310,6 +310,15 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: the leak report names where each leftover block was made, a short stack (memory.md): `decide-leak-report`
         - [x] Decided: a list never gives back room on its own; `shrinkToFit()` (lists.md): `decide-no-shrinking`
         - [x] Decided: every non-empty list gets a block; a `SmallList` only if measured (lists.md): `decide-small-lists`
+        - [x] Decided: `List[bool]` a byte a value; a packed `Bits` only if a program needs it (lists.md): `decide-bool-lists`
+    - [ ] Our own allocator on pages from the system, researched first (how Zig, mimalloc and others divide pages) (memory.md)
+    - [ ] Its leak report in test builds: each block never freed, its size, type and a short stack (memory.md)
+    - [ ] Lists: `[1, 2.5]`, `[]` settled by later use, `append`, `len`, `xs[i]` checked; ×2 growth, 64-byte start (lists.md)
+    - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
+    - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
+    - [ ] Memory freed after its last use; a type's own cleanup at its block's end (memory.md)
+    - [ ] Looks: `row := grid[1]` reads, `row := mut grid[1]` changes; a changed copy never read warns (memory.md)
+    - [ ] Two looks into one list checked as calls are; the path rule; the swap line on big elements (memory.md)
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
