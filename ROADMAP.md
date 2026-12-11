@@ -223,7 +223,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] `BrokenTypes` (broken_types.h) makes them and gives the cause back; the docs check refuses others
         - [x] Parameters, fields, a struct holding itself and return types hold broken types; the neighbour fields gone
         - [x] Found: a field holding its struct was asked for at a call; a broken base case told recursion too
-- [ ] A blank in a function's type, `f: () -> T`, decided first; a `T` given nothing gets a message (`fitOf` throws)
+- [ ] A blank in a function's type, `f: () -> T`; a `T` given nothing gets a message (`fitOf` throws): `function-type-blanks`
     - [x] How others do it ([research](docs/research/BLANKS_IN_FUNCTION_TYPES.md)); a `T` may be nothing (function-values.md)
     - [x] An unnamed function may come before what settles its `T`, `apply(x => x * 2, 3)` (function-values.md)
     - [ ] Nothing held as a value, size zero: what a `T` is for a function giving nothing; an interface refuses it

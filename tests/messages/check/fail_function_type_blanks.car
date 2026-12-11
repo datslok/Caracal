@@ -1,0 +1,26 @@
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+apply[T](f: T -> T, x: T) := f(x)
+made[T](f: () -> T) -> T := f()
+doubled[T: Adds](f: () -> T) -> T := f() + f()
+alone[T](f: T -> T) := 0
+compose[A, B](f: A -> B, g: B -> A) := 0
+greet() := print(42)
+
+# Nothing says what `T` is.
+alone(x => x)
+compose(x => x, y => y)
+
+# `T` is an i64 by the `3`, then the function gives a bool.
+apply(x => x > 0, 3)
+
+# Nothing can't be added.
+doubled(greet)
+
+# Nothing held, then used.
+x := made(greet)
+print(x)
+
+# The body is checked where it's written: a `T` can't be added to 1.
+bad[T](f: T -> T, x: T) := f(x) + 1

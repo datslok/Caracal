@@ -116,9 +116,6 @@ giver(x) -> f64 -> f64 := sin
 # message at 10: too-few-parts: a tuple has two or more parts, so this can't be one (1)
 # help: take out the name for the type alone
 named(f: (x: f64) -> f64) := 1
-# message at 13: not-built-yet: a blank in a function's type isn't built yet (1)
-# message at 18: not-built-yet: a blank in a function's type isn't built yet (1)
-blank[T](f: T -> T, x: T) := f(x)
 # message at 12: not-constant: a const is worked out while compiling, from numbers and other consts only (3)
 const c := sin
 # message at 12: not-constant: a const is worked out while compiling, from numbers and other consts only (6)
