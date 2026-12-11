@@ -43,6 +43,16 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 - **Rule (the user's, Dec 11 2026): two looks into one list follow the overlap rule of calls.** `a := mut ps[i]` beside `b := ps[j]` is allowed; if `i == j` the program stops with a message ("`ps[3]` is changed through `a` and read through `b`"), as `collide(mut ps[i], mut ps[j])` does ([parameters](parameters.md)). The check is left out where the compiler sees they differ, as with `j` in `i + 1 ..< n`. A small `b` is a copy and overlaps nothing.
 
   **Why:** names and calls keep one rule, and pair loops over big particles read naturally. Refusing every other use of `ps` while `a` lives (as Rust does) needs no check but makes those loops clumsier.
+- **Rule (the user's, Dec 11 2026): while a window or look is used, nothing on its path is replaced or changes size.** With `part := lists[0][1 .. 3]`, neither `lists` nor `lists[0]` may be replaced or grow or shrink until `part`'s last use; the numbers inside may still change. Checked while compiling: "`part` still looks into `lists[0]`; it's used on line 9". `row := grid[0]` likewise stops `grid.append(…)` until `row`'s last use:
+
+  ```
+  lists := [[1, 2, 3, 4], [5, 6]]
+  part := lists[0][1 .. 3]
+  lists[0] = [7, 8]              # error: it would free what part sees
+  print(part)
+  ```
+
+  **Why:** it finishes the window rule ("`u` can't change size") at no cost while running; the fix is to finish with `part` first or to `.copy()` it. Keeping the numbers alive behind a window (numpy, Go) would put a counter on every list, paid by every program, and a window would quietly stop being part of its list.
 - **Rule (the user's, Dec 11 2026): `ps[i], ps[j] = ps[j], ps[i]` swaps anything.** On big elements it is one exchange of their contents: nothing copied, no hole left, `i == j` does nothing. A line that only looks like a swap, `ps[i], ps[j] = ps[j], other`, moves out of the list and stays an error.
 
   **Why:** it is Python's line, and `a, b = b, a` already swaps variables, so it means the same for big and small elements. A `swap(mut ps[i], mut ps[j])` function (Swift's `swapAt`) would make the line fail only when elements happen to be big, and would need an exception to the overlap rule for `i == j`.
