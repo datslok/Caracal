@@ -249,3 +249,21 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The lesson went to 13, blanks, not 9 as planned: lesson 9 comes before `[T]` is taught.
 - The formatter split a long help string into a dozen literals; a raw string keeps it whole.
 - Tests 806 to 810 and a message file. Seven bugs planted, seven caught; the "settles nothing" plant hung the compiler only because it still said it settled more.
+
+### `close-structs`, ownership's decisions for lists (Dec 11 2026)
+
+- Structs ticked closed: the one question left, whether a printing hook is lent through `use`, waits for that hook.
+- Five ownership decisions, each the recommended option (`decide-cleanup-time`, `decide-element-names`, `decide-two-elements`, `decide-big-swaps`, `decide-path-rule`): memory freed after its last use, visible cleanup at the block's end; a named element a look, `mut` to change it; two looks checked as calls; the swap line on anything; the path rule.
+- The user asked for an integration loop under the window and look options before choosing; it showed the window's trap, a struct turning small silently copying, and V's own gap, a small copy changed and lost, closed by a warning.
+- Keep-alive windows (numpy, Go) were weighed against the path rule: a counter on every list for a rare case.
+- The cheat sheet's two rows on slices and `b := a` became one to fit its 8 KB budget.
+
+### `research-lists`, the list decisions (Dec 11–12 2026)
+
+- LISTS.md written by a helper agent from sources, then checked: 13 questions left to decide; 2 (`[1, 2.5]`, 2-D grids) already followed from earlier rules.
+- Eleven decided, each the recommended option (`decide-one-list-type` to `decide-bool-lists`); each building got its own roadmap line the same turn.
+- The user asked whether one type is slower and why Python and Mojo split: no; Python's list holds anything, so numpy had to be a library.
+- Asked for the speed cost of tiny lists and what C++ does: `std::vector` never keeps elements inline, its projects built separate short-list types; so measure first.
+- The packed-bools question lost the user at first ("as Clang does", "8 to a byte"); it worked when started from a concrete list of cells and what one value costs.
+- The cheat sheet hit its budget twice more; it is at 8187 of 8192 bytes.
+- A merge sent beside the commit it needed ran on the feature branch, merging nothing: MISTAKES.md.
