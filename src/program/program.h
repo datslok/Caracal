@@ -127,6 +127,9 @@ enum class Op : std::uint8_t {
     // `first` is the value, `second` its style's place in Program::printStyles counted from 1, or 0 for a line of its
     // own with no options; gives nothing.
     print,
+    // A struct's check (docs/design/checks.md): `first`, a bool, must be true, else the program stops at `at`, the
+    // condition, telling Program::checkTexts[`second`]; gives nothing.
+    checkHolds,
     // `first`, a whole number of any type, as the PrintOption `second`, an i64; out of its range it stops the program
     // at `at`.
     printOption,
@@ -250,6 +253,8 @@ struct Program {
     // Where parts lie in a local, for readPlace and writePlace: how many steps, then each step's part, outermost first.
     std::vector<std::uint32_t> paths;
     std::vector<PrintStyle> printStyles;
+    // Each struct check's condition as written, `low <= high`, which a failed one shows.
+    std::vector<std::string> checkTexts;
     // The script's own lines, run top to bottom when the program starts: a function with no parameters.
     FunctionId script;
 };

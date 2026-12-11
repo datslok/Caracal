@@ -87,6 +87,10 @@ struct FunctionInfo {
     std::vector<std::uint32_t> lends = {};
     // A struct's `implements` lines, in file order.
     std::vector<Implemented> implemented = {};
+    // A struct's `check` lines, each its checkLine node, in file order; and the copy that runs them, taking the fields
+    // as its parameters, called after every build (docs/design/checks.md).
+    std::vector<std::uint32_t> checks = {};
+    std::optional<std::uint32_t> checkCopy = std::nullopt;
     // An unnamed function, `x => k * x` (function_values.cpp): its first parameter is the function value, holding the
     // variables it kept; the names of those, and the names that keep their meaning, a const's or a `T`. `written` is
     // how a message shows it.
@@ -241,6 +245,8 @@ struct CopyInfo {
     // Once its body is checked: BodyChecker::baseCaseLine.
     std::optional<std::uint32_t> baseCaseLine = std::nullopt;
     BodyState state = BodyState::unchecked;
+    // A struct's checks, its body the `check` lines' conditions (FunctionInfo::checkCopy).
+    bool checks = false;
     // The call that made it, for the notes of a mistake inside it, and the copy that call is in; none for a function
     // with every type written, and none for a call in the script (docs/design/functions.md).
     std::optional<base::Span> madeBy = std::nullopt;
@@ -597,6 +603,8 @@ struct Context {
                                          std::optional<std::uint32_t> caller = std::nullopt,
                                          const std::vector<bool>& given = {});
     std::uint32_t copyDepth(std::uint32_t definition, std::optional<std::uint32_t> caller) const;
+    // The copy running a struct's checks, its fields' types given: a function named `Range.check` in the call stack.
+    std::uint32_t makeCheckCopy(std::uint32_t definition, std::vector<program::Type> fieldTypes);
 
     // A mistake in the body being checked; inside a copy a call made, held to be merged with its alike. An error's
     // receipt: told, held, or one an earlier message already gave.
@@ -1010,7 +1018,9 @@ private:
     const FunctionInfo& structInfo(program::Type type) const;
     Operand structComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand fieldNamed(std::uint32_t node, const Operand& whole, base::Span span);
-    Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields);
+    Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields, base::Position at);
+    // One `check` line's condition, left by its range: true, or the program stops.
+    void takeCheck();
     Operand buildKind(const Operand& callee, const OrderedArguments& arguments, const std::vector<Operand>& written,
                       base::Span callSpan);
     std::vector<program::Type> blanksFromDefaults(const FunctionInfo& origin, const OrderedArguments& arguments,
@@ -1331,6 +1341,8 @@ private:
     // A filler's: the parameter of each queued default; each parameter's local once in reach; how many are bound; the
     // call made, and its type (none if a mistake left it unknown).
     bool filling = false;
+    // A struct's checks' body (CopyInfo::checks): each queued range is a `check` line's condition.
+    bool checking = false;
     std::vector<std::size_t> fillingParameters;
     std::vector<std::optional<std::uint32_t>> parameterLocals;
     std::size_t boundParameters = 0;

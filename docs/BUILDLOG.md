@@ -205,3 +205,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Researched `x.f()` finding a free `f(x)` (METHOD_CALL_SYNTAX.md): plain UFCS would reopen the Dec 11 rule that imports never change what `s.area()` means; Cargo's semver guide states the silent hijack outright.
 - Decided, as recommended: a dot calls only the struct's methods. A pipe `|>` waits for lists, where long chains would show.
 - Decided: a struct changed through a plain function's `mut` parameter is checked when it returns. The first wording (a plan plus the question) lost the user; one function moving `low` and `high`, and the moment between its two lines, landed.
+
+### `build-check` (Dec 11 2026)
+
+- A struct's checks are one more copy of the struct, its fields its parameters (`makeCheckCopy`), so a check reads them bare by the defaults' own machinery and a failure gets its frame, `Bounds.check`, from the call stack already built. Called after every build with the built fields; the check itself is `Op::checkHolds`.
+- Text isn't lexed yet, so a check's message is refused at the comma; a struct with a blank waits too.
+- Found writing the tests: `parameter-cant-change`'s help offered `count: mut f64` on a field, where `mut` is refused; a check gets a message of its own.
+- Six bugs planted, six caught. My own test slips: `Range` is built in, `by` is a keyword.

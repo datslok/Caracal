@@ -50,6 +50,7 @@ add_executable(tests
     struct_blank_test.cpp
     struct_test.cpp
     embedding_test.cpp
+    struct_check_test.cpp
     program_text.cpp
     suggest_test.cpp
     message_files.cpp

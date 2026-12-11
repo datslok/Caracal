@@ -146,8 +146,10 @@ CARACAL_NODE(returnType, 1, returnType)
 // expression or a block.
 CARACAL_NODE(function, untilStart, functionStart)
 // At the `:=`: the blanks if any, then a block of fields, each a typedParameter or typedDefaultedParameter, and methods, each a function
-// (docs/design/structs.md), and implementsLines; an errorStatement for a line that couldn't be read.
+// (docs/design/structs.md), implementsLines and checkLines; an errorStatement for a line that couldn't be read.
 CARACAL_NODE(structure, untilStart, structStart)
+// `check low <= high`, a struct's line, at the `check`: the condition (docs/design/checks.md).
+CARACAL_NODE(checkLine, 1, checkLine)
 // `implements HasArea, Drawable`: each interface's name; at the last.
 CARACAL_NODE(implementsLine, untilStart, implementsStart)
 // A method or an operator an interface asks for, as a function without its `:=` and body; at its last token. For

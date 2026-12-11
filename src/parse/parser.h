@@ -144,6 +144,7 @@ private:
     bool parseTypedField();
     void reportUnnamedPart();
     bool parseImplements();
+    bool parseCheck();
     bool parseRequirement();
     bool parseExpressionLine();
     void finishBodyValue();
