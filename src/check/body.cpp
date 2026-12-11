@@ -832,6 +832,7 @@ void BodyChecker::assign(std::uint32_t node) {
     const program::InstructionId stored = widened(result, target.type, value.span);
     if (isPart) {
         emit({.op = Op::writePlace, .first = local, .second = stored.value, .third = addPath(target.placePath)});
+        checkChanged(local, target.placePath, false, target.span.start);
         return;
     }
     emit({.op = Op::writeLocal, .first = local, .second = stored.value});

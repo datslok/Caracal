@@ -274,7 +274,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Reserved and parsed; a message waits for text; outside a struct, an error
             - [x] Checked where written: true or false, from the fields, consts and functions
             - [x] Run after every build, stopping at the check, its stack showing the build: `build-check`
-            - [ ] Run after a line changing a field, and when a `mut` method or function returns: `check-after-changes`
+            - [x] Run after a line changing a field, and when a `mut` method or function returns: `check-after-changes`
             - [ ] In a struct with a blank, `Pair[T]`
             - [ ] The lesson on structs shows it
         - [x] Decided: methods only inside their struct, never added from another file: `decide-outside-methods`
