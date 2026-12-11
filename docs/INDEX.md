@@ -52,6 +52,7 @@
 | [research/UNTYPED_PARAMETERS.md](research/UNTYPED_PARAMETERS.md) | Building untyped parameters: what keys a copy, uncalled bodies, errors and warnings inside copies, limits, size |
 | [research/TUPLES.md](research/TUPLES.md) | Building tuples: one part by position, printing, comparing, swap by unpacking, nesting, wrong counts, the nested-copies limit, LLVM |
 | [research/STRUCTS.md](research/STRUCTS.md) | Structs as a user sees them: building one, operators, `==` and printing, methods, generic structs, interfaces, embedding, messages |
+| [research/OWN_MATHS_FUNCTIONS.md](research/OWN_MATHS_FUNCTIONS.md) | Maths functions on your own types, `sqrt(z)`, `abs(v)`: Julia, Python, Rust, Swift, Mojo, Nim, C++; the options |
 | [research/BLANK_DEFAULTS.md](research/BLANK_DEFAULTS.md) | A default for a `T`, `value: T = 0`: Swift, Julia, C++ and Rust |
 | [research/EMBEDDING.md](research/EMBEDDING.md) | `use Body`: Go, Odin, Jai, Zig, Kotlin, V, C11; clashes, interfaces, the part's name, building |
 | [research/STRUCT_BLANKS.md](research/STRUCT_BLANKS.md) | Structs with a blank, `Pair[T]`: how others build them, and the plan |

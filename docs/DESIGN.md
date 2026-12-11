@@ -73,7 +73,7 @@ To decide, roughly in this order:
   - Swapping big elements, `ps[i], ps[j] = ps[j], ps[i]`, moves out of a list, `i == j` included
   - Naming a big element or field, `row := grid[1]` (asked Dec 8 2026): a window that can change `grid`, as a slice is; an error offering `.copy()`; or, recommended, a look, changed only through `row := mut grid[1]`, which small elements get too, `p := mut ps[3]`. Hylo's `let` and `inout` are much the same *(from memory)*
 - **Structs' open questions** ([research](research/STRUCTS.md), its last section), in phase 4, with what the decided rules don't fit yet (Dec 8 2026):
-  - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted
+  - Teaching a built-in function such as `sqrt` or `abs` a type of your own: a function has one version ([structs](design/structs.md)), so it needs a way of its own, if wanted; researched ([research](research/OWN_MATHS_FUNCTIONS.md))
   - With `use`, lent methods count for interfaces (the user's choice, Dec 9 2026); whether a hook the language calls, custom printing first, is lent too, decided with that hook ([embedding](design/embedding.md))
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them; what is an error until then: [functions as values](design/function-values.md)
 - Whether the first value of `a if c else b` settles a function's type as a `return` above a call of itself does, so `fact(n) := 1 if n < 2 else (n * fact(n - 1))` needs no `-> i64` ([functions](design/functions.md)); until decided it does
