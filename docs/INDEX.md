@@ -20,6 +20,7 @@
 | [design/wrapping.md](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping the program |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
 | [design/structs.md](design/structs.md) | Structs and methods |
+| [design/checks.md](design/checks.md) | Checked values, `check` in a struct: after every build and every change |
 | [design/embedding.md](design/embedding.md) | Embedding, `use body: Body`: the part's name, clashes, interfaces |
 | [design/interfaces.md](design/interfaces.md) | Interfaces: fitting one, and what a function taking one may use |
 | [design/modules.md](design/modules.md) | Modules and imports |

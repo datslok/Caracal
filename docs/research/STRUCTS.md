@@ -26,6 +26,8 @@ Research for phase 4's step "Structs, interfaces, `private`" (ROADMAP.md). Alrea
 - **Julia:** a constructor in the struct calls `new`: `OrderedPair(x, y) = x > y ? error("out of order") : new(x, y)`. The automatic one goes, so every object passes; a `mutable` struct's field can still be broken later ([constructors][jl-ctor]).
 - **Swift:** an `init` in the struct removes the automatic one, so setup isn't "accidentally circumvented"; one in an extension keeps both ([book][sw-init]).
 - **Python:** `__post_init__` runs once the fields are set ([dataclasses][py-dc]).
+- **D:** an `invariant` block holds "at the exit of the struct constructor" and "at the entry and exit of all public or exported non-static member functions"; it "need not hold" for the default `.init`, and the spec says nothing of a field written from outside. Failing it is "typically the same as" a failed assert; whether it runs at all is a compiler switch ([struct][d-struct]).
+- **Ada 2012:** a `Dynamic_Predicate` is checked "on assignments and explicit initializations" and on every parameter, but not when one element of an array changes; a `Type_Invariant`, for private types only, "on all initializations" and on what the type's own public subprograms give back ([contracts][ada-contracts]).
 - **Rust, Go, Zig, Odin:** an ordinary function (`Circle::new`); private fields force its use in Rust.
 - **A back door:** Kotlin's automatic `copy(number = -1)` skipped a private constructor's check; warned since [2.0.20][kt-20].
 
@@ -127,7 +129,7 @@ Left out, worse in every case: a forgotten field silently zero; a field holding 
 - **Several versions of one operator** (decided Dec 8 2026, operators only, [structs](../design/structs.md)): a name is defined once ([syntax](../design/syntax.md)), yet `v * 2` and `v * w` need two bodies. Versions by type for operators only; for every function; or one body asking the type while compiling.
 - **Declaring an operator, and `2 * v`** (decided Dec 8 2026, as it is used, [structs](../design/structs.md); `+=` always from `+`): a definition naming both sides (Julia, Swift), or methods plus a right-hand one (Python, Mojo). `+=` always from `+`, or replaceable for big values.
 - **By position** (decided Dec 8 2026, always, as any call, [structs](../design/structs.md)): always, as any call (Python), or across files only where the struct allows it, as `Vec2` would.
-- **Checking values:** a check after every build (Python), a constructor replacing the automatic one (Julia, Swift), or private fields and a function (Rust).
+- **Checking values** (decided Dec 11 2026, a `check` line after every build and every change, [checks](../design/checks.md))**:** a check after every build (Python), a constructor replacing the automatic one (Julia, Swift), or private fields and a function (Rust).
 - **A private field, built from another file:** closed (Rust), or open when it has a default (Swift 6.4).
 - **`==`, printing, hashing** (decided Dec 8 2026, `==` and printing automatic, with names, [structs](../design/structs.md); hashing and private fields still open): automatic (Nim, Python), or only printing, `==` asked for (Swift). Printed with names or without; private fields shown or hidden.
 - **A list of mixed types:** `List[HasArea]` (Go), or a word marking the cost (Swift's `any`).
@@ -200,6 +202,8 @@ Left out, worse in every case: a forgotten field silently zero; a field holding 
 [kt-ops]: https://kotlinlang.org/docs/operator-overloading.html
 [kt-ext]: https://kotlinlang.org/docs/extensions.html
 [d-fn]: https://dlang.org/spec/function.html
+[d-struct]: https://dlang.org/spec/struct.html
+[ada-contracts]: https://learn.adacore.com/courses/intro-to-ada/chapters/contracts.html
 [cpp-agg]: https://en.cppreference.com/w/cpp/language/aggregate_initialization
 [cpp-ov]: https://en.cppreference.com/w/cpp/language/overload_resolution
 [cpp-ctad]: https://en.cppreference.com/w/cpp/language/class_template_argument_deduction
