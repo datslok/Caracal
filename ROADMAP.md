@@ -291,6 +291,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: a dot calls only the struct's methods, never a free `f(x)`: `decide-method-call-syntax`
 - [ ] Lists, windows and `last`
     - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")
+        - [x] Decided: memory freed after its last use, visible cleanup at the block's end (memory.md): `decide-cleanup-time`
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision

@@ -17,6 +17,19 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   ```
 
   **Why:** a small value is its numbers in one place, one quick copy; a big one has its contents elsewhere, possibly millions, so a silent copy is a hidden cost, and in a 120 Hz loop a hard one to find. The fix is one word, and the error names it. Mojo made the same change ([Mojo](../research/COMPARE_MOJO_CODON.md)).
+- **Rule (the user's, Dec 11 2026): memory is freed right after its last use; cleanup you can see runs at the end of the block.** A list's memory goes as soon as nothing reads it again; a type with its own cleanup (a timer that prints, a file that closes, a lock) is cleaned up where its indented block ends:
+
+  ```
+  simulate() :=
+      t := Timer("simulate")           # prints its time when cleaned up
+      samples := randomList(10_000_000)
+      average := mean(samples)         # samples' 80 MB freed here
+      for step in 1 .. 1_000_000:
+          ...                          # the loop runs without them
+                                       # t prints here, at the block's end
+  ```
+
+  **Why:** freeing plain memory early can only be noticed as less memory used, which long simulation loops need; freeing at the block's end holds big temporaries through them (Rust, Nim). A visible cleanup at the last use happens too early in silence: a timer printing 0 ms, a lock let go, which Mojo's docs warn of ([research](../research/OWNERSHIP.md), section 2). Swift splits it much the same way.
 - **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it. To keep a value, a parameter says [`keep`](parameters.md). That one rule removes most of Rust's difficulty: there are no lifetime annotations.
 - **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
 
