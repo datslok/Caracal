@@ -276,7 +276,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Run after every build, stopping at the check, its stack showing the build: `build-check`
             - [x] Run after a line changing a field, and when a `mut` method or function returns: `check-after-changes`
             - [ ] In a struct with a blank, `Pair[T]`
-            - [ ] The lesson on structs shows it
+            - [x] The lesson on structs shows it: `check-after-changes`
         - [x] Decided: methods only inside their struct, never added from another file: `decide-outside-methods`
         - [x] Decided: a calculation always has brackets, `c.area()`; no field-like `c.area`: `decide-calculated-fields`
         - [x] Decided: `sqrt(d)` on a struct calls its method `d.sqrt()`: `decide-own-maths-functions`

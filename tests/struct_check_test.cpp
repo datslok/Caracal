@@ -173,10 +173,10 @@ print(b)
     CHECK_EQUAL(fine.output, "Bounds(low = -10.0, high = -9.0)\n");
     CHECK_EQUAL(fine.exitCode, 0);
     const ProgramRun method = buildAndRun("checkMutMethod", source + "b.squeeze()\n");
-    CHECK(method.errors
-              .starts_with("error at run time: check failed: low <= high\n --> program.car:4:11 in " "Bounds."
-                                                                                                     "check\ncalled "
-                                                                                                     "from " "pro" "g" "r" "a" "m" ".car:" "20:"));
+    const std::string stopsAtTheCall = R"(error at run time: check failed: low <= high
+ --> program.car:4:11 in Bounds.check
+called from program.car:20:)";
+    CHECK(method.errors.starts_with(stopsAtTheCall));
     CHECK(!method.errors.contains("squeeze"));
     const ProgramRun function = buildAndRun("checkMutFunction", source + "breaks(b)\n");
     CHECK_EQUAL(function.errors, R"(error at run time: check failed: low <= high
