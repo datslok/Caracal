@@ -52,17 +52,7 @@ c.moveBy(Vec2(1, 0))
 
 **Why:** one rule for functions and structs, and `Vec2(1, 2)` stays short; names are there whenever they help. Python and Mojo do the same. Names required unless the struct is marked (near Swift's and Nim's always) was weighed: mass and charge can't be mixed up silently, nor change meaning when the struct's lines are swapped, but it needs a mark for types like `Vec2`, and functions would still allow the same mix-up ([research](../research/STRUCTS.md)).
 
-**Rule (the user's, Dec 11 2026): a struct checks its values with a `check` line inside, run after every build;** a failed check is a bug and stops the program, as a failed `assert` does (exit 101, with the call stack). The word is reserved, as `implements` is.
-
-```
-Circle := struct
-    radius: f64
-    check radius >= 0, "a radius can't be negative"
-
-c := Circle(radius = -1)    # stops at run time: "a radius can't be negative"
-```
-
-**Why:** one line, read like maths ("where r ≥ 0"); building by name, by position and with defaults is unchanged, and no way of building skips it. Python's `__post_init__` and D's `invariant` work alike. Bad input that should fail gently goes through an ordinary function that `raises`, `parseCircle(text)`, which still meets the check underneath. Weighed: a builder of one's own replacing the automatic one (Julia, Swift), which can raise and tidy values but writes the fields again and needs a word for the real build; private fields and a function (Rust), nothing new, but our `private` hides reading too and guards only across files ([research](../research/STRUCTS.md)). Whether a field changed later, `c.radius = -1`, is checked again is still open.
+**A struct may check its values,** `check radius >= 0` inside, after every build and every change (the user's choice, Dec 11 2026): [checks](checks.md).
 
 **The user's choice, Dec 10 2026: a field may share a name with the script's const or function, but a later field's default can't read that name bare.** With `const a := 2.0`, `Pair` holding `a: f64 = 1.0` and `b: f64 = a` is told at `b`'s `a`: "`a` is both a field of `Pair` and the script's const, so the default can't tell which", help "rename one of them". **Why:** fields are read as `p.a`, so most shared names are harmless (`mass` the field and `mass(b)` the function); a name never hides another, as a parameter can't take a const's name; letting the field win inside its defaults would be the one place it did, and refusing the field's name where written would forbid the harmless cases.
 

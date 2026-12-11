@@ -49,6 +49,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Wrapping](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping; written numbers inside it |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance, `private`, reflection |
+| [Checks](design/checks.md) | `check` in a struct: after every build and every change, stopping as `assert` does |
 | [Embedding](design/embedding.md) | `use body: Body`: the part's name, clashes, interfaces, passing, building |
 | [Interfaces](design/interfaces.md) | Fitting one, `implements`, `ThisType`, what a function taking one may use |
 | [Modules](design/modules.md) | One file is one module; `import` and `from … import`; layers |
