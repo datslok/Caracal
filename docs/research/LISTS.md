@@ -117,7 +117,7 @@ Research for phase 4's "Lists, windows and `last`" (ROADMAP.md): how others buil
 ## What it leaves Caracal to decide
 
 - **The first capacity** (decided Dec 11 2026: a cache line's worth): by element size (Rust's 8/4/1, Zig's cache line) or a fixed count (Odin 8, Nim 4).
-- **Alignment of a list's numbers:** 16 bytes (what the heap gives; numpy) or 64 for big lists (Julia: a cache line, an AVX-512 register, at most 63 bytes lost a list).
+- **Alignment of a list's numbers** (decided Dec 11 2026: 64 for big lists): 16 bytes (what the heap gives; numpy) or 64 for big lists (Julia: a cache line, an AVX-512 register, at most 63 bytes lost a list).
 - **Running out of memory:** stop with a message and the call stack, as an index out of range does (Rust's abort, with Caracal's stack) or an error each `append` can return (Odin, Zig). Phase 5 decides errors in general (errors.md).
 - **Small lists in place:** none, every list on the heap (Rust, Swift: one path for every index) or a separate inline-capacity type later (LLVM's `SmallVector`: no allocation for short lists). Inline storage in `List` itself is left out: a branch on every access of every list, for some.
 - **Decided Dec 11 2026** ([lists](../design/lists.md), [arrays](../design/arrays.md)), with the options weighed there:
