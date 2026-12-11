@@ -311,7 +311,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: a list never gives back room on its own; `shrinkToFit()` (lists.md): `decide-no-shrinking`
         - [x] Decided: every non-empty list gets a block; a `SmallList` only if measured (lists.md): `decide-small-lists`
         - [x] Decided: `List[bool]` a byte a value; a packed `Bits` only if a program needs it (lists.md): `decide-bool-lists`
-    - [ ] Our own allocator on pages from the system, researched first (how Zig, mimalloc and others divide pages) (memory.md)
+    - [ ] Our own allocator on pages from the system (memory.md)
+        - [x] Researched: Zig, mimalloc, Odin, the system calls ([ALLOCATOR.md](docs/research/ALLOCATOR.md)): `research-allocator`
+        - [ ] Its questions decided one at a time (ALLOCATOR.md, "What it leaves Caracal to decide")
     - [ ] Its leak report in test builds: each block never freed, its size, type and a short stack (memory.md)
     - [ ] Lists: `[1, 2.5]`, `[]` settled by later use, `append`, `len`, `xs[i]` checked; ×2 growth, 64-byte start (lists.md)
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
