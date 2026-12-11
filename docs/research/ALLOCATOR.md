@@ -69,7 +69,7 @@ Its test and debug allocator, once `GeneralPurposeAllocator`, then `DebugAllocat
 ## 7. What Caracal knows that a C allocator doesn't
 
 - **The size at every free:** a list's room is in its handle, a struct's size is its type's; the compiler can hand the size to `free`, as Zig's callers do, so no header and no page map are needed.
-- **List rooms are powers of two:** a list starts at 64 bytes and doubles (lists.md), so every list block below the big-block line is 64, 128, 256 … bytes, exactly a power-of-two class. Finer classes help only other sizes: structs behind `shared`, text, odd `reserve` counts.
+- **List rooms double from about 64 bytes** (lists.md), so their sizes are the element's size times a power of two. With an `f64` (8 bytes) or a 32-byte particle that is 64, 128, 256 …, exactly a power-of-two class. With a `Vec3` of `f64`s (24 bytes) it is 48, 96, 192 …: each a quarter-step class (3 × 2^k = 1.5 × 2^(k+1)), but a quarter wasted under powers of two. Every element of 4, 5, 6 or 7 times a power of two bytes fits quarter steps exactly; `reserve` counts and structs behind `shared` are any size.
 - **No threads yet:** Caracal has none decided; phase 4's programs have one thread.
 
 ## What it leaves Caracal to decide
