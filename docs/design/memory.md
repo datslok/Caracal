@@ -30,6 +30,16 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   ```
 
   **Why:** freeing plain memory early can only be noticed as less memory used, which long simulation loops need; freeing at the block's end holds big temporaries through them (Rust, Nim). A visible cleanup at the last use happens too early in silence: a timer printing 0 ms, a lock let go, which Mojo's docs warn of ([research](../research/OWNERSHIP.md), section 2). Swift splits it much the same way.
+- **Rule (the user's, Dec 11 2026): naming an element or field gives a look; `mut` lets it change.** `row := grid[1]` reads the row without copying it, and `row[0] = 99` is an error suggesting `row := mut grid[1]`. Small elements also take the `mut` form: `p := mut ps[3]` and then `p.x += 1` changes the particle in the list. Plain `p := ps[3]` on a small element stays a copy. A copy that is changed and never read again warns, because its changes are lost ("did you mean `p := mut ps[i]`?"). Fields work the same way, `mesh := world.meshes[3]`. While a look is used, its list can't change size, as with a window:
+
+  ```
+  for i in 0 ..< len(ps):
+      p := mut ps[i]                 # works whether a Particle is big or small
+      p.velocity += g * dt
+      p.position += p.velocity * dt
+  ```
+
+  **Why:** reading is the common case and costs nothing; changing takes `mut`, the word parameters and `for p in mut ps:` already use. A window (as a slice) would make one line change the list when an element is big and only a copy when it is small, so dropping a list field would silently stop the particles. An error offering `.copy()` would make every read of a row slow or long. Hylo's `let` and `inout` are much the same *(from memory)*. Pair forces, changing `ps[i]` while reading `ps[j]`, come under the overlap rule, decided apart.
 - **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it. To keep a value, a parameter says [`keep`](parameters.md). That one rule removes most of Rust's difficulty: there are no lifetime annotations.
 - **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
 

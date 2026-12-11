@@ -71,7 +71,6 @@ To decide, roughly in this order:
   - The `mut` overlap rule covers one call's parameters only: not what a function value captured, two `shared` names of one object, a window beside its list, or `f(a, grow(a))`; with LLVM's `noalias` each would be a wrong program
   - "Never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
   - Swapping big elements, `ps[i], ps[j] = ps[j], ps[i]`, moves out of a list, `i == j` included
-  - Naming a big element or field, `row := grid[1]` (asked Dec 8 2026): a window that can change `grid`, as a slice is; an error offering `.copy()`; or, recommended, a look, changed only through `row := mut grid[1]`, which small elements get too, `p := mut ps[3]`. Hylo's `let` and `inout` are much the same *(from memory)*
 - **Structs' open questions** ([research](research/STRUCTS.md), its last section), in phase 4, with what the decided rules don't fit yet (Dec 8 2026):
   - With `use`, lent methods count for interfaces (the user's choice, Dec 9 2026); whether a hook the language calls, custom printing first, is lent too, decided with that hook ([embedding](design/embedding.md))
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them; what is an error until then: [functions as values](design/function-values.md)
