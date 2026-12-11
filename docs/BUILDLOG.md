@@ -181,3 +181,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found trying shapes by hand: the conversion had broken two things no test covered. A guard moved behind a lookup read past the type table (crashed only on debug, whose bounds checks the release suite lacks), and a default calling a function with no `->` stopped the compiler. A default giving nothing to an interface was told twice.
 - One throw left, a fit asked of nothing: unreachable until blanks in a function's type are built (ROADMAP.md).
 - Tests 786 to 791, on release and debug. Planted bugs caught: a scratch copy's mistake covered again, the fit's throw back, the default's call reading an unchecked copy, `isValue` asked twice; the lost guard crashed the debug tests.
+
+### `unknown-types` (Dec 11 2026)
+
+- A type that couldn't be worked out was `nothing`, or empty, its cause fetched from beside it; the session before, such a `.value()` stopped the compiler. The user chose Rust's way: `Type::error` and `Type::unknown`, made only by `BrokenTypes::make` from a cause, which `causeOf` gives back ([research](research/ERROR_RECEIPTS.md)).
+- A receipt is empty, so the error type needs no per-type record: the first receipt kept stands for all. The docs check refuses any spelling of the two but a comparison or a `case`, stricter than for operands, as a type is a whole value.
+- Converted: parameters' and fields' types read wrong, a field holding its own struct, written and worked-out return types; `brokenReturn` and `returnUnknown` went. Messages unchanged.
+- Left: broken locals keep their map, guarded where made; untyped stand-ins stay `nothing` with `unknown()`, no reader fetching a cause beside them now.
+- Found, older than the branch, each a second message from one mistake: a field holding its own struct was asked for at a call ("`link` is missing"), and a base case that was a mistake also told "calls itself before any `return`".
+- Tests 791 to 793 and three message-file cases. Planted bugs caught: both cascades back, and a broken field's read keyed on `nothing` again, after adding a read through a parameter, which no test made before.
