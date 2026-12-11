@@ -297,7 +297,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: `ps[i], ps[j] = ps[j], ps[i]` swaps big elements too, `i == j` doing nothing (memory.md): `decide-big-swaps`
         - [x] Decided: while a window or look is used, nothing on its path is replaced or resized (memory.md): `decide-path-rule`
     - [x] How others build lists ([LISTS.md](docs/research/LISTS.md)): `research-lists`
-    - [ ] The list decisions LISTS.md leaves, one at a time, before building
+    - [x] The list decisions LISTS.md leaves, one at a time, before building
         - [x] Decided: the list is the maths array, one type `List[f64]` (arrays.md): `decide-one-list-type`
         - [x] Decided: an empty `[]` takes its type from later use (lists.md): `decide-empty-list`
         - [x] Decided: a list variable holds where, how many, room for how many, 24 bytes (lists.md): `decide-list-handle`
@@ -310,6 +310,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: the leak report names where each leftover block was made, a short stack (memory.md): `decide-leak-report`
         - [x] Decided: a list never gives back room on its own; `shrinkToFit()` (lists.md): `decide-no-shrinking`
         - [x] Decided: every non-empty list gets a block; a `SmallList` only if measured (lists.md): `decide-small-lists`
+        - [x] Decided: `List[bool]` a byte a value; a packed `Bits` only if a program needs it (lists.md): `decide-bool-lists`
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
