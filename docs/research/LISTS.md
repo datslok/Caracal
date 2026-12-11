@@ -124,7 +124,7 @@ Research for phase 4's "Lists, windows and `last`" (ROADMAP.md): how others buil
 - **Small lists in place:** none, every list on the heap (Rust, Swift: one path for every index) or a separate inline-capacity type later (LLVM's `SmallVector`: no allocation for short lists). Inline storage in `List` itself is left out: a branch on every access of every list, for some.
 - **`[1, 2.5]`:** promoted to `[f64]` (Julia, Swift: writes like maths) or an error asking for `2.5`s or a type (Rust, Mojo: no silent conversion).
 - **`[]` with no type:** an error unless the type is known from where it goes (Swift: `ps: List[f64] = []`, `f([])`) or worked out from later use, `xs := []` then `xs.append(1.0)` (Rust: shorter, but the type is found far from the line).
-- **The list and the maths array:** one type, growing and doing whole-array maths (Julia) or two (Python and numpy, Mojo: a fixed-size array can't be resized under a window or look).
+- **The list and the maths array** (decided Dec 11 2026: one type, [arrays](../design/arrays.md)): one type, growing and doing whole-array maths (Julia) or two (Python and numpy, Mojo: a fixed-size array can't be resized under a window or look).
 - **2-D grids:** a list of lists (one type to learn, ragged rows allowed) or a grid type, one block with a shape (numpy, Julia's `Matrix`: one allocation, `grid[.., 0]` and `x.column - x.row` work, rows of equal length guaranteed). Possibly both.
 - **Printing a long list:** everything, as Python does (pastes back), or numpy's summary past 1000 elements (fits a screen).
 - **What the leak report names:** a count and size (cheap, no storage per block) or each block's place of allocation (Zig's stack, Odin's source position: says where to look, a few words per block in test builds).
