@@ -204,3 +204,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Decided, not built: `sqrt(d)` on a struct calls the struct's `sqrt` method, the recommended option. Asked first in abstract terms with no answer; asked again starting from a `Dual` the user would write, it landed at once.
 - Researched `x.f()` finding a free `f(x)` (METHOD_CALL_SYNTAX.md): plain UFCS would reopen the Dec 11 rule that imports never change what `s.area()` means; Cargo's semver guide states the silent hijack outright.
 - Decided, as recommended: a dot calls only the struct's methods. A pipe `|>` waits for lists, where long chains would show.
+- Decided: a struct changed through a plain function's `mut` parameter is checked when it returns. The first wording (a plan plus the question) lost the user; one function moving `low` and `high`, and the moment between its two lines, landed.
