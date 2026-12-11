@@ -19,6 +19,7 @@
 | [design/comparisons.md](design/comparisons.md) | Comparisons between numbers of different types |
 | [design/wrapping.md](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping the program |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
+| [design/lists.md](design/lists.md) | Lists: an empty `[]`, literals, grids |
 | [design/structs.md](design/structs.md) | Structs and methods |
 | [design/checks.md](design/checks.md) | Checked values, `check` in a struct: after every build and every change |
 | [design/embedding.md](design/embedding.md) | Embedding, `use body: Body`: the part's name, clashes, interfaces |
