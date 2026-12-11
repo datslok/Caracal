@@ -231,3 +231,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - One branch in `callMaths` (`ownMaths`): a struct's method found by name and called as `d.sqrt()` would be, so `mut`, missing arguments and copies are the methods' own. A `T` finds the one its interface asks for, as `x.sqrt()` does, through the placeholder's stand-in struct.
 - Without one: a struct keeps `mismatched-types` with a help naming the method; a `T` gets `not-asked-for`, as a missing operator does.
 - Left for later, on the roadmap: a maths built-in passed as a value, `apply(sqrt, d)`, still takes numbers only.
+
+### `decide-function-type-blanks` (Dec 11 2026)
+
+- Decided, not built, each the recommended option: a `T` in a function's type may stand for nothing (`timeIt(greet)`), and a call's unnamed functions are checked after its other arguments (`apply(x => x * 2, 3)`).
+- Research (BLANKS_IN_FUNCTION_TYPES.md): rustc's `check_argument_types` checks closures in a second pass, read in its source; C++'s `void` not being a value is the known pain, the Regular Void proposal.
+- The user asked what `timeIt[T](f: () -> T) -> T` means: the first line needed reading piece by piece before the choice could be made. Next time, explain a function type's notation before asking about it.
+- Asked why C++ doesn't do either: it never types a lambda from where it's used, so the question doesn't arise; its way is Caracal's untyped `apply(f, x)`.
+- Found while planning: `Type::nothing` also means "a `T` not worked out yet", so nothing as a `T` needs a type of its own.
