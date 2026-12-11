@@ -96,8 +96,40 @@ found 1 error
 
 A function that takes any pair needs no blank: `firstOf(p: Pair) := p.first`. Write `[T]` only when you need to name the type, as in `(a: Pair[T]) + (b: Pair[T])`, where both pairs must be of one kind.
 
+## A blank in a function's type
+
+A function given to another may have a blank in its type too. Predict the five lines:
+
+```car
+apply[T](f: T -> T, x: T) := f(x)
+
+made[T](f: () -> T) -> T :=
+    result := f()
+    print(0)
+    return result
+
+greet() := print(42)
+
+print(apply(x => x * 2, 3))
+print(made(() => 2.5))
+made(greet)
+```
+
+```output
+6
+0
+2.5
+42
+0
+```
+
+- **`apply(x => x * 2, 3)`:** the `3` says `T` is an `i64`, so `x` is one too, even though the function comes first.
+- **`f: () -> T`** takes a function with no inputs; what it gives says what `T` is.
+- **`made(greet)`:** `greet` gives nothing, so `T` is nothing. `result` holds it, and that costs nothing.
+
 ## Try it
 
 - Write `double[T: Adds](x: T) := x + x` and call it with `21`, `1.25` and `(3, 4)`. Which one fails, and why?
 - Delete the line `print(yesNo.total())`. What does the program print now?
 - Give `Pair` a method `biggest(self) where T: Ordered`, and call it on `Pair(3, 8)`.
+- Write `then[T, U](x: T, f: T -> U) := f(x)`. What is `U` in `then(3, x => x / 2)`?

@@ -390,6 +390,9 @@ std::string Context::describe(program::Type type) const {
     if (program.types.isFunction(type) || program.types.shape(type).kind == program::BuiltKind::signature) {
         return describeFunction(type);
     }
+    if (program.types.isNothing(type)) {
+        return "nothing";
+    }
     const std::string name = program.types.name(type, names, static_cast<std::size_t>(checkOptions.maxTypeDepth));
     if (program.types.isTuple(type)) {
         return "a tuple " + name;

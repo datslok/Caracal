@@ -355,7 +355,7 @@ TypeRead typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot
 }
 
 // `(f64, i64) -> f64`, a function's type in a first line: its inputs, brackets round several, and what it gives.
-TypeRead signatureAt(Context& context, const TreeShape& shape, const FunctionInfo& info, std::uint32_t typeRoot) {
+TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
     const std::uint32_t inputsRoot = shape.subtreeBegin(typeRoot - 1) - 1;
     const std::uint32_t begin = shape.subtreeBegin(inputsRoot);
     std::vector<std::uint32_t> roots = {inputsRoot};
@@ -381,12 +381,7 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, const FunctionInf
         const TypeRead type = typeAt(context, shape, root);
         if (!type) {
             broken = broken.value_or(type.error());
-        } else if (context.holdsBlank(info, *type)) {
-            const diagnostics::Reported told = context.reportError(diagnostics::Kind::notBuiltYet, span,
-                                                                   "a blank in a function's type isn't built yet");
-            broken = broken.value_or(told);
-        }
-        if (type) {
+        } else {
             built.parts.push_back(*type);
         }
     }
@@ -511,6 +506,12 @@ void reportUnusedBlanks(Context& context, FunctionInfo& info) {
             context.matchBlanks(info, *pattern, *pattern, used);
         }
     }
+    // A function's type says its blanks too: `T` in `f: () -> T` by what the function gives.
+    for (const std::optional<Type>& signature : info.parameterSignatures) {
+        if (signature) {
+            context.matchBlanks(info, *signature, *signature, used);
+        }
+    }
     for (std::size_t index = 0; index < info.blanks.size(); ++index) {
         // An unnamed one is unused only for a `self: Pair`, already told.
         if (info.brokenSignature || used[index] != Type::nothing || info.blanks[index].unnamedOf) {
@@ -563,7 +564,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     std::optional<Type> signature;
     if (typed && !info.builds && !info.symbol && !info.isAsked &&
         context.node(annotation - 1).kind == parse::NodeKind::conversion) {
-        const TypeRead read = signatureAt(context, shape, info, annotation - 1);
+        const TypeRead read = signatureAt(context, shape, annotation - 1);
         if (!read) {
             info.breakSignature(read.error());
         }

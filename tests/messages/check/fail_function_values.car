@@ -3,7 +3,7 @@ Ball := struct
     x: f64
 
 # message at 16: missing-argument: `(x, x) => x` needs an argument for `x` (1)
-# note at 87:1: f is the function `(x, x) => x` and x is an i64 in this copy, made by the call (21)
+# note at 86:1: f is the function `(x, x) => x` and x is an i64 in this copy, made by the call (21)
 apply(f, x) := f(x)
 at(f: f64 -> f64, x: f64) := f(x)
 both(f: (f64, f64) -> f64) := f(1, 2)
@@ -127,18 +127,18 @@ pick := sin if k > 1 else cos
 two(x) :=
     if x > 0:
         return sin
-    # message at 12: return-types-differ: `two` returns the function `sin` on line 79 but the function `y => y` on line 80 (6)
+    # message at 12: return-types-differ: `two` returns the function `sin` on line 78 but the function `y => y` on line 79 (6)
     return y => y
 
 # Through itself, with no end.
 # message at 10: recursion-needs-return-type: `x => x(x)` calls itself before any `return` says what it gives (1)
-# note at 84:1: x is the function `x => x(x)` in this copy, made by the call (12)
+# note at 83:1: x is the function `x => x(x)` in this copy, made by the call (12)
 # help: give it a name, as in `f(x) -> f64 :=`
 again := x => x(x)
 again(again)
 
 # Two inputs of one name, and one taken.
-# message at 11: already-defined: `x` is already defined on line 87 (1)
+# message at 11: already-defined: `x` is already defined on line 86 (1)
 apply((x, x) => x, 1)
 # message at 7: already-defined: `sin` is built in (3)
 # note at 5:16: sin is an i64 in this copy, made by the call (4)

@@ -143,8 +143,13 @@ diagnostics::Reported BodyChecker::reportUnknownOption(const Operand& argument) 
 // Whether the value can be printed, told if not; a tuple or struct is no column, so it takes no width.
 std::expected<void, diagnostics::Reported> BodyChecker::printable(const Operand& value, bool hasWidth) {
     const Type type = defaultType(value);
-    if (const std::optional<std::string> why = unprintable(type)) {
-        return std::unexpected(context.reportError(diagnostics::Kind::notBuiltYet, value.span, *why));
+    if (context.program.types.isNothing(type)) {
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::noValue, value.span,
+            std::format("`{}` is nothing, so there is nothing to print", context.textOf(value.span))));
+    }
+    if (const std::optional<Unprintable> why = unprintable(type)) {
+        return std::unexpected(context.reportError(why->kind, value.span, why->why));
     }
     if (hasWidth && context.program.types.hasParts(type) && !context.isPlaceholder(type)) {
         const bool isTuple = context.program.types.isTuple(type);
@@ -158,8 +163,8 @@ std::expected<void, diagnostics::Reported> BodyChecker::printable(const Operand&
 }
 
 // Intervals and ranges wait for their decision (ROADMAP.md, the intervals' step); a tuple or struct prints if each of
-// its parts does.
-std::optional<std::string> BodyChecker::unprintable(Type type) const {
+// its parts does. Nothing, as a `T` may be, has nothing to print.
+std::optional<BodyChecker::Unprintable> BodyChecker::unprintable(Type type) const {
     // `print` takes anything, whatever an interface asks for (the user's rule, docs/design/interfaces.md).
     if (!program::isBuilt(type) || context.isPlaceholder(type)) {
         return std::nullopt;
@@ -167,18 +172,21 @@ std::optional<std::string> BodyChecker::unprintable(Type type) const {
     const program::BuiltType& shape = context.program.types.shape(type);
     switch (shape.kind) {
     case program::BuiltKind::interval:
-        return "printing an interval isn't built yet";
+        return Unprintable{.kind = diagnostics::Kind::notBuiltYet, .why = "printing an interval isn't built yet"};
     case program::BuiltKind::range:
-        return "printing a range isn't built yet";
+        return Unprintable{.kind = diagnostics::Kind::notBuiltYet, .why = "printing a range isn't built yet"};
     case program::BuiltKind::function:
-        return "printing a function isn't built yet";
+        return Unprintable{.kind = diagnostics::Kind::notBuiltYet, .why = "printing a function isn't built yet"};
+    case program::BuiltKind::nothing:
+        return Unprintable{.kind = diagnostics::Kind::noValue,
+                           .why = "a part of this is nothing, which can't be printed"};
     case program::BuiltKind::signature:
     case program::BuiltKind::tuple:
     case program::BuiltKind::structure:
         break;
     }
     for (const Type part : shape.parts) {
-        if (std::optional<std::string> why = unprintable(part)) {
+        if (std::optional<Unprintable> why = unprintable(part)) {
             return why;
         }
     }

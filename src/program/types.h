@@ -120,6 +120,9 @@ enum class BuiltKind : std::uint8_t {
     // A function's written type, `(f64, f64) -> f64`: its inputs are the parts, what it gives the element. No value
     // has it.
     signature,
+    // Nothing held as a value, with no parts and no size: what a `T` is when the function given for `f: () -> T` gives
+    // nothing (the user's choice M, docs/design/function-values.md). Written nowhere; named "nothing".
+    nothing,
 };
 
 struct BuiltType {
@@ -169,9 +172,22 @@ public:
         return isBuilt(type) && shape(type).kind == BuiltKind::function;
     }
 
-    // Whether it is made of parts read one by one: a tuple, a struct, or a function's kept variables.
+    // Whether it is made of parts read one by one: a tuple, a struct, a function's kept variables, or nothing's none.
     bool hasParts(Type type) const {
-        return isTuple(type) || isStruct(type) || isFunction(type);
+        return isTuple(type) || isStruct(type) || isFunction(type) || isNothing(type);
+    }
+
+    bool isSignature(Type type) const {
+        return isBuilt(type) && shape(type).kind == BuiltKind::signature;
+    }
+
+    // Nothing held as a value, as a `T` may be.
+    bool isNothing(Type type) const {
+        return isBuilt(type) && shape(type).kind == BuiltKind::nothing;
+    }
+
+    Type nothingValue() {
+        return intern({.kind = BuiltKind::nothing});
     }
 
     // A struct's fields, which are no part of what makes it one type, so it stays the same Type.
@@ -212,6 +228,9 @@ public:
         }
         if (built.kind == BuiltKind::function) {
             return built.element == Type::nothing ? "function" : name(built.element, partNames, tupleDepth);
+        }
+        if (built.kind == BuiltKind::nothing) {
+            return "nothing";
         }
         if (built.kind == BuiltKind::signature) {
             // One input goes without brackets, unless it is a tuple: its own would look like several inputs.

@@ -1579,7 +1579,10 @@ Operand BodyChecker::call(std::uint32_t node) {
                                                      "this can't be called; it isn't a function", std::move(help)));
         break;
     }
-    if (callee.gives && result.kind != OperandKind::error) {
+    if (callee.gives && result.kind == OperandKind::nothing && context.program.types.isNothing(*callee.gives)) {
+        // A function giving nothing, called as a `T` that is nothing (docs/design/function-values.md): held.
+        result = valueOperand(makeTuple({}, *callee.gives), *callee.gives, span);
+    } else if (callee.gives && result.kind != OperandKind::error) {
         // The function was checked against its written type where it was given.
         const Type gives = *callee.gives;
         if (!meets(result, gives)) {
@@ -1641,10 +1644,12 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
         } else if (const std::optional<Type> pattern = called.parameterPatterns[index]) {
             key.push_back(context.replaced(*pattern, Context::placeholdersOf(called), *blanks));
         } else if (const std::optional<Type> signature = called.parameterSignatures[index]) {
-            if (!typeOf(argument) || !context.program.types.isFunction(argument.type)) {
+            const Type settled = context.replaced(*signature, Context::placeholdersOf(called), *blanks);
+            if (!typeOf(argument) || !context.program.types.isFunction(argument.type) ||
+                context.holdsBlank(called, settled)) {
                 return std::nullopt;
             }
-            key.push_back(context.withSignature(argument.type, *signature));
+            key.push_back(context.withSignature(argument.type, settled));
         } else if (typeOf(argument) || isNumber) {
             // A written number with nothing to decide its type: an i64 or an f64 (docs/design/functions.md).
             key.push_back(defaultType(argument));
@@ -1775,7 +1780,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             const std::optional<Type> signature = called.parameterSignatures[index];
             std::expected<void, ErrorCause> taken =
                 interface ? takenByInterface(argument, *interface) : std::expected<void, ErrorCause>{};
-            if (taken && signature) {
+            // One with a blank is checked once the blanks are settled (functionsFine).
+            if (taken && signature && !context.holdsBlank(called, *signature)) {
                 taken = takenBySignature(argument, *signature, called.parameterNames[index]);
             }
             if (!taken) {

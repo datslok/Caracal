@@ -1,6 +1,6 @@
 # Functions as values, in the compiler
 
-Covers: `src/check/function_values.cpp`, `src/check/changed_since.cpp`, `src/parse/unnamed.cpp`, `tests/function_value_test.cpp`
+Covers: `src/check/function_values.cpp`, `src/check/changed_since.cpp`, `src/parse/unnamed.cpp`, `tests/function_value_test.cpp`, `tests/function_type_blank_test.cpp`
 
 How `integrate(x => k * x, 0, 1)` is read, checked and run. Decided in `docs/design/function-values.md`.
 
@@ -39,6 +39,14 @@ How `integrate(x => k * x, 0, 1)` is read, checked and run. Decided in `docs/des
 
 `changed_since.cpp` follows a finished body's instructions, with what each function variable kept and which of it changed since. Branches join at their end, a `return` or `break` ends its way, and loops are followed again until nothing new comes round. `x => ball.mass * x` watches only `mass`. It runs only for a body that makes a function keeping a variable, and only without errors.
 
+## A blank in a written type, `f: T -> U`
+
+- **Read as any written type,** its blanks the function's placeholders; `reportUnusedBlanks` counts them as said, so `made[T](f: () -> T)` is fine.
+- **At a call, functions last** (`settledByFunctions`, generics.cpp): the other arguments settle what they can (`sharedTypes`); a function value whose type is written joins them, its parts laid beside the pattern's (`addBlankArguments`). Then each function without a type whose inputs are settled is called with them (`givenWith`, through `calledWith`, the same way `signatureFit` asks), and what it gives settles the blanks still open in its answer; again while one settles more. The cost grows with the call's functions times its blanks.
+- **Checked once settled:** `functionsFine` runs `takenBySignature` with the settled type, or tells `blank-input-unknown` for an input still open; `blanksFit` fits the same silently, so no copy is made for a function that doesn't fit. The per-argument checks skip a type holding a blank.
+- **The copy's key** holds the function with its settled type (`copyKey`), and `blankTypes` reads the blanks back from it.
+- **Nothing as a `T`:** a function giving nothing settles `T` as `BuiltKind::nothing`, a type with no parts, an empty LLVM struct. A call through `f` giving no value, where `T` is it, holds one, an empty `makeTuple`. `print` refuses it; an interface is told plainly in `blanksFine`.
+
 ## Not built yet
 
-Another function in a variable that holds one, printing and comparing functions, a left-out default or a named argument through a variable, types for an unnamed function's inputs, a function's type anywhere but after a parameter's name, a `T` in it, and `clamp` and `fastPower` given by name to a written type.
+Another function in a variable that holds one, printing and comparing functions, a left-out default or a named argument through a variable, types for an unnamed function's inputs, a function's type anywhere but after a parameter's name, and `clamp` and `fastPower` given by name to a written type.

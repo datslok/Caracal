@@ -223,13 +223,13 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] `BrokenTypes` (broken_types.h) makes them and gives the cause back; the docs check refuses others
         - [x] Parameters, fields, a struct holding itself and return types hold broken types; the neighbour fields gone
         - [x] Found: a field holding its struct was asked for at a call; a broken base case told recursion too
-- [ ] A blank in a function's type, `f: () -> T`; a `T` given nothing gets a message (`fitOf` throws): `function-type-blanks`
+- [x] A blank in a function's type, `f: () -> T`, `f: T -> U` ([how](docs/architecture/function-values.md)): `function-type-blanks`
     - [x] How others do it ([research](docs/research/BLANKS_IN_FUNCTION_TYPES.md)); a `T` may be nothing (function-values.md)
     - [x] An unnamed function may come before what settles its `T`, `apply(x => x * 2, 3)` (function-values.md)
-    - [ ] Nothing held as a value, size zero: what a `T` is for a function giving nothing; an interface refuses it
-    - [ ] A `T` read in a function's type, `f: T -> T`, `() -> T`, `T -> U`; the body checked where written
-    - [ ] At a call, functions given last: each called with its known inputs, what it gives settling the rest
-    - [ ] Lesson 9 shows `apply` and `timeIt`; their messages in a fail file
+    - [x] Nothing held as a value, size zero: what a `T` is for a function giving nothing; an interface refuses it
+    - [x] A `T` read in a function's type, `f: T -> T`, `() -> T`, `T -> U`; the body checked where written
+    - [x] At a call, functions given last: each called with its known inputs, what it gives settling the rest
+    - [x] Lesson 13 shows `apply` and `made`; their messages in a fail file
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
         - [x] The blank goes after the name, `Pair[T] := struct` (structs.md): `decide-struct-blank`

@@ -57,4 +57,9 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
 - **A written type converts both ways:** with `f: f64 -> f64`, `f(2)` gives `f` a `2.0`, and `x => 3` gives `3.0`. `square(x) := x^2` fits, its type left out.
 - **The warning goes by the part used:** moving `ball.x` says nothing about a function using `ball.mass`.
 - **An unnamed function can't hand a variable on to be changed either:** `x => bump(total)` is an error as `x => total += x` is.
+- **A blank in a function's type** (Claude's choices, Dec 11 2026, following the user's M and P):
+  - **What a `T` is settled by stays:** in `apply(x => x / 2, 3)` the `3` makes `T` an `i64`, and the function's `f64` answer is then a mistake, "`f` is a function i64 -> i64, but `x => x / 2` gives an f64", never a second guess at `T`. Only blanks nothing else settles come from what a function gives, `U` in `then[T, U](x: T, f: T -> U)`.
+  - **A function value whose type is written says its blanks with the other arguments:** with `g: f64 -> f64`, `apply(g, 2)` makes `T` an `f64`, as a typed variable would.
+  - **Nothing held stays usable outside too:** `x := timeIt(greet)` holds nothing, as in Rust and Swift; `print(x)` is "`x` is nothing, so there is nothing to print". `x := greet()` stays "this call gives no value". A condition is told plainly: "`greet` gives nothing, so `T` is nothing, which doesn't implement `Adds`".
+  - **A function whose input nothing settles,** `alone[T](f: T -> T)` given `x => x`, is "`x => x` needs to know what `T` is, but nothing else in the call says".
 - **Errors for now,** each allowed later without breaking a program: another function in a variable that holds one (`f = cos` after `f := sin`), printing and comparing functions, leaving out a default or naming an argument when calling through a variable, types for an unnamed function's inputs.
