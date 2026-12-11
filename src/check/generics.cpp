@@ -44,6 +44,21 @@ void Context::matchBlanks(const FunctionInfo& info, Type pattern, Type type, std
     if (!holdsBlank(info, pattern) || !program::isBuilt(type)) {
         return;
     }
+    if (program.types.isSignature(pattern)) {
+        // A function value given with a written type is laid beside it; one without says nothing here.
+        const Type signature = program.types.isFunction(type) ? program.types.shape(type).element : type;
+        if (!program.types.isSignature(signature) ||
+            program.types.shape(signature).parts.size() != program.types.shape(pattern).parts.size()) {
+            return;
+        }
+        const program::BuiltType& inPattern = program.types.shape(pattern);
+        const program::BuiltType& inType = program.types.shape(signature);
+        for (std::size_t input = 0; input < inPattern.parts.size(); ++input) {
+            matchBlanks(info, inPattern.parts[input], inType.parts[input], found);
+        }
+        matchBlanks(info, inPattern.element, inType.element, found);
+        return;
+    }
     const bool isTuple = program.types.isTuple(pattern);
     const program::BuiltType& inPattern = program.types.shape(pattern);
     const program::BuiltType& inType = program.types.shape(type);
@@ -57,6 +72,11 @@ void Context::matchBlanks(const FunctionInfo& info, Type pattern, Type type, std
 bool Context::holdsBlank(const FunctionInfo& info, Type type) const {
     if (blankOf(info, type)) {
         return true;
+    }
+    if (program.types.isSignature(type)) {
+        const program::BuiltType& signature = program.types.shape(type);
+        return holdsBlank(info, signature.element) ||
+               std::ranges::any_of(signature.parts, [&](Type input) { return holdsBlank(info, input); });
     }
     if (!program.types.isTuple(type) && !program.types.isStruct(type)) {
         return false;
@@ -82,6 +102,8 @@ std::vector<Type> Context::blankTypes(const FunctionInfo& info, const std::vecto
         const Type type = parameterTypes[next++];
         if (info.parameterPatterns[index]) {
             matchBlanks(info, *info.parameterPatterns[index], type, types);
+        } else if (info.parameterSignatures[index]) {
+            matchBlanks(info, *info.parameterSignatures[index], type, types);
         }
     }
     return types;
@@ -199,7 +221,33 @@ bool BodyChecker::addBlankArguments(const FunctionInfo& called, std::size_t para
                                     .span = value.span,
                                     .rule = called.parameterMuts[parameter] ? BlankRule::fits : BlankRule::meets,
                                     .whole = true};
-    return !pattern || addBlankArguments(called, *pattern, argument, found);
+    if (pattern) {
+        return addBlankArguments(called, *pattern, argument, found);
+    }
+    // A function value whose type is written, `g: f64 -> f64` passed on, says its blanks with the other arguments; one
+    // without waits for them (settledByFunctions), and a misfit is told by functionsFine.
+    const std::optional<Type> written = called.parameterSignatures[parameter];
+    const program::TypeTable& types = context.program.types;
+    if (!written || !context.holdsBlank(called, *written) || !typeOf(value) || !types.isFunction(value.type) ||
+        types.shape(value.type).element == Type::nothing) {
+        return true;
+    }
+    const program::BuiltType& wanted = types.shape(*written);
+    const program::BuiltType& has = types.shape(types.shape(value.type).element);
+    if (wanted.parts.size() != has.parts.size()) {
+        return true;
+    }
+    BlankArgument part = argument;
+    part.value = nullptr;
+    part.rule = BlankRule::same;
+    part.whole = false;
+    // A part of another shape says nothing; functionsFine tells it.
+    for (std::size_t index = 0; index <= wanted.parts.size(); ++index) {
+        const bool isAnswer = index == wanted.parts.size();
+        part.type = isAnswer ? has.element : has.parts[index];
+        addBlankArguments(called, isAnswer ? wanted.element : wanted.parts[index], part, found);
+    }
+    return true;
 }
 
 // Each blank's arguments among the given ones; or the first that hasn't its parameter's shape.
@@ -293,7 +341,133 @@ std::optional<std::vector<Type>> BodyChecker::solvedBlanks(const FunctionInfo& c
         return std::nullopt;
     }
     std::optional<std::vector<Type>> types = sharedTypes(found, &called);
-    return types && !untakenAs(called, arguments, *types) ? types : std::nullopt;
+    if (!types || untakenAs(called, arguments, *types) || !settledByFunctions(called, arguments, *types).fits()) {
+        return std::nullopt;
+    }
+    return types;
+}
+
+/*
+ * What a function given for `parameter`, written without a type, gives once called with the inputs its written type
+ * asks for, each blank in them settled: nothing given as a `T` is nothing held. None while an input's blank isn't, or
+ * when it can't take them; `fit` says when its body must be checked first, or what it gives can't be known.
+ */
+std::optional<Type> BodyChecker::givenWith(const FunctionInfo& called, std::size_t parameter, const Operand& value,
+                                           const std::vector<Type>& types, Fit& fit) {
+    const program::TypeTable& table = context.program.types;
+    const Type signature =
+        context.replaced(*called.parameterSignatures[parameter], Context::placeholdersOf(called), types);
+    const std::vector<Type> inputs = table.shape(signature).parts;
+    if (std::ranges::any_of(inputs, [&](Type input) { return context.holdsBlank(called, input); }) || !typeOf(value) ||
+        !table.isFunction(value.type) || table.shape(value.type).element != Type::nothing) {
+        return std::nullopt;
+    }
+    Given given;
+    fit = calledWith(value, inputs, given);
+    if (!fit.fits()) {
+        fit = fit.misfits.empty() ? fit : Fit{};
+        return std::nullopt;
+    }
+    if (given.needs || !given.type) {
+        fit = given.needs ? Fit{.needs = given.needs} : Fit{.unknown = given.unknown.value()};
+        return std::nullopt;
+    }
+    return *given.type == Type::nothing ? context.program.types.nothingValue() : *given.type;
+}
+
+/*
+ * The blanks only a function says (the user's choice P, docs/design/function-values.md): after the other arguments,
+ * each function given without a type is called with its inputs once they are known, left to right, and what it gives
+ * settles the blanks still open in its answer, `U` in `f: T -> U`; again while one settles more. A blank already
+ * settled stays, the function's answer checked against it later (functionsFine). The cost grows with the call's
+ * functions times its blanks.
+ */
+BodyChecker::Fit BodyChecker::settledByFunctions(const FunctionInfo& called, const OrderedArguments& arguments,
+                                                 std::vector<Type>& types, std::vector<base::Span>* settledAt) {
+    const std::vector<Type> placeholders = Context::placeholdersOf(called);
+    for (bool settledMore = true; settledMore;) {
+        settledMore = false;
+        std::size_t next = 0;
+        for (std::size_t index = 0; index < arguments.given.size(); ++index) {
+            if (!arguments.given[index]) {
+                continue;
+            }
+            const Operand& value = arguments.values[next++];
+            const std::optional<Type> written = called.parameterSignatures[index];
+            if (!written ||
+                !context.holdsBlank(
+                    called, context.program.types.shape(context.replaced(*written, placeholders, types)).element)) {
+                continue;
+            }
+            Fit fit;
+            const std::optional<Type> gives = givenWith(called, index, value, types, fit);
+            if (fit.needs || fit.unknown) {
+                return fit;
+            }
+            if (!gives) {
+                continue;
+            }
+            std::vector<Type> found(types.size(), Type::nothing);
+            context.matchBlanks(called, context.program.types.shape(*written).element, *gives, found);
+            for (std::size_t blank = 0; blank < types.size(); ++blank) {
+                if (types[blank] == placeholders[blank] && found[blank] != Type::nothing) {
+                    types[blank] = found[blank];
+                    settledMore = true;
+                    if (settledAt) {
+                        (*settledAt)[blank] = value.span;
+                    }
+                }
+            }
+        }
+    }
+    return {};
+}
+
+// Each function given takes what its written type asks, each blank settled; told if not, the first mistake's cause.
+std::expected<void, ErrorCause> BodyChecker::functionsFine(const FunctionInfo& called,
+                                                           const OrderedArguments& arguments,
+                                                           const std::vector<Type>& types) {
+    const std::vector<Type> placeholders = Context::placeholdersOf(called);
+    std::optional<ErrorCause> broken;
+    std::size_t next = 0;
+    for (std::size_t index = 0; index < arguments.given.size(); ++index) {
+        if (!arguments.given[index]) {
+            continue;
+        }
+        const Operand& value = arguments.values[next++];
+        const std::optional<Type> written = called.parameterSignatures[index];
+        if (!written || !context.holdsBlank(called, *written)) {
+            continue;
+        }
+        const Type signature = context.replaced(*written, placeholders, types);
+        const std::vector<Type>& inputs = context.program.types.shape(signature).parts;
+        const auto open = std::ranges::find_if(inputs, [&](Type input) { return context.holdsBlank(called, input); });
+        if (open == inputs.end()) {
+            if (const std::expected<void, ErrorCause> taken =
+                    takenBySignature(value, signature, called.parameterNames[index]);
+                !taken) {
+                broken = broken.value_or(taken.error());
+            }
+            continue;
+        }
+        // The blank whose placeholder, made another type, changes the input.
+        const auto blank = std::ranges::find_if(called.blanks, [&](const Blank& candidate) {
+            return context.replaced(*open, {candidate.placeholder}, {Type::boolean}) != *open;
+        });
+        const std::string_view blankName = context.names.text(blank->name);
+        const diagnostics::Reported told = context.reportError(
+            diagnostics::Kind::blankInputUnknown, value.span,
+            std::format("`{}` needs to know what `{}` is, but nothing else in the call says",
+                        context.textOf(value.span), blankName),
+            {{.text = std::format(
+                  R"(give an argument that says what `{}` is, or a function whose input has its type written, as in `double(x: f64) := 2 * x`)",
+                  blankName)}});
+        broken = broken.value_or(told);
+    }
+    if (broken) {
+        return std::unexpected(*broken);
+    }
+    return {};
 }
 
 std::string BodyChecker::describeBlankArgument(const BlankArgument& argument) const {
@@ -376,12 +550,46 @@ std::expected<void, ErrorCause> BodyChecker::blanksFine(const FunctionInfo& call
     if (broken) {
         return std::unexpected(*broken);
     }
-    if (const std::optional<UntakenArgument> untaken =
-            untakenAs(called, arguments, sharedTypes(found, &called).value())) {
+    std::vector<Type> types = sharedTypes(found, &called).value();
+    if (const std::optional<UntakenArgument> untaken = untakenAs(called, arguments, types)) {
         return std::unexpected(reportWrongArgument(called, untaken->parameter, *untaken->value,
                                                    *called.parameterPatterns[untaken->parameter]));
     }
-    return {};
+    std::vector<base::Span> settledAt(types.size());
+    const Fit settled = settledByFunctions(called, arguments, types, &settledAt);
+    if (settled.unknown) {
+        return std::unexpected(*settled.unknown);
+    }
+    if (settled.needs) {
+        throw std::logic_error("a function given waiting on a body where none may wait");
+    }
+    // A blank only a function settled meets its conditions where that function is given.
+    for (std::size_t index = 0; index < called.blanks.size(); ++index) {
+        if (!found[index].empty() || types[index] == called.blanks[index].placeholder) {
+            continue;
+        }
+        const Operand value = {.kind = OperandKind::value, .span = settledAt[index], .type = types[index]};
+        const std::vector<std::uint32_t>& interfaces = called.blanks[index].interfaces;
+        // Nothing does nothing an interface asks, so the first is told, plainly.
+        if (context.program.types.isNothing(types[index]) && !interfaces.empty()) {
+            const diagnostics::Reported told = context.reportError(
+                diagnostics::Kind::doesntImplement, value.span,
+                std::format("`{}` gives nothing, so `{}` is nothing, which doesn't implement `{}`",
+                            context.textOf(value.span), context.names.text(called.blanks[index].name),
+                            context.names.text(context.interfaces[interfaces.front()].name)));
+            broken = broken.value_or(told);
+            continue;
+        }
+        for (const std::uint32_t interface : interfaces) {
+            if (const std::expected<void, ErrorCause> taken = takenByInterface(value, interface); !taken) {
+                broken = broken.value_or(taken.error());
+            }
+        }
+    }
+    if (broken) {
+        return std::unexpected(*broken);
+    }
+    return functionsFine(called, arguments, types);
 }
 
 // The first blank whose type doesn't fit a condition, or may not yet; a fit when all do. Blanks the arguments can't
@@ -390,17 +598,40 @@ std::expected<void, ErrorCause> BodyChecker::blanksFine(const FunctionInfo& call
 Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& arguments,
                            std::optional<MissedCondition>* missed) {
     BlankArguments found;
-    const std::optional<std::vector<Type>> types =
+    std::optional<std::vector<Type>> types =
         matchPatterns(called, arguments, found) ? std::nullopt : sharedTypes(found, &called);
     if (!types) {
         return {.misfits = {{.asked = nullptr, .why = "its blanks can't be worked out from these"}}};
     }
-    for (std::size_t index = 0; index < called.blanks.size(); ++index) {
-        if (found[index].empty()) {
+    std::vector<base::Span> settledAt(types->size());
+    if (Fit fit = settledByFunctions(called, arguments, *types, &settledAt); !fit.fits()) {
+        return fit;
+    }
+    std::size_t next = 0;
+    for (std::size_t index = 0; index < arguments.given.size(); ++index) {
+        if (!arguments.given[index]) {
             continue;
         }
+        const Operand& value = arguments.values[next++];
+        const std::optional<Type> written = called.parameterSignatures[index];
+        if (!written || !context.holdsBlank(called, *written)) {
+            continue;
+        }
+        const Type signature = context.replaced(*written, Context::placeholdersOf(called), *types);
+        if (context.holdsBlank(called, signature)) {
+            return {.misfits = {{.asked = nullptr, .why = "its blanks can't be worked out from these"}}};
+        }
+        if (Fit fit = signatureFit(value, signature); !fit.fits()) {
+            return fit;
+        }
+    }
+    for (std::size_t index = 0; index < called.blanks.size(); ++index) {
+        if ((*types)[index] == called.blanks[index].placeholder) {
+            continue;
+        }
+        const base::Span at = found[index].empty() ? settledAt[index] : found[index].front().span;
         for (const std::uint32_t interface : called.blanks[index].interfaces) {
-            Fit fit = fitOf((*types)[index], interface, found[index].front().span);
+            Fit fit = fitOf((*types)[index], interface, at);
             if (!fit.fits()) {
                 if (missed) {
                     *missed = MissedCondition{.blank = index, .type = (*types)[index], .interface = interface};

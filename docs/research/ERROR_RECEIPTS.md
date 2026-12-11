@@ -64,5 +64,5 @@ Found while converting the checker (`error-operands`).
 
 **Still the throwing `BodyChecker::toldLater`, no test reaching it:**
 
-- **A fit asked of nothing** (`fitOf`): unreachable today. Only a blank in a function's type, `f: () -> T` given a function giving nothing, could make a `T` nothing, and that isn't built yet (`not-built-yet`); its message is written when it is built. Until then a throw, as the compiler's own bug.
+- **A fit asked of nothing** (`fitOf`): unreachable. A `T` given a function that gives nothing, `f: () -> T`, is nothing held as a value, a type of its own (`BuiltKind::nothing`, Dec 11 2026), and is told as "`greet` gives nothing, so `T` is nothing, which doesn't implement `Adds`"; the bare `nothing` of a call with no value never reaches a fit. A throw, as the compiler's own bug.
 - **Now throwing, once silent:** `isValue` on an operand the parser never gives as a value; a function given with a written type giving another (`call`).

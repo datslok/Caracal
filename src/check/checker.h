@@ -1153,6 +1153,13 @@ private:
                                                           const FunctionInfo* called = nullptr) const;
     std::optional<std::vector<program::Type>> solvedBlanks(const FunctionInfo& called,
                                                            const OrderedArguments& arguments);
+    // The blanks only a function given says, `T` in `f: () -> T`, read after the other arguments.
+    std::optional<program::Type> givenWith(const FunctionInfo& called, std::size_t parameter, const Operand& value,
+                                           const std::vector<program::Type>& types, Fit& fit);
+    Fit settledByFunctions(const FunctionInfo& called, const OrderedArguments& arguments,
+                           std::vector<program::Type>& types, std::vector<base::Span>* settledAt = nullptr);
+    std::expected<void, ErrorCause> functionsFine(const FunctionInfo& called, const OrderedArguments& arguments,
+                                                  const std::vector<program::Type>& types);
     std::string describeBlankArgument(const BlankArgument& argument) const;
     diagnostics::Reported reportBlankClash(const FunctionInfo& called, const Blank& blank,
                                            std::span<const BlankArgument> arguments);
@@ -1196,6 +1203,7 @@ private:
     Operand calledThrough(const Operand& value, std::size_t firstArgument);
     Fit mathsFit(program::Type function, const std::vector<program::Type>& inputs, Given& given) const;
     Fit calledFit(const Operand& value, const std::vector<program::Type>& inputs, Given& given);
+    Fit calledWith(const Operand& value, const std::vector<program::Type>& inputs, Given& given);
     Fit signatureFit(const Operand& value, program::Type signature);
     std::expected<void, ErrorCause> takenBySignature(const Operand& value, program::Type signature,
                                                      base::NameId parameter);
@@ -1236,7 +1244,11 @@ private:
                                                              const std::vector<Operand>& arguments);
     diagnostics::Reported reportUnknownOption(const Operand& argument);
     std::expected<void, diagnostics::Reported> printable(const Operand& value, bool hasWidth);
-    std::optional<std::string> unprintable(program::Type type) const;
+    struct Unprintable {
+        diagnostics::Kind kind;
+        std::string why;
+    };
+    std::optional<Unprintable> unprintable(program::Type type) const;
     std::expected<void, diagnostics::Reported> optionFits(const Operand& option);
     program::InstructionId printOption(const Operand& option, program::PrintOption which);
     // A named argument a built-in function has no parameter for.

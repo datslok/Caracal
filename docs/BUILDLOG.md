@@ -239,3 +239,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user asked what `timeIt[T](f: () -> T) -> T` means: the first line needed reading piece by piece before the choice could be made. Next time, explain a function type's notation before asking about it.
 - Asked why C++ doesn't do either: it never types a lambda from where it's used, so the question doesn't arise; its way is Caracal's untyped `apply(f, x)`.
 - Found while planning: `Type::nothing` also means "a `T` not worked out yet", so nothing as a `T` needs a type of its own.
+
+### `function-type-blanks` (Dec 11 2026)
+
+- A `T` in a function's type is read as any written type; at a call, the other arguments settle what they can, then each function without a type is called with its settled inputs and what it gives settles the rest, again while one settles more (the user's P). A blank already settled stays: a function's other answer is a mistake, never a second guess.
+- Nothing as a `T` (the user's M) is a type of its own, `BuiltKind::nothing`, an empty LLVM struct: `Type::nothing` already meant "a `T` not worked out yet" in `blankTypes`, so reusing it would have mixed the two.
+- `reportUnusedBlanks` looked only at parameter patterns, so `made[T](f: () -> T)` was "no parameter is a `T`" until signatures counted.
+- Messages read and reworded: "nothing doesn't implement `Adds`: `+` isn't defined for nothing and nothing" became "`greet` gives nothing, so `T` is nothing, which doesn't implement `Adds`"; `print(x)` names `x`.
+- The lesson went to 13, blanks, not 9 as planned: lesson 9 comes before `[T]` is taught.
+- The formatter split a long help string into a dozen literals; a raw string keeps it whole.
+- Tests 806 to 810 and a message file. Seven bugs planted, seven caught; the "settles nothing" plant hung the compiler only because it still said it settled more.

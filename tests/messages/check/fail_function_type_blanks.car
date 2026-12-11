@@ -1,0 +1,40 @@
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+apply[T](f: T -> T, x: T) := f(x)
+made[T](f: () -> T) -> T := f()
+doubled[T: Adds](f: () -> T) -> T := f() + f()
+alone[T](f: T -> T) := 0
+compose[A, B](f: A -> B, g: B -> A) := 0
+greet() := print(42)
+
+# Nothing says what `T` is.
+# message at 7: blank-input-unknown: `x => x` needs to know what `T` is, but nothing else in the call says (6)
+# help: give an argument that says what `T` is, or a function whose input has its type written, as in `double(x: f64) := 2 * x`
+alone(x => x)
+# message at 9: blank-input-unknown: `x => x` needs to know what `A` is, but nothing else in the call says (6)
+# help: give an argument that says what `A` is, or a function whose input has its type written, as in `double(x: f64) := 2 * x`
+# message at 17: blank-input-unknown: `y => y` needs to know what `B` is, but nothing else in the call says (6)
+# help: give an argument that says what `B` is, or a function whose input has its type written, as in `double(x: f64) := 2 * x`
+compose(x => x, y => y)
+
+# `T` is an i64 by the `3`, then the function gives a bool.
+# message at 7: wrong-argument-type: `f` is a function i64 -> i64, but `x => x > 0` gives a bool, not an i64 (10)
+apply(x => x > 0, 3)
+
+# Nothing can't be added.
+# message at 9: doesnt-implement: `greet` gives nothing, so `T` is nothing, which doesn't implement `Adds` (5)
+doubled(greet)
+
+# Nothing held, then used.
+x := made(greet)
+# message at 7: no-value: `x` is nothing, so there is nothing to print (1)
+print(x)
+paired[T](f: () -> T) := (f(), 1)
+# message at 7: no-value: a part of this is nothing, which can't be printed (13)
+print(paired(greet))
+
+# The body is checked where it's written: a `T` can't be added to 1.
+# message at 33: not-asked-for: `T` can be any type, so it may have no `+` (1)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `(a: ThisType) + (b: ThisType) -> ThisType`
+bad[T](f: T -> T, x: T) := f(x) + 1

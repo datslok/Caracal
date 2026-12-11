@@ -46,6 +46,7 @@ add_executable(tests
     own_order_test.cpp
     generic_test.cpp
     function_value_test.cpp
+    function_type_blank_test.cpp
     whole_to_decimal_test.cpp
     struct_blank_test.cpp
     struct_test.cpp

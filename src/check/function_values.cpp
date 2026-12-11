@@ -515,6 +515,13 @@ Fit BodyChecker::calledFit(const Operand& value, const std::vector<Type>& inputs
     return {};
 }
 
+// What a function value given without a type gives for these inputs, built-in or the file's.
+Fit BodyChecker::calledWith(const Operand& value, const std::vector<Type>& inputs, Given& given) {
+    return context.program.types.shape(value.type).definition >= firstMathsDefinition
+               ? mathsFit(value.type, inputs, given)
+               : calledFit(value, inputs, given);
+}
+
 // Whether the value is a function that takes what a written type gives it, and gives what it asks for; or a body to
 // check first, to know what it gives.
 Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
@@ -530,8 +537,7 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
     }
     const program::BuiltType wanted = context.program.types.shape(signature);
     Given given;
-    Fit fit = function.definition >= firstMathsDefinition ? mathsFit(value.type, wanted.parts, given)
-                                                          : calledFit(value, wanted.parts, given);
+    Fit fit = calledWith(value, wanted.parts, given);
     if (!fit.fits()) {
         return fit;
     }
@@ -541,7 +547,8 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
     if (!given.type) {
         return {.unknown = given.unknown.value()};
     }
-    if (!meets({.kind = OperandKind::value, .type = *given.type}, wanted.element)) {
+    const Type gives = *given.type == Type::nothing ? context.program.types.nothingValue() : *given.type;
+    if (!meets({.kind = OperandKind::value, .type = gives}, wanted.element)) {
         return misfit(std::format("`{}` gives {}, not {}", context.functionName(value.type), describe(*given.type),
                                   describe(wanted.element)));
     }

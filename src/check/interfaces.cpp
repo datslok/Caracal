@@ -46,10 +46,13 @@ Type Context::replaced(Type type, const std::vector<Type>& from, const std::vect
     if (program.types.isFunction(type)) {
         return replacedInFunction(type, from, to);
     }
-    if (!program.types.isTuple(type) && !program.types.isStruct(type)) {
+    if (!program.types.isTuple(type) && !program.types.isStruct(type) && !program.types.isSignature(type)) {
         return type;
     }
     program::BuiltType built = program.types.shape(type);
+    if (built.kind == program::BuiltKind::signature) {
+        built.element = replaced(built.element, from, to);
+    }
     if (built.kind == program::BuiltKind::structure) {
         if (built.blankTypes.empty()) {
             return type;
@@ -426,7 +429,8 @@ BodyChecker::Fit BodyChecker::argumentsFit(const FunctionInfo& called, const Ord
             continue;
         }
         const Operand& argument = arguments.values[next++];
-        if (called.parameterSignatures[index]) {
+        // One with a blank is fitted once the blanks are settled (blanksFit).
+        if (called.parameterSignatures[index] && !context.holdsBlank(called, *called.parameterSignatures[index])) {
             Fit fit = signatureFit(argument, *called.parameterSignatures[index]);
             if (!fit.fits()) {
                 return fit;
