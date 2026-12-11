@@ -1,0 +1,43 @@
+# A blank in a function's type: `f: () -> T`, `f: T -> T`
+
+Research before building a `T` inside a function's type ([function values](../design/function-values.md), [functions](../design/functions.md)): `apply[T](f: T -> T, x: T) := f(x)`, `timeIt[T](f: () -> T) -> T`, and with lists `map[T, U](xs: List[T], f: T -> U)`. Two questions: what a `T` stands for when the function given gives nothing, and how `T` is worked out when an unnamed function comes before the argument that says what `T` is, `apply(x => x * 2, 3)`. Checked Dec 11 2026; *(from memory)* marks what no source re-read confirmed.
+
+Today every `T` inside a function's type is "a blank in a function's type isn't built yet". Caracal has no value for "nothing": `()` is an error and a function that gives nothing simply returns none ([tuples](../design/tuples.md)); a function's type can't yet say "gives nothing", as `f64 -> f64` always ends in a type.
+
+## 1. A `T` given a function that gives nothing
+
+| Language | `run<T>(f: () -> T) -> T` given a function giving nothing |
+|---|---|
+| Rust | `T` is `()`, the unit type, an ordinary value of size zero *(from memory)*; when nothing at all says what a blank is, `()` is the usual fallback ([forum][rs-unit]) |
+| Swift | `T` is `Void`, the empty tuple; a closure with no `return` gives `Void`, since Swift 5.7 also for longer closures ([pitch][sw-multi]); older versions failed to infer it ([SR-12488][sw-12488]) |
+| Kotlin | `T` is `Unit`, an ordinary object *(from memory)* |
+| C++ | a template's `T` deduced as `void` works only until the body holds one: `auto r = f(); return r;` is an error, so libraries write a second version for `void`, as `std::promise<void>`. The "Regular Void" proposal calls this "special casing in generic code" and wanted `void` to be an ordinary type ([P0146][cpp-void]); not adopted *(from memory)* |
+| Julia, Python | a function giving nothing gives the value `nothing` / `None`, so the question doesn't arise |
+
+- **Every language with a value for nothing lets `T` be it,** and a generic body that only holds, passes and returns its `T` works unchanged. C++, whose `void` isn't a value, is the one with the known pain.
+- **An interface still refuses it:** `[T: Adds]` given `()` or `Void` fails, as neither adds *(from memory)*. So a body checked where it is written stays right: a bare `T` can only be held, passed and returned, all of which work for "nothing", and anything more is asked through an interface that "nothing" doesn't fit.
+- **The cost:** "nothing" held in a variable takes no room and no instruction; LLVM's empty struct `{}` has size zero *(from memory)*.
+
+## 2. An unnamed function before what settles `T`
+
+| Language | `apply(x => x * 2, 3)`, the function first |
+|---|---|
+| Rust | checks every argument but closures, then the closures: `for check_closures in [false, true]` in `check_argument_types`, commented "so that we have more information about the types of arguments when we type-check the functions" ([rustc source][rs-checks]) |
+| TypeScript | defers "context-sensitive" arguments, functions with untyped parameters, to a later pass ([issue 25092][ts-25092]); between such functions inference still runs left to right, so swapping two of them can break it ([issue 15680][ts-15680]) |
+| Kotlin | lambdas are "postponed arguments", analysed after the others settle what they can *(from memory)*; builder inference goes further, reading the lambda's body ([docs][kt-builder]) |
+| C# | type inference in two phases, lambdas' inputs fixed in the second ([spec index][cs-spec]; the phases' text *from memory*) |
+| Swift | one constraint solver over the whole call, order free *(from memory)* |
+| C++ | a lambda never deduces `T` of a `std::function<T(T)>` parameter at all; templates take the callable as its own type *(from memory)* |
+
+- **Every language studied but C++ lets the unnamed function come first,** most by checking unnamed functions after the other arguments. The cost grows with the call's arguments, one more pass over them.
+- **Where it can't work:** two unnamed functions each needing the other's `T`, `compose(x => f(x), y => g(y))` with nothing else saying what the types are; TypeScript fails here too ([issue 15680][ts-15680]).
+
+[rs-unit]: https://users.rust-lang.org/t/cannot-infer-type-for-option-t-when-passed-none/47308
+[sw-multi]: https://forums.swift.org/t/pitch-enable-multi-statement-closure-parameter-result-type-inference/52619
+[sw-12488]: https://bugs.swift.org/browse/SR-12488
+[cpp-void]: https://www.open-std.org/jtc1/sc22/wg21/docs/papers/2016/p0146r1.html
+[rs-checks]: https://github.com/rust-lang/rust/blob/master/compiler/rustc_hir_typeck/src/fn_ctxt/checks.rs
+[ts-25092]: https://github.com/microsoft/TypeScript/issues/25092
+[ts-15680]: https://github.com/Microsoft/TypeScript/issues/15680
+[kt-builder]: https://kotlinlang.org/docs/using-builders-with-builder-inference.html
+[cs-spec]: https://learn.microsoft.com/en-au/dotnet/csharp/language-reference/language-specification/readme

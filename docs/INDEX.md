@@ -55,6 +55,7 @@
 | [research/METHOD_CALL_SYNTAX.md](research/METHOD_CALL_SYNTAX.md) | `x.f()` finding a free `f(x)` (UFCS): D, Nim, Koka, Rust, C++'s proposals, extension methods, pipes; the options |
 | [research/OWN_MATHS_FUNCTIONS.md](research/OWN_MATHS_FUNCTIONS.md) | Maths functions on your own types, `sqrt(z)`, `abs(v)`: Julia, Python, Rust, Swift, Mojo, Nim, C++; the options |
 | [research/BLANK_DEFAULTS.md](research/BLANK_DEFAULTS.md) | A default for a `T`, `value: T = 0`: Swift, Julia, C++ and Rust |
+| [research/BLANKS_IN_FUNCTION_TYPES.md](research/BLANKS_IN_FUNCTION_TYPES.md) | A `T` in a function's type, `f: () -> T`: a `T` that is nothing, an unnamed function first; Rust, Swift, Kotlin, C++, TypeScript |
 | [research/EMBEDDING.md](research/EMBEDDING.md) | `use Body`: Go, Odin, Jai, Zig, Kotlin, V, C11; clashes, interfaces, the part's name, building |
 | [research/STRUCT_BLANKS.md](research/STRUCT_BLANKS.md) | Structs with a blank, `Pair[T]`: how others build them, and the plan |
 | [research/GENERICS.md](research/GENERICS.md) | Generics: a function checked where it is written, what stands for `T`, printing, `==` and written numbers on a `T` |

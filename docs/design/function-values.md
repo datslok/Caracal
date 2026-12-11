@@ -37,6 +37,20 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
 
   **Why:** it's the notation on paper, and it matches `x => x^2`, where one input needs no brackets either. Weighed: brackets always, Swift's `(f64) -> f64`. One shape, looking like the call `f(x)`, but the brackets do nothing and maths doesn't write them. The con of no brackets, two arrows on one line, is small: `f`'s own always sits inside the function's brackets.
 
+- **The user's choice, Dec 11 2026: a blank in a function's type may stand for "nothing".** With
+
+  ```
+  timeIt[T](f: () -> T) -> T :=
+      start := now()
+      result := f()
+      print(now() - start)
+      return result
+  ```
+
+  `timeIt(() => fib(30))` makes `T` an `i64`, and `timeIt(greet)`, where `greet` gives nothing, makes `T` nothing: `result` holds nothing, costing no room and no work, and `timeIt` gives nothing. An interface still refuses it at the call: with `[T: Adds]`, "`greet` gives nothing, which can't be added". **Why:** one `timeIt`, `repeat` or `retry` serves every function, as in Rust, Swift and Kotlin, and a body is still checked where it's written, since a bare `T` is only held, passed and returned. Weighed: refusing it, stricter and loosenable later, but nothing could be written once for both kinds; C++'s `void`, which isn't a value, makes libraries write each twice ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
+
+- **The user's choice, Dec 11 2026: unnamed functions are checked after a call's other arguments,** so one may come before what settles its `T`: with `apply[T](f: T -> T, x: T) := f(x)`, `apply(x => x * 2, 3)` reads the `3` first, making `T` an `i64`, then checks `x => x * 2` with `x` an `i64`. Two unnamed functions each needing the other's `T`, as in `compose(x => f(x), y => g(y))` with nothing else saying what the types are, stay an error. **Why:** a function's parameters go in the order that reads best, `apply(f, x)`, and no caller hits a wall for it; Rust, TypeScript, Kotlin and C# do the same. Weighed: strictly left to right, as named arguments and defaults are, one plain rule and loosenable later, but then the parameters' order decides what callers may write ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
+
 **As built** (Claude's choices, Dec 8 2026, following the rules above):
 
 - **An input may have the name of a variable outside:** with `x := 100`, `integrate(x => x^2, 0, 1)` works, the function's `x` being its own, as a bound variable is on paper.
