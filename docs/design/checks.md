@@ -27,4 +27,16 @@ r.low, r.high = 5, 10       # fine: checked after the whole line
 r.low = 20                  # stops: low <= high broken
 ```
 
+A plain function taking the struct as `mut` counts as a change too, checked once when it returns (the user's choice, Dec 11 2026), as a `mut` method is:
+
+```
+shift(r: mut Range, by: f64) :=
+    r.high += by            # shifting down, high is below low for a moment
+    r.low += by
+
+shift(r, -5)                # fine: checked once shift returns
+```
+
+**Why:** one rule for every change through `mut`, so a function doing the right thing is never stopped halfway; the price is that a real break is reported at the call, `shift(r, -5)`, its call stack showing the way in. Weighed: a check after each line inside the function, which points at the exact line but stops correct changes made in the wrong order and treats functions unlike methods.
+
 **Why:** the promise always holds, and the failure stops at the line that broke it; Ada checks on every assignment alike. The cost: one test per write to a field of a struct with a `check` (reading is free, structs without one pay nothing); in a hot loop it may block vectorising, as overflow checks may, so `check` suits settings, ranges and accounts more than the hottest struct; LLVM drops tests it can prove *(from memory)*; the benchmark step measures it. Weighed: checked only when built (D, Julia), free on writes, but the promise is dodged by changing a field later. Left out: a check after every single write, even inside a method, which fails halfway through one changing `low` then `high`, and gains nothing.

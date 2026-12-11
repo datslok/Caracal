@@ -269,6 +269,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] The questions left: checked values, methods added elsewhere, calculated fields, `sqrt` of your own type
         - [x] Decided: a `check` line in a struct, run after every build; the word reserved: `decide-checked-values`
         - [x] Decided: a change is checked again once it ends: its line, or a `mut` method's return: `decide-checked-values`
+        - [x] Decided: a function taking the struct as `mut` is checked when it returns: `decide-check-mut-functions`
         - [ ] `check` built: reserved, parsed, run after each build and change, stopping as `assert` does
         - [x] Decided: methods only inside their struct, never added from another file: `decide-outside-methods`
         - [x] Decided: a calculation always has brackets, `c.area()`; no field-like `c.area`: `decide-calculated-fields`
