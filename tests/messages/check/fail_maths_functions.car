@@ -113,3 +113,14 @@ print(PI)
 # A one-letter name gets no guess: every other one-letter name, π among them, would be one edit away.
 # message at 7: unknown-name: `q` isn't defined (1)
 print(q)
+
+# A struct goes in by a method of the built-in's name (docs/design/maths.md).
+Vec2 := struct
+    x: f64
+    y: f64
+    sqrt(self, scale: f64) := self.x * scale
+
+arrow := Vec2(3, 4)
+print(sin(arrow))
+print(sqrt(arrow))
+anything[T](x: T) := cos(x)

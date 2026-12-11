@@ -461,3 +461,46 @@ print(area(1))
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);
 }
+
+namespace {
+
+// A dual number, `value + slope ε`, carrying a derivative through the maths built-ins by methods of its own.
+const std::string duals = R"(Dual := struct
+    value: f64
+    slope: f64
+    sqrt(self) -> Dual := Dual(sqrt(self.value), self.slope / (2 * sqrt(self.value)))
+    sin(self) := Dual(sin(self.value), cos(self.value) * self.slope)
+    floor(self) := floor(self.value)
+
+)";
+
+} // namespace
+
+// A one-input maths built-in given a struct calls its method of that name, `√( )` too (the user's rule).
+TEST(aMathsBuiltInCallsAStructsMethod) {
+    const ProgramRun run = buildAndRun("ownMathsMethod", duals + R"(d := Dual(4, 1)
+print(sqrt(d), √(d))
+print(sin(Dual(0, 2)))
+print(floor(Dual(2.5, 0)))
+)");
+    CHECK_EQUAL(
+        run.output,
+        "Dual(value = 2.0, slope = 0.25) Dual(value = 2.0, slope = 0.25)\n" "Dual(value = 0.0, slope = 2.0)\n2\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Generic code takes it by an interface asking for the method, a blank's condition or a parameter's.
+TEST(aMathsBuiltInCallsTheMethodAnInterfaceAsksFor) {
+    const ProgramRun run = buildAndRun("ownMathsInterface", duals + R"(HasSqrt := interface
+    sqrt(self) -> ThisType
+
+root[T: HasSqrt](x: T) := √(x)
+rootOf(x: HasSqrt) := sqrt(x)
+
+print(root(Dual(9, 3)), rootOf(Dual(16, 8)))
+)");
+    CHECK_EQUAL(run.output, "Dual(value = 3.0, slope = 0.5) Dual(value = 4.0, slope = 1.0)\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}

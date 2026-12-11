@@ -280,7 +280,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: methods only inside their struct, never added from another file: `decide-outside-methods`
         - [x] Decided: a calculation always has brackets, `c.area()`; no field-like `c.area`: `decide-calculated-fields`
         - [x] Decided: `sqrt(d)` on a struct calls its method `d.sqrt()`: `decide-own-maths-functions`
-        - [ ] Built: the maths built-ins calling a struct's method of their name, `√(d)` too
+        - [ ] Built: each one-input maths built-in calling a struct's method of its name, `√(d)` too
         - [x] Researched: `x.f()` finding a free `f(x)`: `research-method-call-syntax`
         - [x] Decided: a dot calls only the struct's methods, never a free `f(x)`: `decide-method-call-syntax`
 - [ ] Lists, windows and `last`
