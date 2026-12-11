@@ -224,6 +224,8 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Parameters, fields, a struct holding itself and return types hold broken types; the neighbour fields gone
         - [x] Found: a field holding its struct was asked for at a call; a broken base case told recursion too
 - [ ] A blank in a function's type, `f: () -> T`, decided first; a `T` given nothing gets a message (`fitOf` throws)
+    - [x] How others do it ([research](docs/research/BLANKS_IN_FUNCTION_TYPES.md)); a `T` may be nothing (function-values.md)
+    - [ ] Whether an unnamed function may come before what settles its `T`, `apply(x => x * 2, 3)`
 - [ ] The rest of structs, each part's open questions decided first (STRUCTS.md, DESIGN.md "Still open")
     - [x] Structs with a blank, `Pair[T]` (structs.md); lists reuse it for `List[T]`
         - [x] The blank goes after the name, `Pair[T] := struct` (structs.md): `decide-struct-blank`
