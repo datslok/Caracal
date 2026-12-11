@@ -309,6 +309,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: a list past 1000 elements prints as a summary, `all = true` for all (lists.md): `decide-long-list-print`
         - [x] Decided: the leak report names where each leftover block was made, a short stack (memory.md): `decide-leak-report`
         - [x] Decided: a list never gives back room on its own; `shrinkToFit()` (lists.md): `decide-no-shrinking`
+        - [x] Decided: every non-empty list gets a block; a `SmallList` only if measured (lists.md): `decide-small-lists`
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
@@ -320,6 +321,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
+    - [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
 - [ ] `shared` and `weak`; arenas (memory.md)
 - [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
 - [ ] Complex numbers and quaternions, small vectors and matrices for games; researched, then decided (DESIGN.md "Still open")
