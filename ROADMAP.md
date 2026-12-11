@@ -314,6 +314,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Our own allocator on pages from the system (memory.md)
         - [x] Researched: Zig, mimalloc, Odin, the system calls ([ALLOCATOR.md](docs/research/ALLOCATOR.md)): `research-allocator`
         - [ ] Its questions decided one at a time (ALLOCATOR.md, "What it leaves Caracal to decide")
+            - [x] Decided: block sizes in quarter steps, four a doubling, so `Vec3` lists fit (memory.md): `research-allocator`
     - [ ] Its leak report in test builds: each block never freed, its size, type and a short stack (memory.md)
     - [ ] Lists: `[1, 2.5]`, `[]` settled by later use, `append`, `len`, `xs[i]` checked; ×2 growth, 64-byte start (lists.md)
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
