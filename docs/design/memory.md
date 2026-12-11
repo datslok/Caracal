@@ -69,6 +69,9 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   A window has `u`'s permissions: read-only if `u` is a `const` or a parameter without `mut`. A separate piece is asked for on purpose: `u[1 .. 3].copy()`.
 
   **Why:** a window into a million numbers costs the same as one into three, as in numpy. Swift and Mojo both began with borrows only for a call and had to add views that last longer, for slices, string views and loops over their own containers; Hylo's views last until their last use, as here, with no annotations ([Swift and Rust](../research/COMPARE_SWIFT_RUST.md), [Mojo](../research/COMPARE_MOJO_CODON.md)). The compiler checks the one new rule and explains a break.
+- **Rule (the user's, Dec 11 2026): Caracal's own allocator, on every system.** It asks the system only for big chunks of pages (`NtAllocateVirtualMemory` on Windows, `mmap` on Linux, ClowderOS's own call) and divides them itself; Windows' `HeapAlloc` is not used. Built with lists.
+
+  **Why:** Linux without a C library has no heap call, so Linux and ClowderOS need it anyway; using it on Windows too gives one behaviour tested once, with the leak report, alignment and arenas in one place (Zig's way). Weighed: Windows' heap there (Rust, Odin), less code and Microsoft's thread safety, but two allocators whose speed and bugs differ by system ([research](../research/LISTS.md), section 3).
 - **Two escape hatches:** a `shared` type with reference counting, for graphs and caches; and arenas, for "everything made this frame is freed at frame end".
 - **Rule (the user's, Dec 1 2026): a link back in a `shared` loop is marked `weak`.** A weak link doesn't count, so a parent and child holding each other are still freed:
 
