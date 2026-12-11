@@ -83,10 +83,32 @@ true
 
 `a <= b` means "`a < b` or `a == b`", as ≤ does in maths, and `==` already works on every struct.
 
+## Maths functions too
+
+`√`, `sin` and the other maths functions of one number take your type as well: give it a method of the same name.
+
+```car
+# A number and its slope: f(x) and f′(x) carried together
+Dual := struct
+    value: f64
+    slope: f64
+    sqrt(self) := Dual(√(self.value), self.slope / (2 * √(self.value)))
+
+x := Dual(9, 1)
+print(√(x))
+```
+
+```output
+Dual(value = 3.0, slope = 0.16666666666666666)
+```
+
+`√(x)` is `x.sqrt()`, and so is `sqrt(x)`. The same goes for `sin`, `cos`, `floor`, `round` and `trunc`. So a method called `sqrt` had better be a square root.
+
 ## Try it
 
 - Add the missing line to the second program, and print `2 * velocity`.
 - Define `(a: Vec2) - (b: Vec2)`. Then try `position -= velocity`.
 - Give `Mass` a second field, `name: i64`, and compare two masses of 5 kg with `<=`. Read the warning.
+- Give `Dual` a method `sin(self)`, whose slope is `cos(self.value) * self.slope`, and print `sin(Dual(0, 1))`.
 
 **Next:** [Interfaces](12-interfaces.md)

@@ -121,6 +121,11 @@ Vec2 := struct
     sqrt(self, scale: f64) := self.x * scale
 
 arrow := Vec2(3, 4)
+# message at 11: mismatched-types: `sin` takes a number, but this is a Vec2 (5)
+# help: a struct goes in by a method of its own, `sin(self)` inside `Vec2`
 print(sin(arrow))
+# message at 7: missing-argument: `sqrt` needs an argument for `scale` (4)
 print(sqrt(arrow))
+# message at 22: not-asked-for: `T` can be any type, so it may have no `cos` (3)
+# help: give `T` a condition, as in `[T: Asks]`, with an interface `Asks` holding `cos(self) -> ThisType`
 anything[T](x: T) := cos(x)

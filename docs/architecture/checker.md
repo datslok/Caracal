@@ -18,7 +18,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `structs.cpp` | Structs built and compared, and their checks run ([structs.md](structs.md)) |
 | `powers.cpp` | `^` and `fastPower` |
 | `empty_intervals.cpp` | Warnings for written intervals and ranges holding nothing |
-| `maths.cpp` | The built-in maths functions: their one list of names, each call checked, written arguments worked out |
+| `maths.cpp` | The built-in maths functions: their one list of names, each call checked, written arguments worked out; a struct or a `T` given to one goes to its method of that name (`ownMaths`) |
 | `print.cpp` | `print`'s values and its options |
 | `choices.cpp` | `a if c else b`: the order it is walked in, the type its two values share |
 | `clamp.cpp` | `clamp(x, interval)`: one type for the number and the ends, an all-written one worked out |

@@ -224,3 +224,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A struct with a blank gets a check copy per kind, made by its first build, and one scratch copy where written, so a mistake in a check is told once about `T` however many kinds are built.
 - Found by the test: a written `Pair(3, 1)`, which waits for the kind it meets, was made as a bare tuple and skipped its checks; it now goes through `buildStruct`.
 - Seen: a `T` in a check that isn't a bool gets the help "compare it, as in `low != 0`", which a `T` can't do; told to the user, not changed.
+
+### `own-maths-functions` (Dec 11 2026)
+
+- The user chose G: every one-input maths built-in looks for a method, not only `sqrt`.
+- One branch in `callMaths` (`ownMaths`): a struct's method found by name and called as `d.sqrt()` would be, so `mut`, missing arguments and copies are the methods' own. A `T` finds the one its interface asks for, as `x.sqrt()` does, through the placeholder's stand-in struct.
+- Without one: a struct keeps `mismatched-types` with a help naming the method; a `T` gets `not-asked-for`, as a missing operator does.
+- Left for later, on the roadmap: a maths built-in passed as a value, `apply(sqrt, d)`, still takes numbers only.
