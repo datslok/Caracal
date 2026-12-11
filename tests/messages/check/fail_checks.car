@@ -1,0 +1,27 @@
+# What a struct's `check` line may hold (docs/design/checks.md): true or false, from the fields.
+Circle := struct
+    radius: f64
+    # message at 11: not-a-bool: `radius` is an f64, not a bool (6)
+    # help: compare it, as in `radius != 0`
+    check radius
+
+Range := struct
+    low: f64
+    high: f64
+    # message at 18: unknown-name: `hight` isn't defined (5)
+    # help: did you mean `high`?
+    # fix: 18 (5) "high"
+    check low <= hight
+
+grow(x: mut f64) := x += 1.0
+
+Counter := struct
+    count: f64
+    # message at 17: parameter-cant-change: `count` can't be changed here (5)
+    check grow(count) == 0
+
+Pair[T] := struct
+    first: T
+    second: T
+    # message at 5: not-built-yet: a check in a struct with a blank isn't built yet (5)
+    check first != second

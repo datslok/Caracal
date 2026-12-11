@@ -271,6 +271,12 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: a change is checked again once it ends: its line, or a `mut` method's return: `decide-checked-values`
         - [x] Decided: a function taking the struct as `mut` is checked when it returns: `decide-check-mut-functions`
         - [ ] `check` built: reserved, parsed, run after each build and change, stopping as `assert` does
+            - [ ] Reserved and parsed; a message waits for text; outside a struct, an error
+            - [ ] Checked where written: true or false, from the fields, consts and functions
+            - [ ] Run after every build, stopping at the check, its stack showing the build
+            - [ ] Run after a line changing a field, and when a `mut` method or function returns
+            - [ ] In a struct with a blank, `Pair[T]`
+            - [ ] The lesson on structs shows it
         - [x] Decided: methods only inside their struct, never added from another file: `decide-outside-methods`
         - [x] Decided: a calculation always has brackets, `c.area()`; no field-like `c.area`: `decide-calculated-fields`
         - [x] Decided: `sqrt(d)` on a struct calls its method `d.sqrt()`: `decide-own-maths-functions`

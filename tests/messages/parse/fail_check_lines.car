@@ -1,0 +1,15 @@
+# A struct's `check` lines (docs/design/checks.md): where one may be written, and what it holds.
+Circle := struct
+    radius: f64
+    # message at 23: not-built-yet: a check's message isn't built yet; it comes with text (1)
+    check radius >= 0, "a radius can't be negative"
+    # message at 10: expected-expression: expected a value (1)
+    check
+
+# message at 1: check-outside-struct: `check` is a line in a struct, as in `check radius >= 0` (5)
+check 1 < 2
+
+f(x: f64) :=
+    # message at 5: check-outside-struct: `check` is a line in a struct, as in `check radius >= 0` (5)
+    check x > 0
+    return x
