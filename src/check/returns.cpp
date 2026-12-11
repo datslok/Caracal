@@ -13,6 +13,10 @@ void BodyChecker::returnValue(const Operand& returned) {
     const Operand value = asValue(returned);
     if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
         brokenReturn = brokenReturn.value_or(isOne.error());
+        // A call of itself below meets this mistake, not a missing type: no second message.
+        if (copy && !context.copies[*copy].returnGuess) {
+            context.copies[*copy].returnGuess = context.brokenTypes.make(isOne.error());
+        }
         return;
     }
     noteBaseCase(value.span);
@@ -260,7 +264,8 @@ Operand BodyChecker::joinedIntervals(const Operand& left, const Operand& right) 
 
 void BodyChecker::takeSettledReturnType() {
     // A written return type is the copy's from the start, with nothing pending.
-    if (!copy || returnType || pendingReturns.empty() || !context.copies[*copy].returnType) {
+    const std::optional<Type> settled = copy ? context.copies[*copy].returnType : std::nullopt;
+    if (!copy || returnType || pendingReturns.empty() || !settled || isBroken(*settled)) {
         return;
     }
     returnTypeLine = context.lineOf(pendingReturns.front().constant.span.start);

@@ -53,3 +53,10 @@ countdown(n) :=
     if n == 0: return
     print(n)
 countdown(3)
+# A base case that is itself a mistake says nothing of the type: only the mistake is told.
+stepDown(n) :=
+    # message at 23: unknown-name: `q` isn't defined (1)
+    # note at 39:7: n is an i64 in this copy, made by the call (11)
+    if n == 0: return q
+    return stepDown(n - 1)
+print(stepDown(3))

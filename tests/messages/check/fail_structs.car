@@ -127,6 +127,14 @@ Node := struct
     next: Node
 print(Node(1, 2).next.value)
 grow(n: Node) := n == n
+nextValue(n: Node) := n.next.value
+
+# A field that can't be given isn't asked for.
+Chain := struct
+    # message at 5: struct-holds-itself: `Chain` would hold itself, without end (4)
+    link: Chain
+    mass: f64
+print(Chain(mass = 1.0).mass)
 
 Egg := struct
     hen: (i64, Hen)

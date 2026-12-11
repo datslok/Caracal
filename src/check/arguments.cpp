@@ -66,9 +66,9 @@ BodyChecker::matchArguments(const FunctionInfo& called, const Operand& callee, c
     while (placed < arguments.size() && !arguments[placed].argumentName) {
         ++placed;
     }
-    // The first mistake's receipt: every mistake is told.
-    std::optional<diagnostics::Reported> broken;
-    const auto told = [&](diagnostics::Reported receipt) { broken = broken.value_or(receipt); };
+    // The first mistake's cause: every mistake is told.
+    std::optional<ErrorCause> broken;
+    const auto told = [&](ErrorCause cause) { broken = broken.value_or(cause); };
     if (placed > count) {
         // A method's `self`, or an unnamed function's own value, isn't written in the brackets, so it isn't counted.
         const std::size_t unwritten = called.methodOf || called.isUnnamed ? 1 : 0;
@@ -113,9 +113,16 @@ BodyChecker::matchArguments(const FunctionInfo& called, const Operand& callee, c
     }
     std::vector<std::string_view> missing;
     for (std::size_t index = 0; index < count; ++index) {
-        if (!settled[index] && !called.defaults[index]) {
-            missing.push_back(context.names.text(called.parameterNames[index]));
+        if (settled[index] || called.defaults[index]) {
+            continue;
         }
+        // One whose type is broken, as a field holding its own struct, couldn't be given: its mistake says it.
+        const std::optional<program::Type> type = called.parameterTypes[index];
+        if (type && isBroken(*type)) {
+            told(context.brokenTypes.causeOf(*type));
+            continue;
+        }
+        missing.push_back(context.names.text(called.parameterNames[index]));
     }
     if (!missing.empty()) {
         const std::string_view what = missing.size() == 1 ? "an argument" : "arguments";
