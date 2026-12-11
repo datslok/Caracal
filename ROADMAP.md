@@ -299,6 +299,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] How others build lists ([LISTS.md](docs/research/LISTS.md)): `research-lists`
     - [ ] The list decisions LISTS.md leaves, one at a time, before building
         - [x] Decided: the list is the maths array, one type `List[f64]` (arrays.md): `decide-one-list-type`
+        - [x] Decided: an empty `[]` takes its type from later use (lists.md): `decide-empty-list`
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision

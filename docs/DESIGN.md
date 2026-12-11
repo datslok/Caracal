@@ -48,6 +48,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Comparisons](design/comparisons.md) | Numbers of different types and written numbers compared by true value; always-true warnings |
 | [Wrapping](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping; written numbers inside it |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
+| [Lists](design/lists.md) | Lists: an empty `[]`, literals, grids |
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance, `private`, reflection |
 | [Checks](design/checks.md) | `check` in a struct: after every build and every change, stopping as `assert` does |
 | [Embedding](design/embedding.md) | `use body: Body`: the part's name, clashes, interfaces, passing, building |

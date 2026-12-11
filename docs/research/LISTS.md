@@ -122,10 +122,11 @@ Research for phase 4's "Lists, windows and `last`" (ROADMAP.md): how others buil
 - **Alignment of a list's numbers:** 16 bytes (what the heap gives; numpy) or 64 for big lists (Julia: a cache line, an AVX-512 register, at most 63 bytes lost a list).
 - **Running out of memory:** stop with a message and the call stack, as an index out of range does (Rust's abort, with Caracal's stack) or an error each `append` can return (Odin, Zig). Phase 5 decides errors in general (errors.md).
 - **Small lists in place:** none, every list on the heap (Rust, Swift: one path for every index) or a separate inline-capacity type later (LLVM's `SmallVector`: no allocation for short lists). Inline storage in `List` itself is left out: a branch on every access of every list, for some.
-- **`[1, 2.5]`:** promoted to `[f64]` (Julia, Swift: writes like maths) or an error asking for `2.5`s or a type (Rust, Mojo: no silent conversion).
-- **`[]` with no type:** an error unless the type is known from where it goes (Swift: `ps: List[f64] = []`, `f([])`) or worked out from later use, `xs := []` then `xs.append(1.0)` (Rust: shorter, but the type is found far from the line).
-- **The list and the maths array** (decided Dec 11 2026: one type, [arrays](../design/arrays.md)): one type, growing and doing whole-array maths (Julia) or two (Python and numpy, Mojo: a fixed-size array can't be resized under a window or look).
-- **2-D grids:** a list of lists (one type to learn, ragged rows allowed) or a grid type, one block with a shape (numpy, Julia's `Matrix`: one allocation, `grid[.., 0]` and `x.column - x.row` work, rows of equal length guaranteed). Possibly both.
+- **Decided Dec 11 2026** ([lists](../design/lists.md), [arrays](../design/arrays.md)), with the options weighed there:
+  - `[1, 2.5]` promoted to `List[f64]` (Julia, Swift; Rust and Mojo refuse), by the numbers rule.
+  - `[]` typed from later use, `xs := []` then `xs.append(1.0)` (Rust; Swift wants it on the line).
+  - The list is the maths array, one type (Julia; Python with numpy and Mojo have two).
+  - 2-D grids one block with a shape (numpy, Julia's `Matrix`: one allocation, rows of equal length), lists of lists for ragged rows.
 - **Printing a long list:** everything, as Python does (pastes back), or numpy's summary past 1000 elements (fits a screen).
 - **What the leak report names:** a count and size (cheap, no storage per block) or each block's place of allocation (Zig's stack, Odin's source position: says where to look, a few words per block in test builds).
 - **Shrinking:** never on its own, `shrinkToFit()` asked for (Rust: no surprise reallocation in a loop that empties and refills) or when far below capacity (frees memory unasked).
