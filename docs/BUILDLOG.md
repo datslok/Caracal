@@ -198,3 +198,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - "Methods added elsewhere" took three tries to explain: abstract words ("extensions", "retrofit an interface") lost the user; two files, a friend's `Square` and your `game.car` wanting `s.area()`, landed. What a method is needed explaining first.
 - The `check` rules made structs.md pass 20 KB, so they moved to their own topic, design/checks.md. The cheat sheet's closing reminder went for room; docs.md holds the same rule.
 - Research for teaching `sqrt` and `abs` your own type: Python's and Mojo's hooks, Julia's methods, Rust's and Swift's library traits; Swift dropped free `exp(x)` over type-checking speed.
+
+### `decide-own-maths-functions` (Dec 11 2026)
+
+- Decided, not built: `sqrt(d)` on a struct calls the struct's `sqrt` method, the recommended option. Asked first in abstract terms with no answer; asked again starting from a `Dual` the user would write, it landed at once.
