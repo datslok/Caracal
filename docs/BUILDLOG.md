@@ -202,3 +202,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-own-maths-functions` (Dec 11 2026)
 
 - Decided, not built: `sqrt(d)` on a struct calls the struct's `sqrt` method, the recommended option. Asked first in abstract terms with no answer; asked again starting from a `Dual` the user would write, it landed at once.
+- Researched `x.f()` finding a free `f(x)` (METHOD_CALL_SYNTAX.md): plain UFCS would reopen the Dec 11 rule that imports never change what `s.area()` means; Cargo's semver guide states the silent hijack outright.
