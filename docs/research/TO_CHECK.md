@@ -34,6 +34,7 @@ A claim without a date was written on Dec 1 2026.
 | Windows and Linux back a page with memory only when it's first written, so a doubled list's unused room costs little real memory (Dec 11 2026) | lists.md, growth ×2 |
 | Modern CPUs absorb most vector loads that cross a cache line, at a small cost (Dec 11 2026) | lists.md, 64-byte alignment |
 | A small block from a good allocator costs about 10–50 ns made and freed; `std::string` keeps short text inside, about 15–22 characters; LLVM, Boost, Abseil and folly have short-list types (Dec 12 2026) | lists.md, every list a block |
+| Rust settles `vec![]` at once: pushing `0` then `0.5` is an error (Dec 12 2026) | lists.md, a written number waits |
 | A memory system call costs about 1–2 µs; a fresh page's first write faults and is zeroed, about 0.5–1 µs a page; copying 1 MB takes about 50 µs (Dec 12 2026) | memory.md, three kinds of block |
 
 ### In the other research files
