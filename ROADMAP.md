@@ -340,6 +340,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] The compiler: each making place numbered, their table, the report at the end, exit code 102
         - [ ] `leakStacks`: a short call stack per block, a line per place and stack
             - [x] Decided: several stacks of one place in source order (memory.md): `leak-stacks`
+            - [x] Tests, the test heap and the fake stack walker shared between the runtime's tests
             - [ ] The runtime: up to 6 return addresses per block, each stack kept once, the report's stack lines
             - [ ] The compiler: the `leakStacks` setting; without it, the report says how to see the stacks
     - [ ] Lists: `[]` settled by later use, `append`, `xs[i] = v`; ×2 growth, 64-byte start (lists.md)
