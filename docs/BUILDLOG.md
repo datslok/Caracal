@@ -142,3 +142,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Measured (GCC `-O2`, a million pairs): 4–6 ns a make-and-free, against 52–118 ns for Windows' C library `malloc`; table in allocator.md.
 - Plants first missed three: a big block's 3 MB was already whole steps, a poison test's chunk emptied and was poisoned whole, and one Windows 4 MB reservation was aligned by luck; each test sharpened.
 - Not yet in programs: the heap, its Windows calls (ntdll, beside kernel32's imports) and the out-of-memory message come with lists.
+
+### `decide-checked-runs` and `research-leak-stacks`, the leak report's two questions (Dec 12 2026)
+
+- Decided: `caracal run` and `caracal test` use the checked heap, `caracal build` doesn't (the recommended option); "test build" in memory.md now means it.
+- Measured: 7 frames captured on Windows cost about 300 ns, `RtlCaptureStackBackTrace` and our own unwind-table walk alike; a frame-pointer walk crashed with GCC and Clang, so ASan's fast way isn't ours.
+- That made the morning's "a stack for every block" 18 times a checked block's cost; brought back to the user, who chose "line first": the line always, the stack with `leakStacks`.
+- The first ask lost the user (two options with code, costs and left-outs in one message); it worked again in short steps, starting from what the report is for.
+- Zig's master `debug_allocator.zig` on Codeberg gave a scraper notice; 0.14.0's on GitHub was read instead.
