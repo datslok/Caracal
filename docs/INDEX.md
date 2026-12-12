@@ -60,6 +60,7 @@
 | [research/EMBEDDING.md](research/EMBEDDING.md) | `use Body`: Go, Odin, Jai, Zig, Kotlin, V, C11; clashes, interfaces, the part's name, building |
 | [research/STRUCT_BLANKS.md](research/STRUCT_BLANKS.md) | Structs with a blank, `Pair[T]`: how others build them, and the plan |
 | [research/LISTS.md](research/LISTS.md) | Building `List[T]`: layout, growth, memory with no C library, index checks, literals, freeing, leak reports, printing, bools |
+| [research/ALLOCATOR.md](research/ALLOCATOR.md) | Our own allocator: the system's page calls, Zig's slabs, mimalloc, Odin's draft, catching double frees; the options |
 | [research/GENERICS.md](research/GENERICS.md) | Generics: a function checked where it is written, what stands for `T`, printing, `==` and written numbers on a `T` |
 | [research/ORDERED.md](research/ORDERED.md) | Ordering your own types: what `<` gives in other languages, the two ways to make `<=`, `nan` |
 | [research/CONDITIONAL_VALUES.md](research/CONDITIONAL_VALUES.md) | `a if c else b`: how far each side reaches, several in a row, the two types, what runs |

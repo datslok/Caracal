@@ -311,7 +311,15 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: a list never gives back room on its own; `shrinkToFit()` (lists.md): `decide-no-shrinking`
         - [x] Decided: every non-empty list gets a block; a `SmallList` only if measured (lists.md): `decide-small-lists`
         - [x] Decided: `List[bool]` a byte a value; a packed `Bits` only if a program needs it (lists.md): `decide-bool-lists`
-    - [ ] Our own allocator on pages from the system, researched first (how Zig, mimalloc and others divide pages) (memory.md)
+    - [ ] Our own allocator on pages from the system (memory.md)
+        - [x] Researched: Zig, mimalloc, Odin, the system calls ([ALLOCATOR.md](docs/research/ALLOCATOR.md)): `research-allocator`
+        - [x] Its questions decided one at a time; threads wait for concurrency (DESIGN.md, "Still open")
+            - [x] Decided: block sizes in quarter steps, four a doubling, so `Vec3` lists fit (memory.md): `research-allocator`
+            - [x] Decided: a block's size is handed in when freed, nothing stored beside it (memory.md): `research-allocator`
+            - [x] Decided: each 64 KB chunk keeps its own free list and count (memory.md): `research-allocator`
+            - [x] Decided: three kinds, small and middle blocks from chunks, big ones from the system (memory.md): `research-allocator`
+            - [x] Decided: an empty chunk goes back once a few of its kind are spare, counted (memory.md): `research-allocator`
+            - [x] Decided: a test build poisons freed blocks, checked when reused (memory.md): `research-allocator`
     - [ ] Its leak report in test builds: each block never freed, its size, type and a short stack (memory.md)
     - [ ] Lists: `[1, 2.5]`, `[]` settled by later use, `append`, `len`, `xs[i]` checked; ×2 growth, 64-byte start (lists.md)
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
