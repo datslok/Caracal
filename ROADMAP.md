@@ -327,6 +327,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] Researched: where a block was made, a stack's cost measured ([LEAK_STACKS.md](docs/research/LEAK_STACKS.md)): `research-leak-stacks`
     - [x] Decided: the line that made a block, nearly free; the stack only with `leakStacks` (memory.md): `research-leak-stacks`
     - [x] Decided: a program that leaked ends with exit code 102 (memory.md): `decide-leak-exit-code`
+    - [x] Decided: the report a line per leaking place, its count and total (memory.md): `decide-leak-by-line`
     - [x] The first lists and a program's heap, as one branch: only a list can test the heap: `list-literals`
         - [x] `[1, 2.5]` typed `List[f64]`, in variables only; `len`, `xs[i]`, `xs[last]`, an index out of range stopping
         - [x] The heap made at start when a program has lists, ntdll's two calls, checked as the `checkedHeap` setting says
