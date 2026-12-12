@@ -50,7 +50,8 @@ class Budgets(RepoTest):
         root = self.repo({
             "CLAUDE.md": "x" * 8 * 1024,
             ".claude/rules/docs.md": "x" * 4 * 1024,
-            ".claude/rules/caracal.md": "x" * 8 * 1024,
+            ".claude/rules/caracal.md": "x" * 4 * 1024,
+            ".claude/cheatsheets/numbers.md": "x" * 4 * 1024,
             ".claude/skills/drive/SKILL.md": "x" * 4 * 1024,
             "src/html/CLAUDE.md": "x" * 4 * 1024,
             "README.md": "x" * 20 * 1024,
@@ -67,7 +68,8 @@ class Budgets(RepoTest):
         cases = {
             "CLAUDE.md": 8,
             ".claude/rules/docs.md": 4,
-            ".claude/rules/caracal.md": 8,
+            ".claude/rules/caracal.md": 4,
+            ".claude/cheatsheets/numbers.md": 4,
             ".claude/skills/drive/SKILL.md": 4,
             "src/html/CLAUDE.md": 4,
             "README.md": 20,
@@ -93,6 +95,10 @@ class RuleLines(RepoTest):
         long = "x" * 500
         root = self.repo({"CLAUDE.md": f"| {long} |\n```\n{long}\n```\n" + "short line\n"})
         self.assertEqual(docs_check.check_rule_lines(root), [])
+
+    def test_a_cheat_sheet_is_read_as_rules(self):
+        root = self.repo({".claude/cheatsheets/numbers.md": "# Numbers\n\n" + "word " * 81 + "\n"})
+        self.assertOneProblem(docs_check.check_rule_lines(root), ".claude/cheatsheets/numbers.md:3")
 
     def test_only_files_claude_reads_as_rules_are_checked(self):
         root = self.repo({"docs/architecture/base.md": "word " * 100 + "\n"})
@@ -120,6 +126,20 @@ class RoadmapSteps(RepoTest):
     def test_other_lines_are_not_steps(self):
         root = self.repo({"ROADMAP.md": "Milestone: " + "x" * 200 + "\n- plain bullet " + "x" * 200 + "\n"})
         self.assertEqual(docs_check.check_roadmap_steps(root), [])
+
+
+class CheatSheets(RepoTest):
+    def test_each_sheet_linked_from_the_index_passes(self):
+        root = self.repo({".claude/rules/caracal.md": "| Numbers | [numbers](../cheatsheets/numbers.md) |\n",
+                          ".claude/cheatsheets/numbers.md": "# Numbers\n"})
+        self.assertEqual(docs_check.check_cheat_sheets(root), [])
+
+    def test_a_sheet_the_index_does_not_link_is_named(self):
+        root = self.repo({".claude/rules/caracal.md": "| Numbers | [numbers](../cheatsheets/numbers.md) |\n",
+                          ".claude/cheatsheets/numbers.md": "# Numbers\n",
+                          ".claude/cheatsheets/lists.md": "# Lists\n"})
+        self.assertOneProblem(docs_check.check_cheat_sheets(root), ".claude/rules/caracal.md",
+                              ".claude/cheatsheets/lists.md")
 
 
 class LessonLinks(RepoTest):
