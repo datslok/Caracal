@@ -3,6 +3,7 @@
 # tests and the checks, prints what they wrote and exits with their code. On a failure the window shows what failed
 # and stays open until closed or 10 seconds pass (never forever: a run Claude started would hang).
 #   powershell -File tools/visible_tests.ps1 [-Build release|debug] [-Arguments "--times name ..."]
+# A branch that changed only docs gets the docs check alone (tools/docs_only.py).
 # -InWindow and -Log are this script's own, for the part that runs inside the window.
 param(
     [ValidateSet("release", "debug")] [string]$Build = "release",
@@ -77,6 +78,21 @@ if ($InWindow) {
         Start-Sleep -Seconds $failureSeconds
     }
     exit $code
+}
+
+# Only docs changed on this branch: no test reads them, so the docs check alone says enough (the user's choice,
+# Dec 12 2026). Tests asked for by -Arguments run whatever changed.
+if ($Arguments -eq "") {
+    & $python -I -B -X utf8 tools/docs_only.py
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "Only docs changed: the docs check alone, no build and no tests."
+        & $python -I -B -X utf8 tools/docs_check.py
+        $code = $LASTEXITCODE
+        if ($code -eq 0) {
+            Write-Host "The docs check passed."
+        }
+        exit $code
+    }
 }
 
 # A fresh clone has no build folder yet: configure it from its preset first.
