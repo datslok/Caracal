@@ -1,7 +1,13 @@
 # Lists so far (docs/design/lists.md): written, kept in a variable, read by position and `len`; the rest waits.
 xs := [1.0, 2.0, 3.0]
-# message at 7: not-built-yet: an empty list isn't built yet; give it its elements, as in `[0.0]` (2)
+# message at 7: not-built-yet: an empty list waiting for its type isn't built yet; write it, as in `xs: List[f64] = []` (2)
 ys := []
+# message at 13: not-built-yet: an empty list waiting for its type isn't built yet; write it, as in `xs: List[f64] = []` (2)
+print(len([]))
+# message at 14: mismatched-types: `notList` is an f64, but this is an empty list (2)
+notList: f64 = []
+# message at 9: not-built-yet: an empty list waiting for its type isn't built yet; write it, as in `xs: List[f64] = []` (2)
+inner := [[]]
 # message at 12: mismatched-types: a list's elements share one type, but this is a bool and the first a whole number (4)
 bad := [1, true]
 # message at 10: mismatched-types: a position is a whole number, but this is a decimal (3)
@@ -43,8 +49,9 @@ got := xs.append
 # help: did you mean `append`?
 # fix maybe: 4 (5) "append"
 xs.apend(1.0)
-# These are fine: a list's type written, its written numbers taking the element type.
+# These are fine: a list's type written, its written numbers taking the element type, an empty list taking it whole.
 typed: List[f64] = [1, 2]
+none: List[bool] = []
 # message at 7: not-a-type: `List` needs the type of its elements, as in `List[f64]` (4)
 bare: List = [1.0]
 # message at 16: not-a-type: `List` takes one type, as in `List[f64]` (3)

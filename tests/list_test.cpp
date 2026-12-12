@@ -166,6 +166,37 @@ print(len(xs))
     CHECK_EQUAL(run.exitCode, leakExitCode);
 }
 
+// `[]` takes the type of the variable it is given to; it has no block until its first element, which is reported at
+// the line that made the list (docs/design/heap.md), and one never given any is never reported.
+TEST(anEmptyListGetsItsTypeAndItsFirstBlockLater) {
+    const ProgramRun run = buildAndRun("listEmpty", R"(xs: List[f64] = []
+print(len(xs))
+xs.append(2)
+xs.append(0.5)
+print(len(xs), xs[0], xs[1])
+flags: List[bool] = []
+for i in 0 ..< 100:
+    flags.append(i % 2 == 0)
+print(len(flags), flags[98], flags[99])
+none: List[i64] = []
+print(len(none))
+)");
+    CHECK_EQUAL(run.output, "0\n2 2.0 0.5\n100 true false\n0\n");
+    const std::string decimals = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:1:17\n";
+    const std::string flags = "caracal: never freed: 1 block, 128 bytes, a List[bool] made at program.car:6:21\n";
+    CHECK_EQUAL(run.errors, decimals + flags);
+    CHECK_EQUAL(run.exitCode, leakExitCode);
+}
+
+// An empty list has no element to read.
+TEST(anEmptyListHasNoPositions) {
+    const ProgramRun run = buildAndRun("listEmptyIndex", R"(xs: List[f64] = []
+print(xs[0])
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with(runtimeError("index 0 is out of range for a list of length 0", 2, 9)));
+}
+
 // A position out of range stops a change as it stops a read, nothing written.
 TEST(changingAnElementOutOfRangeStopsTheProgram) {
     const ProgramRun run = buildAndRun("listChangePast", R"(xs := [1.0, 2.0, 3.0]
@@ -240,6 +271,23 @@ TEST(aPlainHeapRunsTheSame) {
     CHECK_EQUAL(run.output, "4.0\n");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);
+
+    const Built empty =
+        buildWith("listPlainHeapEmpty", "xs: List[f64] = []\nxs.append(1.5)\nprint(xs[0], len(xs))\n", settings);
+    REQUIRE_EQUAL(empty.messages, Lines{});
+    const ProgramRun emptyRun = runProgram(empty.executable);
+    CHECK_EQUAL(emptyRun.output, "1.5 1\n");
+    CHECK_EQUAL(emptyRun.errors, "");
+    CHECK_EQUAL(emptyRun.exitCode, 0);
+}
+
+// An empty list asks the heap for nothing: no block is made for it.
+TEST(anEmptyListMakesNoBlock) {
+    const Linked checked = linked("xs: List[f64] = []\nprint(len(xs))\n", true);
+    CHECK(has(checked.called, "caracalHeapStart"));
+    CHECK(!has(checked.called, "caracalAllocateChecked"));
+    const Linked plain = linked("xs: List[f64] = []\nprint(len(xs))\n", false);
+    CHECK(!has(plain.called, "caracalAllocate"));
 }
 
 // Each list never freed, here all of them, is reported when the program ends: a line per place that made one, in
