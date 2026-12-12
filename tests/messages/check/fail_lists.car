@@ -2,9 +2,9 @@
 xs := [1.0, 2.0, 3.0]
 # message at 7: not-built-yet: an empty list isn't built yet; give it its elements, as in `[0.0]` (2)
 ys := []
-# message at 12: mismatched-types: a list's elements share one type, but this is a bool and the first an i64 (4)
+# message at 12: mismatched-types: a list's elements share one type, but this is a bool and the first a whole number (4)
 bad := [1, true]
-# message at 10: mismatched-types: a position is a whole number, but this is an f64 (3)
+# message at 10: mismatched-types: a position is a whole number, but this is a decimal (3)
 # help: make it whole with `floor`, `round` or `trunc`
 print(xs[1.5])
 # message at 13: not-built-yet: positions in two directions, as in `grid[i, j]`, aren't built yet (1)
@@ -32,7 +32,7 @@ typed: List[f64] = [1.0]
 nested := [[1.0]]
 # message at 11: not-built-yet: a list of tuples isn't built yet (6)
 pairs := [(1, 2)]
-# message at 14: mismatched-types: `len` takes a list, but this is an i64 (1)
+# message at 14: mismatched-types: `len` takes a list, but this is a whole number (1)
 count := len(5)
 # message at 9: wrong-argument-count: `len` takes 1 argument, but was given 0 (3)
 none := len()
@@ -43,3 +43,13 @@ pick := xs if true else xs
 # These are fine: a written number takes the type the others share, and `last` is the last position.
 mixed := [1, 2.5]
 print(len(mixed), xs[last], xs[last - 1], [5, 6][0])
+# message at 10: not-built-yet: writing a list's type isn't built yet (9)
+sumOf(v: List[f64]) := v[0]
+Cloud := struct
+    # message at 14: not-built-yet: writing a list's type isn't built yet (9)
+    heights: List[f64]
+# message at 15: not-built-yet: `in` on a list isn't built yet (2)
+found := 3 in xs
+# message at 10: not-built-yet: a `for` loop over a list isn't built yet (2)
+for x in xs:
+    print(x)
