@@ -47,6 +47,27 @@ print(bs[0] + bs[0])
     CHECK(run.errors.starts_with(runtimeError("200 + 200 doesn't fit in u8", 4, 13)));
 }
 
+// A list's type written for a variable; a list of written numbers waits and takes the type it meets, here u8s whose
+// sum doesn't fit one, and an i64 otherwise, as a written number does.
+TEST(aListsTypeIsWritten) {
+    const ProgramRun run = buildAndRun("listTypeWritten", R"(heights: List[f64] = [0, 1, 2]
+heights[0] += 0.5
+print(heights[0], heights[2])
+quarters: List[f32] = [0.25, 1]
+print(quarters[1] + quarters[0])
+flags: List[bool] = [false, true]
+print(flags[1])
+big := [1, 2]
+print(big[0] + 9223372036854775806, [3, 4.5][0])
+small: List[u8] = [200, 50]
+print(small[0] + small[1])
+print(small[0] + small[0])
+)");
+    CHECK_EQUAL(run.output, "0.5 2.0\n1.25\ntrue\n9223372036854775807 3.0\n250\n");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with(runtimeError("200 + 200 doesn't fit in u8", 12, 16)));
+}
+
 // Many elements, past one block's first room, and a list made again on each pass of a loop.
 TEST(aLongListAndListsMadeInALoop) {
     const ProgramRun run =
