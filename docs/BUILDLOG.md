@@ -168,3 +168,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `examples/bounce.car`: a ball's bounce heights appended until below 1 cm, printed, then looped over to add up its path, 45.512 m against the endless series' 45.556 m.
 - Its list leaked, as freeing after last use is the next step, and the examples test failed on the leak report. The user chose freeing it by hand (`clear`, `shrinkToFit`) for now; taking that out is under the freeing step.
 - A constant named `keep` was refused with "expected the const's name": `keep` is a keyword, and the message doesn't say so.
+
+### `plan-review-gaps` (Dec 12 2026)
+
+- An outside review of the roadmap found five gaps, all real when checked against the docs; the user chose a line for each, every one researched before it is decided.
+- Threads come before `shared`, not before phase 6 as the review said: whether a `shared` count must be safe between threads changes how it is built. Reading files waits for text and `try`, so it opens phase 8.
+- The review held that a fast, reordered `sum` can't repeat exactly; lanes in a fixed order can, so that is a third choice to research.
+- A type's own cleanup left the freeing step for phase 5: how it is written isn't decided, and no type needs it yet.

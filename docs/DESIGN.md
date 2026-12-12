@@ -96,4 +96,11 @@ To decide, roughly in this order:
 - The function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))
 - Smaller ones from the number rules ([research](research/NUMBER_RULES.md)), for when they're built: unpacking a tuple by name (Julia's `(; high, low) = r`); Python's `/` and `*` marking parameters only unnamed or only named; whether a function passed as a value keeps its defaults (C++ and Swift drop them); a decimal range by its number of points (numpy's `linspace`)
 - A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([memory](design/memory.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))
+- From an outside review of the roadmap, each researched at its own step there (the user's choice, Dec 12 2026):
+  - Threads, parallel loops and tasks, before `shared`: whether its count must be safe between threads, which is slower, follows from them
+  - Random numbers: which generator, the same seed every run or the clock's, one per thread or not, how a test fixes the seed
+  - The order `sum` adds an array in: left to right, in lanes of a fixed order (repeats exactly, but its last digits may differ from left to right's), or free
+  - Where linear algebra, FFT and ODE solvers come from: our own, calling C (LAPACK), or the Python bridge
+  - Reading CSV and perhaps `.npy` files before plotting
+- How a type's own cleanup is written ([memory](design/memory.md) decides when it runs)
 - The allocator with threads, decided with concurrency (the user's choice, Dec 12 2026; until then the allocator gets nothing beyond what lists need, heap.md): Zig's shared slots, mimalloc's per-thread heaps with a per-chunk list for other threads' frees (which the per-chunk lists leave room for), or snmalloc's messages ([research](research/ALLOCATOR.md))
