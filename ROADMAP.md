@@ -395,7 +395,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Printing a list of structs or tuples, gathered and written in chunks as a list of numbers is (lists.md)
         - [x] Decided: one line if it fits in 80 characters, else one element a line (lists.md): `decide-struct-list-print`
         - [x] Decided: past 50 elements a summary, its first and last 3 (lists.md): `decide-struct-list-print`
-        - [ ] Tests: one line, a line an element, at 80 and past it; 50 and 51; `all`, `decimals`; large structs, tuples
+        - [x] Tests: one line, a line an element, at 80 and past it; 50 and 51; `all`, `decimals`; large structs, tuples
         - [ ] The compiler makes one printer per element type; the runtime lays the list out and writes it in chunks
     - [ ] Looks that change: `p := mut ps[3]`, `for p in mut ps`, fields alike (memory.md)
         - [ ] The path rule for one look: its list can't change size or be replaced while it is used
