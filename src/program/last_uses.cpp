@@ -53,9 +53,10 @@ private:
 };
 
 /*
- * A walk forward names the lists and notes which each loop uses; a walk back keeps the set of lists used later. A list
- * that leaves the set on a path is used last there. One used in a loop it was made outside of is used later everywhere
- * in that loop, as another round may come, so one walk back is enough however deep the loops are.
+ * A walk forward names the lists, a variable one name whatever list it holds; a walk back keeps the set of those whose
+ * list is used later. A list that leaves the set on a path is used last there, and `=` gives its variable a new one, so
+ * before it the old one is in no set. What a loop's next round needs is found by a walk back of its own before
+ * (noteLoops), so two are enough however deep the loops are.
  */
 class Finder {
 public:
@@ -109,7 +110,7 @@ private:
     }
 
     // Each list gets its number where it is first made: a variable's where it is first written, the branches of an
-    // `if` that define one variable sharing it.
+    // `if` that define one variable, and each `=`, sharing it.
     void nameLists() {
         std::vector<bool> hasVariable(count);
         for (std::uint32_t index = 0; index < count; ++index) {
@@ -123,11 +124,11 @@ private:
             const Instruction& instruction = at(index);
             const bool makes = instruction.op == Op::makeList || instruction.op == Op::copyList;
             if (makes && !hasVariable[index]) {
-                itemsOfValue[index] = {newItem({.made = {.value = index}}, index)};
+                itemsOfValue[index] = {newItem({.made = {.value = index}})};
             } else if (instruction.op == Op::writeLocal && isList(at(instruction.second).type)) {
                 const LocalId storage = function.locals[LocalId{.value = instruction.first}].storage;
                 if (itemsOfLocal[storage.value].empty()) {
-                    itemsOfLocal[storage.value] = {newItem({.local = storage}, index)};
+                    itemsOfLocal[storage.value] = {newItem({.local = storage})};
                 }
             } else if (instruction.op == Op::lookAtElement) {
                 itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
@@ -168,9 +169,8 @@ private:
         }
     }
 
-    Item newItem(const ListOwner& owner, std::uint32_t index) {
+    Item newItem(const ListOwner& owner) {
         owners.push_back(owner);
-        madeAt.push_back(index);
         return static_cast<Item>(owners.size() - 1);
     }
 
@@ -213,32 +213,43 @@ private:
         }
     }
 
-    // The lists each loop uses that were made before it, by the loop's end, a list looped over among them. A use goes
-    // out through the open loops until one already has it, as that one's outer loops then have it too.
+    // The lists a round of each loop reads before it gives their variable a new one, a list looped over among them:
+    // what the round before must leave. A walk back over each body as if nothing came after it, so a list read only
+    // after the body's own `=` isn't needed. The frees it would place are dropped.
     void noteLoops() {
         struct OpenLoop {
-            std::uint32_t start;
-            ItemSet used;
+            std::size_t number;
+            ItemSet after;
         };
         std::vector<OpenLoop> open;
-        for (std::uint32_t index = 0; index < count; ++index) {
-            const Op op = at(index).op;
-            if (op == Op::loopStart || op == Op::forStart) {
-                open.push_back({.start = index, .used = ItemSet(owners.size())});
-            }
-            eachUsed(index, [&](Item item) {
-                for (std::size_t loop = open.size(); loop-- > 0;) {
-                    if (madeAt[item] > open[loop].start || open[loop].used.has(item)) {
-                        break;
-                    }
-                    open[loop].used.add(item);
-                }
-            });
-            if (op == Op::loopEnd) {
-                usedInLoop.push_back(std::move(open.back().used));
+        const ItemSet none(owners.size());
+        live = none;
+        for (std::uint32_t index = count; index-- > 0;) {
+            switch (at(index).op) {
+            case Op::loopEnd:
+                open.push_back({.number = neededByRound.size(), .after = std::move(live)});
+                neededByRound.push_back(none);
+                live = none;
+                break;
+            case Op::breakLoop:
+            case Op::continueLoop:
+                live = none;
+                break;
+            case Op::exitUnless:
+                break;
+            case Op::loopStart:
+            case Op::forStart:
+                use(index);
+                neededByRound[open.back().number] = live;
+                live.addAll(open.back().after);
                 open.pop_back();
+                break;
+            default:
+                stepBack(index);
+                break;
             }
         }
+        found = {};
     }
 
     void stepBack(std::uint32_t index) {
@@ -337,12 +348,11 @@ private:
         live.addAll(other);
     }
 
-    // After the loop, what only its rounds used is done with, whether it ended by itself or at a `break`.
+    // After the loop, what only its rounds needed is done with, whether it ended by itself or at a `break`.
     void endLoop(std::uint32_t index) {
-        const ItemSet& used = usedInLoop.back();
-        note(found.after, index, used, live);
-        live.addAll(used);
-        usedInLoop.pop_back();
+        const ItemSet& needed = neededByRound[loopsMet++];
+        note(found.after, index, needed, live);
+        live.addAll(needed);
         loops.push_back(live);
     }
 
@@ -377,12 +387,12 @@ private:
     const Function& function;
     const std::uint32_t count;
     std::vector<ListOwner> owners;
-    std::vector<std::uint32_t> madeAt;
     std::vector<std::vector<Item>> itemsOfLocal;
     // Of a value that is a list or lies in one: which; two when a choice decides.
     std::vector<std::vector<Item>> itemsOfValue;
-    // By each loop's end, in order, so the walk back takes them from the back.
-    std::vector<ItemSet> usedInLoop;
+    // What each loop's round needs from before it, the last loop's first, as the walks back meet them.
+    std::vector<ItemSet> neededByRound;
+    std::size_t loopsMet = 0;
     ItemSet live;
     std::vector<OpenBranch> branches;
     // The lists used later at the start of each open loop's rounds, and so at a `continue` and a `break`.

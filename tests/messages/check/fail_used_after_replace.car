@@ -1,0 +1,56 @@
+# A list handed over by `a = b` can't be read until `b` is given a new one (docs/design/memory.md).
+a := [1.5]
+b := [2.5]
+a = b
+# message at 7: used-after-move: `b` was moved to `a` on line 4, so it can't be used any more (1)
+# help: to keep both, copy it on line 4: `a = b.copy()`
+# fix maybe: 4:6 (0) ".copy()"
+print(b)
+b = [3.5]
+print(a, b)
+# message at 11: used-after-move: `b` was moved to `a` on line 8, so it can't be used any more (1)
+# help: to keep both, copy it on line 8: `a = b.copy()`
+# fix maybe: 9 (0) ".copy()"
+a, b = b, b
+print(a, b)
+inBranches(windy: bool) :=
+    xs := [1.5]
+    ys := xs
+    if windy:
+        xs = [2.5]
+    # message at 11: used-after-move: `xs` was moved to `ys` on line 12, so it can't be used any more (2)
+    # help: to keep both, copy it on line 12: `ys := xs.copy()`
+    # fix maybe: 12:13 (0) ".copy()"
+    print(xs, ys)
+inBranches(true)
+inLoops(n: i64) :=
+    xs := [1.5]
+    ys := [2.5]
+    for i in 0 ..< n:
+        # message at 14: used-after-move: `xs` was moved to `ys` on line 21, in an earlier round of the loop (2)
+        # help: to keep both, copy it on line 21: `ys = xs.copy()`
+        # fix maybe: 16 (0) ".copy()"
+        ys = xs
+    print(ys)
+inLoops(2)
+Ball := struct
+    x: f64
+balls := [Ball(1), Ball(2)]
+others := [Ball(3)]
+p := mut balls[0]
+# message at 1: looked-into: `p` still looks into `balls`, so `balls` can't be replaced here; `p` is used on line 30 (5)
+# help: do this after the last use of `p`
+balls = [Ball(4)]
+p.x = 3
+q := mut balls[0]
+# message at 25: looked-into: `q` still looks into `balls`, so `balls` can't be moved here; `q` is used on line 33 (5)
+# help: do this after the last use of `q`
+balls, others = others, balls
+q.x = 3
+print(balls, others)
+r := mut balls[0]
+# message at 1: looked-into: `r` still looks into `balls`, so `balls` can't be replaced here; `r` is used on line 37 (5)
+# help: do this after the last use of `r`
+balls = others
+r.x = 3
+print(balls)

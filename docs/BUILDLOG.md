@@ -262,3 +262,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by trying odd programs, not by the tests: `a, b := xs, xs` left `b` empty without a word, as both names are read before the first move. The move now counts as a use itself.
 - `noteTarget` took an instruction's number for a local's when an element was the target; harmless until lists' names were noted, fixed on the way.
 - Tests 925 to 934 and two message files. Planted bugs caught: 13 of 13, one planted again as it had not compiled.
+
+### `list-replace` (Dec 13 2026)
+
+- The last session's idea was to free the old list at the `=`. Planning dropped it: a big list would then be held past its last use, against the user's rule. With the last-use walk knowing that `=` starts a new list, the old one is always gone by then, and lowering needed nothing.
+- The walk kept a list used in a loop for the whole loop. It now asks what a round needs from before it, by a second walk back, so `row = ...` at a round's start no longer holds the last round's list.
+- Found by the tests before any code: several variables on one line skipped the "isn't built yet" check, so `a, b = b, a` on lists compiled and freed a block twice. And `moved, first := zs, zs[0]` with a large struct could read freed memory: a move now counts as a change of its list, so the struct is copied first.
+- A use is noted as moved where it is taken, not where it is stored, or `a, b = xs, xs` would leave `b` empty in silence, as `:=` once did.
+- Checked with 2000 random programs of moves, swaps, loops and early exits on the checked heap, their output compared with Python's: all alike.
+- Tests 934 to 941, and two message files. Planted bugs caught: 11 of 11; a twelfth, freeing what only exists inside a loop, crashed the test program instead.

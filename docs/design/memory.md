@@ -7,7 +7,7 @@ Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, mad
 Every value has exactly one owner, and it's freed when its owner goes away. You never write `free`, and nothing runs in the background to clean up.
 
 - **Values by default.** `b := a` on a `Vec3` copies 12 bytes. A list of particles sits packed in memory like a C++ `std::vector`.
-- **The compiler moves instead of copying** when a value is used for the last time, so passing a big list around costs nothing. A move hands over the list's small label ("my numbers are over there, this many"); the numbers stay put, and the old name is gone.
+- **The compiler moves instead of copying** when a value is used for the last time, so passing a big list around costs nothing. A move hands over the list's small label ("my numbers are over there, this many"); the numbers stay put, and the old name can't be read until it is given a new value.
 - **Rule (the user's, Dec 1 2026): a big value is copied only with `.copy()`.** "Big" means it holds a list, dictionary, set or text, or is a struct with one inside (even empty); everything else (numbers, `Vec3`, a `Mat4`, structs made only of those) is small and `b := a` copies it silently. On a big value, `b := a` is a move if `a` is never used again, and an error otherwise:
 
   ```
@@ -69,6 +69,22 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   - A list can't be moved while a loop runs over it, or while a look into it is used later (`looked-into`).
   - A waiting list is settled by its move or copy, as by a read; `b: List[f64] = a` settles `a := [1, 2]` as that type.
   - `.copy()` works on any list, `[1, 2].copy()` too; its room is a new list's, not the old one's. On a struct or tuple it waits for those holding lists.
+- **`a = b` on a list variable (the user's go, Dec 13 2026),** following from the rules above:
+
+  ```
+  temps := [20.0, 80.0, 20.0]
+  for step in 1 .. 1000:
+      next := []
+      for t in temps:
+          next.append(t * 0.99)      # the old temps is freed once this loop has read it
+      temps = next                   # a move: no number is copied
+  ```
+
+  - `b` is moved, so using it after is an error, its fix `a = b.copy()`; `a = [1, 2]`, `a = []` and `a = b.copy()` give a new list.
+  - The old list is freed after its own last use, often well before the `=`.
+  - A variable moved away may be filled again, `b := a` then `a = [5, 6]`, and `a, b = b, a` swaps two lists, copying no element.
+  - A waiting `[]` takes the type of the list it is given; written whole numbers leave it waiting, as `append` does.
+- **Its messages as built (Dec 13 2026, told to the user, not reviewed):** "`zs` can't be replaced while the loop on line 5 runs over it" (`looked-into`), with the help "keep the new list in a variable of its own, and replace it after the loop"; "`p` still looks into `balls`, so `balls` can't be replaced here; `p` is used on line 30"; "`marks` is a list, but this is a whole number" for a list still waiting. `xs += [4]` is "changing a whole list with arithmetic isn't built yet".
 - **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it. To keep a value, a parameter says [`keep`](parameters.md). That one rule removes most of Rust's difficulty: there are no lifetime annotations.
 - **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
 

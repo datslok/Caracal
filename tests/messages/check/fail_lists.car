@@ -25,8 +25,8 @@ made() := [1.0]
 same := xs == xs
 # message at 10: not-built-yet: a list in a tuple isn't built yet (2)
 pair := (xs, 1)
-# message at 1: not-built-yet: changing a list variable isn't built yet (2)
-xs = [4.0]
+# message at 1: not-built-yet: changing a whole list with arithmetic isn't built yet (2)
+xs += [4.0]
 # message at 9: mismatched-types: `xs[0]` is an f64, but this is a bool (4)
 xs[0] = true
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (13)

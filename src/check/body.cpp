@@ -786,7 +786,8 @@ void BodyChecker::define(const Operand& binding, Operand value, std::optional<Ty
     }
     const bool moves = isListVariable(value);
     if (moves) {
-        if (const std::optional<ErrorCause> told = mayMove(value, name, declared)) {
+        if (const std::optional<ErrorCause> told =
+                mayMove(value, std::format("{} :=", context.names.text(name)), declared)) {
             newBrokenLocal(name, Type::nothing, at, *told);
             return;
         }
@@ -803,7 +804,7 @@ void BodyChecker::define(const Operand& binding, Operand value, std::optional<Ty
     const program::LocalId local = newLocal(name, type, at, LocalRole::variable);
     emit({.op = Op::writeLocal, .first = local.value, .second = stored.value});
     if (moves) {
-        noteMoved(value, local.value);
+        noteMoved(value, local.value, false);
     }
     if (context.program.types.isList(type)) {
         noteListMade(local.value, binding.span);
@@ -912,7 +913,9 @@ void BodyChecker::assign(std::uint32_t node) {
         return;
     }
     noteTarget(target);
-    if (target.kind == OperandKind::local && listNotBuiltYet(target, "changing a list variable")) {
+    const bool replacesList = isListVariable(target) && context.tokenKind(node) == lex::TokenKind::equal;
+    if (!replacesList && target.kind == OperandKind::local &&
+        listNotBuiltYet(target, "changing a whole list with arithmetic")) {
         return;
     }
     if (const std::optional<ElementPlace> element = elementPlace(target)) {
@@ -924,6 +927,13 @@ void BodyChecker::assign(std::uint32_t node) {
                             context.scopes.find(context.nameAt(targetRoot)).kind == BindingKind::constant;
     const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(target, namesConst);
     if (!changed) {
+        return;
+    }
+    if (replacesList) {
+        if (const std::optional<GivenList> given = givenList(*changed, target.span, std::move(value))) {
+            writeTo({.local = *changed}, given->value);
+            noteListGiven(*changed, target.span, given->movedFrom == *changed);
+        }
         return;
     }
     const std::optional<program::InstructionId> stored = assignedValue(node, target, std::move(value));

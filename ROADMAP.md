@@ -412,7 +412,12 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] `b := a` hands the list over, the old variable left empty, so its free does nothing
         - [x] A list used after its move is an error, found as a look's later use is; the fix `a.copy()`
         - [x] `xs.copy()`: a block of its own, with its own line in the leak report
-    - [ ] A list variable given another list, `a = b`, the one it held freed (memory.md)
+    - [x] A list variable given another list, `a = b`, the one it held freed (memory.md): `list-replace`
+        - [x] Tests: in branches, loops and swaps, filled again after a move, freed at the last use; each message
+        - [x] The last-use walk: `=` starts a new list, so the old one goes after its last use, in loops too
+        - [x] `=` with a list in the checker: a move, a new list, `a, b = b, a`; a waiting list takes its type
+        - [x] Refused while a loop runs over the list, or while a look into it is used later
+        - [x] Found by it: `a, b = b, a` on lists wasn't refused, and freed a block twice
     - [ ] Lists of lists: `grid.append(row)`, `row := grid[1]` reads, the rows freed with the grid (memory.md)
         - [ ] How a list of lists prints, the user's to decide (lists.md)
     - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)

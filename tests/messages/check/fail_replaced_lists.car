@@ -1,0 +1,58 @@
+# A list variable given another list, `a = b` (docs/design/memory.md): a move like `a := b`, and what can't be given.
+inLoops() :=
+    zs := [2.5]
+    others := [3.5]
+    for z in zs:
+        # message at 9: looked-into: `zs` can't be replaced while the loop on line 5 runs over it (2)
+        # help: keep the new list in a variable of its own, and replace it after the loop
+        zs = [z]
+    for z in zs:
+        # message at 18: looked-into: `zs` can't be moved while the loop on line 7 runs over it (2)
+        # help: move it after the loop
+        # help: or copy it: `others = zs.copy()`
+        # fix maybe: 20 (0) ".copy()"
+        others = zs
+        print(others, z)
+    for z in zs:
+        # message at 9: looked-into: `zs` can't be replaced while the loop on line 10 runs over it (2)
+        # help: keep the new list in a variable of its own, and replace it after the loop
+        zs, others = others, [z]
+inLoops()
+wholes: List[i64] = [1]
+# message at 10: mismatched-types: `wholes` is a List[i64], but this is a list of decimals (5)
+wholes = [2.5]
+# message at 10: mismatched-types: `wholes` is a List[i64], but this is a whole number (1)
+wholes = 3
+# message at 1: not-built-yet: changing a whole list with arithmetic isn't built yet (6)
+wholes += [4]
+decimals: List[f64] = [1.5]
+# message at 10: mismatched-types: `wholes` is a List[i64], but this is a List[f64] (8)
+wholes = decimals
+marks := []
+# message at 9: mismatched-types: `marks` is a list, but this is a whole number (1)
+marks = 7
+marks = [true]
+# message at 9: mismatched-types: `marks` became a List[bool] on line 21, but this is a list of whole numbers (3)
+marks = [1]
+small: List[u8] = [1]
+# message at 13: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+small = [1, 300]
+# message at 12: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+# help: line 26 makes `big` a List[u8]
+big := [1, 300]
+small = big
+nothing := []
+small = nothing
+first, second := [1], [2]
+# message at 24: mismatched-types: `second` is a list, but this is a whole number (1)
+first, second = [1.5], 5
+number := 1
+# message at 10: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
+number = []
+fixed(n: i64) :=
+    # message at 5: parameter-cant-change: `n` is a parameter, which can't change (1)
+    # help: copy it into a variable first, such as `remaining := n`
+    # help: to change the caller's own, write `n: mut i64`
+    # fix maybe: 33:10 (0) "mut "
+    n = []
+fixed(1)
