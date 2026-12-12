@@ -71,6 +71,9 @@ enum class Op : std::uint8_t {
     decimal,
     // `first` is the local.
     readLocal,
+    // Moves the list out of the local `first`, giving it and leaving an empty one without room, so freeing that
+    // does nothing (docs/design/memory.md). Only ever the value of the writeLocal right after it.
+    takeLocal,
     // `first` is the local, `second` the value; gives nothing.
     writeLocal,
     // A part of a local's tuple or struct, read and written where it lies, so its cost grows with the part: `first` is
@@ -158,6 +161,8 @@ enum class Op : std::uint8_t {
     // A list of the instruction's type (docs/design/lists.md): its elements' values start at `first` in
     // Program::arguments, `second` of them; its block comes from the program's heap, made at `at`, the `[`.
     makeList,
+    // `xs.copy()`: another list with the elements of the list `first`, in a block of its own made at `at`.
+    copyList,
     // How many elements the list `first` holds, an i64.
     listLength,
     // The element of the list `first` at the position `second`, a whole number of any type; one outside the list

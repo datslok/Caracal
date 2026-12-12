@@ -164,6 +164,9 @@ public:
     // (runtime/lists.h).
     void reserveList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Value* count, llvm::Constant* note);
     void shrinkList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Constant* note);
+    // Gives the copied three numbers at `list` a block of their own, recorded by a checked heap as allocate's is.
+    void copyList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Constant* note, base::Position at,
+                  const std::string& madeWhat);
     // At the program's end, for a program with lists: a checked heap's leak report. The exit code: leakExitCode if
     // anything leaked, else 0.
     llvm::Value* endHeap(llvm::IRBuilder<>& end);

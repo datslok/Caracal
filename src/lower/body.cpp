@@ -256,6 +256,10 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return makeTuple(instruction);
     case Op::makeList:
         return makeList(instruction);
+    case Op::copyList:
+        return copyList(instruction);
+    case Op::takeLocal:
+        return takeLocal(instruction);
     case Op::listLength:
         return builder.CreateExtractValue(valueOf(instruction.first), 1);
     case Op::listElement:
@@ -918,13 +922,11 @@ llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
     const std::uint64_t elementBytes = parts.types.bytes(element);
     const std::uint64_t count = instruction.second;
     const std::uint64_t room = count == 0 ? 0 : ::runtime::listRoomFor(count, elementBytes);
-    const std::string madeWhat = program::withArticle(parts.program.types.name(instruction.type, parts.names)) +
-                                 " made at " + place(instruction.at);
     // Freed, when grown, with its room times its element's size, so it asks for just that. An empty one has no block
     // and no room, so its first element makes its first block (docs/design/heap.md).
-    llvm::Value* elements =
-        count == 0 ? parts.runtime.emptyListPointer(builder, instruction.at, madeWhat)
-                   : parts.runtime.allocate(builder, builder.getInt64(room * elementBytes), instruction.at, madeWhat);
+    llvm::Value* elements = count == 0 ? parts.runtime.emptyListPointer(builder, instruction.at, madeWhat(instruction))
+                                       : parts.runtime.allocate(builder, builder.getInt64(room * elementBytes),
+                                                                instruction.at, madeWhat(instruction));
     for (std::uint64_t index = 0; index < count; ++index) {
         const program::InstructionId value = parts.program.arguments[instruction.first + index];
         store(valueOf(value.value), element, builder.CreateConstInBoundsGEP1_64(elementType, elements, index));
@@ -933,6 +935,32 @@ llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
     list = builder.CreateInsertValue(list, elements, 0);
     list = builder.CreateInsertValue(list, builder.getInt64(count), 1);
     return builder.CreateInsertValue(list, builder.getInt64(room), 2);
+}
+
+// What the leak report says of a list made or copied here: `a List[f64] made at fib.car:3:6`.
+std::string BodyLowerer::madeWhat(const program::Instruction& making) {
+    return program::withArticle(parts.program.types.name(making.type, parts.names)) + " made at " + place(making.at);
+}
+
+// `xs.copy()`: its three numbers in a place of their own, where the runtime swaps the block for a new one.
+llvm::Value* BodyLowerer::copyList(const program::Instruction& instruction) {
+    llvm::BasicBlock& entry = target->getEntryBlock();
+    llvm::IRBuilder<> atEntry(&entry, entry.begin());
+    llvm::Value* copied = atEntry.CreateAlloca(parts.types.of(instruction.type));
+    builder.CreateStore(valueOf(instruction.first), copied);
+    parts.runtime.copyList(builder, copied, listNote(instruction.type, instruction.at), instruction.at,
+                           madeWhat(instruction));
+    return builder.CreateLoad(parts.types.of(instruction.type), copied);
+}
+
+// A move out of a variable: without room, what is left there has no block for its free to give back, on whichever
+// path the program comes to it.
+llvm::Value* BodyLowerer::takeLocal(const program::Instruction& instruction) {
+    llvm::Type* list = parts.types.of(instruction.type);
+    llvm::Value* slot = slotOf(instruction.first);
+    llvm::Value* taken = builder.CreateLoad(list, slot);
+    builder.CreateStore(llvm::Constant::getNullValue(list), slot);
+    return taken;
 }
 
 // Where the element at `position` of `list` lies, the program stopped at `at` if none does. One
@@ -975,10 +1003,13 @@ void BodyLowerer::appendToList(const program::Instruction& instruction) {
 
 // What a call on the list in the local `first` tells the heap: its type, its element's size and the call's place.
 llvm::Constant* BodyLowerer::listNote(const program::Instruction& instruction) {
-    const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
+    return listNote(function.locals[program::LocalId{.value = instruction.first}].type, instruction.at);
+}
+
+llvm::Constant* BodyLowerer::listNote(Type listType, base::Position at) {
     const Type element = parts.program.types.shape(listType).element;
     return parts.runtime.listNote(parts.program.types.name(listType, parts.names), parts.types.bytes(element),
-                                  place(instruction.at));
+                                  place(at));
 }
 
 // `xs.reserve(n)`: a signed count below 0 stops the program, off the usual path; the runtime does the rest.

@@ -686,11 +686,8 @@ TypeRead BodyChecker::loopElement(Operand& over) {
     }
     const std::optional<Type> type = typeOf(over);
     if (type && context.program.types.isList(*type)) {
-        if (const std::optional<ErrorCause> told = readWaiting(over, false, over.span)) {
+        if (const std::optional<ErrorCause> told = settleWhole(over)) {
             return std::unexpected(*told);
-        }
-        if (over.kind == OperandKind::local) {
-            over.type = body().locals[program::LocalId{.value = over.id}].type;
         }
         return context.program.types.shape(over.type).element;
     }
@@ -735,17 +732,23 @@ std::uint32_t BodyChecker::loopLocal(TypeRead element, bool ignored) {
     return mayDefine(name, binding.span, nullptr) ? add(name, binding.span.start).value : 0;
 }
 
+// Where the loop running over the list is, if one is open.
+std::optional<base::Position> BodyChecker::loopOver(std::uint32_t list) const {
+    const auto looping = std::ranges::find_if(frames, [&](const Frame& frame) { return frame.loopedList == list; });
+    return looping == frames.end() ? std::nullopt : std::optional(looping->at);
+}
+
 // A list can't change size inside a loop over it (the user's rule, docs/design/lists.md): the loop keeps where its
 // elements are and how many.
 std::expected<void, ErrorCause> BodyChecker::refuseIfLooped(std::uint32_t list, base::Span span) {
-    const auto looping = std::ranges::find_if(frames, [&](const Frame& frame) { return frame.loopedList == list; });
-    if (looping == frames.end()) {
+    const std::optional<base::Position> loop = loopOver(list);
+    if (!loop) {
         return {};
     }
     const std::string_view name = context.names.text(body().locals[program::LocalId{.value = list}].name);
     return std::unexpected(context.reportError(
         diagnostics::Kind::resizedInLoop, span,
-        std::format("`{}` can't change size while the loop on line {} runs over it", name, context.lineOf(looping->at)),
+        std::format("`{}` can't change size while the loop on line {} runs over it", name, context.lineOf(*loop)),
         {{.text = "add the new elements to another list, and append them after the loop"},
          {.text = std::format("to visit the new elements too, loop by position, as in `while i < len({})`", name)}}));
 }
@@ -758,7 +761,7 @@ void BodyChecker::endLoop() {
 }
 
 // `x := value`, or `x: T = value` when declared.
-void BodyChecker::define(const Operand& binding, const Operand& value, std::optional<Type> declared) {
+void BodyChecker::define(const Operand& binding, Operand value, std::optional<Type> declared) {
     statementReturns(false);
     const base::NameId name{.value = binding.id};
     if (!mayDefine(name, binding.span, &value)) {
@@ -781,6 +784,13 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
         }
         return;
     }
+    const bool moves = isListVariable(value);
+    if (moves) {
+        if (const std::optional<ErrorCause> told = mayMove(value, name, declared)) {
+            newBrokenLocal(name, Type::nothing, at, *told);
+            return;
+        }
+    }
     if (declared && !meets(value, *declared)) {
         reportMisfit(value, *declared, binding.span,
                      std::format("`{}` is {}, but this is {}", context.names.text(name), describe(*declared),
@@ -788,16 +798,16 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
         newLocal(name, *declared, at, LocalRole::variable);
         return;
     }
-    if (value.kind == OperandKind::local) {
-        if (const std::optional<ErrorCause> told = listNotBuiltYet(value, "moving or copying a list")) {
-            newBrokenLocal(name, Type::nothing, at, *told);
-            return;
-        }
-    }
     const Type type = declared.value_or(defaultType(value));
-    const program::InstructionId stored = widened(value, type, value.span);
+    const program::InstructionId stored = moves ? takeList(value) : widened(value, type, value.span);
     const program::LocalId local = newLocal(name, type, at, LocalRole::variable);
     emit({.op = Op::writeLocal, .first = local.value, .second = stored.value});
+    if (moves) {
+        noteMoved(value, local.value);
+    }
+    if (context.program.types.isList(type)) {
+        noteListMade(local.value, binding.span);
+    }
     if (type == value.type) {
         noteCopy(local.value, value);
     }

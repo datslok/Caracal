@@ -254,7 +254,7 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
 namespace {
 
 // Each ListMethod's name, in its order.
-constexpr std::array<std::string_view, 4> listMethodNames = {"append", "reserve", "clear", "shrinkToFit"};
+constexpr std::array<std::string_view, 5> listMethodNames = {"append", "reserve", "clear", "shrinkToFit", "copy"};
 
 std::string_view nameOf(ListMethod method) {
     return listMethodNames[static_cast<std::size_t>(method)];
@@ -281,7 +281,8 @@ Operand BodyChecker::listMethodNamed(std::uint32_t node, const Operand& list, ba
     return Operand::broken(
         context.reportError(
             diagnostics::Kind::noSuchField, nameSpan,
-            std::format("a list has no method `{}`; it has `append`, `reserve`, `clear` and `shrinkToFit`", wanted),
+            std::format("a list has no method `{}`; it has `append`, `reserve`, `clear`, `shrinkToFit` and `copy`",
+                        wanted),
             std::move(help)),
         span);
 }
@@ -295,6 +296,8 @@ Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Ope
     case ListMethod::clear:
     case ListMethod::shrinkToFit:
         return callRoomMethod(callee, arguments, span);
+    case ListMethod::copy:
+        return callCopy(callee, arguments, span);
     }
     throw std::logic_error("a list method with no checker");
 }
@@ -400,6 +403,20 @@ Operand BodyChecker::callRoomMethod(const Operand& callee, const std::vector<Ope
     emit({.op = method == ListMethod::clear ? Op::clearList : Op::shrinkList, .first = *local, .at = span.start});
     noteResized(*local, span);
     return {.kind = OperandKind::nothing, .span = span};
+}
+
+// `xs.copy()`, the one way a list is copied (the user's rule, docs/design/memory.md): of any list, changing none.
+Operand BodyChecker::callCopy(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments("copy", callee, arguments, 0); !fine) {
+        return Operand::broken(fine.error());
+    }
+    Operand list = callee.writtenParts.front();
+    if (const std::optional<ErrorCause> told = settleWhole(list)) {
+        return Operand::broken(*told, span);
+    }
+    const program::InstructionId copied = materialize(list, list.type);
+    return valueOperand(emit({.op = Op::copyList, .type = list.type, .first = copied.value, .at = span.start}),
+                        list.type, span);
 }
 
 // `last` inside `[ ]`: the length less one of what the innermost `[ ]` indexes, read where it is written.

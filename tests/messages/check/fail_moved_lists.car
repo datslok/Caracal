@@ -14,7 +14,7 @@ nothing := []
 # help: write its type, as in `nothing: List[f64] = []`
 taken := nothing
 empty := []
-# message at 9: list-type-unknown: `empty` is given nothing before this, so its type is unknown here (5)
+# message at 10: list-type-unknown: `empty` is given nothing before this, so its type is unknown here (5)
 # help: write its type, as in `empty: List[f64] = []`
 other := empty.copy()
 decimals: List[f64] = [1.5]
@@ -23,6 +23,7 @@ extra := decimals.copy(1)
 # message at 20: mismatched-types: `whole` is a List[i64], but this is a List[f64] (8)
 whole: List[i64] = decimals
 # A waiting list's written numbers are checked as the type it is moved into.
-big := [1, 300]
 # message at 12: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+# help: line 17 makes `big` a List[u8]
+big := [1, 300]
 small: List[u8] = big

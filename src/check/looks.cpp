@@ -99,16 +99,18 @@ std::uint32_t BodyChecker::nextInstruction() {
     return static_cast<std::uint32_t>(body().instructions.size());
 }
 
-// A variable's name met in the code: a use of a look, a read of a copy.
+// A variable's name met in the code: a use of a look or a list, a read of a copy.
 void BodyChecker::noteNamed(std::uint32_t local, base::Span span) {
-    if (looks.contains(local) || copies.contains(local)) {
+    const bool isList = context.program.types.isList(body().locals[program::LocalId{.value = local}].type);
+    if (isList || looks.contains(local) || copies.contains(local)) {
         flowEvents.push_back({.at = nextInstruction(), .kind = FlowEvent::Kind::uses, .item = local, .span = span});
     }
 }
 
 // What an `=` or `+=` changes was named to be changed, which reads no copy.
 void BodyChecker::noteTarget(const Operand& target) {
-    if (!copies.contains(target.placeLocal.value_or(target.id))) {
+    const bool isVariable = target.kind == OperandKind::local || target.placeLocal.has_value();
+    if (!isVariable || !copies.contains(target.placeLocal.value_or(target.id))) {
         return;
     }
     const auto named = std::ranges::find_if(flowEvents.rbegin(), flowEvents.rend(), [&](const FlowEvent& event) {
@@ -127,6 +129,10 @@ void BodyChecker::noteChangedCopy(std::uint32_t local, base::Span span) {
 
 // The list changes size, which may move its elements: no look into it may be used after.
 void BodyChecker::noteResized(std::uint32_t list, base::Span span) {
+    cutLooksInto(list, FlowEvent::By::resized, span);
+}
+
+void BodyChecker::cutLooksInto(std::uint32_t list, FlowEvent::By by, base::Span span) {
     for (const std::uint32_t look : openLooks) {
         const Place& place = looks.at(look);
         if (listOfPlace(place.local) == storageOf(list)) {
@@ -134,7 +140,7 @@ void BodyChecker::noteResized(std::uint32_t list, base::Span span) {
                                   .kind = FlowEvent::Kind::changes,
                                   .item = look,
                                   .span = span,
-                                  .by = FlowEvent::By::resized,
+                                  .by = by,
                                   .with = list});
         }
     }
@@ -172,7 +178,7 @@ void BodyChecker::noteCopy(std::uint32_t local, const Operand& value) {
 
 namespace {
 
-// By a look or a copy: the changes since, by their event, that no use of it met yet.
+// By a look, a copy or a list variable: the changes since, by their event, that no use of it met yet.
 using Changes = std::map<std::uint32_t, std::set<std::uint32_t>>;
 
 class ChangeFollower : public FlowFollower<Changes, ChangeFollower> {
@@ -237,9 +243,10 @@ private:
 } // namespace
 
 /*
- * Once the body is finished: each change that a look's later use forbids, and each copy whose changes nothing reads.
- * Only where the body holds no other mistake, as what a mistake left out could be a `return`. Costs nothing in a body
- * with no look and no changed copy; else it grows with the body, walked again for loops inside loops.
+ * Once the body is finished: each change that a look's later use forbids, each list used after it was moved, and each
+ * copy whose changes nothing reads. Only where the body holds no other mistake, as what a mistake left out could be a
+ * `return`. Costs nothing in a body with no look, no move and no changed copy; else it grows with the body, walked
+ * again for loops inside loops.
  */
 void BodyChecker::checkLooks() {
     const bool anyChange = std::ranges::contains(flowEvents, FlowEvent::Kind::changes, &FlowEvent::kind);
@@ -275,6 +282,15 @@ void BodyChecker::reportLookedInto(const FlowEvent& change, base::Span use) {
                                  ? std::format("`{}` is used again on line {}, in the loop's next round", look, line)
                                  : std::format("`{}` is used on line {}", look, line);
     switch (change.by) {
+    case FlowEvent::By::moved:
+        reportUsedAfterMove(change, use);
+        return;
+    case FlowEvent::By::holderMoved:
+        context.report(diagnostics::Kind::lookedInto, change.span,
+                       std::format("`{0}` still looks into `{1}`, so `{1}` can't be moved here; {2}", look,
+                                   nameOf(change.with), used),
+                       {{.text = std::format("do this after the last use of `{}`", look)}});
+        return;
     case FlowEvent::By::resized:
         context.report(diagnostics::Kind::lookedInto, change.span,
                        std::format("`{0}` still looks into `{1}`, so `{1}` can't change size here; {2}", look,

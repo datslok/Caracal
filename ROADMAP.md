@@ -407,11 +407,11 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A plain loop's variable refused when changed, with the help `for p in mut ps` (lists.md)
         - [x] A changed copy never read again warns, "did you mean `p := mut ps[i]`?"
         - [x] Two looks into one list, either one `mut`, say "not built yet" until their own step
-    - [ ] Moves and `.copy()` of list variables, before lists of lists (the user's choice, Dec 12 2026): `list-moves`
+    - [x] Moves and `.copy()` of list variables, before lists of lists (the user's choice, Dec 12 2026): `list-moves`
         - [x] Tests: moved in branches and loops, freed once; a copy on its own; each message
-        - [ ] `b := a` hands the list over, the old variable left empty, so its free does nothing
-        - [ ] A list used after its move is an error, found as a look's later use is; the fix `a.copy()`
-        - [ ] `xs.copy()`: a block of its own, with its own line in the leak report
+        - [x] `b := a` hands the list over, the old variable left empty, so its free does nothing
+        - [x] A list used after its move is an error, found as a look's later use is; the fix `a.copy()`
+        - [x] `xs.copy()`: a block of its own, with its own line in the leak report
     - [ ] A list variable given another list, `a = b`, the one it held freed (memory.md)
     - [ ] Lists of lists: `grid.append(row)`, `row := grid[1]` reads, the rows freed with the grid (memory.md)
         - [ ] How a list of lists prints, the user's to decide (lists.md)

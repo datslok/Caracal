@@ -42,8 +42,15 @@ Ball := struct
     x: f64
 balls := [Ball(1), Ball(2)]
 p := mut balls[0]
-# message at 10: looked-into: `p` still looks into `balls`, so `balls` can't be moved here; `p` is used on line 30 (5)
+# message at 10: looked-into: `p` still looks into `balls`, so `balls` can't be moved here; `p` is used on line 31 (5)
 # help: do this after the last use of `p`
 moved := balls
 p.x = 3
 print(moved)
+# Two variables on one line can't both have it.
+once := [1.5]
+# message at 24: used-after-move: `once` was moved to `first` on line 35, so it can't be used any more (4)
+# help: to keep both, copy it on line 35: `first := once.copy()`
+# fix maybe: 22 (0) ".copy()"
+first, second := once, once
+print(first, second)

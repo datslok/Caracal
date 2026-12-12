@@ -36,8 +36,10 @@ empty: List[f64] = []
 filled := empty
 filled.append(4)
 print(filled)
+u, n, v := filled, len(filled), same
+print(u, n, v)
 )"),
-                "[9.0, 2.5, 3.5] 3\n[9.0, 2.5, 3.5]\n[1.0, 2.0]\n[4.0]\n");
+                "[9.0, 2.5, 3.5] 3\n[9.0, 2.5, 3.5]\n[1.0, 2.0]\n[4.0]\n[4.0] 1 [1.0, 2.0]\n");
 }
 
 // Moving it reads it, so a waiting list is settled; a written type settles it as that.
@@ -112,9 +114,10 @@ f(1)
 f(9)
 g() -> i64 :=
     a := [4, 5]
-    while true:
+    for i in 0 ..< 3:
         b := a
         return b[1]
+    return 0
 print(g())
 )"),
                 "[1, 2, 0]\n[2, 4, 0]\n[3, 6, 0]\n[1, 2]\n7\n1\n[1, 2]\n7\n1\n1\n1\n7\n5\n");

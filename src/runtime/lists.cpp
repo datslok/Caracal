@@ -94,6 +94,20 @@ void shrink(Heap* heap, ListParts* list, const ListNote* note) {
     }
 }
 
+template <bool checked>
+void copy(Heap* heap, ListParts* list, unsigned int place, const ListNote* note) {
+    const void* from = list->elements;
+    list->elements = checked ? emptyListPlace(place) : nullptr;
+    list->room = 0;
+    if (list->length == 0) {
+        return;
+    }
+    moveTo<checked>(heap, list, list->length, listRoomFor(list->length, note->elementBytes), note);
+    if (list->room != 0) {
+        __builtin_memcpy(list->elements, from, list->length * note->elementBytes);
+    }
+}
+
 // Writes `number`'s digits at `text` and returns how many.
 unsigned int writeWhole(Size number, char* text) {
     char reversed[20];
@@ -143,6 +157,14 @@ void caracalListShrink(Heap* heap, ListParts* list, const ListNote* note) {
 
 void caracalListShrinkChecked(Heap* heap, ListParts* list, const ListNote* note) {
     shrink<true>(heap, list, note);
+}
+
+void caracalListCopy(Heap* heap, ListParts* list, const ListNote* note) {
+    copy<false>(heap, list, 0, note);
+}
+
+void caracalListCopyChecked(Heap* heap, ListParts* list, unsigned int place, const ListNote* note) {
+    copy<true>(heap, list, place, note);
 }
 
 unsigned int caracalSizeText(double bytes, char* text) {

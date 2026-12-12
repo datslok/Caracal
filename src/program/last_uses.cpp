@@ -121,7 +121,8 @@ private:
         itemsOfValue.assign(count, {});
         for (std::uint32_t index = 0; index < count; ++index) {
             const Instruction& instruction = at(index);
-            if (instruction.op == Op::makeList && !hasVariable[index]) {
+            const bool makes = instruction.op == Op::makeList || instruction.op == Op::copyList;
+            if (makes && !hasVariable[index]) {
                 itemsOfValue[index] = {newItem({.made = {.value = index}}, index)};
             } else if (instruction.op == Op::writeLocal && isList(at(instruction.second).type)) {
                 const LocalId storage = function.locals[LocalId{.value = instruction.first}].storage;
@@ -194,6 +195,7 @@ private:
         }
         switch (instruction.op) {
         case Op::readLocal:
+        case Op::takeLocal:
         case Op::readPlace:
         case Op::addressOf:
         case Op::writeLocal:
@@ -292,6 +294,7 @@ private:
             use(index);
             return;
         case Op::makeList:
+        case Op::copyList:
             if (!itemsOfValue[index].empty()) {
                 make(index, itemsOfValue[index].front());
             }
