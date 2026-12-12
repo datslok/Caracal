@@ -17,6 +17,10 @@ inline constexpr unsigned long long firstListRoomBytes = 64;
 // prints all of it (the user's choice, docs/design/lists.md).
 inline constexpr unsigned long long listSummaryPast = 1000;
 inline constexpr unsigned long long listSummaryEnds = 3;
+// The same limit for a list of structs or tuples, where an element takes a line: about a screenful. Such a list prints
+// on one line if it fits in listLineWidth characters (the user's choices, docs/design/lists.md).
+inline constexpr unsigned long long rowSummaryPast = 50;
+inline constexpr unsigned int listLineWidth = 80;
 
 // A printed decimal's longest text, "-2.2250738585072014e-308" (24 bytes), with room to spare.
 inline constexpr int decimalTextBytes = 32;

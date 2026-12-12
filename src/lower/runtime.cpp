@@ -174,22 +174,36 @@ llvm::Function* Runtime::cellWriter(const std::string& kind, llvm::ArrayRef<llvm
     return writer;
 }
 
+namespace {
+
+/*
+ * Which of the runtime's printing functions takes a value: whole numbers by their sign, decimals by their type, any
+ * decimal with `decimals` given as fixed digits; a whole number takes no `decimals`.
+ */
+std::string printedKind(program::Type type, bool hasDecimals) {
+    if (type == program::Type::boolean) {
+        return "Bool";
+    }
+    if (program::isDecimal(type)) {
+        return hasDecimals ? "Fixed" : (type == program::Type::f32 ? "F32" : "Decimal");
+    }
+    return program::isUnsigned(type) ? "Unsigned" : "Signed";
+}
+
+} // namespace
+
 void Runtime::printCell(llvm::IRBuilder<>& builder, llvm::Value* value, program::Type type, llvm::Value* decimals,
                         llvm::Value* width, char ending) {
-    std::string kind = program::isUnsigned(type) ? "UnsignedCell" : "SignedCell";
+    const std::string kind = printedKind(type, decimals != nullptr);
     std::vector<llvm::Value*> arguments = {windows.streamNumber(builder, Stream::output)};
     if (type == program::Type::boolean) {
         // As Windows' conventions pass a C++ bool: a byte, 0 or 1.
-        kind = "BoolCell";
         value = builder.CreateZExt(value, builder.getInt8Ty());
-    } else if (program::isDecimal(type) && decimals) {
-        kind = "FixedCell";
+    } else if (kind == "Fixed") {
         value = builder.CreateFPExt(value, builder.getDoubleTy());
-    } else if (program::isDecimal(type)) {
-        kind = type == program::Type::f32 ? "F32Cell" : "DecimalCell";
     }
     arguments.push_back(value);
-    if (kind == "FixedCell") {
+    if (kind == "Fixed") {
         arguments.push_back(builder.CreateTrunc(decimals, builder.getInt32Ty()));
     }
     arguments.push_back(width ? builder.CreateTrunc(width, builder.getInt32Ty()) : builder.getInt32(0));
@@ -198,43 +212,47 @@ void Runtime::printCell(llvm::IRBuilder<>& builder, llvm::Value* value, program:
     for (const llvm::Value* argument : llvm::drop_begin(arguments)) {
         parameters.push_back(argument->getType());
     }
-    builder.CreateCall(cellWriter(kind, parameters), arguments);
+    builder.CreateCall(cellWriter(kind + "Cell", parameters), arguments);
 }
 
-/*
- * One runtime function per kind of element, as printCell picks: whole numbers by their sign, decimals by their type,
- * any decimal with `decimals` given as fixed digits; a whole number takes no `decimals`, as alone.
- */
-void Runtime::printList(llvm::IRBuilder<>& builder, llvm::Value* elements, llvm::Value* length,
-                        program::Type elementType, std::uint64_t elementBytes, llvm::Value* decimals, llvm::Value* all,
-                        char ending) {
-    llvm::Type* pointer = builder.getPtrTy();
-    llvm::Type* i64 = builder.getInt64Ty();
-    llvm::Type* i32 = builder.getInt32Ty();
-    std::vector<llvm::Value*> arguments = {elements, length};
-    std::vector<llvm::Type*> parameters = {pointer, i64};
-    const char* name = "caracalPrintListDecimal";
-    if (program::isDecimal(elementType) && decimals) {
-        name = "caracalPrintListFixed";
-        arguments.push_back(builder.getInt64(elementBytes));
-        arguments.push_back(builder.CreateTrunc(decimals, i32));
-        parameters.insert(parameters.end(), {i64, i32});
-    } else if (elementType == program::Type::boolean) {
-        name = "caracalPrintListBool";
-    } else if (elementType == program::Type::f32) {
-        name = "caracalPrintListF32";
-    } else if (!program::isDecimal(elementType)) {
-        name = program::isUnsigned(elementType) ? "caracalPrintListUnsigned" : "caracalPrintListSigned";
-        arguments.push_back(builder.getInt64(elementBytes));
-        parameters.push_back(i64);
+void Runtime::printList(llvm::IRBuilder<>& builder, const PrintedList& list, program::Type elementType) {
+    const std::string kind = printedKind(elementType, list.decimals != nullptr);
+    std::vector<llvm::Value*> arguments = {list.elements, list.length};
+    if (kind == "Fixed" || program::isWhole(elementType)) {
+        arguments.push_back(builder.getInt64(list.elementBytes));
+    }
+    if (kind == "Fixed") {
+        arguments.push_back(builder.CreateTrunc(list.decimals, builder.getInt32Ty()));
     }
     // As Windows' conventions pass a C++ bool: a byte, 0 or 1.
-    arguments.push_back(all ? builder.CreateZExt(all, builder.getInt8Ty()) : builder.getInt8(0));
-    arguments.push_back(builder.getInt32(static_cast<std::uint32_t>(ending)));
+    arguments.push_back(list.all ? builder.CreateZExt(list.all, builder.getInt8Ty()) : builder.getInt8(0));
+    arguments.push_back(builder.getInt32(static_cast<std::uint32_t>(list.ending)));
     arguments.push_back(outputWriter());
-    parameters.insert(parameters.end(), {builder.getInt8Ty(), i32, pointer});
-    builder.CreateCall(machineCodeFunction(name, llvm::FunctionType::get(builder.getVoidTy(), parameters, false)),
-                       arguments);
+    callMachineCode(builder, "caracalPrintList" + kind, arguments);
+}
+
+void Runtime::printRows(llvm::IRBuilder<>& builder, const PrintedList& list, llvm::Function* gatherElement) {
+    callMachineCode(builder, "caracalPrintRows",
+                    {list.elements, list.length, builder.getInt64(list.elementBytes), gatherElement,
+                     list.decimals ? builder.CreateTrunc(list.decimals, builder.getInt32Ty()) : builder.getInt32(0),
+                     list.all ? builder.CreateZExt(list.all, builder.getInt8Ty()) : builder.getInt8(0),
+                     builder.getInt32(static_cast<std::uint32_t>(list.ending)), outputWriter()});
+}
+
+void Runtime::gatherText(llvm::IRBuilder<>& builder, llvm::Value* gathered, std::string_view bytes) {
+    callMachineCode(builder, "caracalGatherText",
+                    {gathered, text(bytes), builder.getInt32(static_cast<std::uint32_t>(bytes.size()))});
+}
+
+void Runtime::gatherValue(llvm::IRBuilder<>& builder, llvm::Value* gathered, llvm::Value* value, program::Type type,
+                          llvm::Value* decimals) {
+    const std::string kind = printedKind(type, decimals != nullptr);
+    if (kind == "Fixed") {
+        callMachineCode(builder, "caracalGatherFixed",
+                        {gathered, builder.CreateFPExt(value, builder.getDoubleTy()), decimals});
+        return;
+    }
+    callMachineCode(builder, "caracalGather" + kind, {gathered, value});
 }
 
 void Runtime::printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, bool lineEnd) {
@@ -440,6 +458,16 @@ llvm::Function* Runtime::machineCodeFunction(const char* name, llvm::FunctionTyp
     auto* function = llvm::cast<llvm::Function>(module.getOrInsertFunction(name, type).getCallee());
     function->setDSOLocal(true);
     return function;
+}
+
+void Runtime::callMachineCode(llvm::IRBuilder<>& builder, const std::string& name,
+                              const std::vector<llvm::Value*>& arguments) {
+    std::vector<llvm::Type*> parameters;
+    for (const llvm::Value* argument : arguments) {
+        parameters.push_back(argument->getType());
+    }
+    builder.CreateCall(
+        machineCodeFunction(name.c_str(), llvm::FunctionType::get(builder.getVoidTy(), parameters, false)), arguments);
 }
 
 // The table is defined by its own object, written after codegen (src/codegen/stack_table.h); __ImageBase by lld.

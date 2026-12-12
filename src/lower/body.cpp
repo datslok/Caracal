@@ -1044,9 +1044,17 @@ void BodyLowerer::freeList(const program::ListOwner& owner) {
 void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) {
     if (parts.program.types.isList(type)) {
         const Type element = parts.program.types.shape(type).element;
-        const std::uint64_t elementBytes = parts.types.bytes(element);
-        parts.runtime.printList(builder, builder.CreateExtractValue(value, 0), builder.CreateExtractValue(value, 1),
-                                element, elementBytes, layout.decimals, layout.all, layout.ending);
+        const Runtime::PrintedList list = {.elements = builder.CreateExtractValue(value, 0),
+                                           .length = builder.CreateExtractValue(value, 1),
+                                           .elementBytes = parts.types.bytes(element),
+                                           .decimals = layout.decimals,
+                                           .all = layout.all,
+                                           .ending = layout.ending};
+        if (parts.program.types.hasParts(element)) {
+            parts.runtime.printRows(builder, list, parts.elementPrinters.of(element, layout.decimals != nullptr));
+        } else {
+            parts.runtime.printList(builder, list, element);
+        }
         return;
     }
     const bool lineEnd = layout.ending == '\n';
@@ -1069,14 +1077,8 @@ void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) 
         return;
     }
     const program::BuiltType& shape = parts.program.types.shape(type);
-    const bool isStruct = shape.kind == program::BuiltKind::structure;
-    const std::string open = isStruct ? std::format("{}(", parts.names.text(shape.structName)) : "(";
     for (std::size_t part = 0; part < shape.parts.size(); ++part) {
-        std::string before = part == 0 ? open : ", ";
-        if (!shape.names.empty()) {
-            before += std::format("{} {} ", parts.names.text(shape.names[part]), isStruct ? "=" : ":=");
-        }
-        parts.runtime.printText(builder, before);
+        parts.runtime.printText(builder, textBeforePart(shape, parts.names, part));
         print(partOf(value, type, static_cast<std::uint32_t>(part)), shape.parts[part],
               {.decimals = layout.decimals, .ending = 0});
     }

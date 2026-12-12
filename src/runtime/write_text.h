@@ -18,6 +18,15 @@ inline int writeDigits(unsigned long long number, char* text) {
     return count;
 }
 
+// The same with a minus sign if negative; the size is taken unsigned, so the lowest i64's fits.
+inline int writeSigned(long long number, char* text) {
+    if (number >= 0) {
+        return writeDigits(static_cast<unsigned long long>(number), text);
+    }
+    text[0] = '-';
+    return 1 + writeDigits(0 - static_cast<unsigned long long>(number), text + 1);
+}
+
 // The most a grouped number takes: 20 digits and 6 commas.
 inline constexpr int groupedDigitsMost = 26;
 

@@ -51,10 +51,25 @@ public:
     void printCell(llvm::IRBuilder<>& builder, llvm::Value* value, program::Type type, llvm::Value* decimals,
                    llvm::Value* width, char ending);
 
-    // Prints a list's elements, an `elementType` each, `elementBytes` apart (src/runtime/print_list.h): `decimals`
-    // an i64 or null, `all` an i1 or null for a summary past 1000 elements, then the ending character, 0 for none.
-    void printList(llvm::IRBuilder<>& builder, llvm::Value* elements, llvm::Value* length, program::Type elementType,
-                   std::uint64_t elementBytes, llvm::Value* decimals, llvm::Value* all, char ending);
+    // A list to print: its elements, `elementBytes` apart, `print`'s `decimals` (an i64) and `all` (an i1), null for
+    // none, and the ending character, 0 for none.
+    struct PrintedList {
+        llvm::Value* elements;
+        llvm::Value* length;
+        std::uint64_t elementBytes;
+        llvm::Value* decimals;
+        llvm::Value* all;
+        char ending;
+    };
+    // Prints a list of numbers or bools (src/runtime/print_list.h).
+    void printList(llvm::IRBuilder<>& builder, const PrintedList& list, program::Type elementType);
+    // Prints a list of tuples or structs, each gathered by the function (src/runtime/print_rows.h).
+    void printRows(llvm::IRBuilder<>& builder, const PrintedList& list, llvm::Function* gatherElement);
+    // Gathers text fixed while compiling, or a number (a whole one widened to an i64) or a bool as a byte, into a
+    // printed list's text; `decimals` an i32, or null for none.
+    void gatherText(llvm::IRBuilder<>& builder, llvm::Value* gathered, std::string_view bytes);
+    void gatherValue(llvm::IRBuilder<>& builder, llvm::Value* gathered, llvm::Value* value, program::Type type,
+                     llvm::Value* decimals);
 
     // Python's `//` and `%` on decimals, from the runtime's C++ (docs/architecture/runtime.md).
     llvm::Value* floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);
@@ -191,6 +206,9 @@ private:
     std::vector<llvm::Value*> stackPrinting(llvm::IRBuilder<>& builder);
     // A function of the runtime's machine code, declared here and linked by lld (docs/architecture/runtime.md).
     llvm::Function* machineCodeFunction(const char* name, llvm::FunctionType* type);
+    // A call of one giving nothing back, its parameters the arguments' types.
+    void callMachineCode(llvm::IRBuilder<>& builder, const std::string& name,
+                         const std::vector<llvm::Value*>& arguments);
     // caracal.stackOverflow(exceptionPointers): Windows' vectored handler, the error for a stack overflow, any other
     // exception passed on.
     llvm::Function* defineStackOverflowHandler();

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lower/debug_locations.h"
+#include "lower/element_printers.h"
 #include "lower/large_values.h"
 #include "lower/options.h"
 #include "lower/runtime.h"
@@ -21,7 +22,7 @@
 namespace lower {
 
 // What every body's lowering shares: the checked program and its names, the files for run-time errors' places, each
-// function's LLVM function, the runtime, and the debug data's places.
+// function's LLVM function, the runtime, the printers of lists' elements, and the debug data's places.
 struct ProgramParts {
     const program::Program& program;
     const base::Interner& names;
@@ -29,6 +30,7 @@ struct ProgramParts {
     const std::vector<llvm::Function*>& functions;
     Types& types;
     Runtime& runtime;
+    ElementPrinters& elementPrinters;
     DebugLocations& debug;
     const Options& options;
 };
