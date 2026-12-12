@@ -196,3 +196,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The help depends on the token after the word. Without that, a feature not built yet, `import math` or `mut xs[1]`, would be told its keyword can't be a name.
 - A try of odd lines found what the tests hadn't: `const := 4` blamed `const`, though the name was missing, and an interface's field got no help. Both fixed and tested.
 - Planted bugs caught: 9 of 9, one only after its test line was made stricter.
+
+### `plan-looks` (Dec 12 2026)
+
+- Planned with the `plan-change` skill before any code. The roadmap had the order wrong in two places: lists hold only numbers and bools, so there was nothing to look into, and the path rule came a step after looks, so `ps.append(...)` could have moved the list under one.
+- The user decided that a loop's variable can't change without `mut`; asked what the other choice did, the example that settled it was a `print` inside the loop showing the changed copy while the list stayed the same.
+- Bools in memory moved up: structs holding one are about to be copied in and out of lists.
+- Passing a list to a function had no line of its own, though the particle box will want it.
