@@ -48,6 +48,29 @@ class ParseTest(unittest.TestCase):
                 plant.parse_plants(text)
 
 
+# A branch's changes as `git diff` shows them: two tests added, one removed, one kept, and a message file changed.
+DIFF = """diff --git a/tests/list_test.cpp b/tests/list_test.cpp
++++ b/tests/list_test.cpp
+@@ -1,3 +1,9 @@
+ TEST(anOldOne) {
+-TEST(aRemovedOne) {
++TEST(aNewOne) {
++TEST(anotherNewOne) {
+diff --git a/tests/messages/check/fail_lists.car b/tests/messages/check/fail_lists.car
++++ b/tests/messages/check/fail_lists.car
++xs.clear(1)
+"""
+
+
+class AddedTestsTest(unittest.TestCase):
+    def test_tests_the_branch_added_and_the_message_files_test(self):
+        self.assertEqual(plant.added_tests(DIFF),
+                         ["aNewOne", "anotherNewOne", "everyMessageTestFileMatchesTheCompiler"])
+
+    def test_a_branch_adding_no_test_has_none(self):
+        self.assertEqual(plant.added_tests(" TEST(anOldOne) {\n-TEST(aRemovedOne) {\n"), [])
+
+
 class PlantedTest(unittest.TestCase):
     def test_whole_lines_found_once_are_swapped(self):
         self.assertEqual(plant.planted("a\nb\nc\n", "b\n", "x\n"), "a\nx\nc\n")
@@ -81,11 +104,11 @@ class RunTest(unittest.TestCase):
             return 1, "FAILED adds"
         return (0, "") if words in (("adds",), ("blind",)) else (1, "no test matches")
 
-    def run_plants(self, new, tests="adds", old="    return a + b;"):
+    def run_plants(self, new, tests="adds", old="    return a + b;", added=()):
         text = f"file: a.cpp\ntests: {tests}\n== it\n--- old\n{old}\n--- new\n{new}\n"
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
-            code = plant.run(self.root, plant.parse_plants(text), self.build, self.run_tests)
+            code = plant.run(self.root, plant.parse_plants(text), self.build, self.run_tests, added)
         return code, output.getvalue()
 
     def check_restored(self):
@@ -120,6 +143,17 @@ class RunTest(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertIn("no test matches", output)
         self.assertEqual(self.builds, [ORIGINAL])
+
+    # A test the branch added that no word runs would make a plant only it catches look missed (docs/MISTAKES.md).
+    def test_a_test_the_branch_added_that_no_word_runs_stops_before_building(self):
+        with self.assertRaises(plant.PlantError) as raised:
+            self.run_plants("    return a - b;", added=("subtractsTwice",))
+        self.assertIn("subtractsTwice", str(raised.exception))
+        self.assertEqual(self.builds, [])
+
+    def test_a_word_inside_an_added_tests_name_runs_it_whatever_its_capitals(self):
+        code, _ = self.run_plants("    return a - b;", added=("theNumberAddsUp",))
+        self.assertEqual(code, 0)
 
     def test_text_not_found_stops_before_building(self):
         with self.assertRaises(plant.PlantError):
