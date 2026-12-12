@@ -72,6 +72,12 @@ using HeapBroken = void (*)(void* context, HeapProblem problem, const void* bloc
 struct Chunk;
 struct BlockRecords;
 
+// The blocks one place made and never freed, for the leak report.
+struct LeakCount {
+    Size blocks;
+    Size bytes;
+};
+
 // The chunks with room for one block size, in the order they are used: blocks come from the first until it is full.
 struct ChunkQueue {
     Chunk* first;
@@ -109,10 +115,15 @@ void* caracalAllocate(Heap* heap, Size bytes);
 // Gives back a block, with the size it was asked for with.
 void caracalFree(Heap* heap, void* block, Size bytes);
 
-// The same in a test build: each block recorded, its size checked when freed, a freed block poisoned and the poison
-// checked when it is handed out again (docs/design/memory.md).
-void* caracalAllocateChecked(Heap* heap, Size bytes);
+// The same in a test build: each block recorded with the place that made it, a number the compiler hands in, its
+// size checked when freed, a freed block poisoned and the poison checked when it is handed out again
+// (docs/design/memory.md).
+void* caracalAllocateChecked(Heap* heap, Size bytes, unsigned int place);
 void caracalFreeChecked(Heap* heap, void* block, Size bytes);
+
+// A test build's blocks still live, counted by the place that made them: counts[place] for each place below
+// placeCount, which the caller zeroes first. Bytes are those asked for.
+void caracalCountLeaks(const Heap* heap, LeakCount* counts, unsigned int placeCount);
 
 // Gives every chunk back to the system: the spares, and those still holding blocks, which the heap's owner has
 // stopped using. For the tests; a program's pages go back when it ends.

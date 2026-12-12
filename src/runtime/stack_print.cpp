@@ -1,4 +1,5 @@
 #include "runtime/stack_table.h"
+#include "runtime/write_text.h"
 
 namespace runtime {
 
@@ -272,20 +273,11 @@ public:
         }
     }
 
-    // Digits in groups of three, as "9,997".
+    // Counts in groups of three, as "9,997"; lines and columns plain.
     void number(unsigned long long value, bool grouped) {
-        char digits[32];
-        unsigned int start = sizeof(digits);
-        unsigned int count = 0;
-        do {
-            if (grouped && count > 0 && count % 3 == 0) {
-                digits[--start] = ',';
-            }
-            digits[--start] = static_cast<char>('0' + value % 10);
-            value /= 10;
-            ++count;
-        } while (value != 0);
-        write(digits + start, sizeof(digits) - start);
+        char digits[groupedDigitsMost];
+        const int length = grouped ? writeGroupedDigits(value, digits) : writeDigits(value, digits);
+        write(digits, static_cast<unsigned int>(length));
     }
 
     // "file:line:column", then " in " and the function's name; the script's lines have no name.

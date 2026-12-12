@@ -18,6 +18,28 @@ inline int writeDigits(unsigned long long number, char* text) {
     return count;
 }
 
+// The most a grouped number takes: 20 digits and 6 commas.
+inline constexpr int groupedDigitsMost = 26;
+
+// The whole number's digits in groups of three, as "9,997", for counts people read; at most groupedDigitsMost.
+inline int writeGroupedDigits(unsigned long long number, char* text) {
+    char reversed[groupedDigitsMost];
+    int count = 0;
+    int digits = 0;
+    do {
+        if (digits > 0 && digits % 3 == 0) {
+            reversed[count++] = ',';
+        }
+        reversed[count++] = static_cast<char>('0' + number % 10);
+        number /= 10;
+        ++digits;
+    } while (number != 0);
+    for (int index = 0; index < count; ++index) {
+        text[index] = reversed[count - 1 - index];
+    }
+    return count;
+}
+
 inline int writeWord(const char* word, char* text) {
     int length = 0;
     while (word[length] != '\0') {
