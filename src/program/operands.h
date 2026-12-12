@@ -22,6 +22,7 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::integer:
     case Op::decimal:
     case Op::readLocal:
+    case Op::takeLocal:
     case Op::readPlace:
     case Op::addressOf:
     case Op::choiceElse:
@@ -45,6 +46,7 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::checkHolds:
     case Op::printOption:
     case Op::tuplePart:
+    case Op::copyList:
     case Op::listLength:
     case Op::ifStart:
     case Op::exitUnless:

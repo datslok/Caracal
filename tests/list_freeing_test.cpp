@@ -71,6 +71,17 @@ TEST(aListIsFreedAfterItsElementIsUsed) {
     CHECK_EQUAL(frees(ball + "bs := [Ball(1)]\nprint(bs[0].x)\nprint(7)\n"), (Lines{"7: tuplePart f64 %6[0] | L0"}));
 }
 
+// A moved list's free is its new variable's. The old one is left empty by the move, so its own free, where its last
+// use is, does nothing; a copy is a list of its own.
+TEST(aMovedListIsFreedByItsNewVariable) {
+    CHECK_EQUAL(frees("xs := [1.5]\nys := xs\nprint(ys[0])\n"),
+                (Lines{"3: takeLocal List[f64] L0 | L0", "7: listElement f64 %5 | L1"}));
+    CHECK_EQUAL(frees("xs := [1.5]\nys := xs.copy()\nprint(ys[0])\n"),
+                (Lines{"4: copyList List[f64] %3 | L0", "8: listElement f64 %6 | L1"}));
+    CHECK_EQUAL(frees("xs := [1.5]\nprint(len(xs.copy()))\n"),
+                (Lines{"4: copyList List[f64] %3 | L0", "5: listLength i64 %4 | %4"}));
+}
+
 TEST(aBranchThatNeverUsesAListFreesItAtItsStart) {
     CHECK_EQUAL(frees(R"(f(windy: bool) :=
     xs := [1.5]

@@ -148,9 +148,13 @@ private:
     llvm::Value* makeInterval(const program::Instruction& instruction);
     llvm::Value* makeTuple(const program::Instruction& instruction);
     llvm::Value* makeList(const program::Instruction& instruction);
+    llvm::Value* copyList(const program::Instruction& instruction);
+    llvm::Value* takeLocal(const program::Instruction& instruction);
+    std::string madeWhat(const program::Instruction& making);
     llvm::Value* elementAddress(std::uint32_t list, std::uint32_t position, base::Position at);
     void appendToList(const program::Instruction& instruction);
     llvm::Constant* listNote(const program::Instruction& instruction);
+    llvm::Constant* listNote(program::Type listType, base::Position at);
     void reserveList(const program::Instruction& instruction);
     void clearList(const program::Instruction& instruction);
     // Frees the lists among `uses` whose last use is the current instruction, or the one given.

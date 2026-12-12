@@ -63,6 +63,12 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   - The lost change (`lost-change`, a warning, once a copy): "`b` is a copy, so this change is lost: `b` is never read after it", with the fix `b := mut balls[i]` where that could change. Reading it only to change it again, `total += n`, is no read. A `mut` call that gives something back, `counted.next()`, is never warned about: its change was of use.
   - A look inside another, `v := mut p.velocity` beside `p`, is fine, as `p.velocity` written out is. Two names for the very same field, both used, are an error (`mut-overlap`).
   - Not built yet, and said so: two looks changing one list at once; a look named in every branch of an `if` and used after it, with the help to choose the position first, `p := mut ps[i if c else j]`.
+- **Moves and `.copy()` as built (Dec 12 2026, told to the user, not reviewed):** for lists in variables so far.
+  - Used after its move (`used-after-move`), at the use: "`a` was moved to `b` on line 3, so it can't be used any more", with the fix `b := a.copy()`; in a loop, "…, in an earlier round of the loop". Moved in one branch, it can't be used after the `if` either; moved and then left by `break` or `return` is fine.
+  - `a, b := xs, xs` is that error too, at the second `xs`.
+  - A list can't be moved while a loop runs over it, or while a look into it is used later (`looked-into`).
+  - A waiting list is settled by its move or copy, as by a read; `b: List[f64] = a` settles `a := [1, 2]` as that type.
+  - `.copy()` works on any list, `[1, 2].copy()` too; its room is a new list's, not the old one's. On a struct or tuple it waits for those holding lists.
 - **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it. To keep a value, a parameter says [`keep`](parameters.md). That one rule removes most of Rust's difficulty: there are no lifetime annotations.
 - **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
 

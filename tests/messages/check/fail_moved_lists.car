@@ -1,0 +1,29 @@
+# Lists that can't be moved or copied as written (docs/design/memory.md); used after a move: fail_used_after_move.car.
+inLoops() :=
+    zs := [2.5]
+    for z in zs:
+        # message at 15: looked-into: `zs` can't be moved while the loop on line 4 runs over it (2)
+        # help: move it after the loop
+        # help: or copy it: `ws := zs.copy()`
+        # fix maybe: 17 (0) ".copy()"
+        ws := zs
+        print(ws, z)
+inLoops()
+nothing := []
+# message at 10: list-type-unknown: `nothing` is given nothing before this, so its type is unknown here (7)
+# help: write its type, as in `nothing: List[f64] = []`
+taken := nothing
+empty := []
+# message at 10: list-type-unknown: `empty` is given nothing before this, so its type is unknown here (5)
+# help: write its type, as in `empty: List[f64] = []`
+other := empty.copy()
+decimals: List[f64] = [1.5]
+# message at 19: wrong-argument-count: `copy` takes 0 arguments, but was given 1 (4)
+extra := decimals.copy(1)
+# message at 20: mismatched-types: `whole` is a List[i64], but this is a List[f64] (8)
+whole: List[i64] = decimals
+# A waiting list's written numbers are checked as the type it is moved into.
+# message at 12: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+# help: line 17 makes `big` a List[u8]
+big := [1, 300]
+small: List[u8] = big

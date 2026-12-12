@@ -36,6 +36,7 @@ void BodyChecker::makeWaitingList(base::NameId name, base::Span nameSpan, const 
     const program::LocalId local = newLocal(name, type, nameSpan.start, LocalRole::variable);
     emit({.op = Op::writeLocal, .first = local.value, .second = made.value});
     waitingLists.emplace(local.value, std::move(waiting));
+    noteListMade(local.value, nameSpan);
 }
 
 // A written whole number given to a waiting list, as an i64 for now: whether it fits is told once its type is known.
@@ -80,6 +81,17 @@ std::optional<ErrorCause> BodyChecker::readWaiting(const Operand& list, bool cha
     brokenLocals.emplace(list.id, told);
     roles[list.id] = LocalRole::broken;
     return told;
+}
+
+// A list read whole, by a move, a copy or a loop, its type then the one it settled as.
+std::optional<ErrorCause> BodyChecker::settleWhole(Operand& list) {
+    if (const std::optional<ErrorCause> told = readWaiting(list, false, list.span)) {
+        return told;
+    }
+    if (list.kind == OperandKind::local) {
+        list.type = body().locals[program::LocalId{.value = list.id}].type;
+    }
+    return std::nullopt;
 }
 
 // A value given to a waiting list, by `append` or `xs[i] = v`: a written whole number leaves it waiting and gives its

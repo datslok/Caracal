@@ -429,7 +429,7 @@ enum class OperandKind : std::uint8_t {
 };
 
 // A list's methods (docs/design/lists.md), in the order listMethodNames spells them.
-enum class ListMethod : std::uint8_t { append, reserve, clear, shrinkToFit };
+enum class ListMethod : std::uint8_t { append, reserve, clear, shrinkToFit, copy };
 
 struct Operand {
     OperandKind kind;
@@ -533,20 +533,22 @@ struct Place {
 };
 
 /*
- * Something a body does to a look or a copied element, just before the instruction `at` (looks.cpp): it starts, its
- * name is used, or something changes after which a use would be a mistake, or whose change a use must read.
+ * Something a body does to a look, a copied element or a list variable, just before the instruction `at` (looks.cpp):
+ * it starts, its name is used, or something changes after which a use would be a mistake, or whose change a use must
+ * read.
  */
 struct FlowEvent {
     enum class Kind : std::uint8_t { starts, uses, changes };
-    // What changes: a copy itself; its list's size; what holds a look's field, replaced; or another look is named.
-    enum class By : std::uint8_t { copy, resized, replaced, secondLook, sameField };
+    // What changes: a copy itself; its list's size; what holds a look's field, replaced; its list, moved to another
+    // variable; another look is named; or a list variable's own list is moved.
+    enum class By : std::uint8_t { copy, resized, replaced, holderMoved, secondLook, sameField, moved };
     std::uint32_t at;
     Kind kind;
-    // The look's or copy's local.
+    // The look's, copy's or list's local.
     std::uint32_t item;
     base::Span span;
     By by = By::copy;
-    // The list resized, or the other look.
+    // The list resized or moved from under a look, the other look, or the variable a list is moved to.
     std::uint32_t with = 0;
 };
 
@@ -920,9 +922,10 @@ private:
     std::uint32_t loopLocal(TypeRead element, bool ignored);
     std::expected<void, ErrorCause> elementsChangeable(const Operand& over);
     diagnostics::Reported reportLoopVariable(std::uint32_t local, base::Span span, std::string_view changer);
+    std::optional<base::Position> loopOver(std::uint32_t list) const;
     std::expected<void, ErrorCause> refuseIfLooped(std::uint32_t list, base::Span span);
     void endLoop();
-    void define(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
+    void define(const Operand& binding, Operand value, std::optional<program::Type> declared);
     // Nothing when the name may be defined here; else the cause of its being refused, told or earlier.
     std::expected<void, ErrorCause> mayDefine(base::NameId name, base::Span span, const Operand* value);
     std::expected<void, ErrorCause> mayBeParameter(std::size_t index);
@@ -1093,10 +1096,18 @@ private:
     Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callAppend(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callReserve(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
+    Operand callCopy(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callRoomMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     std::expected<program::InstructionId, ErrorCause> reserveCount(const Operand& count);
     Operand callLength(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     std::optional<ErrorCause> listNotBuiltYet(const Operand& value, std::string_view what);
+    // moves.cpp (docs/design/memory.md): `b := a` hands a list over.
+    bool isListVariable(const Operand& value) const;
+    std::optional<ErrorCause> mayMove(Operand& list, base::NameId to, std::optional<program::Type> declared);
+    program::InstructionId takeList(const Operand& list);
+    void noteListMade(std::uint32_t local, base::Span span);
+    void noteMoved(const Operand& list, std::uint32_t to);
+    void reportUsedAfterMove(const FlowEvent& move, base::Span use);
     // waiting_lists.cpp (docs/design/lists.md): `results := []` or `v := [0, 0]`, its type settled by its first
     // typed use.
     void makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list);
@@ -1104,6 +1115,7 @@ private:
     bool isWaiting(const Operand& list) const;
     void noteWaitingRead(std::uint32_t local, program::InstructionId read);
     void noteChangedElement(const Operand& list, const Operand& element);
+    std::optional<ErrorCause> settleWhole(Operand& list);
     std::optional<ErrorCause> readWaiting(const Operand& list, bool changed, base::Span span);
     std::expected<std::optional<program::InstructionId>, ErrorCause> giveWaiting(std::uint32_t local,
                                                                                  const Operand& value);
@@ -1330,6 +1342,7 @@ private:
     void noteTarget(const Operand& target);
     void noteChangedCopy(std::uint32_t local, base::Span span);
     void noteResized(std::uint32_t list, base::Span span);
+    void cutLooksInto(std::uint32_t list, FlowEvent::By by, base::Span span);
     void noteReplaced(const Place& replaced, base::Span span);
     void noteCopy(std::uint32_t local, const Operand& value);
     void checkLooks();

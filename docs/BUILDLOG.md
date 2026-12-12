@@ -253,3 +253,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user asked whether every change needs every test. The whole suite took about 70 s (925 C++ tests, some 55 s), mostly repeating tests a commit could not affect; `main` is as safe with one full run before merging.
 - The price: a surprise break shows only at the branch's end, and its commit must then be found.
 - Left out: a script picking the tests from the changed files. Nearly every test goes through the whole compiler, so it would pick almost all of them or miss the surprising breaks.
+
+### `list-moves` (Dec 12 2026)
+
+- Planned as lists of lists; the plan found that `grid.append(row)` is a move, so a grid can't be filled in a loop without them. The user chose moves first.
+- Rust keeps a hidden flag where only some paths move a value. Here the move leaves an empty list behind, and a free already skips a list without room, so the room is the flag, and the walk that places the frees needed no new rule.
+- Use after a move is the looks' question, "is it used after this?", so it became one more kind of event in their walk.
+- Found by trying odd programs, not by the tests: `a, b := xs, xs` left `b` empty without a word, as both names are read before the first move. The move now counts as a use itself.
+- `noteTarget` took an instruction's number for a local's when an element was the target; harmless until lists' names were noted, fixed on the way.
+- Tests 925 to 934 and two message files. Planted bugs caught: 13 of 13, one planted again as it had not compiled.

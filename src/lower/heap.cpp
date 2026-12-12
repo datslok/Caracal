@@ -156,6 +156,21 @@ void Runtime::shrinkList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Co
     builder.CreateCall(call, {heap(), list, note});
 }
 
+void Runtime::copyList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Constant* note, base::Position at,
+                       const std::string& madeWhat) {
+    llvm::Type* pointer = builder.getPtrTy();
+    if (!checkedHeap) {
+        llvm::Function* call = machineCodeFunction(
+            "caracalListCopy", llvm::FunctionType::get(builder.getVoidTy(), {pointer, pointer, pointer}, false));
+        builder.CreateCall(call, {heap(), list, note});
+        return;
+    }
+    llvm::Function* call = machineCodeFunction(
+        "caracalListCopyChecked",
+        llvm::FunctionType::get(builder.getVoidTy(), {pointer, pointer, builder.getInt32Ty(), pointer}, false));
+    builder.CreateCall(call, {heap(), list, builder.getInt32(leakPlace(at, madeWhat)), note});
+}
+
 llvm::Value* Runtime::endHeap(llvm::IRBuilder<>& end) {
     if (!checkedHeap) {
         return end.getInt32(0);

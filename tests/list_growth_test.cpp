@@ -254,6 +254,54 @@ TEST(shrinkingAnEmptyListGivesItsBlockBack) {
     CHECK(test.handlers.problems.empty());
 }
 
+// `xs.copy()` gives the list in hand a block of its own, its room as a written list of that length has; the list it
+// was copied from keeps its own block. A test build's is made at the copy's own place.
+TEST(aCopiedListHasItsOwnBlock) {
+    TestHeap test;
+    const runtime::ListParts first = partFullList(test, 10, 64, true, 1);
+    runtime::ListParts copy = first;
+    runtime::caracalListCopyChecked(&test.heap, &copy, 2, &f64Note);
+    CHECK(copy.elements != first.elements);
+    CHECK_EQUAL(copy.length, Size{10});
+    CHECK_EQUAL(copy.room, runtime::listRoomFor(10, sizeof(double)));
+    CHECK(holdsItsNumbers(copy));
+    CHECK(holdsItsNumbers(first));
+    const std::vector<runtime::LeakCount> live = leaksByPlace(test, 3);
+    CHECK_EQUAL(live[1].blocks, Size{1});
+    CHECK_EQUAL(live[2].blocks, Size{1});
+    test.dropChecked(copy.elements, copy.room * sizeof(double));
+    test.dropChecked(first.elements, first.room * sizeof(double));
+
+    const runtime::ListParts plain = partFullList(test, 3, 8, false);
+    runtime::ListParts plainCopy = plain;
+    runtime::caracalListCopy(&test.heap, &plainCopy, &f64Note);
+    CHECK(plainCopy.elements != plain.elements);
+    CHECK_EQUAL(plainCopy.room, Size{8});
+    CHECK(holdsItsNumbers(plainCopy));
+    test.drop(plainCopy.elements, plainCopy.room * sizeof(double));
+    test.drop(plain.elements, plain.room * sizeof(double));
+    CHECK(test.handlers.problems.empty());
+}
+
+// A copy of a list with no elements has no block, whatever room that one had; a test build's keeps the copy's place.
+TEST(aCopyOfAnEmptyListHasNoBlock) {
+    TestHeap test;
+    const runtime::ListParts checked = partFullList(test, 0, 8, true, 1);
+    runtime::ListParts copy = checked;
+    runtime::caracalListCopyChecked(&test.heap, &copy, 2, &f64Note);
+    CHECK_EQUAL(copy.room, Size{0});
+    CHECK(copy.elements == runtime::emptyListPlace(2));
+    test.dropChecked(checked.elements, checked.room * sizeof(double));
+
+    const runtime::ListParts plain = partFullList(test, 0, 8, false);
+    runtime::ListParts plainCopy = plain;
+    runtime::caracalListCopy(&test.heap, &plainCopy, &f64Note);
+    CHECK(plainCopy.elements == nullptr);
+    CHECK_EQUAL(plainCopy.room, Size{0});
+    test.drop(plain.elements, plain.room * sizeof(double));
+    CHECK(test.handlers.problems.empty());
+}
+
 namespace {
 
 std::string sizeText(double bytes) {

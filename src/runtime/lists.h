@@ -56,6 +56,11 @@ void caracalListReserveChecked(Heap* heap, ListParts* list, Size wanted, const L
 void caracalListShrink(Heap* heap, ListParts* list, const ListNote* note);
 void caracalListShrinkChecked(Heap* heap, ListParts* list, const ListNote* note);
 
+// `xs.copy()`: `list` holds xs's three numbers, and gets a block of its own with the same elements, its room as a
+// written list's; none when there are no elements. A test build's is made at the place numbered `place`.
+void caracalListCopy(Heap* heap, ListParts* list, const ListNote* note);
+void caracalListCopyChecked(Heap* heap, ListParts* list, unsigned int place, const ListNote* note);
+
 // "1.6 GB": a size in bytes for a message, with one decimal in KB to EB, 1 KB being 1000 bytes, or whole below that,
 // "512 bytes". Writes at most sizeTextBytes into `text` and returns how many.
 unsigned int caracalSizeText(double bytes, char* text);

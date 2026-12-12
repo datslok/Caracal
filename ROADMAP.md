@@ -407,11 +407,19 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A plain loop's variable refused when changed, with the help `for p in mut ps` (lists.md)
         - [x] A changed copy never read again warns, "did you mean `p := mut ps[i]`?"
         - [x] Two looks into one list, either one `mut`, say "not built yet" until their own step
-    - [ ] Lists of lists and structs holding a list: `row := grid[1]` reads, the inner lists freed with the outer (memory.md)
+    - [x] Moves and `.copy()` of list variables, before lists of lists (the user's choice, Dec 12 2026): `list-moves`
+        - [x] Tests: moved in branches and loops, freed once; a copy on its own; each message
+        - [x] `b := a` hands the list over, the old variable left empty, so its free does nothing
+        - [x] A list used after its move is an error, found as a look's later use is; the fix `a.copy()`
+        - [x] `xs.copy()`: a block of its own, with its own line in the leak report
+    - [ ] A list variable given another list, `a = b`, the one it held freed (memory.md)
+    - [ ] Lists of lists: `grid.append(row)`, `row := grid[1]` reads, the rows freed with the grid (memory.md)
+        - [ ] How a list of lists prints, the user's to decide (lists.md)
+    - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
     - [ ] A look named in every branch of an `if` and used after it, refused as not built so far (memory.md)
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
-    - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
+    - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
     - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable

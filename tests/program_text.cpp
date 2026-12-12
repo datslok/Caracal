@@ -13,6 +13,8 @@ const char* opName(Op op) {
         return "integer";
     case Op::makeList:
         return "makeList";
+    case Op::copyList:
+        return "copyList";
     case Op::listLength:
         return "listLength";
     case Op::listElement:
@@ -33,6 +35,8 @@ const char* opName(Op op) {
         return "decimal";
     case Op::readLocal:
         return "readLocal";
+    case Op::takeLocal:
+        return "takeLocal";
     case Op::writeLocal:
         return "writeLocal";
     case Op::readPlace:
@@ -212,6 +216,7 @@ std::vector<std::string> programText(const program::Program& program, const base
             line += std::format(" {}", program.decimals[program::DecimalId{.value = instruction.first}]);
             break;
         case Op::readLocal:
+        case Op::takeLocal:
             line += " " + local(instruction.first);
             break;
         case Op::writeLocal:
