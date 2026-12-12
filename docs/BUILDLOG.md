@@ -230,3 +230,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - An emptied list given back in a test build keeps its place through `caracalBlockPlace`, so its next block is reported where the list was made.
 - The tests-first hook counts unstaged changes: the tests' commit needed the code stashed, each git step its own call.
 - Planted bugs caught: 14 of 14, after one plant's test word, `reserve`, missed `reservingLess…` (MISTAKES.md).
+
+### `decisions-first` and `plant-words` (Dec 12 2026)
+
+- The user found a mistake at 10 offered under "Left for later"; the rule that a fix at 3 is its own question lived only in MISTAKES.md. It moved to CLAUDE.md, widened to every question for the user, and the merge skill's report opens with "Decision needed:".
+- The user chose the plant tool refusing over running the whole suite per plant (52 s each, measured): every one of the ten misses was a test the same branch had just added.
+- Checked against `list-room`'s merge: the branch's 10 added tests found, the first words' three `reserving…` misses named. Planted bugs caught: 4 of 4.

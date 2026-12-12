@@ -5,7 +5,9 @@ a run that was killed. Each plant swaps whole lines of one file, builds, runs it
 """
 
 import argparse
+import re
 import shutil
+import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
@@ -22,6 +24,9 @@ TEST_SECONDS = 300
 
 # The most failure lines shown for a plant.
 MOST_LINES = 3
+
+# The test that checks every message file, run when the branch changed one.
+MESSAGE_FILES_TEST = "everyMessageTestFileMatchesTheCompiler"
 
 
 class PlantError(Exception):
@@ -136,10 +141,37 @@ def failing_unplanted(plants, build, run_tests):
     return None
 
 
+# The C++ tests a branch's `git diff` adds: each new TEST line, and the message files' test if one changed.
+def added_tests(diff):
+    added = re.findall(r"^\+TEST\((\w+)\)", diff, flags=re.MULTILINE)
+    if re.search(r"^\+\+\+ b/tests/messages/", diff, flags=re.MULTILINE):
+        added.append(MESSAGE_FILES_TEST)
+    return added
+
+
+# What the branch changed since it left main, uncommitted work too.
+def branch_diff(root):
+    done = subprocess.run(["git", "diff", "--merge-base", "main", "--", "tests"], cwd=root, capture_output=True,
+                          text=True, encoding="utf-8")
+    return done.stdout if done.returncode == 0 else ""
+
+
+# A test the branch added that no plant's word runs would make a plant only it catches look missed, ten times so far
+# (docs/MISTAKES.md); tests.exe runs a test whose name holds a word, capitals aside.
+def check_added_tests_run(plants, added):
+    words = [word.lower() for plant in plants if not plant.in_python() for word in plant.tests]
+    if not words:
+        return
+    unrun = [name for name in added if not any(word in name.lower() for word in words)]
+    if unrun:
+        raise PlantError(f"{', '.join(unrun)} (added on this branch) matches no word; add one")
+
+
 # Tries each plant in turn and returns the exit code: 0 when all were caught.
-def run(root, plants, build, run_tests):
+def run(root, plants, build, run_tests, added=()):
     if (root / BACKUP).exists():
         raise PlantError("a run was killed with a bug planted; first: python -I tools/plant.py --restore")
+    check_added_tests_run(plants, added)
     originals = {plant.file: (root / plant.file).read_bytes() for plant in plants}
     changed = [planted(originals[plant.file].decode("utf-8"), plant.old, plant.new) for plant in plants]
     problem = failing_unplanted(plants, build, run_tests)
@@ -203,7 +235,8 @@ def main():
         parser.error("name a plants file, or --restore")
     try:
         plants = parse_plants(Path(options.plants).read_text(encoding="utf-8"))
-        return run(root, plants, builder(root, options.build), test_runner(root, options.build))
+        return run(root, plants, builder(root, options.build), test_runner(root, options.build),
+                   added_tests(branch_diff(root)))
     except PlantError as error:
         print(f"plants: {error}")
         return 2

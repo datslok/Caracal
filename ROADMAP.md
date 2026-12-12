@@ -290,6 +290,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Researched: `x.f()` finding a free `f(x)`: `research-method-call-syntax`
         - [x] Decided: a dot calls only the struct's methods, never a free `f(x)`: `decide-method-call-syntax`
 - [x] The format hooks show a word split across string literals, as the format check does (hooks.md): `split-word-hook`
+- [x] A mistake at 10: the plant tool refuses a test the branch added that no word runs (testing.md): `plant-words`
 - [ ] Lists, windows and `last`
     - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")
         - [x] Decided: memory freed after its last use, visible cleanup at the block's end (memory.md): `decide-cleanup-time`
