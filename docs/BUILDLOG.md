@@ -194,3 +194,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The checked heap refuses a free whose size differs from the block's making, so every list now asks for exactly its room times its element's size (`listRoomFor`, shared by the compiler and the runtime).
 - Planted bugs caught: 14 of 14 (one rewritten after `-Werror` refused an unused variable).
 - The `[]` part, a variable waiting for its type, was split off: patching earlier instructions when a use settles the type is its own branch.
+
+### `list-type-written` (Dec 12 2026)
+
+- `List[f64]` read as `Interval[f64]` is, through `Context::boxType`; its elements' limits (`notListedYet`) moved out of the body checker so the type and the literal share them.
+- A list of written numbers waits as a `writtenList`, as tuples and intervals do, so `heights: List[f64] = [0, 1, 2]` is a list of decimals; alone it is a `List[i64]` as before. Pulled forward from the `[]` step, which will be a `writtenList` with no elements.
+- In a function's first line or a struct's field the type still says it isn't built: passing and keeping lists wait for moves and borrows.
+- Planted bugs caught: 5 of 5. A warning from `growing-lists` (an unused variable) was found and dropped: MISTAKES.md.
