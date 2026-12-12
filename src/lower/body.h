@@ -2,8 +2,10 @@
 
 #include "lower/debug_locations.h"
 #include "lower/large_values.h"
+#include "lower/options.h"
 #include "lower/runtime.h"
 #include "lower/types.h"
+#include "program/last_uses.h"
 #include "program/program.h"
 #include "source/source_files.h"
 
@@ -28,6 +30,7 @@ struct ProgramParts {
     Types& types;
     Runtime& runtime;
     DebugLocations& debug;
+    const Options& options;
 };
 
 /*
@@ -148,6 +151,10 @@ private:
     llvm::Constant* listNote(const program::Instruction& instruction);
     void reserveList(const program::Instruction& instruction);
     void clearList(const program::Instruction& instruction);
+    // Frees the lists among `uses` whose last use is the current instruction, or the one given.
+    void freeLists(const std::vector<program::LastUse>& uses, std::uint32_t at);
+    void freeList(const program::ListOwner& owner);
+    bool freesWhenSkipped(std::uint32_t at) const;
     // A value's layout: the options' values, null for one not given, and the character after it, 0 for none.
     struct PrintedAs {
         llvm::Value* decimals = nullptr;
@@ -209,6 +216,7 @@ private:
     std::vector<llvm::Value*> values;
     std::vector<llvm::Value*> slots;
     LargeValues largeValues;
+    program::LastUses lastUses;
     // 1 when a large result's place comes before the parameters.
     unsigned firstParameter;
     // The instruction being lowered.

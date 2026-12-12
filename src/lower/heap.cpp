@@ -95,6 +95,14 @@ llvm::Value* Runtime::allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes, b
     return builder.CreateCall(call, {heap(), bytes, builder.getInt32(leakPlace(at, madeWhat))});
 }
 
+void Runtime::freeBlock(llvm::IRBuilder<>& builder, llvm::Value* block, llvm::Value* bytes) {
+    llvm::Type* pointer = builder.getPtrTy();
+    llvm::Function* call = machineCodeFunction(
+        checkedHeap ? "caracalFreeChecked" : "caracalFree",
+        llvm::FunctionType::get(builder.getVoidTy(), {pointer, pointer, builder.getInt64Ty()}, false));
+    builder.CreateCall(call, {heap(), block, bytes});
+}
+
 llvm::Value* Runtime::emptyListPointer(llvm::IRBuilder<>& builder, base::Position at, const std::string& madeWhat) {
     if (!checkedHeap) {
         return llvm::ConstantPointerNull::get(builder.getPtrTy());

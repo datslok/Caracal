@@ -13,7 +13,7 @@ The compiler's source folders and their layers (CLAUDE.md, rule 10): a folder in
 | 2 | `source/` | Loaded `.car` files; a position is one number, turned into line and column only when printed |
 | 3 | `lex/` | Text into tokens |
 | 4 | `parse/` | Tokens into a syntax tree, with loops and a stack instead of recursion |
-| 5 | `program/` | The checked program as plain data: types, functions, values |
+| 5 | `program/` | The checked program as plain data: types, functions, values; where its lists are used last |
 | 6 | `check/` | Names, types and the ownership rules, filling `program/` |
 | 6 | `lower/` | `program/` into LLVM's IR; reads the checked data, never calls the checker |
 | 7 | `codegen/` | LLVM's IR into object files, and linking |

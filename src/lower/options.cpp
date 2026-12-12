@@ -13,6 +13,8 @@ void visit(Options& options, base::SettingsVisitor& visitor) {
                   options.checkedHeap);
     visitor.field("leakStacks", "With checkedHeap, the leak report shows the calls that made each leaked block",
                   options.leakStacks);
+    visitor.field("freeLists", "Frees each list after its last use; off only to try the leak report",
+                  options.freeLists);
 }
 
 } // namespace lower

@@ -19,6 +19,9 @@ struct Options {
     // With checkedHeap, each block also keeps the calls that made it, for the leak report: about 300 ns a block, so
     // off unless asked for (the user's choice, docs/design/heap.md).
     bool leakStacks = false;
+    // Frees each list after its last use (docs/design/memory.md). Off, every list leaks, which is how the leak
+    // report's tests get something to report.
+    bool freeLists = true;
 };
 
 void visit(Options& options, base::SettingsVisitor& visitor);

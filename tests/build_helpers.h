@@ -30,11 +30,13 @@ std::string withoutFolder(std::string text, const std::filesystem::path& source)
 // same errors and ended alike, since the optimiser must never change what a program does. The errors show the source
 // as `program.car`, without its folder. Building gives exactly the expected messages: warnings, as errors stop it.
 ProgramRun buildAndRun(const std::string& testName, const std::string& source,
-                       const std::vector<std::string>& expectedMessages = {});
+                       const std::vector<std::string>& expectedMessages = {}, pipeline::Settings settings = {});
 
 // A run-time error's exit code, and what it writes, its place shown as program.car alone (docs/design/errors.md).
 constexpr unsigned long runtimeErrorExitCode = 101;
 std::string runtimeError(const std::string& message, int line, int column);
 
-// A program that leaked ends with this code after its leak report (docs/design/heap.md).
+// A program that leaked ends with this code after its leak report (docs/design/heap.md). Only one built without
+// freeing its lists leaks (docs/design/memory.md), so the report's tests build so.
+pipeline::Settings withoutFreeing();
 constexpr unsigned long leakExitCode = 102;

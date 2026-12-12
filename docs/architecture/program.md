@@ -1,6 +1,6 @@
 # The checked program
 
-Covers: `src/program/`
+Covers: `src/program/program.h`, `src/program/types.h`
 
 What the checker (`checker.md`) makes and lowering (`compiling.md`) reads: every name resolved and every value typed.
 
@@ -9,5 +9,6 @@ What the checker (`checker.md`) makes and lowering (`compiling.md`) reads: every
 - **`elif`** is an `elseStart` followed by an `if` nested inside it, so the `if` ends with one `ifEnd` per `elif`, plus its own.
 - **`and`, `or` and chains** skip their right side: `andStart` or `orStart` take the left value, the right side's instructions follow, and `shortCircuitEnd` gives the result. `0 < x <= 10` is `0 < x and x <= 10`, with `x` read once.
 - **`a if c else b`** is `choiceStart` with the condition, `a`'s instructions, `choiceElse`, `b`'s, `choiceFirst`, then `choiceEnd` with both values. After `choiceFirst` the code goes on where `a`'s stopped, to convert it: the type they share is known only once `b` is checked. A large struct chosen is its address, with no copy.
+- **Where each list is used last** is worked out from a body's instructions, never stored in them: [last-uses.md](last-uses.md).
 - **Locals are variables lowering stores.** A function's parameters are its first locals. A name defined in every branch of an `if` is one variable afterwards: each branch's local points to the first branch's `storage`.
 - **The script** is a function of its own, with no parameters (`Program::script`). Its lines run when the program starts.

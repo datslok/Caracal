@@ -108,7 +108,8 @@ LoweredProgram lowerProgram(const program::Program& program, const source::Sourc
                                 .functions = functions,
                                 .types = types,
                                 .runtime = runtime,
-                                .debug = debug};
+                                .debug = debug,
+                                .options = options};
     for (std::uint32_t index = 0; index < program.functions.size(); ++index) {
         BodyLowerer(parts, program::FunctionId{.value = index}).lower();
     }
