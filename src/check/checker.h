@@ -815,6 +815,8 @@ private:
         bool awaitingCondition = false;
         // `for _ in`: the loop has no variable.
         bool ignoresElement = false;
+        // A `for` over a list variable: it, which can't change size until the loop ends (docs/design/lists.md).
+        std::optional<std::uint32_t> loopedList = std::nullopt;
         std::uint32_t nestedIfs = 0;
         bool hasElse = false;
         bool allBranchesReturn = true;
@@ -869,8 +871,9 @@ private:
     void startBlock();
     void endBlock();
     void endIf();
-    TypeRead loopElement(const Operand& over);
+    TypeRead loopElement(Operand& over);
     std::uint32_t loopLocal(TypeRead element, bool ignored);
+    std::expected<void, ErrorCause> refuseIfLooped(std::uint32_t list, base::Span span);
     void endLoop();
     void define(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
     // Nothing when the name may be defined here; else the cause of its being refused, told or earlier.

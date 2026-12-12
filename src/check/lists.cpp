@@ -257,6 +257,9 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
     if (!local) {
         return Operand::broken(local.error());
     }
+    if (const std::expected<void, ErrorCause> fine = refuseIfLooped(*local, span); !fine) {
+        return Operand::broken(fine.error());
+    }
     if (isWaiting(list)) {
         const auto given = giveWaiting(*local, value);
         if (!given) {
@@ -290,6 +293,9 @@ Operand BodyChecker::callReserve(const Operand& callee, const std::vector<Operan
     const std::expected<std::uint32_t, ErrorCause> local = changeableLocal(callee.writtenParts.front(), false);
     if (!local) {
         return Operand::broken(local.error());
+    }
+    if (const std::expected<void, ErrorCause> fine = refuseIfLooped(*local, span); !fine) {
+        return Operand::broken(fine.error());
     }
     const std::expected<program::InstructionId, ErrorCause> count = reserveCount(arguments.front());
     if (!count) {
@@ -331,6 +337,9 @@ Operand BodyChecker::callRoomMethod(const Operand& callee, const std::vector<Ope
     const std::expected<std::uint32_t, ErrorCause> local = changeableLocal(callee.writtenParts.front(), false);
     if (!local) {
         return Operand::broken(local.error());
+    }
+    if (const std::expected<void, ErrorCause> fine = refuseIfLooped(*local, span); !fine) {
+        return Operand::broken(fine.error());
     }
     emit({.op = method == ListMethod::clear ? Op::clearList : Op::shrinkList, .first = *local, .at = span.start});
     return {.kind = OperandKind::nothing, .span = span};
