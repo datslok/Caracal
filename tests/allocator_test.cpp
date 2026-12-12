@@ -1,6 +1,7 @@
 #include "test.h"
 
 #include "runtime/allocator.h"
+#include "runtime/leak_report.h"
 
 #include <windows.h>
 
@@ -9,6 +10,7 @@
 #include <cstring>
 #include <map>
 #include <new>
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -94,8 +96,8 @@ struct TestHeap {
     void drop(void* block, Size bytes) {
         runtime::caracalFree(&heap, block, bytes);
     }
-    void* makeChecked(Size bytes) {
-        return runtime::caracalAllocateChecked(&heap, bytes);
+    void* makeChecked(Size bytes, unsigned int place = 0) {
+        return runtime::caracalAllocateChecked(&heap, bytes, place);
     }
     void dropChecked(void* block, Size bytes) {
         runtime::caracalFreeChecked(&heap, block, bytes);
@@ -354,6 +356,108 @@ TEST(aTestBuildKeepsTrackOfManyBlocks) {
         test.dropChecked(blocks[index], 48);
     }
     CHECK(test.handlers.problems.empty());
+}
+
+// The leak report's counts: each live block under the place that made it, freed ones not at all.
+TEST(aTestBuildCountsLiveBlocksByPlace) {
+    TestHeap test;
+    test.makeChecked(48, 0);
+    void* freed = test.makeChecked(48, 0);
+    test.makeChecked(48, 0);
+    test.makeChecked(100, 2);
+    test.makeChecked(300000, 2);
+    test.dropChecked(freed, 48);
+    std::vector<runtime::LeakCount> counts(3, runtime::LeakCount{});
+    runtime::caracalCountLeaks(&test.heap, counts.data(), 3);
+    CHECK_EQUAL(counts[0].blocks, Size{2});
+    CHECK_EQUAL(counts[0].bytes, Size{96});
+    CHECK_EQUAL(counts[1].blocks, Size{0});
+    CHECK_EQUAL(counts[2].blocks, Size{2});
+    CHECK_EQUAL(counts[2].bytes, Size{300100});
+}
+
+TEST(aHeapWithNothingMadeCountsNoLeaks) {
+    TestHeap test;
+    std::vector<runtime::LeakCount> counts(1, runtime::LeakCount{});
+    runtime::caracalCountLeaks(&test.heap, counts.data(), 1);
+    CHECK_EQUAL(counts[0].blocks, Size{0});
+}
+
+namespace {
+
+// A places table laid out as the compiler writes it, its places in the order given.
+struct PlacesTable {
+    std::vector<unsigned int> words;
+
+    PlacesTable(const std::vector<std::pair<unsigned int, std::string>>& places) {
+        std::string texts;
+        words = {static_cast<unsigned int>(places.size()), 0};
+        for (const auto& [place, text] : places) {
+            words.insert(words.end(),
+                         {place, static_cast<unsigned int>(texts.size()), static_cast<unsigned int>(text.size())});
+            texts += text;
+        }
+        words[1] = static_cast<unsigned int>(texts.size());
+        texts.resize((texts.size() + 3) / 4 * 4);
+        const std::size_t start = words.size();
+        words.resize(start + texts.size() / 4);
+        std::memcpy(words.data() + start, texts.data(), texts.size());
+    }
+    const runtime::LeakPlaces* table() const {
+        return reinterpret_cast<const runtime::LeakPlaces*>(words.data());
+    }
+};
+
+std::string reportText;
+
+void writeReport(const char* bytes, unsigned int length) {
+    reportText.append(bytes, length);
+}
+
+} // namespace
+
+// A line per leaking place in the table's order, which is source order, not the places' numbers; one block said
+// alone, many with their count and total, numbers grouped by three as the stack's counts are.
+TEST(theLeakReportHasALinePerLeakingPlace) {
+    TestHeap test;
+    for (int made = 0; made < 1000; ++made) {
+        test.makeChecked(32, 1);
+    }
+    test.makeChecked(64, 0);
+    void* freed = test.makeChecked(16, 2);
+    test.dropChecked(freed, 16);
+    const PlacesTable places({{1, "a List[f64] made at sim.car:3:11"},
+                              {2, "a List[i64] made at sim.car:5:7"},
+                              {0, "a List[bool] made at sim.car:9:1"}});
+    reportText.clear();
+    CHECK(runtime::caracalReportLeaks(&test.heap, places.table(), writeReport));
+    const std::string many =
+        "caracal: never freed: 1,000 blocks, 32,000 bytes in all, each a List[f64] made at sim.car:3:11\n";
+    const std::string one = "caracal: never freed: 1 block, 64 bytes, a List[bool] made at sim.car:9:1\n";
+    CHECK_EQUAL(reportText, many + one);
+}
+
+TEST(nothingLeakedPrintsNothing) {
+    TestHeap test;
+    void* freed = test.makeChecked(16, 0);
+    test.dropChecked(freed, 16);
+    const PlacesTable places({{0, "a List[f64] made at sim.car:1:7"}});
+    reportText.clear();
+    CHECK(!runtime::caracalReportLeaks(&test.heap, places.table(), writeReport));
+    CHECK_EQUAL(reportText, "");
+}
+
+// The counts' memory goes back to the page source once the report is written.
+TEST(theLeakReportGivesItsMemoryBack) {
+    TestHeap test;
+    test.makeChecked(16, 0);
+    const Size held = test.system.bytesHeld;
+    const int takes = test.system.takes;
+    const PlacesTable places({{0, "a List[f64] made at sim.car:1:7"}});
+    reportText.clear();
+    runtime::caracalReportLeaks(&test.heap, places.table(), writeReport);
+    CHECK_EQUAL(test.system.bytesHeld, held);
+    CHECK_EQUAL(test.system.takes, takes + 1);
 }
 
 TEST(windowsPagesStartOnTheirAlignment) {

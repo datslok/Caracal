@@ -18,6 +18,10 @@ namespace lower {
 // docs/design/errors.md).
 inline constexpr std::uint32_t runtimeErrorExitCode = 101;
 
+// How a program that leaked ends, after its leak report: finished, but with a bug (the user's choice,
+// docs/design/memory.md).
+inline constexpr std::uint32_t leakExitCode = 102;
+
 // How every run-time error's message starts (docs/design/errors.md).
 inline constexpr std::string_view errorStart = "error at run time: ";
 
@@ -119,8 +123,13 @@ public:
     // At the program's start, for a program with lists: its heap on ntdll's calls (heap.cpp,
     // docs/architecture/allocator.md), checked or plain as the setting says.
     void startHeap(llvm::IRBuilder<>& start);
-    // A block of `bytes`, an i64, from the heap.
-    llvm::Value* allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes);
+    // A block of `bytes`, an i64, from the heap. A checked heap also gets the place that made it, for the leak report:
+    // where in the source, and what is made with where, "a List[f64] made at sim.car:3:11".
+    llvm::Value* allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes, base::Position at,
+                          const std::string& madeWhat);
+    // At the program's end, for a program with lists: a checked heap's leak report. The exit code: leakExitCode if
+    // anything leaked, else 0.
+    llvm::Value* endHeap(llvm::IRBuilder<>& end);
 
 private:
     // A whole number widened to an i64, with how to read it.
@@ -173,6 +182,8 @@ private:
     llvm::GlobalVariable* heap();
     llvm::Function* defineOutOfMemory();
     llvm::Function* defineHeapBroken();
+    // caracal.leakPlaces: every place's number and text in the report's order (src/runtime/leak_report.h).
+    llvm::GlobalVariable* defineLeakPlaces();
 
     llvm::Module& module;
     WindowsCalls& windows;
@@ -200,6 +211,9 @@ private:
     std::map<std::string, llvm::Function*> cellWriters;
     // Ordered by text, but only looked up: the program's layout follows the order of first use (rule 9).
     std::map<std::string, llvm::GlobalVariable*, std::less<>> texts;
+    // The places that make a checked heap's blocks, each numbered on first use; ordered by where in the source, then
+    // by what is made there, which is the leak report's order (docs/design/memory.md).
+    std::map<std::pair<base::Position, std::string>, std::uint32_t> leakPlaces;
 };
 
 } // namespace lower

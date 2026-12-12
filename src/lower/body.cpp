@@ -865,7 +865,9 @@ llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
     const std::uint64_t count = instruction.second;
     const std::uint64_t firstRoom = std::max<std::uint64_t>(1, ::runtime::firstListRoomBytes / elementBytes);
     const std::uint64_t blockBytes = ::runtime::caracalBlockBytes(std::max(count, firstRoom) * elementBytes);
-    llvm::Value* elements = parts.runtime.allocate(builder, builder.getInt64(blockBytes));
+    const std::string madeWhat = program::withArticle(parts.program.types.name(instruction.type, parts.names)) +
+                                 " made at " + place(instruction.at);
+    llvm::Value* elements = parts.runtime.allocate(builder, builder.getInt64(blockBytes), instruction.at, madeWhat);
     for (std::uint64_t index = 0; index < count; ++index) {
         const program::InstructionId value = parts.program.arguments[instruction.first + index];
         builder.CreateStore(valueOf(value.value), builder.CreateConstInBoundsGEP1_64(elementType, elements, index));

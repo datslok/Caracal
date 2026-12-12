@@ -31,7 +31,8 @@ i: u8 = 2
 print(xs[i], xs[last], xs[last - 1], [7, 8, 9][1])
 )");
     CHECK_EQUAL(run.output, "3\n1.5 4.0\n11\n1.0\nfalse\n4.0 4.0 2.5 8\n");
-    CHECK_EQUAL(run.exitCode, 0);
+    // Nothing frees a list yet (ROADMAP.md), so every list leaks.
+    CHECK_EQUAL(run.exitCode, leakExitCode);
 }
 
 // A written number takes the type the other elements share, so this list holds u8s and its sum doesn't fit one.
@@ -72,6 +73,8 @@ print(xs[i])
 )");
     CHECK_EQUAL(past.exitCode, runtimeErrorExitCode);
     CHECK(past.errors.starts_with(runtimeError("index 3 is out of range for a list of length 3", 3, 9)));
+    // A run stopped by an error skips the leak report: the error is the news.
+    CHECK(!past.errors.contains("never freed"));
 
     const ProgramRun negative = buildAndRun("listIndexNegative", R"(xs := [1.0, 2.0, 3.0]
 i := 0
@@ -134,11 +137,13 @@ TEST(onlyAProgramWithListsMakesAHeap) {
     CHECK(has(checked.called, "caracalHeapStart"));
     CHECK(has(checked.called, "caracalAllocateChecked"));
     CHECK(!has(checked.called, "caracalAllocate"));
+    CHECK(has(checked.called, "caracalReportLeaks"));
     CHECK(has(checked.libraries, "ntdll.dll"));
 
     const Linked plain = linked("xs := [1.0]\nprint(xs[0])\n", false);
     CHECK(has(plain.called, "caracalAllocate"));
     CHECK(!has(plain.called, "caracalAllocateChecked"));
+    CHECK(!has(plain.called, "caracalReportLeaks"));
 }
 
 // The same program runs alike on either heap.
@@ -149,6 +154,34 @@ TEST(aPlainHeapRunsTheSame) {
     REQUIRE_EQUAL(built.messages, Lines{});
     const ProgramRun run = runProgram(built.executable);
     CHECK_EQUAL(run.output, "4.0\n");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// Each list never freed, here all of them, is reported when the program ends: a line per place that made one, in
+// source order whatever order the code runs in, then exit code 102 (docs/design/memory.md). Its output comes first.
+TEST(aLeakedListIsReportedWhenTheProgramEnds) {
+    const ProgramRun run = buildAndRun("listLeak", R"(first() -> f64 :=
+    ys := [2.0]
+    return ys[0]
+for k in 0 ..< 1000:
+    step := [k, 1]
+xs := [1.0, 2.0, 3.0]
+print(first() + xs[0])
+)");
+    CHECK_EQUAL(run.output, "3.0\n");
+    const std::string fromFirst = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:2:11\n";
+    const std::string fromLoop =
+        "caracal: never freed: 1,000 blocks, 64,000 bytes in all, each a List[i64] made at program.car:5:13\n";
+    const std::string fromScript = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:6:7\n";
+    CHECK_EQUAL(run.errors, fromFirst + fromLoop + fromScript);
+    CHECK_EQUAL(run.exitCode, leakExitCode);
+}
+
+// A program with no lists has nothing to report, and ends with 0.
+TEST(aProgramWithoutListsReportsNoLeaks) {
+    const ProgramRun run = buildAndRun("noLeak", "print(1)\n");
+    CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);
 }
 

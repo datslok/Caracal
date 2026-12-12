@@ -83,6 +83,11 @@ constexpr unsigned bitsOf(Type type) {
     }
 }
 
+// A built type's name with its article, for messages: "an Interval[f64]", "an Account", "a List[f64]".
+inline std::string withArticle(const std::string& name) {
+    return (std::string_view("AEIOaeio").contains(name.front()) ? "an " : "a ") + name;
+}
+
 // Its name as Caracal writes it: `u8`, `f32`, `bool`. Nothing has no spelling yet.
 constexpr std::string_view nameOf(Type type) {
     constexpr std::string_view numberNames[] = {"i8", "i16", "i32", "i64", "u8", "u16", "u32", "u64", "f32", "f64"};

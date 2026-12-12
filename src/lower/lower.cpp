@@ -121,11 +121,12 @@ LoweredProgram lowerProgram(const program::Program& program, const source::Sourc
                                          llvm::Function::ExternalLinkage, entryName, module);
     llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", start));
     runtime.setUpStackOverflow(builder, static_cast<std::uint32_t>(options.stackOverflowRoomKilobytes) * 1024);
-    if (usesLists(program)) {
+    const bool hasHeap = usesLists(program);
+    if (hasHeap) {
         runtime.startHeap(builder);
     }
     builder.CreateCall(functions[program.script.value]);
-    windows.exitProcess(builder, builder.getInt32(0));
+    windows.exitProcess(builder, hasHeap ? runtime.endHeap(builder) : builder.getInt32(0));
     return lowered;
 }
 

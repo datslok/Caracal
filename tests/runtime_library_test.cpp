@@ -31,10 +31,19 @@ int callsOf(const std::string& function, const std::filesystem::path& objectPath
     return calls;
 }
 
+// The bytes of its sections, not of the file, which rounds each section up to 512 and so hides small differences.
 std::uintmax_t programSize(const std::string& testName, const std::string& source) {
     const Built built = build(testName, source);
     REQUIRE_EQUAL(built.messages, std::vector<std::string>{});
-    return std::filesystem::file_size(built.executable);
+    auto buffer = llvm::MemoryBuffer::getFile(built.executable.string());
+    REQUIRE(static_cast<bool>(buffer));
+    std::unique_ptr<llvm::object::ObjectFile> program =
+        llvm::cantFail(llvm::object::ObjectFile::createObjectFile((*buffer)->getMemBufferRef()));
+    std::uintmax_t bytes = 0;
+    for (const llvm::object::SectionRef& section : program->sections()) {
+        bytes += section.getSize();
+    }
+    return bytes;
 }
 
 // The table of powers of ten the shortest digits need: 617 entries of 16 bytes.

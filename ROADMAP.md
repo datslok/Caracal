@@ -333,7 +333,11 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] The heap made at start when a program has lists, ntdll's two calls, checked as the `checkedHeap` setting says
         - [x] The rest of a list's uses "isn't built yet": passing, returning, copying, printing, `==`, fields
     - [x] Decided: the allocator's threads wait for concurrency; till then nothing beyond lists' needs (memory.md): `decide-allocator-threads-later`
-    - [ ] Its leak report in checked runs: each block never freed, its size, type and line; `leakStacks` (memory.md)
+    - [ ] Its leak report in checked runs (memory.md)
+        - [x] A line per leaking place, its count, bytes and type, in source order; exit code 102: `leak-report`
+            - [x] The runtime: blocks counted by the place that made them, the report's lines
+            - [x] The compiler: each making place numbered, their table, the report at the end, exit code 102
+        - [ ] `leakStacks`: a short call stack per block, a line per place and stack
     - [ ] Lists: `[]` settled by later use, `append`, `xs[i] = v`; ×2 growth, 64-byte start (lists.md)
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)

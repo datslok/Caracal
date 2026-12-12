@@ -29,7 +29,7 @@ static_assert(sizeof(Chunk) <= chunkHeaderBytes);
 struct BlockRecord {
     const void* block;
     Size bytes;
-    Size live;
+    Size madeAt; // the place that made it, plus one; 0 once freed
 };
 
 struct BlockRecords {
@@ -266,7 +266,7 @@ bool roomForRecord(Heap* heap) {
     return true;
 }
 
-bool record(Heap* heap, const void* block, Size bytes) {
+bool record(Heap* heap, const void* block, Size bytes, unsigned int place) {
     if (!roomForRecord(heap)) {
         return false;
     }
@@ -274,7 +274,7 @@ bool record(Heap* heap, const void* block, Size bytes) {
     if (slot->block == nullptr) {
         ++heap->records->count;
     }
-    *slot = {.block = block, .bytes = bytes, .live = 1};
+    *slot = {.block = block, .bytes = bytes, .madeAt = Size{place} + 1};
     return true;
 }
 
@@ -285,7 +285,7 @@ bool releaseRecord(Heap* heap, const void* block, Size bytes) {
         report(heap, HeapProblem::notABlock, block, bytes);
         return false;
     }
-    if (slot->live == 0) {
+    if (slot->madeAt == 0) {
         report(heap, HeapProblem::doubleFree, block, bytes);
         return false;
     }
@@ -293,7 +293,7 @@ bool releaseRecord(Heap* heap, const void* block, Size bytes) {
         report(heap, HeapProblem::wrongSize, block, bytes);
         return false;
     }
-    slot->live = 0;
+    slot->madeAt = 0;
     return true;
 }
 
@@ -333,7 +333,7 @@ Byte* takeBlock(Heap* heap, Chunk* chunk) {
 }
 
 template <bool checked>
-void* allocate(Heap* heap, Size bytes) {
+void* allocate(Heap* heap, Size bytes, unsigned int place) {
     if constexpr (checked) {
         if (!roomForRecord(heap)) {
             heap->outOfMemory(heap->handlerContext, bytes);
@@ -356,7 +356,7 @@ void* allocate(Heap* heap, Size bytes) {
         return nullptr;
     }
     if constexpr (checked) {
-        record(heap, block, bytes);
+        record(heap, block, bytes, place);
     }
     return block;
 }
@@ -406,15 +406,31 @@ Size caracalBlockBytes(Size bytes) {
 }
 
 void* caracalAllocate(Heap* heap, Size bytes) {
-    return allocate<false>(heap, bytes);
+    return allocate<false>(heap, bytes, 0);
 }
 
 void caracalFree(Heap* heap, void* block, Size bytes) {
     release<false>(heap, block, bytes);
 }
 
-void* caracalAllocateChecked(Heap* heap, Size bytes) {
-    return allocate<true>(heap, bytes);
+void* caracalAllocateChecked(Heap* heap, Size bytes, unsigned int place) {
+    return allocate<true>(heap, bytes, place);
+}
+
+void caracalCountLeaks(const Heap* heap, LeakCount* counts, unsigned int placeCount) {
+    if (heap->records == nullptr) {
+        return;
+    }
+    const auto* entries = reinterpret_cast<const BlockRecord*>(heap->records + 1);
+    for (Size index = 0; index < heap->records->capacity; ++index) {
+        const BlockRecord& entry = entries[index];
+        if (entry.block == nullptr || entry.madeAt == 0 || entry.madeAt > placeCount) {
+            continue;
+        }
+        LeakCount& count = counts[entry.madeAt - 1];
+        ++count.blocks;
+        count.bytes += entry.bytes;
+    }
 }
 
 void caracalFreeChecked(Heap* heap, void* block, Size bytes) {
