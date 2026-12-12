@@ -59,12 +59,21 @@ inline void fakeGive(void* context, void* start, Size bytes) {
 // What the handlers saw: they return, so the heap goes on and the test can look.
 struct Handlers {
     std::vector<Size> outOfMemory;
+    std::vector<runtime::ListNeed> outOfMemoryLists;
     std::vector<runtime::HeapProblem> problems;
     std::vector<const void*> problemBlocks;
 };
 
-inline void noteOutOfMemory(void* context, Size bytes) {
-    static_cast<Handlers*>(context)->outOfMemory.push_back(bytes);
+inline void noteOutOfMemory(void* context, Size bytes, const runtime::ListNote* list, Size elements) {
+    Handlers& handlers = *static_cast<Handlers*>(context);
+    handlers.outOfMemory.push_back(bytes);
+    handlers.outOfMemoryLists.push_back({.list = list, .elements = elements});
+}
+
+// A list's note as the compiler writes one, for elements of this size.
+inline runtime::ListNote listNote(Size elementBytes) {
+    return {
+        .elementBytes = elementBytes, .type = "f64", .typeLength = 3, .place = "program.car:1:1", .placeLength = 15};
 }
 
 inline void noteBroken(void* context, runtime::HeapProblem problem, const void* block, Size) {

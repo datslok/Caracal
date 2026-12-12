@@ -71,7 +71,8 @@ TEST(aGrownListKeepsTheCallsThatMadeIt) {
     void* block = test.makeFrom({returnInto(0), returnInto(1), returnInto(2)}, 64);
     runtime::ListParts list = {.elements = block, .length = 8, .room = 8};
     fake::stack = {fake::outsideTheProgram, returnInto(2), fake::outsideTheProgram};
-    runtime::caracalListGrowChecked(&test.heap, &list, 8);
+    const runtime::ListNote note = listNote(8);
+    runtime::caracalListGrowChecked(&test.heap, &list, &note);
     CHECK_EQUAL(test.report(),
                 textLines({"caracal: never freed: 1 block, 128 bytes, a List[f64] made at game.car:12:7 in grow",
                            "called from game.car:30:5 in update", "called from game.car:41:1"}));

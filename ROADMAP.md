@@ -359,6 +359,8 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Researched: eight languages' `reserve`, `clear`, shrinking ([LIST_ROOM.md](docs/research/LIST_ROOM.md)): `research-reserve`
         - [x] Decided: `reserve(n)` a total, the room asked for, not doubled (lists.md): `research-reserve`
         - [ ] The runtime: reserve and shrink a list's block; out of memory told with the list's type, size and stack: `list-room`
+            - [x] Tests; the calls declared; each list call's note of its type and place, `append`'s passed
+            - [ ] Reserving and shrinking a block; a size's text; the note handed to out of memory
         - [ ] The checker and lowering: `reserve`, `clear`, `shrinkToFit`, a waiting list kept waiting; a bad count: `list-room`
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
     - [ ] `for x in xs` reads each element in order; `for p in mut ps` waits for looks (memory.md, parameters.md)
