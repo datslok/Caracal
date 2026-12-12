@@ -97,7 +97,7 @@ LoweredProgram lowerProgram(const program::Program& program, const source::Sourc
     module.setDataLayout(module.getTargetTriple().computeDataLayout());
     Types types(program.types, context, module.getDataLayout(), options);
     WindowsCalls windows(module, lowered.imports);
-    Runtime runtime(module, windows, options.checkedHeap);
+    Runtime runtime(module, windows, options.checkedHeap, options.leakStacks);
     DebugLocations debug(module, files);
 
     const std::vector<llvm::Function*> functions = declareFunctions(program, types, module);

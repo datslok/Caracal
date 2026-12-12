@@ -175,3 +175,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The formatter's split literals reached 3 in MISTAKES.md; the user approved a hook. The format check already refused a word split across literals (`split_words`), but only in the suite, after the test had run.
 - Both format hooks now call its one-file part, `split_words_in`, on what they just formatted, so the problem shows on the edit that made it. Planted bugs caught: 2 of 2.
+
+### `leak-stacks` (Dec 12 2026)
+
+- Decided first: a place's several stacks in source order, line by line (the user's choice), so the report reads top to bottom like the file and never changes between runs.
+- The capture keeps only addresses the program's table names, so the runtime's and Windows' frames cost none of the six, and needs no count of frames to skip; one more kept says whether calls went further out.
+- Each stack stored once, its number in the block's record beside the place's: the record stays 24 bytes, and a loop's million blocks hold one stack.
+- Stacks that print alike are grouped after sorting, not by address: two calls on one line would otherwise print twice.
+- The stack printer's walker, namer and writer moved to `stack_lines.h`, `StackLines` taking any source of addresses; the tests' heap and fake stack moved to `test_heap.h` and `fake_stack.h`.
+- Planted bugs caught: 13 of 13 that built; two rewritten after `-Werror` refused them, and one showed no test had the places' table order differ from both their numbers and their stacks', so `eachPlaceHasItsOwnStacks` was made to.
+- The commit hook counts uncommitted code too: tests went in with the code set aside by `git stash`.

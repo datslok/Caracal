@@ -89,14 +89,15 @@ TEST(aPlacesStacksAreInSourceOrder) {
                    "called from game.car:41:1"}));
 }
 
-// Places stay in the table's order, each with its own stacks; a freed block's stack isn't reported.
+// Places stay in the table's order, which here is neither their numbers' nor their stacks', each with its own stacks; a
+// freed block's stack isn't reported.
 TEST(eachPlaceHasItsOwnStacks) {
     TracingHeap test;
-    test.makeFrom({returnInto(3), returnInto(2)}, 16, 1);
-    test.makeFrom({returnInto(0), returnInto(2)}, 16, 0);
-    void* freed = test.makeFrom({returnInto(0), returnInto(1), returnInto(2)}, 16, 0);
+    test.makeFrom({returnInto(3), returnInto(2)}, 16, 0);
+    test.makeFrom({returnInto(0), returnInto(2)}, 16, 1);
+    void* freed = test.makeFrom({returnInto(0), returnInto(1), returnInto(2)}, 16, 1);
     test.dropChecked(freed, 16);
-    const PlacesTable places({{0, "a List[f64] made at game.car:12:7"}, {1, "a List[i64] made at game.car:5:12"}});
+    const PlacesTable places({{1, "a List[f64] made at game.car:12:7"}, {0, "a List[i64] made at game.car:5:12"}});
     CHECK_EQUAL(test.report(places),
                 textLines({"caracal: never freed: 1 block, 16 bytes, a List[f64] made at game.car:12:7 in grow",
                            "called from game.car:41:1",

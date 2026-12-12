@@ -1,4 +1,5 @@
 #include "runtime/allocator.h"
+#include "runtime/leak_stacks.h"
 
 // How it works: docs/architecture/allocator.md. No standard headers here: the target has no C library.
 
@@ -29,7 +30,8 @@ static_assert(sizeof(Chunk) <= chunkHeaderBytes);
 struct BlockRecord {
     const void* block;
     Size bytes;
-    Size madeAt; // the place that made it, plus one; 0 once freed
+    unsigned int madeAt; // the place that made it, plus one; 0 once freed
+    unsigned int stack;  // its stack's number plus one, 0 for none (leak_stacks.h)
 };
 
 struct BlockRecords {
@@ -266,7 +268,7 @@ bool roomForRecord(Heap* heap) {
     return true;
 }
 
-bool record(Heap* heap, const void* block, Size bytes, unsigned int place) {
+bool record(Heap* heap, const void* block, Size bytes, unsigned int place, unsigned int stack) {
     if (!roomForRecord(heap)) {
         return false;
     }
@@ -274,7 +276,7 @@ bool record(Heap* heap, const void* block, Size bytes, unsigned int place) {
     if (slot->block == nullptr) {
         ++heap->records->count;
     }
-    *slot = {.block = block, .bytes = bytes, .madeAt = Size{place} + 1};
+    *slot = {.block = block, .bytes = bytes, .madeAt = place + 1, .stack = stack};
     return true;
 }
 
@@ -295,6 +297,25 @@ bool releaseRecord(Heap* heap, const void* block, Size bytes) {
     }
     slot->madeAt = 0;
     return true;
+}
+
+// The live blocks counted by a number each record holds, its place's or its stack's, 1 to keyCount: counts[key - 1].
+template <typename Key>
+void countLive(const Heap* heap, LeakCount* counts, unsigned int keyCount, Key keyOf) {
+    if (heap->records == nullptr) {
+        return;
+    }
+    const auto* entries = reinterpret_cast<const BlockRecord*>(heap->records + 1);
+    for (Size index = 0; index < heap->records->capacity; ++index) {
+        const BlockRecord& entry = entries[index];
+        const unsigned int key = keyOf(entry);
+        if (entry.block == nullptr || entry.madeAt == 0 || key == 0 || key > keyCount) {
+            continue;
+        }
+        LeakCount& count = counts[key - 1];
+        ++count.blocks;
+        count.bytes += entry.bytes;
+    }
 }
 
 void* allocateBig(Heap* heap, Size bytes) {
@@ -334,10 +355,18 @@ Byte* takeBlock(Heap* heap, Chunk* chunk) {
 
 template <bool checked>
 void* allocate(Heap* heap, Size bytes, unsigned int place) {
+    unsigned int stack = 0;
     if constexpr (checked) {
         if (!roomForRecord(heap)) {
             heap->outOfMemory(heap->handlerContext, bytes);
             return nullptr;
+        }
+        if (heap->tracing.walking.captureContext != nullptr) {
+            stack = leakStackNumber(heap, place);
+            if (stack == 0) {
+                heap->outOfMemory(heap->handlerContext, bytes);
+                return nullptr;
+            }
         }
     }
     void* block = nullptr;
@@ -356,7 +385,7 @@ void* allocate(Heap* heap, Size bytes, unsigned int place) {
         return nullptr;
     }
     if constexpr (checked) {
-        record(heap, block, bytes, place);
+        record(heap, block, bytes, place, stack);
     }
     return block;
 }
@@ -418,19 +447,11 @@ void* caracalAllocateChecked(Heap* heap, Size bytes, unsigned int place) {
 }
 
 void caracalCountLeaks(const Heap* heap, LeakCount* counts, unsigned int placeCount) {
-    if (heap->records == nullptr) {
-        return;
-    }
-    const auto* entries = reinterpret_cast<const BlockRecord*>(heap->records + 1);
-    for (Size index = 0; index < heap->records->capacity; ++index) {
-        const BlockRecord& entry = entries[index];
-        if (entry.block == nullptr || entry.madeAt == 0 || entry.madeAt > placeCount) {
-            continue;
-        }
-        LeakCount& count = counts[entry.madeAt - 1];
-        ++count.blocks;
-        count.bytes += entry.bytes;
-    }
+    countLive(heap, counts, placeCount, [](const BlockRecord& entry) { return entry.madeAt; });
+}
+
+void caracalCountLeakStacks(const Heap* heap, LeakCount* counts, unsigned int stackCount) {
+    countLive(heap, counts, stackCount, [](const BlockRecord& entry) { return entry.stack; });
 }
 
 void caracalFreeChecked(Heap* heap, void* block, Size bytes) {
@@ -446,6 +467,7 @@ void caracalHeapEnd(Heap* heap) {
     if (heap->records != nullptr) {
         heap->pages.give(heap->pages.context, heap->records, heap->records->tableBytes);
     }
+    giveLeakStacksBack(heap);
     const PageSource pages = heap->pages;
     caracalHeapStart(heap, &pages, heap->outOfMemory, heap->broken, heap->handlerContext);
 }

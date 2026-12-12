@@ -170,14 +170,14 @@ TEST(aRunListsTheSettings) {
         "The oldest processors the program runs on: x86-64-v2 has every PC since about 2008\n";
     const std::string overflowRoom = std::string("stackOverflowRoomKilobytes = 32  (8 to 1024)  ") +
                                      "Stack in KB kept back for printing a stack overflow's error\n";
-    const std::string largestValue = std::string("largestValueBytes = 32  (0 to 1048576)  Tuples and structs of more "
-                                                 "bytes are passed by address\n") +
-                                     "largestValueNumbers = 8  (0 to 1048576)  Tuples and structs of more numbers are "
-                                     "passed by address\n" +
-                                     "checkedHeap = true  (true or false)  Checks the heap and reports leaks; on for "
-                                     "run and test, off for " "build\n" +
-                                     "leakStacks = false  (true or false)  With checkedHeap, the leak report shows the "
-                                     "calls that made each " "leaked " "block\n";
+    const std::string largestValue = std::string("largestValueBytes = 32  (0 to 1048576)  ") +
+                                     "Tuples and structs of more bytes are passed by address\n" +
+                                     "largestValueNumbers = 8  (0 to 1048576)  " +
+                                     "Tuples and structs of more numbers are passed by address\n";
+    const std::string heap = std::string("checkedHeap = true  (true or false)  ") +
+                             "Checks the heap and reports leaks; on for run and test, off for build\n" +
+                             "leakStacks = false  (true or false)  " +
+                             "With checkedHeap, the leak report shows the calls that made each leaked block\n";
     const std::string stack = std::string("stackMegabytes = 8  (1 to 1024)  ") +
                               "The program's stack in MB, the same on every system; memory is used only as it fills\n";
     const std::string format = std::string("messageFormat = human  (human, short or json)  ") +
@@ -188,7 +188,7 @@ TEST(aRunListsTheSettings) {
                                   "How many errors a run shows before it stops showing them; 0 shows every one\n";
     CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + cacheFolder + keepDays +
                                    wholeNumberBits + maxCallNotes + maxCopyDepth + maxTypeDepth + overflowRoom +
-                                   largestValue + optimize + processor + stack + format + color + maxErrors);
+                                   largestValue + heap + optimize + processor + stack + format + color + maxErrors);
 }
 
 // The decided names (docs/design/errors.md): `--set maxErrors`, `--set color=never`, `--set messageFormat=json`.
