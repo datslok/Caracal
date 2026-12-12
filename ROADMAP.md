@@ -381,6 +381,8 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] The frees lowered, on the skipped paths too; the `freeLists` setting
         - [x] `examples/bounce.car`'s freeing by hand taken out (the user's choice, Dec 12 2026)
     - [ ] A keyword as a name, `const keep := 0.8`, gets the help "`keep` is a keyword" (the user's choice, Dec 12 2026)
+        - [x] Tests: each place a name goes, lines starting with the keyword, and where no help belongs
+        - [ ] The parser: the help in one place; "expected a name before `:=`" for a line that starts so
     - [ ] Looks: `row := grid[1]` reads, `row := mut grid[1]` and `for p in mut ps` change; a changed copy never read warns (memory.md)
     - [ ] Two looks into one list checked as calls are; the path rule; the swap line on big elements (memory.md)
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
