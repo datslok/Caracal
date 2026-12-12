@@ -90,7 +90,6 @@ To decide, roughly in this order:
 - `->` between true or false and numbers (`(a < b) -> i64`, `n -> bool`): C and Python allow it, Rust only bool to number *(from memory)*; until decided it is `cant-convert`
 - `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); and which `i` picks the slot in `i, x[i] = 1, 2`; phase 4, with sorting, lists and arrays
 - Whether an empty slice still checks its ends lie inside the array (`u[7 .. 6]` on five elements): Python never checks a slice's ends, Julia lets any empty one through *(from memory)*; phase 4, with lists ([intervals](design/intervals.md))
-- Changing a `for` loop's variable inside the loop (`for i in 0 ..< n:` then `i = 2`): Python allows it, for the next round only; until decided it is `not-built-yet`
 - A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects
 - Smaller ones kept in their topic files: a "nothing" value ([names](design/names.md)); the GPU call's spelling ([building](design/building.md))
 - The function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))

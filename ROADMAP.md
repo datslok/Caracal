@@ -383,9 +383,17 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] A keyword as a name, `const keep := 0.8`, gets the help "`keep` is a keyword" (names.md): `keyword-as-name`
         - [x] Tests: each place a name goes, lines starting with the keyword, and where no help belongs
         - [x] The parser: the help in one place; "expected a name before `:=`" for a line that starts so
-    - [ ] Looks: `row := grid[1]` reads, `row := mut grid[1]` and `for p in mut ps` change; a changed copy never read warns (memory.md)
-    - [ ] Two looks into one list checked as calls are; the path rule; the swap line on big elements (memory.md)
+    - [x] Looks planned, what they need first moved before them; a loop's variable can't change (lists.md): `plan-looks`
     - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
+    - [ ] Lists of small structs and tuples: `ps := [Particle(...)]`, `ps[i].x`, `ps[i].x += 1`, `append`, loops, printing
+    - [ ] Looks that change: `p := mut ps[3]`, `for p in mut ps`, fields alike (memory.md)
+        - [ ] The path rule for one look: its list can't change size or be replaced while it is used
+        - [ ] A plain loop's variable refused when changed, with the help `for p in mut ps` (lists.md)
+        - [ ] A changed copy never read again warns, "did you mean `p := mut ps[i]`?"
+        - [ ] Two looks into one list, either one `mut`, say "not built yet" until their own step
+    - [ ] Lists of lists and structs holding a list: `row := grid[1]` reads, the inner lists freed with the outer (memory.md)
+    - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
+    - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
     - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps

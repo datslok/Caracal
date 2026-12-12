@@ -43,6 +43,14 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
   **The length in groups of three (the user's choice, Dec 12 2026),** `(1,000,000 elements)`. **Why:** 1000000 and 10000000 are hard to tell apart at a glance, and the leak report and the call stack write their counts so; a summary can't be pasted back anyway. Weighed: plain digits, as `print(1000000)` writes the number.
 - **Rule (the user's, Dec 12 2026): a list can't change size inside a loop over it.** `for x in xs: xs.append(x * 2)` is an error while compiling, "`xs` can't change size while the loop runs over it"; changing an element, `xs[i] = 0`, is allowed. A queue that grows while it is worked through loops by index on purpose, `while i < len(xs)`. **Why:** the loop is a look at the whole list, so the window rule applies ([memory](memory.md)); it keeps where the elements are and how many in registers, with no check a round, so LLVM can vectorise it. Weighed: looping over the list as it was (Go, Swift), which needs a hidden copy here, and visiting the new elements (Python, Julia), Python's behaviour but the length read every round and a loop that always appends never ending ([research](../research/LIST_LOOPS.md)).
+- **Rule (the user's, Dec 12 2026): a loop's variable can't change without `mut`.** `for p in ps: p.x += 1` is an error, "`p` can't change here; write `for p in mut ps` to change the list"; so is `i = 2` inside `for i in 0 ..< n`, which has no list to change. A value to rework gets a name of its own, `y := x / 2`:
+
+  ```
+  for x in mut xs:
+      x = x * 10        # changes the list
+  ```
+
+  **Why:** a change to a copy looks as if it changed the list, and a warning for a copy never read again would miss `x = x * 10` followed by `print(x)`. One rule for big and small elements, and the one a parameter without `mut` has. Weighed: allowed, changing only the copy, as Python does for numbers, one name fewer but that trap; Go's wiki lists it under "Gotchas", and Mojo, Odin, C# and Swift refuse it unless asked ([research](../research/LOOKS.md)).
 - **Following from earlier rules,** not decided apart: `[1, 2.5]` is a `List[f64]`, as a whole number goes wherever a decimal is expected ([numbers](numbers.md)); a 2-D grid is one block with a shape, `d[i, j]`, as [arrays](arrays.md)' broadcasting and `reshape` need, its type's name decided when grids are built; a list of lists, `List[List[f64]]`, stays for ragged rows.
 
 ## As built
