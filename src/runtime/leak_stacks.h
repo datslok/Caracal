@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * The leak report's stacks, with the `leakStacks` setting (docs/design/memory.md): each block a checked heap makes
+ * The leak report's stacks, with the `leakStacks` setting (docs/design/heap.md): each block a checked heap makes
  * keeps the calls that made it, up to leakStackCalls return addresses of the program's own code, and each different
  * stack is stored once, the block keeping its number, so their memory grows with the stacks, not the blocks. The
  * report then gives a line per place and stack (leak_report.cpp).

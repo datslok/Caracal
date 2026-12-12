@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * The leak report a test build prints when the program ends (docs/design/memory.md): one line per place that made
+ * The leak report a test build prints when the program ends (docs/design/heap.md): one line per place that made
  * blocks never freed, with their count and bytes, in source order, and with leakStacks a line per place and stack
  * (leak_stacks.h). The compiler writes the places' table (src/lower/heap.cpp), every field 32 bits:
  *

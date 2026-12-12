@@ -14,7 +14,7 @@
 #include <vector>
 
 // The first lists (docs/design/lists.md): written, kept in a variable, read by position, `last` and `len`, built and
-// run; and the program's own heap they come from (docs/design/memory.md). Messages:
+// run; and the program's own heap they come from (docs/design/heap.md). Messages:
 // tests/messages/check/fail_lists.car.
 
 TEST(aListIsReadByPositionAndLength) {
@@ -159,7 +159,7 @@ TEST(aPlainHeapRunsTheSame) {
 }
 
 // Each list never freed, here all of them, is reported when the program ends: a line per place that made one, in
-// source order whatever order the code runs in, then exit code 102 (docs/design/memory.md). Its output comes first.
+// source order whatever order the code runs in, then exit code 102 (docs/design/heap.md). Its output comes first.
 TEST(aLeakedListIsReportedWhenTheProgramEnds) {
     const ProgramRun run = buildAndRun("listLeak", R"(first() -> f64 :=
     ys := [2.0]
@@ -180,7 +180,7 @@ print(first() + xs[0])
 }
 
 // With `leakStacks`, each leaking place also shows the calls that made its blocks, a line per place and stack, the
-// stacks in source order (docs/design/memory.md); no line on how to see them.
+// stacks in source order (docs/design/heap.md); no line on how to see them.
 TEST(leakStacksShowTheCallsThatMadeALeakedList) {
     pipeline::Settings settings;
     settings.lower.leakStacks = true;
@@ -216,7 +216,7 @@ TEST(aProgramWithoutListsReportsNoLeaks) {
 }
 
 // `caracal run` checks the heap and `caracal build` doesn't, before any `--set` (the user's choice,
-// docs/design/memory.md).
+// docs/design/heap.md).
 TEST(runChecksTheHeapAndBuildDoesnt) {
     CHECK(driver::defaultSettings(driver::Command::Run).lower.checkedHeap);
     CHECK(!driver::defaultSettings(driver::Command::Build).lower.checkedHeap);

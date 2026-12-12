@@ -9,7 +9,7 @@
 #include <string>
 #include <vector>
 
-// The leak report with `leakStacks` (docs/design/memory.md): each block keeps the calls that made it, each stack
+// The leak report with `leakStacks` (docs/design/heap.md): each block keeps the calls that made it, each stack
 // stored once, and the report gives a line per place and stack, the stacks in source order. Made-up stacks walked by
 // stand-ins for Windows' calls, named from a hand-made table (fake_stack.h).
 

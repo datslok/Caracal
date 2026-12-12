@@ -19,7 +19,7 @@ namespace lower {
 inline constexpr std::uint32_t runtimeErrorExitCode = 101;
 
 // How a program that leaked ends, after its leak report: finished, but with a bug (the user's choice,
-// docs/design/memory.md).
+// docs/design/heap.md).
 inline constexpr std::uint32_t leakExitCode = 102;
 
 // How every run-time error's message starts (docs/design/errors.md).
@@ -216,7 +216,7 @@ private:
     // Ordered by text, but only looked up: the program's layout follows the order of first use (rule 9).
     std::map<std::string, llvm::GlobalVariable*, std::less<>> texts;
     // The places that make a checked heap's blocks, each numbered on first use; ordered by where in the source, then
-    // by what is made there, which is the leak report's order (docs/design/memory.md).
+    // by what is made there, which is the leak report's order (docs/design/heap.md).
     std::map<std::pair<base::Position, std::string>, std::uint32_t> leakPlaces;
 };
 

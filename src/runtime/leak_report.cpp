@@ -154,7 +154,7 @@ int compareFrames(const StackTable* table, unsigned int first, unsigned int seco
 }
 
 // The report's stacks: in the places' order, then a place's stacks in source order line by line (the user's choice,
-// docs/design/memory.md). Stacks that print alike compare equal, so they make one line.
+// docs/design/heap.md). Stacks that print alike compare equal, so they make one line.
 class StackOrder {
 public:
     StackOrder(const LeakStackStore* store, const StackTracing& tracing, const unsigned int* placeOrder)

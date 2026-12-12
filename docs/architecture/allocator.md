@@ -2,7 +2,7 @@
 
 Covers: `src/runtime/allocator.h`, `src/runtime/allocator.cpp`, `src/runtime/leak_report.h`, `src/runtime/leak_report.cpp`, `src/runtime/leak_stacks.h`, `src/runtime/leak_stacks.cpp`, `src/runtime/windows_pages.cpp`, `src/lower/heap.cpp`, `tests/allocator_test.cpp`, `tests/leak_stacks_test.cpp`, `tests/test_heap.h`
 
-How Caracal's own allocator divides the pages it gets from the system, and how a program makes its heap. What was decided and why: [memory.md](../design/memory.md); how others do it: [ALLOCATOR.md](../research/ALLOCATOR.md). Built as machine code once, like the printer ([runtime.md](runtime.md)).
+How Caracal's own allocator divides the pages it gets from the system, and how a program makes its heap. What was decided and why: [heap.md](../design/heap.md); how others do it: [ALLOCATOR.md](../research/ALLOCATOR.md). Built as machine code once, like the printer ([runtime.md](runtime.md)).
 
 ## A program's heap
 

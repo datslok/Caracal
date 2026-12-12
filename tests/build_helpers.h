@@ -36,5 +36,5 @@ ProgramRun buildAndRun(const std::string& testName, const std::string& source,
 constexpr unsigned long runtimeErrorExitCode = 101;
 std::string runtimeError(const std::string& message, int line, int column);
 
-// A program that leaked ends with this code after its leak report (docs/design/memory.md).
+// A program that leaked ends with this code after its leak report (docs/design/heap.md).
 constexpr unsigned long leakExitCode = 102;
