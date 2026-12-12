@@ -375,7 +375,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Tests: each element read in order, a waiting list settled; growing it inside its loop refused
         - [x] The checker and lowering: the loop's list read once, its elements by a counter; the refusal
     - [x] A list example in `examples/`: heights appended in a loop, printed, looped over: `list-example`
-    - [ ] Memory freed after its last use; a type's own cleanup at its block's end (memory.md)
+    - [ ] A list's memory freed after its last use (memory.md)
         - [ ] `examples/bounce.car`'s freeing by hand taken out (the user's choice, Dec 12 2026)
     - [ ] A keyword as a name, `const keep := 0.8`, gets the help "`keep` is a keyword" (the user's choice, Dec 12 2026)
     - [ ] Looks: `row := grid[1]` reads, `row := mut grid[1]` and `for p in mut ps` change; a changed copy never read warns (memory.md)
@@ -386,6 +386,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
         - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)
+- [ ] Random numbers: the generator, its seed, fixing it in a test; researched, then decided (the user's choice, Dec 12 2026)
 - [ ] The milestone: the particle box in `examples/`, the leak report empty (heap.md)
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
@@ -394,6 +395,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Our allocator timed against mimalloc, in the benchmark only (building.md), and against Windows' `malloc`
     - [x] Decided: mimalloc, fetched and pinned, may go into the benchmark, never into Caracal: `decide-mimalloc-benchmark`
     - [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
+- [ ] Threads and parallel loops, before `shared`, whose count they shape; researched first (the user's choice, Dec 12 2026)
 - [ ] `shared` and `weak`; arenas (memory.md)
 - [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
 - [ ] Complex numbers and quaternions, small vectors and matrices for games; researched, then decided (DESIGN.md "Still open")
@@ -406,6 +408,7 @@ The top open step is the next one; a change of order is made here first (the use
 
 Milestone: a project of several files whose tests pass with `caracal test`.
 
+- [ ] A type's own cleanup at its block's end (memory.md), with the first type needing it (the user's choice, Dec 12 2026)
 - [ ] `try` and `raises`, `import`, `test` blocks, scripts against projects
 - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (interfaces.md)
 - [ ] `assert`, stopping with the call stack (errors.md, tests.md)
@@ -420,8 +423,10 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 
 Milestone: the README's pendulum and the heat equation run, their speed measured against numpy and C++.
 
+- [ ] The order `sum` adds in: strict, fixed lanes or free; researched, then decided (the user's choice, Dec 12 2026)
 - [ ] Whole-array maths, broadcasting, fusion and its three rules, `@`
 - [ ] The rest of the everyday maths functions, built in: `exp`, `log`, `tan`, `abs`, `min`, `max` and their like (maths.md)
+- [ ] Linear algebra, FFT, ODE solvers: ours, C's or Python's; researched first (the user's choice, Dec 12 2026)
 
 ## Phase 7: REPL, notebooks and hot reloading
 
@@ -433,6 +438,7 @@ Milestone: a running simulation picks up an edited function.
 
 Milestone: the pendulum plotted live while it swings.
 
+- [ ] First, reading CSV and perhaps `.npy` files, so plots show real data; researched first (the user's choice, Dec 12 2026)
 - [ ] After it: maths animations inspired by 3Blue1Brown's and by Jupyter notebooks; researched, then decided (plotting.md)
 
 ## Phase 9: Learn website
@@ -446,7 +452,7 @@ Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" run
 Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 
 - [ ] Calling C researched and decided first: Vulkan through NVIDIA's driver, for ClowderOS's apps and compositor
-- [ ] Files, dictionaries, sets (syntax.md); Linux system calls; ClowderOS
+- [ ] The rest of files; dictionaries, sets (syntax.md); Linux system calls; ClowderOS
 - [ ] The call stack's walker on Linux and ClowderOS: `.eh_frame` read by us, or frame pointers; researched first
 
 ## Later and optional
