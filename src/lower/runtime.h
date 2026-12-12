@@ -113,6 +113,8 @@ public:
     // "… index 5 is out of range for a list of length 3", the index widened to an i64 and read with its own sign.
     void indexOutOfRange(llvm::IRBuilder<>& builder, llvm::Value* index, bool isSigned, llvm::Value* length,
                          std::string_view place);
+    // "… `reserve` takes how many elements, 0 or more, but this is -3", the count an i64.
+    void negativeCount(llvm::IRBuilder<>& builder, llvm::Value* count, std::string_view place);
     // "… check failed: low <= high", the struct's condition as written (docs/design/checks.md).
     void checkFailed(llvm::IRBuilder<>& builder, std::string_view condition, std::string_view place);
 
@@ -130,9 +132,16 @@ public:
     // An empty list's pointer, as it has no block: null, or for a checked heap the number of the place that made it,
     // which its first block is recorded with (runtime::emptyListPlace).
     llvm::Value* emptyListPointer(llvm::IRBuilder<>& builder, base::Position at, const std::string& madeWhat);
+    // What a list's call at `place` tells the heap, for the out-of-memory message: one constant per list type and
+    // place (runtime::ListNote).
+    llvm::Constant* listNote(const std::string& listType, std::uint64_t elementBytes, std::string_view place);
     // Doubles the room of the full list whose three numbers are at `list`, or gives an empty one its first; a checked
     // heap's new block keeps the list's place (runtime/lists.h).
-    void growList(llvm::IRBuilder<>& builder, llvm::Value* list, std::uint64_t elementBytes);
+    void growList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Constant* note);
+    // Room for `count` elements in all, an i64 of 0 or more, or the smallest block holding the elements
+    // (runtime/lists.h).
+    void reserveList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Value* count, llvm::Constant* note);
+    void shrinkList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Constant* note);
     // At the program's end, for a program with lists: a checked heap's leak report. The exit code: leakExitCode if
     // anything leaked, else 0.
     llvm::Value* endHeap(llvm::IRBuilder<>& end);
@@ -218,6 +227,7 @@ private:
     llvm::Function* zeroStepError = nullptr;
     llvm::Function* checkError = nullptr;
     llvm::Function* indexError = nullptr;
+    llvm::Function* countError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
     // By the runtime function's kind, `SignedCell`; only looked up, as the texts are.
     std::map<std::string, llvm::Function*> cellWriters;
@@ -226,6 +236,8 @@ private:
     // The places that make a checked heap's blocks, each numbered on first use; ordered by where in the source, then
     // by what is made there, which is the leak report's order (docs/design/heap.md).
     std::map<std::pair<base::Position, std::string>, std::uint32_t> leakPlaces;
+    // Each list note made, by list type and place.
+    std::map<std::pair<std::string, std::string>, llvm::Constant*> listNotes;
 };
 
 } // namespace lower

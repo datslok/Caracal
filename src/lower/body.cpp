@@ -238,6 +238,15 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::appendToList:
         appendToList(instruction);
         return nullptr;
+    case Op::reserveList:
+        reserveList(instruction);
+        return nullptr;
+    case Op::clearList:
+        clearList(instruction);
+        return nullptr;
+    case Op::shrinkList:
+        parts.runtime.shrinkList(builder, slotOf(instruction.first), listNote(instruction));
+        return nullptr;
     case Op::tuplePart:
         return partOf(valueOf(instruction.first), typeOfValue(instruction.first), instruction.second);
     case Op::ifStart:
@@ -918,13 +927,48 @@ void BodyLowerer::appendToList(const program::Instruction& instruction) {
     llvm::MDBuilder weights(builder.getContext());
     builder.CreateCondBr(builder.CreateICmpEQ(length, room), grow, append, weights.createUnlikelyBranchWeights());
     enter(grow);
-    parts.runtime.growList(builder, slot, parts.types.bytes(element));
+    parts.runtime.growList(builder, slot, listNote(instruction));
     builder.CreateBr(append);
     enter(append);
     llvm::Value* elements = builder.CreateLoad(builder.getPtrTy(), builder.CreateStructGEP(listParts, slot, 0));
     builder.CreateStore(valueOf(instruction.second),
                         builder.CreateInBoundsGEP(parts.types.of(element), elements, length));
     builder.CreateStore(builder.CreateNUWAdd(length, builder.getInt64(1)), lengthPlace);
+}
+
+// What a call on the list in the local `first` tells the heap: its type, its element's size and the call's place.
+llvm::Constant* BodyLowerer::listNote(const program::Instruction& instruction) {
+    const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
+    const Type element = parts.program.types.shape(listType).element;
+    return parts.runtime.listNote(parts.program.types.name(listType, parts.names), parts.types.bytes(element),
+                                  place(instruction.at));
+}
+
+// `xs.reserve(n)`: a signed count below 0 stops the program, off the usual path; the runtime does the rest.
+void BodyLowerer::reserveList(const program::Instruction& instruction) {
+    const Type countType = typeOfValue(instruction.second);
+    const bool isSigned = !program::isUnsigned(countType);
+    llvm::Value* count = valueOf(instruction.second);
+    count =
+        isSigned ? builder.CreateSExt(count, builder.getInt64Ty()) : builder.CreateZExt(count, builder.getInt64Ty());
+    if (isSigned) {
+        llvm::BasicBlock* negative = newBlock("negativeCount");
+        llvm::BasicBlock* fine = newBlock("count");
+        llvm::MDBuilder weights(builder.getContext());
+        builder.CreateCondBr(builder.CreateICmpSLT(count, builder.getInt64(0)), negative, fine,
+                             weights.createUnlikelyBranchWeights());
+        enter(negative);
+        parts.runtime.negativeCount(builder, count, place(instruction.at));
+        enter(fine);
+    }
+    parts.runtime.reserveList(builder, slotOf(instruction.first), count, listNote(instruction));
+}
+
+// `xs.clear()`: the length is 0, the room kept.
+void BodyLowerer::clearList(const program::Instruction& instruction) {
+    const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
+    builder.CreateStore(builder.getInt64(0),
+                        builder.CreateStructGEP(parts.types.of(listType), slotOf(instruction.first), 1));
 }
 
 // A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or

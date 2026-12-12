@@ -428,8 +428,8 @@ enum class OperandKind : std::uint8_t {
     listMethod,
 };
 
-// A list's methods (docs/design/lists.md).
-enum class ListMethod : std::uint8_t { append };
+// A list's methods (docs/design/lists.md), in the order listMethodNames spells them.
+enum class ListMethod : std::uint8_t { append, reserve, clear, shrinkToFit };
 
 struct Operand {
     OperandKind kind;
@@ -1037,6 +1037,10 @@ private:
     program::InstructionId listLength(const Operand& list);
     Operand listMethodNamed(std::uint32_t node, const Operand& list, base::Span span);
     Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
+    Operand callAppend(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
+    Operand callReserve(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
+    Operand callRoomMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
+    std::expected<program::InstructionId, ErrorCause> reserveCount(const Operand& count);
     Operand callLength(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     std::optional<ErrorCause> listNotBuiltYet(const Operand& value, std::string_view what);
     // waiting_lists.cpp (docs/design/lists.md): `results := []` or `v := [0, 0]`, its type settled by its first

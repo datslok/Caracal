@@ -360,7 +360,7 @@ void* allocate(Heap* heap, Size bytes, unsigned int place, const void* like = nu
     unsigned int stack = 0;
     if constexpr (checked) {
         if (!roomForRecord(heap)) {
-            heap->outOfMemory(heap->handlerContext, bytes);
+            heap->outOfMemory(heap->handlerContext, bytes, heap->making.list, heap->making.elements);
             return nullptr;
         }
         if (like != nullptr) {
@@ -374,7 +374,7 @@ void* allocate(Heap* heap, Size bytes, unsigned int place, const void* like = nu
         } else if (heap->tracing.walking.captureContext != nullptr) {
             stack = leakStackNumber(heap, place);
             if (stack == 0) {
-                heap->outOfMemory(heap->handlerContext, bytes);
+                heap->outOfMemory(heap->handlerContext, bytes, heap->making.list, heap->making.elements);
                 return nullptr;
             }
         }
@@ -391,7 +391,7 @@ void* allocate(Heap* heap, Size bytes, unsigned int place, const void* like = nu
         block = chunk == nullptr ? nullptr : takeBlock<checked>(heap, chunk);
     }
     if (block == nullptr) {
-        heap->outOfMemory(heap->handlerContext, bytes);
+        heap->outOfMemory(heap->handlerContext, bytes, heap->making.list, heap->making.elements);
         return nullptr;
     }
     if constexpr (checked) {
@@ -458,6 +458,11 @@ void* caracalAllocateChecked(Heap* heap, Size bytes, unsigned int place) {
 
 void* caracalAllocateCheckedLike(Heap* heap, Size bytes, const void* like) {
     return allocate<true>(heap, bytes, 0, like);
+}
+
+unsigned int caracalBlockPlace(const Heap* heap, const void* block) {
+    const BlockRecord* made = heap->records == nullptr ? nullptr : recordSlot(heap->records, block);
+    return made == nullptr || made->madeAt == 0 ? 0 : made->madeAt - 1;
 }
 
 void caracalCountLeaks(const Heap* heap, LeakCount* counts, unsigned int placeCount) {

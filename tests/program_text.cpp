@@ -17,6 +17,16 @@ const char* opName(Op op) {
         return "listLength";
     case Op::listElement:
         return "listElement";
+    case Op::setListElement:
+        return "setListElement";
+    case Op::appendToList:
+        return "appendToList";
+    case Op::reserveList:
+        return "reserveList";
+    case Op::clearList:
+        return "clearList";
+    case Op::shrinkList:
+        return "shrinkList";
     case Op::decimal:
         return "decimal";
     case Op::readLocal:

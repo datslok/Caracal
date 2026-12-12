@@ -165,6 +165,13 @@ enum class Op : std::uint8_t {
     setListElement,
     // Adds `second` at the end of the list in the local `first`, its room doubled first when full, at `at`.
     appendToList,
+    // Gives the list in the local `first` room for `second` elements in all, a whole number of any type; one below 0
+    // stops the program at `at`, as does running out of memory.
+    reserveList,
+    // Empties the list in the local `first`, keeping its room.
+    clearList,
+    // Gives the list in the local `first` the smallest block holding its elements, none if empty, at `at`.
+    shrinkList,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,
     elseStart,

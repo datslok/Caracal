@@ -8,6 +8,7 @@
 #include <array>
 #include <format>
 #include <optional>
+#include <stdexcept>
 
 namespace check {
 
@@ -197,31 +198,56 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
     emit({.op = Op::setListElement, .first = read.first, .second = read.second, .third = stored->value, .at = read.at});
 }
 
+namespace {
+
+// Each ListMethod's name, in its order.
+constexpr std::array<std::string_view, 4> listMethodNames = {"append", "reserve", "clear", "shrinkToFit"};
+
+std::string_view nameOf(ListMethod method) {
+    return listMethodNames[static_cast<std::size_t>(method)];
+}
+
+} // namespace
+
 // `xs.append`: a list's method by its name; a misspelt one gets the closest as a fix. A list has no fields.
 Operand BodyChecker::listMethodNamed(std::uint32_t node, const Operand& list, base::Span span) {
     const base::Span nameSpan = context.nodeSpan(node);
     const std::string_view wanted = context.names.text(context.nameAt(node));
-    constexpr std::array<std::string_view, 1> methods = {"append"};
-    if (wanted == methods[0]) {
+    if (const auto found = std::ranges::find(listMethodNames, wanted); found != listMethodNames.end()) {
         return {.kind = OperandKind::listMethod,
                 .span = nameSpan,
-                .id = static_cast<std::uint32_t>(ListMethod::append),
+                .id = static_cast<std::uint32_t>(found - listMethodNames.begin()),
                 .writtenParts = {list}};
     }
     std::vector<diagnostics::Help> help;
-    if (const std::optional<std::size_t> closest = closestName(wanted, methods)) {
+    if (const std::optional<std::size_t> closest = closestName(wanted, listMethodNames)) {
         help.push_back(
-            {.text = std::format("did you mean `{}`?", methods[*closest]),
-             .fix = diagnostics::Fix{.edits = {{.span = nameSpan, .text = std::string(methods[*closest])}}}});
+            {.text = std::format("did you mean `{}`?", listMethodNames[*closest]),
+             .fix = diagnostics::Fix{.edits = {{.span = nameSpan, .text = std::string(listMethodNames[*closest])}}}});
     }
-    return Operand::broken(context.reportError(diagnostics::Kind::noSuchField, nameSpan,
-                                               std::format("a list has no method `{}`; it has `append`", wanted),
-                                               std::move(help)),
-                           span);
+    return Operand::broken(
+        context.reportError(
+            diagnostics::Kind::noSuchField, nameSpan,
+            std::format("a list has no method `{}`; it has `append`, `reserve`, `clear` and `shrinkToFit`", wanted),
+            std::move(help)),
+        span);
+}
+
+Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
+    switch (static_cast<ListMethod>(callee.id)) {
+    case ListMethod::append:
+        return callAppend(callee, arguments, span);
+    case ListMethod::reserve:
+        return callReserve(callee, arguments, span);
+    case ListMethod::clear:
+    case ListMethod::shrinkToFit:
+        return callRoomMethod(callee, arguments, span);
+    }
+    throw std::logic_error("a list method with no checker");
 }
 
 // `xs.append(v)`: `v` goes in at the end, the room doubled first when full; the list is a variable that may change.
-Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
+Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
     if (const std::expected<void, ErrorCause> fine = unnamedArguments("append", callee, arguments, 1); !fine) {
         return Operand::broken(fine.error());
     }
@@ -252,6 +278,61 @@ Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Ope
     }
     const program::InstructionId stored = widened(value, element, value.span);
     emit({.op = Op::appendToList, .first = *local, .second = stored.value, .at = span.start});
+    return {.kind = OperandKind::nothing, .span = span};
+}
+
+// `xs.reserve(n)`: room for `n` elements in all (the user's choice, docs/design/lists.md). Saying nothing of what the
+// list holds, it leaves a waiting list waiting.
+Operand BodyChecker::callReserve(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments("reserve", callee, arguments, 1); !fine) {
+        return Operand::broken(fine.error());
+    }
+    const std::expected<std::uint32_t, ErrorCause> local = changeableLocal(callee.writtenParts.front(), false);
+    if (!local) {
+        return Operand::broken(local.error());
+    }
+    const std::expected<program::InstructionId, ErrorCause> count = reserveCount(arguments.front());
+    if (!count) {
+        return Operand::broken(count.error());
+    }
+    emit({.op = Op::reserveList, .first = *local, .second = count->value, .at = span.start});
+    return {.kind = OperandKind::nothing, .span = span};
+}
+
+// How many elements `reserve` makes room for: a whole number of any type; one below 0 stops the program, or is told
+// here when written.
+std::expected<program::InstructionId, ErrorCause> BodyChecker::reserveCount(const Operand& count) {
+    const bool whole = count.kind == OperandKind::wholeNumber || (!isConstant(count) && isWhole(count.type));
+    if (!whole) {
+        const bool decimal = count.kind == OperandKind::decimalNumber || (!isConstant(count) && isDecimal(count.type));
+        std::vector<diagnostics::Help> help;
+        if (decimal) {
+            help.push_back({.text = "make it whole with `floor`, `round` or `trunc`"});
+        }
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::mismatchedTypes, count.span,
+            std::format("`reserve` takes how many elements, a whole number, but this is {}", describeOperand(count)),
+            std::move(help)));
+    }
+    if (count.kind == OperandKind::wholeNumber && count.whole < base::BigInteger(0)) {
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::numberDoesntFit, count.span,
+            std::format("`reserve` takes how many elements, 0 or more, but this is {}", context.textOf(count.span))));
+    }
+    return materialize(count, defaultType(count));
+}
+
+// `xs.clear()` keeps the room; `xs.shrinkToFit()` gives back what the elements don't need (docs/design/lists.md).
+Operand BodyChecker::callRoomMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
+    const auto method = static_cast<ListMethod>(callee.id);
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments(nameOf(method), callee, arguments, 0); !fine) {
+        return Operand::broken(fine.error());
+    }
+    const std::expected<std::uint32_t, ErrorCause> local = changeableLocal(callee.writtenParts.front(), false);
+    if (!local) {
+        return Operand::broken(local.error());
+    }
+    emit({.op = method == ListMethod::clear ? Op::clearList : Op::shrinkList, .first = *local, .at = span.start});
     return {.kind = OperandKind::nothing, .span = span};
 }
 

@@ -143,6 +143,9 @@ private:
     llvm::Value* makeList(const program::Instruction& instruction);
     llvm::Value* elementAddress(const program::Instruction& instruction);
     void appendToList(const program::Instruction& instruction);
+    llvm::Constant* listNote(const program::Instruction& instruction);
+    void reserveList(const program::Instruction& instruction);
+    void clearList(const program::Instruction& instruction);
     // A value's layout: the options' values, null for one not given, and the character after it, 0 for none.
     struct PrintedAs {
         llvm::Value* decimals = nullptr;
