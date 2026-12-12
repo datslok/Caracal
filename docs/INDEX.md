@@ -121,6 +121,7 @@
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
+| [architecture/allocator.md](architecture/allocator.md) | The allocator: quarter-step sizes, chunks and their free lists, three kinds, spares, the test build's checks, Windows' pages |
 | [architecture/runtime.md](architecture/runtime.md) | The runtime: freestanding C++ built twice (clang's bitcode for programs, GCC for the compiler), merged on use |
 | [architecture/function-values.md](architecture/function-values.md) | How functions as values work: reading `=>`, the value's type, kept variables, written types, the warning |
 | [architecture/unicode.md](architecture/unicode.md) | How Unicode's tables are downloaded and generated: name classes, NFC, look-alikes |
@@ -135,4 +136,5 @@
 | [buildlog/phase-3-part-4.md](buildlog/phase-3-part-4.md) | The build log's fourth part for phase 3: its Dec 6 to 8 entries |
 | [buildlog/phase-4-part-1.md](buildlog/phase-4-part-1.md) | The build log's first part for phase 4: `readme-rewrite` to `large-structs` |
 | [buildlog/phase-4-part-2.md](buildlog/phase-4-part-2.md) | The build log's second part for phase 4: `decide-interfaces` to `asked-in-unnamed` |
+| [buildlog/phase-4-part-3.md](buildlog/phase-4-part-3.md) | The build log's third part for phase 4: `decide-struct-blank` to `tests-after-failed-build` |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

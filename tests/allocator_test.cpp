@@ -183,9 +183,13 @@ TEST(blocksComeFromOneChunkUntilItIsFull) {
     CHECK_EQUAL(test.system.takes, 2);
     test.make(64);
     CHECK_EQUAL(test.system.takes, 3);
-    // A block freed in a full chunk is used before the third chunk's next.
+    // A block freed in a full chunk waits until the chunk in use is full.
     test.drop(blocks[10], 64);
+    for (Size made = 1; made < fit; ++made) {
+        CHECK(test.make(64) != blocks[10]);
+    }
     CHECK(test.make(64) == blocks[10]);
+    CHECK_EQUAL(test.system.takes, 3);
 }
 
 // forces := computeForces(ps), a 120 KB list made each step, reuses one middle chunk's memory.
@@ -205,10 +209,11 @@ TEST(aMiddleBlockMadeEachStepReusesItsMemory) {
 
 TEST(aBigBlockIsTheSystemsAndGoesBackWhenFreed) {
     TestHeap test;
-    const Size bytes = 3 * 1024 * 1024;
+    // Not a whole number of steps, so it is rounded up, taken and given back the same.
+    const Size bytes = 3 * 1024 * 1024 + 100;
     void* block = test.make(bytes);
     CHECK_EQUAL(test.system.takes, 1);
-    CHECK_EQUAL(test.system.bytesHeld, bytes);
+    CHECK_EQUAL(test.system.bytesHeld, Size{3 * 1024 * 1024 + 64 * 1024});
     CHECK_EQUAL(address(block) % 64, std::uintptr_t{0});
     test.drop(block, bytes);
     CHECK_EQUAL(test.system.gives, 1);
@@ -291,6 +296,8 @@ TEST(aTestBuildFindsAFreeOfWhatItNeverMade) {
 
 TEST(aTestBuildPoisonsAFreedBlock) {
     TestHeap test;
+    // Keeps the chunk in use: an empty one is poisoned whole as a spare.
+    test.makeChecked(100);
     auto* block = static_cast<unsigned char*>(test.makeChecked(100));
     test.dropChecked(block, 100);
     CHECK_EQUAL(static_cast<int>(block[99]), static_cast<int>(runtime::poisonByte));
@@ -309,12 +316,24 @@ TEST(aTestBuildFindsAWriteAfterFree) {
     CHECK(test.handlers.problemBlocks[0] == block);
 }
 
+// The whole block is checked, up to its last byte, even past the size asked.
+TEST(aTestBuildFindsAWriteAtAFreedBlocksEnd) {
+    TestHeap test;
+    test.makeChecked(100);
+    auto* block = static_cast<unsigned char*>(test.makeChecked(100));
+    test.dropChecked(block, 100);
+    block[runtime::caracalBlockBytes(100) - 1] = 7;
+    test.makeChecked(100);
+    REQUIRE(test.handlers.problems.size() == 1);
+    CHECK(test.handlers.problems[0] == runtime::HeapProblem::writtenAfterFree);
+}
+
 // A block written after its chunk emptied is found when the spare chunk is used again, by any size.
 TEST(aTestBuildFindsAWriteIntoASpareChunk) {
     TestHeap test;
     auto* block = static_cast<unsigned char*>(test.makeChecked(100));
     test.dropChecked(block, 100);
-    block[3] = 7;
+    block[40] = 7;
     test.makeChecked(1000);
     REQUIRE(test.handlers.problems.size() == 1);
     CHECK(test.handlers.problems[0] == runtime::HeapProblem::writtenAfterFree);
@@ -347,16 +366,24 @@ TEST(windowsPagesStartOnTheirAlignment) {
             reinterpret_cast<void*>(GetProcAddress(ntdll, "NtFreeVirtualMemory"))),
     };
     REQUIRE(calls.allocateVirtualMemory != nullptr && calls.freeVirtualMemory != nullptr);
+    // Several held at once, so none is aligned by luck: Windows starts any reservation on 64 KB only.
+    constexpr int held = 8;
     for (Size alignment : {runtime::smallChunkBytes, runtime::middleChunkBytes}) {
-        auto* start = static_cast<unsigned char*>(runtime::caracalWindowsTakePages(&calls, alignment, alignment));
-        REQUIRE(start != nullptr);
-        CHECK_EQUAL(address(start) % alignment, std::uintptr_t{0});
-        CHECK_EQUAL(static_cast<int>(start[alignment - 1]), 0);
-        start[0] = 1;
-        start[alignment - 1] = 1;
-        runtime::caracalWindowsGivePages(&calls, start, alignment);
-        MEMORY_BASIC_INFORMATION state = {};
-        REQUIRE(VirtualQuery(start, &state, sizeof state) != 0);
-        CHECK_EQUAL(state.State, static_cast<DWORD>(MEM_FREE));
+        std::vector<unsigned char*> starts;
+        for (int taken = 0; taken < held; ++taken) {
+            starts.push_back(
+                static_cast<unsigned char*>(runtime::caracalWindowsTakePages(&calls, alignment, alignment)));
+        }
+        for (unsigned char* start : starts) {
+            REQUIRE(start != nullptr);
+            CHECK_EQUAL(address(start) % alignment, std::uintptr_t{0});
+            CHECK_EQUAL(static_cast<int>(start[alignment - 1]), 0);
+            start[0] = 1;
+            start[alignment - 1] = 1;
+            runtime::caracalWindowsGivePages(&calls, start, alignment);
+            MEMORY_BASIC_INFORMATION state = {};
+            REQUIRE(VirtualQuery(start, &state, sizeof state) != 0);
+            CHECK_EQUAL(state.State, static_cast<DWORD>(MEM_FREE));
+        }
     }
 }

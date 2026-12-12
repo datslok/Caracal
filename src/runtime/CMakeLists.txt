@@ -7,6 +7,8 @@ set(RUNTIME_BITCODE_SOURCES
     remainder.cpp
 )
 set(RUNTIME_MACHINE_CODE_SOURCES
+    allocator.cpp
+    windows_pages.cpp
     decimal_power.cpp
     print_cell.cpp
     print_decimal.cpp
@@ -22,6 +24,7 @@ set(RUNTIME_PROGRAM_ONLY_SOURCES
 )
 set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/runtime.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/allocator.h
     ${CMAKE_CURRENT_SOURCE_DIR}/decimal_bits.h
     ${CMAKE_CURRENT_SOURCE_DIR}/write_text.h
     ${CMAKE_CURRENT_SOURCE_DIR}/stack_table.h

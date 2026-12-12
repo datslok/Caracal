@@ -94,3 +94,8 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   **Why:** without it, two objects holding each other are never freed, a slow leak. A cycle collector (Python, Nim's ORC) would bring back pauses at moments you don't choose ([Julia and Nim](../research/COMPARE_JULIA_NIM.md)); forbidding loops outright would forbid every tree of `shared` nodes, since the compiler sees types, not what the program does. Swift uses `weak` the same way *(from memory)*.
 
 **Why:** a garbage collector pauses at moments you don't choose, and in a 120 Hz tick that's a stutter. Manual freeing is fast but brings use-after-free bugs. Ownership is as fast as manual freeing, and the compiler catches the bugs.
+
+## As built
+
+- **The allocator's lines (Dec 12 2026, told to the user, not reviewed):** small blocks up to 8 KB and middle ones up to 512 KB, an eighth of their chunk (mimalloc's line), not about 32 KB and 1 MB. A chunk's 64-byte header leaves room for one 32 KB block in 64 KB, wasting half of it; at an eighth, at most an eighth is lost. Both stay named tuning values ([how](../architecture/allocator.md)).
+- **A spare chunk's poison** is checked only in the blocks it handed out, each poisoned when freed, so the check costs what a test used, not 4 MB a spare.
