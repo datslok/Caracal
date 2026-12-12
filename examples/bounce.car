@@ -20,3 +20,7 @@ path -= heights[0]
 
 # Endless bounces would add up to h (1 + e²) / (1 - e²), a geometric series; the list stops a hair short.
 print(path, heights[0] * (1 + kept^2) / (1 - kept^2), decimals = 3)
+
+# Until Caracal frees a list after its last use (the next step), this gives its memory back by hand.
+heights.clear()
+heights.shrinkToFit()
