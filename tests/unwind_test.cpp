@@ -181,8 +181,9 @@ TEST(theRuntimeLibrarysFunctionsHaveUnwindEntries) {
         ++members;
     }
     llvm::cantFail(std::move(error));
-    // decimal_power, print_cell, print_decimal, stack_print, stack_table, trigonometry, memory and stack_probe.
-    CHECK_EQUAL(members, 8);
+    // allocator, windows_pages, decimal_power, print_cell, print_decimal, stack_print, stack_table, trigonometry,
+    // memory and stack_probe.
+    CHECK_EQUAL(members, 10);
 }
 
 // The leaf rule above, on machine code written by hand: only the first is a leaf.

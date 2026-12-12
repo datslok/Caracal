@@ -1,0 +1,62 @@
+# The allocator
+
+Covers: `src/runtime/allocator.h`, `src/runtime/allocator.cpp`, `src/runtime/windows_pages.cpp`, `tests/allocator_test.cpp`
+
+How Caracal's own allocator divides the pages it gets from the system. What was decided and why: [memory.md](../design/memory.md); how others do it: [ALLOCATOR.md](../research/ALLOCATOR.md). Built as machine code once, like the printer ([runtime.md](runtime.md)); no program calls it until lists do.
+
+## The calls
+
+- **`caracalAllocate(heap, bytes)` and `caracalFree(heap, block, bytes)`:** the size is handed in at free, so nothing is stored beside a block. `caracalBlockBytes(bytes)` says what a request gets, for a list's room.
+- **Everything is in a `Heap`,** passed to each call: tests run many at once, and a heap per thread stays possible.
+- **Pages come from a `PageSource`,** two functions and a context: `take(bytes, alignment)` and `give(start, bytes)`. A program's are Windows' (`windows_pages.cpp`, `NtAllocateVirtualMemory` and `NtFreeVirtualMemory` passed in as the stack printer's calls are); the tests' are a fake that counts every call.
+- **Two handlers:** out of memory, where a program will stop with a message and its stack; and a test build's problem. Either may return in the tests, and the heap goes on.
+
+## Sizes
+
+- **Quarter steps:** 16, 32, 48, 64, then four sizes for every doubling (80, 96, 112, 128, 160 …), 56 in all up to 512 KB. `classOf` finds a request's size from its top bit and the two below it, with no table.
+- **Alignment comes free:** chunks start on their own size, and blocks after a 64-byte header, so every block starts on 16 and one of 256 bytes or more on 64, as big lists' elements need.
+
+## Three kinds of block
+
+| Kind | Sizes | From |
+|---|---|---|
+| Small | up to 8 KB | 64 KB chunks |
+| Middle | 10 KB to 512 KB | 4 MB chunks |
+| Big | above 512 KB | the system, one call each, rounded to 64 KB |
+
+- **The lines are an eighth of the chunk** (`smallBlocksUpTo`, `middleBlocksUpTo`, mimalloc's): a chunk holds at least 7 blocks, so at most an eighth of it is lost to blocks that don't fit. Larger blocks beside the header waste half a chunk: a 32 KB one fits once in 64 KB.
+- **A chunk serves one size.** Its header holds its free list (freed blocks linked through their first word), the offset of the first block never handed out, and a count in use.
+- **Blocks come from one chunk until it is full.** Each size keeps a queue of chunks with room; a full chunk leaves it, and joins its end again when a block is freed, so the chunk in use fills first.
+- **A block's chunk is its address rounded down** to the chunk's size; the size handed in says which kind.
+
+## Empty chunks
+
+- **An empty chunk becomes a spare of its kind,** reused by any size of that kind before the system is asked, until 4 small or 2 middle are kept (`spareSmallChunks`, `spareMiddleChunks`); past that it goes back at once. Counted, never timed: runs repeat exactly.
+- **Every chunk is in one list,** so `caracalHeapEnd` gives all back, for the tests.
+
+## The test build
+
+`caracalAllocateChecked` and `caracalFreeChecked`, one template with the plain calls, so the checks cost nothing when off.
+
+- **A record per block** in a table by address, open addressing, doubled when half full, its memory straight from the page source. A free finds its record: none is `notABlock`, a freed one `doubleFree`, another size `wrongSize`; the free then does nothing.
+- **Poison:** a freed block is filled with `0xDE`, all but its link. Handed out again, it is read a word at a time; a changed word is `writtenAfterFree`. A link pointing outside its chunk is too, and the rest of that list is dropped.
+- **A spare is checked when it is taken,** only the blocks it handed out, each already poisoned. The cost grows with what was used, not with the chunk: poisoning whole 4 MB chunks made a 24 KB block's make-and-free 120 µs.
+- **Blocks never handed out are not checked,** nor a block of an older size past a reused chunk's new blocks.
+
+## Windows' pages
+
+- **64 KB starts come free:** every reservation starts on Windows' allocation granularity.
+- **A 4 MB start:** a plain reservation, kept if it is aligned by luck; else a reservation of 8 MB (reserved only, so nothing is charged against the system's memory), given back, and the aligned 4 MB inside taken. Another thread could take that address between the two calls, so it tries `alignedReserveTries` times.
+- **Linux and ClowderOS** come later, as another `PageSource`.
+
+## Speed
+
+Measured with GCC at `-O2`, one thread, a thousand blocks made then freed, a million pairs (BUILDLOG):
+
+| Block | Ours | Test build | Windows' C library `malloc` |
+|---|---|---|---|
+| 64 bytes | 4 ns | 18 ns | 52 ns |
+| 24 KB | 6 ns | 0.97 µs | 112 ns |
+| 120 KB | 5 ns | 5.2 µs | 118 ns |
+
+The test build's cost is the block written and read once more, at about 50 GB/s.

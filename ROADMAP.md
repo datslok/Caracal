@@ -311,7 +311,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: a list never gives back room on its own; `shrinkToFit()` (lists.md): `decide-no-shrinking`
         - [x] Decided: every non-empty list gets a block; a `SmallList` only if measured (lists.md): `decide-small-lists`
         - [x] Decided: `List[bool]` a byte a value; a packed `Bits` only if a program needs it (lists.md): `decide-bool-lists`
-    - [ ] Our own allocator on pages from the system (memory.md)
+    - [x] Our own allocator on pages from the system (memory.md, [how](docs/architecture/allocator.md))
         - [x] Researched: Zig, mimalloc, Odin, the system calls ([ALLOCATOR.md](docs/research/ALLOCATOR.md)): `research-allocator`
         - [x] Its questions decided one at a time; threads wait for concurrency (DESIGN.md, "Still open")
             - [x] Decided: block sizes in quarter steps, four a doubling, so `Vec3` lists fit (memory.md): `research-allocator`
@@ -320,6 +320,10 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Decided: three kinds, small and middle blocks from chunks, big ones from the system (memory.md): `research-allocator`
             - [x] Decided: an empty chunk goes back once a few of its kind are spare, counted (memory.md): `research-allocator`
             - [x] Decided: a test build poisons freed blocks, checked when reused (memory.md): `research-allocator`
+        - [x] Built: quarter-step sizes, 64 KB and 4 MB chunks with their own free lists, big blocks, spares: `allocator`
+        - [x] Its test build: each block recorded, wrong sizes, double frees and writes after free found: `allocator`
+        - [x] Windows' pages, a 4 MB chunk aligned by hand: `allocator`
+    - [ ] A program's own heap: ntdll's two calls imported, the heap made at start; with lists (allocator.md)
     - [ ] Its leak report in test builds: each block never freed, its size, type and a short stack (memory.md)
     - [ ] Lists: `[1, 2.5]`, `[]` settled by later use, `append`, `len`, `xs[i]` checked; ×2 growth, 64-byte start (lists.md)
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
