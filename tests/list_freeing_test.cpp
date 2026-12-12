@@ -143,6 +143,19 @@ print(f(1))
                        "25: listElement f64 %23 | L3", "30: listElement f64 %28 | L1"}));
 }
 
+// A body that always returns never comes round to the code after the loop, so it frees what only that code uses.
+TEST(aLoopThatAlwaysReturnsFreesWhatComesAfterIt) {
+    const std::string source = R"(f(n: i64) -> f64 :=
+    xs := [1.5]
+    while n > 0:
+        return 0.5
+    return xs[0]
+print(f(1), f(0))
+)";
+    CHECK_EQUAL(frees(source, "f"), (Lines{"7: exitUnless %6 | L1", "13: listElement f64 %11 | L1"}));
+    CHECK_EQUAL(cleanOutput("freeAlwaysReturns", source), "0.5 1.5\n");
+}
+
 // Every way a list's life can end, each run taking both sides.
 TEST(everyPathFreesItsListsOnce) {
     CHECK_EQUAL(cleanOutput("freeBranches", R"(f(windy: bool) -> f64 :=

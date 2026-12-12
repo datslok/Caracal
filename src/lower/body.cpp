@@ -62,6 +62,7 @@ BodyLowerer::BodyLowerer(const ProgramParts& parts, program::FunctionId function
                                             function == parts.program.script ? "" : stackName(parts, this->function))),
       builder(target->getContext()), values(this->function.instructions.size(), nullptr),
       largeValues(findLargeValues(parts.program, this->function, parts.types)),
+      lastUses(parts.options.freeLists ? program::findLastUses(parts.program, this->function) : program::LastUses()),
       firstParameter(parts.types.isLarge(this->function.returnType) ? 1 : 0) {}
 
 void BodyLowerer::lower() {
@@ -88,6 +89,7 @@ void BodyLowerer::lower() {
     }
     for (current = 0; current < function.instructions.size(); ++current) {
         values[current] = lowerInstruction(function.instructions[program::InstructionId{.value = current}]);
+        freeLists(lastUses.after, current);
         endPlaces();
     }
     finish();
@@ -828,6 +830,7 @@ void BodyLowerer::endIf() {
     builder.CreateBr(open.merge);
     if (!open.elseStarted) {
         enter(open.otherwise);
+        freeLists(lastUses.whenSkipped, current);
         builder.CreateBr(open.merge);
     }
     enter(open.merge);
@@ -969,6 +972,36 @@ void BodyLowerer::clearList(const program::Instruction& instruction) {
     const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
     builder.CreateStore(builder.getInt64(0),
                         builder.CreateStructGEP(parts.types.of(listType), slotOf(instruction.first), 1));
+}
+
+bool BodyLowerer::freesWhenSkipped(std::uint32_t at) const {
+    return std::ranges::binary_search(lastUses.whenSkipped, at, {},
+                                      [](const program::LastUse& last) { return last.at.value; });
+}
+
+void BodyLowerer::freeLists(const std::vector<program::LastUse>& uses, std::uint32_t at) {
+    for (const program::LastUse& last :
+         std::ranges::equal_range(uses, at, {}, [](const program::LastUse& use) { return use.at.value; })) {
+        freeList(last.owner);
+    }
+}
+
+// Gives the list's block back with its size, its room times its element's (docs/design/heap.md); an empty list
+// without room has none.
+void BodyLowerer::freeList(const program::ListOwner& owner) {
+    const Type listType = owner.local ? function.locals[*owner.local].type : typeOfValue(owner.made.value);
+    const std::uint64_t elementBytes = parts.types.bytes(parts.program.types.shape(listType).element);
+    llvm::Value* list = owner.local ? builder.CreateLoad(parts.types.of(listType), slotOf(owner.local->value))
+                                    : valueOf(owner.made.value);
+    llvm::Value* room = builder.CreateExtractValue(list, 2);
+    llvm::BasicBlock* free = newBlock("free");
+    llvm::BasicBlock* freed = newBlock("freed");
+    builder.CreateCondBr(builder.CreateICmpEQ(room, builder.getInt64(0)), freed, free);
+    enter(free);
+    parts.runtime.freeBlock(builder, builder.CreateExtractValue(list, 0),
+                            builder.CreateNUWMul(room, builder.getInt64(elementBytes)));
+    builder.CreateBr(freed);
+    enter(freed);
 }
 
 // A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or
@@ -1235,10 +1268,16 @@ void BodyLowerer::endLoop() {
 void BodyLowerer::startShortCircuit(llvm::Value* left, bool isOr) {
     llvm::BasicBlock* right = newBlock(isOr ? "orRight" : "andRight");
     shortCircuits.push_back({.decided = builder.GetInsertBlock(), .end = newBlock("endLogic"), .isOr = isOr});
-    if (isOr) {
-        builder.CreateCondBr(left, shortCircuits.back().end, right);
-    } else {
-        builder.CreateCondBr(left, right, shortCircuits.back().end);
+    OpenShortCircuit& open = shortCircuits.back();
+    // Lists only the right side uses need a block of their own to be freed in when it is skipped.
+    const bool frees = freesWhenSkipped(current);
+    llvm::BasicBlock* skipped = frees ? newBlock("rightSkipped") : open.end;
+    builder.CreateCondBr(left, isOr ? skipped : right, isOr ? right : skipped);
+    if (frees) {
+        enter(skipped);
+        freeLists(lastUses.whenSkipped, current);
+        open.decided = builder.GetInsertBlock();
+        builder.CreateBr(open.end);
     }
     enter(right);
 }

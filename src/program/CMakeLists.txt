@@ -1,3 +1,4 @@
-# Plain data, headers only.
-add_library(program INTERFACE)
-target_link_libraries(program INTERFACE base)
+add_library(program STATIC
+    last_uses.cpp
+)
+target_link_libraries(program PUBLIC base)

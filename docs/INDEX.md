@@ -114,6 +114,7 @@
 | [architecture/checker.md](architecture/checker.md) | The checker: the passes, one binding per name, did you mean, types, returns, its speed |
 | [architecture/calls.md](architecture/calls.md) | Calls in the checker: arguments matched, defaults filled in, a copy per argument types, the bodies' order |
 | [architecture/program.md](architecture/program.md) | The checked program: plain data, a body's flat run of instructions, blocks, `elif`, short-circuits, locals, the script |
+| [architecture/last-uses.md](architecture/last-uses.md) | Where a list is freed: its last use on every path, loops, skipped code, the cost |
 | [architecture/structs.md](architecture/structs.md) | Structs in the checker: a type of its own, built by a call's rules, its fields, `==`, its messages |
 | [architecture/methods.md](architecture/methods.md) | Methods and `mut` parameters: calls on a struct, changes by address, the overlap rule, reading left to right |
 | [architecture/generics.md](architecture/generics.md) | Generics: how `[T: Adds]` is read, and how a call knows what `T` is |

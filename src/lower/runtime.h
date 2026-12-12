@@ -134,6 +134,8 @@ public:
     // where in the source, and what is made with where, "a List[f64] made at sim.car:3:11".
     llvm::Value* allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes, base::Position at,
                           const std::string& madeWhat);
+    // Gives a block back with the size it was asked for with, an i64.
+    void freeBlock(llvm::IRBuilder<>& builder, llvm::Value* block, llvm::Value* bytes);
     // An empty list's pointer, as it has no block: null, or for a checked heap the number of the place that made it,
     // which its first block is recorded with (runtime::emptyListPlace).
     llvm::Value* emptyListPointer(llvm::IRBuilder<>& builder, base::Position at, const std::string& madeWhat);

@@ -175,3 +175,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Threads come before `shared`, not before phase 6 as the review said: whether a `shared` count must be safe between threads changes how it is built. Reading files waits for text and `try`, so it opens phase 8.
 - The review held that a fast, reordered `sum` can't repeat exactly; lanes in a fixed order can, so that is a third choice to research.
 - A type's own cleanup left the freeing step for phase 5: how it is written isn't decided, and no type needs it yet.
+
+### `free-after-last-use` (Dec 12 2026)
+
+- A list's last use is found on the checked program, in `src/program/`, not in lowering: moves will ask the same question of the checker.
+- One walk back is enough, loops included: a list made before a loop and used in it is needed by every round, and the walk forward has already noted which those are. Once a list variable can be given a new list inside a loop, that note needs another look.
+- Freed on every path: the branch that never uses a list frees it at its start, and an `if` without `else` or a skipped right side gets a block of its own to do it in.
+- No program leaks any more, so the leak report's tests build with the new setting `freeLists` off. The list tests run with it on, so a checked heap now tries the freeing in each of them.
+- Measured: one function with 2,000 lists, each in its own loop and `if`, lowers in 25.0 ms against 20.9 with `freeLists` off, and LLVM at `-O0` takes 305 ms against 255, for the code the frees add; 200 lists in loops 40 deep lower in 36 ms against 33.
+- Planted bugs caught: 14 of 14, after one was missed (a loop body that always returns, now tested) and one that crashed the compiler was planted again more gently.
