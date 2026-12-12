@@ -204,6 +204,7 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] Mistakes at 3 left undecided are shown each session (docs-check.md): `mistake-proposals-check`
 - [x] A hook refuses a branch's code before its tests are committed (hooks.md): `tests-first-hook`
 - [x] Only docs changed: the suite's script runs the docs check alone (testing.md): `docs-only-suite`
+- [x] A commit runs its related tests, the whole suite only before merging (`add-test` skill): `suite-before-merge`
 - [x] The backup hook blocks any write into /tmp or above the repo, not only copies (hooks.md): `backup-hook-writes`
 - [x] A hook refuses tests run after a build not joined by && (hooks.md): `tests-after-failed-build`
     - [x] Found by it: a pipe after a test, not the build, no longer breaks the build's `&&`

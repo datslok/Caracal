@@ -247,3 +247,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The rule "nothing on its path is replaced" refuses `ball = Ball(...)` while a field of it has a look, even where the struct is small and it would do no harm: one rule for big and small.
 - `fail_keyword_as_name.car` lost a message: its `z := mut xs[1]` is Caracal now.
 - Tests 914 to 925 and four message files. Planted bugs caught: 13 of 14; the one missed, looks out of reach kept open, costs only time.
+
+### `suite-before-merge` (Dec 12 2026)
+
+- The user asked whether every change needs every test. The whole suite took about 70 s (925 C++ tests, some 55 s), mostly repeating tests a commit could not affect; `main` is as safe with one full run before merging.
+- The price: a surprise break shows only at the branch's end, and its commit must then be found.
+- Left out: a script picking the tests from the changed files. Nearly every test goes through the whole compiler, so it would pick almost all of them or miss the surprising breaks.
