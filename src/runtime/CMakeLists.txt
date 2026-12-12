@@ -15,6 +15,7 @@ set(RUNTIME_MACHINE_CODE_SOURCES
     stack_print.cpp
     leak_report.cpp
     leak_stacks.cpp
+    lists.cpp
     stack_table.cpp
     trigonometry.cpp
 )
@@ -29,6 +30,7 @@ set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/allocator.h
     ${CMAKE_CURRENT_SOURCE_DIR}/leak_report.h
     ${CMAKE_CURRENT_SOURCE_DIR}/leak_stacks.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/lists.h
     ${CMAKE_CURRENT_SOURCE_DIR}/decimal_bits.h
     ${CMAKE_CURRENT_SOURCE_DIR}/write_text.h
     ${CMAKE_CURRENT_SOURCE_DIR}/stack_table.h

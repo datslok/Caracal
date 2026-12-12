@@ -58,7 +58,7 @@ How Caracal's own allocator divides the pages it gets from the system, and how a
 
 ## The test build
 
-`caracalAllocateChecked` and `caracalFreeChecked`, one template with the plain calls, so the checks cost nothing when off.
+`caracalAllocateChecked` and `caracalFreeChecked`, one template with the plain calls, so the checks cost nothing when off. `caracalAllocateCheckedLike` records a new block with the place and stack of a live one: `caracalListGrowChecked`'s new block, so a grown list is reported where it was made; an empty list's first block takes the place the list holds in its pointer (`emptyListPlace`).
 
 - **A record per block** in a table by address, open addressing, doubled when half full, its memory straight from the page source. A free finds its record: none is `notABlock`, a freed one `doubleFree`, another size `wrongSize`; the free then does nothing.
 - **The place that made it:** the checked call's third argument, kept in the record as one more than the place's number (0 once freed), beside its stack's number plus one (0 without `leakStacks`), two 32-bit words, so the record stays 24 bytes.

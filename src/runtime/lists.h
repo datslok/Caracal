@@ -1,0 +1,47 @@
+#pragma once
+
+/*
+ * Growing a list (docs/design/lists.md): a full list's room doubles, its elements copied into a new block and the old
+ * block freed. A list always asks the heap for its room times its element's size, so it frees its block with that size.
+ */
+
+#include "runtime/allocator.h"
+#include "runtime/runtime.h"
+
+namespace runtime {
+
+// A list variable's three numbers, as programs lay them out: where its elements are, how many, room for how many.
+struct ListParts {
+    void* elements;
+    Size length;
+    Size room;
+};
+
+// The room for at least `wanted` elements: one cache line's worth, at least one element, then all of the block the
+// heap gives anyway. The caller makes sure `wanted` elements' bytes fit in a Size.
+inline Size listRoomFor(Size wanted, Size elementBytes) {
+    const Size firstRoom = firstListRoomBytes / elementBytes;
+    Size elements = wanted > firstRoom ? wanted : firstRoom;
+    if (elements == 0) {
+        elements = 1;
+    }
+    return caracalBlockBytes(elements * elementBytes) / elementBytes;
+}
+
+// An empty list has no block; in a test build its pointer holds the place that made the list, so its first block is
+// reported there (the user's choice, docs/design/heap.md).
+inline void* emptyListPlace(unsigned int place) {
+    return reinterpret_cast<void*>(Size{place});
+}
+
+extern "C" {
+
+// Doubles a full list's room, or gives an empty one its first; on running out of memory the heap's handler is called
+// and the list is left as it was.
+void caracalListGrow(Heap* heap, ListParts* list, Size elementBytes);
+
+// The same in a test build: the new block is recorded with the place and stack that made the list.
+void caracalListGrowChecked(Heap* heap, ListParts* list, Size elementBytes);
+}
+
+} // namespace runtime

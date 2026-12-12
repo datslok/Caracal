@@ -133,6 +133,9 @@ void caracalFree(Heap* heap, void* block, Size bytes);
 // size checked when freed, a freed block poisoned and the poison checked when it is handed out again
 // (docs/design/heap.md).
 void* caracalAllocateChecked(Heap* heap, Size bytes, unsigned int place);
+// A test build's block recorded as the live block `like` was, its place and stack: a grown list's new block is
+// reported where the list was made (the user's choice, docs/design/heap.md).
+void* caracalAllocateCheckedLike(Heap* heap, Size bytes, const void* like);
 void caracalFreeChecked(Heap* heap, void* block, Size bytes);
 
 // A test build's blocks still live, counted by the place that made them: counts[place] for each place below
