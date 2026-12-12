@@ -320,6 +320,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Decided: three kinds, small and middle blocks from chunks, big ones from the system (memory.md): `research-allocator`
             - [x] Decided: an empty chunk goes back once a few of its kind are spare, counted (memory.md): `research-allocator`
             - [x] Decided: a test build poisons freed blocks, checked when reused (memory.md): `research-allocator`
+        - [ ] Built: quarter-step sizes, 64 KB and 4 MB chunks with their own free lists, big blocks, spares: `allocator`
+        - [ ] Its test build: each block recorded, wrong sizes, double frees and writes after free found: `allocator`
+        - [ ] Windows' pages, a 4 MB chunk aligned by hand; a program's own heap comes with lists: `allocator`
     - [ ] Its leak report in test builds: each block never freed, its size, type and a short stack (memory.md)
     - [ ] Lists: `[1, 2.5]`, `[]` settled by later use, `append`, `len`, `xs[i]` checked; ×2 growth, 64-byte start (lists.md)
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)

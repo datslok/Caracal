@@ -76,6 +76,7 @@ add_executable(tests
     nfc_test.cpp
     utf8_test.cpp
     runtime_library_test.cpp
+    allocator_test.cpp
     memory_test.cpp
     ${CMAKE_SOURCE_DIR}/src/runtime/memory.cpp
     unwind_test.cpp
