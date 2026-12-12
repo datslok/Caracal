@@ -13,9 +13,10 @@ KILOBYTE = 1024
 # What loads into every session stays small; a reference file past its budget splits into narrower topics.
 ROOT_CLAUDE_KILOBYTES = 8
 RULE_FILE_KILOBYTES = 4
-# The Python cheat sheet grows with the language, and loads only when Caracal is written (the user's choice, Dec 2 2026).
-CHEAT_SHEET = ".claude/rules/caracal.md"
-CHEAT_SHEET_KILOBYTES = 8
+# The Python cheat sheet is an index, loaded when Caracal is written, of one sheet a topic, read when its topic comes up
+# (the user's choice, Dec 12 2026); each is budgeted as a rule.
+CHEAT_SHEET_INDEX = ".claude/rules/caracal.md"
+CHEAT_SHEETS_FOLDER = ".claude/cheatsheets"
 README_KILOBYTES = 20
 REFERENCE_FILE_KILOBYTES = 20
 LOG_PART_KILOBYTES = 30
@@ -114,18 +115,17 @@ def markdown_files(root):
     return [file for file in sorted(root.rglob("*.md")) if not is_skipped(root, file)]
 
 
-# The files Claude reads as instructions: CLAUDE.md files, rules and skills.
+# The files Claude reads as instructions: CLAUDE.md files, rules, skills and cheat sheets.
 def is_rule_file(path):
     return bool(path == "CLAUDE.md" or path.endswith("/CLAUDE.md") or re.fullmatch(r"\.claude/rules/[^/]+\.md", path)
-                or re.fullmatch(r"\.claude/skills/[^/]+/SKILL\.md", path))
+                or re.fullmatch(r"\.claude/skills/[^/]+/SKILL\.md", path)
+                or re.fullmatch(rf"{re.escape(CHEAT_SHEETS_FOLDER)}/[^/]+\.md", path))
 
 
 # A file's budget in kilobytes, or None when it has none.
 def budget_of(path):
     if path == "CLAUDE.md":
         return ROOT_CLAUDE_KILOBYTES
-    if path == CHEAT_SHEET:
-        return CHEAT_SHEET_KILOBYTES
     if is_rule_file(path):
         return RULE_FILE_KILOBYTES
     if path == "README.md":
@@ -222,6 +222,15 @@ def check_readme_lessons(root):
     text = readme.read_text(encoding="utf-8") if readme.is_file() else ""
     lessons = [relative(root, lesson) for lesson in sorted((root / "docs" / "learn").glob("*.md"))]
     return [f"README.md: no link to the lesson {lesson}" for lesson in lessons if f"]({lesson})" not in text]
+
+
+# A sheet the index doesn't link is never read: nothing loads it on its own.
+def check_cheat_sheets(root):
+    index = root / CHEAT_SHEET_INDEX
+    text = index.read_text(encoding="utf-8") if index.is_file() else ""
+    sheets = sorted((root / CHEAT_SHEETS_FOLDER).glob("*.md"))
+    return [f"{CHEAT_SHEET_INDEX}: no link to the cheat sheet {relative(root, sheet)}" for sheet in sheets
+            if f"](../cheatsheets/{sheet.name})" not in text]
 
 
 # ---- Paths named in docs ----
@@ -458,7 +467,7 @@ def check_repeats(root):
 
 def all_problems(root):
     return (check_budgets(root) + check_rule_lines(root) + check_roadmap_steps(root) + check_lesson_links(root)
-            + check_readme_lessons(root) + check_paths(root)
+            + check_readme_lessons(root) + check_cheat_sheets(root) + check_paths(root)
             + check_index(root) + check_coverage(root) + check_layers(root) + check_os_clock(root)
             + check_error_values(root) + check_repeats(root))
 

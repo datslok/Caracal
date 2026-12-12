@@ -82,7 +82,7 @@ Short lessons, one page each, with programs to predict and then run. To run them
 13. [Blanks](docs/learn/13-blanks.md): `[T]`, one function or struct for many types
 
 - **Whole programs:** [examples/](examples/)
-- **Coming from Python?** [What's different, on one page](.claude/rules/caracal.md). It is written for AI agents and includes features that aren't built yet.
+- **Coming from Python?** [What's different, by topic](.claude/rules/caracal.md). It is written for AI agents and includes features that aren't built yet.
 
 ## What it's for
 

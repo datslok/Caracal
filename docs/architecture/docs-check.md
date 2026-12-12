@@ -16,11 +16,12 @@ Every limit is a named constant at the top of the script.
 
 | Check | Fails when |
 |---|---|
-| Budgets | Root `CLAUDE.md` past 8 KB; a folder `CLAUDE.md`, rule or skill past 4 KB, the cheat sheet `.claude/rules/caracal.md` past 8 KB; `README.md`, `docs/DESIGN.md`, a design topic, an architecture or research file past 20 KB; the build log or a part of it (`docs/buildlog/`) past 30 KB |
-| Rule lines | A prose line past 400 characters in a file Claude reads as rules (`CLAUDE.md` files, rules, skills); tables and code blocks exempt |
+| Budgets | Root `CLAUDE.md` past 8 KB; a folder `CLAUDE.md`, rule, skill or cheat sheet (`.claude/cheatsheets/`) past 4 KB; `README.md`, `docs/DESIGN.md`, a design topic, an architecture or research file past 20 KB; the build log or a part of it (`docs/buildlog/`) past 30 KB |
+| Rule lines | A prose line past 400 characters in a file Claude reads as rules (`CLAUDE.md` files, rules, skills, cheat sheets); tables and code blocks exempt |
 | Roadmap steps | A `ROADMAP.md` step or substep past 120 characters of prose; code spans and link targets do not count |
 | Lesson links | A lesson in `docs/learn/` other than the last does not end on a link to the next one, by file order (design/lessons.md) |
 | README's lessons | `README.md` does not link a lesson in `docs/learn/` |
+| Cheat sheets | A sheet in `.claude/cheatsheets/` has no link in its index, `.claude/rules/caracal.md`: nothing else loads it |
 | Paths | A path in backticks in a current doc does not exist (below) |
 | Index | A doc under `docs/` has no link in `docs/INDEX.md`, its target written from there (design/syntax.md) |
 | Coverage | A code file in `src/`, `tests/` or `tools/` is on no architecture file's `Covers:` line |
