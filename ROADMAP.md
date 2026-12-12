@@ -356,6 +356,8 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] `results := []` waits: settled by `append`, `xs[i] = v` or a read, earlier written numbers then retyped; the errors: `waiting-list`
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, heap.md)
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
+    - [ ] `for x in xs` reads each element in order; `for p in mut ps` waits for looks (memory.md, parameters.md)
+    - [ ] A list example in `examples/`: heights appended in a loop, printed, looped over (the user's choice, Dec 12 2026)
     - [ ] Memory freed after its last use; a type's own cleanup at its block's end (memory.md)
     - [ ] Looks: `row := grid[1]` reads, `row := mut grid[1]` changes; a changed copy never read warns (memory.md)
     - [ ] Two looks into one list checked as calls are; the path rule; the swap line on big elements (memory.md)
