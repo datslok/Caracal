@@ -18,13 +18,17 @@ namespace lower {
 // docs/design/errors.md).
 inline constexpr std::uint32_t runtimeErrorExitCode = 101;
 
+// How every run-time error's message starts (docs/design/errors.md).
+inline constexpr std::string_view errorStart = "error at run time: ";
+
 /*
  * The code every program may need beyond its own lines: printing, and stopping with a run-time error. Each piece is
  * LLVM code of our own (no C library, docs/design/building.md), defined the first time a program uses it.
  */
 class Runtime {
 public:
-    Runtime(llvm::Module& module, WindowsCalls& windows) : module(module), windows(windows) {}
+    Runtime(llvm::Module& module, WindowsCalls& windows, bool checkedHeap)
+        : module(module), windows(windows), checkedHeap(checkedHeap) {}
 
     // Prints a whole number, widened to an i64, and a line's end if asked; unsigned, its bits read as a u64.
     void printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, bool lineEnd);
@@ -102,12 +106,21 @@ public:
     void divisionByZero(llvm::IRBuilder<>& builder, std::string_view place);
     // "… a range's step can't be 0".
     void zeroStep(llvm::IRBuilder<>& builder, std::string_view place);
+    // "… index 5 is out of range for a list of length 3", the index widened to an i64 and read with its own sign.
+    void indexOutOfRange(llvm::IRBuilder<>& builder, llvm::Value* index, bool isSigned, llvm::Value* length,
+                         std::string_view place);
     // "… check failed: low <= high", the struct's condition as written (docs/design/checks.md).
     void checkFailed(llvm::IRBuilder<>& builder, std::string_view condition, std::string_view place);
 
     // At the program's start: keeps the bytes of stack back and sets up the handler that, when the stack runs out,
     // prints the run-time error and the call stack from where it broke in them (docs/design/errors.md).
     void setUpStackOverflow(llvm::IRBuilder<>& start, std::uint32_t roomBytes);
+
+    // At the program's start, for a program with lists: its heap on ntdll's calls (heap.cpp,
+    // docs/architecture/allocator.md), checked or plain as the setting says.
+    void startHeap(llvm::IRBuilder<>& start);
+    // A block of `bytes`, an i64, from the heap.
+    llvm::Value* allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes);
 
 private:
     // A whole number widened to an i64, with how to read it.
@@ -155,8 +168,15 @@ private:
     void callError(llvm::IRBuilder<>& builder, llvm::Function* function, std::vector<llvm::Value*> arguments,
                    std::string_view place);
 
+    // heap.cpp: caracal.heap, the program's one Heap; and what the heap calls when the system has no more memory, or
+    // when its checks find a bug in Caracal.
+    llvm::GlobalVariable* heap();
+    llvm::Function* defineOutOfMemory();
+    llvm::Function* defineHeapBroken();
+
     llvm::Module& module;
     WindowsCalls& windows;
+    bool checkedHeap;
     bool usesLibrary = false;
     llvm::Function* integerWriter = nullptr;
     llvm::Function* decimalWriter = nullptr;
@@ -174,6 +194,7 @@ private:
     llvm::Function* divisionError = nullptr;
     llvm::Function* zeroStepError = nullptr;
     llvm::Function* checkError = nullptr;
+    llvm::Function* indexError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
     // By the runtime function's kind, `SignedCell`; only looked up, as the texts are.
     std::map<std::string, llvm::Function*> cellWriters;

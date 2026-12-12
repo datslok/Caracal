@@ -215,9 +215,15 @@ RunResult programEnding(const ProgramEnding& ending, std::string_view shownSourc
     return result;
 }
 
+pipeline::Settings defaultSettings(Command command) {
+    pipeline::Settings settings;
+    settings.lower.checkedHeap = command != Command::Build;
+    return settings;
+}
+
 RunResult runCaracal(std::span<const std::string_view> arguments) {
     CommandLine line = parseCommandLine(arguments, aliases);
-    pipeline::Settings settings;
+    pipeline::Settings settings = defaultSettings(line.command);
     base::SettingsWalk walk = [&](base::SettingsVisitor& visitor) { pipeline::visit(settings, visitor); };
 
     std::vector<std::string> problems = line.problems;

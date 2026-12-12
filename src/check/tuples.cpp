@@ -29,6 +29,8 @@ Operand BodyChecker::tuple(base::Span closeSpan) {
             broken = broken.value_or(causeOf(part));
         } else if (const std::expected<void, ErrorCause> value = isValue(part); !value) {
             broken = broken.value_or(value.error());
+        } else if (const std::optional<ErrorCause> told = listNotBuiltYet(part, "a list in a tuple")) {
+            broken = broken.value_or(*told);
         }
     }
     if (broken) {

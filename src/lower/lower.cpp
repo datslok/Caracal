@@ -58,6 +58,15 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, T
 
 // Code using decimals makes LLVM name `_fltused`, which the C runtime would define; there is none, so the program
 // defines it (docs/research/BACKEND_WINDOWS.md). A styled print counts: the runtime's printer knows decimals too.
+// A program with lists makes its heap at the start; one without carries none of it.
+bool usesLists(const program::Program& program) {
+    return std::ranges::any_of(program.functions, [](const program::Function& function) {
+        return std::ranges::any_of(function.instructions, [](const program::Instruction& instruction) {
+            return instruction.op == program::Op::makeList;
+        });
+    });
+}
+
 bool usesDecimals(const program::Program& program) {
     if (!program.printStyles.empty()) {
         return true;
@@ -88,7 +97,7 @@ LoweredProgram lowerProgram(const program::Program& program, const source::Sourc
     module.setDataLayout(module.getTargetTriple().computeDataLayout());
     Types types(program.types, context, module.getDataLayout(), options);
     WindowsCalls windows(module, lowered.imports);
-    Runtime runtime(module, windows);
+    Runtime runtime(module, windows, options.checkedHeap);
     DebugLocations debug(module, files);
 
     const std::vector<llvm::Function*> functions = declareFunctions(program, types, module);
@@ -112,6 +121,9 @@ LoweredProgram lowerProgram(const program::Program& program, const source::Sourc
                                          llvm::Function::ExternalLinkage, entryName, module);
     llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", start));
     runtime.setUpStackOverflow(builder, static_cast<std::uint32_t>(options.stackOverflowRoomKilobytes) * 1024);
+    if (usesLists(program)) {
+        runtime.startHeap(builder);
+    }
     builder.CreateCall(functions[program.script.value]);
     windows.exitProcess(builder, builder.getInt32(0));
     return lowered;

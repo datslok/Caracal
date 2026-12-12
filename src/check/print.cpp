@@ -177,6 +177,8 @@ std::optional<BodyChecker::Unprintable> BodyChecker::unprintable(Type type) cons
         return Unprintable{.kind = diagnostics::Kind::notBuiltYet, .why = "printing a range isn't built yet"};
     case program::BuiltKind::function:
         return Unprintable{.kind = diagnostics::Kind::notBuiltYet, .why = "printing a function isn't built yet"};
+    case program::BuiltKind::list:
+        return Unprintable{.kind = diagnostics::Kind::notBuiltYet, .why = "printing a list isn't built yet"};
     case program::BuiltKind::nothing:
         return Unprintable{.kind = diagnostics::Kind::noValue,
                            .why = "a part of this is nothing, which can't be printed"};

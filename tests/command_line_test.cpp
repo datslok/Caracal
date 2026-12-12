@@ -173,7 +173,8 @@ TEST(aRunListsTheSettings) {
     const std::string largestValue =
         std::string(
             "largestValueBytes = 32  (0 to 1048576)  Tuples and structs of more bytes are passed by address\n") +
-        "largestValueNumbers = 8  (0 to 1048576)  Tuples and structs of more numbers are passed by address\n";
+        "largestValueNumbers = 8  (0 to 1048576)  Tuples and structs of more numbers are passed by address\n" +
+        "checkedHeap = true  (true or false)  Checks the heap and reports leaks; on for run and test, off for build\n";
     const std::string stack = std::string("stackMegabytes = 8  (1 to 1024)  ") +
                               "The program's stack in MB, the same on every system; memory is used only as it fills\n";
     const std::string format = std::string("messageFormat = human  (human, short or json)  ") +

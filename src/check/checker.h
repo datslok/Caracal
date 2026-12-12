@@ -390,10 +390,13 @@ enum class OperandKind : std::uint8_t {
     box,
     // `Pair`, a struct with blanks, before its `[ ]`: `id` is its FunctionInfo.
     structWithBlanks,
-    // Where a call's arguments, a bracket, or a `[ ]`, begin.
+    // Where a call's arguments, a bracket, or a `[ ]`, begin; and a list's elements.
     callStart,
     parenStart,
     indexStart,
+    listStart,
+    // `len`, before its brackets.
+    length,
     // The left side of an `and` or `or` (or a chain), its start instruction emitted.
     shortCircuit,
     // A tuple part's name before its `:=`: `id` is the NameId.
@@ -1003,6 +1006,14 @@ private:
     void makeWrittenChoice(const Operand& choice, program::Type type);
     Operand call(std::uint32_t node);
     Operand index(base::Span closeSpan);
+    // lists.cpp (docs/design/lists.md): made from the elements on the stack; read by position, `last` and `len`.
+    Operand list(base::Span closeSpan);
+    diagnostics::Reported reportElementClash(const std::vector<Operand>& elements);
+    Operand listElement(const Operand& list, const std::vector<Operand>& inside, base::Position at, base::Span span);
+    Operand lastPosition(base::Span span);
+    program::InstructionId listLength(const Operand& list);
+    Operand callLength(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
+    std::optional<ErrorCause> listNotBuiltYet(const Operand& value, std::string_view what);
     // Tuples (docs/design/tuples.md): made from the parts on the stack; a part read by its written number or name.
     Operand tuple(base::Span closeSpan);
     program::InstructionId makeTuple(const std::vector<Operand>& parts, program::Type type);

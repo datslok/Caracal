@@ -161,6 +161,27 @@ TEST(squareBracketsFollowAnOperand) {
 TEST(aBracketClosesWithItsOwnKind) {
     CHECK_EQUAL(refused("u[i)"), "expected-closing-bracket");
     CHECK_EQUAL(refused("f(i]"), "expected-closing-bracket");
+    CHECK_EQUAL(refused("[1, 2)"), "expected-closing-bracket");
+    CHECK_EQUAL(refused("(1, 2]"), "expected-closing-bracket");
+}
+
+// `[ ]` where an operand starts is a list, its elements whole expressions (docs/design/lists.md); `[]` holds none.
+TEST(squareBracketsAloneMakeAList) {
+    CHECK_EQUAL(parsed("xs := [1, 2.5]\n").tree, "(definition xs (list 1 2.5))");
+    CHECK_EQUAL(parsed("xs := []\n").tree, "(definition xs (list))");
+    CHECK_EQUAL(expression("[f(x), a + b, [1]]"), "(list (call f x) (+ a b) (list 1))");
+    CHECK_EQUAL(expression("[1, 2][0]"), "(index (list 1 2) 0)");
+    CHECK_EQUAL(expression("-[1][0]"), "(- (index (list 1) 0))");
+}
+
+// `last` is the last position, only inside `[ ]` after a value (docs/design/intervals.md). Messages:
+// tests/messages/parse/fail_last_outside_brackets.car
+TEST(lastIsAPositionOnlyInsideIndexBrackets) {
+    CHECK_EQUAL(expression("u[last]"), "(index u last)");
+    CHECK_EQUAL(expression("u[last - 1] + u[f(last)]"), "(+ (index u (- last 1)) (index u (call f last)))");
+    CHECK_EQUAL(parsed("x := last\n").messages, Messages{"last-outside-brackets"});
+    CHECK_EQUAL(refused("f(last)"), "last-outside-brackets");
+    CHECK_EQUAL(refused("[last]"), "last-outside-brackets");
 }
 
 // Messages: tests/messages/parse/fail_brackets_needed.car

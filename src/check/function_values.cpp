@@ -291,6 +291,10 @@ Operand BodyChecker::makeUnnamed(std::uint32_t start) {
             made.keptMeanings.emplace_back(used.name, Binding::broken(causeOf(value), used.span.start));
             continue;
         }
+        if (const std::optional<ErrorCause> told = listNotBuiltYet(value, "keeping a list in an unnamed function")) {
+            made.keptMeanings.emplace_back(used.name, Binding::broken(*told, used.span.start));
+            continue;
+        }
         made.keptNames.push_back(used.name);
         made.keptSpans.push_back(used.span);
         kept.push_back(valueOperand(materialize(value, value.type), value.type, used.span));

@@ -150,3 +150,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - That made the morning's "a stack for every block" 18 times a checked block's cost; brought back to the user, who chose "line first": the line always, the stack with `leakStacks`.
 - The first ask lost the user (two options with code, costs and left-outs in one message); it worked again in short steps, starting from what the report is for.
 - Zig's master `debug_allocator.zig` on Codeberg gave a scraper notice; 0.14.0's on GitHub was read instead.
+
+### `list-literals`, the first lists and a program's heap (Dec 12 2026)
+
+- One branch for both: nothing but a list asks for memory, so only a list can test the heap, and the leak report, next, gets real leaks to find while nothing is freed yet.
+- `[1, 2.5]` takes its elements' type as a struct's blank does (`sharedType`), so a written number takes the others' and `[small, 50]` holds u8s; `xs[i]` checks any whole position with one unsigned comparison, a negative one widened with its sign failing too.
+- A list's room is worked out while compiling with the allocator's own `caracalBlockBytes` (the GCC-built runtime the compiler carries): the block the heap gives anyway, all of it room.
+- Everything else a list could meet says "isn't built yet", at the place it is met: copied, passed, returned, in a tuple, kept by an unnamed function, changed, compared, chosen, printed, its type written, lists of anything but numbers and bools.
+- `caracal build` turns `checkedHeap` off before `--set` (`driver::defaultSettings`); lowering's tests see which allocator call a module makes and that a program without lists imports nothing from ntdll.
+- A dozen sources and a message file got CRLF endings from a script's `open(path, "w")` and the Write tool; the plant tool's whole-line match found two plants 0 times (MISTAKES.md).

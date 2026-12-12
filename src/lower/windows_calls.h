@@ -15,8 +15,9 @@ namespace lower {
 enum class Stream { output, error };
 
 /*
- * Every call into Windows, in this one file (the user's choice, docs/design/building.md): kernel32 for now, so a later
- * move to ntdll touches only here. Each function is declared the first time it is used and listed as an import.
+ * Every call into Windows, in this one file (the user's choice, docs/design/building.md): kernel32, and ntdll for
+ * memory, so a later move to ntdll touches only here. Each function is declared the first time it is used and listed as
+ * an import.
  */
 class WindowsCalls {
 public:
@@ -37,13 +38,16 @@ public:
 
     // Keeps this many bytes of the thread's stack back for its stack overflow handler: SetThreadStackGuarantee.
     void keepStackForOverflow(llvm::IRBuilder<>& builder, std::uint32_t bytes);
+    // ntdll's calls for memory, as the runtime's WindowsMemoryCalls (src/runtime/allocator.h), stored into `place`:
+    // NtAllocateVirtualMemory and NtFreeVirtualMemory, which the heap's page source calls through it.
+    void storeMemoryCalls(llvm::IRBuilder<>& builder, llvm::Value* place);
     // Calls the handler first for every exception on any thread: AddVectoredExceptionHandler.
     void addExceptionHandler(llvm::IRBuilder<>& builder, llvm::Function* handler);
     // The running thread's stack in bytes, its highest address less its lowest: GetCurrentThreadStackLimits.
     llvm::Value* stackBytes(llvm::IRBuilder<>& builder);
 
 private:
-    llvm::Function* declare(const char* name, llvm::FunctionType* type);
+    llvm::Function* declare(const char* name, llvm::FunctionType* type, const char* library = "kernel32.dll");
 
     llvm::Module& module;
     std::vector<Import>& imports;

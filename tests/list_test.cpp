@@ -1,0 +1,160 @@
+#include "test.h"
+
+#include "build_helpers.h"
+#include "compile_helpers.h"
+#include "driver/command_line.h"
+#include "driver/run.h"
+#include "lower/lower.h"
+
+#include <llvm/IR/LLVMContext.h>
+#include <llvm/IR/Module.h>
+
+#include <algorithm>
+#include <string>
+#include <vector>
+
+// The first lists (docs/design/lists.md): written, kept in a variable, read by position, `last` and `len`, built and
+// run; and the program's own heap they come from (docs/design/memory.md). Messages:
+// tests/messages/check/fail_lists.car.
+
+TEST(aListIsReadByPositionAndLength) {
+    const ProgramRun run = buildAndRun("listRead", R"(xs := [1.5, 2.5, 4.0]
+print(len(xs))
+print(xs[0], xs[2])
+ns := [3, 1, 2]
+print(ns[1] + 10)
+mixed := [1, 2.5]
+print(mixed[0])
+flags := [true, false]
+print(flags[1])
+i: u8 = 2
+print(xs[i], xs[last], xs[last - 1], [7, 8, 9][1])
+)");
+    CHECK_EQUAL(run.output, "3\n1.5 4.0\n11\n1.0\nfalse\n4.0 4.0 2.5 8\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// A written number takes the type the other elements share, so this list holds u8s and its sum doesn't fit one.
+TEST(aListsElementsShareTheirType) {
+    const ProgramRun run = buildAndRun("listElementType", R"(small: u8 = 200
+bs := [small, 50]
+print(bs[0] + bs[1])
+print(bs[0] + bs[0])
+)");
+    CHECK_EQUAL(run.output, "250\n");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with(runtimeError("200 + 200 doesn't fit in u8", 4, 13)));
+}
+
+// Many elements, past one block's first room, and a list made again on each pass of a loop.
+TEST(aLongListAndListsMadeInALoop) {
+    const ProgramRun run =
+        buildAndRun("listLong", R"(xs := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+total := 0
+for i in 0 ..< len(xs):
+    total += xs[i]
+print(total)
+sum := 0.0
+for k in 0 ..< 1000:
+    step := [k -> f64, 0.5]
+    sum += step[0] * step[1]
+print(sum)
+)");
+    CHECK_EQUAL(run.output, "190\n249750.0\n");
+}
+
+// An index out of range stops the program (docs/design/errors.md), negative ones too: no position counts from the
+// end (docs/design/intervals.md).
+TEST(anIndexOutOfRangeStopsTheProgram) {
+    const ProgramRun past = buildAndRun("listIndexPast", R"(xs := [1.0, 2.0, 3.0]
+i := 3
+print(xs[i])
+)");
+    CHECK_EQUAL(past.exitCode, runtimeErrorExitCode);
+    CHECK(past.errors.starts_with(runtimeError("index 3 is out of range for a list of length 3", 3, 9)));
+
+    const ProgramRun negative = buildAndRun("listIndexNegative", R"(xs := [1.0, 2.0, 3.0]
+i := 0
+print(xs[i - 1])
+)");
+    CHECK_EQUAL(negative.exitCode, runtimeErrorExitCode);
+    CHECK(negative.errors.starts_with(runtimeError("index -1 is out of range for a list of length 3", 3, 9)));
+
+    const ProgramRun huge = buildAndRun("listIndexHuge", R"(xs := [1.0, 2.0, 3.0]
+i: u64 = 18446744073709551615
+print(xs[i])
+)");
+    CHECK_EQUAL(huge.exitCode, runtimeErrorExitCode);
+    CHECK(huge.errors.starts_with(
+        runtimeError("index 18446744073709551615 is out of range for a list of length 3", 3, 9)));
+}
+
+namespace {
+
+// The functions the program's module calls by name, and the libraries it imports.
+struct Linked {
+    std::vector<std::string> called;
+    std::vector<std::string> libraries;
+};
+
+Linked linked(const std::string& source, bool checkedHeap) {
+    const std::unique_ptr<FrontEnd> front = runFrontEnd(source);
+    REQUIRE_EQUAL(front->collector.errorCount(), 0U);
+    llvm::LLVMContext context;
+    const lower::LoweredProgram program = lower::lowerProgram(front->program, front->files, front->names,
+                                                              lower::Options{.checkedHeap = checkedHeap}, context);
+    Linked result;
+    for (const llvm::Function& function : *program.module) {
+        if (function.isDeclaration() && !function.use_empty()) {
+            result.called.push_back(function.getName().str());
+        }
+    }
+    for (const lower::Import& import : program.imports) {
+        if (!std::ranges::contains(result.libraries, import.library)) {
+            result.libraries.emplace_back(import.library);
+        }
+    }
+    return result;
+}
+
+bool has(const std::vector<std::string>& names, const std::string& name) {
+    return std::ranges::contains(names, name);
+}
+
+} // namespace
+
+// The heap is made at the start only by a program with lists, on ntdll's calls; a checked heap's calls, or the plain
+// ones, as the setting says.
+TEST(onlyAProgramWithListsMakesAHeap) {
+    const Linked without = linked("print(1)\n", true);
+    CHECK(!has(without.called, "caracalHeapStart"));
+    CHECK(!has(without.libraries, "ntdll.dll"));
+
+    const Linked checked = linked("xs := [1.0]\nprint(xs[0])\n", true);
+    CHECK(has(checked.called, "caracalHeapStart"));
+    CHECK(has(checked.called, "caracalAllocateChecked"));
+    CHECK(!has(checked.called, "caracalAllocate"));
+    CHECK(has(checked.libraries, "ntdll.dll"));
+
+    const Linked plain = linked("xs := [1.0]\nprint(xs[0])\n", false);
+    CHECK(has(plain.called, "caracalAllocate"));
+    CHECK(!has(plain.called, "caracalAllocateChecked"));
+}
+
+// The same program runs alike on either heap.
+TEST(aPlainHeapRunsTheSame) {
+    pipeline::Settings settings;
+    settings.lower.checkedHeap = false;
+    const Built built = buildWith("listPlainHeap", "xs := [1.5, 2.5]\nprint(xs[1] + xs[0])\n", settings);
+    REQUIRE_EQUAL(built.messages, Lines{});
+    const ProgramRun run = runProgram(built.executable);
+    CHECK_EQUAL(run.output, "4.0\n");
+    CHECK_EQUAL(run.exitCode, 0);
+}
+
+// `caracal run` checks the heap and `caracal build` doesn't, before any `--set` (the user's choice,
+// docs/design/memory.md).
+TEST(runChecksTheHeapAndBuildDoesnt) {
+    CHECK(driver::defaultSettings(driver::Command::Run).lower.checkedHeap);
+    CHECK(!driver::defaultSettings(driver::Command::Build).lower.checkedHeap);
+}

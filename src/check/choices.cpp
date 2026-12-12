@@ -98,6 +98,13 @@ Operand BodyChecker::endChoice(std::uint32_t node) {
     if (broken) {
         return Operand::broken(*broken, span);
     }
+    for (const Operand* value : {&first, &second}) {
+        if (typeOf(*value) && context.program.types.isList(value->type)) {
+            return Operand::broken(
+                context.reportError(diagnostics::Kind::notBuiltYet, span, "choosing between lists isn't built yet"),
+                span);
+        }
+    }
     if (isWrittenNumber(first) && isWrittenNumber(second)) {
         return writtenChoice(first, second, span);
     }

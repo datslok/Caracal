@@ -9,6 +9,10 @@
 
 namespace runtime {
 
+// A new list's first room in bytes, one cache line, and at least one element (the user's choice,
+// docs/design/lists.md).
+inline constexpr unsigned long long firstListRoomBytes = 64;
+
 // A printed decimal's longest text, "-2.2250738585072014e-308" (24 bytes), with room to spare.
 inline constexpr int decimalTextBytes = 32;
 

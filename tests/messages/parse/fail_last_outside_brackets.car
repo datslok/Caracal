@@ -1,0 +1,6 @@
+# `last` is a list's last position, so only `[ ]` after a value uses it (docs/design/intervals.md).
+xs := [1.0, 2.0]
+# message at 6: last-outside-brackets: `last` is a list's last position, so it goes inside `[ ]`, as in `xs[last]` (4)
+n := last
+# message at 7: last-outside-brackets: `last` is a list's last position, so it goes inside `[ ]`, as in `xs[last]` (4)
+print(last)

@@ -8,22 +8,20 @@ namespace lower {
 
 namespace {
 
-constexpr const char* kernel32 = "kernel32.dll";
-
 // GetStdHandle's numbers for the streams: STD_OUTPUT_HANDLE, (DWORD)-11, and STD_ERROR_HANDLE, (DWORD)-12.
 constexpr std::int32_t standardOutput = -11;
 constexpr std::int32_t standardError = -12;
 
 } // namespace
 
-llvm::Function* WindowsCalls::declare(const char* name, llvm::FunctionType* type) {
+llvm::Function* WindowsCalls::declare(const char* name, llvm::FunctionType* type, const char* library) {
     if (llvm::Function* existing = module.getFunction(name)) {
         return existing;
     }
     // Called through the import table's pointer, as dllimport says; the import library supplies it.
     llvm::Function* function = llvm::Function::Create(type, llvm::Function::ExternalLinkage, name, module);
     function->setDLLStorageClass(llvm::GlobalValue::DLLImportStorageClass);
-    imports.push_back({.library = kernel32, .function = name});
+    imports.push_back({.library = library, .function = name});
     return function;
 }
 
@@ -63,6 +61,21 @@ llvm::Value* WindowsCalls::stackWalking(llvm::IRBuilder<>& builder) {
     builder.CreateStore(lookupFunctionEntry, builder.CreateStructGEP(walking, slot, 1));
     builder.CreateStore(virtualUnwind, builder.CreateStructGEP(walking, slot, 2));
     return slot;
+}
+
+void WindowsCalls::storeMemoryCalls(llvm::IRBuilder<>& builder, llvm::Value* place) {
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* pointer = llvm::PointerType::getUnqual(context);
+    llvm::Type* i64 = llvm::Type::getInt64Ty(context);
+    llvm::Type* i32 = llvm::Type::getInt32Ty(context);
+    llvm::Function* allocate =
+        declare("NtAllocateVirtualMemory",
+                llvm::FunctionType::get(i32, {pointer, pointer, i64, pointer, i32, i32}, false), "ntdll.dll");
+    llvm::Function* free = declare("NtFreeVirtualMemory",
+                                   llvm::FunctionType::get(i32, {pointer, pointer, pointer, i32}, false), "ntdll.dll");
+    llvm::StructType* calls = llvm::StructType::get(context, {pointer, pointer});
+    builder.CreateStore(allocate, builder.CreateStructGEP(calls, place, 0));
+    builder.CreateStore(free, builder.CreateStructGEP(calls, place, 1));
 }
 
 void WindowsCalls::keepStackForOverflow(llvm::IRBuilder<>& builder, std::uint32_t bytes) {

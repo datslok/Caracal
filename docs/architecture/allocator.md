@@ -1,8 +1,15 @@
 # The allocator
 
-Covers: `src/runtime/allocator.h`, `src/runtime/allocator.cpp`, `src/runtime/windows_pages.cpp`, `tests/allocator_test.cpp`
+Covers: `src/runtime/allocator.h`, `src/runtime/allocator.cpp`, `src/runtime/windows_pages.cpp`, `src/lower/heap.cpp`, `tests/allocator_test.cpp`
 
-How Caracal's own allocator divides the pages it gets from the system. What was decided and why: [memory.md](../design/memory.md); how others do it: [ALLOCATOR.md](../research/ALLOCATOR.md). Built as machine code once, like the printer ([runtime.md](runtime.md)); no program calls it until lists do.
+How Caracal's own allocator divides the pages it gets from the system, and how a program makes its heap. What was decided and why: [memory.md](../design/memory.md); how others do it: [ALLOCATOR.md](../research/ALLOCATOR.md). Built as machine code once, like the printer ([runtime.md](runtime.md)).
+
+## A program's heap
+
+- **Only a program with lists has one** (`usesLists`, `lower.cpp`): its start fills `caracal.memoryCalls` with ntdll's two calls, read from the import table then, and calls `caracalHeapStart` on `caracal.heap`, the runtime's `Heap` as bytes (GCC and clang lay it out alike). A program without lists imports nothing from ntdll.
+- **Checked or plain, as `checkedHeap` says:** each block from `caracalAllocateChecked` or `caracalAllocate`. On for `caracal run` and `caracal test`, off for `caracal build`, before any `--set` (`driver::defaultSettings`, the user's choice).
+- **Its handlers are LLVM code of ours:** `caracal.outOfMemory` prints "error at run time: out of memory: N bytes needed" and stops with 101; `caracal.heapBroken` names the check that failed as "a bug in Caracal, not in your program". The out-of-memory message with the list's type and the stack comes with `reserve` (ROADMAP.md).
+- **Nothing is freed yet:** a list's block lives until the program ends, which the leak report, the next step, will show.
 
 ## The calls
 
