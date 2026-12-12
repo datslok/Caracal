@@ -1,4 +1,4 @@
-// `print` (docs/design/numbers.md): its values, then its options `decimals` and `width`.
+// `print` (docs/design/numbers.md): its values, then its options `decimals`, `width` and `all` (docs/design/lists.md).
 
 #include "check/checker.h"
 #include "check/suggest.h"
@@ -24,6 +24,7 @@ struct OptionName {
 constexpr std::array optionNames = {
     OptionName{.text = "decimals", .option = PrintOption::decimals},
     OptionName{.text = "width", .option = PrintOption::width},
+    OptionName{.text = "all", .option = PrintOption::all},
 };
 
 } // namespace
@@ -54,6 +55,11 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
             broken = broken.value_or(fine.error());
         }
     }
+    if (sorted->all) {
+        if (const std::expected<void, diagnostics::Reported> fine = allFits(*sorted->all, sorted->values); !fine) {
+            broken = broken.value_or(fine.error());
+        }
+    }
     if (broken) {
         return Operand::broken(*broken);
     }
@@ -68,7 +74,10 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
     if (sorted->width) {
         style.width = printOption(*sorted->width, PrintOption::width);
     }
-    const bool plain = !style.decimals && !style.width;
+    if (sorted->all) {
+        style.all = materialize(*sorted->all, Type::boolean);
+    }
+    const bool plain = !style.decimals && !style.width && !style.all;
     for (std::size_t index = 0; index < values.size(); ++index) {
         style.ending = index + 1 < values.size() ? ' ' : '\n';
         std::uint32_t styleNumber = 0;
@@ -102,7 +111,9 @@ BodyChecker::printArguments(const Operand& callee, const std::vector<Operand>& a
         if (row == optionNames.end()) {
             return std::unexpected(reportUnknownOption(argument));
         }
-        std::optional<Operand>& option = row->option == PrintOption::decimals ? sorted.decimals : sorted.width;
+        std::optional<Operand>& option = row->option == PrintOption::decimals ? sorted.decimals
+                                         : row->option == PrintOption::width  ? sorted.width
+                                                                              : sorted.all;
         if (option) {
             broken = broken.value_or(context.reportError(diagnostics::Kind::givenTwice, argument.argumentNameSpan,
                                                          std::format("`{}` is given twice", row->text)));
@@ -140,7 +151,7 @@ diagnostics::Reported BodyChecker::reportUnknownOption(const Operand& argument) 
                                                                     .text = std::string(candidates[*closest])}}}}});
 }
 
-// Whether the value can be printed, told if not; a tuple or struct is no column, so it takes no width.
+// Whether the value can be printed, told if not; a tuple, struct or list is no column, so it takes no width.
 std::expected<void, diagnostics::Reported> BodyChecker::printable(const Operand& value, bool hasWidth) {
     const Type type = defaultType(value);
     if (context.program.types.isNothing(type)) {
@@ -151,13 +162,14 @@ std::expected<void, diagnostics::Reported> BodyChecker::printable(const Operand&
     if (const std::optional<Unprintable> why = unprintable(type)) {
         return std::unexpected(context.reportError(why->kind, value.span, why->why));
     }
-    if (hasWidth && context.program.types.hasParts(type) && !context.isPlaceholder(type)) {
+    const bool isList = context.program.types.isList(type);
+    if (hasWidth && (context.program.types.hasParts(type) || isList) && !context.isPlaceholder(type)) {
         const bool isTuple = context.program.types.isTuple(type);
         return std::unexpected(context.reportError(
             diagnostics::Kind::mismatchedTypes, value.span,
             std::format("`width` lines up single values, but this is {}", isTuple ? "a tuple" : describe(type)),
-            {{.text =
-                  std::format("give its {} apart, as in `print(a, b, width = 8)`", isTuple ? "parts" : "fields")}}));
+            {{.text = std::format("give its {} apart, as in `print(a, b, width = 8)`",
+                                  isTuple ? "parts" : (isList ? "elements" : "fields"))}}));
     }
     return {};
 }
@@ -178,7 +190,8 @@ std::optional<BodyChecker::Unprintable> BodyChecker::unprintable(Type type) cons
     case program::BuiltKind::function:
         return Unprintable{.kind = diagnostics::Kind::notBuiltYet, .why = "printing a function isn't built yet"};
     case program::BuiltKind::list:
-        return Unprintable{.kind = diagnostics::Kind::notBuiltYet, .why = "printing a list isn't built yet"};
+        // Only lists of numbers and bools are built so far, each of which prints.
+        return std::nullopt;
     case program::BuiltKind::nothing:
         return Unprintable{.kind = diagnostics::Kind::noValue,
                            .why = "a part of this is nothing, which can't be printed"};
@@ -213,6 +226,26 @@ std::expected<void, diagnostics::Reported> BodyChecker::optionFits(const Operand
             std::format("`{}` goes from 0 to {}, but this is {}", name, most, context.textOf(option.span))));
     }
     return {};
+}
+
+// `all = true` prints a long list whole (docs/design/lists.md): true or false, and only where a value may be a list.
+std::expected<void, diagnostics::Reported> BodyChecker::allFits(const Operand& all,
+                                                                const std::vector<Operand>& values) {
+    if (!fits(all, Type::boolean)) {
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::mismatchedTypes, all.span,
+                                std::format("`all` takes true or false, but this is {}", describeOperand(all))));
+    }
+    const bool anyList = std::ranges::any_of(values, [&](const Operand& value) {
+        const Type type = defaultType(value);
+        return context.program.types.isList(type) || context.isPlaceholder(type);
+    });
+    if (anyList) {
+        return {};
+    }
+    return std::unexpected(context.reportError(
+        diagnostics::Kind::mismatchedTypes, all.argumentNameSpan, "`all` is for lists, but nothing here is a list",
+        {{.text = std::format("take out `all = {}`", context.textOf(all.span))}}));
 }
 
 program::InstructionId BodyChecker::printOption(const Operand& option, PrintOption which) {

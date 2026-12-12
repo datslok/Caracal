@@ -236,3 +236,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user found a mistake at 10 offered under "Left for later"; the rule that a fix at 3 is its own question lived only in MISTAKES.md. It moved to CLAUDE.md, widened to every question for the user, and the merge skill's report opens with "Decision needed:".
 - The user chose the plant tool refusing over running the whole suite per plant (52 s each, measured): every one of the ten misses was a test the same branch had just added.
 - Checked against `list-room`'s merge: the branch's 10 added tests found, the first words' three `reserving…` misses named. Planted bugs caught: 4 of 4.
+
+### `print-list` (Dec 12 2026)
+
+- The user chose the summary's length in groups of three, `(1,000,000 elements)`, as the leak report and the call stack write counts.
+- Every print so far is one Windows write a piece, so a 1000-element list would take about 2000; the runtime lays the list out in a 4 KB buffer and writes it a chunk at a time, so a list costs a few writes.
+- One runtime printer per kind of element (signed, unsigned, bool, f64, f32, fixed decimals) over one template, so a program carries only the formatting its lists use; the runtime's object count test rose to 14.
+- Planted bugs caught: 14 of 14, among them a full buffer dropped unwritten, the last three one short, and an i8 read unsigned.

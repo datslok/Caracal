@@ -201,6 +201,42 @@ void Runtime::printCell(llvm::IRBuilder<>& builder, llvm::Value* value, program:
     builder.CreateCall(cellWriter(kind, parameters), arguments);
 }
 
+/*
+ * One runtime function per kind of element, as printCell picks: whole numbers by their sign, decimals by their type,
+ * any decimal with `decimals` given as fixed digits; a whole number takes no `decimals`, as alone.
+ */
+void Runtime::printList(llvm::IRBuilder<>& builder, llvm::Value* elements, llvm::Value* length,
+                        program::Type elementType, std::uint64_t elementBytes, llvm::Value* decimals, llvm::Value* all,
+                        char ending) {
+    llvm::Type* pointer = builder.getPtrTy();
+    llvm::Type* i64 = builder.getInt64Ty();
+    llvm::Type* i32 = builder.getInt32Ty();
+    std::vector<llvm::Value*> arguments = {elements, length};
+    std::vector<llvm::Type*> parameters = {pointer, i64};
+    const char* name = "caracalPrintListDecimal";
+    if (program::isDecimal(elementType) && decimals) {
+        name = "caracalPrintListFixed";
+        arguments.push_back(builder.getInt64(elementBytes));
+        arguments.push_back(builder.CreateTrunc(decimals, i32));
+        parameters.insert(parameters.end(), {i64, i32});
+    } else if (elementType == program::Type::boolean) {
+        name = "caracalPrintListBool";
+    } else if (elementType == program::Type::f32) {
+        name = "caracalPrintListF32";
+    } else if (!program::isDecimal(elementType)) {
+        name = program::isUnsigned(elementType) ? "caracalPrintListUnsigned" : "caracalPrintListSigned";
+        arguments.push_back(builder.getInt64(elementBytes));
+        parameters.push_back(i64);
+    }
+    // As Windows' conventions pass a C++ bool: a byte, 0 or 1.
+    arguments.push_back(all ? builder.CreateZExt(all, builder.getInt8Ty()) : builder.getInt8(0));
+    arguments.push_back(builder.getInt32(static_cast<std::uint32_t>(ending)));
+    arguments.push_back(outputWriter());
+    parameters.insert(parameters.end(), {builder.getInt8Ty(), i32, pointer});
+    builder.CreateCall(machineCodeFunction(name, llvm::FunctionType::get(builder.getVoidTy(), parameters, false)),
+                       arguments);
+}
+
 void Runtime::printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, bool lineEnd) {
     builder.CreateCall(writeInteger(), {windows.streamNumber(builder, Stream::output), number, builder.getInt1(lineEnd),
                                         builder.getInt1(isSigned)});
@@ -381,6 +417,22 @@ llvm::Function* Runtime::errorWriter() {
     writeText(builder, errorTextWriter->getArg(0), errorTextWriter->getArg(1));
     builder.CreateRetVoid();
     return errorTextWriter;
+}
+
+llvm::Function* Runtime::outputWriter() {
+    if (outputTextWriter) {
+        return outputTextWriter;
+    }
+    llvm::LLVMContext& context = module.getContext();
+    outputTextWriter = llvm::Function::Create(
+        llvm::FunctionType::get(llvm::Type::getVoidTy(context),
+                                {llvm::PointerType::getUnqual(context), llvm::Type::getInt32Ty(context)}, false),
+        llvm::Function::InternalLinkage, "caracal.writeOutput", module);
+    llvm::IRBuilder<> builder(llvm::BasicBlock::Create(context, "entry", outputTextWriter));
+    windows.write(builder, windows.streamNumber(builder, Stream::output), outputTextWriter->getArg(0),
+                  outputTextWriter->getArg(1));
+    builder.CreateRetVoid();
+    return outputTextWriter;
 }
 
 // Machine code in the runtime's library, which lld links: declared, never merged.

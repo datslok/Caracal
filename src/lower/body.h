@@ -150,6 +150,7 @@ private:
     struct PrintedAs {
         llvm::Value* decimals = nullptr;
         llvm::Value* width = nullptr;
+        llvm::Value* all = nullptr;
         char ending = '\n';
     };
     PrintedAs printedAs(const program::Instruction& instruction);

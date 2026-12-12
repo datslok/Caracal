@@ -36,13 +36,16 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
   ```
   print(linspace(0, 1, 1_000_000))
-  # [0.0, 1.0e-6, 2.0e-6, ..., 0.999998, 0.999999, 1.0] (1000000 elements)
+  # [0.0, 1.0e-6, 2.0e-6, ..., 0.999998, 0.999999, 1.0] (1,000,000 elements)
   ```
 
   **Why:** a forgotten `print` in a loop would otherwise flood the terminal for seconds, and a quick look at big data stays readable, as numpy users know. Weighed: everything, as Python's lists, which can always be pasted back as code, rarely wanted at that size ([research](../research/LISTS.md), section 9).
+
+  **The length in groups of three (the user's choice, Dec 12 2026),** `(1,000,000 elements)`. **Why:** 1000000 and 10000000 are hard to tell apart at a glance, and the leak report and the call stack write their counts so; a summary can't be pasted back anyway. Weighed: plain digits, as `print(1000000)` writes the number.
 - **Following from earlier rules,** not decided apart: `[1, 2.5]` is a `List[f64]`, as a whole number goes wherever a decimal is expected ([numbers](numbers.md)); a 2-D grid is one block with a shape, `d[i, j]`, as [arrays](arrays.md)' broadcasting and `reshape` need, its type's name decided when grids are built; a list of lists, `List[List[f64]]`, stays for ragged rows.
 
 ## As built
 
 - **The waiting list's messages (Dec 12 2026, told to the user, not reviewed):** "`results` is never given anything, so its type is unknown" at its name and "`empty` is given nothing before this, so its type is unknown here" at a read, both `list-type-unknown`, with the help "write its type, as in `results: List[f64] = []`"; "`heights` became a List[i64] on line 3, but this is a decimal"; a written number given early that doesn't fit the type settled later, "`300` is too large for a u8", with the help "line 5 makes `small` a List[u8]". A `[]` elsewhere, `len([])`: "this empty list's type is unknown; write it, as in `xs: List[f64] = []`". How it works: [architecture](../architecture/lists.md).
+- **Printing (Dec 12 2026, told to the user, not reviewed):** `print(xs, decimals = 2)` gives each element two decimals, as a tuple's parts; a whole number's list ignores it, as a whole number does. `width` is refused as on a tuple, "`width` lines up single values, but this is a List[f64]", with the help to give its elements apart. `all` takes any bool, also one known only when running; anything else is "`all` takes true or false, but this is a whole number", and `all` beside no list is "`all` is for lists, but nothing here is a list", with the help "take out `all = true`".
 - **`reserve`, `clear` and `shrinkToFit` (Dec 12 2026, told to the user, not reviewed):** a count below 0 written in the code is "`reserve` takes how many elements, 0 or more, but this is -3" (`number-doesnt-fit`), and one found when the program runs stops it with the same words and the stack; a decimal is "`reserve` takes how many elements, a whole number, but this is a decimal", with the help to make it whole. A misspelt method: "a list has no method `reserv`; it has `append`, `reserve`, `clear` and `shrinkToFit`", the closest as a fix. `shrinkToFit()` takes the smallest block holding the elements, none for an empty list. None of the three settles a waiting list.

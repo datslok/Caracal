@@ -51,6 +51,11 @@ public:
     void printCell(llvm::IRBuilder<>& builder, llvm::Value* value, program::Type type, llvm::Value* decimals,
                    llvm::Value* width, char ending);
 
+    // Prints a list's elements, an `elementType` each, `elementBytes` apart (src/runtime/print_list.h): `decimals`
+    // an i64 or null, `all` an i1 or null for a summary past 1000 elements, then the ending character, 0 for none.
+    void printList(llvm::IRBuilder<>& builder, llvm::Value* elements, llvm::Value* length, program::Type elementType,
+                   std::uint64_t elementBytes, llvm::Value* decimals, llvm::Value* all, char ending);
+
     // Python's `//` and `%` on decimals, from the runtime's C++ (docs/architecture/runtime.md).
     llvm::Value* floorDivideDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);
     llvm::Value* remainderDecimal(llvm::IRBuilder<>& builder, llvm::Value* left, llvm::Value* right);
@@ -189,6 +194,8 @@ private:
     llvm::Function* defineStackOverflowHandler();
     // caracal.writeError(bytes, length): to standard error, for the runtime's C++ to call.
     llvm::Function* errorWriter();
+    // caracal.writeOutput(bytes, length): to standard output, for the runtime's C++ to call.
+    llvm::Function* outputWriter();
     void callError(llvm::IRBuilder<>& builder, llvm::Function* function, std::vector<llvm::Value*> arguments,
                    std::string_view place);
 
@@ -229,6 +236,7 @@ private:
     llvm::Function* indexError = nullptr;
     llvm::Function* countError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
+    llvm::Function* outputTextWriter = nullptr;
     // By the runtime function's kind, `SignedCell`; only looked up, as the texts are.
     std::map<std::string, llvm::Function*> cellWriters;
     // Ordered by text, but only looked up: the program's layout follows the order of first use (rule 9).

@@ -13,6 +13,11 @@ namespace runtime {
 // docs/design/lists.md).
 inline constexpr unsigned long long firstListRoomBytes = 64;
 
+// A list longer than this prints as a summary, its first and last listSummaryEnds elements and its length; `all = true`
+// prints all of it (the user's choice, docs/design/lists.md).
+inline constexpr unsigned long long listSummaryPast = 1000;
+inline constexpr unsigned long long listSummaryEnds = 3;
+
 // A printed decimal's longest text, "-2.2250738585072014e-308" (24 bytes), with room to spare.
 inline constexpr int decimalTextBytes = 32;
 

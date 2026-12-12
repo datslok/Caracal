@@ -29,3 +29,14 @@ print(decimals = 2)
 # message at 7: mismatched-types: `width` lines up single values, but this is a tuple (6)
 # help: give its parts apart, as in `print(a, b, width = 8)`
 print((1, y), width = 8)
+# A list's elements are no column either (docs/design/lists.md).
+xs := [1.0, 2.0]
+# message at 7: mismatched-types: `width` lines up single values, but this is a List[f64] (2)
+# help: give its elements apart, as in `print(a, b, width = 8)`
+print(xs, width = 8)
+# `all` prints every element of a long list, so it takes true or false and is for lists.
+# message at 17: mismatched-types: `all` takes true or false, but this is a whole number (1)
+print(xs, all = 1)
+# message at 10: mismatched-types: `all` is for lists, but nothing here is a list (3)
+# help: take out `all = true`
+print(y, all = true)

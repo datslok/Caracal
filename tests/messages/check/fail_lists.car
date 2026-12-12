@@ -16,8 +16,6 @@ bad := [1, true]
 print(xs[1.5])
 # message at 13: not-built-yet: positions in two directions, as in `grid[i, j]`, aren't built yet (1)
 print(xs[1, 2])
-# message at 7: not-built-yet: printing a list isn't built yet (2)
-print(xs)
 # message at 11: not-built-yet: moving or copying a list isn't built yet (2)
 copied := xs
 first(v) := v[0]
