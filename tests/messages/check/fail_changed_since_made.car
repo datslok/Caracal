@@ -103,3 +103,14 @@ returns(q: f64) :=
         return c
     return f(1)
 print(returns(1))
+
+# A look at a field: the field changed.
+Point := struct
+    x: f64
+corner := Point(1)
+side := mut corner.x
+atSide := t => side * t
+corner.x = 2
+# message at 7: changed-since-made: `atSide` keeps the `corner` it was made with, but `corner` changed on line 101 (6)
+# help: make `atSide` after the change instead, or give it `corner` as an input
+print(atSide(1.0))

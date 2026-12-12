@@ -132,7 +132,7 @@ print(pair)
 10.0 2.0
 Vec2(x = 5.0, y = 6.0)
 Vec2(x = 5.0, y = 7.0)
-(low = -4, high = 2)
+(low := -4, high := 2)
 )");
 }
 
@@ -201,8 +201,32 @@ x := mut xs[0]
 px := mut b.position.x
 x, px = px, x
 print(xs[0], b.position.x)
+pair := (a := (1, 2), b := 3)
+first := mut pair.a[0]
+other := 4
+first, other = other, first
+print(pair, other)
 )";
-    CHECK_EQUAL(outputAtEveryLimit("lookSeveral", source), "7.0 1.0\n");
+    CHECK_EQUAL(outputAtEveryLimit("lookSeveral", source), "7.0 1.0\n(a := (4, 2), b := 3) 1\n");
+    checkStops("lookCheckSeveral", R"(b := Bounds(0, 1)
+least := mut b.low
+other := 5.0
+least, other = other, least
+print(other)
+)",
+               "", "low <= high");
+}
+
+// A list waiting for its type is settled by a look at it, as by any read.
+TEST(aLookSettlesAWaitingList) {
+    const std::string source = R"(waits := [0, 0]
+w := mut waits[0]
+w = 5
+for q in mut waits:
+    q += 1
+print(waits)
+)";
+    CHECK_EQUAL(outputAtEveryLimit("lookWaiting", source), "[6, 1]\n");
 }
 
 // What was read from a look before its element changed keeps what it was, also where the list grows and moves.
@@ -210,6 +234,8 @@ TEST(aLookReadBeforeAChangeKeepsWhatItWas) {
     const std::string source = balls + R"(bump(m: mut f64) -> f64 :=
     m += 1
     return m
+
+weigh(b: Ball, more: f64) -> f64 := b.mass * 100 + more
 
 bs := [ballAt(1)]
 b := mut bs[0]
@@ -221,8 +247,11 @@ before := c
 c.mass = 6
 print(before.mass, c.mass)
 print(c.mass + bump(c.mass), c.mass)
+ones := [ballAt(1)]
+for d in mut ones:
+    print(weigh(d, bump(ones[0].mass)), weigh(ones[0], bump(d.mass)))
 )";
-    CHECK_EQUAL(outputAtEveryLimit("lookReadBefore", source), "5.0 1.0 2\n5.0 6.0\n13.0 7.0\n");
+    CHECK_EQUAL(outputAtEveryLimit("lookReadBefore", source), "5.0 1.0 2\n5.0 6.0\n13.0 7.0\n102.0 203.0\n");
 }
 
 // Once a look is done with, its list may grow: after its last use, in a branch that leaves, in a round of its own.
@@ -256,11 +285,11 @@ b.low = 20
 print(b)
 )",
                "5.0\n", "low <= high");
-    checkStops("lookCheckField", list + R"(low := mut bs[1].low
-low = 3
-print(low)
-low = 4
-print(low)
+    checkStops("lookCheckField", list + R"(least := mut bs[1].low
+least = 3
+print(least)
+least = 4
+print(least)
 )",
                "3.0\n", "low <= high");
     checkStops("lookCheckLoop", list + R"(for b in mut bs:
@@ -294,9 +323,17 @@ TEST(aListLivesAsLongAsItsLook) {
     zs := [9, 9]
     return x + zs[0]
 
-print(make(1))
+# Written whole, the look is the list's last use.
+ending(n: i64) -> i64 :=
+    xs := [n, 2]
+    x := mut xs[0]
+    ys := [7, 7]
+    x = 40
+    return ys[0]
+
+print(make(1), ending(1))
 )");
-    CHECK_EQUAL(run.output, "17\n");
+    CHECK_EQUAL(run.output, "17 7\n");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.exitCode, 0);
 }

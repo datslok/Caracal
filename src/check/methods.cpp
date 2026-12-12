@@ -81,12 +81,6 @@ void BodyChecker::readWaitingVariables() {
 
 namespace {
 
-// Where a variable or a part of one is: its local, and the parts' numbers leading to it.
-struct Place {
-    std::uint32_t local;
-    std::vector<std::uint32_t> path;
-};
-
 Place placeOf(const Operand& operand) {
     return {.local = operand.placeLocal.value_or(operand.id), .path = operand.placePath};
 }
@@ -117,12 +111,11 @@ std::expected<void, ErrorCause> BodyChecker::mutArgumentsApart(const FunctionInf
             continue;
         }
         for (const auto& [earlier, other] : changed) {
-            const std::optional<ElementPlace> element = elementPlace(argument);
-            const std::optional<ElementPlace> otherElement = elementPlace(*other);
-            if (element || otherElement) {
-                const bool sameList =
-                    element && otherElement && holderOf(*element, {}).id == holderOf(*otherElement, {}).id;
-                if (!sameList) {
+            const std::optional<std::uint32_t> list = listChanged(argument);
+            const bool sameElement =
+                !elementPlace(argument) && !elementPlace(*other) && placeOf(argument).local == placeOf(*other).local;
+            if (!sameElement && list) {
+                if (listChanged(*other) != list) {
                     continue;
                 }
                 return std::unexpected(
@@ -148,6 +141,14 @@ std::expected<void, ErrorCause> BodyChecker::mutArgumentsApart(const FunctionInf
         changed.emplace_back(index, &argument);
     }
     return {};
+}
+
+// The list a changed argument lies in, by position or through a look.
+std::optional<std::uint32_t> BodyChecker::listChanged(const Operand& argument) {
+    if (const std::optional<ElementPlace> element = elementPlace(argument)) {
+        return storageOf(holderOf(*element, {}).id);
+    }
+    return listOfPlace(placeOf(argument).local);
 }
 
 // Where the argument is, for a `mut` parameter to change it there.

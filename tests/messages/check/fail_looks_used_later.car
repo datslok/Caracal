@@ -7,12 +7,18 @@ Ball := struct
     mass: f64 = 1.0
 balls := [Ball(Vec2(0, 0)), Ball(Vec2(1, 1))]
 b := mut balls[0]
+# message at 1: looked-into: `b` still looks into `balls`, so `balls` can't change size here; `b` is used on line 11 (30)
+# help: do this after the last use of `b`
 balls.append(Ball(Vec2(2, 2)))
 b.mass = 5
 balls.clear()
 first := mut balls[0].position.x
+# message at 1: looked-into: `first` still looks into `balls`, so `balls` can't change size here; `first` is used on line 15 (17)
+# help: do this after the last use of `first`
 balls.reserve(10)
 if first > 2:
+    # message at 5: looked-into: `first` still looks into `balls`, so `balls` can't change size here; `first` is used on line 20 (19)
+    # help: do this after the last use of `first`
     balls.shrinkToFit()
     print(1)
 else:
@@ -23,6 +29,8 @@ xs := [1, 2, 3]
 x := mut xs[0]
 for i in 0 ..< 3:
     x += i
+    # message at 5: looked-into: `x` still looks into `xs`, so `xs` can't change size here; `x` is used again on line 25, in the loop's next round (12)
+    # help: do this after the last use of `x`
     xs.append(i)
 # The branch leaves, so nothing uses it after.
 y := mut xs[1]
@@ -34,20 +42,30 @@ while true:
 ball := Ball(Vec2(0, 0))
 p := mut ball.position
 px := mut p.x
+# message at 1: looked-into: `p` still looks into `ball`, so `ball` can't be replaced here; `p` is used on line 39 (4)
+# help: do this after the last use of `p`
+# message at 1: looked-into: `px` still looks into `ball`, so `ball` can't be replaced here; `px` is used on line 38 (4)
+# help: do this after the last use of `px`
 ball = Ball(Vec2(5, 5))
 px = 3
 p = Vec2(3, 4)
 p.x = 5
 # Two looks into one list wait for a step of their own.
 one := mut xs[0]
+# message at 1: not-built-yet: two looks changing one list at the same time aren't built yet; `one` is used on line 45 (3)
+# help: name `two` after the last use of `one`
 two := mut xs[1]
 two = 5
 one = 3
 for q in mut balls:
+    # message at 5: not-built-yet: two looks changing one list at the same time aren't built yet; `q` is used on line 48 (5)
+    # help: name `other` after the last use of `q`
     other := mut balls[1]
     other.mass = q.mass
     q.mass = 2
 for q in mut balls:
+    # message at 9: not-built-yet: two looks changing one list at the same time aren't built yet; `q` is used on line 53 (1)
+    # help: name `r` after the last use of `q`
     for r in mut balls:
         r.mass = 1
     q.mass = 3
@@ -58,6 +76,42 @@ four := mut xs[1]
 four = 2
 # The same field twice.
 same := mut ball.mass
+# message at 1: mut-overlap: `same` and `again` name the same field; `same` is used on line 63 (5)
+# help: use `same` for both
 again := mut ball.mass
 again = 1
 same = 2
+# Every body tells its own, a copy made for a call's types too.
+typed() -> i64 :=
+    ns := [1]
+    n := mut ns[0]
+    # message at 5: looked-into: `n` still looks into `ns`, so `ns` can't change size here; `n` is used on line 69 (12)
+    # help: do this after the last use of `n`
+    ns.append(2)
+    return n
+untyped(given) :=
+    ns := [given]
+    n := mut ns[0]
+    # message at 5: looked-into: `n` still looks into `ns`, so `ns` can't change size here; `n` is used on line 74 (16)
+    # note at 76:1: given is an i64 in this copy, made by the call (10)
+    # note at 77:1: given is an f64 in this copy, made by the call (12)
+    # help: do this after the last use of `n`
+    ns.append(given)
+    print(n)
+print(typed())
+untyped(1)
+untyped(2.5)
+# A round that goes on or leaves after growing the list, the look still used after the loop.
+late := mut xs[0]
+for i in 0 ..< 3:
+    if i == 1:
+        # message at 9: looked-into: `late` still looks into `xs`, so `xs` can't change size here; `late` is used on line 87 (12)
+        # help: do this after the last use of `late`
+        xs.append(5)
+        continue
+    if i == 2:
+        # message at 9: looked-into: `late` still looks into `xs`, so `xs` can't change size here; `late` is used on line 87 (12)
+        # help: do this after the last use of `late`
+        xs.append(6)
+        break
+late = 1

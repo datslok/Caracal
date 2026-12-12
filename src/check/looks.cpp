@@ -1,0 +1,322 @@
+// Looks that change (docs/design/memory.md): `p := mut ps[3]` and `v := mut ball.velocity` name a place, as writing it
+// out in full would, and `for p in mut ps` each element in turn. What may happen while a look is used later, and which
+// changed copies nothing reads, is found once the body is finished (docs/architecture/looks.md).
+
+#include "check/checker.h"
+#include "check/follow.h"
+
+#include <algorithm>
+#include <format>
+#include <map>
+#include <set>
+
+namespace check {
+
+using program::Op;
+using program::Type;
+
+// `p := mut ps[3]`: the name stands for the element or the field itself.
+void BodyChecker::defineLook(const Operand& binding, const Operand& value) {
+    statementReturns(false);
+    const base::NameId name{.value = binding.id};
+    if (!mayDefine(name, binding.span, nullptr)) {
+        return;
+    }
+    const base::Position at = binding.span.start;
+    const std::expected<std::uint32_t, ErrorCause> holder = lookHolder(value);
+    if (!holder) {
+        newBrokenLocal(name, Type::nothing, at, holder.error());
+        return;
+    }
+    const bool inList = elementPlace(value).has_value();
+    const Operand place = lookedAt(value);
+    const std::uint32_t root = *place.placeLocal;
+    if (inList) {
+        listUnder[root] = *holder;
+        body().locals[program::LocalId{.value = root}].name = name;
+    }
+    std::uint32_t local = root;
+    if (inList && place.placePath.empty()) {
+        context.scopes.define(name, {.kind = BindingKind::local, .id = root, .definedAt = at});
+    } else {
+        local = newLocal(name, value.type, at, LocalRole::variable).value;
+        body().locals[program::LocalId{.value = local}].isLook = true;
+    }
+    startLook(local, {.local = root, .path = place.placePath}, binding.span);
+}
+
+// The variable a look may change a part of: the list's, for an element; or why there is none, told.
+std::expected<std::uint32_t, ErrorCause> BodyChecker::lookHolder(const Operand& value) {
+    if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
+        return std::unexpected(isOne.error());
+    }
+    if (value.kind == OperandKind::local) {
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::misplacedMut, value.span,
+            std::format("`mut` names an element or a field, but `{}` is a whole variable, which has a name already",
+                        context.textOf(value.span))));
+    }
+    if (!elementPlace(value) && !value.placeLocal) {
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::mutNeedsVariable, value.span,
+            "`mut` names an element of a list or a field of a variable, so that it can change, but this is neither"));
+    }
+    return changeableLocal(value, false);
+}
+
+// The look is in reach from here on; another into the same list, or at the same field, may be used no more.
+void BodyChecker::startLook(std::uint32_t local, Place place, base::Span span) {
+    flowEvents.push_back({.at = nextInstruction(), .kind = FlowEvent::Kind::starts, .item = local, .span = span});
+    const std::optional<std::uint32_t> list = listOfPlace(place.local);
+    for (const std::uint32_t other : openLooks) {
+        const Place& earlier = looks.at(other);
+        const bool samePlace = earlier == place;
+        const bool sameList = list && earlier.local != place.local && listOfPlace(earlier.local) == list;
+        if (samePlace || sameList) {
+            flowEvents.push_back({.at = nextInstruction(),
+                                  .kind = FlowEvent::Kind::changes,
+                                  .item = other,
+                                  .span = span,
+                                  .by = samePlace ? FlowEvent::By::sameField : FlowEvent::By::secondLook,
+                                  .with = local});
+        }
+    }
+    looks[local] = std::move(place);
+    openLooks.insert(local);
+}
+
+// The list a place lies in, when a look leads there.
+std::optional<std::uint32_t> BodyChecker::listOfPlace(std::uint32_t local) {
+    const auto found = listUnder.find(local);
+    return found == listUnder.end() ? std::nullopt : std::optional(storageOf(found->second));
+}
+
+std::uint32_t BodyChecker::storageOf(std::uint32_t local) {
+    return body().locals[program::LocalId{.value = local}].storage.value;
+}
+
+std::uint32_t BodyChecker::nextInstruction() {
+    return static_cast<std::uint32_t>(body().instructions.size());
+}
+
+// A variable's name met in the code: a use of a look, a read of a copy.
+void BodyChecker::noteNamed(std::uint32_t local, base::Span span) {
+    if (looks.contains(local) || copies.contains(local)) {
+        flowEvents.push_back({.at = nextInstruction(), .kind = FlowEvent::Kind::uses, .item = local, .span = span});
+    }
+}
+
+// What an `=` or `+=` changes was named to be changed, which reads no copy.
+void BodyChecker::noteTarget(const Operand& target) {
+    if (!copies.contains(target.placeLocal.value_or(target.id))) {
+        return;
+    }
+    const auto named = std::ranges::find_if(flowEvents.rbegin(), flowEvents.rend(), [&](const FlowEvent& event) {
+        return event.span.start == target.span.start;
+    });
+    if (named != flowEvents.rend() && named->kind == FlowEvent::Kind::uses) {
+        flowEvents.erase(std::next(named).base());
+    }
+}
+
+void BodyChecker::noteChangedCopy(std::uint32_t local, base::Span span) {
+    if (copies.contains(local)) {
+        flowEvents.push_back({.at = nextInstruction(), .kind = FlowEvent::Kind::changes, .item = local, .span = span});
+    }
+}
+
+// The list changes size, which may move its elements: no look into it may be used after.
+void BodyChecker::noteResized(std::uint32_t list, base::Span span) {
+    for (const std::uint32_t look : openLooks) {
+        const Place& place = looks.at(look);
+        if (listOfPlace(place.local) == storageOf(list)) {
+            flowEvents.push_back({.at = nextInstruction(),
+                                  .kind = FlowEvent::Kind::changes,
+                                  .item = look,
+                                  .span = span,
+                                  .by = FlowEvent::By::resized,
+                                  .with = list});
+        }
+    }
+}
+
+// A whole value is replaced, `ball = ...`: no look at a part of it may be used after (the user's rule).
+void BodyChecker::noteReplaced(const Place& replaced, base::Span span) {
+    for (const std::uint32_t look : openLooks) {
+        const Place& place = looks.at(look);
+        const bool holds = storageOf(place.local) == storageOf(replaced.local) &&
+                           replaced.path.size() < place.path.size() &&
+                           std::ranges::equal(replaced.path, std::span(place.path).first(replaced.path.size()));
+        if (holds) {
+            flowEvents.push_back({.at = nextInstruction(),
+                                  .kind = FlowEvent::Kind::changes,
+                                  .item = look,
+                                  .span = span,
+                                  .by = FlowEvent::By::replaced});
+        }
+    }
+}
+
+// `p := ps[i]` or `v := ball.velocity` copied an element or a field: a change to it nobody reads is lost.
+void BodyChecker::noteCopy(std::uint32_t local, const Operand& value) {
+    const std::optional<ElementPlace> element = elementPlace(value);
+    if (!element && !value.placeLocal) {
+        return;
+    }
+    const Operand holder = element ? holderOf(*element, value.span)
+                                   : Operand{.kind = OperandKind::local, .span = value.span, .id = *value.placeLocal};
+    const bool mayChange = holder.kind == OperandKind::local && roles[holder.id] == LocalRole::variable;
+    copies[local] = {.value = value.span, .holder = mayChange ? std::optional(holder.id) : std::nullopt};
+    flowEvents.push_back({.at = nextInstruction(), .kind = FlowEvent::Kind::starts, .item = local, .span = value.span});
+}
+
+namespace {
+
+// By a look or a copy: the changes since, by their event, that no use of it met yet.
+using Changes = std::map<std::uint32_t, std::set<std::uint32_t>>;
+
+class ChangeFollower : public FlowFollower<Changes, ChangeFollower> {
+public:
+    ChangeFollower(const program::Function& function, const std::vector<FlowEvent>& events)
+        : FlowFollower(function), function(function), events(events) {}
+
+    void find() {
+        follow();
+    }
+
+    static void join(Changes& into, const Changes& other) {
+        for (const auto& [item, changes] : other) {
+            into[item].insert(changes.begin(), changes.end());
+        }
+    }
+
+    void startAgain() {
+        next = 0;
+    }
+
+    void arrive(std::uint32_t index) {
+        for (; next < events.size() && events[next].at <= index; ++next) {
+            if (reached) {
+                take(next);
+            }
+        }
+    }
+
+    void visit(std::uint32_t) {}
+
+    // Each change with the first use after it, in the order written, and the changes that can happen at all.
+    std::map<std::uint32_t, std::uint32_t> usedAfter;
+    std::set<std::uint32_t> happens;
+
+private:
+    void take(std::uint32_t index) {
+        const FlowEvent& event = events[index];
+        const std::uint32_t item = function.locals[program::LocalId{.value = event.item}].storage.value;
+        switch (event.kind) {
+        case FlowEvent::Kind::starts:
+            now.erase(item);
+            return;
+        case FlowEvent::Kind::changes:
+            now[item].insert(index);
+            happens.insert(index);
+            return;
+        case FlowEvent::Kind::uses:
+            for (const std::uint32_t change : now[item]) {
+                usedAfter.try_emplace(change, index);
+            }
+            now.erase(item);
+            return;
+        }
+    }
+
+    const program::Function& function;
+    const std::vector<FlowEvent>& events;
+    std::uint32_t next = 0;
+};
+
+} // namespace
+
+/*
+ * Once the body is finished: each change that a look's later use forbids, and each copy whose changes nothing reads.
+ * Only where the body holds no other mistake, as what a mistake left out could be a `return`. Costs nothing in a body
+ * with no look and no changed copy; else it grows with the body, walked again for loops inside loops.
+ */
+void BodyChecker::checkLooks() {
+    const bool anyChange = std::ranges::contains(flowEvents, FlowEvent::Kind::changes, &FlowEvent::kind);
+    if (!anyChange || scratch || context.errorsSoFar() != context.lookErrors) {
+        return;
+    }
+    ChangeFollower follower(body(), flowEvents);
+    follower.find();
+    const std::size_t errorsBefore = context.errorsSoFar();
+    std::set<std::uint32_t> lost;
+    for (const std::uint32_t change : follower.happens) {
+        const FlowEvent& event = flowEvents[change];
+        const auto use = follower.usedAfter.find(change);
+        if (event.by != FlowEvent::By::copy) {
+            if (use != follower.usedAfter.end()) {
+                reportLookedInto(event, flowEvents[use->second].span);
+            }
+        } else if (use == follower.usedAfter.end() && lost.insert(event.item).second) {
+            warnLostChange(event);
+        }
+    }
+    context.lookErrors += context.errorsSoFar() - errorsBefore;
+}
+
+void BodyChecker::reportLookedInto(const FlowEvent& change, base::Span use) {
+    const auto nameOf = [&](std::uint32_t local) {
+        return context.names.text(body().locals[program::LocalId{.value = local}].name);
+    };
+    const std::string_view look = nameOf(change.item);
+    const std::uint32_t line = context.lineOf(use.start);
+    // Used by a loop's next round, the line stands above or is the same.
+    const std::string used = use.start.value < change.span.start.value
+                                 ? std::format("`{}` is used again on line {}, in the loop's next round", look, line)
+                                 : std::format("`{}` is used on line {}", look, line);
+    switch (change.by) {
+    case FlowEvent::By::resized:
+        context.report(diagnostics::Kind::lookedInto, change.span,
+                       std::format("`{0}` still looks into `{1}`, so `{1}` can't change size here; {2}", look,
+                                   nameOf(change.with), used),
+                       {{.text = std::format("do this after the last use of `{}`", look)}});
+        return;
+    case FlowEvent::By::replaced:
+        context.report(diagnostics::Kind::lookedInto, change.span,
+                       std::format("`{0}` still looks into `{1}`, so `{1}` can't be replaced here; {2}", look,
+                                   context.textOf(change.span), used),
+                       {{.text = std::format("do this after the last use of `{}`", look)}});
+        return;
+    case FlowEvent::By::secondLook:
+        context.report(diagnostics::Kind::notBuiltYet, change.span,
+                       std::format("two looks changing one list at the same time aren't built yet; {}", used),
+                       {{.text = std::format("name `{}` after the last use of `{}`", nameOf(change.with), look)}});
+        return;
+    case FlowEvent::By::sameField:
+        context.report(diagnostics::Kind::mutOverlap, change.span,
+                       std::format("`{}` and `{}` name the same field; {}", look, nameOf(change.with), used),
+                       {{.text = std::format("use `{}` for both", look)}});
+        return;
+    case FlowEvent::By::copy:
+        return;
+    }
+}
+
+void BodyChecker::warnLostChange(const FlowEvent& change) {
+    const CopiedPart& copied = copies.at(change.item);
+    const std::string_view name = context.names.text(body().locals[program::LocalId{.value = change.item}].name);
+    std::vector<diagnostics::Help> help;
+    if (copied.holder) {
+        const std::string_view holder =
+            context.names.text(body().locals[program::LocalId{.value = *copied.holder}].name);
+        help.push_back(
+            {.text = std::format("did you mean `{} := mut {}`? It changes `{}`", name, context.textOf(copied.value),
+                                 holder),
+             .fix = diagnostics::Fix{.edits = {{.span = {.start = copied.value.start, .length = 0}, .text = "mut "}}}});
+    }
+    context.report(diagnostics::Kind::lostChange, change.span,
+                   std::format("`{0}` is a copy, so this change is lost: `{0}` is never read after it", name),
+                   std::move(help));
+}
+
+} // namespace check

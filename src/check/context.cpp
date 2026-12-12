@@ -326,6 +326,13 @@ copiesWarningAt(const std::vector<CopyMessage>& held) {
 
 } // namespace
 
+std::size_t Context::errorsSoFar() const {
+    const auto held = std::ranges::count_if(copyMessages, [](const CopyMessage& message) {
+        return diagnostics::severity(message.message.kind) == diagnostics::Severity::error;
+    });
+    return collector.errorCount() + static_cast<std::size_t>(held);
+}
+
 void Context::tellHeld(CopyMessage& held) {
     if (held.held) {
         collector.keep(held.held->promise, std::move(held.message));

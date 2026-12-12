@@ -422,6 +422,10 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::definition: {
         const Operand value = asValue(pop());
         const Operand binding = pop();
+        if (context.tokens.tokens[{.value = context.node(node).token.value + 1}].kind() == lex::TokenKind::mutKeyword) {
+            defineLook(binding, value);
+            return;
+        }
         define(binding, value, std::nullopt);
         return;
     }
@@ -519,9 +523,13 @@ void BodyChecker::visit(std::uint32_t node) {
         return;
     case parse::NodeKind::forStart:
         // The loop's variable, or `_`, comes right after its start.
-        frames.push_back({.kind = FrameKind::forLoop,
-                          .at = span.start,
-                          .ignoresElement = context.node(node + 1).kind == parse::NodeKind::ignoredPart});
+        frames.push_back(
+            {.kind = FrameKind::forLoop,
+             .at = span.start,
+             .ignoresElement = context.node(node + 1).kind == parse::NodeKind::ignoredPart,
+             // `for`, the variable, `in`, then the `mut`.
+             .changesElements = context.tokens.tokens[{.value = context.node(node).token.value + 3}].kind() ==
+                                lex::TokenKind::mutKeyword});
         return;
     case parse::NodeKind::whileStatement:
     case parse::NodeKind::forStatement:
@@ -559,8 +567,21 @@ void BodyChecker::startBlock() {
     case FrameKind::forLoop: {
         Operand over = pop();
         context.scopes.open();
-        const TypeRead element = loopElement(over);
+        TypeRead element = loopElement(over);
+        if (element && frame.changesElements) {
+            if (const std::expected<void, ErrorCause> fine = elementsChangeable(over); !fine) {
+                element = std::unexpected(fine.error());
+            }
+        }
+        const base::Span name = frame.ignoresElement ? base::Span() : operands.back().span;
         const std::uint32_t local = loopLocal(element, frame.ignoresElement);
+        const bool isLook = element && frame.changesElements;
+        if (isLook) {
+            body().locals[program::LocalId{.value = local}].isLook = true;
+            roles[local] = LocalRole::variable;
+            listUnder[local] = over.id;
+        }
+        loopedOver.emplace(local, over);
         const bool overList = element && context.program.types.isList(over.type);
         if (overList && over.kind == OperandKind::local) {
             frame.loopedList = over.id;
@@ -572,6 +593,9 @@ void BodyChecker::startBlock() {
               .first = local,
               .second = looped,
               .third = counter});
+        if (isLook) {
+            startLook(local, {.local = local}, name);
+        }
         ++loopDepth;
         blocks.push_back({.owner = BlockOwner::loop});
         return;
@@ -584,6 +608,11 @@ void BodyChecker::startBlock() {
 
 void BodyChecker::endBlock() {
     std::vector<std::pair<base::NameId, Binding>> defined = context.scopes.close();
+    for (const auto& [name, binding] : defined) {
+        if (binding.kind == BindingKind::local) {
+            openLooks.erase(binding.id);
+        }
+    }
     const Block block = blocks.back();
     blocks.pop_back();
     switch (block.owner) {
@@ -619,6 +648,7 @@ void BodyChecker::endIf() {
             seen.push_back(name);
             std::vector<program::LocalId> locals;
             bool typesDiffer = false;
+            bool anyLook = false;
             for (const auto& other : frame.branches) {
                 const auto found = std::ranges::find_if(other, [&](const auto& entry) {
                     return entry.first == name && entry.second.kind == BindingKind::local;
@@ -629,17 +659,19 @@ void BodyChecker::endIf() {
                 const program::LocalId local{.value = found->second.id};
                 typesDiffer = typesDiffer ||
                               body().locals[local].type != body().locals[program::LocalId{.value = binding.id}].type;
+                anyLook = anyLook || looks.contains(local.value);
                 locals.push_back(local);
             }
             const bool everywhere = frame.hasElse && locals.size() == frame.branches.size();
-            if (everywhere && !typesDiffer) {
+            if (everywhere && !typesDiffer && !anyLook) {
                 for (const program::LocalId local : locals) {
                     body().locals[local].storage = locals.front();
                 }
                 context.scopes.define(name, binding);
                 continue;
             }
-            const std::uint32_t partial = context.scopes.addPartial({.ifAt = frame.at, .typesDiffer = everywhere});
+            const std::uint32_t partial = context.scopes.addPartial(
+                {.ifAt = frame.at, .typesDiffer = everywhere && typesDiffer, .isLook = everywhere && !typesDiffer});
             context.scopes.define(name, {.kind = BindingKind::partial, .id = partial, .definedAt = binding.definedAt});
         }
     }
@@ -675,6 +707,16 @@ TypeRead BodyChecker::loopElement(Operand& over) {
     }
     warnIfNoWholeInside(over);
     return element;
+}
+
+// `for p in mut ps`: `ps` is a list variable that may change.
+std::expected<void, ErrorCause> BodyChecker::elementsChangeable(const Operand& over) {
+    if (!context.program.types.isList(over.type)) {
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::misplacedMut, over.span,
+            std::format("`mut` is for changing a list's elements, but this is {}", describeOperand(over))));
+    }
+    return changeableLocal(over, false).transform([](std::uint32_t) {});
 }
 
 // The local a `for` loop counts in: its variable, or for `_` one that no name finds.
@@ -756,6 +798,9 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
     const program::InstructionId stored = widened(value, type, value.span);
     const program::LocalId local = newLocal(name, type, at, LocalRole::variable);
     emit({.op = Op::writeLocal, .first = local.value, .second = stored.value});
+    if (type == value.type) {
+        noteCopy(local.value, value);
+    }
 }
 
 // Whether the name may be defined here: a name is defined once while it lives (docs/design/syntax.md).
@@ -856,6 +901,7 @@ void BodyChecker::assign(std::uint32_t node) {
     if (target.kind == OperandKind::error) {
         return;
     }
+    noteTarget(target);
     if (target.kind == OperandKind::local && listNotBuiltYet(target, "changing a list variable")) {
         return;
     }
@@ -874,13 +920,21 @@ void BodyChecker::assign(std::uint32_t node) {
     if (!stored) {
         return;
     }
-    const std::uint32_t local = *changed;
-    if (target.placeLocal) {
-        emit({.op = Op::writePlace, .first = local, .second = stored->value, .third = addPath(target.placePath)});
-        checkChanged(local, target.placePath, false, target.span);
+    const Place place = {.local = *changed, .path = target.placePath};
+    if (context.tokenKind(node) == lex::TokenKind::equal) {
+        noteReplaced(place, target.span);
+    }
+    writeTo(place, *stored);
+    checkChanged(place.local, place.path, false, target.span);
+    noteChangedCopy(place.local, target.span);
+}
+
+void BodyChecker::writeTo(const Place& place, program::InstructionId value) {
+    if (place.path.empty()) {
+        emit({.op = Op::writeLocal, .first = place.local, .second = value.value});
         return;
     }
-    emit({.op = Op::writeLocal, .first = local, .second = stored->value});
+    emit({.op = Op::writePlace, .first = place.local, .second = value.value, .third = addPath(place.path)});
 }
 
 // What an `=` or `+=` stores in a target that may change, widened to its type; none when that can't be, told.
@@ -972,15 +1026,35 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
             diagnostics::Kind::outerCantChange, target.span,
             std::format("`{}` changes `{}`, but an unnamed function only keeps its value", changer, variable)));
     case LocalRole::loopVariable:
-        return std::unexpected(
-            context.reportError(diagnostics::Kind::notBuiltYet, target.span,
-                                "changing a `for` loop's variable isn't built yet; it waits for a decision"));
+        return std::unexpected(reportLoopVariable(local, target.span, changer));
     case LocalRole::broken:
         return std::unexpected(brokenLocals.at(local));
     case LocalRole::variable:
         break;
     }
     return local;
+}
+
+// A loop's variable changes only with `mut`, in a list that may (the user's rule, docs/design/lists.md).
+diagnostics::Reported BodyChecker::reportLoopVariable(std::uint32_t local, base::Span span, std::string_view changer) {
+    const std::string_view name = context.names.text(body().locals[program::LocalId{.value = local}].name);
+    const Operand& over = loopedOver.at(local);
+    const bool overList = context.program.types.isList(over.type);
+    const std::string why = overList ? std::format("the loop only looks at `{}`", context.textOf(over.span))
+                                     : "the loop gives it its next value";
+    diagnostics::Help help = {.text =
+                                  std::format("give the new value a name of its own, as in `next := {} + 1`", name)};
+    if (overList && over.kind == OperandKind::local && roles[over.id] == LocalRole::variable) {
+        help = {.text = std::format("to change the list, write `for {} in mut {}`", name, context.textOf(over.span)),
+                .fix = diagnostics::Fix{.edits = {{.span = {.start = over.span.start, .length = 0}, .text = "mut "}}}};
+    } else if (overList) {
+        help = {.text = std::format("copy it into a variable first, such as `changed := {}`", name)};
+    }
+    return context.reportError(diagnostics::Kind::loopVariableCantChange, span,
+                               changer.empty()
+                                   ? std::format("`{}` can't change here: {}", name, why)
+                                   : std::format("`{}` changes `{}`, which can't change here: {}", changer, name, why),
+                               {std::move(help)});
 }
 
 // A line that only works out a value is an error (the user's rule, docs/design/lines.md); a call may do something. The
@@ -1085,6 +1159,7 @@ void BodyChecker::finish() {
             body().parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());
         }
     }
+    checkLooks();
     warnOfChangesSinceMade();
     context.scopes.close();
 }

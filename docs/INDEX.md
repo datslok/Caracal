@@ -60,7 +60,7 @@
 | [research/BLANKS_IN_FUNCTION_TYPES.md](research/BLANKS_IN_FUNCTION_TYPES.md) | A `T` in a function's type, `f: () -> T`: a `T` that is nothing, an unnamed function first; Rust, Swift, Kotlin, C++, TypeScript |
 | [research/EMBEDDING.md](research/EMBEDDING.md) | `use Body`: Go, Odin, Jai, Zig, Kotlin, V, C11; clashes, interfaces, the part's name, building |
 | [research/STRUCT_BLANKS.md](research/STRUCT_BLANKS.md) | Structs with a blank, `Pair[T]`: how others build them, and the plan |
-| [research/LOOKS.md](research/LOOKS.md) | Changing a plain loop's variable in seven languages, and how long a look lasts in Hylo |
+| [research/LOOKS.md](research/LOOKS.md) | Changing a plain loop's variable in seven languages, how long a look lasts in Hylo, when a changed struct is checked again |
 | [research/LISTS.md](research/LISTS.md) | Building `List[T]`: layout, growth, memory with no C library, index checks, literals, freeing, leak reports, printing, bools |
 | [research/LIST_ROOM.md](research/LIST_ROOM.md) | A list's room in eight languages: `reserve` a total or more, exact or rounded, `clear`, shrinking |
 | [research/LIST_LOOPS.md](research/LIST_LOOPS.md) | Looping over a list in seven languages: what growing it inside its own loop does, and what it costs |
@@ -126,6 +126,7 @@
 | [architecture/embedding.md](architecture/embedding.md) | Embedding: `use motion: Body`, reading through the part, building by lent fields, the warning |
 | [architecture/own-operators.md](architecture/own-operators.md) | Operators on your own types: read as functions, found by their sides' types, `==` by hand |
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
+| [architecture/looks.md](architecture/looks.md) | Looks that change: an element's or a field's name, and what may not happen while it is used later |
 | [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |

@@ -127,6 +127,9 @@ bool Parser::parseFor() {
         return false;
     }
     ++current;
+    if (kind() == lex::TokenKind::mutKeyword) {
+        ++current;
+    }
     if (!parseExpression() || !endHeader(keyword)) {
         return false;
     }
@@ -152,13 +155,17 @@ bool Parser::parseBare(NodeKind nodeKind) {
     return endLine();
 }
 
-// `x := value`
+// `x := value`, or `p := mut ps[3]`, a look that changes (docs/design/memory.md).
 bool Parser::parseDefinition(NodeKind nodeKind) {
     definedNames = {here()};
     take(NodeKind::bindingName);
     const lex::TokenIndex define = here();
     ++current;
-    if (!parseValue()) {
+    const bool isLook = nodeKind == NodeKind::definition && kind() == lex::TokenKind::mutKeyword;
+    if (isLook) {
+        ++current;
+    }
+    if (!(isLook ? parseExpression() : parseValue())) {
         return false;
     }
     add(nodeKind, define);

@@ -287,7 +287,7 @@ Operand BodyChecker::makeUnnamed(std::uint32_t start) {
             continue;
         }
         const Operand value = resolve(used.name, used.span);
-        if (value.kind != OperandKind::local) {
+        if (value.kind == OperandKind::error) {
             made.keptMeanings.emplace_back(used.name, Binding::broken(causeOf(value), used.span.start));
             continue;
         }
@@ -299,7 +299,10 @@ Operand BodyChecker::makeUnnamed(std::uint32_t start) {
         made.keptSpans.push_back(used.span);
         kept.push_back(valueOperand(materialize(value, value.type), value.type, used.span));
         for (const std::vector<base::NameId>& parts : used.parts) {
-            from.push_back({.local = value.id, .path = pathOf(value.type, parts)});
+            // A look at a field keeps the field.
+            std::vector<std::uint32_t> path = value.placePath;
+            path.append_range(pathOf(value.type, parts));
+            from.push_back({.local = value.placeLocal.value_or(value.id), .path = std::move(path)});
         }
     }
     program::BuiltType built = {.kind = program::BuiltKind::function,

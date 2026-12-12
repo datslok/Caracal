@@ -397,17 +397,17 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: past 50 elements a summary, its first and last 3 (lists.md): `decide-struct-list-print`
         - [x] Tests: one line, a line an element, at 80 and past it; 50 and 51; `all`, `decimals`; large structs, tuples
         - [x] The compiler makes one printer per element type; the runtime lays the list out and writes it in chunks
-    - [ ] Looks that change: `p := mut ps[3]`, `for p in mut ps`, fields alike (memory.md): `looks-that-change`
+    - [x] Looks that change: `p := mut ps[3]`, `for p in mut ps`, fields alike (memory.md): `looks-that-change`
         - [x] Decided: a struct's `check` runs after each line changing it through a look (checks.md)
         - [x] Tests: elements, fields and loops changed through a look, its checks; each message
-        - [ ] `p := mut ps[3]` and `v := mut ball.velocity` name a place; `b := mut a`, a whole variable, refused
-        - [ ] `for p in mut ps` changes each element where it lies
-        - [ ] The path rule for one look: its list can't change size or be replaced while it is used
-        - [ ] A plain loop's variable refused when changed, with the help `for p in mut ps` (lists.md)
-        - [ ] A changed copy never read again warns, "did you mean `p := mut ps[i]`?"
-        - [ ] Two looks into one list, either one `mut`, say "not built yet" until their own step
-        - [ ] A look named in every branch of an `if` and used after it, "not built yet" until decided or needed
+        - [x] `p := mut ps[3]` and `v := mut ball.velocity` name a place; `b := mut a`, a whole variable, refused
+        - [x] `for p in mut ps` changes each element where it lies
+        - [x] The path rule for one look: its list can't change size or be replaced while it is used
+        - [x] A plain loop's variable refused when changed, with the help `for p in mut ps` (lists.md)
+        - [x] A changed copy never read again warns, "did you mean `p := mut ps[i]`?"
+        - [x] Two looks into one list, either one `mut`, say "not built yet" until their own step
     - [ ] Lists of lists and structs holding a list: `row := grid[1]` reads, the inner lists freed with the outer (memory.md)
+    - [ ] A look named in every branch of an `if` and used after it, refused as not built so far (memory.md)
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
     - [ ] Moves, `.copy()` and `keep`, with lists, the first big values (memory.md, parameters.md)

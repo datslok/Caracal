@@ -18,6 +18,7 @@ add_library(check STATIC
     interfaces.cpp
     clamp.cpp
     lists.cpp
+    looks.cpp
     maths.cpp
     methods.cpp
     placeholders.cpp

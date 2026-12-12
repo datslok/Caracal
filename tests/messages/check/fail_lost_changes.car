@@ -12,19 +12,32 @@ Ball := struct
 balls := [Ball(Vec2(0, 0)), Ball(Vec2(1, 1))]
 for i in 0 ..< 2:
     b := balls[i]
+    # message at 5: lost-change: `b` is a copy, so this change is lost: `b` is never read after it (6)
+    # help: did you mean `b := mut balls[i]`? It changes `balls`
+    # fix maybe: 14:10 (0) "mut "
     b.mass = 2
     b.position.x += 1
 ball := balls[0]
 p := ball.position
+# message at 1: lost-change: `p` is a copy, so this change is lost: `p` is never read after it (1)
+# help: did you mean `p := mut ball.position`? It changes `ball`
+# fix maybe: 18:6 (0) "mut "
 p.flip()
 xs := [1, 2]
 x := xs[0]
+# message at 1: lost-change: `x` is a copy, so this change is lost: `x` is never read after it (1)
+# help: did you mean `x := mut xs[0]`? It changes `xs`
+# fix maybe: 21:6 (0) "mut "
 x += 1
 total := xs[0]
 for n in xs:
+    # message at 5: lost-change: `total` is a copy, so this change is lost: `total` is never read after it (5)
+    # help: did you mean `total := mut xs[0]`? It changes `xs`
+    # fix maybe: 23:10 (0) "mut "
     total += n
 still(b: Ball) -> f64 :=
     q := b.position
+    # message at 5: lost-change: `q` is a copy, so this change is lost: `q` is never read after it (3)
     q.x = 5
     return 1
 print(still(ball))
