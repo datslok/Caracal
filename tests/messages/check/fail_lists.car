@@ -91,9 +91,34 @@ Cloud := struct
     heights: List[f64]
 # message at 15: not-built-yet: `in` on a list isn't built yet (2)
 found := 3 in xs
-# message at 10: not-built-yet: a `for` loop over a list isn't built yet (2)
+# A loop reads each element; its list can't change size until the loop ends (the user's rule, docs/design/lists.md).
 for x in xs:
-    print(x)
+    xs[0] = x
+    others: List[f64] = []
+    others.append(x)
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 51 runs over it (12)
+    # help: add the new elements to another list, and append them after the loop
+    # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
+    xs.append(x)
+    for y in [1.0, 2.0]:
+        # message at 9: resized-in-loop: `xs` can't change size while the loop on line 51 runs over it (10)
+        # help: add the new elements to another list, and append them after the loop
+        # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
+        xs.clear()
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 51 runs over it (14)
+    # help: add the new elements to another list, and append them after the loop
+    # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
+    xs.reserve(10)
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 51 runs over it (16)
+    # help: add the new elements to another list, and append them after the loop
+    # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
+    xs.shrinkToFit()
+xs.append(4.0)
+waiting := []
+# message at 10: list-type-unknown: `waiting` is given nothing before this, so its type is unknown here (7)
+# help: write its type, as in `waiting: List[f64] = []`
+for w in waiting:
+    print(w)
 # message at 12: number-doesnt-fit: `reserve` takes how many elements, 0 or more, but this is -3 (2)
 xs.reserve(-3)
 # message at 12: mismatched-types: `reserve` takes how many elements, a whole number, but this is a decimal (3)

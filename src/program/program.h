@@ -183,7 +183,8 @@ enum class Op : std::uint8_t {
     exitUnless,
     loopEnd,
     // `for i in r`: forStart (`first` the local, `second` the interval or range, of whole numbers), the body,
-    // loopEnd. The local takes the interval's whole numbers, or the range's points, in order.
+    // loopEnd. The local takes the interval's whole numbers, or the range's points, in order. Over a list, the local
+    // takes its elements in order, `third` the i64 local counting their positions.
     forStart,
     // Leave or restart the innermost loop.
     breakLoop,

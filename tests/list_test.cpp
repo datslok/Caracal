@@ -85,6 +85,47 @@ print(sum)
     CHECK_EQUAL(run.output, "190\n249750.0\n");
 }
 
+// `for x in xs` reads each element in order: decimals, whole numbers, bools, a written list, an empty one, a waiting
+// one the loop settles as a List[i64]; `_`, `break` and `continue` as in any loop. An element changed inside is read
+// when the loop gets to it.
+TEST(aLoopReadsEachElementInOrder) {
+    const ProgramRun run = buildAndRun("listLoop", R"(xs := [1.5, 2.5, 4.0]
+for x in xs:
+    print(x)
+total := 0.0
+for x in xs: total += x
+print(total)
+for n in [3, 1, 2, 5]:
+    if n == 1: continue
+    if n == 2: break
+    print(n)
+for flag in [true, false]: print(not flag)
+empty: List[f64] = []
+for e in empty: print(e)
+ns := []
+ns.append(1)
+ns.append(2)
+for n in ns: print(n + 9223372036854775805)
+for a in [1, 2]:
+    for b in [10, 20]:
+        print(a + b)
+count := 0
+for _ in xs: count += 1
+print(count)
+ys := [1, 2, 3]
+for y in ys:
+    ys[2] = 30
+    print(y)
+small: List[u8] = [200, 50]
+for s in small: print(s + s)
+)");
+    CHECK_EQUAL(
+        run.output,
+        "1.5\n2.5\n4.0\n8.0\n3\nfalse\ntrue\n9223372036854775806\n9223372036854775807\n11\n21\n12\n" "22\n3\n1\n2\n30" "\n");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with(runtimeError("200 + 200 doesn't fit in u8", 29, 25)));
+}
+
 // An index out of range stops the program (docs/design/errors.md), negative ones too: no position counts from the
 // end (docs/design/intervals.md).
 TEST(anIndexOutOfRangeStopsTheProgram) {

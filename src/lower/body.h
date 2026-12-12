@@ -55,6 +55,8 @@ private:
         llvm::BasicBlock* header;
         bool isFor = false;
         bool isRange = false;
+        // Over a list: `forVariable` is the counter of positions, `last` the length.
+        bool isList = false;
         bool isSigned = true;
         llvm::Value* forVariable = nullptr;
         llvm::Type* variableType = nullptr;
@@ -164,6 +166,7 @@ private:
     };
     Step stepOf(llvm::Value* step, program::Type stepType);
     void startFor(const program::Instruction& instruction);
+    void startListFor(const program::Instruction& instruction);
     void startRangeFor(const program::Instruction& instruction, bool isSigned);
     llvm::Value* stepOn(const OpenLoop& open, llvm::Value* current);
     void endLoop();

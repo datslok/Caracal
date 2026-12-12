@@ -243,3 +243,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Every print so far is one Windows write a piece, so a 1000-element list would take about 2000; the runtime lays the list out in a 4 KB buffer and writes it a chunk at a time, so a list costs a few writes.
 - One runtime printer per kind of element (signed, unsigned, bool, f64, f32, fixed decimals) over one template, so a program carries only the formatting its lists use; the runtime's object count test rose to 14.
 - Planted bugs caught: 14 of 14, among them a full buffer dropped unwritten, the last three one short, and an i8 read unsigned.
+
+### `for-in-list` (Dec 12 2026)
+
+- The user chose a list that can't change size inside a loop over it, refused while compiling (Rust's way), over looping over it as it was (Go, Swift: a hidden copy here) and visiting new elements (Python, Julia: the length read every round) ([research](research/LIST_LOOPS.md)).
+- The loop reads where the elements are and how many once, and each round loads the element at a hidden counter with no index check: nothing inside can change the length. Whether LLVM vectorises it waits for the benchmark, as nothing prints LLVM's code yet.
+- `append`, `reserve`, `clear` and `shrinkToFit` are refused, `reserve` and `shrinkToFit` too because they can move the elements; replacing a list variable was already `not-built-yet`. Changing an element stays allowed, read when the loop gets to it.
+- Planted bugs caught: 5 of 5, among them the counter never stepping (caught by the test's 10 s limit), one element too many, and a waiting list left unsettled.

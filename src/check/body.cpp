@@ -557,12 +557,21 @@ void BodyChecker::startBlock() {
         break;
     }
     case FrameKind::forLoop: {
-        const Operand over = pop();
+        Operand over = pop();
         context.scopes.open();
         const TypeRead element = loopElement(over);
         const std::uint32_t local = loopLocal(element, frame.ignoresElement);
-        const std::uint32_t interval = element ? materialize(over, over.type).value : 0;
-        emit({.op = Op::forStart, .type = element.value_or(Type::i64), .first = local, .second = interval});
+        const bool overList = element && context.program.types.isList(over.type);
+        if (overList && over.kind == OperandKind::local) {
+            frame.loopedList = over.id;
+        }
+        const std::uint32_t counter = overList ? addLocal({}, Type::i64, LocalRole::loopVariable).value : 0;
+        const std::uint32_t looped = element ? materialize(over, over.type).value : 0;
+        emit({.op = Op::forStart,
+              .type = element.value_or(Type::i64),
+              .first = local,
+              .second = looped,
+              .third = counter});
         ++loopDepth;
         blocks.push_back({.owner = BlockOwner::loop});
         return;
@@ -637,16 +646,21 @@ void BodyChecker::endIf() {
     statementReturns(frame.hasElse && frame.allBranchesReturn);
 }
 
-// What a `for` loop's variable is: the whole numbers of an interval, or a range's points, in its type; reported
-// otherwise.
-TypeRead BodyChecker::loopElement(const Operand& over) {
+// What a `for` loop's variable is: a list's elements, the whole numbers of an interval, or a range's points, in its
+// type; reported otherwise. Looping over a waiting list reads it, which settles it.
+TypeRead BodyChecker::loopElement(Operand& over) {
     if (const std::expected<void, ErrorCause> value = isValue(over); !value) {
         return std::unexpected(value.error());
     }
     const std::optional<Type> type = typeOf(over);
     if (type && context.program.types.isList(*type)) {
-        return std::unexpected(
-            context.reportError(diagnostics::Kind::notBuiltYet, over.span, "a `for` loop over a list isn't built yet"));
+        if (const std::optional<ErrorCause> told = readWaiting(over, false, over.span)) {
+            return std::unexpected(*told);
+        }
+        if (over.kind == OperandKind::local) {
+            over.type = body().locals[program::LocalId{.value = over.id}].type;
+        }
+        return context.program.types.shape(over.type).element;
     }
     if (!type || !program::isBuilt(*type) || context.program.types.hasParts(*type)) {
         return std::unexpected(
@@ -677,6 +691,21 @@ std::uint32_t BodyChecker::loopLocal(TypeRead element, bool ignored) {
     const Operand binding = pop();
     const base::NameId name{.value = binding.id};
     return mayDefine(name, binding.span, nullptr) ? add(name, binding.span.start).value : 0;
+}
+
+// A list can't change size inside a loop over it (the user's rule, docs/design/lists.md): the loop keeps where its
+// elements are and how many.
+std::expected<void, ErrorCause> BodyChecker::refuseIfLooped(std::uint32_t list, base::Span span) {
+    const auto looping = std::ranges::find_if(frames, [&](const Frame& frame) { return frame.loopedList == list; });
+    if (looping == frames.end()) {
+        return {};
+    }
+    const std::string_view name = context.names.text(body().locals[program::LocalId{.value = list}].name);
+    return std::unexpected(context.reportError(
+        diagnostics::Kind::resizedInLoop, span,
+        std::format("`{}` can't change size while the loop on line {} runs over it", name, context.lineOf(looping->at)),
+        {{.text = "add the new elements to another list, and append them after the loop"},
+         {.text = std::format("to visit the new elements too, loop by position, as in `while i < len({})`", name)}}));
 }
 
 void BodyChecker::endLoop() {

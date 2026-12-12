@@ -1105,6 +1105,10 @@ llvm::Value* BodyLowerer::makeRange(const program::Instruction& instruction) {
 void BodyLowerer::startFor(const program::Instruction& instruction) {
     const Type element = instruction.type;
     const bool isSigned = !isUnsigned(element);
+    if (parts.program.types.isList(typeOfValue(instruction.second))) {
+        startListFor(instruction);
+        return;
+    }
     if (parts.program.types.shape(typeOfValue(instruction.second)).kind == program::BuiltKind::range) {
         startRangeFor(instruction, isSigned);
         return;
@@ -1167,6 +1171,35 @@ void BodyLowerer::startRangeFor(const program::Instruction& instruction, bool is
     enter(body);
 }
 
+// `for x in xs`: where the elements are and how many are read once, as the list can't change size inside the loop
+// (docs/design/lists.md); each round reads the element at the counter, which never reaches the length, so no check.
+void BodyLowerer::startListFor(const program::Instruction& instruction) {
+    llvm::Value* list = valueOf(instruction.second);
+    llvm::Value* elements = builder.CreateExtractValue(list, 0);
+    llvm::Value* length = builder.CreateExtractValue(list, 1);
+    llvm::Value* counter = slotOf(instruction.third);
+    builder.CreateStore(builder.getInt64(0), counter);
+    llvm::BasicBlock* header = newBlock("for");
+    loops.push_back({.next = newBlock("step"),
+                     .exit = newBlock("endFor"),
+                     .header = header,
+                     .isFor = true,
+                     .isList = true,
+                     .forVariable = counter,
+                     .variableType = builder.getInt64Ty(),
+                     .last = length});
+    builder.CreateBr(header);
+    enter(header);
+    llvm::Value* position = builder.CreateLoad(builder.getInt64Ty(), counter);
+    llvm::BasicBlock* body = newBlock("body");
+    builder.CreateCondBr(builder.CreateICmpULT(position, length), body, loops.back().exit);
+    enter(body);
+    llvm::Value* address = builder.CreateInBoundsGEP(parts.types.of(instruction.type), elements, position);
+    llvm::Value* element =
+        parts.types.isLarge(instruction.type) ? address : builder.CreateLoad(parts.types.of(instruction.type), address);
+    store(element, instruction.type, slotOf(instruction.first));
+}
+
 // The next whole number or point: short of the last, so it fits. A range's step size may read as negative in a signed
 // type, so its sum only wraps, giving the point exactly.
 llvm::Value* BodyLowerer::stepOn(const OpenLoop& open, llvm::Value* current) {
@@ -1182,7 +1215,12 @@ void BodyLowerer::endLoop() {
     const OpenLoop open = loops.back();
     loops.pop_back();
     builder.CreateBr(open.next);
-    if (open.isFor) {
+    if (open.isList) {
+        enter(open.next);
+        llvm::Value* position = builder.CreateLoad(open.variableType, open.forVariable);
+        builder.CreateStore(builder.CreateNUWAdd(position, builder.getInt64(1)), open.forVariable);
+        builder.CreateBr(open.header);
+    } else if (open.isFor) {
         enter(open.next);
         llvm::Value* current = builder.CreateLoad(open.variableType, open.forVariable);
         llvm::BasicBlock* step = newBlock("stepOn");
