@@ -225,6 +225,30 @@ print(ns[0] // 2)
     CHECK_EQUAL(run.exitCode, leakExitCode);
 }
 
+// `v := [0, 0]`, written whole numbers only, waits as `[]` does (the user's choice, docs/design/lists.md): a decimal
+// or typed value settles it, a read makes it a List[i64], and so does nothing.
+TEST(aListOfWrittenWholeNumbersWaitsForItsType) {
+    const ProgramRun run = buildAndRun("listWrittenWaiting", R"(v := [0, 0]
+v.append(2.5)
+print(len(v), v[0], v[2])
+ws := [1, 2]
+print(ws[0] + ws[1])
+bs := [1, 2]
+b: u8 = 250
+bs.append(b)
+print(bs[2])
+cs := [-1, 3]
+print(len(cs))
+)");
+    CHECK_EQUAL(run.output, "3 0.0 2.5\n3\n250\n2\n");
+    const std::string v = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:1:6\n";
+    const std::string ws = "caracal: never freed: 1 block, 64 bytes, a List[i64] made at program.car:4:7\n";
+    const std::string bs = "caracal: never freed: 1 block, 64 bytes, a List[u8] made at program.car:6:7\n";
+    const std::string cs = "caracal: never freed: 1 block, 64 bytes, a List[i64] made at program.car:10:7\n";
+    CHECK(run.errors.starts_with(v + ws + bs + cs));
+    CHECK_EQUAL(run.exitCode, leakExitCode);
+}
+
 // An empty list has no element to read.
 TEST(anEmptyListHasNoPositions) {
     const ProgramRun run = buildAndRun("listEmptyIndex", R"(xs: List[f64] = []
