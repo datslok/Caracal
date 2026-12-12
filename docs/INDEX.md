@@ -62,6 +62,7 @@
 | [research/STRUCT_BLANKS.md](research/STRUCT_BLANKS.md) | Structs with a blank, `Pair[T]`: how others build them, and the plan |
 | [research/LISTS.md](research/LISTS.md) | Building `List[T]`: layout, growth, memory with no C library, index checks, literals, freeing, leak reports, printing, bools |
 | [research/LIST_ROOM.md](research/LIST_ROOM.md) | A list's room in eight languages: `reserve` a total or more, exact or rounded, `clear`, shrinking |
+| [research/LIST_LOOPS.md](research/LIST_LOOPS.md) | Looping over a list in seven languages: what growing it inside its own loop does, and what it costs |
 | [research/ALLOCATOR.md](research/ALLOCATOR.md) | Our own allocator: the system's page calls, Zig's slabs, mimalloc, Odin's draft, catching double frees; the options |
 | [research/LEAK_STACKS.md](research/LEAK_STACKS.md) | Where a leaked block was made: Zig's, ASan's and Odin's records; a stack's cost on Windows, measured; the options |
 | [research/GENERICS.md](research/GENERICS.md) | Generics: a function checked where it is written, what stands for `T`, printing, `==` and written numbers on a `T` |
