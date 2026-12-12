@@ -1,0 +1,34 @@
+# An empty list waiting for its type (docs/design/lists.md): settled by its first typed use; the errors.
+heights := []
+heights.append(0)
+y := heights[0]
+# message at 16: mismatched-types: `heights` became a List[i64] on line 4, but this is a decimal (3)
+heights.append(2.5)
+weights := []
+weights.append(1.5)
+# message at 16: mismatched-types: `weights` became a List[f64] on line 8, but this is a bool (4)
+weights.append(true)
+# message at 1: list-type-unknown: `unused` is never given anything, so its type is unknown (6)
+# help: write its type, as in `unused: List[f64] = []`
+unused := []
+print(len(unused))
+empty := []
+# message at 6: list-type-unknown: `empty` is given nothing before this, so its type is unknown here (8)
+# help: write its type, as in `empty: List[f64] = []`
+z := empty[0]
+small := []
+# message at 14: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+# help: line 24 makes `small` a List[u8]
+small.append(300)
+tiny: u8 = 1
+small.append(tiny)
+marks := []
+marks[0] = true
+# message at 14: mismatched-types: `marks` became a List[bool] on line 26, but this is a whole number (1)
+marks.append(1)
+tally(n: i64) -> i64 :=
+    # message at 5: list-type-unknown: `seen` is never given anything, so its type is unknown (4)
+    # help: write its type, as in `seen: List[f64] = []`
+    seen := []
+    return n
+print(tally(1))

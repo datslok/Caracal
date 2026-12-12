@@ -1,12 +1,13 @@
 # Lists so far (docs/design/lists.md): written, kept in a variable, read by position and `len`; the rest waits.
 xs := [1.0, 2.0, 3.0]
-# message at 7: not-built-yet: an empty list waiting for its type isn't built yet; write it, as in `xs: List[f64] = []` (2)
+# message at 1: list-type-unknown: `ys` is never given anything, so its type is unknown (2)
+# help: write its type, as in `ys: List[f64] = []`
 ys := []
-# message at 11: not-built-yet: an empty list waiting for its type isn't built yet; write it, as in `xs: List[f64] = []` (2)
+# message at 11: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
 print(len([]))
 # message at 16: mismatched-types: `notList` is an f64, but this is an empty list (2)
 notList: f64 = []
-# message at 11: not-built-yet: an empty list waiting for its type isn't built yet; write it, as in `xs: List[f64] = []` (2)
+# message at 11: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
 inner := [[]]
 # message at 12: mismatched-types: a list's elements share one type, but this is a bool and the first a whole number (4)
 bad := [1, true]

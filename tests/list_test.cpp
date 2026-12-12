@@ -188,6 +188,43 @@ print(len(none))
     CHECK_EQUAL(run.exitCode, leakExitCode);
 }
 
+// `results := []` waits for its type (the user's rule, docs/design/lists.md): its first typed element or decimal
+// settles it, written numbers before it then taking that type; only written numbers make it a List[i64]; reading an
+// element settles it too. Each is reported with the type it took.
+TEST(anEmptyListWaitsForItsType) {
+    const ProgramRun run = buildAndRun("listWaiting", R"(results := []
+print(len(results))
+results.append(0)
+for i in 1 .. 3:
+    results.append(i * 0.5)
+print(len(results), results[0], results[3])
+counts := []
+counts.append(1)
+counts.append(2)
+print(len(counts))
+heights := []
+heights.append(0)
+heights[0] = 2.5
+print(heights[0])
+bytes := []
+bytes.append(1)
+b: u8 = 200
+bytes.append(b)
+print(bytes[0] + bytes[1])
+ns := []
+ns.append(3)
+print(ns[0] // 2)
+)");
+    CHECK_EQUAL(run.output, "0\n4 0.0 1.5\n2\n2.5\n201\n1\n");
+    const std::string results = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:1:12\n";
+    const std::string counts = "caracal: never freed: 1 block, 64 bytes, a List[i64] made at program.car:7:11\n";
+    const std::string heights = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:11:12\n";
+    const std::string bytes = "caracal: never freed: 1 block, 64 bytes, a List[u8] made at program.car:15:10\n";
+    const std::string ns = "caracal: never freed: 1 block, 64 bytes, a List[i64] made at program.car:20:7\n";
+    CHECK(run.errors.starts_with(results + counts + heights + bytes + ns));
+    CHECK_EQUAL(run.exitCode, leakExitCode);
+}
+
 // An empty list has no element to read.
 TEST(anEmptyListHasNoPositions) {
     const ProgramRun run = buildAndRun("listEmptyIndex", R"(xs: List[f64] = []
