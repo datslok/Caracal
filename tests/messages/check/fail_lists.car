@@ -43,8 +43,26 @@ got := xs.append
 # help: did you mean `append`?
 # fix maybe: 4 (5) "append"
 xs.apend(1.0)
-# message at 8: not-built-yet: writing a list's type isn't built yet (9)
-typed: List[f64] = [1.0]
+# These are fine: a list's type written, its written numbers taking the element type.
+typed: List[f64] = [1, 2]
+# message at 7: not-a-type: `List` needs the type of its elements, as in `List[f64]` (4)
+bare: List = [1.0]
+# message at 16: not-a-type: `List` takes one type, as in `List[f64]` (3)
+two: List[f64, i64] = [1.0]
+# message at 13: not-a-type: a list's label is a type, as in `List[f64]` (1)
+label: List[3] = [1.0]
+# message at 14: not-built-yet: a list of tuples isn't built yet (10)
+pairs2: List[(f64, f64)] = [1.0]
+# message at 14: not-built-yet: a list of lists isn't built yet (9)
+lists2: List[List[f64]] = [1.0]
+# message at 20: mismatched-types: `wrong` is a List[f64], but this is a List[bool] (6)
+wrong: List[f64] = [true]
+# message at 20: mismatched-types: `whole` is a List[i64], but this is a list of decimals (8)
+whole: List[i64] = [1, 2.5]
+# message at 21: mismatched-types: `flags` is a List[bool], but this is a list of whole numbers (3)
+flags: List[bool] = [1]
+# message at 23: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+small: List[u8] = [1, 300]
 # message at 12: not-built-yet: a list of lists isn't built yet (5)
 nested := [[1.0]]
 # message at 11: not-built-yet: a list of tuples isn't built yet (6)
@@ -60,10 +78,10 @@ pick := xs if true else xs
 # These are fine: a written number takes the type the others share, and `last` is the last position.
 mixed := [1, 2.5]
 print(len(mixed), xs[last], xs[last - 1], [5, 6][0])
-# message at 10: not-built-yet: writing a list's type isn't built yet (9)
+# message at 10: not-built-yet: writing a list's type outside a function's body isn't built yet (9)
 sumOf(v: List[f64]) := v[0]
 Cloud := struct
-    # message at 14: not-built-yet: writing a list's type isn't built yet (9)
+    # message at 14: not-built-yet: writing a list's type outside a function's body isn't built yet (9)
     heights: List[f64]
 # message at 15: not-built-yet: `in` on a list isn't built yet (2)
 found := 3 in xs

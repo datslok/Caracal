@@ -351,8 +351,8 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] The runtime's growing (`lists.cpp`); a checked run's new block keeps the list's leak line and stack
             - [x] The checker's `xs.append(v)` and its lowering, the growing out of the loop's fast path
         - [ ] `[]` settled by later use, a written number waiting; `xs: List[f64] = []` written; the errors
-            - [ ] `List[f64]` written as a variable's type
-            - [ ] `[]` taking the type it meets; an empty list has no block, a checked run's keeps its line in the pointer
+            - [x] `List[f64]` written as a variable's type; a written list, `[0, 1]`, waits and takes the type it meets: `list-type-written`
+            - [ ] `[]`, a written list with no elements; an empty list has no block, a checked run's keeps its line in the pointer
             - [ ] `results := []` waits: settled by `append` or `xs[i] = v`, earlier written numbers then retyped; the errors
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, heap.md)
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
