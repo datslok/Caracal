@@ -44,7 +44,7 @@
 | [learn/12-interfaces.md](learn/12-interfaces.md) | Lesson 12: interfaces, `implements`, a field asked for, `ThisType` |
 | [learn/13-blanks.md](learn/13-blanks.md) | Lesson 13: `[T: Ordered]`, `Pair[T]`, a method's `where` |
 | [MISTAKES.md](MISTAKES.md) | Mistakes in Claude's work that can still happen, each counted; at 3, a rule, skill or hook against it |
-| [MISTAKES_FIXED.md](MISTAKES_FIXED.md) | Mistakes a hook, check or test now stops, and which one |
+| [MISTAKES_FIXED.md](MISTAKES_FIXED.md) | Mistakes a hook, check, test or compiler now stops, and which one |
 | [research/LANGUAGE_PLAN.md](research/LANGUAGE_PLAN.md) | Research plan: how other languages solved the same problems |
 | [research/FACT_CHECK.md](research/FACT_CHECK.md) | The design docs' claims about other languages, each checked with a source |
 | [research/RUNTIME_OBJECTS.md](research/RUNTIME_OBJECTS.md) | The runtime as machine code made once: how Rust, Go, Zig, Swift, Odin, Julia and Roc ship theirs; what lld takes; what it won for decimals and `sin` |

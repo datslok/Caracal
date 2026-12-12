@@ -217,3 +217,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by a test of where the free goes, not by running programs: `bs[0].grow()` as the list's last use freed it just before the call.
 - The list of every instruction's operands was kept twice, for frees and for large values; now once, in `operands.h`.
 - Planted bugs: 6 of 8 caught at first. The two missed were gaps in the tests (elements written while the list moved were never read; every nested part changed was the first), now closed.
+
+### `docs-only-suite` (Dec 12 2026)
+
+- The user asked whether a docs change needs the whole suite. It doesn't: `docs/learn/` is the only docs folder a C++ test opens or the build embeds, found by grepping the tests and CMake files.
+- The script decides, not Claude, and from the whole branch: the last commit alone would miss code committed before it.
+- On `main` everything runs: a doc being edited there would otherwise hide code nobody tested.
+- The user's rule with it: a mistake a compiler refuses counts as fixed, so two lines at 3 moved to the fixed file, taken names and error values without a message.
+- Planted bugs caught: 8 of 8.
