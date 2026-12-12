@@ -318,6 +318,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Decided: a block's size is handed in when freed, nothing stored beside it (memory.md): `research-allocator`
             - [x] Decided: each 64 KB chunk keeps its own free list and count (memory.md): `research-allocator`
             - [x] Decided: three kinds, small and middle blocks from chunks, big ones from the system (memory.md): `research-allocator`
+            - [x] Decided: an empty chunk goes back once a few of its kind are spare, counted (memory.md): `research-allocator`
     - [ ] Its leak report in test builds: each block never freed, its size, type and a short stack (memory.md)
     - [ ] Lists: `[1, 2.5]`, `[]` settled by later use, `append`, `len`, `xs[i]` checked; ×2 growth, 64-byte start (lists.md)
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
