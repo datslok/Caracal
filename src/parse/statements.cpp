@@ -13,6 +13,9 @@ bool Parser::parseStatement() {
     if (const std::optional<lex::TokenIndex> symbol = operatorDefined()) {
         return parseOperatorDefinition(*symbol);
     }
+    if (failIfKeywordNamed()) {
+        return false;
+    }
     switch (kind()) {
     case lex::TokenKind::underscore: {
         const lex::TokenKind next = kindAt(current + 1);
@@ -1019,7 +1022,8 @@ bool Parser::parseRequirement() {
             return parseTypedField();
         }
         fail(diagnostics::Kind::interfaceLine,
-             "expected a method, as in `area(self) -> f64`, or a field, as in `radius: f64`");
+             "expected a method, as in `area(self) -> f64`, or a field, as in `radius: f64`",
+             keywordHelp(diagnostics::Kind::expectedName));
         return false;
     }
     if (symbol && kind() == lex::TokenKind::leftSquare) {
@@ -1053,6 +1057,9 @@ bool Parser::parseRequirement() {
 // A struct's line: `x: f64` or `x: f64 = 0.0`, read as a parameter is, or a method, read as a function is.
 bool Parser::parseField() {
     statementStart = here();
+    if (failIfKeywordNamed()) {
+        return false;
+    }
     if (kind() == lex::TokenKind::implementsKeyword) {
         return parseImplements();
     }

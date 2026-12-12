@@ -189,3 +189,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user asked for their Witcher4Lore skill `plan-change` here, used every time the plan changes or a new feature is planned: the ask restated, decisions looked up, contradictions and everything touched listed, then presented, nothing built until they agree.
 - Changed for Caracal: it looks through `docs/design/` and the roadmap, and adds the research (rule 2), what the cost grows with (rule 8), one decision at a time (rule 1), and going back to the plan when building shows it wrong.
+
+### `keyword-as-name` (Dec 12 2026)
+
+- The first plan through the `plan-change` skill. Trying 16 lines first showed the gap was wider than `const keep`: none of them said the word is a keyword, and `last := 3` talked of list positions.
+- The help depends on the token after the word. Without that, a feature not built yet, `import math` or `mut xs[1]`, would be told its keyword can't be a name.
+- A try of odd lines found what the tests hadn't: `const := 4` blamed `const`, though the name was missing, and an interface's field got no help. Both fixed and tested.
+- Planted bugs caught: 9 of 9, one only after its test line was made stricter.

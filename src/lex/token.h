@@ -100,6 +100,10 @@ enum class TokenKind : std::uint8_t {
     checkKeyword,
 };
 
+constexpr bool isKeyword(TokenKind kind) {
+    return kind >= TokenKind::ifKeyword;
+}
+
 // How a symbol or keyword is written (`+`, `and`), for messages; empty for names, numbers and the rest.
 std::string_view spelling(TokenKind kind);
 

@@ -5,6 +5,7 @@ add_library(parse STATIC
     choice.cpp
     unnamed.cpp
     expression.cpp
+    keyword_names.cpp
     precedence.cpp
 )
 target_link_libraries(parse PUBLIC lex)
