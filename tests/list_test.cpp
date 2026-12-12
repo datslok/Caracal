@@ -92,6 +92,35 @@ print(xs[i])
         runtimeError("index 18446744073709551615 is out of range for a list of length 3", 3, 9)));
 }
 
+// `xs[i] = v` changes an element, `+=` and the like too, a written whole number becoming the list's decimal.
+TEST(anElementIsChanged) {
+    const ProgramRun run = buildAndRun("listElementChanged", R"(xs := [1.5, 2.5, 4.0]
+xs[0] = 10.0
+xs[last] += 1
+i := 1
+xs[i] *= 2
+xs[i - 1] -= 3
+ns := [1, 2]
+ns[1] = 7
+flags := [true, false]
+flags[1] = true
+print(xs[0], xs[1], xs[2], ns[0], ns[1], flags[1])
+xs[2] = 3
+print(xs[2])
+)");
+    CHECK_EQUAL(run.output, "7.0 5.0 5.0 1 7 true\n3.0\n");
+}
+
+// A position out of range stops a change as it stops a read, nothing written.
+TEST(changingAnElementOutOfRangeStopsTheProgram) {
+    const ProgramRun run = buildAndRun("listChangePast", R"(xs := [1.0, 2.0, 3.0]
+i := 3
+xs[i] = 5.0
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with(runtimeError("index 3 is out of range for a list of length 3", 3, 3)));
+}
+
 namespace {
 
 // The functions the program's module calls by name, and the libraries it imports.

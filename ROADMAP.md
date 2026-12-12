@@ -346,6 +346,10 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Lists: `[]` settled by later use, `append`, `xs[i] = v`; ×2 growth, 64-byte start (lists.md)
         - [x] Decided: a written number waits, `append(0)` then `append(h)` a `List[f64]` (lists.md): `growing-lists`
         - [x] Decided: a grown list's leak line is the line that made the list (heap.md): `growing-lists`
+        - [ ] `xs[i] = v` and `xs[i] += v` change an element, the position checked as when read
+        - [ ] `xs.append(v)`: a full list's room doubled, the elements copied, the old block freed
+        - [ ] A grown list's new block keeps the old one's leak line, in checked runs only
+        - [ ] `[]` settled by later use, a written number waiting; `xs: List[f64] = []` written; the errors
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, heap.md)
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
     - [ ] Memory freed after its last use; a type's own cleanup at its block's end (memory.md)
