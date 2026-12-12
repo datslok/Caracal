@@ -491,6 +491,19 @@ class Formatting(unittest.TestCase):
             self.assertEqual(source.read_bytes(),
                              b"int f(int a) {\n    if (a) {\n        return 1;\n    }\n    return 2;\n}\n")
 
+    # A word split across string literals, as clang-format leaves a long one (MISTAKES.md), is shown to Claude once
+    # the file is formatted, with its line, so it is rewritten at once, not found later in a test's output.
+    def test_a_split_word_is_shown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            shutil.copy(REPO_ROOT / ".clang-format", Path(folder) / ".clang-format")
+            source = Path(folder) / "src" / "a.cpp"
+            source.parent.mkdir()
+            source.write_bytes(b'int x;\nconst char* text = "carac" "al";\n')
+            event = {"tool_name": "Write", "tool_input": {"file_path": str(source)}}
+            result = run_hook("format", event, project=folder)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("a.cpp:2: a word split across string literals", result.stderr)
+
     # Files not ours to format, and paths that are not files, are left alone.
     def test_other_files_are_left_alone(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -547,6 +560,19 @@ class FormattingChangedFiles(unittest.TestCase):
             self.assertEqual((root / "src" / "new.h").read_bytes(), formatted)
             self.assertEqual((root / "src" / "kept.cpp").read_bytes(), unformatted)
             self.assertEqual((root / "src" / "new.py").read_bytes(), b"x=1\n")
+
+    # A script's edit leaving a word split across string literals is shown as an Edit's is.
+    def test_a_split_word_in_a_changed_file_is_shown(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            shutil.copy(REPO_ROOT / ".clang-format", root / ".clang-format")
+            (root / "src").mkdir()
+            subprocess.run(["git", "init", "-q", folder], check=True)
+            (root / "src" / "new.cpp").write_bytes(b'const char* text = "never fr" "eed";\n')
+            event = {"tool_name": "Bash", "tool_input": {"command": "python edit.py"}}
+            result = run_hook("changed-format", event, project=folder)
+            self.assertEqual(result.returncode, 2)
+            self.assertIn("new.cpp:1: a word split across string literals", result.stderr)
 
 
 class ClaudesRuns(unittest.TestCase):
