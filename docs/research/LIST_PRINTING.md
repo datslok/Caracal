@@ -20,10 +20,20 @@ Part of [the research](../INDEX.md), for `print(ps)` on a list of structs or tup
 - **Pasting back** (structs.md) works with a line an element, but not with a comma after the last one: `[1, 2,]` is a syntax error (tried Dec 12 2026), so a printed list can't end with one.
 - **The summary past 1000 elements** (lists.md) was decided so a forgotten `print` doesn't flood the terminal; a thousand structs a line each would.
 
+## A list of lists
+
+For `print(grid)`, checked Dec 13 2026.
+
+- **numpy** always prints a row a line, its numbers lined up in columns, even 4 rows of 3: `[[ 0  1  2]`, ` [ 3  4  5]`, … ([quickstart][np-quick]). Too large, it "only prints the corners": the first and last 3 rows, and 3 numbers at each end of a row. Its 1000 counts every number of the array, not its rows ([set_printoptions][np-print]).
+- **Python's `print`** writes `[[1, 2], [3, 4]]` on one line whatever its length *(from memory)*; `pprint` breaks it only past 80 characters ([pprint][py-pprint]).
+- **What today's rules would do alone:** a 1000 by 1000 grid shows 6 rows past 50, but each of them whole, as a row of 1000 isn't past 1000: 6000 numbers.
+- **The maths grid,** `d[i, j]`, one block with a shape ([lists](../design/lists.md)), is another type; a list of lists is for rows of different lengths.
+
 [py-pprint]: https://docs.python.org/3/library/pprint.html
 [node]: https://nodejs.org/api/util.html
 [rs-fmt]: https://doc.rust-lang.org/std/fmt/index.html
 [jl-arrays]: https://docs.julialang.org/en/v1/manual/arrays/
+[np-quick]: https://numpy.org/doc/stable/user/quickstart.html#printing-arrays
 [np-rec]: https://numpy.org/doc/stable/user/basics.rec.html
 [np-print]: https://numpy.org/doc/stable/reference/generated/numpy.set_printoptions.html
 [pd-options]: https://pandas.pydata.org/docs/user_guide/options.html
