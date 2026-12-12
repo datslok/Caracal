@@ -1,6 +1,6 @@
 # The allocator
 
-Covers: `src/runtime/allocator.h`, `src/runtime/allocator.cpp`, `src/runtime/leak_report.h`, `src/runtime/leak_report.cpp`, `src/runtime/windows_pages.cpp`, `src/lower/heap.cpp`, `tests/allocator_test.cpp`
+Covers: `src/runtime/allocator.h`, `src/runtime/allocator.cpp`, `src/runtime/leak_report.h`, `src/runtime/leak_report.cpp`, `src/runtime/leak_stacks.h`, `src/runtime/leak_stacks.cpp`, `src/runtime/windows_pages.cpp`, `src/lower/heap.cpp`, `tests/allocator_test.cpp`, `tests/leak_stacks_test.cpp`, `tests/test_heap.h`
 
 How Caracal's own allocator divides the pages it gets from the system, and how a program makes its heap. What was decided and why: [memory.md](../design/memory.md); how others do it: [ALLOCATOR.md](../research/ALLOCATOR.md). Built as machine code once, like the printer ([runtime.md](runtime.md)).
 
@@ -16,7 +16,15 @@ How Caracal's own allocator divides the pages it gets from the system, and how a
 - **Each making place gets a number** on first use (`Runtime::allocate`), kept in `leakPlaces`, a map ordered by source position, then by its text ("a List[f64] made at sim.car:3:11"), so a generic function made for two types is two places. Only the checked call takes it.
 - **`caracal.leakPlaces`,** written after every body is lowered: the count, then each place's number and text in the map's order, which is source order, then the texts (`leak_report.h`).
 - **At the end** (`Runtime::endHeap`), after the script returns: `caracalReportLeaks` counts the live blocks by place (`caracalCountLeaks`), in memory from the page source given back after, and writes a line for each leaking place to standard error, counts grouped by three as the stack's are. The program then exits with 102 if anything leaked (`leakExitCode`), else 0. A run stopped by an error never gets there.
+- **Without `leakStacks`** the report ends with how to see the stacks: "run again with --set leakStacks=true" (`leakStacksHint`).
 - **A plain heap** has no records, so no report and no table.
+
+## The leak report's stacks
+
+- **`leakStacks` on** (off by default, `lower::Options`), the program's start calls `caracalHeapTraceStacks`, after `caracalHeapStart`, with Windows' walking calls, the stack table and the image's base, which the heap copies into its `StackTracing`. A plain heap ignores the setting.
+- **Each checked block's capture** (`leakStackNumber`): `RtlCaptureContext`, then a walk keeping only the addresses the table names (`frameAt`), so the runtime's and Windows' frames take none of the six (`leakStackCalls`); a seventh, if there is one, says the program's calls went further out.
+- **Each different stack is stored once** (`LeakStackStore`): slots by hash, open addressing, and the stacks in the order first seen, 64 bytes each, in pages from the source, doubled when half full; the block's record keeps the stack's number. A million blocks from one loop hold one stack, so the memory grows with the stacks.
+- **The report** counts the live blocks by stack (`caracalCountLeakStacks`), sorts the leaked ones by their place's position in the table, then line by line through the named frames, file, line, column and name, by heapsort (no C library); stacks that print alike compare equal and make one line. Each line names the function the place is in, then "called from" lines as an error's stack, then "… calls further out not kept …" when cut. Named by the stack printer's own pieces (`stack_lines.h`).
 
 ## The calls
 
@@ -53,7 +61,7 @@ How Caracal's own allocator divides the pages it gets from the system, and how a
 `caracalAllocateChecked` and `caracalFreeChecked`, one template with the plain calls, so the checks cost nothing when off.
 
 - **A record per block** in a table by address, open addressing, doubled when half full, its memory straight from the page source. A free finds its record: none is `notABlock`, a freed one `doubleFree`, another size `wrongSize`; the free then does nothing.
-- **The place that made it:** the checked call's third argument, kept in the record as one more than the place's number (0 once freed), so the record stays 24 bytes.
+- **The place that made it:** the checked call's third argument, kept in the record as one more than the place's number (0 once freed), beside its stack's number plus one (0 without `leakStacks`), two 32-bit words, so the record stays 24 bytes.
 - **Poison:** a freed block is filled with `0xDE`, all but its link. Handed out again, it is read a word at a time; a changed word is `writtenAfterFree`. A link pointing outside its chunk is too, and the rest of that list is dropped.
 - **A spare is checked when it is taken,** only the blocks it handed out, each already poisoned. The cost grows with what was used, not with the chunk: poisoning whole 4 MB chunks made a 24 KB block's make-and-free 120 µs.
 - **Blocks never handed out are not checked,** nor a block of an older size past a reused chunk's new blocks.

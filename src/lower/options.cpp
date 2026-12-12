@@ -11,6 +11,8 @@ void visit(Options& options, base::SettingsVisitor& visitor) {
                   options.largestValueNumbers, {.min = 0, .max = 1 << 20});
     visitor.field("checkedHeap", "Checks the heap and reports leaks; on for run and test, off for build",
                   options.checkedHeap);
+    visitor.field("leakStacks", "With checkedHeap, the leak report shows the calls that made each leaked block",
+                  options.leakStacks);
 }
 
 } // namespace lower

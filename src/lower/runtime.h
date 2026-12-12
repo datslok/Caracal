@@ -31,8 +31,8 @@ inline constexpr std::string_view errorStart = "error at run time: ";
  */
 class Runtime {
 public:
-    Runtime(llvm::Module& module, WindowsCalls& windows, bool checkedHeap)
-        : module(module), windows(windows), checkedHeap(checkedHeap) {}
+    Runtime(llvm::Module& module, WindowsCalls& windows, bool checkedHeap, bool leakStacks)
+        : module(module), windows(windows), checkedHeap(checkedHeap), leakStacks(leakStacks) {}
 
     // Prints a whole number, widened to an i64, and a line's end if asked; unsigned, its bits read as a u64.
     void printInteger(llvm::IRBuilder<>& builder, llvm::Value* number, bool isSigned, bool lineEnd);
@@ -182,12 +182,16 @@ private:
     llvm::GlobalVariable* heap();
     llvm::Function* defineOutOfMemory();
     llvm::Function* defineHeapBroken();
+    // With leakStacks: from the start, each block the heap makes keeps the calls that made it.
+    void traceStacks(llvm::IRBuilder<>& start);
     // caracal.leakPlaces: every place's number and text in the report's order (src/runtime/leak_report.h).
     llvm::GlobalVariable* defineLeakPlaces();
 
     llvm::Module& module;
     WindowsCalls& windows;
     bool checkedHeap;
+    // With checkedHeap: each block keeps the calls that made it, for the leak report.
+    bool leakStacks;
     bool usesLibrary = false;
     llvm::Function* integerWriter = nullptr;
     llvm::Function* decimalWriter = nullptr;

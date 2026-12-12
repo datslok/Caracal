@@ -7,6 +7,8 @@
  * it. Everything a heap needs is in its Heap, passed to every call, so tests can run many at once.
  */
 
+#include "runtime/stack_table.h"
+
 namespace runtime {
 
 using Size = decltype(sizeof(0));
@@ -71,6 +73,17 @@ using HeapBroken = void (*)(void* context, HeapProblem problem, const void* bloc
 
 struct Chunk;
 struct BlockRecords;
+struct LeakStackStore;
+
+// A test build's stacks, with the leakStacks setting (src/runtime/leak_stacks.h): Windows' calls to walk them, the
+// program's table to keep only its own code's addresses, and where they are stored, null before the first. Off while
+// walking.captureContext is null.
+struct StackTracing {
+    StackWalking walking;
+    const StackTable* table;
+    unsigned long long imageBase;
+    LeakStackStore* store;
+};
 
 // The blocks one place made and never freed, for the leak report.
 struct LeakCount {
@@ -98,6 +111,7 @@ struct Heap {
     unsigned int spareMiddleCount;
     // A test build's record of every block it handed out, or null before the first.
     BlockRecords* records;
+    StackTracing tracing;
 };
 
 extern "C" {
@@ -124,6 +138,9 @@ void caracalFreeChecked(Heap* heap, void* block, Size bytes);
 // A test build's blocks still live, counted by the place that made them: counts[place] for each place below
 // placeCount, which the caller zeroes first. Bytes are those asked for.
 void caracalCountLeaks(const Heap* heap, LeakCount* counts, unsigned int placeCount);
+
+// The same by the stack that made them, with leakStacks: counts[stack] for each stack below stackCount.
+void caracalCountLeakStacks(const Heap* heap, LeakCount* counts, unsigned int stackCount);
 
 // Gives every chunk back to the system: the spares, and those still holding blocks, which the heap's owner has
 // stopped using. For the tests; a program's pages go back when it ends.

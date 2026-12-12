@@ -174,7 +174,37 @@ print(first() + xs[0])
     const std::string fromLoop =
         "caracal: never freed: 1,000 blocks, 64,000 bytes in all, each a List[i64] made at program.car:5:13\n";
     const std::string fromScript = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:6:7\n";
-    CHECK_EQUAL(run.errors, fromFirst + fromLoop + fromScript);
+    const std::string hint = "caracal: run again with --set leakStacks=true to see the calls that made them\n";
+    CHECK_EQUAL(run.errors, fromFirst + fromLoop + fromScript + hint);
+    CHECK_EQUAL(run.exitCode, leakExitCode);
+}
+
+// With `leakStacks`, each leaking place also shows the calls that made its blocks, a line per place and stack, the
+// stacks in source order (docs/design/memory.md); no line on how to see them.
+TEST(leakStacksShowTheCallsThatMadeALeakedList) {
+    pipeline::Settings settings;
+    settings.lower.leakStacks = true;
+    const Built built = buildWith("listLeakStacks", R"(make(k: i64) -> i64 :=
+    ys := [k, 2]
+    return ys[0]
+step(k: i64) -> i64 := make(k)
+total := 0
+for k in 0 ..< 3:
+    total += step(k)
+total += make(10)
+print(total)
+)",
+                                  settings);
+    REQUIRE_EQUAL(built.messages, Lines{});
+    const ProgramRun run = runProgram(built.executable);
+    CHECK_EQUAL(run.output, "13\n");
+    CHECK_EQUAL(
+        withoutFolder(run.errors, built.source),
+        textLines(
+            {"caracal: never freed: 3 blocks, 192 bytes in all, each a List[i64] made at " "program.car:2:11 in make",
+             "called from program.car:4:24 in step", "called from program.car:7:14",
+             "caracal: never freed: 1 block, 64 bytes, a List[i64] made at program.car:2:11 in make",
+             "called from program.car:8:10"}));
     CHECK_EQUAL(run.exitCode, leakExitCode);
 }
 

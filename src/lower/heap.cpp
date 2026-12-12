@@ -65,6 +65,19 @@ void Runtime::startHeap(llvm::IRBuilder<>& start) {
         llvm::FunctionType::get(llvm::Type::getVoidTy(context), {pointer, pointer, pointer, pointer, pointer}, false));
     start.CreateCall(heapStart, {heap(), pages, defineOutOfMemory(), defineHeapBroken(),
                                  llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(context))});
+    if (checkedHeap && leakStacks) {
+        traceStacks(start);
+    }
+}
+
+// The heap copies Windows' walking calls, so the frame slot they are gathered in may go.
+void Runtime::traceStacks(llvm::IRBuilder<>& start) {
+    llvm::Type* pointer = start.getPtrTy();
+    llvm::Function* trace = machineCodeFunction(
+        "caracalHeapTraceStacks",
+        llvm::FunctionType::get(start.getVoidTy(), {pointer, pointer, pointer, start.getInt64Ty()}, false));
+    const std::vector<llvm::Value*> printing = stackPrinting(start);
+    start.CreateCall(trace, {heap(), printing[2], printing[0], printing[1]});
 }
 
 llvm::Value* Runtime::allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes, base::Position at,
