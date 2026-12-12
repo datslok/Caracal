@@ -10,6 +10,8 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
       results.append(height(t))    # settles results as List[f64]
   ```
 
+  **A written number waits (the user's choice, Dec 12 2026),** as inside `[0, 0.5]`: `heights.append(0)` leaves it open, and the first typed value or decimal settles it, `heights.append(h)` with `h` an `f64` making it a `List[f64]`; if nothing does, it is a `List[i64]`. A typed `n`, an `i64`, settles it at once, as a variable does. **Why:** the list literal's rule, "a written number takes the type it meets", spread over lines, so the common start at 0 keeps working. Weighed: settling at once, as `x := 0` does (Rust's way *(from memory)*), one rule with variables but that line an error.
+
   A later use that disagrees is an error naming both lines. A `[]` nothing ever settles is an error: "`results` is never given anything, so its type is unknown". Where the type is known already, `results: List[f64] = []`, `f([])` or `return []`, it is taken from there.
 
   **Why:** starting empty and appending in a loop is how many simulation scripts begin, and Python's line works unchanged. Caracal already settles things from where they're used: `const g := 9.81` takes the type it meets, a function's `T` its later arguments. Weighed: Swift's rule, the type known on `[]`'s own line, which keeps each type readable there but makes this common line write a type ([research](../research/LISTS.md), section 5).

@@ -344,6 +344,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] The runtime: up to 6 return addresses per block, each stack kept once, the report's stack lines
             - [x] The compiler: the `leakStacks` setting; without it, the report says how to see the stacks
     - [ ] Lists: `[]` settled by later use, `append`, `xs[i] = v`; ×2 growth, 64-byte start (lists.md)
+        - [x] Decided: a written number waits, `append(0)` then `append(h)` a `List[f64]` (lists.md): `growing-lists`
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
     - [ ] Memory freed after its last use; a type's own cleanup at its block's end (memory.md)
