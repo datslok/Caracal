@@ -1,0 +1,63 @@
+# A list keeps its size, and what holds a field is not replaced, while a look into it is used (docs/design/memory.md).
+Vec2 := struct
+    x: f64
+    y: f64
+Ball := struct
+    position: Vec2
+    mass: f64 = 1.0
+balls := [Ball(Vec2(0, 0)), Ball(Vec2(1, 1))]
+b := mut balls[0]
+balls.append(Ball(Vec2(2, 2)))
+b.mass = 5
+balls.clear()
+first := mut balls[0].position.x
+balls.reserve(10)
+if first > 2:
+    balls.shrinkToFit()
+    print(1)
+else:
+    first = 4
+print(first)
+# The next round uses it again.
+xs := [1, 2, 3]
+x := mut xs[0]
+for i in 0 ..< 3:
+    x += i
+    xs.append(i)
+# The branch leaves, so nothing uses it after.
+y := mut xs[1]
+while true:
+    if y > 3:
+        xs.append(4)
+        break
+    y += 1
+ball := Ball(Vec2(0, 0))
+p := mut ball.position
+px := mut p.x
+ball = Ball(Vec2(5, 5))
+px = 3
+p = Vec2(3, 4)
+p.x = 5
+# Two looks into one list wait for a step of their own.
+one := mut xs[0]
+two := mut xs[1]
+two = 5
+one = 3
+for q in mut balls:
+    other := mut balls[1]
+    other.mass = q.mass
+    q.mass = 2
+for q in mut balls:
+    for r in mut balls:
+        r.mass = 1
+    q.mass = 3
+# One after the other is fine.
+three := mut xs[0]
+three = 1
+four := mut xs[1]
+four = 2
+# The same field twice.
+same := mut ball.mass
+again := mut ball.mass
+again = 1
+same = 2

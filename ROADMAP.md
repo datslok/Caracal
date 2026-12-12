@@ -399,7 +399,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] The compiler makes one printer per element type; the runtime lays the list out and writes it in chunks
     - [ ] Looks that change: `p := mut ps[3]`, `for p in mut ps`, fields alike (memory.md): `looks-that-change`
         - [x] Decided: a struct's `check` runs after each line changing it through a look (checks.md)
-        - [ ] Tests: elements, fields and loops changed through a look, its checks; each message
+        - [x] Tests: elements, fields and loops changed through a look, its checks; each message
         - [ ] `p := mut ps[3]` and `v := mut ball.velocity` name a place; `b := mut a`, a whole variable, refused
         - [ ] `for p in mut ps` changes each element where it lies
         - [ ] The path rule for one look: its list can't change size or be replaced while it is used

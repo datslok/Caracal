@@ -1,0 +1,46 @@
+# A copy of an element or a field, changed and never read again: the change is lost (docs/design/memory.md).
+Vec2 := struct
+    x: f64
+    y: f64
+    flip(self: mut) := self.x = -self.x
+    next(self: mut) -> f64 :=
+        self.x += 1
+        return self.x
+Ball := struct
+    position: Vec2
+    mass: f64 = 1.0
+balls := [Ball(Vec2(0, 0)), Ball(Vec2(1, 1))]
+for i in 0 ..< 2:
+    b := balls[i]
+    b.mass = 2
+    b.position.x += 1
+ball := balls[0]
+p := ball.position
+p.flip()
+xs := [1, 2]
+x := xs[0]
+x += 1
+total := xs[0]
+for n in xs:
+    total += n
+still(b: Ball) -> f64 :=
+    q := b.position
+    q.x = 5
+    return 1
+print(still(ball))
+# Read again, so it is wanted as a copy.
+read := balls[1]
+read.mass = 3
+print(read.mass)
+shown := xs[1]
+shown = 4
+shown = 5
+print(shown)
+# The change gave a value back, so it was of use.
+counted := ball.position
+print(counted.next())
+# No copy of an element or a field.
+own := 3
+own = 4
+changed := mut xs[0]
+changed = 3

@@ -39,6 +39,7 @@ add_executable(tests
     large_struct_test.cpp
     range_test.cpp
     list_print_test.cpp
+    look_test.cpp
     list_freeing_test.cpp
     list_test.cpp
     tuple_test.cpp

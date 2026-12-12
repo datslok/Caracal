@@ -1,0 +1,12 @@
+# `mut` names an element or a field right after `:=` or `in` (docs/design/memory.md).
+xs := [1, 2, 3]
+x = mut xs[0]
+y: i64 = mut xs[0]
+const z := mut xs[0]
+a, b := mut xs[0], mut xs[1]
+print(1 + mut xs[0])
+while mut xs[0]:
+    print(1)
+fine := mut xs[0]
+for n in mut xs:
+    print(n)
