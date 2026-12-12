@@ -13,106 +13,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 | [buildlog/phase-4-part-1.md](buildlog/phase-4-part-1.md) | 4, ownership and structs: `readme-rewrite` to `large-structs`, Dec 8 |
 | [buildlog/phase-4-part-2.md](buildlog/phase-4-part-2.md) | 4, ownership and structs: `decide-interfaces` to `asked-in-unnamed`, Dec 8 |
 | [buildlog/phase-4-part-3.md](buildlog/phase-4-part-3.md) | 4, ownership and structs: `decide-struct-blank` to `tests-after-failed-build`, Dec 9 |
+| [buildlog/phase-4-part-4.md](buildlog/phase-4-part-4.md) | 4, ownership and structs: `error-receipts` to `close-structs`, Dec 9 to 11 |
 
 ---
 
 ## Phase 4: Ownership and structs
-
-### `error-receipts`, step 1 (Dec 9 2026)
-
-- The user chose Strict: every error value carries a receipt, with no IOU, after three error values came with no message. Rust's `ErrorGuaranteed` was the model ([research](research/ERROR_RECEIPTS.md)).
-- A copy's message waits until every copy is checked, so its receipt is a promise to the collector: kept by telling it, or dropped only for another receipt. An assert at the end catches one left owing; a planted forgotten drop fired it at once.
-- What used to be "true" for "told already" (`failedWhereWritten`, `brokenDefaults`) now holds the receipt of that message, so a skipped copy message points at the one that covers it.
-- A scratch copy's mistake inside a default used to be dropped in silence; it is now covered by the default's receipt, or told if the default's check told nothing. No test's messages changed.
-- Planted bugs caught: a public receipt constructor (the build refused it), a promise never cleared, a covered error never dropped.
-- Found on the way: the new tests-after-build hook blocked `build && tests | tail && tests`. A pipe after a test no longer counts (MISTAKES.md).
-
-### `error-operands` (Dec 10 to 11 2026)
-
-- Every error operand is made by `Operand::broken`, every broken name by `Binding::broken`, each taking a cause: a receipt, or `Unknown` in a body nothing called or checked where written. The lexer's error tokens and the parser's failed lines hand theirs to the checker. The docs check refuses any other making.
-- Re-measured at about 150 places, not 78; the user kept Strict over a one-hour check at the end of the run. The "unknown" mark was taken from the user's "keep going".
-- Places told later, a struct's `implements` and a bare struct's condition, give a promise at the use, kept or dropped by that place's check.
-- Silent bugs the receipts found, each now told: `fill(3)` leaving out a default needing a `T` nothing gave built and printed nothing (`blank-default-unknown`, the user's choice); a field's default reading a name also the script's (`ambiguous-name`, the user's choice).
-- Found reaching the throw for a copy too deep met by an interface's fit: a scratch copy's mistake was taken as covered by its own message, so a helper's `x + true`, called from another function checked where written, went untold and the calling line vanished. Older than this branch; one test program held such a mistake unseen. The fit's case is now a misfit.
-- Found trying shapes by hand: the conversion had broken two things no test covered. A guard moved behind a lookup read past the type table (crashed only on debug, whose bounds checks the release suite lacks), and a default calling a function with no `->` stopped the compiler. A default giving nothing to an interface was told twice.
-- One throw left, a fit asked of nothing: unreachable until blanks in a function's type are built (ROADMAP.md).
-- Tests 786 to 791, on release and debug. Planted bugs caught: a scratch copy's mistake covered again, the fit's throw back, the default's call reading an unchecked copy, `isValue` asked twice; the lost guard crashed the debug tests.
-
-### `unknown-types` (Dec 11 2026)
-
-- A type that couldn't be worked out was `nothing`, or empty, its cause fetched from beside it; the session before, such a `.value()` stopped the compiler. The user chose Rust's way: `Type::error` and `Type::unknown`, made only by `BrokenTypes::make` from a cause, which `causeOf` gives back ([research](research/ERROR_RECEIPTS.md)).
-- A receipt is empty, so the error type needs no per-type record: the first receipt kept stands for all. The docs check refuses any spelling of the two but a comparison or a `case`, stricter than for operands, as a type is a whole value.
-- Converted: parameters' and fields' types read wrong, a field holding its own struct, written and worked-out return types; `brokenReturn` and `returnUnknown` went. Messages unchanged.
-- Left: broken locals keep their map, guarded where made; untyped stand-ins stay `nothing` with `unknown()`, no reader fetching a cause beside them now.
-- Found, older than the branch, each a second message from one mistake: a field holding its own struct was asked for at a call ("`link` is missing"), and a base case that was a mistake also told "calls itself before any `return`".
-- Tests 791 to 793 and three message-file cases. Planted bugs caught: both cascades back, and a broken field's read keyed on `nothing` again, after adding a read through a parameter, which no test made before.
-
-### `decide-checked-values`, `decide-outside-methods`, `decide-calculated-fields`, `research-own-maths-functions` (Dec 11 2026)
-
-- Decided only, not built: a struct's `check` line, run after every build and once each change ends (its line, or a `mut` method's return); methods only inside their struct; a calculation always with brackets. Each was the recommended option.
-- The user asked whether a re-check costs speed: one test per write, only for structs with a `check`, but in a hot loop it may block vectorising, as overflow checks may; the benchmark step measures it.
-- "Methods added elsewhere" took three tries to explain: abstract words ("extensions", "retrofit an interface") lost the user; two files, a friend's `Square` and your `game.car` wanting `s.area()`, landed. What a method is needed explaining first.
-- The `check` rules made structs.md pass 20 KB, so they moved to their own topic, design/checks.md. The cheat sheet's closing reminder went for room; docs.md holds the same rule.
-- Research for teaching `sqrt` and `abs` your own type: Python's and Mojo's hooks, Julia's methods, Rust's and Swift's library traits; Swift dropped free `exp(x)` over type-checking speed.
-
-### `decide-own-maths-functions` (Dec 11 2026)
-
-- Decided, not built: `sqrt(d)` on a struct calls the struct's `sqrt` method, the recommended option. Asked first in abstract terms with no answer; asked again starting from a `Dual` the user would write, it landed at once.
-- Researched `x.f()` finding a free `f(x)` (METHOD_CALL_SYNTAX.md): plain UFCS would reopen the Dec 11 rule that imports never change what `s.area()` means; Cargo's semver guide states the silent hijack outright.
-- Decided, as recommended: a dot calls only the struct's methods. A pipe `|>` waits for lists, where long chains would show.
-- Decided: a struct changed through a plain function's `mut` parameter is checked when it returns. The first wording (a plan plus the question) lost the user; one function moving `low` and `high`, and the moment between its two lines, landed.
-
-### `build-check` (Dec 11 2026)
-
-- A struct's checks are one more copy of the struct, its fields its parameters (`makeCheckCopy`), so a check reads them bare by the defaults' own machinery and a failure gets its frame, `Bounds.check`, from the call stack already built. Called after every build with the built fields; the check itself is `Op::checkHolds`.
-- Text isn't lexed yet, so a check's message is refused at the comma; a struct with a blank waits too.
-- Found writing the tests: `parameter-cant-change`'s help offered `count: mut f64` on a field, where `mut` is refused; a check gets a message of its own.
-- Six bugs planted, six caught. My own test slips: `Range` is built in, `by` is a keyword.
-
-### `check-after-changes` (Dec 11 2026)
-
-- One helper, `checkChanged`, walks the changed part's path and calls each struct's checks, innermost first, reading the fields where they lie: hooked into a field's write and into each `mut` argument after its call. A local passed by address is skipped, which gives the user's "checked when the function returns" for nothing extra.
-- `a, b = ...` changes whole variables only, so it needs no check of its own yet.
-- A test first missed the order (the inner change broke only the inner check); changed to break both, then planted.
-
-### `check-in-generic-structs` (Dec 11 2026)
-
-- A struct with a blank gets a check copy per kind, made by its first build, and one scratch copy where written, so a mistake in a check is told once about `T` however many kinds are built.
-- Found by the test: a written `Pair(3, 1)`, which waits for the kind it meets, was made as a bare tuple and skipped its checks; it now goes through `buildStruct`.
-- Seen: a `T` in a check that isn't a bool gets the help "compare it, as in `low != 0`", which a `T` can't do; told to the user, not changed.
-
-### `own-maths-functions` (Dec 11 2026)
-
-- The user chose G: every one-input maths built-in looks for a method, not only `sqrt`.
-- One branch in `callMaths` (`ownMaths`): a struct's method found by name and called as `d.sqrt()` would be, so `mut`, missing arguments and copies are the methods' own. A `T` finds the one its interface asks for, as `x.sqrt()` does, through the placeholder's stand-in struct.
-- Without one: a struct keeps `mismatched-types` with a help naming the method; a `T` gets `not-asked-for`, as a missing operator does.
-- Left for later, on the roadmap: a maths built-in passed as a value, `apply(sqrt, d)`, still takes numbers only.
-
-### `decide-function-type-blanks` (Dec 11 2026)
-
-- Decided, not built, each the recommended option: a `T` in a function's type may stand for nothing (`timeIt(greet)`), and a call's unnamed functions are checked after its other arguments (`apply(x => x * 2, 3)`).
-- Research (BLANKS_IN_FUNCTION_TYPES.md): rustc's `check_argument_types` checks closures in a second pass, read in its source; C++'s `void` not being a value is the known pain, the Regular Void proposal.
-- The user asked what `timeIt[T](f: () -> T) -> T` means: the first line needed reading piece by piece before the choice could be made. Next time, explain a function type's notation before asking about it.
-- Asked why C++ doesn't do either: it never types a lambda from where it's used, so the question doesn't arise; its way is Caracal's untyped `apply(f, x)`.
-- Found while planning: `Type::nothing` also means "a `T` not worked out yet", so nothing as a `T` needs a type of its own.
-
-### `function-type-blanks` (Dec 11 2026)
-
-- A `T` in a function's type is read as any written type; at a call, the other arguments settle what they can, then each function without a type is called with its settled inputs and what it gives settles the rest, again while one settles more (the user's P). A blank already settled stays: a function's other answer is a mistake, never a second guess.
-- Nothing as a `T` (the user's M) is a type of its own, `BuiltKind::nothing`, an empty LLVM struct: `Type::nothing` already meant "a `T` not worked out yet" in `blankTypes`, so reusing it would have mixed the two.
-- `reportUnusedBlanks` looked only at parameter patterns, so `made[T](f: () -> T)` was "no parameter is a `T`" until signatures counted.
-- Messages read and reworded: "nothing doesn't implement `Adds`: `+` isn't defined for nothing and nothing" became "`greet` gives nothing, so `T` is nothing, which doesn't implement `Adds`"; `print(x)` names `x`.
-- The lesson went to 13, blanks, not 9 as planned: lesson 9 comes before `[T]` is taught.
-- The formatter split a long help string into a dozen literals; a raw string keeps it whole.
-- Tests 806 to 810 and a message file. Seven bugs planted, seven caught; the "settles nothing" plant hung the compiler only because it still said it settled more.
-
-### `close-structs`, ownership's decisions for lists (Dec 11 2026)
-
-- Structs ticked closed: the one question left, whether a printing hook is lent through `use`, waits for that hook.
-- Five ownership decisions, each the recommended option (`decide-cleanup-time`, `decide-element-names`, `decide-two-elements`, `decide-big-swaps`, `decide-path-rule`): memory freed after its last use, visible cleanup at the block's end; a named element a look, `mut` to change it; two looks checked as calls; the swap line on anything; the path rule.
-- The user asked for an integration loop under the window and look options before choosing; it showed the window's trap, a struct turning small silently copying, and V's own gap, a small copy changed and lost, closed by a warning.
-- Keep-alive windows (numpy, Go) were weighed against the path rule: a counter on every list for a rare case.
-- The cheat sheet's two rows on slices and `b := a` became one to fit its 8 KB budget.
 
 ### `research-lists`, the list decisions (Dec 11–12 2026)
 
@@ -257,3 +162,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The sheets live outside `.claude/rules/`, because a rule file there loads on its own. So the docs check names any sheet the index doesn't link, which would otherwise never be read.
 - Each sheet is budgeted at 4 KB and read as a rule (long prose lines, paths checked). The 8 KB special case is gone. Every row and paragraph moved whole by a script, checked by comparing the old rows with the new.
 - The repeat check caught the same preamble in all five sheets; the index says it once now.
+
+### `list-example` (Dec 12 2026)
+
+- `examples/bounce.car`: a ball's bounce heights appended until below 1 cm, printed, then looped over to add up its path, 45.512 m against the endless series' 45.556 m.
+- Its list leaked, as freeing after last use is the next step, and the examples test failed on the leak report. The user chose freeing it by hand (`clear`, `shrinkToFit`) for now; taking that out is under the freeing step.
+- A constant named `keep` was refused with "expected the const's name": `keep` is a keyword, and the message doesn't say so.
