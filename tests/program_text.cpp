@@ -19,6 +19,8 @@ const char* opName(Op op) {
         return "listElement";
     case Op::setListElement:
         return "setListElement";
+    case Op::lookAtElement:
+        return "lookAtElement";
     case Op::appendToList:
         return "appendToList";
     case Op::reserveList:

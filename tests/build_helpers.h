@@ -32,6 +32,10 @@ std::string withoutFolder(std::string text, const std::filesystem::path& source)
 ProgramRun buildAndRun(const std::string& testName, const std::string& source,
                        const std::vector<std::string>& expectedMessages = {}, pipeline::Settings settings = {});
 
+// What the program prints, the same at -O0 and -O2 and however its structs are passed: every one by address, only the
+// large ones, or none (docs/architecture/large-structs.md).
+std::string outputAtEveryLimit(const std::string& testName, const std::string& source);
+
 // A run-time error's exit code, and what it writes, its place shown as program.car alone (docs/design/errors.md).
 constexpr unsigned long runtimeErrorExitCode = 101;
 std::string runtimeError(const std::string& message, int line, int column);

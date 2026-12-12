@@ -9,6 +9,7 @@
 
 #include <llvm/Support/ManagedStatic.h>
 
+#include <format>
 #include <fstream>
 
 namespace {
@@ -77,6 +78,30 @@ ProgramRun buildAndRun(const std::string& testName, const std::string& source,
     CHECK_EQUAL(plainRun.errors, run.errors);
     CHECK_EQUAL(plainRun.exitCode, run.exitCode);
     return run;
+}
+
+std::string outputAtEveryLimit(const std::string& testName, const std::string& source) {
+    constexpr int never = 1 << 20;
+    std::vector<std::string> outputs;
+    for (const int bytes : {0, lower::Options{}.largestValueBytes, never}) {
+        for (const int optimize : {0, 2}) {
+            pipeline::Settings settings;
+            settings.lower.largestValueBytes = bytes;
+            settings.lower.largestValueNumbers = bytes == never ? never : lower::Options{}.largestValueNumbers;
+            settings.codegen.optimize = optimize;
+            const Built built = buildWith(std::format("{}{}O{}", testName, bytes, optimize), source, settings);
+            CHECK_EQUAL(built.messages, std::vector<std::string>{});
+            if (!built.succeeded) {
+                return "(not built)";
+            }
+            const ProgramRun run = runProgram(built.executable);
+            CHECK_EQUAL(run.errors, "");
+            CHECK_EQUAL(run.exitCode, 0);
+            outputs.push_back(run.output);
+            CHECK_EQUAL(outputs.back(), outputs.front());
+        }
+    }
+    return outputs.front();
 }
 
 pipeline::Settings withoutFreeing() {

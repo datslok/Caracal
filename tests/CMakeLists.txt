@@ -53,6 +53,7 @@ add_executable(tests
     function_type_blank_test.cpp
     whole_to_decimal_test.cpp
     struct_blank_test.cpp
+    struct_list_test.cpp
     struct_test.cpp
     embedding_test.cpp
     struct_check_test.cpp

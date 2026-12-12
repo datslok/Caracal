@@ -388,6 +388,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Tests: no bit stored anywhere, bools keeping their values in variables, structs, intervals and lists
         - [x] Stored and loaded in one place, an interval's and a range's flags too
     - [ ] Lists of small structs and tuples: `ps := [Particle(...)]`, `ps[i].x`, `ps[i].x += 1`, `append`, loops, printing
+        - [x] Tests: each read, changed, grown, freed and looped over, large and small; the messages
     - [ ] Looks that change: `p := mut ps[3]`, `for p in mut ps`, fields alike (memory.md)
         - [ ] The path rule for one look: its list can't change size or be replaced while it is used
         - [ ] A plain loop's variable refused when changed, with the help `for p in mut ps` (lists.md)
