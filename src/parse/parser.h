@@ -30,6 +30,8 @@ struct Pending {
         paren,
         call,
         index,
+        // `[` where an operand starts: a list's elements follow (docs/design/lists.md).
+        list,
         namedPart,
         namedArgument,
         choiceIf,

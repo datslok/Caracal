@@ -326,12 +326,12 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] Decided: `run` and `test` use the checked heap, `build` doesn't; `checkedHeap` flips it (memory.md): `decide-checked-runs`
     - [x] Researched: where a block was made, a stack's cost measured ([LEAK_STACKS.md](docs/research/LEAK_STACKS.md)): `research-leak-stacks`
     - [x] Decided: the line that made a block, nearly free; the stack only with `leakStacks` (memory.md): `research-leak-stacks`
-    - [ ] The first lists and a program's heap, as one branch: only a list can test the heap: `list-literals`
-        - [ ] `[1, 2.5]` typed `List[f64]`, in variables only; `len`, `xs[i]`, `xs[last]`, an index out of range stopping
-        - [ ] The heap made at start when a program has lists, ntdll's two calls, checked as `checkedHeap` says
-        - [ ] The rest of a list's uses "isn't built yet": passing, returning, copying, printing, `==`, fields
+    - [x] The first lists and a program's heap, as one branch: only a list can test the heap: `list-literals`
+        - [x] `[1, 2.5]` typed `List[f64]`, in variables only; `len`, `xs[i]`, `xs[last]`, an index out of range stopping
+        - [x] The heap made at start when a program has lists, ntdll's two calls, checked as `checkedHeap` says
+        - [x] The rest of a list's uses "isn't built yet": passing, returning, copying, printing, `==`, fields
     - [ ] Its leak report in checked runs: each block never freed, its size, type and line; `leakStacks` (memory.md)
-    - [ ] Lists: `[]` settled by later use, `append`; ×2 growth, 64-byte start (lists.md)
+    - [ ] Lists: `[]` settled by later use, `append`, `xs[i] = v`; ×2 growth, 64-byte start (lists.md)
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
     - [ ] Memory freed after its last use; a type's own cleanup at its block's end (memory.md)

@@ -179,7 +179,7 @@ TEST(squareBracketsAloneMakeAList) {
 TEST(lastIsAPositionOnlyInsideIndexBrackets) {
     CHECK_EQUAL(expression("u[last]"), "(index u last)");
     CHECK_EQUAL(expression("u[last - 1] + u[f(last)]"), "(+ (index u (- last 1)) (index u (call f last)))");
-    CHECK_EQUAL(refused("x := last"), "last-outside-brackets");
+    CHECK_EQUAL(parsed("x := last\n").messages, Messages{"last-outside-brackets"});
     CHECK_EQUAL(refused("f(last)"), "last-outside-brackets");
     CHECK_EQUAL(refused("[last]"), "last-outside-brackets");
 }

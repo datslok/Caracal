@@ -259,6 +259,11 @@ TypeRead labelledTypeAt(Context& context, const TreeShape& shape, std::uint32_t 
         return std::unexpected(
             context.reportError(diagnostics::Kind::notAType, labelSpan, "expected a type, such as i64 or f64"));
     }
+    if (label.kind == BindingKind::box && static_cast<program::BuiltKind>(label.id) == program::BuiltKind::list) {
+        return std::unexpected(context.reportError(diagnostics::Kind::notBuiltYet,
+                                                   joined(labelSpan, context.nodeSpan(indexRoot)),
+                                                   "writing a list's type isn't built yet"));
+    }
     std::vector<std::uint32_t> roots;
     // The parts' roots, last first: each subtree ends just before the next.
     for (std::uint32_t node = indexRoot - 1; node > begin + 1; node = shape.subtreeBegin(node) - 1) {

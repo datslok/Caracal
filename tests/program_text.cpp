@@ -11,6 +11,12 @@ const char* opName(Op op) {
     switch (op) {
     case Op::integer:
         return "integer";
+    case Op::makeList:
+        return "makeList";
+    case Op::listLength:
+        return "listLength";
+    case Op::listElement:
+        return "listElement";
     case Op::decimal:
         return "decimal";
     case Op::readLocal:

@@ -1,6 +1,8 @@
 #pragma once
 
+#include "driver/command_line.h"
 #include "driver/start_program.h"
+#include "pipeline/settings.h"
 
 #include <span>
 #include <string>
@@ -20,6 +22,9 @@ struct RunResult {
 // its timeout stops it; the program writes to caracal's own streams, and the messages before it are written out
 // first, so the order on screen stays right.
 RunResult runCaracal(std::span<const std::string_view> arguments);
+
+// The settings a command starts from, before the command line's --set: caracal build's programs have a plain heap.
+pipeline::Settings defaultSettings(Command command);
 
 // How a program caracal ran ended, as caracal reports it: its own code passed on; caracal's line for a timeout or a
 // crash, such as `caracal: fib.car crashed: STATUS_ACCESS_VIOLATION (0xC0000005)`.

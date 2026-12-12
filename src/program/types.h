@@ -123,6 +123,9 @@ enum class BuiltKind : std::uint8_t {
     // Nothing held as a value, with no parts and no size: what a `T` is when the function given for `f: () -> T` gives
     // nothing (the user's choice M, docs/design/function-values.md). Written nowhere; named "nothing".
     nothing,
+    // A list of `element`s, `List[f64]` (docs/design/lists.md): where its elements are, how many, and room for how
+    // many; the elements live in a block of the program's heap.
+    list,
 };
 
 struct BuiltType {
@@ -175,6 +178,10 @@ public:
     // Whether it is made of parts read one by one: a tuple, a struct, a function's kept variables, or nothing's none.
     bool hasParts(Type type) const {
         return isTuple(type) || isStruct(type) || isFunction(type) || isNothing(type);
+    }
+
+    bool isList(Type type) const {
+        return isBuilt(type) && shape(type).kind == BuiltKind::list;
     }
 
     bool isSignature(Type type) const {
@@ -242,8 +249,10 @@ public:
             return text + (bare ? " -> " : ") -> ") + name(built.element, partNames, tupleDepth);
         }
         if (built.kind != BuiltKind::tuple) {
-            return std::format("{}[{}]", built.kind == BuiltKind::interval ? "Interval" : "Range",
-                               name(built.element, partNames, tupleDepth));
+            const char* label = built.kind == BuiltKind::interval ? "Interval"
+                                : built.kind == BuiltKind::range  ? "Range"
+                                                                  : "List";
+            return std::format("{}[{}]", label, name(built.element, partNames, tupleDepth));
         }
         if (tupleDepth == 0) {
             return "\U00002026";

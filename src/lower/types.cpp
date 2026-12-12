@@ -58,6 +58,11 @@ llvm::Type* Types::made(Type type) {
         }
         return llvm::StructType::get(context, parts);
     }
+    if (table.isList(type)) {
+        // Where its elements are, how many, room for how many (the user's choice, docs/design/lists.md).
+        llvm::Type* i64 = llvm::Type::getInt64Ty(context);
+        return llvm::StructType::get(context, {llvm::PointerType::getUnqual(context), i64, i64});
+    }
     if (program::isBuilt(type)) {
         llvm::Type* element = of(table.shape(type).element);
         llvm::Type* flag = llvm::Type::getInt1Ty(context);

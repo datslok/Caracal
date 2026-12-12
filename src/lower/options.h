@@ -13,6 +13,9 @@ struct Options {
     // measured (docs/architecture/large-structs.md).
     int largestValueBytes = 32;
     int largestValueNumbers = 8;
+    // The heap's checks: each block recorded, freed blocks poisoned, and the leak report (docs/design/memory.md). On
+    // for caracal run and caracal test, off for caracal build (the user's choice), before any --set.
+    bool checkedHeap = true;
 };
 
 void visit(Options& options, base::SettingsVisitor& visitor);

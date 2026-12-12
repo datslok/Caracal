@@ -153,6 +153,14 @@ enum class Op : std::uint8_t {
     // Part `second` of the tuple or struct `first`, a value not in a local, counted from 0; the instruction's type is
     // the part's.
     tuplePart,
+    // A list of the instruction's type (docs/design/lists.md): its elements' values start at `first` in
+    // Program::arguments, `second` of them; its block comes from the program's heap, made at `at`, the `[`.
+    makeList,
+    // How many elements the list `first` holds, an i64.
+    listLength,
+    // The element of the list `first` at the position `second`, a whole number of any type; one outside the list
+    // stops the program at `at`, the `[` (docs/design/errors.md). The instruction's type is the element's.
+    listElement,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,
     elseStart,

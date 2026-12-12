@@ -364,6 +364,15 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::indexStart:
         operands.push_back({.kind = OperandKind::indexStart, .span = span});
         return;
+    case parse::NodeKind::listStart:
+        operands.push_back({.kind = OperandKind::listStart, .span = span});
+        return;
+    case parse::NodeKind::list:
+        operands.push_back(list(span));
+        return;
+    case parse::NodeKind::lastPosition:
+        operands.push_back(lastPosition(span));
+        return;
     case parse::NodeKind::index:
         operands.push_back(index(span));
         return;
@@ -628,6 +637,10 @@ TypeRead BodyChecker::loopElement(const Operand& over) {
         return std::unexpected(value.error());
     }
     const std::optional<Type> type = typeOf(over);
+    if (type && context.program.types.isList(*type)) {
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notBuiltYet, over.span, "a `for` loop over a list isn't built yet"));
+    }
     if (!type || !program::isBuilt(*type) || context.program.types.hasParts(*type)) {
         return std::unexpected(
             context.reportError(diagnostics::Kind::notBuiltYet, over.span,
@@ -688,6 +701,12 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
                                  describeOperand(value)));
         newLocal(name, *declared, at, LocalRole::variable);
         return;
+    }
+    if (value.kind == OperandKind::local) {
+        if (const std::optional<ErrorCause> told = listNotBuiltYet(value, "moving or copying a list")) {
+            newBrokenLocal(name, Type::nothing, at, *told);
+            return;
+        }
     }
     const Type type = declared.value_or(defaultType(value));
     const program::InstructionId stored = widened(value, type, value.span);
@@ -792,6 +811,14 @@ void BodyChecker::assign(std::uint32_t node) {
     const Operand target = pop();
     const lex::TokenKind op = context.tokenKind(node);
     if (target.kind == OperandKind::error) {
+        return;
+    }
+    if (target.kind == OperandKind::local && listNotBuiltYet(target, "changing a list variable")) {
+        return;
+    }
+    if (target.kind == OperandKind::value &&
+        body().instructions[program::InstructionId{.value = target.id}].op == Op::listElement) {
+        context.report(diagnostics::Kind::notBuiltYet, target.span, "changing a list's element isn't built yet");
         return;
     }
     const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;

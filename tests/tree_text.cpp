@@ -22,7 +22,7 @@ bool isLeafWithText(parse::NodeKind kind) {
     return kind == parse::NodeKind::name || kind == parse::NodeKind::integer || kind == parse::NodeKind::decimal ||
            kind == parse::NodeKind::boolean || kind == parse::NodeKind::bindingName ||
            kind == parse::NodeKind::targetName || kind == parse::NodeKind::argumentName ||
-           kind == parse::NodeKind::functionStart;
+           kind == parse::NodeKind::functionStart || kind == parse::NodeKind::lastPosition;
 }
 
 class TreePrinter {
@@ -100,6 +100,7 @@ private:
     static bool isStart(parse::NodeKind kind) {
         switch (kind) {
         case parse::NodeKind::parenStart:
+        case parse::NodeKind::listStart:
         case parse::NodeKind::blockStart:
         case parse::NodeKind::ifStart:
         case parse::NodeKind::elifStart:

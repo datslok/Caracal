@@ -23,8 +23,6 @@ namespace {
 // A u64 needs at most 20 digits, an i64 19 and a minus sign, and the line's end.
 constexpr std::uint64_t integerBufferBytes = 24;
 
-constexpr std::string_view errorStart = "error at run time: ";
-
 // The end of an overflow's message: " doesn't fit in u8" and the line's end.
 std::string doesNotFit(program::Type type) {
     return " doesn't fit in " + std::string(program::nameOf(type)) + "\n";
@@ -734,6 +732,25 @@ void Runtime::checkFailed(llvm::IRBuilder<>& builder, std::string_view condition
     }
     callError(builder, checkError, {text(condition), builder.getInt32(static_cast<std::uint32_t>(condition.size()))},
               place);
+}
+
+void Runtime::indexOutOfRange(llvm::IRBuilder<>& builder, llvm::Value* index, bool isSigned, llvm::Value* length,
+                              std::string_view place) {
+    if (!indexError) {
+        llvm::Type* i64 = builder.getInt64Ty();
+        indexError = errorFunction("caracal.indexOutOfRange",
+                                   {i64, builder.getInt1Ty(), i64, builder.getPtrTy(), builder.getInt32Ty()});
+        llvm::IRBuilder<> body(&indexError->getEntryBlock());
+        llvm::Value* stream = windows.streamNumber(body, Stream::error);
+        writeText(body, std::string(errorStart) + "index ");
+        body.CreateCall(writeInteger(), {stream, indexError->getArg(0), body.getFalse(), indexError->getArg(1)});
+        writeText(body, " is out of range for a list of length ");
+        body.CreateCall(writeInteger(), {stream, indexError->getArg(2), body.getFalse(), body.getTrue()});
+        writeText(body, "\n");
+        printStack(body, indexError->getArg(3), indexError->getArg(4));
+        stop(body);
+    }
+    callError(builder, indexError, {index, builder.getInt1(isSigned), length}, place);
 }
 
 void Runtime::zeroStep(llvm::IRBuilder<>& builder, std::string_view place) {

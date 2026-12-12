@@ -9,6 +9,8 @@ void visit(Options& options, base::SettingsVisitor& visitor) {
                   options.largestValueBytes, {.min = 0, .max = 1 << 20});
     visitor.field("largestValueNumbers", "Tuples and structs of more numbers are passed by address",
                   options.largestValueNumbers, {.min = 0, .max = 1 << 20});
+    visitor.field("checkedHeap", "Checks the heap and reports leaks; on for run and test, off for build",
+                  options.checkedHeap);
 }
 
 } // namespace lower

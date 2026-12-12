@@ -24,6 +24,8 @@ CARACAL_NODE(argumentName, 0, argumentName)
 CARACAL_NODE(targetName, 0, targetName)
 // A `_` in an unpacking or as a loop's variable: a value not wanted, never read (docs/design/names.md).
 CARACAL_NODE(ignoredPart, 0, ignoredPart)
+// `last` inside an index's `[ ]`: the last position of what is indexed (docs/design/intervals.md).
+CARACAL_NODE(lastPosition, 0, lastPosition)
 // `ThisType` in an interface's line: the type that fits it (docs/design/interfaces.md).
 CARACAL_NODE(thisType, 0, thisType)
 // A line that couldn't be read, its nodes dropped; at its first token.
@@ -37,6 +39,8 @@ CARACAL_NODE(parenStart, 0, parenStart)
 CARACAL_NODE(callStart, 1, callStart)
 // The `[` after an operand; its one child is what it labels or indexes.
 CARACAL_NODE(indexStart, 1, indexStart)
+// The `[` where an operand starts: a list's (docs/design/lists.md).
+CARACAL_NODE(listStart, 0, listStart)
 CARACAL_NODE(blockStart, 0, blockStart)
 CARACAL_NODE(ifStart, 0, ifStart)
 CARACAL_NODE(elifStart, 0, elifStart)
@@ -82,6 +86,8 @@ CARACAL_NODE(dotName, 1, dotName)
 CARACAL_NODE(call, untilStart, callStart)
 // At the `]`: the index start, then what is inside, by commas: a box's label (`Interval[f64]`) or positions.
 CARACAL_NODE(index, untilStart, indexStart)
+// At the `]`: the list's start, then its elements, none or more.
+CARACAL_NODE(list, untilStart, listStart)
 CARACAL_NODE(prefixOperator, 1, prefixOperator)
 CARACAL_NODE(infixOperator, 2, infixOperator)
 CARACAL_NODE(comparison, 2, comparison)

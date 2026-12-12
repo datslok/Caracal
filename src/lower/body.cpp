@@ -1,10 +1,12 @@
 #include "lower/body.h"
 
+#include "runtime/allocator.h"
 #include "runtime/runtime.h"
 
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/Instructions.h>
 
+#include <algorithm>
 #include <format>
 #include <limits>
 #include <stdexcept>
@@ -222,6 +224,12 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return maths(instruction);
     case Op::makeTuple:
         return makeTuple(instruction);
+    case Op::makeList:
+        return makeList(instruction);
+    case Op::listLength:
+        return builder.CreateExtractValue(valueOf(instruction.first), 1);
+    case Op::listElement:
+        return listElement(instruction);
     case Op::tuplePart:
         return partOf(valueOf(instruction.first), typeOfValue(instruction.first), instruction.second);
     case Op::ifStart:
@@ -846,6 +854,40 @@ llvm::Value* BodyLowerer::makeTuple(const program::Instruction& instruction) {
         tuple = builder.CreateInsertValue(tuple, valueOf(value.value), static_cast<unsigned>(part));
     }
     return tuple;
+}
+
+// A list's block holds its elements and room for more: the first room one cache line's worth, at least the written
+// elements, rounded up to the block the heap gives anyway (docs/design/lists.md).
+llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
+    const Type element = parts.program.types.shape(instruction.type).element;
+    llvm::Type* elementType = parts.types.of(element);
+    const std::uint64_t elementBytes = parts.types.bytes(element);
+    const std::uint64_t count = instruction.second;
+    const std::uint64_t firstRoom = std::max<std::uint64_t>(1, ::runtime::firstListRoomBytes / elementBytes);
+    const std::uint64_t blockBytes = ::runtime::caracalBlockBytes(std::max(count, firstRoom) * elementBytes);
+    llvm::Value* elements = parts.runtime.allocate(builder, builder.getInt64(blockBytes));
+    for (std::uint64_t index = 0; index < count; ++index) {
+        const program::InstructionId value = parts.program.arguments[instruction.first + index];
+        builder.CreateStore(valueOf(value.value), builder.CreateConstInBoundsGEP1_64(elementType, elements, index));
+    }
+    llvm::Value* list = llvm::PoisonValue::get(parts.types.of(instruction.type));
+    list = builder.CreateInsertValue(list, elements, 0);
+    list = builder.CreateInsertValue(list, builder.getInt64(count), 1);
+    return builder.CreateInsertValue(list, builder.getInt64(blockBytes / elementBytes), 2);
+}
+
+// One unsigned comparison checks both ends: a negative index, widened with its sign, is past any length.
+llvm::Value* BodyLowerer::listElement(const program::Instruction& instruction) {
+    llvm::Value* list = valueOf(instruction.first);
+    const Type indexType = typeOfValue(instruction.second);
+    llvm::Value* index = widened(valueOf(instruction.second), indexType);
+    llvm::Value* length = builder.CreateExtractValue(list, 1);
+    llvm::BasicBlock* fine = startFailure(builder.CreateICmpUGE(index, length));
+    parts.runtime.indexOutOfRange(builder, index, !isUnsigned(indexType), length, place(instruction.at));
+    enter(fine);
+    llvm::Type* elementType = parts.types.of(instruction.type);
+    return builder.CreateLoad(elementType,
+                              builder.CreateInBoundsGEP(elementType, builder.CreateExtractValue(list, 0), index));
 }
 
 // A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or

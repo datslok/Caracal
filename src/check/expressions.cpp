@@ -272,6 +272,8 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return {.kind = OperandKind::print, .span = span};
     case BindingKind::wrap:
         return {.kind = OperandKind::wrap, .span = span};
+    case BindingKind::length:
+        return {.kind = OperandKind::length, .span = span};
     case BindingKind::maths:
         return {.kind = OperandKind::maths, .span = span, .id = binding.id};
     // Both decimal types' values, as a written decimal has: it takes the type it meets.
@@ -1007,6 +1009,7 @@ Operand BodyChecker::comparison(lex::TokenKind op, base::Span opSpan, const Oper
             const program::BuiltKind kind = context.program.types.shape(side->type).kind;
             const std::string_view compared = kind == program::BuiltKind::interval ? "intervals"
                                               : kind == program::BuiltKind::range  ? "ranges"
+                                              : kind == program::BuiltKind::list   ? "lists"
                                                                                    : "functions";
             return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, span,
                                                        std::format("comparing {} isn't built yet", compared)),
@@ -1378,6 +1381,10 @@ Operand BodyChecker::membership(const Operand& number, const Operand& interval) 
         return Operand::broken(values.error(), span);
     }
     const std::optional<Type> intervalType = typeOf(interval);
+    if (intervalType && context.program.types.isList(*intervalType)) {
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::notBuiltYet, interval.span, "`in` on a list isn't built yet"), span);
+    }
     if (!intervalType || !program::isBuilt(*intervalType) || context.program.types.hasParts(*intervalType)) {
         return Operand::broken(
             context.reportError(
@@ -1477,11 +1484,18 @@ Operand BodyChecker::index(base::Span closeSpan) {
     while (!operands.empty() && operands.back().kind != OperandKind::indexStart) {
         inside.insert(inside.begin(), pop());
     }
-    pop();
+    const base::Position opening = pop().span.start;
     const Operand base = pop();
     const base::Span span = joined(base.span, closeSpan);
     if (base.kind == OperandKind::error) {
         return Operand::broken(causeOf(base), span);
+    }
+    if (typeOf(base) && context.program.types.isList(base.type)) {
+        return listElement(base, inside, opening, span);
+    }
+    if (base.kind == OperandKind::box && static_cast<program::BuiltKind>(base.id) == program::BuiltKind::list) {
+        return Operand::broken(
+            context.reportError(diagnostics::Kind::notBuiltYet, span, "writing a list's type isn't built yet"), span);
     }
     if (typeOf(base) && context.program.types.isTuple(base.type)) {
         return partAt(base, inside, span);
@@ -1551,6 +1565,9 @@ Operand BodyChecker::call(std::uint32_t node) {
         break;
     case OperandKind::maths:
         result = callMaths(callee, arguments, span);
+        break;
+    case OperandKind::length:
+        result = callLength(callee, arguments, span);
         break;
     case OperandKind::function:
     case OperandKind::method:
@@ -1728,6 +1745,11 @@ diagnostics::Reported BodyChecker::reportWrongArgument(const FunctionInfo& calle
 }
 
 Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& asWritten, base::Span callSpan) {
+    for (const Operand& argument : asWritten) {
+        if (const std::optional<ErrorCause> told = listNotBuiltYet(argument, "passing a list to a function")) {
+            return Operand::broken(*told);
+        }
+    }
     const FunctionInfo& called = context.functions[callee.id];
     // A struct built by the fields its parts lend, `Ball(position = p)`, is given each part (docs/design/embedding.md).
     std::vector<Operand> withParts;

@@ -9,7 +9,12 @@ namespace {
 
 bool isBracket(const Pending& entry) {
     return entry.kind == Pending::Kind::paren || entry.kind == Pending::Kind::call ||
-           entry.kind == Pending::Kind::index;
+           entry.kind == Pending::Kind::index || entry.kind == Pending::Kind::list;
+}
+
+// Brackets that `]` closes: an index's after a value, or a list's.
+bool isSquare(Pending::Kind kind) {
+    return kind == Pending::Kind::index || kind == Pending::Kind::list;
 }
 
 } // namespace
@@ -157,6 +162,27 @@ bool Parser::parseOperand(bool& callJustOpened) {
             pending.push_back({.kind = Pending::Kind::paren, .token = here()});
             take(NodeKind::parenStart);
             continue;
+        case lex::TokenKind::leftSquare:
+            pending.push_back({.kind = Pending::Kind::list, .token = here()});
+            take(NodeKind::listStart);
+            continue;
+        case lex::TokenKind::rightSquare:
+            // `[]`, a list with no elements.
+            if (!pending.empty() && pending.back().kind == Pending::Kind::list &&
+                kindAt(current - 1) == lex::TokenKind::leftSquare) {
+                take(NodeKind::list);
+                pending.pop_back();
+                return true;
+            }
+            break;
+        case lex::TokenKind::lastKeyword:
+            if (std::ranges::any_of(pending, [](const Pending& entry) { return entry.kind == Pending::Kind::index; })) {
+                take(NodeKind::lastPosition);
+                return true;
+            }
+            fail(diagnostics::Kind::lastOutsideBrackets,
+                 "`last` is a list's last position, so it goes inside `[ ]`, as in `xs[last]`");
+            return false;
         case lex::TokenKind::rightParen:
             if (justOpened) {
                 return closeBracket();
@@ -254,7 +280,7 @@ bool Parser::closeBracket() {
     finishNamedPart();
     const Pending& bracket = pending.back();
     const Pending::Kind opened = bracket.kind;
-    if ((opened == Pending::Kind::index) != (kind() == lex::TokenKind::rightSquare)) {
+    if (isSquare(opened) != (kind() == lex::TokenKind::rightSquare)) {
         failUnclosed();
         return false;
     }
@@ -264,6 +290,7 @@ bool Parser::closeBracket() {
     }
     add(opened == Pending::Kind::call    ? NodeKind::call
         : opened == Pending::Kind::index ? NodeKind::index
+        : opened == Pending::Kind::list  ? NodeKind::list
         : bracket.commas > 0             ? NodeKind::tuple
                                          : NodeKind::paren,
         here());
@@ -272,7 +299,7 @@ bool Parser::closeBracket() {
     return true;
 }
 
-// A comma ends one argument of a call, one part inside `[ ]`, or one part of a tuple.
+// A comma ends one argument of a call, one part inside `[ ]`, one element of a list, or one part of a tuple.
 bool Parser::nextArgument() {
     if (!finishValue()) {
         return false;
@@ -366,9 +393,9 @@ bool Parser::insideBrackets() const {
 
 void Parser::failUnclosed() {
     const auto innermost = std::find_if(pending.rbegin(), pending.rend(), isBracket);
-    const char* message = innermost->kind == Pending::Kind::call    ? "expected `,` or `)` after the call's argument"
-                          : innermost->kind == Pending::Kind::index ? "expected `,` or `]` to go on or close the `[`"
-                                                                    : "expected `)` to close the bracket";
+    const char* message = innermost->kind == Pending::Kind::call ? "expected `,` or `)` after the call's argument"
+                          : isSquare(innermost->kind)            ? "expected `,` or `]` to go on or close the `[`"
+                                                                 : "expected `)` to close the bracket";
     fail(diagnostics::Kind::expectedClosingBracket, message);
 }
 

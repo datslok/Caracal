@@ -1,6 +1,7 @@
 add_library(lower STATIC
     body.cpp
     debug_locations.cpp
+    heap.cpp
     large_values.cpp
     lower.cpp
     maths.cpp
@@ -9,5 +10,5 @@ add_library(lower STATIC
     types.cpp
     windows_calls.cpp
 )
-target_link_libraries(lower PUBLIC base program source LLVM PRIVATE runtime_bitcode)
+target_link_libraries(lower PUBLIC base program source LLVM PRIVATE runtime runtime_bitcode)
 target_include_directories(lower SYSTEM PUBLIC ${LLVM_INCLUDE_DIRS})

@@ -460,6 +460,7 @@ std::vector<BuiltIn> builtIns() {
     std::vector<BuiltIn> words = {
         {.text = "print", .kind = BindingKind::print},
         {.text = "wrap", .kind = BindingKind::wrap},
+        {.text = "len", .kind = BindingKind::length},
         {.text = "inf", .kind = BindingKind::infinity},
         {.text = "nan", .kind = BindingKind::notANumber},
         {.text = "pi", .kind = BindingKind::pi},
@@ -482,6 +483,8 @@ std::vector<BuiltIn> builtIns() {
         {.text = "Interval", .kind = BindingKind::box, .id = static_cast<std::uint32_t>(program::BuiltKind::interval)});
     words.push_back(
         {.text = "Range", .kind = BindingKind::box, .id = static_cast<std::uint32_t>(program::BuiltKind::range)});
+    words.push_back(
+        {.text = "List", .kind = BindingKind::box, .id = static_cast<std::uint32_t>(program::BuiltKind::list)});
     words.push_back({.text = "Ordered", .kind = BindingKind::interface});
     return words;
 }
