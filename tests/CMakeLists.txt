@@ -37,6 +37,7 @@ add_executable(tests
     interval_test.cpp
     large_struct_test.cpp
     range_test.cpp
+    list_print_test.cpp
     list_test.cpp
     tuple_test.cpp
     interface_test.cpp

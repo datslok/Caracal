@@ -366,7 +366,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Tests: the three in programs; out of memory and a negative count stopping them; the errors
             - [x] The methods checked and lowered; the out-of-memory message with the list's type, size and stack
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
-        - [ ] Tests: lists printed short, long, with `all` and `decimals`; `width`, a stray `all` and a bad `all` refused
+        - [x] Tests: lists printed short, long, with `all` and `decimals`; `width`, a stray `all` and a bad `all` refused
         - [ ] The runtime: one printer per kind of element, the text in a buffer written in chunks; the summary's 1000 and 3 named
         - [ ] The checker and lowering: `all` an option; a list's print lowered to its printer
     - [ ] `for x in xs` reads each element in order; `for p in mut ps` waits for looks (memory.md, parameters.md)
