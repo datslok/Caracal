@@ -177,7 +177,9 @@ TEST(aRunListsTheSettings) {
     const std::string heap = std::string("checkedHeap = true  (true or false)  ") +
                              "Checks the heap and reports leaks; on for run and test, off for build\n" +
                              "leakStacks = false  (true or false)  " +
-                             "With checkedHeap, the leak report shows the calls that made each leaked block\n";
+                             "With checkedHeap, the leak report shows the calls that made each leaked block\n" +
+                             "freeLists = true  (true or false)  " +
+                             "Frees each list after its last use; off only to try the leak report\n";
     const std::string stack = std::string("stackMegabytes = 8  (1 to 1024)  ") +
                               "The program's stack in MB, the same on every system; memory is used only as it fills\n";
     const std::string format = std::string("messageFormat = human  (human, short or json)  ") +

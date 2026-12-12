@@ -376,6 +376,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] The checker and lowering: the loop's list read once, its elements by a counter; the refusal
     - [x] A list example in `examples/`: heights appended in a loop, printed, looped over: `list-example`
     - [ ] A list's memory freed after its last use (memory.md)
+        - [x] Tests: where each free goes, every path freeing once, the leak report tried with `freeLists` off: `free-after-last-use`
+        - [ ] Each list's last use found in one walk back through a body, for lowering now and moves later
+        - [ ] The frees lowered, on the skipped paths too; the `freeLists` setting
         - [ ] `examples/bounce.car`'s freeing by hand taken out (the user's choice, Dec 12 2026)
     - [ ] A keyword as a name, `const keep := 0.8`, gets the help "`keep` is a keyword" (the user's choice, Dec 12 2026)
     - [ ] Looks: `row := grid[1]` reads, `row := mut grid[1]` and `for p in mut ps` change; a changed copy never read warns (memory.md)

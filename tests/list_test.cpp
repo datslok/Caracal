@@ -31,8 +31,9 @@ i: u8 = 2
 print(xs[i], xs[last], xs[last - 1], [7, 8, 9][1])
 )");
     CHECK_EQUAL(run.output, "3\n1.5 4.0\n11\n1.0\nfalse\n4.0 4.0 2.5 8\n");
-    // Nothing frees a list yet (ROADMAP.md), so every list leaks.
-    CHECK_EQUAL(run.exitCode, leakExitCode);
+    // Every list is freed, so a checked run has nothing to report.
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.exitCode, 0);
 }
 
 // A written number takes the type the other elements share, so this list holds u8s and its sum doesn't fit one.
@@ -201,7 +202,8 @@ TEST(aGrownListIsReportedWhereItWasMade) {
 for i in 0 ..< 100:
     xs.append(i)
 print(len(xs))
-)");
+)",
+                                       {}, withoutFreeing());
     CHECK_EQUAL(run.output, "101\n");
     CHECK(run.errors.starts_with("caracal: never freed: 1 block, 1,024 bytes, a List[f64] made at program.car:1:7\n"));
     CHECK_EQUAL(run.exitCode, leakExitCode);
@@ -221,7 +223,8 @@ for i in 0 ..< 100:
 print(len(flags), flags[98], flags[99])
 none: List[i64] = []
 print(len(none))
-)");
+)",
+                                       {}, withoutFreeing());
     CHECK_EQUAL(run.output, "0\n2 2.0 0.5\n100 true false\n0\n");
     const std::string decimals = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:1:17\n";
     const std::string flags = "caracal: never freed: 1 block, 128 bytes, a List[bool] made at program.car:6:21\n";
@@ -255,7 +258,8 @@ print(bytes[0] + bytes[1])
 ns := []
 ns.append(3)
 print(ns[0] // 2)
-)");
+)",
+                                       {}, withoutFreeing());
     CHECK_EQUAL(run.output, "0\n4 3.0 1.5\n2\n2.5\n201\n1\n");
     const std::string results = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:1:12\n";
     const std::string counts = "caracal: never freed: 1 block, 64 bytes, a List[i64] made at program.car:7:11\n";
@@ -280,7 +284,8 @@ bs.append(b)
 print(bs[2])
 cs := [-1, 3]
 print(len(cs))
-)");
+)",
+                                       {}, withoutFreeing());
     CHECK_EQUAL(run.output, "3 0.0 2.5\n3\n250\n2\n");
     const std::string v = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:1:6\n";
     const std::string ws = "caracal: never freed: 1 block, 64 bytes, a List[i64] made at program.car:4:7\n";
@@ -317,7 +322,8 @@ gone.shrinkToFit()
 print(len(gone))
 gone.append(9)
 print(gone[0])
-)");
+)",
+                                       {}, withoutFreeing());
     CHECK_EQUAL(run.output, "5 1.0\n0\n1 7.5\n2.5\n0\n9\n");
     const std::string xs = "caracal: never freed: 1 block, 48 bytes, a List[f64] made at program.car:1:7\n";
     const std::string results = "caracal: never freed: 1 block, 80 bytes, a List[f64] made at program.car:13:12\n";
@@ -453,8 +459,9 @@ TEST(anEmptyListMakesNoBlock) {
     CHECK(!has(plain.called, "caracalAllocate"));
 }
 
-// Each list never freed, here all of them, is reported when the program ends: a line per place that made one, in
-// source order whatever order the code runs in, then exit code 102 (docs/design/heap.md). Its output comes first.
+// Each list never freed, here all of them, as the program is built without freeing, is reported when the program ends:
+// a line per place that made one, in source order whatever order the code runs in, then exit code 102
+// (docs/design/heap.md). Its output comes first.
 TEST(aLeakedListIsReportedWhenTheProgramEnds) {
     const ProgramRun run = buildAndRun("listLeak", R"(first() -> f64 :=
     ys := [2.0]
@@ -463,7 +470,8 @@ for k in 0 ..< 1000:
     step := [k, 1]
 xs := [1.0, 2.0, 3.0]
 print(first() + xs[0])
-)");
+)",
+                                       {}, withoutFreeing());
     CHECK_EQUAL(run.output, "3.0\n");
     const std::string fromFirst = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:2:11\n";
     const std::string fromLoop =
@@ -477,7 +485,7 @@ print(first() + xs[0])
 // With `leakStacks`, each leaking place also shows the calls that made its blocks, a line per place and stack, the
 // stacks in source order (docs/design/heap.md); no line on how to see them.
 TEST(leakStacksShowTheCallsThatMadeALeakedList) {
-    pipeline::Settings settings;
+    pipeline::Settings settings = withoutFreeing();
     settings.lower.leakStacks = true;
     const Built built = buildWith("listLeakStacks", R"(make(k: i64) -> i64 :=
     ys := [k, 2]

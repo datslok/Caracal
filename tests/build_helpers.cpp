@@ -57,9 +57,11 @@ Built buildWith(const std::string& testName, const std::string& source, const pi
 }
 
 ProgramRun buildAndRun(const std::string& testName, const std::string& source,
-                       const std::vector<std::string>& expectedMessages) {
-    const Built plain = build(testName + "Plain", source, 0);
-    const Built optimised = build(testName, source, 2);
+                       const std::vector<std::string>& expectedMessages, pipeline::Settings settings) {
+    settings.codegen.optimize = 0;
+    const Built plain = buildWith(testName + "Plain", source, settings);
+    settings.codegen.optimize = 2;
+    const Built optimised = buildWith(testName, source, settings);
     CHECK_EQUAL(plain.messages, expectedMessages);
     CHECK_EQUAL(optimised.messages, expectedMessages);
     if (!plain.succeeded || !optimised.succeeded) {
@@ -75,6 +77,12 @@ ProgramRun buildAndRun(const std::string& testName, const std::string& source,
     CHECK_EQUAL(plainRun.errors, run.errors);
     CHECK_EQUAL(plainRun.exitCode, run.exitCode);
     return run;
+}
+
+pipeline::Settings withoutFreeing() {
+    pipeline::Settings settings;
+    settings.lower.freeLists = false;
+    return settings;
 }
 
 std::string runtimeError(const std::string& message, int line, int column) {
