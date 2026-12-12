@@ -32,7 +32,7 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
   **The room is the one asked for (the user's choice, Dec 12 2026),** up to the heap's block, a quarter step: a list with room for 600, `xs.reserve(1000)`, gets about 1000, not a doubled 1200. **Why:** `reserve` says the final size, so it is taken at its word, and a 1.6 GB list reserved to 1.7 GB takes 1.7, not 3.2; Mojo, Odin and Zig's `Precise` calls do so. Its one slow use, `xs.reserve(len(xs) + 1)` before each `append`, copies the list each time, and leaving that line out makes it fast. Weighed: at least doubling when it grows (Rust's `reserve`, Zig's), that loop as cheap as `append` but up to twice the room asked for, and Rust then needing `reserve_exact` too.
 - **Rule (the user's, Dec 12 2026): a list never gives back room on its own;** `xs.shrinkToFit()` does when asked. `hits.clear()` keeps the room, so a list emptied and refilled every frame never asks for memory again. **Why:** no hidden copies in loops that empty and refill, the commonest pattern in simulations and games; a big list no longer used is freed after its last use anyway. Weighed: halving when under a quarter full, memory back unasked but a list near the threshold copying back and forth (Rust and C++ never shrink; [research](../research/LISTS.md), section 2).
 - **Rule (the user's, Dec 11 2026): a big list's elements start on a 64-byte boundary;** smaller ones on 16. The threshold, about 2 KB as Julia's, is one named tuning value. **Why:** a cache line and an AVX-512 load are 64 bytes, so no vector load in a loop straddles two lines, and timings stay steady from run to run; at most 63 bytes are lost a big list. Weighed: 16 everywhere (numpy), one rule, but about half the vector loads crossing a line, which modern CPUs mostly absorb *(from memory)* ([research](../research/LISTS.md), section 3).
-- **Rule (the user's, Dec 12 2026): a list past 1000 elements prints as a summary,** its first and last 3 and its length; `print(xs, all = true)` prints all of it; the 1000 is one named tuning value:
+- **Rule (the user's, Dec 12 2026): a list past 1000 elements prints as a summary** (past 50 for structs and tuples, below), its first and last 3 and its length; `print(xs, all = true)` prints all of it; the 1000 is one named tuning value:
 
   ```
   print(linspace(0, 1, 1_000_000))
@@ -42,6 +42,19 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
   **Why:** a forgotten `print` in a loop would otherwise flood the terminal for seconds, and a quick look at big data stays readable, as numpy users know. Weighed: everything, as Python's lists, which can always be pasted back as code, rarely wanted at that size ([research](../research/LISTS.md), section 9).
 
   **The length in groups of three (the user's choice, Dec 12 2026),** `(1,000,000 elements)`. **Why:** 1000000 and 10000000 are hard to tell apart at a glance, and the leak report and the call stack write their counts so; a summary can't be pasted back anyway. Weighed: plain digits, as `print(1000000)` writes the number.
+- **A list of structs or tuples prints on one line if it fits in 80 characters, otherwise one element a line (the user's choice, Dec 12 2026):**
+
+  ```
+  [
+      Ball(x = 0.0, mass = 1.0),
+      Ball(x = 2.5, mass = 1.0),
+      Ball(x = 4.1, mass = 2.0)
+  ]
+  ```
+
+  **Why:** short lists stay short, long ones read like a table, and both can be pasted back; Python's `pprint` does it at 80 too. Against it: the same `print` changes shape as the list grows. Weighed: always one line, one rule for every list but unreadable past a handful; always a line an element, a steady shape but four lines for `[(0, 0), (1, 2)]` ([research](../research/LIST_PRINTING.md)).
+
+  **Past 50 elements it prints as a summary (the user's choice, Dec 12 2026),** its first and last 3, a line `...,` between them, and `] (100 elements)` at the end; `all = true` prints every one; the 50 is one named tuning value. **Why:** what matters is how much of the screen a list fills, and a struct takes a whole line, so 50 is about a screenful, as the 1000 is for numbers; pandas cuts past 60 rows. Against it: two limits to remember, and 100 structs need `all = true`. Weighed: 1000 for every list, one limit, but 900 structs scroll everything else away.
 - **Rule (the user's, Dec 12 2026): a list can't change size inside a loop over it.** `for x in xs: xs.append(x * 2)` is an error while compiling, "`xs` can't change size while the loop runs over it"; changing an element, `xs[i] = 0`, is allowed. A queue that grows while it is worked through loops by index on purpose, `while i < len(xs)`. **Why:** the loop is a look at the whole list, so the window rule applies ([memory](memory.md)); it keeps where the elements are and how many in registers, with no check a round, so LLVM can vectorise it. Weighed: looping over the list as it was (Go, Swift), which needs a hidden copy here, and visiting the new elements (Python, Julia), Python's behaviour but the length read every round and a loop that always appends never ending ([research](../research/LIST_LOOPS.md)).
 - **Rule (the user's, Dec 12 2026): a loop's variable can't change without `mut`.** `for p in ps: p.x += 1` is an error, "`p` can't change here; write `for p in mut ps` to change the list"; so is `i = 2` inside `for i in 0 ..< n`, which has no list to change. A value to rework gets a name of its own, `y := x / 2`:
 

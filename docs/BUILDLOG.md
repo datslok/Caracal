@@ -225,3 +225,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - On `main` everything runs: a doc being edited there would otherwise hide code nobody tested.
 - The user's rule with it: a mistake a compiler refuses counts as fixed, so two lines at 3 moved to the fixed file, taken names and error values without a message.
 - Planted bugs caught: 8 of 8.
+
+### `decide-struct-list-print` (Dec 12 2026)
+
+- Planned with the `plan-change` skill. The roadmap line held two questions nobody had asked: the layout, and that the cut past 1000 elements, decided for numbers, would let a list of structs flood the terminal.
+- Trying the printed form as code showed that Caracal refuses a comma after the last element, `[1, 2,]`, so the printed form ends without one. No decision says why it is refused.
