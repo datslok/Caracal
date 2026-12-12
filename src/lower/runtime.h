@@ -19,7 +19,7 @@ namespace lower {
 inline constexpr std::uint32_t runtimeErrorExitCode = 101;
 
 // How a program that leaked ends, after its leak report: finished, but with a bug (the user's choice,
-// docs/design/memory.md).
+// docs/design/heap.md).
 inline constexpr std::uint32_t leakExitCode = 102;
 
 // How every run-time error's message starts (docs/design/errors.md).
@@ -127,6 +127,9 @@ public:
     // where in the source, and what is made with where, "a List[f64] made at sim.car:3:11".
     llvm::Value* allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes, base::Position at,
                           const std::string& madeWhat);
+    // Doubles the room of the full list whose three numbers are at `list`, or gives an empty one its first; a checked
+    // heap's new block keeps the list's place (runtime/lists.h).
+    void growList(llvm::IRBuilder<>& builder, llvm::Value* list, std::uint64_t elementBytes);
     // At the program's end, for a program with lists: a checked heap's leak report. The exit code: leakExitCode if
     // anything leaked, else 0.
     llvm::Value* endHeap(llvm::IRBuilder<>& end);
@@ -216,7 +219,7 @@ private:
     // Ordered by text, but only looked up: the program's layout follows the order of first use (rule 9).
     std::map<std::string, llvm::GlobalVariable*, std::less<>> texts;
     // The places that make a checked heap's blocks, each numbered on first use; ordered by where in the source, then
-    // by what is made there, which is the leak report's order (docs/design/memory.md).
+    // by what is made there, which is the leak report's order (docs/design/heap.md).
     std::map<std::pair<base::Position, std::string>, std::uint32_t> leakPlaces;
 };
 

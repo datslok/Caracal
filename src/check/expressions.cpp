@@ -416,6 +416,11 @@ std::expected<void, ErrorCause> BodyChecker::isValue(const Operand& operand) {
                                 {{.text = "call it with `()`"}}));
     case OperandKind::method:
         return std::unexpected(reportUncalledMethod(operand));
+    case OperandKind::listMethod:
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notAValue, operand.span,
+                                std::format("`{}` is a method, not a value", context.textOf(operand.span)),
+                                {{.text = "call it with `()`"}}));
     case OperandKind::type:
     case OperandKind::structWithBlanks:
     case OperandKind::box:
@@ -1552,8 +1557,9 @@ Operand BodyChecker::call(std::uint32_t node) {
     }
     pop();
     const Operand callee = pop();
-    const base::Span span = joined(callee.kind == OperandKind::method ? callee.writtenParts.front().span : callee.span,
-                                   context.nodeSpan(node));
+    const bool onSomething = callee.kind == OperandKind::method || callee.kind == OperandKind::listMethod;
+    const base::Span span =
+        joined(onSomething ? callee.writtenParts.front().span : callee.span, context.nodeSpan(node));
     Operand result;
     switch (callee.kind) {
     case OperandKind::print:
@@ -1568,6 +1574,9 @@ Operand BodyChecker::call(std::uint32_t node) {
         break;
     case OperandKind::length:
         result = callLength(callee, arguments, span);
+        break;
+    case OperandKind::listMethod:
+        result = callListMethod(callee, arguments, span);
         break;
     case OperandKind::function:
     case OperandKind::method:

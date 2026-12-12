@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * Caracal's own allocator (docs/design/memory.md, docs/architecture/allocator.md): it asks the system only for chunks
+ * Caracal's own allocator (docs/design/heap.md, docs/architecture/allocator.md): it asks the system only for chunks
  * of pages and divides them itself. Blocks come in three kinds: small ones from 64 KB chunks, middle ones from 4 MB
  * chunks, big ones each from the system. A block's size is handed in when it is freed, so nothing is stored beside
  * it. Everything a heap needs is in its Heap, passed to every call, so tests can run many at once.
@@ -26,7 +26,7 @@ inline constexpr Size middleBlocksUpTo = middleChunkBytes / 8;
 // A big block's size is rounded up to this, Windows' allocation granularity: a reservation takes this much anyway.
 inline constexpr Size bigBlockStep = Size{64} * 1024;
 
-// Empty chunks kept for reuse before more go back to the system, counted, never timed (docs/design/memory.md).
+// Empty chunks kept for reuse before more go back to the system, counted, never timed (docs/design/heap.md).
 inline constexpr unsigned int spareSmallChunks = 4;
 inline constexpr unsigned int spareMiddleChunks = 2;
 
@@ -38,7 +38,7 @@ inline constexpr Size chunkHeaderBytes = 64;
 inline constexpr Size smallestBlock = 16;
 inline constexpr Size bigBlockAlignmentFrom = 256;
 
-// Block sizes go up in quarter steps, four for every doubling, after 16, 32, 48 and 64 (docs/design/memory.md):
+// Block sizes go up in quarter steps, four for every doubling, after 16, 32, 48 and 64 (docs/design/heap.md):
 // 80, 96, 112, 128, 160 ... up to middleBlocksUpTo.
 inline constexpr unsigned int blockClassCount = 56;
 
@@ -131,8 +131,11 @@ void caracalFree(Heap* heap, void* block, Size bytes);
 
 // The same in a test build: each block recorded with the place that made it, a number the compiler hands in, its
 // size checked when freed, a freed block poisoned and the poison checked when it is handed out again
-// (docs/design/memory.md).
+// (docs/design/heap.md).
 void* caracalAllocateChecked(Heap* heap, Size bytes, unsigned int place);
+// A test build's block recorded as the live block `like` was, its place and stack: a grown list's new block is
+// reported where the list was made (the user's choice, docs/design/heap.md).
+void* caracalAllocateCheckedLike(Heap* heap, Size bytes, const void* like);
 void caracalFreeChecked(Heap* heap, void* block, Size bytes);
 
 // A test build's blocks still live, counted by the place that made them: counts[place] for each place below

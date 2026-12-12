@@ -12,7 +12,7 @@
 
 // The program's heap (docs/architecture/allocator.md): one Heap in the program's memory, made at the start by a
 // program with lists, taking its pages through ntdll's calls; each block from the checked call or the plain one, as
-// the setting says (the user's choice, docs/design/memory.md).
+// the setting says (the user's choice, docs/design/heap.md).
 
 namespace lower {
 
@@ -95,6 +95,14 @@ llvm::Value* Runtime::allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes, b
     return builder.CreateCall(call, {heap(), bytes, builder.getInt32(entry->second)});
 }
 
+void Runtime::growList(llvm::IRBuilder<>& builder, llvm::Value* list, std::uint64_t elementBytes) {
+    llvm::Type* pointer = builder.getPtrTy();
+    llvm::Function* call = machineCodeFunction(
+        checkedHeap ? "caracalListGrowChecked" : "caracalListGrow",
+        llvm::FunctionType::get(builder.getVoidTy(), {pointer, pointer, builder.getInt64Ty()}, false));
+    builder.CreateCall(call, {heap(), list, builder.getInt64(elementBytes)});
+}
+
 llvm::Value* Runtime::endHeap(llvm::IRBuilder<>& end) {
     if (!checkedHeap) {
         return end.getInt32(0);
@@ -133,7 +141,7 @@ llvm::GlobalVariable* Runtime::defineLeakPlaces() {
 }
 
 // caracal.outOfMemory(context, bytes): "… out of memory: 1600000000 bytes needed". The message and the stack of
-// docs/design/memory.md come with `reserve` (ROADMAP.md).
+// docs/design/heap.md come with `reserve` (ROADMAP.md).
 llvm::Function* Runtime::defineOutOfMemory() {
     llvm::LLVMContext& context = module.getContext();
     llvm::Function* function =
@@ -148,7 +156,7 @@ llvm::Function* Runtime::defineOutOfMemory() {
 }
 
 // caracal.heapBroken(context, problem, block, bytes): a test build's check failed, which ownership leaves to a bug in
-// the compiler or the runtime (docs/design/memory.md).
+// the compiler or the runtime (docs/design/heap.md).
 llvm::Function* Runtime::defineHeapBroken() {
     llvm::LLVMContext& context = module.getContext();
     llvm::Type* pointer = llvm::PointerType::getUnqual(context);

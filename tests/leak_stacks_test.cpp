@@ -5,11 +5,12 @@
 #include "test_heap.h"
 
 #include "runtime/leak_stacks.h"
+#include "runtime/lists.h"
 
 #include <string>
 #include <vector>
 
-// The leak report with `leakStacks` (docs/design/memory.md): each block keeps the calls that made it, each stack
+// The leak report with `leakStacks` (docs/design/heap.md): each block keeps the calls that made it, each stack
 // stored once, and the report gives a line per place and stack, the stacks in source order. Made-up stacks walked by
 // stand-ins for Windows' calls, named from a hand-made table (fake_stack.h).
 
@@ -61,6 +62,18 @@ TEST(aLeakedBlockShowsTheCallsThatMadeIt) {
     test.makeFrom({returnInto(0), fake::outsideTheProgram, returnInto(1), returnInto(2)}, 64);
     CHECK_EQUAL(test.report(),
                 textLines({"caracal: never freed: 1 block, 64 bytes, a List[f64] made at game.car:12:7 in grow",
+                           "called from game.car:30:5 in update", "called from game.car:41:1"}));
+}
+
+// A list grown from elsewhere keeps the calls that made it, not the ones that grew it (docs/design/heap.md).
+TEST(aGrownListKeepsTheCallsThatMadeIt) {
+    TracingHeap test;
+    void* block = test.makeFrom({returnInto(0), returnInto(1), returnInto(2)}, 64);
+    runtime::ListParts list = {.elements = block, .length = 8, .room = 8};
+    fake::stack = {fake::outsideTheProgram, returnInto(2), fake::outsideTheProgram};
+    runtime::caracalListGrowChecked(&test.heap, &list, 8);
+    CHECK_EQUAL(test.report(),
+                textLines({"caracal: never freed: 1 block, 128 bytes, a List[f64] made at game.car:12:7 in grow",
                            "called from game.car:30:5 in update", "called from game.car:41:1"}));
 }
 

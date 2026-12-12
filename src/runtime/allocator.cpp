@@ -353,15 +353,25 @@ Byte* takeBlock(Heap* heap, Chunk* chunk) {
     return block;
 }
 
+// A test build records the block with `place` and the calls being made now, or with the place and stack of the live
+// block `like`.
 template <bool checked>
-void* allocate(Heap* heap, Size bytes, unsigned int place) {
+void* allocate(Heap* heap, Size bytes, unsigned int place, const void* like = nullptr) {
     unsigned int stack = 0;
     if constexpr (checked) {
         if (!roomForRecord(heap)) {
             heap->outOfMemory(heap->handlerContext, bytes);
             return nullptr;
         }
-        if (heap->tracing.walking.captureContext != nullptr) {
+        if (like != nullptr) {
+            const BlockRecord* made = recordSlot(heap->records, like);
+            if (made->block == nullptr || made->madeAt == 0) {
+                report(heap, HeapProblem::notABlock, like, bytes);
+                return nullptr;
+            }
+            place = made->madeAt - 1;
+            stack = made->stack;
+        } else if (heap->tracing.walking.captureContext != nullptr) {
             stack = leakStackNumber(heap, place);
             if (stack == 0) {
                 heap->outOfMemory(heap->handlerContext, bytes);
@@ -444,6 +454,10 @@ void caracalFree(Heap* heap, void* block, Size bytes) {
 
 void* caracalAllocateChecked(Heap* heap, Size bytes, unsigned int place) {
     return allocate<true>(heap, bytes, place);
+}
+
+void* caracalAllocateCheckedLike(Heap* heap, Size bytes, const void* like) {
+    return allocate<true>(heap, bytes, 0, like);
 }
 
 void caracalCountLeaks(const Heap* heap, LeakCount* counts, unsigned int placeCount) {

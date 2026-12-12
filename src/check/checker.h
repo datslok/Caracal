@@ -419,7 +419,12 @@ enum class OperandKind : std::uint8_t {
     // `c.area` before its brackets: `id` is the method's FunctionInfo, its one `writtenParts` what it is called on, and
     // `span` its name.
     method,
+    // `xs.append` before its brackets: `id` is the ListMethod, its one `writtenParts` the list, and `span` its name.
+    listMethod,
 };
+
+// A list's methods (docs/design/lists.md).
+enum class ListMethod : std::uint8_t { append };
 
 struct Operand {
     OperandKind kind;
@@ -871,6 +876,8 @@ private:
     // TEMPORARY (error-operands, taken out before merging): a silent path whose message is told elsewhere, later.
     [[noreturn]] static ErrorCause toldLater(const char* where);
     void assign(std::uint32_t node);
+    std::optional<program::InstructionId> assignedValue(std::uint32_t node, const Operand& target, Operand value);
+    void assignElement(std::uint32_t node, const Operand& target, const Operand& value);
     // `changer` is the function a call gives the target to, as a `mut` argument; empty for a line changing it itself.
     std::expected<std::uint32_t, ErrorCause> changeableLocal(const Operand& target, bool namesConst,
                                                              std::string_view changer = {});
@@ -1012,6 +1019,8 @@ private:
     Operand listElement(const Operand& list, const std::vector<Operand>& inside, base::Position at, base::Span span);
     Operand lastPosition(base::Span span);
     program::InstructionId listLength(const Operand& list);
+    Operand listMethodNamed(std::uint32_t node, const Operand& list, base::Span span);
+    Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callLength(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     std::optional<ErrorCause> listNotBuiltYet(const Operand& value, std::string_view what);
     // Tuples (docs/design/tuples.md): made from the parts on the stack; a part read by its written number or name.

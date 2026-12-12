@@ -14,7 +14,7 @@
 #include <vector>
 
 // The first lists (docs/design/lists.md): written, kept in a variable, read by position, `last` and `len`, built and
-// run; and the program's own heap they come from (docs/design/memory.md). Messages:
+// run; and the program's own heap they come from (docs/design/heap.md). Messages:
 // tests/messages/check/fail_lists.car.
 
 TEST(aListIsReadByPositionAndLength) {
@@ -92,6 +92,69 @@ print(xs[i])
         runtimeError("index 18446744073709551615 is out of range for a list of length 3", 3, 9)));
 }
 
+// `xs[i] = v` changes an element, `+=` and the like too, a written whole number becoming the list's decimal.
+TEST(anElementIsChanged) {
+    const ProgramRun run = buildAndRun("listElementChanged", R"(xs := [1.5, 2.5, 4.0]
+xs[0] = 10.0
+xs[last] += 1
+i := 1
+xs[i] *= 2
+xs[i - 1] -= 3
+ns := [1, 2]
+ns[1] = 7
+flags := [true, false]
+flags[1] = true
+print(xs[0], xs[1], xs[2], ns[0], ns[1], flags[1])
+xs[2] = 3
+print(xs[2])
+)");
+    CHECK_EQUAL(run.output, "7.0 5.0 5.0 1 7 true\n3.0\n");
+}
+
+// `append` adds at the end, the room doubling as it fills; a whole number goes into a list of decimals.
+TEST(appendAddsAtTheEnd) {
+    const ProgramRun run = buildAndRun("listAppend", R"(xs := [1.5]
+for i in 0 ..< 100:
+    xs.append(i)
+print(len(xs), xs[0], xs[1], xs[100], xs[last])
+ns := [1]
+for i in 0 ..< 1000:
+    ns.append(i)
+ns.append(5)
+total := 0
+for i in 0 ..< len(ns):
+    total += ns[i]
+print(len(ns), total)
+flags := [true]
+flags.append(false)
+print(flags[1])
+)");
+    CHECK_EQUAL(run.output, "101 1.5 0.0 99.0 99.0\n1002 499506\nfalse\n");
+}
+
+// A list that grew is reported at the line that made it, its whole room counted (the user's choice,
+// docs/design/heap.md).
+TEST(aGrownListIsReportedWhereItWasMade) {
+    const ProgramRun run = buildAndRun("listGrownLeak", R"(xs := [1.5]
+for i in 0 ..< 100:
+    xs.append(i)
+print(len(xs))
+)");
+    CHECK_EQUAL(run.output, "101\n");
+    CHECK(run.errors.starts_with("caracal: never freed: 1 block, 1,024 bytes, a List[f64] made at program.car:1:7\n"));
+    CHECK_EQUAL(run.exitCode, leakExitCode);
+}
+
+// A position out of range stops a change as it stops a read, nothing written.
+TEST(changingAnElementOutOfRangeStopsTheProgram) {
+    const ProgramRun run = buildAndRun("listChangePast", R"(xs := [1.0, 2.0, 3.0]
+i := 3
+xs[i] = 5.0
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with(runtimeError("index 3 is out of range for a list of length 3", 3, 3)));
+}
+
 namespace {
 
 // The functions the program's module calls by name, and the libraries it imports.
@@ -159,7 +222,7 @@ TEST(aPlainHeapRunsTheSame) {
 }
 
 // Each list never freed, here all of them, is reported when the program ends: a line per place that made one, in
-// source order whatever order the code runs in, then exit code 102 (docs/design/memory.md). Its output comes first.
+// source order whatever order the code runs in, then exit code 102 (docs/design/heap.md). Its output comes first.
 TEST(aLeakedListIsReportedWhenTheProgramEnds) {
     const ProgramRun run = buildAndRun("listLeak", R"(first() -> f64 :=
     ys := [2.0]
@@ -180,7 +243,7 @@ print(first() + xs[0])
 }
 
 // With `leakStacks`, each leaking place also shows the calls that made its blocks, a line per place and stack, the
-// stacks in source order (docs/design/memory.md); no line on how to see them.
+// stacks in source order (docs/design/heap.md); no line on how to see them.
 TEST(leakStacksShowTheCallsThatMadeALeakedList) {
     pipeline::Settings settings;
     settings.lower.leakStacks = true;
@@ -216,7 +279,7 @@ TEST(aProgramWithoutListsReportsNoLeaks) {
 }
 
 // `caracal run` checks the heap and `caracal build` doesn't, before any `--set` (the user's choice,
-// docs/design/memory.md).
+// docs/design/heap.md).
 TEST(runChecksTheHeapAndBuildDoesnt) {
     CHECK(driver::defaultSettings(driver::Command::Run).lower.checkedHeap);
     CHECK(!driver::defaultSettings(driver::Command::Build).lower.checkedHeap);

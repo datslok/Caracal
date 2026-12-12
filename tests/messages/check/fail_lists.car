@@ -24,8 +24,25 @@ same := xs == xs
 pair := (xs, 1)
 # message at 1: not-built-yet: changing a list variable isn't built yet (2)
 xs = [4.0]
-# message at 1: not-built-yet: changing a list's element isn't built yet (5)
-xs[0] = 5.0
+# message at 9: mismatched-types: `xs[0]` is an f64, but this is a bool (4)
+xs[0] = true
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (13)
+[1.0, 2.0][0] = 3.0
+# message at 11: mismatched-types: an element of `xs` is an f64, but this is a bool (4)
+xs.append(true)
+# message at 4: wrong-argument-count: `append` takes 1 argument, but was given 2 (6)
+xs.append(1.0, 2.0)
+# message at 4: no-such-field: a list has no method `add`; it has `append` (3)
+xs.add(1.0)
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (5)
+[1.0].append(2.0)
+# message at 11: not-a-value: `append` is a method, not a value (6)
+# help: call it with `()`
+got := xs.append
+# message at 4: no-such-field: a list has no method `apend`; it has `append` (5)
+# help: did you mean `append`?
+# fix maybe: 4 (5) "append"
+xs.apend(1.0)
 # message at 8: not-built-yet: writing a list's type isn't built yet (9)
 typed: List[f64] = [1.0]
 # message at 12: not-built-yet: a list of lists isn't built yet (5)

@@ -185,3 +185,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The stack printer's walker, namer and writer moved to `stack_lines.h`, `StackLines` taking any source of addresses; the tests' heap and fake stack moved to `test_heap.h` and `fake_stack.h`.
 - Planted bugs caught: 13 of 13 that built; two rewritten after `-Werror` refused them, and one showed no test had the places' table order differ from both their numbers and their stacks', so `eachPlaceHasItsOwnStacks` was made to.
 - The commit hook counts uncommitted code too: tests went in with the code set aside by `git stash`.
+
+### `growing-lists` (Dec 12 2026)
+
+- Decided first: a written number appended to an empty list waits for a typed value or a decimal (the user's choice), and a grown list is reported at the line that made the list (the user's choice). memory.md was at its 20 KB budget, so the heap's rules moved whole into `heap.md`.
+- `xs[i] = v` and `+=` turn the target's element read into a `setListElement`, sharing `assignedValue` with a variable's `=`, so the misfit messages and `@=` stay one code path.
+- Growing is a runtime call (`lists.cpp`), off the append's fast path behind a branch marked unlikely; the checked form asks the allocator for a block made "like" the old one, copying its place and stack, which costs nothing in `caracal build`.
+- The checked heap refuses a free whose size differs from the block's making, so every list now asks for exactly its room times its element's size (`listRoomFor`, shared by the compiler and the runtime).
+- Planted bugs caught: 14 of 14 (one rewritten after `-Werror` refused an unused variable).
+- The `[]` part, a variable waiting for its type, was split off: patching earlier instructions when a use settles the type is its own branch.

@@ -304,47 +304,57 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: a list variable holds where, how many, room for how many, 24 bytes (lists.md): `decide-list-handle`
         - [x] Decided: a full list doubles its room, ×2 (lists.md): `decide-list-growth`
         - [x] Decided: a new list's first room is 64 bytes' worth, at least one element (lists.md): `decide-first-room`
-        - [x] Decided: our own allocator on every system, on pages from the system (memory.md): `decide-own-allocator`
+        - [x] Decided: our own allocator on every system, on pages from the system (heap.md): `decide-own-allocator`
         - [x] Decided: a big list's elements start on 64 bytes, small ones on 16 (lists.md): `decide-list-alignment`
-        - [x] Decided: out of memory stops with a message and the stack; `xs.tryReserve(n)` later (memory.md): `decide-out-of-memory`
+        - [x] Decided: out of memory stops with a message and the stack; `xs.tryReserve(n)` later (heap.md): `decide-out-of-memory`
         - [x] Decided: a list past 1000 elements prints as a summary, `all = true` for all (lists.md): `decide-long-list-print`
-        - [x] Decided: the leak report names where each leftover block was made, a short stack (memory.md): `decide-leak-report`
+        - [x] Decided: the leak report names where each leftover block was made, a short stack (heap.md): `decide-leak-report`
         - [x] Decided: a list never gives back room on its own; `shrinkToFit()` (lists.md): `decide-no-shrinking`
         - [x] Decided: every non-empty list gets a block; a `SmallList` only if measured (lists.md): `decide-small-lists`
         - [x] Decided: `List[bool]` a byte a value; a packed `Bits` only if a program needs it (lists.md): `decide-bool-lists`
-    - [x] Our own allocator on pages from the system (memory.md, [how](docs/architecture/allocator.md))
+    - [x] Our own allocator on pages from the system (heap.md, [how](docs/architecture/allocator.md))
         - [x] Researched: Zig, mimalloc, Odin, the system calls ([ALLOCATOR.md](docs/research/ALLOCATOR.md)): `research-allocator`
         - [x] Its questions decided one at a time; threads wait for concurrency (DESIGN.md, "Still open")
-            - [x] Decided: block sizes in quarter steps, four a doubling, so `Vec3` lists fit (memory.md): `research-allocator`
-            - [x] Decided: a block's size is handed in when freed, nothing stored beside it (memory.md): `research-allocator`
-            - [x] Decided: each 64 KB chunk keeps its own free list and count (memory.md): `research-allocator`
-            - [x] Decided: three kinds, small and middle blocks from chunks, big ones from the system (memory.md): `research-allocator`
-            - [x] Decided: an empty chunk goes back once a few of its kind are spare, counted (memory.md): `research-allocator`
-            - [x] Decided: a test build poisons freed blocks, checked when reused (memory.md): `research-allocator`
+            - [x] Decided: block sizes in quarter steps, four a doubling, so `Vec3` lists fit (heap.md): `research-allocator`
+            - [x] Decided: a block's size is handed in when freed, nothing stored beside it (heap.md): `research-allocator`
+            - [x] Decided: each 64 KB chunk keeps its own free list and count (heap.md): `research-allocator`
+            - [x] Decided: three kinds, small and middle blocks from chunks, big ones from the system (heap.md): `research-allocator`
+            - [x] Decided: an empty chunk goes back once a few of its kind are spare, counted (heap.md): `research-allocator`
+            - [x] Decided: a test build poisons freed blocks, checked when reused (heap.md): `research-allocator`
         - [x] Built: quarter-step sizes, 64 KB and 4 MB chunks with their own free lists, big blocks, spares: `allocator`
         - [x] Its test build: each block recorded, wrong sizes, double frees and writes after free found: `allocator`
         - [x] Windows' pages, a 4 MB chunk aligned by hand: `allocator`
-    - [x] Decided: `run` and `test` use the checked heap, `build` doesn't; `checkedHeap` flips it (memory.md): `decide-checked-runs`
+    - [x] Decided: `run` and `test` use the checked heap, `build` doesn't; `checkedHeap` flips it (heap.md): `decide-checked-runs`
     - [x] Researched: where a block was made, a stack's cost measured ([LEAK_STACKS.md](docs/research/LEAK_STACKS.md)): `research-leak-stacks`
-    - [x] Decided: the line that made a block, nearly free; the stack only with `leakStacks` (memory.md): `research-leak-stacks`
-    - [x] Decided: a program that leaked ends with exit code 102 (memory.md): `decide-leak-exit-code`
-    - [x] Decided: the report a line per leaking place, its count and total (memory.md): `decide-leak-by-line`
+    - [x] Decided: the line that made a block, nearly free; the stack only with `leakStacks` (heap.md): `research-leak-stacks`
+    - [x] Decided: a program that leaked ends with exit code 102 (heap.md): `decide-leak-exit-code`
+    - [x] Decided: the report a line per leaking place, its count and total (heap.md): `decide-leak-by-line`
     - [x] The first lists and a program's heap, as one branch: only a list can test the heap: `list-literals`
         - [x] `[1, 2.5]` typed `List[f64]`, in variables only; `len`, `xs[i]`, `xs[last]`, an index out of range stopping
         - [x] The heap made at start when a program has lists, ntdll's two calls, checked as the `checkedHeap` setting says
         - [x] The rest of a list's uses "isn't built yet": passing, returning, copying, printing, `==`, fields
-    - [x] Decided: the allocator's threads wait for concurrency; till then nothing beyond lists' needs (memory.md): `decide-allocator-threads-later`
-    - [x] Its leak report in checked runs (memory.md)
+    - [x] Decided: the allocator's threads wait for concurrency; till then nothing beyond lists' needs (heap.md): `decide-allocator-threads-later`
+    - [x] Its leak report in checked runs (heap.md)
         - [x] A line per leaking place, its count, bytes and type, in source order; exit code 102: `leak-report`
             - [x] The runtime: blocks counted by the place that made them, the report's lines
             - [x] The compiler: each making place numbered, their table, the report at the end, exit code 102
         - [x] `leakStacks`: a short call stack per block, a line per place and stack: `leak-stacks`
-            - [x] Decided: several stacks of one place in source order (memory.md): `leak-stacks`
+            - [x] Decided: several stacks of one place in source order (heap.md): `leak-stacks`
             - [x] Tests, the test heap and the fake stack walker shared between the runtime's tests
             - [x] The runtime: up to 6 return addresses per block, each stack kept once, the report's stack lines
             - [x] The compiler: the `leakStacks` setting; without it, the report says how to see the stacks
     - [ ] Lists: `[]` settled by later use, `append`, `xs[i] = v`; ×2 growth, 64-byte start (lists.md)
-    - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
+        - [x] Decided: a written number waits, `append(0)` then `append(h)` a `List[f64]` (lists.md): `growing-lists`
+        - [x] Decided: a grown list's leak line is the line that made the list (heap.md): `growing-lists`
+        - [x] `xs[i] = v` and `xs[i] += v` change an element, the position checked as when read
+        - [x] `xs.append(v)`: a full list's room doubled, the elements copied, the old block freed
+            - [x] The runtime's growing (`lists.cpp`); a checked run's new block keeps the list's leak line and stack
+            - [x] The checker's `xs.append(v)` and its lowering, the growing out of the loop's fast path
+        - [ ] `[]` settled by later use, a written number waiting; `xs: List[f64] = []` written; the errors
+            - [ ] `List[f64]` written as a variable's type
+            - [ ] `[]` taking the type it meets; an empty list has no block, a checked run's keeps its line in the pointer
+            - [ ] `results := []` waits: settled by `append` or `xs[i] = v`, earlier written numbers then retyped; the errors
+    - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, heap.md)
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
     - [ ] Memory freed after its last use; a type's own cleanup at its block's end (memory.md)
     - [ ] Looks: `row := grid[1]` reads, `row := mut grid[1]` changes; a changed copy never read warns (memory.md)
@@ -355,7 +365,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
         - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)
-- [ ] The milestone: the particle box in `examples/`, the leak report empty (memory.md)
+- [ ] The milestone: the particle box in `examples/`, the leak report empty (heap.md)
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
