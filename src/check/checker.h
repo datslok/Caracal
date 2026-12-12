@@ -523,6 +523,12 @@ bool isEmptyList(const Operand& operand);
 bool isWaitingWritten(const Operand& value);
 // lists.cpp: why a list can't hold values of this type yet; none for numbers and bools.
 std::optional<std::string> notListedYet(const program::TypeTable& types, program::Type type);
+
+// An element read from a list, or a part of it: the Op::listElement, and the parts' numbers leading from it.
+struct ElementPlace {
+    program::InstructionId read;
+    std::vector<std::uint32_t> path = {};
+};
 // choices.cpp: for a choice of written numbers, the one that decides which types it may take; else the operand.
 const Operand& decidingNumber(const Operand& operand);
 // Whether an interval's operator leaves out its start (`<..`, `<..<`) or its end (`..<`, `<..<`).
@@ -891,7 +897,10 @@ private:
     [[noreturn]] static ErrorCause toldLater(const char* where);
     void assign(std::uint32_t node);
     std::optional<program::InstructionId> assignedValue(std::uint32_t node, const Operand& target, Operand value);
-    void assignElement(std::uint32_t node, const Operand& target, const Operand& value);
+    std::optional<ElementPlace> elementPlace(const Operand& value);
+    Operand holderOf(const ElementPlace& place, base::Span span);
+    Operand lookedAt(const Operand& value);
+    void assignElement(std::uint32_t node, const Operand& target, const ElementPlace& place, const Operand& value);
     // `changer` is the function a call gives the target to, as a `mut` argument; empty for a line changing it itself.
     std::expected<std::uint32_t, ErrorCause> changeableLocal(const Operand& target, bool namesConst,
                                                              std::string_view changer = {});

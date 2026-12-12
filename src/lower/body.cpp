@@ -75,6 +75,9 @@ void BodyLowerer::lower() {
         if (givenByAddress(index)) {
             // The caller's own value: changed where it lies if `mut`, else only looked at.
             slots[index] = target->getArg(firstParameter + index);
+        } else if (local.isLook) {
+            // Its element's place, from its lookAtElement on.
+            continue;
         } else if (local.storage.value == index) {
             slots[index] = builder.CreateAlloca(parts.types.inMemory(local.type));
         }
@@ -90,7 +93,10 @@ void BodyLowerer::lower() {
     }
     for (current = 0; current < function.instructions.size(); ++current) {
         values[current] = lowerInstruction(function.instructions[program::InstructionId{.value = current}]);
-        freeLists(lastUses.after, current);
+        // A return has freed its own, before the function left.
+        if (function.instructions[program::InstructionId{.value = current}].op != Op::returnValue) {
+            freeLists(lastUses.after, current);
+        }
         endPlaces();
     }
     finish();
@@ -253,9 +259,13 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::listLength:
         return builder.CreateExtractValue(valueOf(instruction.first), 1);
     case Op::listElement:
-        return load(instruction.type, elementAddress(instruction));
+        return read(instruction.type, elementAddress(instruction.first, instruction.second, instruction.at));
     case Op::setListElement:
-        store(valueOf(instruction.third), typeOfValue(instruction.third), elementAddress(instruction));
+        store(valueOf(instruction.third), typeOfValue(instruction.third),
+              elementAddress(instruction.first, instruction.second, instruction.at));
+        return nullptr;
+    case Op::lookAtElement:
+        slots[instruction.first] = elementAddress(instruction.second, instruction.third, instruction.at);
         return nullptr;
     case Op::appendToList:
         appendToList(instruction);
@@ -316,11 +326,14 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return nullptr;
     case Op::returnValue:
         if (instruction.type == Type::nothing) {
+            freeLists(lastUses.after, current);
             builder.CreateRetVoid();
         } else if (parts.types.isLarge(function.returnType)) {
             store(valueOf(instruction.first), function.returnType, target->getArg(0));
+            freeLists(lastUses.after, current);
             builder.CreateRetVoid();
         } else {
+            freeLists(lastUses.after, current);
             builder.CreateRet(valueOf(instruction.first));
         }
         afterJump();
@@ -922,17 +935,17 @@ llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
     return builder.CreateInsertValue(list, builder.getInt64(room), 2);
 }
 
-// Where the element at position `second` of the list `first` lies, the program stopped at `at` if none does. One
+// Where the element at `position` of `list` lies, the program stopped at `at` if none does. One
 // unsigned comparison checks both ends: a negative index, widened with its sign, is past any length.
-llvm::Value* BodyLowerer::elementAddress(const program::Instruction& instruction) {
-    llvm::Value* list = valueOf(instruction.first);
-    const Type indexType = typeOfValue(instruction.second);
-    llvm::Value* index = widened(valueOf(instruction.second), indexType);
+llvm::Value* BodyLowerer::elementAddress(std::uint32_t listValue, std::uint32_t position, base::Position at) {
+    llvm::Value* list = valueOf(listValue);
+    const Type indexType = typeOfValue(position);
+    llvm::Value* index = widened(valueOf(position), indexType);
     llvm::Value* length = builder.CreateExtractValue(list, 1);
     llvm::BasicBlock* fine = startFailure(builder.CreateICmpUGE(index, length));
-    parts.runtime.indexOutOfRange(builder, index, !isUnsigned(indexType), length, place(instruction.at));
+    parts.runtime.indexOutOfRange(builder, index, !isUnsigned(indexType), length, place(at));
     enter(fine);
-    const Type element = parts.program.types.shape(typeOfValue(instruction.first)).element;
+    const Type element = parts.program.types.shape(typeOfValue(listValue)).element;
     return builder.CreateInBoundsGEP(parts.types.inMemory(element), builder.CreateExtractValue(list, 0), index);
 }
 

@@ -387,8 +387,11 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] A bool in memory as a byte (`i8`), as Clang does, so copying never copies undefined bits (BOOLEANS.md): `bool-byte`
         - [x] Tests: no bit stored anywhere, bools keeping their values in variables, structs, intervals and lists
         - [x] Stored and loaded in one place, an interval's and a range's flags too
-    - [ ] Lists of small structs and tuples: `ps := [Particle(...)]`, `ps[i].x`, `ps[i].x += 1`, `append`, loops, printing
+    - [x] Lists of small structs and tuples: `ps := [Particle(...)]`, `ps[i].x += 1`, `append`, loops (lists.md): `struct-lists`
         - [x] Tests: each read, changed, grown, freed and looped over, large and small; the messages
+        - [x] An element changed through a local lying in the list, which named looks reuse
+        - [x] The list lives as long as an element read from it is used; every instruction's operands named once
+    - [ ] Printing a list of structs or tuples, gathered and written in chunks as a list of numbers is (lists.md)
     - [ ] Looks that change: `p := mut ps[3]`, `for p in mut ps`, fields alike (memory.md)
         - [ ] The path rule for one look: its list can't change size or be replaced while it is used
         - [ ] A plain loop's variable refused when changed, with the help `for p in mut ps` (lists.md)

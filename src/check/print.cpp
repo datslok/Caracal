@@ -190,7 +190,12 @@ std::optional<BodyChecker::Unprintable> BodyChecker::unprintable(Type type) cons
     case program::BuiltKind::function:
         return Unprintable{.kind = diagnostics::Kind::notBuiltYet, .why = "printing a function isn't built yet"};
     case program::BuiltKind::list:
-        // Only lists of numbers and bools are built so far, each of which prints.
+        if (context.program.types.hasParts(shape.element) && !context.isPlaceholder(shape.element)) {
+            return Unprintable{.kind = diagnostics::Kind::notBuiltYet,
+                               .why = context.program.types.isTuple(shape.element)
+                                          ? "printing a list of tuples isn't built yet"
+                                          : "printing a list of structs isn't built yet"};
+        }
         return std::nullopt;
     case program::BuiltKind::nothing:
         return Unprintable{.kind = diagnostics::Kind::noValue,

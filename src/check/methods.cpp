@@ -117,6 +117,18 @@ std::expected<void, ErrorCause> BodyChecker::mutArgumentsApart(const FunctionInf
             continue;
         }
         for (const auto& [earlier, other] : changed) {
+            const std::optional<ElementPlace> element = elementPlace(argument);
+            const std::optional<ElementPlace> otherElement = elementPlace(*other);
+            if (element || otherElement) {
+                const bool sameList =
+                    element && otherElement && holderOf(*element, {}).id == holderOf(*otherElement, {}).id;
+                if (!sameList) {
+                    continue;
+                }
+                return std::unexpected(
+                    context.reportError(diagnostics::Kind::notBuiltYet, argument.span,
+                                        "one call changing two elements of one list isn't built yet"));
+            }
             if (!overlap(placeOf(*other), placeOf(argument))) {
                 continue;
             }
