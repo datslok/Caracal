@@ -524,6 +524,38 @@ bool isWaitingWritten(const Operand& value);
 // lists.cpp: why a list can't hold values of this type yet; none for numbers and bools.
 std::optional<std::string> notListedYet(const program::TypeTable& types, program::Type type);
 
+// Where a variable or a part of one is: its local, and the parts' numbers leading to it.
+struct Place {
+    std::uint32_t local;
+    std::vector<std::uint32_t> path = {};
+
+    bool operator==(const Place&) const = default;
+};
+
+/*
+ * Something a body does to a look or a copied element, just before the instruction `at` (looks.cpp): it starts, its
+ * name is used, or something changes after which a use would be a mistake, or whose change a use must read.
+ */
+struct FlowEvent {
+    enum class Kind : std::uint8_t { starts, uses, changes };
+    // What changes: a copy itself; its list's size; what holds a look's field, replaced; or another look is named.
+    enum class By : std::uint8_t { copy, resized, replaced, secondLook, sameField };
+    std::uint32_t at;
+    Kind kind;
+    // The look's or copy's local.
+    std::uint32_t item;
+    base::Span span;
+    By by = By::copy;
+    // The list resized, or the other look.
+    std::uint32_t with = 0;
+};
+
+// A copy of an element or a field: what it copied as written, and the variable holding that, if it may change.
+struct CopiedPart {
+    base::Span value;
+    std::optional<std::uint32_t> holder;
+};
+
 // An element read from a list, or a part of it: the Op::listElement, and the parts' numbers leading from it.
 struct ElementPlace {
     program::InstructionId read;
@@ -641,6 +673,10 @@ struct Context {
     // The same for a kind that is an error, which always gives a receipt.
     diagnostics::Reported reportError(diagnostics::Kind kind, base::Span span, std::string message,
                                       std::vector<diagnostics::Help> help = {});
+    // Those told and those held for their copies.
+    std::size_t errorsSoFar() const;
+    // Those of them that looks made (BodyChecker::checkLooks).
+    std::size_t lookErrors = 0;
     diagnostics::Reported implementsReceipt(ImplementsLine line);
     void tellImplements(ImplementsLine line, diagnostics::Diagnostic diagnostic);
     // A copy's mistake held to be merged with its alike, and its receipt if an error.
@@ -823,6 +859,8 @@ private:
         bool ignoresElement = false;
         // A `for` over a list variable: it, which can't change size until the loop ends (docs/design/lists.md).
         std::optional<std::uint32_t> loopedList = std::nullopt;
+        // `for p in mut ps`.
+        bool changesElements = false;
         std::uint32_t nestedIfs = 0;
         bool hasElse = false;
         bool allBranchesReturn = true;
@@ -847,9 +885,10 @@ private:
         std::vector<Operand> values;
         bool bare = false;
     };
-    // A variable an `=` of several changes and its new value, written once every value is worked out.
+    // What an `=` of several changes and its new value, written once every value is worked out.
     struct Change {
-        std::uint32_t local;
+        Place place;
+        base::Span span;
         program::InstructionId value;
     };
 
@@ -879,6 +918,8 @@ private:
     void endIf();
     TypeRead loopElement(Operand& over);
     std::uint32_t loopLocal(TypeRead element, bool ignored);
+    std::expected<void, ErrorCause> elementsChangeable(const Operand& over);
+    diagnostics::Reported reportLoopVariable(std::uint32_t local, base::Span span, std::string_view changer);
     std::expected<void, ErrorCause> refuseIfLooped(std::uint32_t list, base::Span span);
     void endLoop();
     void define(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
@@ -897,6 +938,7 @@ private:
     [[noreturn]] static ErrorCause toldLater(const char* where);
     void assign(std::uint32_t node);
     std::optional<program::InstructionId> assignedValue(std::uint32_t node, const Operand& target, Operand value);
+    void writeTo(const Place& place, program::InstructionId value);
     std::optional<ElementPlace> elementPlace(const Operand& value);
     Operand holderOf(const ElementPlace& place, base::Span span);
     Operand lookedAt(const Operand& value);
@@ -1081,6 +1123,7 @@ private:
     Operand partsComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
     Operand partAt(const Operand& tuple, const std::vector<Operand>& inside, base::Span span);
     Operand partNamed(std::uint32_t node, const Operand& tuple);
+    Operand readPlaceAt(Place place, program::Type type, base::Span span);
     Operand readPart(const Operand& tuple, std::uint32_t part, base::Span span);
     std::uint32_t addPath(const std::vector<std::uint32_t>& path);
     // structs.cpp (docs/design/structs.md).
@@ -1129,6 +1172,7 @@ private:
     diagnostics::Reported reportUncalledMethod(const Operand& method);
     std::optional<std::uint32_t> methodNamed(program::Type type, base::NameId name) const;
     void readWaitingVariables();
+    std::optional<std::uint32_t> listChanged(const Operand& argument);
     std::expected<void, ErrorCause> mutArgumentsApart(const FunctionInfo& called, const OrderedArguments& arguments);
     program::InstructionId addressOf(const Operand& argument);
     std::optional<diagnostics::Help> mutHelp(base::NameId name) const;
@@ -1275,6 +1319,22 @@ private:
                                                      base::NameId parameter);
     // changed_since.cpp
     void warnOfChangesSinceMade();
+    // looks.cpp: `p := mut ps[3]`, and what a look's or a changed copy's later use says.
+    void defineLook(const Operand& binding, const Operand& value);
+    std::expected<std::uint32_t, ErrorCause> lookHolder(const Operand& value);
+    void startLook(std::uint32_t local, Place place, base::Span span);
+    std::optional<std::uint32_t> listOfPlace(std::uint32_t local);
+    std::uint32_t storageOf(std::uint32_t local);
+    std::uint32_t nextInstruction();
+    void noteNamed(std::uint32_t local, base::Span span);
+    void noteTarget(const Operand& target);
+    void noteChangedCopy(std::uint32_t local, base::Span span);
+    void noteResized(std::uint32_t list, base::Span span);
+    void noteReplaced(const Place& replaced, base::Span span);
+    void noteCopy(std::uint32_t local, const Operand& value);
+    void checkLooks();
+    void reportLookedInto(const FlowEvent& change, base::Span use);
+    void warnLostChange(const FlowEvent& change);
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
     UnpackedLine takeUnpackedLine(std::uint32_t node);
@@ -1422,6 +1482,17 @@ private:
     std::map<std::uint32_t, WaitingList> waitingLists = {};
     // Where each list that waited was settled, for a later use that disagrees.
     std::map<std::uint32_t, base::Span> settledLists = {};
+    // Each look by its name's local: the place it names, which for an element is that local itself.
+    std::map<std::uint32_t, Place> looks = {};
+    // Those whose name is still in reach: one out of reach has no later use.
+    std::set<std::uint32_t> openLooks = {};
+    // By a local lying in a list for a look: the list's variable.
+    std::map<std::uint32_t, std::uint32_t> listUnder = {};
+    std::map<std::uint32_t, CopiedPart> copies = {};
+    // What happens to the looks and copies, in order.
+    std::vector<FlowEvent> flowEvents = {};
+    // By a `for` loop's variable: what it runs over.
+    std::map<std::uint32_t, Operand> loopedOver = {};
     // The range's targets of `=`, by node, sorted.
     std::vector<std::uint32_t> changedTargets;
     std::uint32_t loopDepth = 0;

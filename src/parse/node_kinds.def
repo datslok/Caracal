@@ -104,7 +104,7 @@ CARACAL_NODE(unnamedFunction, untilStart, unnamedStart)
 CARACAL_NODE(expressionStatement, 1, expressionStatement)
 // At the `:`: the type.
 CARACAL_NODE(typeAnnotation, 1, typeAnnotation)
-// At the `:=`: the binding name and the value.
+// At the `:=`: the binding name and the value. A `mut` before the value makes no node: the tokens say it.
 CARACAL_NODE(definition, 2, definition)
 // At the `=`: the binding name, the type annotation and the value.
 CARACAL_NODE(typedDefinition, 3, typedDefinition)
@@ -131,7 +131,7 @@ CARACAL_NODE(elseClause, untilStart, elseStart)
 CARACAL_NODE(ifStatement, untilStart, ifStart)
 // The condition and the block.
 CARACAL_NODE(whileStatement, untilStart, whileStart)
-// The loop variable's binding name or `_`, what it runs over, the block.
+// The loop variable's binding name or `_`, what it runs over, the block. A `mut` after the `in` makes no node.
 CARACAL_NODE(forStatement, untilStart, forStart)
 // The binding name. In each of the four, a `mut` after the name's `:` makes no node: the tokens say it.
 CARACAL_NODE(parameter, 1, parameter)

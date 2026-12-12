@@ -82,6 +82,8 @@ struct Partial {
     base::Position ifAt;
     // Defined in every branch, but with these two types; else defined only in some.
     bool typesDiffer = false;
+    // Defined in every branch, a look in one of them at least (looks.cpp).
+    bool isLook = false;
 };
 
 /*

@@ -238,3 +238,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Which runtime function prints a value (signed, unsigned, bool, f32, f64, fixed digits) was decided in two places and would have been in three; now `printedKind` alone. The minus sign's code, in two files, is `writeSigned`.
 - Measured (release, built and run by `caracal run`): a million structs of two decimals with `all = true`, 47 MB, in 0.24 s.
 - Planted bugs caught: 12 of 12, one only after a test was added: a try that overflowed the buffer, forgotten, shows only if the text ends just after the buffer was emptied.
+
+### `looks-that-change` (Dec 12 2026)
+
+- One question was open, when a struct's `check` runs for a change through a look. The first explanation was too long; a shorter one, then an example of a wrong value spreading before the last use, settled it.
+- A field's look is no address but the place itself, as if `ball.velocity` were written out. So the checks of every struct holding the part, the overlap rule and the kept-variable warning worked through it with no code of their own.
+- The path rule and the lost-change warning are one question, "is it used after this?", so one walk answers both. Its branches and loops came out of `changed_since.cpp` into `follow.h`, shared; a list's frees keep their own walk, which goes backwards and needs a place on every path.
+- The rule "nothing on its path is replaced" refuses `ball = Ball(...)` while a field of it has a look, even where the struct is small and it would do no harm: one rule for big and small.
+- `fail_keyword_as_name.car` lost a message: its `z := mut xs[1]` is Caracal now.
+- Tests 914 to 925 and four message files. Planted bugs caught: 13 of 14; the one missed, looks out of reach kept open, costs only time.

@@ -28,7 +28,12 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
         }
     }
     for (const Change& change : changes) {
-        emit({.op = Op::writeLocal, .first = change.local, .second = change.value.value});
+        noteReplaced(change.place, change.span);
+        writeTo(change.place, change.value);
+        noteChangedCopy(change.place.local, change.span);
+    }
+    for (const Change& change : changes) {
+        checkChanged(change.place.local, change.place.path, false, change.span);
     }
 }
 
@@ -89,6 +94,7 @@ void BodyChecker::changeVariable(std::uint32_t target, const Operand& value, con
     if (variable.kind == OperandKind::error) {
         return;
     }
+    noteTarget(variable);
     const std::expected<std::uint32_t, ErrorCause> local =
         changeableLocal(variable, context.scopes.find(name).kind == BindingKind::constant);
     if (!local || value.kind == OperandKind::error || !isValue(value)) {
@@ -103,12 +109,13 @@ void BodyChecker::changeVariable(std::uint32_t target, const Operand& value, con
                                                      written, describe(value.type)));
         return;
     }
-    if (std::ranges::any_of(changes, [&](const Change& change) { return change.local == *local; })) {
+    const Place place = {.local = *local, .path = variable.placePath};
+    if (std::ranges::any_of(changes, [&](const Change& change) { return change.place == place; })) {
         context.report(diagnostics::Kind::changedTwice, variable.span,
                        std::format("`{}` changes twice on this line", context.names.text(name)));
         return;
     }
-    changes.push_back({.local = *local, .value = widened(value, variable.type, value.span)});
+    changes.push_back({.place = place, .span = variable.span, .value = widened(value, variable.type, value.span)});
 }
 
 } // namespace check

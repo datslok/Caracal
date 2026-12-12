@@ -104,6 +104,10 @@ private:
         return program.types.isList(type);
     }
 
+    bool isLook(std::uint32_t local) const {
+        return function.locals[LocalId{.value = local}].isLook;
+    }
+
     // Each list gets its number where it is first made: a variable's where it is first written, the branches of an
     // `if` that define one variable sharing it.
     void nameLists() {
@@ -125,6 +129,8 @@ private:
                     itemsOfLocal[storage.value] = {newItem({.local = storage}, index)};
                 }
             } else if (instruction.op == Op::lookAtElement) {
+                itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
+            } else if (instruction.op == Op::forStart && isLook(instruction.first)) {
                 itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
             } else {
                 itemsOfValue[index] = lyingIn(instruction);
@@ -182,10 +188,15 @@ private:
                 visit(item);
             }
         });
+        // Written whole, a look changes its element in the list; any other variable gets a list of its own.
+        if (instruction.op == Op::writeLocal && !isLook(instruction.first)) {
+            return;
+        }
         switch (instruction.op) {
         case Op::readLocal:
         case Op::readPlace:
         case Op::addressOf:
+        case Op::writeLocal:
         case Op::writePlace:
         case Op::appendToList:
         case Op::reserveList:

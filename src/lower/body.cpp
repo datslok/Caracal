@@ -76,7 +76,7 @@ void BodyLowerer::lower() {
             // The caller's own value: changed where it lies if `mut`, else only looked at.
             slots[index] = target->getArg(firstParameter + index);
         } else if (local.isLook) {
-            // Its element's place, from its lookAtElement on.
+            // Its element's place, from its lookAtElement or forStart on.
             continue;
         } else if (local.storage.value == index) {
             slots[index] = builder.CreateAlloca(parts.types.inMemory(local.type));
@@ -1264,6 +1264,10 @@ void BodyLowerer::startListFor(const program::Instruction& instruction) {
     builder.CreateCondBr(builder.CreateICmpULT(position, length), body, loops.back().exit);
     enter(body);
     llvm::Value* address = builder.CreateInBoundsGEP(parts.types.inMemory(instruction.type), elements, position);
+    if (function.locals[program::LocalId{.value = instruction.first}].isLook) {
+        slots[instruction.first] = address;
+        return;
+    }
     llvm::Value* element = parts.types.isLarge(instruction.type) ? address : load(instruction.type, address);
     store(element, instruction.type, slotOf(instruction.first));
 }

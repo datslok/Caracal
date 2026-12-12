@@ -428,11 +428,15 @@ Operand BodyChecker::readPart(const Operand& tuple, std::uint32_t part, base::Sp
         body().instructions.truncate(tuple.id);
     }
     path.push_back(part);
-    const std::uint32_t local = tuple.placeLocal.value_or(tuple.id);
-    Operand read =
-        valueOperand(emit({.op = Op::readPlace, .type = type, .first = local, .second = addPath(path)}), type, span);
-    read.placeLocal = local;
-    read.placePath = std::move(path);
+    return readPlaceAt({.local = tuple.placeLocal.value_or(tuple.id), .path = std::move(path)}, type, span);
+}
+
+// The part at that place, read there, keeping where it is.
+Operand BodyChecker::readPlaceAt(Place place, Type type, base::Span span) {
+    Operand read = valueOperand(
+        emit({.op = Op::readPlace, .type = type, .first = place.local, .second = addPath(place.path)}), type, span);
+    read.placeLocal = place.local;
+    read.placePath = std::move(place.path);
     return read;
 }
 

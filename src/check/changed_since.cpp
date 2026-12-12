@@ -1,4 +1,5 @@
 #include "check/checker.h"
+#include "check/follow.h"
 
 #include <algorithm>
 #include <format>
@@ -29,56 +30,38 @@ struct Held {
 // By the variable holding it.
 using Functions = std::map<std::uint32_t, Held>;
 
-void join(Functions& into, const Functions& other) {
-    for (const auto& [local, held] : other) {
-        into.try_emplace(local, held).first->second.changed.insert(held.changed.begin(), held.changed.end());
-    }
-}
-
 // The same part, or one inside the other.
 bool overlap(std::span<const std::uint32_t> left, std::span<const std::uint32_t> right) {
     const std::size_t shared = std::min(left.size(), right.size());
     return std::ranges::equal(left.first(shared), right.first(shared));
 }
 
-class Follower {
+class Follower : public FlowFollower<Functions, Follower> {
 public:
     // A use of a function: the instruction reading it, the variable that changed, the instruction that changed it.
     using Use = std::tuple<std::uint32_t, std::uint32_t, std::uint32_t>;
 
     Follower(const program::Program& program, const program::Function& function,
              const std::map<std::uint32_t, std::vector<KeptVariable>>& made)
-        : program(program), function(function), made(made) {}
+        : FlowFollower(function), program(program), function(function), made(made) {}
 
-    // Again until no loop brings anything new back to its start: what is known only grows, so it ends.
-    std::set<Use> follow() {
-        std::map<std::uint32_t, Functions> before;
-        do {
-            before = broughtBack;
-            now.clear();
-            values.clear();
-            reached = true;
-            for (std::uint32_t index = 0; index < function.instructions.size(); ++index) {
-                step(index);
-            }
-        } while (broughtBack != before);
+    std::set<Use> find() {
+        follow();
         return std::move(uses);
     }
 
+    static void join(Functions& into, const Functions& other) {
+        for (const auto& [local, held] : other) {
+            into.try_emplace(local, held).first->second.changed.insert(held.changed.begin(), held.changed.end());
+        }
+    }
+
+    void startAgain() {
+        values.clear();
+    }
+
 private:
-    struct Branch {
-        Functions start;
-        bool startReached;
-        // The first branch's end, once an `else` began.
-        Functions first = {};
-        bool firstReached = false;
-        bool hasElse = false;
-    };
-    struct Loop {
-        std::uint32_t start;
-        Functions after = {};
-        bool left = false;
-    };
+    friend class FlowFollower<Functions, Follower>;
 
     const Instruction& at(std::uint32_t index) const {
         return function.instructions[InstructionId{.value = index}];
@@ -115,57 +98,6 @@ private:
         return held;
     }
 
-    void startBranch() {
-        branches.push_back({.start = now, .startReached = reached});
-    }
-
-    void otherBranch() {
-        Branch& branch = branches.back();
-        branch.first = std::move(now);
-        branch.firstReached = reached;
-        branch.hasElse = true;
-        now = branch.start;
-        reached = branch.startReached;
-    }
-
-    void endBranch() {
-        const Branch branch = std::move(branches.back());
-        branches.pop_back();
-        if (!(branch.hasElse ? branch.firstReached : branch.startReached)) {
-            return;
-        }
-        if (!reached) {
-            now.clear();
-        }
-        join(now, branch.hasElse ? branch.first : branch.start);
-        reached = true;
-    }
-
-    void startLoop(std::uint32_t index) {
-        loops.push_back({.start = index});
-        join(now, broughtBack[index]);
-    }
-
-    void leaveLoop() {
-        if (reached) {
-            join(loops.back().after, now);
-            loops.back().left = true;
-        }
-    }
-
-    void goRound() {
-        if (reached) {
-            join(broughtBack[loops.back().start], now);
-        }
-    }
-
-    void endLoop() {
-        goRound();
-        now = std::move(loops.back().after);
-        reached = loops.back().left;
-        loops.pop_back();
-    }
-
     void read(std::uint32_t index) {
         const auto held = now.find(storage(at(index).first));
         if (held == now.end() || !reached) {
@@ -186,7 +118,7 @@ private:
         }
     }
 
-    void step(std::uint32_t index) {
+    void visit(std::uint32_t index) {
         const Instruction& instruction = at(index);
         switch (instruction.op) {
         case Op::makeTuple:
@@ -206,42 +138,8 @@ private:
         case Op::addressOf:
             change(instruction.first, path(instruction.second), index);
             return;
-        case Op::ifStart:
-        case Op::choiceStart:
-            startBranch();
-            return;
-        case Op::elseStart:
-        case Op::choiceElse:
-            otherBranch();
-            return;
-        case Op::ifEnd:
-        case Op::choiceEnd:
-            endBranch();
-            return;
-        case Op::loopStart:
-            startLoop(index);
-            return;
         case Op::forStart:
-            startLoop(index);
             change(instruction.first, {}, index);
-            leaveLoop();
-            return;
-        case Op::exitUnless:
-            leaveLoop();
-            return;
-        case Op::continueLoop:
-            goRound();
-            reached = false;
-            return;
-        case Op::breakLoop:
-            leaveLoop();
-            reached = false;
-            return;
-        case Op::loopEnd:
-            endLoop();
-            return;
-        case Op::returnValue:
-            reached = false;
             return;
         default:
             return;
@@ -251,15 +149,8 @@ private:
     const program::Program& program;
     const program::Function& function;
     const std::map<std::uint32_t, std::vector<KeptVariable>>& made;
-    Functions now;
-    // Whether this instruction can run at all: not right after a `return` or a `break`.
-    bool reached = true;
     // The functions among the instructions' values.
     std::map<std::uint32_t, Held> values;
-    std::vector<Branch> branches;
-    std::vector<Loop> loops;
-    // By a loop's start: what its rounds end with.
-    std::map<std::uint32_t, Functions> broughtBack;
     std::set<Use> uses;
 };
 
@@ -269,14 +160,11 @@ private:
 // mistake, whose blocks are all closed; it costs nothing unless the body makes a function that keeps a variable.
 void BodyChecker::warnOfChangesSinceMade() {
     const bool keepsAny = std::ranges::any_of(keptFrom, [](const auto& made) { return !made.second.empty(); });
-    const bool heldError = std::ranges::any_of(context.copyMessages, [](const CopyMessage& held) {
-        return diagnostics::severity(held.message.kind) == diagnostics::Severity::error;
-    });
-    if (!keepsAny || scratch || heldError || context.collector.errorCount() > 0) {
+    if (!keepsAny || scratch || context.errorsSoFar() > 0) {
         return;
     }
     std::set<std::pair<std::uint32_t, std::uint32_t>> told;
-    const std::set<Follower::Use> uses = Follower(context.program, body(), keptFrom).follow();
+    const std::set<Follower::Use> uses = Follower(context.program, body(), keptFrom).find();
     for (const auto& [use, changed, by] : uses) {
         const std::uint32_t holder = body().instructions[InstructionId{.value = use}].first;
         if (!told.emplace(holder, changed).second) {

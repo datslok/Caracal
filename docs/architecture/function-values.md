@@ -37,7 +37,7 @@ How `integrate(x => k * x, 0, 1)` is read, checked and run. Decided in `docs/des
 
 ## The warning
 
-`changed_since.cpp` follows a finished body's instructions, with what each function variable kept and which of it changed since. Branches join at their end, a `return` or `break` ends its way, and loops are followed again until nothing new comes round. `x => ball.mass * x` watches only `mass`. It runs only for a body that makes a function keeping a variable, and only without errors.
+`changed_since.cpp` follows a finished body's instructions (`FlowFollower`, shared with [looks](looks.md)), with what each function variable kept and which of it changed since. Branches join at their end, a `return` or `break` ends its way, and loops are followed again until nothing new comes round. `x => ball.mass * x` watches only `mass`. It runs only for a body that makes a function keeping a variable, and only without errors.
 
 ## A blank in a written type, `f: T -> U`
 

@@ -80,7 +80,10 @@ private:
 
     void noteChanges(std::uint32_t index) {
         const Instruction& instruction = at(index);
-        if (instruction.op == Op::lookAtElement) {
+        const bool isLook =
+            instruction.op == Op::lookAtElement ||
+            (instruction.op == Op::forStart && function.locals[program::LocalId{.value = instruction.first}].isLook);
+        if (isLook) {
             const Instruction& list = at(instruction.second);
             listOf[instruction.first] = list.op == Op::readLocal ? std::optional(storageOf(list.first)) : std::nullopt;
         } else if (instruction.op == Op::writeLocal) {

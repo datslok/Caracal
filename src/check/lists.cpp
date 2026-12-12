@@ -223,7 +223,7 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
     if (!place.path.empty()) {
         if (const std::optional<program::InstructionId> stored = assignedValue(node, target, value)) {
             const std::uint32_t look = *lookedAt(target).placeLocal;
-            emit({.op = Op::writePlace, .first = look, .second = stored->value, .third = addPath(place.path)});
+            writeTo({.local = look, .path = place.path}, *stored);
             checkChanged(look, place.path, false, target.span);
         }
         return;
@@ -320,6 +320,7 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
         }
         if (*given) {
             emit({.op = Op::appendToList, .first = *local, .second = (*given)->value, .at = span.start});
+            noteResized(*local, span);
             return {.kind = OperandKind::nothing, .span = span};
         }
     }
@@ -334,6 +335,7 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
     }
     const program::InstructionId stored = widened(value, element, value.span);
     emit({.op = Op::appendToList, .first = *local, .second = stored.value, .at = span.start});
+    noteResized(*local, span);
     return {.kind = OperandKind::nothing, .span = span};
 }
 
@@ -355,6 +357,7 @@ Operand BodyChecker::callReserve(const Operand& callee, const std::vector<Operan
         return Operand::broken(count.error());
     }
     emit({.op = Op::reserveList, .first = *local, .second = count->value, .at = span.start});
+    noteResized(*local, span);
     return {.kind = OperandKind::nothing, .span = span};
 }
 
@@ -395,6 +398,7 @@ Operand BodyChecker::callRoomMethod(const Operand& callee, const std::vector<Ope
         return Operand::broken(fine.error());
     }
     emit({.op = method == ListMethod::clear ? Op::clearList : Op::shrinkList, .first = *local, .at = span.start});
+    noteResized(*local, span);
     return {.kind = OperandKind::nothing, .span = span};
 }
 

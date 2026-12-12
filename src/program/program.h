@@ -188,7 +188,8 @@ enum class Op : std::uint8_t {
     loopEnd,
     // `for i in r`: forStart (`first` the local, `second` the interval or range, of whole numbers), the body,
     // loopEnd. The local takes the interval's whole numbers, or the range's points, in order. Over a list, the local
-    // takes its elements in order, `third` the i64 local counting their positions.
+    // takes its elements in order, `third` the i64 local counting their positions; one that is a look
+    // (Local::isLook) is each element where it lies.
     forStart,
     // Leave or restart the innermost loop.
     breakLoop,
@@ -240,7 +241,8 @@ struct Local {
     LocalId storage;
     // A `mut` parameter: the function is given the caller's own variable, by its address (docs/design/parameters.md).
     bool byAddress = false;
-    // A list's element, where it lies in the list, from its lookAtElement on.
+    // A list's element, where it lies in the list, from its lookAtElement or forStart on; or the name of a look at a
+    // field, which no instruction uses.
     bool isLook = false;
 };
 

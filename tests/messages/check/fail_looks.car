@@ -1,0 +1,75 @@
+# Looks that change (docs/design/memory.md): what they may name, and who else may change meanwhile.
+Vec2 := struct
+    x: f64
+    y: f64
+Ball := struct
+    position: Vec2
+    velocity: Vec2
+    mass: f64 = 1.0
+ball := Ball(Vec2(0, 0), Vec2(1, 1))
+balls := [ball, ball]
+xs := [1.5, 2.5]
+# message at 14: misplaced-mut: `mut` names an element or a field, but `ball` is a whole variable, which has a name already (4)
+whole := mut ball
+# message at 13: misplaced-mut: `mut` names an element or a field, but `xs` is a whole variable, which has a name already (2)
+list := mut xs
+# message at 15: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (1)
+number := mut 3
+# message at 13: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (33)
+made := mut Ball(Vec2(0, 0), Vec2(1, 1)).mass
+# message at 14: not-assignable: only a variable, or a part of one, can be changed (9)
+alone := mut [1, 2][0]
+const g := 9.81
+# message at 14: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (1)
+fixed := mut g
+still(b: Ball) -> f64 :=
+    # message at 14: parameter-cant-change: `b` is a parameter, which can't change (10)
+    # help: copy it into a variable first, such as `remaining := b`
+    # help: to change the caller's own, write `b: mut Ball`
+    # fix maybe: 19:10 (0) "mut "
+    v := mut b.velocity
+    return 1
+print(still(ball))
+# message at 14: misplaced-mut: `mut` is for changing a list's elements, but this is an Interval[i64] (7)
+for i in mut 0 ..< 3:
+    print(i)
+# message at 14: not-assignable: only a variable, or a part of one, can be changed (6)
+for i in mut [1, 2]:
+    print(i)
+ok := mut xs[0]
+# message at 6: mismatched-types: `ok` is an f64, but this is a bool (4)
+ok = true
+# message at 1: already-defined: `ok` is already defined on line 27 (2)
+# help: to change it, write `ok = 3`
+# fix maybe: 1 (7) "ok = 3"
+ok := 3
+if xs[1] > 2:
+    chosen := mut xs[0]
+else:
+    chosen := mut xs[1]
+# message at 7: not-built-yet: using `chosen`, a look named in the branches of the `if` on line 30, after it isn't built yet (6)
+# help: choose the position first, as in `chosen := mut ps[i if c else j]`
+print(chosen)
+for x in xs:
+    # message at 5: loop-variable-cant-change: `x` can't change here: the loop only looks at `xs` (1)
+    # help: to change the list, write `for x in mut xs`
+    # fix maybe: 35:10 (0) "mut "
+    x += 1
+for b in balls:
+    # message at 5: loop-variable-cant-change: `b` can't change here: the loop only looks at `balls` (6)
+    # help: to change the list, write `for b in mut balls`
+    # fix maybe: 37:10 (0) "mut "
+    b.mass = 2
+for i in 0 ..< 3:
+    # message at 5: loop-variable-cant-change: `i` can't change here: the loop gives it its next value (1)
+    # help: give the new value a name of its own, as in `next := i + 1`
+    i = 2
+for i in [1, 2]:
+    # message at 5: loop-variable-cant-change: `i` can't change here: the loop only looks at `[1, 2]` (1)
+    # help: copy it into a variable first, such as `changed := i`
+    i = 2
+swap(a: mut f64, b: mut f64) := a = b
+# message at 10: not-built-yet: one call changing two elements of one list isn't built yet (5)
+swap(ok, xs[1])
+# message at 10: mut-overlap: `swap` changes both `a` and `b`, but here both are `ok` (2)
+swap(ok, ok)

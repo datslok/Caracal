@@ -269,6 +269,11 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         if (const auto broken = brokenLocals.find(local.value); broken != brokenLocals.end()) {
             return Operand::broken(broken->second, span);
         }
+        noteNamed(local.value, span);
+        // A look at a field stands for the field, as if it were written out.
+        if (const auto look = looks.find(local.value); look != looks.end() && look->second.local != local.value) {
+            return readPlaceAt(look->second, body().locals[local].type, span);
+        }
         return {.kind = OperandKind::local, .span = span, .type = body().locals[local].type, .id = binding.id};
     }
     case BindingKind::function:
@@ -329,6 +334,16 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         const Partial& partial = context.scopes.partial(binding.id);
         const std::uint32_t line = context.lineOf(partial.ifAt);
         const std::string_view text = context.names.text(name);
+        if (partial.isLook) {
+            return Operand::broken(
+                context.reportError(
+                    diagnostics::Kind::notBuiltYet, span,
+                    std::format(
+                        "using `{}`, a look named in the branches of the `if` on line {}, after it isn't built " "yet",
+                        text, line),
+                    {{.text = std::format("choose the position first, as in `{} := mut ps[i if c else j]`", text)}}),
+                span);
+        }
         const std::string where =
             partial.typesDiffer
                 ? std::format("`{}` has a different type in each branch of the `if` on line {}", text, line)
@@ -1949,7 +1964,12 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     for (std::size_t index = 0; index < passed.size(); ++index) {
         const Operand& argument = passed[index];
         if (muts[index]) {
-            checkChanged(argument.placeLocal.value_or(argument.id), argument.placePath, true, callee.span);
+            const std::uint32_t changed = argument.placeLocal.value_or(argument.id);
+            checkChanged(changed, argument.placePath, true, callee.span);
+            // A change that gives something back, `counted.next()`, was of use.
+            if (returns == Type::nothing) {
+                noteChangedCopy(changed, argument.span);
+            }
         }
     }
     if (returns == Type::nothing) {

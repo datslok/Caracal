@@ -41,6 +41,16 @@ shift(r, -5)                # fine: checked once shift returns
 
 **Why:** the promise always holds, and the failure stops at the line that broke it; Ada checks on every assignment alike. The cost: one test per write to a field of a struct with a `check` (reading is free, structs without one pay nothing); in a hot loop it may block vectorising, as overflow checks may, so `check` suits settings, ranges and accounts more than the hottest struct; LLVM drops tests it can prove *(from memory)*; the benchmark step measures it. Weighed: checked only when built (D, Julia), free on writes, but the promise is dodged by changing a field later. Left out: a check after every single write, even inside a method, which fails halfway through one changing `low` then `high`, and gains nothing.
 
+**Rule (the user's, Dec 12 2026): a change through a look is checked after its line,** as if the element or field were written in full ([looks](memory.md)):
+
+```
+b := mut bs[3]              # bs[3] is Bounds(0, 1), with check low <= high
+b.low = 5                   # stops here, as bs[3].low = 5 does
+b = Bounds(5, 10)           # both at once: fine
+```
+
+**Why:** a look is only another name for the element, so the check is true after every line and the error points at the one that broke it. Fields changed step by step go in a function taking the struct as `mut`. Weighed: once, after the look's last use, which lets fields change one at a time, but lines between can use a wrong value, and the check moves when a line using the look is added, as nothing in the code marks a last use ([research](../research/LOOKS.md)).
+
 **As built (Dec 11 2026), my choices, told to the user:**
 
 - **A failed check stops at the check, its call stack showing where the struct was built:** `error at run time: check failed: low <= high`, ` --> game.car:4:11 in Bounds.check`, `called from game.car:7:7`. Checks run in the order written; the first false one is told.
