@@ -8,7 +8,7 @@ How Caracal's own allocator divides the pages it gets from the system, and how a
 
 - **Only a program with lists has one** (`usesLists`, `lower.cpp`): its start fills `caracal.memoryCalls` with ntdll's two calls, read from the import table then, and calls `caracalHeapStart` on `caracal.heap`, the runtime's `Heap` as bytes (GCC and clang lay it out alike). A program without lists imports nothing from ntdll.
 - **Checked or plain, as `checkedHeap` says:** each block from `caracalAllocateChecked` or `caracalAllocate`. On for `caracal run` and `caracal test`, off for `caracal build`, before any `--set` (`driver::defaultSettings`, the user's choice).
-- **Its handlers are LLVM code of ours:** `caracal.outOfMemory` prints "error at run time: out of memory: N bytes needed" and stops with 101; `caracal.heapBroken` names the check that failed as "a bug in Caracal, not in your program". The out-of-memory message with the list's type and the stack comes with `reserve` (ROADMAP.md).
+- **Its handlers are LLVM code of ours:** `caracal.outOfMemory`, for a list's block, prints "error at run time: out of memory: a List[f64] needed 1.6 GB" from the list's note (its type and place, `Runtime::listNote`, one constant per type and place) and the elements it needed, the size by `caracalSizeText`, then the stack from the call's place, and stops with 101; for any other block, "out of memory: N bytes needed". As the size is worked out in decimals, a program with lists defines `_fltused` (`lower.cpp`). `caracal.heapBroken` names the check that failed as "a bug in Caracal, not in your program".
 - **Nothing is freed yet:** a list's block lives until the program ends, and the leak report shows it.
 
 ## The leak report

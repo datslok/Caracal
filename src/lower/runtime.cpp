@@ -753,6 +753,21 @@ void Runtime::indexOutOfRange(llvm::IRBuilder<>& builder, llvm::Value* index, bo
     callError(builder, indexError, {index, builder.getInt1(isSigned), length}, place);
 }
 
+void Runtime::negativeCount(llvm::IRBuilder<>& builder, llvm::Value* count, std::string_view place) {
+    if (!countError) {
+        countError =
+            errorFunction("caracal.negativeCount", {builder.getInt64Ty(), builder.getPtrTy(), builder.getInt32Ty()});
+        llvm::IRBuilder<> body(&countError->getEntryBlock());
+        writeText(body, std::string(errorStart) + "`reserve` takes how many elements, 0 or more, but this is ");
+        body.CreateCall(writeInteger(), {windows.streamNumber(body, Stream::error), countError->getArg(0),
+                                         body.getFalse(), body.getTrue()});
+        writeText(body, "\n");
+        printStack(body, countError->getArg(1), countError->getArg(2));
+        stop(body);
+    }
+    callError(builder, countError, {count}, place);
+}
+
 void Runtime::zeroStep(llvm::IRBuilder<>& builder, std::string_view place) {
     plainError(builder, zeroStepError, "caracal.zeroStep", "a range's step can't be 0", place);
 }

@@ -57,8 +57,9 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, T
 }
 
 // Code using decimals makes LLVM name `_fltused`, which the C runtime would define; there is none, so the program
-// defines it (docs/research/BACKEND_WINDOWS.md). A styled print counts: the runtime's printer knows decimals too.
-// A program with lists makes its heap at the start; one without carries none of it.
+// defines it (docs/research/BACKEND_WINDOWS.md). A styled print counts: the runtime's printer knows decimals too; so
+// does a list, whose out-of-memory message works its size out in decimals. A program with lists makes its heap at
+// the start; one without carries none of it.
 bool usesLists(const program::Program& program) {
     return std::ranges::any_of(program.functions, [](const program::Function& function) {
         return std::ranges::any_of(function.instructions, [](const program::Instruction& instruction) {
@@ -113,7 +114,7 @@ LoweredProgram lowerProgram(const program::Program& program, const source::Sourc
     }
     debug.finish();
     runtime.mergeLibrary();
-    if (usesDecimals(program)) {
+    if (usesDecimals(program) || usesLists(program)) {
         defineFloatingPointMarker(module);
     }
 

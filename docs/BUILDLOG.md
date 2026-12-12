@@ -221,3 +221,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Decided first: `v := [0, 0]` waits as `[]` does (lists.md), so the two spellings of one list agree; weighed against a `List[i64]` at once, as `count := 3` is.
 - Built on `waiting-list`'s machinery: the literal's numbers are emitted as i64s and noted as given, as `append(0)`'s are, so settling, its range checks and its messages needed nothing new. `makeList` split off `makeListOf`, which takes the emitted values.
 - Planted bugs caught: 3 of 3; a decimal wrongly waiting is caught only by the message file.
+
+### `research-reserve` and `list-room` (Dec 12 2026)
+
+- Researched first ([LIST_ROOM.md](research/LIST_ROOM.md)): eight languages; the user chose `reserve(n)` as a total (C++, Swift, Mojo, Odin) and the room asked for, not doubled (Mojo, Odin, Zig's `Precise`).
+- Each list call passes a constant note, its element's size, list type and place; the runtime sets `Heap::making` while it asks for a block, so the allocator's out-of-memory handler can name the list without the allocator knowing lists. The handler takes the list and its count as two arguments: Windows passes a 16-byte struct by pointer.
+- `caracalSizeText` works the size out in decimals, so a count past what 64 bits hold still prints ("36.9 EB"); that made `_fltused` needed by every program with lists, found by a link test.
+- An emptied list given back in a test build keeps its place through `caracalBlockPlace`, so its next block is reported where the list was made.
+- The tests-first hook counts unstaged changes: the tests' commit needed the code stashed, each git step its own call.
+- Planted bugs caught: 14 of 14, after one plant's test word, `reserve`, missed `reservingLess…` (MISTAKES.md).

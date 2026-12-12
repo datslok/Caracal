@@ -2,6 +2,7 @@
 
 #include "runtime/allocator.h"
 #include "runtime/leak_report.h"
+#include "runtime/lists.h"
 
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/DerivedTypes.h>
@@ -131,6 +132,22 @@ void Runtime::growList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Cons
     builder.CreateCall(call, {heap(), list, note});
 }
 
+void Runtime::reserveList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Value* count, llvm::Constant* note) {
+    llvm::Type* pointer = builder.getPtrTy();
+    llvm::Function* call = machineCodeFunction(
+        checkedHeap ? "caracalListReserveChecked" : "caracalListReserve",
+        llvm::FunctionType::get(builder.getVoidTy(), {pointer, pointer, builder.getInt64Ty(), pointer}, false));
+    builder.CreateCall(call, {heap(), list, count, note});
+}
+
+void Runtime::shrinkList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Constant* note) {
+    llvm::Type* pointer = builder.getPtrTy();
+    llvm::Function* call =
+        machineCodeFunction(checkedHeap ? "caracalListShrinkChecked" : "caracalListShrink",
+                            llvm::FunctionType::get(builder.getVoidTy(), {pointer, pointer, pointer}, false));
+    builder.CreateCall(call, {heap(), list, note});
+}
+
 llvm::Value* Runtime::endHeap(llvm::IRBuilder<>& end) {
     if (!checkedHeap) {
         return end.getInt32(0);
@@ -168,18 +185,44 @@ llvm::GlobalVariable* Runtime::defineLeakPlaces() {
     return global;
 }
 
-// caracal.outOfMemory(context, bytes): "… out of memory: 1600000000 bytes needed". The message and the stack of
-// docs/design/heap.md come with `reserve` (ROADMAP.md).
+// caracal.outOfMemory(context, bytes, list, elements): for a list's block, "… out of memory: a List[f64] needed
+// 1.6 GB" and the stack from the list's call (docs/design/heap.md); for any other, "… out of memory: 4096 bytes
+// needed".
 llvm::Function* Runtime::defineOutOfMemory() {
     llvm::LLVMContext& context = module.getContext();
-    llvm::Function* function =
-        errorFunction("caracal.outOfMemory", {llvm::PointerType::getUnqual(context), llvm::Type::getInt64Ty(context),
-                                              llvm::PointerType::getUnqual(context), llvm::Type::getInt64Ty(context)});
+    llvm::Type* pointer = llvm::PointerType::getUnqual(context);
+    llvm::Type* i64 = llvm::Type::getInt64Ty(context);
+    llvm::Type* i32 = llvm::Type::getInt32Ty(context);
+    llvm::Function* function = errorFunction("caracal.outOfMemory", {pointer, i64, pointer, i64});
     llvm::IRBuilder<> body(&function->getEntryBlock());
+    llvm::Value* sizeText = body.CreateAlloca(llvm::ArrayType::get(body.getInt8Ty(), ::runtime::sizeTextBytes));
     writeText(body, std::string(errorStart) + "out of memory: ");
+    llvm::Value* note = function->getArg(2);
+    auto* forList = llvm::BasicBlock::Create(context, "list", function);
+    auto* other = llvm::BasicBlock::Create(context, "other", function);
+    body.CreateCondBr(body.CreateIsNull(note), other, forList);
+
+    body.SetInsertPoint(other);
     body.CreateCall(writeInteger(),
                     {windows.streamNumber(body, Stream::error), function->getArg(1), body.getFalse(), body.getFalse()});
     writeText(body, " bytes needed\n");
+    stop(body);
+
+    body.SetInsertPoint(forList);
+    llvm::StructType* noteType = llvm::StructType::get(context, {i64, pointer, i32, pointer, i32});
+    auto field = [&](llvm::Type* type, unsigned index) {
+        return body.CreateLoad(type, body.CreateStructGEP(noteType, note, index));
+    };
+    writeText(body, "a ");
+    writeText(body, field(pointer, 1), field(i32, 2));
+    writeText(body, " needed ");
+    llvm::Value* bytes = body.CreateFMul(body.CreateUIToFP(function->getArg(3), body.getDoubleTy()),
+                                         body.CreateUIToFP(field(i64, 0), body.getDoubleTy()));
+    llvm::Function* writeSize =
+        machineCodeFunction("caracalSizeText", llvm::FunctionType::get(i32, {body.getDoubleTy(), pointer}, false));
+    writeText(body, sizeText, body.CreateCall(writeSize, {bytes, sizeText}));
+    writeText(body, "\n");
+    printStack(body, field(pointer, 3), field(i32, 4));
     stop(body);
     return function;
 }
