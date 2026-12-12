@@ -169,7 +169,23 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
     if (!changeableLocal(holder, false)) {
         return;
     }
-    const std::optional<program::InstructionId> stored = assignedValue(node, target, value);
+    Operand element = target;
+    if (isWaiting(holder)) {
+        const auto given = giveWaiting(holder.id, value);
+        if (!given) {
+            return;
+        }
+        if (*given) {
+            emit({.op = Op::setListElement,
+                  .first = read.first,
+                  .second = read.second,
+                  .third = (*given)->value,
+                  .at = read.at});
+            return;
+        }
+        element.type = context.program.types.shape(body().locals[program::LocalId{.value = holder.id}].type).element;
+    }
+    const std::optional<program::InstructionId> stored = assignedValue(node, element, value);
     if (!stored) {
         return;
     }
@@ -210,12 +226,24 @@ Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Ope
     if (!local) {
         return Operand::broken(local.error());
     }
-    const Type element = context.program.types.shape(list.type).element;
+    if (isWaiting(list)) {
+        const auto given = giveWaiting(*local, value);
+        if (!given) {
+            return Operand::broken(given.error());
+        }
+        if (*given) {
+            emit({.op = Op::appendToList, .first = *local, .second = (*given)->value, .at = span.start});
+            return {.kind = OperandKind::nothing, .span = span};
+        }
+    }
+    const Type element = context.program.types.shape(body().locals[program::LocalId{.value = *local}].type).element;
     if (!meets(value, element)) {
-        return Operand::broken(
-            reportMisfit(value, element, list.span,
-                         std::format("an element of `{}` is {}, but this is {}", context.textOf(list.span),
-                                     describe(element), describeOperand(value))));
+        const std::string message =
+            settledLists.contains(*local)
+                ? becameText(*local, value)
+                : std::format("an element of `{}` is {}, but this is {}", context.textOf(list.span), describe(element),
+                              describeOperand(value));
+        return Operand::broken(reportMisfit(value, element, list.span, message));
     }
     const program::InstructionId stored = widened(value, element, value.span);
     emit({.op = Op::appendToList, .first = *local, .second = stored.value, .at = span.start});

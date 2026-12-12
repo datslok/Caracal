@@ -207,3 +207,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `[]` is a `writtenList` with no elements: it fits any list type and has no type alone, so it is a value only where a variable's list type is written (`isEmptyList`); anywhere else it says waiting for its type isn't built yet, until the next step lets `results := []` wait.
 - An empty list asks the heap for nothing: null in a plain run, its place's number in a checked one (`Runtime::emptyListPointer`), so the runtime's growing, built earlier, records its first block at the line that made the list. The place numbering moved into `Runtime::leakPlace`, shared with `allocate`.
 - Planted bugs caught: 6 of 6. Twice this session a message test reused a name the file already had; the file test caught both at once.
+
+### `waiting-list` (Dec 12 2026)
+
+- Decided first: reading an element settles a waiting list, as `List[i64]` after written numbers (lists.md); the user weighed it against the read waiting too, and chose the rule `apply`'s `T` and `fact`'s `return 1` already follow.
+- One pass, as planned: the list is a `List[i64]` meanwhile, and what depends on its type is noted and rewritten in place when settled, so the cost grows with its uses; checking the body twice was left out, as a first pass's copies and messages can't be undone.
+- An `=`'s target tells a change from a read by the tree's shape, noted at the range's start as short circuits are; `+=` reads, so it settles.
+- checker.md, at its budget, gave its lists section to a new `architecture/lists.md`, as tuples have theirs.
+- Planted bugs caught: 5 of 5, after two fixes: a plant's test word, `Waiting`, matched no run test (MISTAKES.md), and a test appending `0` passed with the decimal's conversion removed, so it appends `3`.

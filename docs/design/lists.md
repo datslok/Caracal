@@ -14,6 +14,8 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
   A later use that disagrees is an error naming both lines. A `[]` nothing ever settles is an error: "`results` is never given anything, so its type is unknown". Where the type is known already, `results: List[f64] = []`, `f([])` or `return []`, it is taken from there.
 
+  **A read settles it too (the user's choice, Dec 12 2026):** reading an element, `y := heights[0]` after only `heights.append(0)`, makes `heights` a `List[i64]` there, so `y` is an `i64` on its own line, and a later `heights.append(2.5)` is "`heights` became a `List[i64]` on line 3, but this is a decimal". **Why:** the first thing that settles a type wins, as `apply(x => x / 2, 3)`'s `3` settles `T` and `fact`'s `return 1` its type, never a second guess; only the empty list waits, having nothing to go on. Weighed: the read waiting too, `y` then decided by a later line, more programs working but types spreading open from variable to variable.
+
   **Why:** starting empty and appending in a loop is how many simulation scripts begin, and Python's line works unchanged. Caracal already settles things from where they're used: `const g := 9.81` takes the type it meets, a function's `T` its later arguments. Weighed: Swift's rule, the type known on `[]`'s own line, which keeps each type readable there but makes this common line write a type ([research](../research/LISTS.md), section 5).
 - **Rule (the user's, Dec 11 2026): a list variable holds three numbers, where its elements are, how many, and room for how many** (24 bytes, as Rust, Zig, Mojo and C++). The elements live in one block elsewhere. A window `xs[1 .. 3]` is the first two.
 
@@ -34,3 +36,7 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
   **Why:** a forgotten `print` in a loop would otherwise flood the terminal for seconds, and a quick look at big data stays readable, as numpy users know. Weighed: everything, as Python's lists, which can always be pasted back as code, rarely wanted at that size ([research](../research/LISTS.md), section 9).
 - **Following from earlier rules,** not decided apart: `[1, 2.5]` is a `List[f64]`, as a whole number goes wherever a decimal is expected ([numbers](numbers.md)); a 2-D grid is one block with a shape, `d[i, j]`, as [arrays](arrays.md)' broadcasting and `reshape` need, its type's name decided when grids are built; a list of lists, `List[List[f64]]`, stays for ragged rows.
+
+## As built
+
+- **The waiting list's messages (Dec 12 2026, told to the user, not reviewed):** "`results` is never given anything, so its type is unknown" at its name and "`empty` is given nothing before this, so its type is unknown here" at a read, both `list-type-unknown`, with the help "write its type, as in `results: List[f64] = []`"; "`heights` became a List[i64] on line 3, but this is a decimal"; a written number given early that doesn't fit the type settled later, "`300` is too large for a u8", with the help "line 5 makes `small` a List[u8]". A `[]` elsewhere, `len([])`: "this empty list's type is unknown; write it, as in `xs: List[f64] = []`". How it works: [architecture](../architecture/lists.md).

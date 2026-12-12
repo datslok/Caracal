@@ -206,9 +206,15 @@ void BodyChecker::startRange(parse::NodeRange range) {
     shortCircuitStarts.clear();
     rangeIntervals.clear();
     choices.clear();
+    changedTargets.clear();
     for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
         if (isLogic(context, node)) {
             shortCircuitStarts.emplace_back(shape->subtreeBegin(node - 1), node);
+        }
+        if (context.node(node).kind == parse::NodeKind::assignment &&
+            context.tokenKind(node) == lex::TokenKind::equal) {
+            // The target's subtree ends just before the value's begins.
+            changedTargets.push_back(shape->subtreeBegin(node - 1) - 1);
         }
         noteRangeInterval(node);
         noteChoice(node);
@@ -216,6 +222,7 @@ void BodyChecker::startRange(parse::NodeRange range) {
     std::ranges::sort(shortCircuitStarts);
     std::ranges::sort(rangeIntervals);
     std::ranges::sort(choices, {}, &ChoiceNodes::first);
+    std::ranges::sort(changedTargets);
     moveTo(static_cast<std::uint32_t>(range.begin));
     rangeStarted = true;
 }
@@ -374,7 +381,7 @@ void BodyChecker::visit(std::uint32_t node) {
         operands.push_back(lastPosition(span));
         return;
     case parse::NodeKind::index:
-        operands.push_back(index(span));
+        operands.push_back(index(span, std::ranges::binary_search(changedTargets, node)));
         return;
     case parse::NodeKind::call:
         operands.push_back(call(node));
@@ -687,6 +694,10 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
         return;
     }
     const base::Position at = binding.span.start;
+    if (!declared && isEmptyList(value)) {
+        makeWaitingList(name, binding.span, value.span);
+        return;
+    }
     // `[]` is a value where a list type is expected; any other type tells it apart below.
     const bool emptyForDeclared = declared && isEmptyList(value);
     if (const std::expected<void, ErrorCause> isOne =
@@ -998,6 +1009,7 @@ ErrorCause BodyChecker::unknownReturnCause() {
 }
 
 void BodyChecker::finish() {
+    settleWaitingLists();
     if (checking) {
         body().returnType = Type::nothing;
         body().parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());

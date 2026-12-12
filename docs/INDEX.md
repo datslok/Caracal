@@ -121,6 +121,7 @@
 | [architecture/embedding.md](architecture/embedding.md) | Embedding: `use motion: Body`, reading through the part, building by lent fields, the warning |
 | [architecture/own-operators.md](architecture/own-operators.md) | Operators on your own types: read as functions, found by their sides' types, `==` by hand |
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
+| [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/allocator.md](architecture/allocator.md) | The allocator: quarter-step sizes, chunks and their free lists, three kinds, spares, the test build's checks, Windows' pages |

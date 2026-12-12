@@ -938,7 +938,8 @@ private:
     program::InstructionId emit(program::Instruction instruction);
     program::InstructionId constant(const Operand& operand, program::Type type);
     // Whether a written whole number is outside the type, reported if so.
-    std::optional<diagnostics::Reported> reportIfOutside(const Operand& operand, program::Type type);
+    std::optional<diagnostics::Reported> reportIfOutside(const Operand& operand, program::Type type,
+                                                         std::vector<diagnostics::Help> help = {});
     Operand valueOperand(program::InstructionId id, program::Type type, base::Span span) const;
     // `true` or `false`: a bool known while compiling, so a const may hold it.
     Operand boolOperand(bool value, base::Span span);
@@ -1021,7 +1022,8 @@ private:
     Operand writtenChoice(const Operand& first, const Operand& second, base::Span span);
     void makeWrittenChoice(const Operand& choice, program::Type type);
     Operand call(std::uint32_t node);
-    Operand index(base::Span closeSpan);
+    // `changed`: the target of an `=`, an element changed, not read.
+    Operand index(base::Span closeSpan, bool changed);
     // lists.cpp (docs/design/lists.md): made from the elements on the stack; read by position, `last` and `len`.
     Operand list(base::Span closeSpan);
     program::InstructionId makeList(const std::vector<Operand>& elements, program::Type type, base::Span span);
@@ -1033,6 +1035,18 @@ private:
     Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callLength(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     std::optional<ErrorCause> listNotBuiltYet(const Operand& value, std::string_view what);
+    // waiting_lists.cpp (docs/design/lists.md): `results := []`, its type settled by its first typed use.
+    void makeWaitingList(base::NameId name, base::Span nameSpan, base::Span listSpan);
+    bool isWaiting(const Operand& list) const;
+    void noteWaitingRead(std::uint32_t local, program::InstructionId read);
+    void noteChangedElement(const Operand& list, const Operand& element);
+    std::optional<ErrorCause> readWaiting(const Operand& list, bool changed, base::Span span);
+    std::expected<std::optional<program::InstructionId>, ErrorCause> giveWaiting(std::uint32_t local,
+                                                                                 const Operand& value);
+    void settleList(std::uint32_t local, program::Type element, base::Span at);
+    void retypeWritten(program::InstructionId id, const Operand& number, program::Type element, std::uint32_t local);
+    void settleWaitingLists();
+    std::string becameText(std::uint32_t local, const Operand& value);
     // Tuples (docs/design/tuples.md): made from the parts on the stack; a part read by its written number or name.
     Operand tuple(base::Span closeSpan);
     program::InstructionId makeTuple(const std::vector<Operand>& parts, program::Type type);
@@ -1371,6 +1385,21 @@ private:
     // Indexed by local, counted from this body's first; a broken one's cause by its number.
     std::vector<LocalRole> roles;
     std::map<std::uint32_t, ErrorCause> brokenLocals = {};
+    // An empty list made without its type, `results := []`, until its first typed use settles it
+    // (docs/design/lists.md); meanwhile its type is a List[i64], what it takes if only written whole numbers are given.
+    // By local: its name, and what then changes: the instructions of the list's type (making and reading it) and of its
+    // element's (an element read to be changed), and each written whole number given, with its instruction.
+    struct WaitingList {
+        base::Span name;
+        std::vector<program::InstructionId> lists = {};
+        std::vector<program::InstructionId> elements = {};
+        std::vector<std::pair<program::InstructionId, Operand>> written = {};
+    };
+    std::map<std::uint32_t, WaitingList> waitingLists = {};
+    // Where each list that waited was settled, for a later use that disagrees.
+    std::map<std::uint32_t, base::Span> settledLists = {};
+    // The range's targets of `=`, by node, sorted.
+    std::vector<std::uint32_t> changedTargets;
     std::uint32_t loopDepth = 0;
     // A function whose return type is left out: what its returns have shown so far.
     std::optional<program::Type> returnType;
