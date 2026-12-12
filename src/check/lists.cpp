@@ -155,6 +155,24 @@ Operand BodyChecker::listElement(const Operand& list, const std::vector<Operand>
         element, span);
 }
 
+// `xs[i] = v` or `xs[i] += v`: the element's read stands for it in `+=`; the list is a variable that may change.
+void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const Operand& value) {
+    const program::Instruction read = body().instructions[program::InstructionId{.value = target.id}];
+    const program::Instruction& list = body().instructions[program::InstructionId{.value = read.first}];
+    Operand holder = {.kind = OperandKind::value, .span = target.span};
+    if (list.op == Op::readLocal) {
+        holder = {.kind = OperandKind::local, .span = target.span, .type = list.type, .id = list.first};
+    }
+    if (!changeableLocal(holder, false)) {
+        return;
+    }
+    const std::optional<program::InstructionId> stored = assignedValue(node, target, value);
+    if (!stored) {
+        return;
+    }
+    emit({.op = Op::setListElement, .first = read.first, .second = read.second, .third = stored->value, .at = read.at});
+}
+
 // `last` inside `[ ]`: the length less one of what the innermost `[ ]` indexes, read where it is written.
 Operand BodyChecker::lastPosition(base::Span span) {
     std::size_t start = operands.size();

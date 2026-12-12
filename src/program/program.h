@@ -161,6 +161,8 @@ enum class Op : std::uint8_t {
     // The element of the list `first` at the position `second`, a whole number of any type; one outside the list
     // stops the program at `at`, the `[` (docs/design/errors.md). The instruction's type is the element's.
     listElement,
+    // Writes `third` into the list `first` at the position `second`, checked as listElement is, at `at`.
+    setListElement,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,
     elseStart,

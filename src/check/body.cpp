@@ -818,7 +818,7 @@ void BodyChecker::assign(std::uint32_t node) {
     }
     if (target.kind == OperandKind::value &&
         body().instructions[program::InstructionId{.value = target.id}].op == Op::listElement) {
-        context.report(diagnostics::Kind::notBuiltYet, target.span, "changing a list's element isn't built yet");
+        assignElement(node, target, value);
         return;
     }
     const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;
@@ -828,12 +828,27 @@ void BodyChecker::assign(std::uint32_t node) {
     if (!changed) {
         return;
     }
+    const std::optional<program::InstructionId> stored = assignedValue(node, target, std::move(value));
+    if (!stored) {
+        return;
+    }
     const std::uint32_t local = *changed;
-    const bool isPart = target.placeLocal.has_value();
+    if (target.placeLocal) {
+        emit({.op = Op::writePlace, .first = local, .second = stored->value, .third = addPath(target.placePath)});
+        checkChanged(local, target.placePath, false, target.span);
+        return;
+    }
+    emit({.op = Op::writeLocal, .first = local, .second = stored->value});
+}
+
+// What an `=` or `+=` stores in a target that may change, widened to its type; none when that can't be, told.
+std::optional<program::InstructionId> BodyChecker::assignedValue(std::uint32_t node, const Operand& target,
+                                                                 Operand value) {
+    const lex::TokenKind op = context.tokenKind(node);
     const std::string_view name = context.textOf(target.span);
     if (op == lex::TokenKind::atEqual) {
         context.report(diagnostics::Kind::notBuiltYet, context.nodeSpan(node), "`@=` isn't built yet");
-        return;
+        return std::nullopt;
     }
     const bool plain = op == lex::TokenKind::equal;
     if (plain && context.program.types.isFunction(target.type)) {
@@ -841,12 +856,12 @@ void BodyChecker::assign(std::uint32_t node) {
         if (typeOf(value) && context.program.types.isFunction(value.type) && !meets(value, target.type)) {
             context.report(diagnostics::Kind::notBuiltYet, target.span,
                            std::format("`{}` holds a function, and giving it another isn't built yet", name));
-            return;
+            return std::nullopt;
         }
     }
     const Operand result = plain ? value : arithmetic(op, context.nodeSpan(node), target, value);
     if (result.kind == OperandKind::error || !isValue(result)) {
-        return;
+        return std::nullopt;
     }
     if (!meets(result, target.type)) {
         Operand misfit = result;
@@ -854,15 +869,9 @@ void BodyChecker::assign(std::uint32_t node) {
         reportMisfit(misfit, target.type, target.span,
                      std::format("`{}` is {}, but this {} {}", name, describe(target.type), plain ? "is" : "gives",
                                  describeOperand(result)));
-        return;
+        return std::nullopt;
     }
-    const program::InstructionId stored = widened(result, target.type, value.span);
-    if (isPart) {
-        emit({.op = Op::writePlace, .first = local, .second = stored.value, .third = addPath(target.placePath)});
-        checkChanged(local, target.placePath, false, target.span);
-        return;
-    }
-    emit({.op = Op::writeLocal, .first = local, .second = stored.value});
+    return widened(result, target.type, value.span);
 }
 
 // The variable an `=` or `+=` changes, the target's own or the one holding its part; or why it can't change,

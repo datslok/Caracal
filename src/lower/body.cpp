@@ -229,7 +229,10 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::listLength:
         return builder.CreateExtractValue(valueOf(instruction.first), 1);
     case Op::listElement:
-        return listElement(instruction);
+        return builder.CreateLoad(parts.types.of(instruction.type), elementAddress(instruction));
+    case Op::setListElement:
+        builder.CreateStore(valueOf(instruction.third), elementAddress(instruction));
+        return nullptr;
     case Op::tuplePart:
         return partOf(valueOf(instruction.first), typeOfValue(instruction.first), instruction.second);
     case Op::ifStart:
@@ -878,8 +881,9 @@ llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
     return builder.CreateInsertValue(list, builder.getInt64(blockBytes / elementBytes), 2);
 }
 
-// One unsigned comparison checks both ends: a negative index, widened with its sign, is past any length.
-llvm::Value* BodyLowerer::listElement(const program::Instruction& instruction) {
+// Where the element at position `second` of the list `first` lies, the program stopped at `at` if none does. One
+// unsigned comparison checks both ends: a negative index, widened with its sign, is past any length.
+llvm::Value* BodyLowerer::elementAddress(const program::Instruction& instruction) {
     llvm::Value* list = valueOf(instruction.first);
     const Type indexType = typeOfValue(instruction.second);
     llvm::Value* index = widened(valueOf(instruction.second), indexType);
@@ -887,9 +891,8 @@ llvm::Value* BodyLowerer::listElement(const program::Instruction& instruction) {
     llvm::BasicBlock* fine = startFailure(builder.CreateICmpUGE(index, length));
     parts.runtime.indexOutOfRange(builder, index, !isUnsigned(indexType), length, place(instruction.at));
     enter(fine);
-    llvm::Type* elementType = parts.types.of(instruction.type);
-    return builder.CreateLoad(elementType,
-                              builder.CreateInBoundsGEP(elementType, builder.CreateExtractValue(list, 0), index));
+    const Type element = parts.program.types.shape(typeOfValue(instruction.first)).element;
+    return builder.CreateInBoundsGEP(parts.types.of(element), builder.CreateExtractValue(list, 0), index);
 }
 
 // A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or

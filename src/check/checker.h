@@ -871,6 +871,8 @@ private:
     // TEMPORARY (error-operands, taken out before merging): a silent path whose message is told elsewhere, later.
     [[noreturn]] static ErrorCause toldLater(const char* where);
     void assign(std::uint32_t node);
+    std::optional<program::InstructionId> assignedValue(std::uint32_t node, const Operand& target, Operand value);
+    void assignElement(std::uint32_t node, const Operand& target, const Operand& value);
     // `changer` is the function a call gives the target to, as a `mut` argument; empty for a line changing it itself.
     std::expected<std::uint32_t, ErrorCause> changeableLocal(const Operand& target, bool namesConst,
                                                              std::string_view changer = {});
