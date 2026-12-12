@@ -112,6 +112,12 @@ private:
                                  std::vector<diagnostics::Help> help = {});
     base::Span tokenSpan(lex::TokenIndex token) const;
 
+    // keyword_names.cpp
+    bool failIfKeywordNamed();
+    bool definesFunctionHere() const;
+    bool usedAsName(diagnostics::Kind expected) const;
+    std::vector<diagnostics::Help> keywordHelp(diagnostics::Kind expected) const;
+
     // statements.cpp
     bool parseStatement();
     bool parseIf();

@@ -255,6 +255,7 @@ void Parser::fail(diagnostics::Kind messageKind, std::string message, std::vecto
     if (failure) {
         return;
     }
+    help.append_range(keywordHelp(messageKind));
     failure = kind() == lex::TokenKind::error ? tokens.errorReceipts.at(here())
                                               : report(messageKind, here(), std::move(message), std::move(help));
 }
