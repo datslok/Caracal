@@ -413,6 +413,9 @@ enum class OperandKind : std::uint8_t {
     // An interval of two written ends, `0 .. 10`, made only when it meets a type, as a written tuple: its ends in
     // `writtenParts`, `id` its operator's node; `type` is the one it takes alone, `Interval[i64]`.
     writtenInterval,
+    // A list of written numbers, `[0, 1]`, made only when it meets a type, as a written tuple: its elements in
+    // `writtenParts`; `type` is the one it takes alone, `List[i64]` (docs/design/lists.md).
+    writtenList,
     // `1 if c else 2.5`, a choice of written numbers, which takes the type it meets: the two in `writtenParts`, each
     // with its instruction in `id`, as the choice has; `type` is the one it takes alone.
     writtenChoice,
@@ -510,8 +513,10 @@ float asF32(const Operand& operand);
 std::optional<base::Span> tooLargeForF32(std::initializer_list<const Operand*> numbers);
 // A whole or decimal number with no type of its own yet: written, or from a const.
 bool isConstant(const Operand& operand);
-// A written number, tuple, interval or choice of numbers: no type of its own until it meets one.
+// A written number, tuple, interval, list or choice of numbers: no type of its own until it meets one.
 bool isWritten(const Operand& operand);
+// lists.cpp: why a list can't hold values of this type yet; none for numbers and bools.
+std::optional<std::string> notListedYet(const program::TypeTable& types, program::Type type);
 // choices.cpp: for a choice of written numbers, the one that decides which types it may take; else the operand.
 const Operand& decidingNumber(const Operand& operand);
 // Whether an interval's operator leaves out its start (`<..`, `<..<`) or its end (`..<`, `<..<`).
@@ -1015,6 +1020,7 @@ private:
     Operand index(base::Span closeSpan);
     // lists.cpp (docs/design/lists.md): made from the elements on the stack; read by position, `last` and `len`.
     Operand list(base::Span closeSpan);
+    program::InstructionId makeList(const std::vector<Operand>& elements, program::Type type, base::Span span);
     diagnostics::Reported reportElementClash(const std::vector<Operand>& elements);
     Operand listElement(const Operand& list, const std::vector<Operand>& inside, base::Position at, base::Span span);
     Operand lastPosition(base::Span span);

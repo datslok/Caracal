@@ -54,7 +54,7 @@ label: List[3] = [1.0]
 # message at 14: not-built-yet: a list of tuples isn't built yet (10)
 pairs2: List[(f64, f64)] = [1.0]
 # message at 14: not-built-yet: a list of lists isn't built yet (9)
-nested: List[List[f64]] = [1.0]
+lists2: List[List[f64]] = [1.0]
 # message at 20: mismatched-types: `wrong` is a List[f64], but this is a List[bool] (6)
 wrong: List[f64] = [true]
 # message at 20: mismatched-types: `whole` is a List[i64], but this is a list of decimals (8)

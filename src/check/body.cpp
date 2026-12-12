@@ -809,7 +809,6 @@ void BodyChecker::assign(std::uint32_t node) {
     statementReturns(false);
     Operand value = pop();
     const Operand target = pop();
-    const lex::TokenKind op = context.tokenKind(node);
     if (target.kind == OperandKind::error) {
         return;
     }

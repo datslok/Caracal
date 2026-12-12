@@ -495,12 +495,16 @@ std::string_view partsOf(program::BuiltKind kind) {
     return kind == program::BuiltKind::interval ? "an interval's ends" : "a range's points";
 }
 
+// The type a box's example label holds: `Interval[f64]`, `Range[i64]`, `List[f64]`.
+std::string_view exampleLabel(program::BuiltKind kind) {
+    return kind == program::BuiltKind::range ? "i64" : "f64";
+}
+
 } // namespace
 
 TypeRead Context::boxType(program::BuiltKind kind, base::Span labelSpan, const std::vector<LabelPart>& parts) {
     const std::string_view label = textOf(labelSpan);
-    const std::string example =
-        std::format("as in `{}[{}]`", label, kind == program::BuiltKind::interval ? "f64" : "i64");
+    const std::string example = std::format("as in `{}[{}]`", label, exampleLabel(kind));
     if (parts.size() > 1) {
         return std::unexpected(reportError(diagnostics::Kind::notAType, parts[1].span,
                                            std::format("`{}` takes one type, {}", label, example)));
@@ -509,9 +513,17 @@ TypeRead Context::boxType(program::BuiltKind kind, base::Span labelSpan, const s
     if (part.brokenBy) {
         return std::unexpected(*part.brokenBy);
     }
+    const bool isList = kind == program::BuiltKind::list;
     if (!part.type) {
         return std::unexpected(
-            reportError(diagnostics::Kind::notAType, part.span, "a box's label is a type, " + example));
+            reportError(diagnostics::Kind::notAType, part.span,
+                        std::format("a {}'s label is a type, {}", isList ? "list" : "box", example)));
+    }
+    if (isList) {
+        if (const std::optional<std::string> why = notListedYet(program.types, *part.type)) {
+            return std::unexpected(reportError(diagnostics::Kind::notBuiltYet, part.span, *why));
+        }
+        return program.types.intern({.kind = kind, .element = *part.type});
     }
     if (!program::isNumber(*part.type)) {
         return std::unexpected(
@@ -523,10 +535,12 @@ TypeRead Context::boxType(program::BuiltKind kind, base::Span labelSpan, const s
 
 diagnostics::Reported Context::reportBareBox(program::BuiltKind kind, base::Span span) {
     const std::string_view label = textOf(span);
-    const std::string_view what = kind == program::BuiltKind::interval ? "its ends" : "its points";
-    return reportError(diagnostics::Kind::notAType, span,
-                       std::format("`{}` needs the type of {}, as in `{}[{}]`", label, what, label,
-                                   kind == program::BuiltKind::interval ? "f64" : "i64"));
+    const std::string_view what = kind == program::BuiltKind::interval ? "its ends"
+                                  : kind == program::BuiltKind::range  ? "its points"
+                                                                       : "its elements";
+    return reportError(
+        diagnostics::Kind::notAType, span,
+        std::format("`{}` needs the type of {}, as in `{}[{}]`", label, what, label, exampleLabel(kind)));
 }
 
 } // namespace check

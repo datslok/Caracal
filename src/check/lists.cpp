@@ -4,6 +4,7 @@
 #include "check/checker.h"
 #include "check/suggest.h"
 
+#include <algorithm>
 #include <array>
 #include <format>
 #include <optional>
@@ -14,9 +15,6 @@ using program::BuiltKind;
 using program::Op;
 using program::Type;
 
-namespace {
-
-// Why a list can't hold values of this type yet; none for numbers and bools.
 std::optional<std::string> notListedYet(const program::TypeTable& types, Type type) {
     if (program::isNumber(type) || type == Type::boolean || !program::isBuilt(type)) {
         return std::nullopt;
@@ -40,8 +38,6 @@ std::optional<std::string> notListedYet(const program::TypeTable& types, Type ty
     }
     return "a list of these isn't built yet";
 }
-
-} // namespace
 
 // `[1, 2.5]`: the elements share one type, as the sides of a sum do, a written number taking the others'.
 Operand BodyChecker::list(base::Span closeSpan) {
@@ -83,19 +79,27 @@ Operand BodyChecker::list(base::Span closeSpan) {
     if (!element) {
         return Operand::broken(reportElementClash(elements), span);
     }
+    const Type type = context.program.types.intern({.kind = BuiltKind::list, .element = *element});
+    if (std::ranges::all_of(elements, isConstant)) {
+        return {.kind = OperandKind::writtenList, .span = span, .type = type, .writtenParts = std::move(elements)};
+    }
+    return valueOperand(makeList(elements, type, span), type, span);
+}
+
+// The list of these elements, each widened to the element type of `type`, a list type.
+program::InstructionId BodyChecker::makeList(const std::vector<Operand>& elements, Type type, base::Span span) {
+    const Type element = context.program.types.shape(type).element;
     std::vector<program::InstructionId> values;
     for (const Operand& part : elements) {
-        values.push_back(widened(part, *element, part.span));
+        values.push_back(widened(part, element, part.span));
     }
     const auto first = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());
-    const Type type = context.program.types.intern({.kind = BuiltKind::list, .element = *element});
-    return valueOperand(emit({.op = Op::makeList,
-                              .type = type,
-                              .first = first,
-                              .second = static_cast<std::uint32_t>(values.size()),
-                              .at = span.start}),
-                        type, span);
+    return emit({.op = Op::makeList,
+                 .type = type,
+                 .first = first,
+                 .second = static_cast<std::uint32_t>(values.size()),
+                 .at = span.start});
 }
 
 // Told at the first element that can't share the first one's type, nor give it its own.

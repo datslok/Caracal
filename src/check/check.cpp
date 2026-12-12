@@ -262,7 +262,7 @@ TypeRead labelledTypeAt(Context& context, const TreeShape& shape, std::uint32_t 
     if (label.kind == BindingKind::box && static_cast<program::BuiltKind>(label.id) == program::BuiltKind::list) {
         return std::unexpected(context.reportError(diagnostics::Kind::notBuiltYet,
                                                    joined(labelSpan, context.nodeSpan(indexRoot)),
-                                                   "writing a list's type isn't built yet"));
+                                                   "writing a list's type outside a function's body isn't built yet"));
     }
     std::vector<std::uint32_t> roots;
     // The parts' roots, last first: each subtree ends just before the next.

@@ -191,7 +191,8 @@ bool isConstant(const Operand& operand) {
 
 bool isWritten(const Operand& operand) {
     return isConstant(operand) || operand.kind == OperandKind::writtenTuple ||
-           operand.kind == OperandKind::writtenInterval || operand.kind == OperandKind::writtenChoice;
+           operand.kind == OperandKind::writtenInterval || operand.kind == OperandKind::writtenList ||
+           operand.kind == OperandKind::writtenChoice;
 }
 
 double asDouble(const Operand& operand) {
@@ -401,6 +402,7 @@ std::expected<void, ErrorCause> BodyChecker::isValue(const Operand& operand) {
     case OperandKind::decimalNumber:
     case OperandKind::writtenTuple:
     case OperandKind::writtenInterval:
+    case OperandKind::writtenList:
     case OperandKind::writtenChoice:
         return {};
     case OperandKind::nothing:
@@ -450,6 +452,7 @@ std::optional<Type> BodyChecker::typeOf(const Operand& operand) const {
     case OperandKind::local:
     case OperandKind::writtenTuple:
     case OperandKind::writtenInterval:
+    case OperandKind::writtenList:
     case OperandKind::writtenChoice:
         return operand.type;
     default:
@@ -487,6 +490,13 @@ bool BodyChecker::fits(const Operand& operand, Type type) const {
         const Type element = context.program.types.shape(type).element;
         return fits(operand.writtenParts[0], element) && fits(operand.writtenParts[1], element);
     }
+    case OperandKind::writtenList: {
+        if (!context.program.types.isList(type)) {
+            return false;
+        }
+        const Type element = context.program.types.shape(type).element;
+        return std::ranges::all_of(operand.writtenParts, [&](const Operand& part) { return fits(part, element); });
+    }
     default:
         return context.fitsExceptNames(operand.type, type);
     }
@@ -509,6 +519,11 @@ std::string BodyChecker::describeOperand(const Operand& operand) const {
             return describe(operand.type);
         }
         return "a tuple " + writtenTupleName(operand, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+    case OperandKind::writtenList:
+        // A written whole number goes where a decimal is expected, so one decimal among them makes them decimals.
+        return isDecimal(operand.type) || isDecimal(context.program.types.shape(operand.type).element)
+                   ? "a list of decimals"
+                   : "a list of whole numbers";
     default:
         return describe(operand.type);
     }
@@ -677,6 +692,8 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
         const program::InstructionId end = materialize(operand.writtenParts[1], element);
         return makeInterval(operand.id, start, end, type);
     }
+    case OperandKind::writtenList:
+        return makeList(operand.writtenParts, type, operand.span);
     default:
         // A tuple taking another's names, or dropping them, is the same value: LLVM's struct has no names.
         return {.value = operand.id};
@@ -1497,10 +1514,6 @@ Operand BodyChecker::index(base::Span closeSpan) {
     }
     if (typeOf(base) && context.program.types.isList(base.type)) {
         return listElement(base, inside, opening, span);
-    }
-    if (base.kind == OperandKind::box && static_cast<program::BuiltKind>(base.id) == program::BuiltKind::list) {
-        return Operand::broken(
-            context.reportError(diagnostics::Kind::notBuiltYet, span, "writing a list's type isn't built yet"), span);
     }
     if (typeOf(base) && context.program.types.isTuple(base.type)) {
         return partAt(base, inside, span);
