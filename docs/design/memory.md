@@ -39,6 +39,8 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
       p.position += p.velocity * dt
   ```
 
+  **Only an element or a field is named so (the user's go, Dec 12 2026):** `b := mut a`, with `a` a whole variable, is an error, as it would only be a second name for `a`. A struct's `check` runs after each line changing it through a look ([checks](checks.md)).
+
   **Why:** reading is the common case and costs nothing; changing takes `mut`, the word parameters and `for p in mut ps:` already use. A window (as a slice) would make one line change the list when an element is big and only a copy when it is small, so dropping a list field would silently stop the particles. An error offering `.copy()` would make every read of a row slow or long. Hylo's `let` and `inout` are much the same *(from memory)*.
 - **Rule (the user's, Dec 11 2026): two looks into one list follow the overlap rule of calls.** `a := mut ps[i]` beside `b := ps[j]` is allowed; if `i == j` the program stops with a message ("`ps[3]` is changed through `a` and read through `b`"), as `collide(mut ps[i], mut ps[j])` does ([parameters](parameters.md)). The check is left out where the compiler sees they differ, as with `j` in `i + 1 ..< n`. A small `b` is a copy and overlaps nothing.
 
