@@ -76,7 +76,7 @@ void BodyLowerer::lower() {
             // The caller's own value: changed where it lies if `mut`, else only looked at.
             slots[index] = target->getArg(firstParameter + index);
         } else if (local.storage.value == index) {
-            slots[index] = builder.CreateAlloca(parts.types.of(local.type));
+            slots[index] = builder.CreateAlloca(parts.types.inMemory(local.type));
         }
     }
     for (std::uint32_t index = 0; index < function.locals.size(); ++index) {
@@ -84,7 +84,8 @@ void BodyLowerer::lower() {
     }
     for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
         if (!givenByAddress(parameter)) {
-            builder.CreateStore(target->getArg(firstParameter + parameter), slots[parameter]);
+            const Type type = function.locals[program::LocalId{.value = parameter}].type;
+            store(target->getArg(firstParameter + parameter), type, slots[parameter]);
         }
     }
     for (current = 0; current < function.instructions.size(); ++current) {
@@ -124,10 +125,29 @@ void BodyLowerer::endPlaces() {
     openPlaces.erase(ending);
 }
 
+// A bool is an i1 in registers and a byte in memory (Types::inMemory).
+llvm::Value* BodyLowerer::toMemory(llvm::Value* value, Type type) {
+    return type == Type::boolean ? builder.CreateZExt(value, builder.getInt8Ty()) : value;
+}
+
+// Only 0 and 1 are ever stored, which the truncation tells LLVM.
+llvm::Value* BodyLowerer::fromMemory(llvm::Value* value, Type type) {
+    return type == Type::boolean ? builder.CreateTrunc(value, builder.getInt1Ty(), "", true) : value;
+}
+
+llvm::Value* BodyLowerer::load(Type type, llvm::Value* address) {
+    return fromMemory(builder.CreateLoad(parts.types.inMemory(type), address), type);
+}
+
+// An interval's or a range's true or false, stored among its fields.
+llvm::Value* BodyLowerer::flagOf(llvm::Value* whole, unsigned index) {
+    return fromMemory(builder.CreateExtractValue(whole, index), Type::boolean);
+}
+
 // A large value is the address it is copied from, in one go.
 void BodyLowerer::store(llvm::Value* value, Type type, llvm::Value* address) {
     if (!parts.types.isLarge(type)) {
-        builder.CreateStore(value, address);
+        builder.CreateStore(toMemory(value, type), address);
         return;
     }
     const llvm::Align alignment = target->getDataLayout().getABITypeAlign(parts.types.of(type));
@@ -137,7 +157,7 @@ void BodyLowerer::store(llvm::Value* value, Type type, llvm::Value* address) {
 // A large value stays where it lies, unless that changes before the value's last use.
 llvm::Value* BodyLowerer::read(Type type, llvm::Value* address) {
     if (!parts.types.isLarge(type)) {
-        return builder.CreateLoad(parts.types.of(type), address);
+        return load(type, address);
     }
     if (!largeValues.needsCopy[current]) {
         return address;
@@ -149,12 +169,12 @@ llvm::Value* BodyLowerer::read(Type type, llvm::Value* address) {
 
 // Part `part` of a tuple's or struct's value: a large part of a large value is an address inside it.
 llvm::Value* BodyLowerer::partOf(llvm::Value* whole, Type type, std::uint32_t part) {
+    const Type partType = parts.program.types.shape(type).parts[part];
     if (!parts.types.isLarge(type)) {
-        return builder.CreateExtractValue(whole, part);
+        return fromMemory(builder.CreateExtractValue(whole, part), partType);
     }
     llvm::Value* address = builder.CreateStructGEP(parts.types.of(type), whole, part);
-    const Type partType = parts.program.types.shape(type).parts[part];
-    return parts.types.isLarge(partType) ? address : builder.CreateLoad(parts.types.of(partType), address);
+    return parts.types.isLarge(partType) ? address : load(partType, address);
 }
 
 llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instruction) {
@@ -233,9 +253,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::listLength:
         return builder.CreateExtractValue(valueOf(instruction.first), 1);
     case Op::listElement:
-        return builder.CreateLoad(parts.types.of(instruction.type), elementAddress(instruction));
+        return load(instruction.type, elementAddress(instruction));
     case Op::setListElement:
-        builder.CreateStore(valueOf(instruction.third), elementAddress(instruction));
+        store(valueOf(instruction.third), typeOfValue(instruction.third), elementAddress(instruction));
         return nullptr;
     case Op::appendToList:
         appendToList(instruction);
@@ -652,12 +672,12 @@ llvm::Value* BodyLowerer::inInterval(const program::Instruction& instruction) {
     const Type element = parts.program.types.shape(typeOfValue(instruction.second)).element;
     llvm::Value* start = builder.CreateExtractValue(interval, 0);
     llvm::Value* end = builder.CreateExtractValue(interval, 1);
-    llvm::Value* afterStart = builder.CreateSelect(builder.CreateExtractValue(interval, 2),
-                                                   compareValues(Op::less, start, number, element, numberType),
-                                                   compareValues(Op::lessEqual, start, number, element, numberType));
-    llvm::Value* beforeEnd = builder.CreateSelect(builder.CreateExtractValue(interval, 3),
-                                                  compareValues(Op::less, number, end, numberType, element),
-                                                  compareValues(Op::lessEqual, number, end, numberType, element));
+    llvm::Value* afterStart =
+        builder.CreateSelect(flagOf(interval, 2), compareValues(Op::less, start, number, element, numberType),
+                             compareValues(Op::lessEqual, start, number, element, numberType));
+    llvm::Value* beforeEnd =
+        builder.CreateSelect(flagOf(interval, 3), compareValues(Op::less, number, end, numberType, element),
+                             compareValues(Op::lessEqual, number, end, numberType, element));
     return builder.CreateAnd(afterStart, beforeEnd);
 }
 
@@ -672,11 +692,11 @@ llvm::Value* BodyLowerer::inRange(const program::Instruction& instruction) {
     const Type element = parts.program.types.shape(typeOfValue(instruction.second)).element;
     llvm::Value* first = builder.CreateExtractValue(range, 0);
     llvm::Value* last = builder.CreateExtractValue(range, 1);
-    llvm::Value* down = builder.CreateExtractValue(range, 3);
+    llvm::Value* down = flagOf(range, 3);
     llvm::Value* low = builder.CreateSelect(down, last, first);
     llvm::Value* high = builder.CreateSelect(down, first, last);
     llvm::Value* inside =
-        builder.CreateAnd(builder.CreateNot(builder.CreateExtractValue(range, 4)),
+        builder.CreateAnd(builder.CreateNot(flagOf(range, 4)),
                           builder.CreateAnd(compareValues(Op::lessEqual, low, number, element, numberType),
                                             compareValues(Op::lessEqual, number, high, numberType, element)));
     llvm::Type* elementType = first->getType();
@@ -853,8 +873,8 @@ llvm::Value* BodyLowerer::makeInterval(const program::Instruction& instruction) 
     llvm::Value* interval = llvm::PoisonValue::get(parts.types.of(instruction.type));
     interval = builder.CreateInsertValue(interval, valueOf(instruction.first), 0);
     interval = builder.CreateInsertValue(interval, valueOf(instruction.second), 1);
-    interval = builder.CreateInsertValue(interval, builder.getInt1(instruction.openStart), 2);
-    return builder.CreateInsertValue(interval, builder.getInt1(instruction.openEnd), 3);
+    interval = builder.CreateInsertValue(interval, builder.getInt8(instruction.openStart ? 1 : 0), 2);
+    return builder.CreateInsertValue(interval, builder.getInt8(instruction.openEnd ? 1 : 0), 3);
 }
 
 llvm::Value* BodyLowerer::makeTuple(const program::Instruction& instruction) {
@@ -868,10 +888,11 @@ llvm::Value* BodyLowerer::makeTuple(const program::Instruction& instruction) {
         return made;
     }
     llvm::Value* tuple = llvm::PoisonValue::get(parts.types.of(instruction.type));
-    const std::size_t count = parts.program.types.shape(instruction.type).parts.size();
-    for (std::size_t part = 0; part < count; ++part) {
+    const std::vector<Type>& partTypes = parts.program.types.shape(instruction.type).parts;
+    for (std::size_t part = 0; part < partTypes.size(); ++part) {
         const program::InstructionId value = parts.program.arguments[instruction.first + part];
-        tuple = builder.CreateInsertValue(tuple, valueOf(value.value), static_cast<unsigned>(part));
+        tuple = builder.CreateInsertValue(tuple, toMemory(valueOf(value.value), partTypes[part]),
+                                          static_cast<unsigned>(part));
     }
     return tuple;
 }
@@ -880,7 +901,7 @@ llvm::Value* BodyLowerer::makeTuple(const program::Instruction& instruction) {
 // elements, rounded up to the block the heap gives anyway (docs/design/lists.md).
 llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
     const Type element = parts.program.types.shape(instruction.type).element;
-    llvm::Type* elementType = parts.types.of(element);
+    llvm::Type* elementType = parts.types.inMemory(element);
     const std::uint64_t elementBytes = parts.types.bytes(element);
     const std::uint64_t count = instruction.second;
     const std::uint64_t room = count == 0 ? 0 : ::runtime::listRoomFor(count, elementBytes);
@@ -893,7 +914,7 @@ llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
                    : parts.runtime.allocate(builder, builder.getInt64(room * elementBytes), instruction.at, madeWhat);
     for (std::uint64_t index = 0; index < count; ++index) {
         const program::InstructionId value = parts.program.arguments[instruction.first + index];
-        builder.CreateStore(valueOf(value.value), builder.CreateConstInBoundsGEP1_64(elementType, elements, index));
+        store(valueOf(value.value), element, builder.CreateConstInBoundsGEP1_64(elementType, elements, index));
     }
     llvm::Value* list = llvm::PoisonValue::get(parts.types.of(instruction.type));
     list = builder.CreateInsertValue(list, elements, 0);
@@ -912,7 +933,7 @@ llvm::Value* BodyLowerer::elementAddress(const program::Instruction& instruction
     parts.runtime.indexOutOfRange(builder, index, !isUnsigned(indexType), length, place(instruction.at));
     enter(fine);
     const Type element = parts.program.types.shape(typeOfValue(instruction.first)).element;
-    return builder.CreateInBoundsGEP(parts.types.of(element), builder.CreateExtractValue(list, 0), index);
+    return builder.CreateInBoundsGEP(parts.types.inMemory(element), builder.CreateExtractValue(list, 0), index);
 }
 
 // The value goes after the last element; a full list's room is doubled first, by a call off the usual path, which
@@ -934,8 +955,8 @@ void BodyLowerer::appendToList(const program::Instruction& instruction) {
     builder.CreateBr(append);
     enter(append);
     llvm::Value* elements = builder.CreateLoad(builder.getPtrTy(), builder.CreateStructGEP(listParts, slot, 0));
-    builder.CreateStore(valueOf(instruction.second),
-                        builder.CreateInBoundsGEP(parts.types.of(element), elements, length));
+    store(valueOf(instruction.second), element,
+          builder.CreateInBoundsGEP(parts.types.inMemory(element), elements, length));
     builder.CreateStore(builder.CreateNUWAdd(length, builder.getInt64(1)), lengthPlace);
 }
 
@@ -1099,8 +1120,8 @@ llvm::Value* BodyLowerer::makeRange(const program::Instruction& instruction) {
     const bool isSigned = !isUnsigned(parts.program.types.shape(typeOfValue(instruction.first)).element);
     llvm::Value* start = builder.CreateExtractValue(interval, 0);
     llvm::Value* end = builder.CreateExtractValue(interval, 1);
-    llvm::Value* openStart = builder.CreateExtractValue(interval, 2);
-    llvm::Value* openEnd = builder.CreateExtractValue(interval, 3);
+    llvm::Value* openStart = flagOf(interval, 2);
+    llvm::Value* openEnd = flagOf(interval, 3);
     llvm::Type* elementType = start->getType();
     llvm::Type* i64 = builder.getInt64Ty();
     llvm::Value* rightWay =
@@ -1125,8 +1146,8 @@ llvm::Value* BodyLowerer::makeRange(const program::Instruction& instruction) {
     range = builder.CreateInsertValue(range, first, 0);
     range = builder.CreateInsertValue(range, last, 1);
     range = builder.CreateInsertValue(range, builder.CreateTrunc(size, elementType), 2);
-    range = builder.CreateInsertValue(range, down, 3);
-    return builder.CreateInsertValue(range, empty, 4);
+    range = builder.CreateInsertValue(range, toMemory(down, Type::boolean), 3);
+    return builder.CreateInsertValue(range, toMemory(empty, Type::boolean), 4);
 }
 
 /*
@@ -1150,8 +1171,8 @@ void BodyLowerer::startFor(const program::Instruction& instruction) {
     llvm::Value* interval = valueOf(instruction.second);
     llvm::Value* start = builder.CreateExtractValue(interval, 0);
     llvm::Value* end = builder.CreateExtractValue(interval, 1);
-    llvm::Value* openStart = builder.CreateExtractValue(interval, 2);
-    llvm::Value* openEnd = builder.CreateExtractValue(interval, 3);
+    llvm::Value* openStart = flagOf(interval, 2);
+    llvm::Value* openEnd = flagOf(interval, 3);
     llvm::Value* largest =
         builder.getInt(isSigned ? llvm::APInt::getSignedMaxValue(bits) : llvm::APInt::getMaxValue(bits));
     llvm::Value* smallest =
@@ -1199,8 +1220,8 @@ void BodyLowerer::startRangeFor(const program::Instruction& instruction, bool is
                      .variableType = first->getType(),
                      .last = builder.CreateExtractValue(range, 1),
                      .stepSize = builder.CreateExtractValue(range, 2),
-                     .down = builder.CreateExtractValue(range, 3)});
-    builder.CreateCondBr(builder.CreateExtractValue(range, 4), loops.back().exit, body);
+                     .down = flagOf(range, 3)});
+    builder.CreateCondBr(flagOf(range, 4), loops.back().exit, body);
     enter(body);
 }
 
@@ -1227,9 +1248,8 @@ void BodyLowerer::startListFor(const program::Instruction& instruction) {
     llvm::BasicBlock* body = newBlock("body");
     builder.CreateCondBr(builder.CreateICmpULT(position, length), body, loops.back().exit);
     enter(body);
-    llvm::Value* address = builder.CreateInBoundsGEP(parts.types.of(instruction.type), elements, position);
-    llvm::Value* element =
-        parts.types.isLarge(instruction.type) ? address : builder.CreateLoad(parts.types.of(instruction.type), address);
+    llvm::Value* address = builder.CreateInBoundsGEP(parts.types.inMemory(instruction.type), elements, position);
+    llvm::Value* element = parts.types.isLarge(instruction.type) ? address : load(instruction.type, address);
     store(element, instruction.type, slotOf(instruction.first));
 }
 

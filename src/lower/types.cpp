@@ -17,12 +17,16 @@ llvm::Type* Types::of(Type type) {
     return known(type).type;
 }
 
+llvm::Type* Types::inMemory(Type type) {
+    return type == Type::boolean ? llvm::Type::getInt8Ty(context) : of(type);
+}
+
 bool Types::isLarge(Type type) {
     return known(type).isLarge;
 }
 
 std::uint64_t Types::bytes(Type type) {
-    return layout.getTypeAllocSize(of(type)).getFixedValue();
+    return layout.getTypeAllocSize(inMemory(type)).getFixedValue();
 }
 
 const Types::Known& Types::known(Type type) {
@@ -54,7 +58,7 @@ llvm::Type* Types::made(Type type) {
         // A tuple or a struct: its parts in order, as LLVM's literal struct, one per shape.
         std::vector<llvm::Type*> parts;
         for (const Type part : table.shape(type).parts) {
-            parts.push_back(of(part));
+            parts.push_back(inMemory(part));
         }
         return llvm::StructType::get(context, parts);
     }
@@ -65,7 +69,7 @@ llvm::Type* Types::made(Type type) {
     }
     if (program::isBuilt(type)) {
         llvm::Type* element = of(table.shape(type).element);
-        llvm::Type* flag = llvm::Type::getInt1Ty(context);
+        llvm::Type* flag = inMemory(Type::boolean);
         if (table.shape(type).kind == program::BuiltKind::range) {
             // A range: its first and last points, its step's size, whether it counts down, and whether it has no
             // points (docs/design/intervals.md). The size fits the element's type whenever there are two points.

@@ -384,8 +384,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Tests: each place a name goes, lines starting with the keyword, and where no help belongs
         - [x] The parser: the help in one place; "expected a name before `:=`" for a line that starts so
     - [x] Looks planned, what they need first moved before them; a loop's variable can't change (lists.md): `plan-looks`
-    - [ ] A bool in memory as a byte (`i8`), as Clang does, so copying memory never copies undefined bits (BOOLEANS.md)
+    - [x] A bool in memory as a byte (`i8`), as Clang does, so copying never copies undefined bits (BOOLEANS.md): `bool-byte`
         - [x] Tests: no bit stored anywhere, bools keeping their values in variables, structs, intervals and lists
+        - [x] Stored and loaded in one place, an interval's and a range's flags too
     - [ ] Lists of small structs and tuples: `ps := [Particle(...)]`, `ps[i].x`, `ps[i].x += 1`, `append`, loops, printing
     - [ ] Looks that change: `p := mut ps[3]`, `for p in mut ps`, fields alike (memory.md)
         - [ ] The path rule for one look: its list can't change size or be replaced while it is used

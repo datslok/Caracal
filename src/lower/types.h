@@ -22,6 +22,9 @@ public:
           const Options& options);
 
     llvm::Type* of(program::Type type);
+    // As it lies in memory, also inside a tuple, a struct or a list: a bool is a byte, 0 or 1, so every bit of it is
+    // written and copying memory copies nothing undefined (Clang's way, docs/research/BOOLEANS.md).
+    llvm::Type* inMemory(program::Type type);
     bool isLarge(program::Type type);
     std::uint64_t bytes(program::Type type);
 

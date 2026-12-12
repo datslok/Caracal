@@ -81,11 +81,18 @@ TEST(noBoolIsStoredAsABit) {
 }
 
 TEST(boolsKeepTheirValuesInMemory) {
-    const std::string
-        expected =
-            "Light(level = 0.5, on = false, tint = (true, 7))\n" "Light(level = 0.5, on = false, tint = " "(false, "
-                                                                                                          "9))\n" "true"
-                                                                                                                  "\n" "true\ntrue\ntrue" "\n" "[true, " "true, " "true]\n" "3 " "3 " "4" "\n" "10 false\n5 false\n0 false\n";
+    const std::string expected = R"(Light(level = 0.5, on = false, tint = (true, 7))
+Light(level = 0.5, on = false, tint = (false, 9))
+true
+true
+true
+true
+[true, true, true]
+3 3 4
+10 false
+5 false
+0 false
+)";
     const ProgramRun run = buildAndRun("boolsInMemory", boolsEverywhere);
     CHECK_EQUAL(run.exitCode, 0);
     CHECK_EQUAL(run.output, expected);
