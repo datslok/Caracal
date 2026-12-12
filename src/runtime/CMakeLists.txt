@@ -12,6 +12,7 @@ set(RUNTIME_MACHINE_CODE_SOURCES
     decimal_power.cpp
     print_cell.cpp
     print_decimal.cpp
+    print_list.cpp
     stack_print.cpp
     leak_report.cpp
     leak_stacks.cpp
@@ -31,6 +32,7 @@ set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/leak_report.h
     ${CMAKE_CURRENT_SOURCE_DIR}/leak_stacks.h
     ${CMAKE_CURRENT_SOURCE_DIR}/lists.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/print_list.h
     ${CMAKE_CURRENT_SOURCE_DIR}/decimal_bits.h
     ${CMAKE_CURRENT_SOURCE_DIR}/write_text.h
     ${CMAKE_CURRENT_SOURCE_DIR}/stack_table.h

@@ -973,8 +973,15 @@ void BodyLowerer::clearList(const program::Instruction& instruction) {
 
 // A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or
 // `Vec2(x = 1.0, y = 2.0)`, each part in turn (docs/design/tuples.md, structs.md). The checker lets through only what
-// prints.
+// prints. A list by the runtime, its text gathered and written in chunks (docs/design/lists.md).
 void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) {
+    if (parts.program.types.isList(type)) {
+        const Type element = parts.program.types.shape(type).element;
+        const std::uint64_t elementBytes = parts.types.bytes(element);
+        parts.runtime.printList(builder, builder.CreateExtractValue(value, 0), builder.CreateExtractValue(value, 1),
+                                element, elementBytes, layout.decimals, layout.all, layout.ending);
+        return;
+    }
     const bool lineEnd = layout.ending == '\n';
     const bool plain = !layout.decimals && !layout.width && layout.ending != ' ';
     if (!plain && !parts.program.types.hasParts(type)) {
@@ -1016,6 +1023,7 @@ BodyLowerer::PrintedAs BodyLowerer::printedAs(const program::Instruction& instru
     const program::PrintStyle& style = parts.program.printStyles[instruction.second - 1];
     return {.decimals = style.decimals ? valueOf(style.decimals->value) : nullptr,
             .width = style.width ? valueOf(style.width->value) : nullptr,
+            .all = style.all ? valueOf(style.all->value) : nullptr,
             .ending = style.ending};
 }
 

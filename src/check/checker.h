@@ -1292,6 +1292,7 @@ private:
         std::vector<Operand> values = {};
         std::optional<Operand> decimals = std::nullopt;
         std::optional<Operand> width = std::nullopt;
+        std::optional<Operand> all = std::nullopt;
     };
     Operand callPrint(const Operand& callee, const std::vector<Operand>& arguments);
     std::expected<PrintArguments, ErrorCause> printArguments(const Operand& callee,
@@ -1304,6 +1305,7 @@ private:
     };
     std::optional<Unprintable> unprintable(program::Type type) const;
     std::expected<void, diagnostics::Reported> optionFits(const Operand& option);
+    std::expected<void, diagnostics::Reported> allFits(const Operand& all, const std::vector<Operand>& values);
     program::InstructionId printOption(const Operand& option, program::PrintOption which);
     // A named argument a built-in function has no parameter for.
     diagnostics::Reported reportNoParameter(std::string_view function, const Operand& argument);
