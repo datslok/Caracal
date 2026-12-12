@@ -328,7 +328,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] Decided: the line that made a block, nearly free; the stack only with `leakStacks` (memory.md): `research-leak-stacks`
     - [x] The first lists and a program's heap, as one branch: only a list can test the heap: `list-literals`
         - [x] `[1, 2.5]` typed `List[f64]`, in variables only; `len`, `xs[i]`, `xs[last]`, an index out of range stopping
-        - [x] The heap made at start when a program has lists, ntdll's two calls, checked as `checkedHeap` says
+        - [x] The heap made at start when a program has lists, ntdll's two calls, checked as the `checkedHeap` setting says
         - [x] The rest of a list's uses "isn't built yet": passing, returning, copying, printing, `==`, fields
     - [ ] Its leak report in checked runs: each block never freed, its size, type and line; `leakStacks` (memory.md)
     - [ ] Lists: `[]` settled by later use, `append`, `xs[i] = v`; ×2 growth, 64-byte start (lists.md)
