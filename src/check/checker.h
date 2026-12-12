@@ -414,7 +414,9 @@ enum class OperandKind : std::uint8_t {
     // `writtenParts`, `id` its operator's node; `type` is the one it takes alone, `Interval[i64]`.
     writtenInterval,
     // A list of written numbers, `[0, 1]`, made only when it meets a type, as a written tuple: its elements in
-    // `writtenParts`; `type` is the one it takes alone, `List[i64]` (docs/design/lists.md).
+    // `writtenParts`; `type` is the one it takes alone, `List[i64]` (docs/design/lists.md). `[]` is one with no
+    // elements, which fits any list type and has none alone (`type` is `nothing`), so it is a value only where a list
+    // type is expected (`isEmptyList`).
     writtenList,
     // `1 if c else 2.5`, a choice of written numbers, which takes the type it meets: the two in `writtenParts`, each
     // with its instruction in `id`, as the choice has; `type` is the one it takes alone.
@@ -515,6 +517,8 @@ std::optional<base::Span> tooLargeForF32(std::initializer_list<const Operand*> n
 bool isConstant(const Operand& operand);
 // A written number, tuple, interval, list or choice of numbers: no type of its own until it meets one.
 bool isWritten(const Operand& operand);
+// `[]`: a written list with no elements, no type of its own yet.
+bool isEmptyList(const Operand& operand);
 // lists.cpp: why a list can't hold values of this type yet; none for numbers and bools.
 std::optional<std::string> notListedYet(const program::TypeTable& types, program::Type type);
 // choices.cpp: for a choice of written numbers, the one that decides which types it may take; else the operand.

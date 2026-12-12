@@ -88,11 +88,21 @@ llvm::Value* Runtime::allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes, b
             "caracalAllocate", llvm::FunctionType::get(pointer, {pointer, builder.getInt64Ty()}, false));
         return builder.CreateCall(call, {heap(), bytes});
     }
-    const auto [entry, added] = leakPlaces.try_emplace({at, madeWhat}, static_cast<std::uint32_t>(leakPlaces.size()));
     llvm::Function* call = machineCodeFunction(
         "caracalAllocateChecked",
         llvm::FunctionType::get(pointer, {pointer, builder.getInt64Ty(), builder.getInt32Ty()}, false));
-    return builder.CreateCall(call, {heap(), bytes, builder.getInt32(entry->second)});
+    return builder.CreateCall(call, {heap(), bytes, builder.getInt32(leakPlace(at, madeWhat))});
+}
+
+llvm::Value* Runtime::emptyListPointer(llvm::IRBuilder<>& builder, base::Position at, const std::string& madeWhat) {
+    if (!checkedHeap) {
+        return llvm::ConstantPointerNull::get(builder.getPtrTy());
+    }
+    return builder.CreateIntToPtr(builder.getInt64(leakPlace(at, madeWhat)), builder.getPtrTy());
+}
+
+std::uint32_t Runtime::leakPlace(base::Position at, const std::string& madeWhat) {
+    return leakPlaces.try_emplace({at, madeWhat}, static_cast<std::uint32_t>(leakPlaces.size())).first->second;
 }
 
 void Runtime::growList(llvm::IRBuilder<>& builder, llvm::Value* list, std::uint64_t elementBytes) {

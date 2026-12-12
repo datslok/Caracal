@@ -687,7 +687,11 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
         return;
     }
     const base::Position at = binding.span.start;
-    if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
+    // `[]` is a value where a list type is expected; any other type tells it apart below.
+    const bool emptyForDeclared = declared && isEmptyList(value);
+    if (const std::expected<void, ErrorCause> isOne =
+            emptyForDeclared ? std::expected<void, ErrorCause>{} : isValue(value);
+        !isOne) {
         if (declared) {
             newLocal(name, *declared, at, LocalRole::variable);
         } else {

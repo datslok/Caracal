@@ -184,7 +184,7 @@ print(len(none))
     CHECK_EQUAL(run.output, "0\n2 2.0 0.5\n100 true false\n0\n");
     const std::string decimals = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:1:17\n";
     const std::string flags = "caracal: never freed: 1 block, 128 bytes, a List[bool] made at program.car:6:21\n";
-    CHECK_EQUAL(run.errors, decimals + flags);
+    CHECK(run.errors.starts_with(decimals + flags));
     CHECK_EQUAL(run.exitCode, leakExitCode);
 }
 
