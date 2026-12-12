@@ -28,6 +28,14 @@ xs = [4.0]
 xs[0] = true
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (13)
 [1.0, 2.0][0] = 3.0
+# message at 11: mismatched-types: an element of `xs` is an f64, but this is a bool (4)
+xs.append(true)
+# message at 4: wrong-argument-count: `append` takes 1 argument, but was given 2 (6)
+xs.append(1.0, 2.0)
+# message at 4: no-such-field: a list has no method `add`; it has `append` (3)
+xs.add(1.0)
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (5)
+[1.0].append(2.0)
 # message at 8: not-built-yet: writing a list's type isn't built yet (9)
 typed: List[f64] = [1.0]
 # message at 12: not-built-yet: a list of lists isn't built yet (5)

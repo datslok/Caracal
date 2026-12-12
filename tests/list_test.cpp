@@ -111,6 +111,40 @@ print(xs[2])
     CHECK_EQUAL(run.output, "7.0 5.0 5.0 1 7 true\n3.0\n");
 }
 
+// `append` adds at the end, the room doubling as it fills; a whole number goes into a list of decimals.
+TEST(appendAddsAtTheEnd) {
+    const ProgramRun run = buildAndRun("listAppend", R"(xs := [1.5]
+for i in 0 ..< 100:
+    xs.append(i)
+print(len(xs), xs[0], xs[1], xs[100], xs[last])
+ns := [1]
+for i in 0 ..< 1000:
+    ns.append(i)
+ns.append(5)
+total := 0
+for i in 0 ..< len(ns):
+    total += ns[i]
+print(len(ns), total)
+flags := [true]
+flags.append(false)
+print(flags[1])
+)");
+    CHECK_EQUAL(run.output, "101 1.5 0.0 99.0 99.0\n1002 499506\nfalse\n");
+}
+
+// A list that grew is reported at the line that made it, its whole room counted (the user's choice,
+// docs/design/heap.md).
+TEST(aGrownListIsReportedWhereItWasMade) {
+    const ProgramRun run = buildAndRun("listGrownLeak", R"(xs := [1.5]
+for i in 0 ..< 100:
+    xs.append(i)
+print(len(xs))
+)");
+    CHECK_EQUAL(run.output, "101\n");
+    CHECK(run.errors.starts_with("caracal: never freed: 1 block, 1,024 bytes, a List[f64] made at program.car:1:7\n"));
+    CHECK_EQUAL(run.exitCode, leakExitCode);
+}
+
 // A position out of range stops a change as it stops a read, nothing written.
 TEST(changingAnElementOutOfRangeStopsTheProgram) {
     const ProgramRun run = buildAndRun("listChangePast", R"(xs := [1.0, 2.0, 3.0]

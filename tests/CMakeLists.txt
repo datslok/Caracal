@@ -79,6 +79,7 @@ add_executable(tests
     runtime_library_test.cpp
     allocator_test.cpp
     leak_stacks_test.cpp
+    list_growth_test.cpp
     memory_test.cpp
     ${CMAKE_SOURCE_DIR}/src/runtime/memory.cpp
     unwind_test.cpp
