@@ -130,9 +130,12 @@ public:
     // An empty list's pointer, as it has no block: null, or for a checked heap the number of the place that made it,
     // which its first block is recorded with (runtime::emptyListPlace).
     llvm::Value* emptyListPointer(llvm::IRBuilder<>& builder, base::Position at, const std::string& madeWhat);
+    // What a list's call at `place` tells the heap, for the out-of-memory message: one constant per list type and
+    // place (runtime::ListNote).
+    llvm::Constant* listNote(const std::string& listType, std::uint64_t elementBytes, std::string_view place);
     // Doubles the room of the full list whose three numbers are at `list`, or gives an empty one its first; a checked
     // heap's new block keeps the list's place (runtime/lists.h).
-    void growList(llvm::IRBuilder<>& builder, llvm::Value* list, std::uint64_t elementBytes);
+    void growList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Constant* note);
     // At the program's end, for a program with lists: a checked heap's leak report. The exit code: leakExitCode if
     // anything leaked, else 0.
     llvm::Value* endHeap(llvm::IRBuilder<>& end);
@@ -226,6 +229,8 @@ private:
     // The places that make a checked heap's blocks, each numbered on first use; ordered by where in the source, then
     // by what is made there, which is the leak report's order (docs/design/heap.md).
     std::map<std::pair<base::Position, std::string>, std::uint32_t> leakPlaces;
+    // Each list note made, by list type and place.
+    std::map<std::pair<std::string, std::string>, llvm::Constant*> listNotes;
 };
 
 } // namespace lower

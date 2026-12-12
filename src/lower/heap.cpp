@@ -105,12 +105,30 @@ std::uint32_t Runtime::leakPlace(base::Position at, const std::string& madeWhat)
     return leakPlaces.try_emplace({at, madeWhat}, static_cast<std::uint32_t>(leakPlaces.size())).first->second;
 }
 
-void Runtime::growList(llvm::IRBuilder<>& builder, llvm::Value* list, std::uint64_t elementBytes) {
+llvm::Constant* Runtime::listNote(const std::string& listType, std::uint64_t elementBytes, std::string_view place) {
+    const auto [found, isNew] = listNotes.try_emplace({listType, std::string(place)}, nullptr);
+    if (!isNew) {
+        return found->second;
+    }
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* i32 = llvm::Type::getInt32Ty(context);
+    llvm::Constant* note = llvm::ConstantStruct::getAnon(
+        {llvm::ConstantInt::get(llvm::Type::getInt64Ty(context), elementBytes), text(listType),
+         llvm::ConstantInt::get(i32, static_cast<std::uint32_t>(listType.size())), text(place),
+         llvm::ConstantInt::get(i32, static_cast<std::uint32_t>(place.size()))});
+    auto* global = new llvm::GlobalVariable(module, note->getType(), true, llvm::GlobalValue::PrivateLinkage, note,
+                                            "caracal.listNote");
+    global->setAlignment(llvm::Align(alignof(::runtime::ListNote)));
+    found->second = global;
+    return global;
+}
+
+void Runtime::growList(llvm::IRBuilder<>& builder, llvm::Value* list, llvm::Constant* note) {
     llvm::Type* pointer = builder.getPtrTy();
-    llvm::Function* call = machineCodeFunction(
-        checkedHeap ? "caracalListGrowChecked" : "caracalListGrow",
-        llvm::FunctionType::get(builder.getVoidTy(), {pointer, pointer, builder.getInt64Ty()}, false));
-    builder.CreateCall(call, {heap(), list, builder.getInt64(elementBytes)});
+    llvm::Function* call =
+        machineCodeFunction(checkedHeap ? "caracalListGrowChecked" : "caracalListGrow",
+                            llvm::FunctionType::get(builder.getVoidTy(), {pointer, pointer, pointer}, false));
+    builder.CreateCall(call, {heap(), list, note});
 }
 
 llvm::Value* Runtime::endHeap(llvm::IRBuilder<>& end) {
@@ -155,7 +173,8 @@ llvm::GlobalVariable* Runtime::defineLeakPlaces() {
 llvm::Function* Runtime::defineOutOfMemory() {
     llvm::LLVMContext& context = module.getContext();
     llvm::Function* function =
-        errorFunction("caracal.outOfMemory", {llvm::PointerType::getUnqual(context), llvm::Type::getInt64Ty(context)});
+        errorFunction("caracal.outOfMemory", {llvm::PointerType::getUnqual(context), llvm::Type::getInt64Ty(context),
+                                              llvm::PointerType::getUnqual(context), llvm::Type::getInt64Ty(context)});
     llvm::IRBuilder<> body(&function->getEntryBlock());
     writeText(body, std::string(errorStart) + "out of memory: ");
     body.CreateCall(writeInteger(),

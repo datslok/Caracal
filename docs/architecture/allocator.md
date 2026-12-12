@@ -31,7 +31,7 @@ How Caracal's own allocator divides the pages it gets from the system, and how a
 - **`caracalAllocate(heap, bytes)` and `caracalFree(heap, block, bytes)`:** the size is handed in at free, so nothing is stored beside a block. `caracalBlockBytes(bytes)` says what a request gets, for a list's room.
 - **Everything is in a `Heap`,** passed to each call: tests run many at once, and a heap per thread stays possible.
 - **Pages come from a `PageSource`,** two functions and a context: `take(bytes, alignment)` and `give(start, bytes)`. A program's are Windows' (`windows_pages.cpp`, `NtAllocateVirtualMemory` and `NtFreeVirtualMemory` passed in as the stack printer's calls are); the tests' are a fake that counts every call.
-- **Two handlers:** out of memory, where a program will stop with a message and its stack; and a test build's problem. Either may return in the tests, and the heap goes on.
+- **Two handlers:** out of memory, where a program will stop with a message and its stack, told the bytes and what the heap was told it is making (`Heap::making`: a list's note and the elements it needed, or none); and a test build's problem. Either may return in the tests, and the heap goes on.
 
 ## Sizes
 
@@ -58,7 +58,7 @@ How Caracal's own allocator divides the pages it gets from the system, and how a
 
 ## The test build
 
-`caracalAllocateChecked` and `caracalFreeChecked`, one template with the plain calls, so the checks cost nothing when off. `caracalAllocateCheckedLike` records a new block with the place and stack of a live one: `caracalListGrowChecked`'s new block, so a grown list is reported where it was made; an empty list's first block takes the place the list holds in its pointer (`emptyListPlace`).
+`caracalAllocateChecked` and `caracalFreeChecked`, one template with the plain calls, so the checks cost nothing when off. `caracalAllocateCheckedLike` records a new block with the place and stack of a live one: `caracalListGrowChecked`'s new block, and `reserve`'s and `shrinkToFit`'s, so a grown list is reported where it was made; an emptied list keeps its place (`caracalBlockPlace`); an empty list's first block takes the place the list holds in its pointer (`emptyListPlace`).
 
 - **A record per block** in a table by address, open addressing, doubled when half full, its memory straight from the page source. A free finds its record: none is `notABlock`, a freed one `doubleFree`, another size `wrongSize`; the free then does nothing.
 - **The place that made it:** the checked call's third argument, kept in the record as one more than the place's number (0 once freed), beside its stack's number plus one (0 without `leakStacks`), two 32-bit words, so the record stays 24 bytes.

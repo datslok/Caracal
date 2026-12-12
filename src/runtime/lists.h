@@ -10,6 +10,9 @@
 
 namespace runtime {
 
+// The longest text caracalSizeText writes: 20 digits, the point and one, " EB".
+inline constexpr unsigned int sizeTextBytes = 32;
+
 // A list variable's three numbers, as programs lay them out: where its elements are, how many, room for how many.
 struct ListParts {
     void* elements;
@@ -37,11 +40,25 @@ inline void* emptyListPlace(unsigned int place) {
 extern "C" {
 
 // Doubles a full list's room, or gives an empty one its first; on running out of memory the heap's handler is called
-// and the list is left as it was.
-void caracalListGrow(Heap* heap, ListParts* list, Size elementBytes);
+// with the note and the list is left as it was.
+void caracalListGrow(Heap* heap, ListParts* list, const ListNote* note);
 
 // The same in a test build: the new block is recorded with the place and stack that made the list.
-void caracalListGrowChecked(Heap* heap, ListParts* list, Size elementBytes);
+void caracalListGrowChecked(Heap* heap, ListParts* list, const ListNote* note);
+
+// `xs.reserve(wanted)`: room for `wanted` elements in all, as much as the heap's block holds, never doubled; a list
+// with that much room already is left as it is (the user's choices, docs/design/lists.md).
+void caracalListReserve(Heap* heap, ListParts* list, Size wanted, const ListNote* note);
+void caracalListReserveChecked(Heap* heap, ListParts* list, Size wanted, const ListNote* note);
+
+// `xs.shrinkToFit()`: the smallest block that holds the elements; an empty list gives its block back, as `[]` has
+// none (docs/design/lists.md).
+void caracalListShrink(Heap* heap, ListParts* list, const ListNote* note);
+void caracalListShrinkChecked(Heap* heap, ListParts* list, const ListNote* note);
+
+// "1.6 GB": a size in bytes for a message, with one decimal in KB to EB, 1 KB being 1000 bytes, or whole below that,
+// "512 bytes". Writes at most sizeTextBytes into `text` and returns how many.
+unsigned int caracalSizeText(double bytes, char* text);
 }
 
 } // namespace runtime

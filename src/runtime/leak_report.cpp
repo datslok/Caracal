@@ -46,7 +46,7 @@ public:
     Scratch(Heap* heap, Size bytes) : heap(heap), bytes(roundUp(bytes, smallChunkBytes)) {
         start = static_cast<unsigned char*>(heap->pages.take(heap->pages.context, this->bytes, smallChunkBytes));
         if (start == nullptr) {
-            heap->outOfMemory(heap->handlerContext, this->bytes);
+            heap->outOfMemory(heap->handlerContext, this->bytes, nullptr, 0);
         }
     }
     ~Scratch() {

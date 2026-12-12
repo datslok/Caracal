@@ -918,7 +918,9 @@ void BodyLowerer::appendToList(const program::Instruction& instruction) {
     llvm::MDBuilder weights(builder.getContext());
     builder.CreateCondBr(builder.CreateICmpEQ(length, room), grow, append, weights.createUnlikelyBranchWeights());
     enter(grow);
-    parts.runtime.growList(builder, slot, parts.types.bytes(element));
+    parts.runtime.growList(builder, slot,
+                           parts.runtime.listNote(parts.program.types.name(listType, parts.names),
+                                                  parts.types.bytes(element), place(instruction.at)));
     builder.CreateBr(append);
     enter(append);
     llvm::Value* elements = builder.CreateLoad(builder.getPtrTy(), builder.CreateStructGEP(listParts, slot, 0));

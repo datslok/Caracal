@@ -63,9 +63,26 @@ enum class HeapProblem : unsigned char {
     writtenAfterFree, // its poison changed while it was free
 };
 
+// What a list's call tells the heap it is making, for the out-of-memory message (docs/design/heap.md): its element's
+// size, its type's name and the call's place, as "program.car:3:5". The compiler writes one for each call.
+struct ListNote {
+    Size elementBytes;
+    const char* type;
+    unsigned int typeLength;
+    const char* place;
+    unsigned int placeLength;
+};
+
+// The list a heap is making a block for, if any, and the room it needs, in elements.
+struct ListNeed {
+    const ListNote* list;
+    Size elements;
+};
+
 // Called when the system has no more pages: a program stops there with a message and its stack; if it returns,
-// caracalAllocate returns null.
-using OutOfMemory = void (*)(void* context, Size bytes);
+// caracalAllocate returns null. `list` and `elements` are what the heap was told it is making, `list` null if not a
+// list's block; apart, as Windows passes a 16-byte struct by pointer.
+using OutOfMemory = void (*)(void* context, Size bytes, const ListNote* list, Size elements);
 
 // Called when a test build's check fails: a program stops there. If it returns, a free does nothing more and an
 // allocation goes on.
@@ -102,6 +119,8 @@ struct Heap {
     OutOfMemory outOfMemory;
     HeapBroken broken;
     void* handlerContext;
+    // Set by a list's call while it asks for a block, so running out of memory can name the list.
+    ListNeed making;
     ChunkQueue withRoom[blockClassCount];
     // Every chunk it holds, spares too, so caracalHeapEnd can give them all back.
     Chunk* allChunks;
@@ -137,6 +156,9 @@ void* caracalAllocateChecked(Heap* heap, Size bytes, unsigned int place);
 // reported where the list was made (the user's choice, docs/design/heap.md).
 void* caracalAllocateCheckedLike(Heap* heap, Size bytes, const void* like);
 void caracalFreeChecked(Heap* heap, void* block, Size bytes);
+
+// The place a test build's live block was made at, so a list freed while it lives keeps its place.
+unsigned int caracalBlockPlace(const Heap* heap, const void* block);
 
 // A test build's blocks still live, counted by the place that made them: counts[place] for each place below
 // placeCount, which the caller zeroes first. Bytes are those asked for.
