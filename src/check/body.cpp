@@ -694,8 +694,8 @@ void BodyChecker::define(const Operand& binding, const Operand& value, std::opti
         return;
     }
     const base::Position at = binding.span.start;
-    if (!declared && isEmptyList(value)) {
-        makeWaitingList(name, binding.span, value.span);
+    if (!declared && isWaitingWritten(value)) {
+        makeWaitingList(name, binding.span, value);
         return;
     }
     // `[]` is a value where a list type is expected; any other type tells it apart below.

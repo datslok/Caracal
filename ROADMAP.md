@@ -354,7 +354,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] `List[f64]` written as a variable's type; a written list, `[0, 1]`, waits and takes the type it meets: `list-type-written`
             - [x] `xs: List[f64] = []`, a written list with no elements; an empty list has no block, a checked run's keeps its line in the pointer: `empty-list`
             - [x] `results := []` waits: settled by `append`, `xs[i] = v` or a read, earlier written numbers then retyped; the errors: `waiting-list`
-        - [ ] `v := [0, 0]` waits as `[]` does, settled by a decimal or typed value (lists.md): `waiting-written-list`
+        - [x] `v := [0, 0]` waits as `[]` does, settled by a decimal or typed value (lists.md): `waiting-written-list`
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, heap.md)
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
     - [ ] `for x in xs` reads each element in order; `for p in mut ps` waits for looks (memory.md, parameters.md)
