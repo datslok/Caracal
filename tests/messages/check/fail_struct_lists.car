@@ -1,0 +1,37 @@
+# Lists of structs and tuples (docs/design/lists.md): what they refuse, and what waits for a later step.
+Ball := struct
+    x: f64
+    inside: Interval[f64] = 0 .. 1
+    grow(self: mut, more: f64) := self.x += more
+swap(a: mut Ball, b: mut Ball) := a.x = b.x
+balls := [Ball(1), Ball(2)]
+# message at 14: mismatched-types: `balls[0].x` is an f64, but this is a bool (4)
+balls[0].x = true
+# message at 10: no-such-field: `Ball` has no field or method `size`; it has `x`, `inside` and `grow` (4)
+balls[0].size = 3
+# message at 12: mismatched-types: `balls[0]` is a Ball, but this is a whole number (1)
+balls[0] = 2
+# message at 14: mismatched-types: an element of `balls` is a Ball, but this is a tuple (whole number, whole number) (6)
+balls.append((1, 2))
+# message at 20: mismatched-types: a list's elements share one type, but this is a whole number and the first a Ball (1)
+mixed := [Ball(1), 2]
+# message at 19: mismatched-types: a list's elements share one type, but this is a tuple (whole number, whole number, whole number) and the first a tuple (whole number, whole number) (9)
+pairs := [(1, 2), (1, 2, 3)]
+# message at 27: mismatched-types: `wrong` is a List[(f64, f64)], but this is a list of decimals (5)
+wrong: List[(f64, f64)] = [1.0]
+# message at 25: mismatched-types: `wrongKind` is a List[Ball], but this is a List[(i64, i64)] (8)
+wrongKind: List[Ball] = [(1, 2)]
+# message at 7: not-built-yet: printing a list of structs isn't built yet (5)
+print(balls)
+# message at 16: not-built-yet: one call changing two elements of one list isn't built yet (8)
+swap(balls[0], balls[1])
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (14)
+[Ball(1)][0].x = 2
+# message at 1: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (12)
+[Ball(1)][0].grow(1)
+# These are fine: a change through the list, and one call changing elements of two lists.
+others := [Ball(3)]
+swap(balls[0], others[0])
+balls[1].grow(2)
+# message at 12: not-built-yet: a list of intervals isn't built yet (6)
+ranges := [0 .. 1]

@@ -9,7 +9,6 @@
 #include <llvm/IR/LLVMContext.h>
 #include <llvm/IR/Module.h>
 
-#include <format>
 #include <string>
 #include <vector>
 
@@ -17,8 +16,6 @@
 // large, so each program here runs with every struct by address, with the default, and with none.
 
 namespace {
-
-constexpr int never = 1 << 20;
 
 const std::string world = R"(Row := struct
     a: f64
@@ -49,29 +46,6 @@ filled(a: f64) := Row(a, a, a, a)
 fresh() := World(filled(1), filled(2))
 
 )";
-
-// What the program prints, the same however its structs are passed.
-std::string outputOf(const std::string& testName, const std::string& source) {
-    std::vector<std::string> outputs;
-    for (const int bytes : {0, lower::Options{}.largestValueBytes, never}) {
-        for (const int optimize : {0, 2}) {
-            pipeline::Settings settings;
-            settings.lower.largestValueBytes = bytes;
-            settings.lower.largestValueNumbers = bytes == never ? never : lower::Options{}.largestValueNumbers;
-            settings.codegen.optimize = optimize;
-            const Built built = buildWith(std::format("{}{}O{}", testName, bytes, optimize), source, settings);
-            CHECK_EQUAL(built.messages, Lines{});
-            if (!built.succeeded) {
-                return "(not built)";
-            }
-            const ProgramRun run = runProgram(built.executable);
-            CHECK_EQUAL(run.exitCode, 0);
-            outputs.push_back(run.output);
-            CHECK_EQUAL(outputs.back(), outputs.front());
-        }
-    }
-    return outputs.front();
-}
 
 // How a function of the program came out in LLVM's code, before its optimiser.
 struct Lowered {
@@ -132,6 +106,9 @@ apart(r: mut Row, s: Row) := r.a = s.b
 disjoint(g: mut Grid) := apart(g.top, g.low)
 overlapping(g: mut Grid) := lower(g, g.low)
 chosen(g: Grid, r: Row, first: bool) -> f64 := sum(g.top if first else r)
+listed(g: Row) -> f64 :=
+    rows := [g]
+    return sum(rows[0])
 )";
     CHECK_EQUAL(lowered(source, "small").values, 2);
     // 9 bytes, but 9 numbers.
@@ -140,13 +117,15 @@ chosen(g: Grid, r: Row, first: bool) -> f64 := sum(g.top if first else r)
     for (const std::string name : {"sum", "both", "parts", "change", "disjoint", "chosen"}) {
         CHECK_EQUAL(lowered(source, name).copies, 0);
     }
+    // Into the list, and none out of it.
+    CHECK_EQUAL(lowered(source, "listed").copies, 1);
     // Changed by the call that reads it: the one copy.
     CHECK_EQUAL(lowered(source, "overlapping").copies, 1);
 }
 
 // The rule `x + bump(x)` follows, left to right, when a later part of the line changes what an earlier one read.
 TEST(aLargeStructReadBeforeAChangeKeepsWhatItWas) {
-    const std::string output = outputOf("largeStructOrder", world + R"(pair(w: World, n: i64) := w.first.a + n
+    const std::string output = outputAtEveryLimit("largeStructOrder", world + R"(pair(w: World, n: i64) := w.first.a + n
 rows(r: Row, s: Row) := r.a * 1000 + s.a
 w := fresh()
 print(pair(w, w.grow()), w.first.a)
@@ -167,7 +146,7 @@ false 9.0
 
 // The user's rule: what a call both reads and changes is copied first.
 TEST(aLargeStructReadAndChangedByOneCallIsCopiedFirst) {
-    const std::string output = outputOf("largeStructOverlap", world + R"(w := fresh()
+    const std::string output = outputAtEveryLimit("largeStructOverlap", world + R"(w := fresh()
 w.take(w.first)
 print(w.first.a, w.second.a)
 r := filled(3)
@@ -179,7 +158,8 @@ print(r.a, r.b)
 
 // The result is written to a place of its own, never over what the function still reads (Zig's trap).
 TEST(aLargeStructIsGivenBackToAFreshPlace) {
-    const std::string output = outputOf("largeStructResult", world + R"(turned(r: Row) := Row(r.d, r.a, r.b, r.c)
+    const std::string output =
+        outputAtEveryLimit("largeStructResult", world + R"(turned(r: Row) := Row(r.d, r.a, r.b, r.c)
 swapped(w: World) := World(w.second, w.first, count = w.count)
 same(w: World) := w
 inner(w: World) := w.second
@@ -210,7 +190,7 @@ World(first = Row(a = 1.0, b = 1.0, c = 1.0, d = 1.0), second = Row(a = 1.0, b =
 
 // A part is an address inside the struct it lies in, whose place mustn't be used again while the part is.
 TEST(aLargeStructLastsAsLongAsItsParts) {
-    const std::string output = outputOf("largeStructParts", world + R"(made(n: i64, a: f64) -> World :=
+    const std::string output = outputAtEveryLimit("largeStructParts", world + R"(made(n: i64, a: f64) -> World :=
     if n > 0:
         w := made(n - 1, a + 1)
         w.count = 4
@@ -227,7 +207,7 @@ for i in 1 .. 2:
 }
 
 TEST(aLargeStructIsCopiedSwappedAndCompared) {
-    const std::string output = outputOf("largeStructCopies", world + R"(a := filled(1)
+    const std::string output = outputAtEveryLimit("largeStructCopies", world + R"(a := filled(1)
 b := filled(2)
 a, b = b, a
 print(a.a, b.a)
@@ -258,7 +238,7 @@ Row(a = 6.0, b = 6.0, c = 3.0, d = 3.0)
 // Structs, large ones passed by address among them: a choice is a value of its own, so changing it or its source later
 // changes nothing else.
 TEST(choiceOfStructsIsItsOwnValue) {
-    const std::string output = outputOf("choiceStructs", R"(Row := struct
+    const std::string output = outputAtEveryLimit("choiceStructs", R"(Row := struct
     a: f64
     b: f64
     c: f64

@@ -165,6 +165,10 @@ enum class Op : std::uint8_t {
     listElement,
     // Writes `third` into the list `first` at the position `second`, checked as listElement is, at `at`.
     setListElement,
+    // Makes the local `first` (Local::isLook) the element of the list `second` at the position `third`, where it lies:
+    // from here on readPlace, writePlace and addressOf of the local reach into the list. Checked as listElement is, at
+    // `at`; gives nothing.
+    lookAtElement,
     // Adds `second` at the end of the list in the local `first`, its room doubled first when full, at `at`.
     appendToList,
     // Gives the list in the local `first` room for `second` elements in all, a whole number of any type; one below 0
@@ -236,6 +240,8 @@ struct Local {
     LocalId storage;
     // A `mut` parameter: the function is given the caller's own variable, by its address (docs/design/parameters.md).
     bool byAddress = false;
+    // A list's element, where it lies in the list, from its lookAtElement on.
+    bool isLook = false;
 };
 
 struct Function {

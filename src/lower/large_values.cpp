@@ -1,5 +1,7 @@
 #include "lower/large_values.h"
 
+#include "program/operands.h"
+
 #include <algorithm>
 #include <optional>
 #include <span>
@@ -42,12 +44,14 @@ public:
             noteUses(index);
         }
         changes.resize(function.locals.size());
+        listOf.resize(function.locals.size());
         for (std::uint32_t index = 0; index < count; ++index) {
             noteChanges(index);
         }
         for (std::uint32_t index = 0; index < count; ++index) {
             const Instruction& instruction = at(index);
-            const bool reads = instruction.op == Op::readLocal || instruction.op == Op::readPlace;
+            const bool reads =
+                instruction.op == Op::readLocal || instruction.op == Op::readPlace || instruction.op == Op::listElement;
             found.needsCopy[index] = reads && types.isLarge(instruction.type) && changesBeforeLastUse(index);
         }
         return std::move(found);
@@ -62,46 +66,12 @@ private:
         found.lastUse[value] = std::max(found.lastUse[value], by);
     }
 
-    // Every instruction that takes a tuple or a struct; one added to program::Op must be added here.
+    // A large part or chosen value is an address inside what it came from, which must last as long.
     void noteUses(std::uint32_t index) {
         const Instruction& instruction = at(index);
-        switch (instruction.op) {
-        case Op::writeLocal:
-        case Op::writePlace:
-            use(instruction.second, index);
-            break;
-        case Op::print:
-            use(instruction.first, index);
-            break;
-        case Op::returnValue:
-            if (instruction.type != program::Type::nothing) {
-                use(instruction.first, index);
-            }
-            break;
-        case Op::tuplePart:
-            // A large part is an address inside the whole, which must last as long.
-            use(instruction.first, types.isLarge(instruction.type) ? found.lastUse[index] : index);
-            break;
-        case Op::choiceEnd:
-            // A large one is the address of the value chosen, which must last as long.
-            use(instruction.first, types.isLarge(instruction.type) ? found.lastUse[index] : index);
-            use(instruction.second, types.isLarge(instruction.type) ? found.lastUse[index] : index);
-            break;
-        case Op::makeTuple:
-            useArguments(instruction.first, program.types.shape(instruction.type).parts.size(), index);
-            break;
-        case Op::call:
-            useArguments(instruction.second, called(instruction).parameterCount, index);
-            break;
-        default:
-            break;
-        }
-    }
-
-    void useArguments(std::uint32_t first, std::size_t count, std::uint32_t by) {
-        for (std::size_t argument = 0; argument < count; ++argument) {
-            use(program.arguments[first + argument].value, by);
-        }
+        const bool handsOn = instruction.op == Op::tuplePart || instruction.op == Op::choiceEnd;
+        const std::uint32_t until = handsOn && types.isLarge(instruction.type) ? found.lastUse[index] : index;
+        eachOperand(program, instruction, [&](std::uint32_t operand) { use(operand, until); });
     }
 
     const program::Function& called(const Instruction& call) const {
@@ -110,23 +80,38 @@ private:
 
     void noteChanges(std::uint32_t index) {
         const Instruction& instruction = at(index);
-        if (instruction.op == Op::writeLocal) {
-            changesOf(instruction.first).push_back({.at = index, .path = {}, .byCall = false});
+        if (instruction.op == Op::lookAtElement) {
+            const Instruction& list = at(instruction.second);
+            listOf[instruction.first] = list.op == Op::readLocal ? std::optional(storageOf(list.first)) : std::nullopt;
+        } else if (instruction.op == Op::writeLocal) {
+            noteChange(instruction.first, {}, index, false);
         } else if (instruction.op == Op::writePlace) {
-            changesOf(instruction.first).push_back({.at = index, .path = path(instruction.third), .byCall = false});
+            noteChange(instruction.first, path(instruction.third), index, false);
+        } else if (instruction.op == Op::setListElement && at(instruction.first).op == Op::readLocal) {
+            noteChange(at(instruction.first).first, {}, index, false);
+        } else if (instruction.op == Op::appendToList) {
+            // A full list moves before the new element is written, so one read from it must be a copy by then.
+            noteChange(instruction.first, {}, index, true);
         } else if (instruction.op == Op::call) {
             for (std::uint32_t argument = 0; argument < called(instruction).parameterCount; ++argument) {
                 const Instruction& given = at(program.arguments[instruction.second + argument].value);
                 if (given.op == Op::addressOf) {
-                    changesOf(given.first).push_back({.at = index, .path = path(given.second), .byCall = true});
+                    noteChange(given.first, path(given.second), index, true);
                 }
             }
         }
     }
 
-    // By the local whose storage it shares.
-    std::vector<Change>& changesOf(std::uint32_t local) {
-        return changes[function.locals[program::LocalId{.value = local}].storage.value];
+    std::uint32_t storageOf(std::uint32_t local) const {
+        return function.locals[program::LocalId{.value = local}].storage.value;
+    }
+
+    // A change through a look is one of its list, wherever in it: which element is known only as the program runs.
+    void noteChange(std::uint32_t local, std::span<const std::uint32_t> path, std::uint32_t index, bool byCall) {
+        const std::uint32_t storage = storageOf(local);
+        const bool inList = listOf[storage].has_value();
+        changes[listOf[storage].value_or(storage)].push_back(
+            {.at = index, .path = inList ? std::span<const std::uint32_t>() : path, .byCall = byCall});
     }
 
     std::span<const std::uint32_t> path(std::uint32_t start) const {
@@ -140,7 +125,15 @@ private:
         const std::uint32_t last = found.lastUse[read];
         const std::span<const std::uint32_t> readPath =
             instruction.op == Op::readPlace ? path(instruction.second) : std::span<const std::uint32_t>();
-        const std::vector<Change>& all = changesOf(instruction.first);
+        std::uint32_t local = instruction.first;
+        if (instruction.op == Op::listElement) {
+            if (at(local).op != Op::readLocal) {
+                return false;
+            }
+            local = at(local).first;
+        }
+        const std::uint32_t storage = storageOf(local);
+        const std::vector<Change>& all = changes[listOf[storage].value_or(storage)];
         for (auto change = std::ranges::upper_bound(all, read, {}, &Change::at);
              change != all.end() && change->at <= last; ++change) {
             if ((change->at < last || change->byCall) && overlap(change->path, readPath)) {
@@ -160,7 +153,10 @@ private:
     const program::Function& function;
     Types& types;
     LargeValues found;
+    // By the local whose storage it is.
     std::vector<std::vector<Change>> changes;
+    // Of a look: its list's storage.
+    std::vector<std::optional<std::uint32_t>> listOf;
 };
 
 } // namespace

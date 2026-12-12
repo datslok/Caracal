@@ -535,6 +535,9 @@ std::string BodyChecker::describeOperand(const Operand& operand) const {
             return "an empty list";
         }
         // A written whole number goes where a decimal is expected, so one decimal among them makes them decimals.
+        if (context.program.types.hasParts(context.program.types.shape(operand.type).element)) {
+            return describe(operand.type);
+        }
         return isDecimal(operand.type) || isDecimal(context.program.types.shape(operand.type).element)
                    ? "a list of decimals"
                    : "a list of whole numbers";
@@ -1922,9 +1925,16 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     if (std::ranges::contains(muts, true)) {
         readWaitingVariables();
     }
+    // An element given to a `mut` parameter is reached where it lies in its list.
+    std::vector<Operand> passed = arguments.values;
+    for (std::size_t index = 0; index < passed.size(); ++index) {
+        if (muts[index]) {
+            passed[index] = lookedAt(passed[index]);
+        }
+    }
     std::vector<program::InstructionId> values;
-    for (std::size_t index = 0; index < arguments.values.size(); ++index) {
-        const Operand& argument = arguments.values[index];
+    for (std::size_t index = 0; index < passed.size(); ++index) {
+        const Operand& argument = passed[index];
         values.push_back(muts[index] ? addressOf(argument) : widened(argument, key[index], argument.span));
     }
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
@@ -1936,8 +1946,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                                                 .second = firstArgument,
                                                 .at = callee.span.start});
     // What it changed is checked now it has returned (docs/design/checks.md).
-    for (std::size_t index = 0; index < arguments.values.size(); ++index) {
-        const Operand& argument = arguments.values[index];
+    for (std::size_t index = 0; index < passed.size(); ++index) {
+        const Operand& argument = passed[index];
         if (muts[index]) {
             checkChanged(argument.placeLocal.value_or(argument.id), argument.placePath, true, callee.span);
         }

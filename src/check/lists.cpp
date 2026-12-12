@@ -23,10 +23,6 @@ std::optional<std::string> notListedYet(const program::TypeTable& types, Type ty
     switch (types.shape(type).kind) {
     case BuiltKind::list:
         return "a list of lists isn't built yet";
-    case BuiltKind::tuple:
-        return "a list of tuples isn't built yet";
-    case BuiltKind::structure:
-        return "a list of structs isn't built yet";
     case BuiltKind::interval:
         return "a list of intervals isn't built yet";
     case BuiltKind::range:
@@ -34,6 +30,10 @@ std::optional<std::string> notListedYet(const program::TypeTable& types, Type ty
     case BuiltKind::function:
     case BuiltKind::signature:
         return "a list of functions isn't built yet";
+    case BuiltKind::tuple:
+    case BuiltKind::structure:
+        // None holds a list so far, so each is copied as its numbers are.
+        return std::nullopt;
     case BuiltKind::nothing:
         break;
     }
@@ -78,7 +78,11 @@ Operand BodyChecker::list(base::Span closeSpan) {
         return Operand::broken(reportElementClash(elements), span);
     }
     const Type type = context.program.types.intern({.kind = BuiltKind::list, .element = *element});
-    if (std::ranges::all_of(elements, isConstant)) {
+    // Written tuples wait for the type they meet too, `[(1, 2)]` fitting a `List[(f64, f64)]`.
+    const bool waits = std::ranges::all_of(elements, [](const Operand& element) {
+        return isConstant(element) || element.kind == OperandKind::writtenTuple;
+    });
+    if (waits) {
         return {.kind = OperandKind::writtenList, .span = span, .type = type, .writtenParts = std::move(elements)};
     }
     return valueOperand(makeList(elements, type, span), type, span);
@@ -164,15 +168,64 @@ Operand BodyChecker::listElement(const Operand& list, const std::vector<Operand>
         element, span);
 }
 
-// `xs[i] = v` or `xs[i] += v`: the element's read stands for it in `+=`; the list is a variable that may change.
-void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const Operand& value) {
-    const program::Instruction read = body().instructions[program::InstructionId{.value = target.id}];
-    const program::Instruction& list = body().instructions[program::InstructionId{.value = read.first}];
-    Operand holder = {.kind = OperandKind::value, .span = target.span};
-    if (list.op == Op::readLocal) {
-        holder = {.kind = OperandKind::local, .span = target.span, .type = list.type, .id = list.first};
+// `xs[i]`, or a part of it, `ps[i].position.x`: the element read from a list and the parts' numbers leading from it, as
+// the instructions before the value say; none for a value that came from elsewhere.
+std::optional<ElementPlace> BodyChecker::elementPlace(const Operand& value) {
+    if (value.kind != OperandKind::value || value.placeLocal) {
+        return std::nullopt;
     }
+    ElementPlace place = {.read = {.value = value.id}};
+    while (body().instructions[place.read].op == Op::tuplePart) {
+        place.path.insert(place.path.begin(), body().instructions[place.read].second);
+        place.read = {.value = body().instructions[place.read].first};
+    }
+    return body().instructions[place.read].op == Op::listElement ? std::optional(place) : std::nullopt;
+}
+
+// The list the element was read from, to ask whether it may change: its variable, or a value with no name.
+Operand BodyChecker::holderOf(const ElementPlace& place, base::Span span) {
+    const program::Instruction& read = body().instructions[place.read];
+    const program::Instruction& list = body().instructions[program::InstructionId{.value = read.first}];
+    if (list.op != Op::readLocal) {
+        return {.kind = OperandKind::value, .span = span};
+    }
+    return {.kind = OperandKind::local, .span = span, .type = list.type, .id = list.first};
+}
+
+/*
+ * The element as a local of its own lying in the list, as a `mut` parameter lies in its caller, so writing a part,
+ * checking a struct again and giving a `mut` parameter its place work as on any variable's. Its position is the one
+ * already read, so it is worked out once.
+ */
+Operand BodyChecker::lookedAt(const Operand& value) {
+    const std::optional<ElementPlace> place = elementPlace(value);
+    if (!place) {
+        return value;
+    }
+    const program::Instruction read = body().instructions[place->read];
+    const program::LocalId local = addLocal({}, read.type, LocalRole::variable);
+    body().locals[local].isLook = true;
+    emit({.op = Op::lookAtElement, .first = local.value, .second = read.first, .third = read.second, .at = read.at});
+    Operand look = value;
+    look.placeLocal = local.value;
+    look.placePath = place->path;
+    return look;
+}
+
+// `xs[i] = v`, `xs[i] += v` or `ps[i].x = v`: the read stands for it in `+=`; the list is a variable that may change.
+void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const ElementPlace& place,
+                                const Operand& value) {
+    const program::Instruction read = body().instructions[place.read];
+    const Operand holder = holderOf(place, target.span);
     if (!changeableLocal(holder, false)) {
+        return;
+    }
+    if (!place.path.empty()) {
+        if (const std::optional<program::InstructionId> stored = assignedValue(node, target, value)) {
+            const std::uint32_t look = *lookedAt(target).placeLocal;
+            emit({.op = Op::writePlace, .first = look, .second = stored->value, .third = addPath(place.path)});
+            checkChanged(look, place.path, false, target.span);
+        }
         return;
     }
     Operand element = target;

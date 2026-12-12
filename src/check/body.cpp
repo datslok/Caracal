@@ -859,9 +859,8 @@ void BodyChecker::assign(std::uint32_t node) {
     if (target.kind == OperandKind::local && listNotBuiltYet(target, "changing a list variable")) {
         return;
     }
-    if (target.kind == OperandKind::value &&
-        body().instructions[program::InstructionId{.value = target.id}].op == Op::listElement) {
-        assignElement(node, target, value);
+    if (const std::optional<ElementPlace> element = elementPlace(target)) {
+        assignElement(node, target, *element, value);
         return;
     }
     const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;
@@ -925,6 +924,10 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
         return std::unexpected(
             context.reportError(diagnostics::Kind::constCantChange, target.span,
                                 std::format("`{}` is a const, which can't change", context.textOf(target.span))));
+    }
+    // An element changes as its list does.
+    if (const std::optional<ElementPlace> element = elementPlace(target)) {
+        return changeableLocal(holderOf(*element, target.span), false, changer);
     }
     // A part of a variable's tuple or struct changes as the variable does (the user's rule, docs/design/tuples.md).
     const bool isPart = target.placeLocal.has_value();

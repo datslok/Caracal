@@ -1,5 +1,7 @@
 #include "program/last_uses.h"
 
+#include "program/operands.h"
+
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
@@ -12,7 +14,6 @@ namespace {
 
 // A list's number in its body, counted in the order the lists are made.
 using Item = std::uint32_t;
-constexpr Item noItem = ~Item{0};
 
 // A set of lists as bits, so the sets two paths need are joined 64 lists at a time.
 class ItemSet {
@@ -112,20 +113,51 @@ private:
                 hasVariable[at(index).second] = true;
             }
         }
-        itemOfLocal.assign(function.locals.size(), noItem);
-        itemOfValue.assign(count, noItem);
+        itemsOfLocal.assign(function.locals.size(), {});
+        itemsOfValue.assign(count, {});
         for (std::uint32_t index = 0; index < count; ++index) {
             const Instruction& instruction = at(index);
             if (instruction.op == Op::makeList && !hasVariable[index]) {
-                itemOfValue[index] = newItem({.made = {.value = index}}, index);
+                itemsOfValue[index] = {newItem({.made = {.value = index}}, index)};
             } else if (instruction.op == Op::writeLocal && isList(at(instruction.second).type)) {
                 const LocalId storage = function.locals[LocalId{.value = instruction.first}].storage;
-                if (itemOfLocal[storage.value] == noItem) {
-                    itemOfLocal[storage.value] = newItem({.local = storage}, index);
+                if (itemsOfLocal[storage.value].empty()) {
+                    itemsOfLocal[storage.value] = {newItem({.local = storage}, index)};
                 }
-            } else if (instruction.op == Op::readLocal && isList(instruction.type)) {
-                itemOfValue[index] = ofLocal(instruction.first);
+            } else if (instruction.op == Op::lookAtElement) {
+                itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
+            } else {
+                itemsOfValue[index] = lyingIn(instruction);
             }
+        }
+    }
+
+    // The lists a value is, or may lie in: a tuple or struct read from a list is the place in its block where it is
+    // large (docs/architecture/large-structs.md), so the list lasts until the value's last use. Whether it is large is
+    // lowering's to know; a small one only keeps its list a little longer.
+    std::vector<Item> lyingIn(const Instruction& instruction) const {
+        // A `mut` parameter is given a place whatever its type.
+        const bool isPlace =
+            isList(instruction.type) || program.types.hasParts(instruction.type) || instruction.op == Op::addressOf;
+        if (!isPlace) {
+            return {};
+        }
+        switch (instruction.op) {
+        case Op::readLocal:
+        case Op::readPlace:
+        case Op::addressOf:
+            return ofLocal(instruction.first);
+        case Op::listElement:
+        case Op::tuplePart:
+            return itemsOfValue[instruction.first];
+        case Op::choiceEnd: {
+            std::vector<Item> either = itemsOfValue[instruction.first];
+            const std::vector<Item>& second = itemsOfValue[instruction.second];
+            either.insert(either.end(), second.begin(), second.end());
+            return either;
+        }
+        default:
+            return {};
         }
     }
 
@@ -135,82 +167,37 @@ private:
         return static_cast<Item>(owners.size() - 1);
     }
 
-    Item ofLocal(std::uint32_t local) const {
-        return itemOfLocal[function.locals[LocalId{.value = local}].storage.value];
+    // A list variable's list, or the one a look lies in.
+    const std::vector<Item>& ofLocal(std::uint32_t local) const {
+        return itemsOfLocal[function.locals[LocalId{.value = local}].storage.value];
     }
 
-    // The list an instruction uses, if any. Every Op is named, so a new one can't be left out in silence: its list
-    // would be freed while still used.
-    Item usedBy(std::uint32_t index) const {
+    // Calls `visit` with each list an instruction uses: those its operands are or lie in, and the one it names by its
+    // local.
+    template <typename Visit>
+    void eachUsed(std::uint32_t index, Visit visit) const {
         const Instruction& instruction = at(index);
+        eachOperand(program, instruction, [&](std::uint32_t operand) {
+            for (const Item item : itemsOfValue[operand]) {
+                visit(item);
+            }
+        });
         switch (instruction.op) {
         case Op::readLocal:
-            return itemOfValue[index];
-        case Op::listLength:
-        case Op::listElement:
-        case Op::setListElement:
-        case Op::print:
-            return itemOfValue[instruction.first];
-        case Op::forStart:
-            return itemOfValue[instruction.second];
+        case Op::readPlace:
+        case Op::addressOf:
+        case Op::writePlace:
         case Op::appendToList:
         case Op::reserveList:
         case Op::clearList:
         case Op::shrinkList:
-            return ofLocal(instruction.first);
-        // Take no list, as the checker doesn't let one go there yet (`listNotBuiltYet`).
-        case Op::integer:
-        case Op::decimal:
-        case Op::writeLocal:
-        case Op::readPlace:
-        case Op::writePlace:
-        case Op::addressOf:
-        case Op::add:
-        case Op::subtract:
-        case Op::multiply:
-        case Op::divide:
-        case Op::floorDivide:
-        case Op::remainder:
-        case Op::power:
-        case Op::negate:
-        case Op::convert:
-        case Op::equal:
-        case Op::notEqual:
-        case Op::less:
-        case Op::lessEqual:
-        case Op::greater:
-        case Op::greaterEqual:
-        case Op::logicalNot:
-        case Op::andStart:
-        case Op::orStart:
-        case Op::shortCircuitEnd:
-        case Op::choiceStart:
-        case Op::choiceElse:
-        case Op::choiceFirst:
-        case Op::choiceEnd:
-        case Op::call:
-        case Op::checkHolds:
-        case Op::printOption:
-        case Op::maths:
-        case Op::makeInterval:
-        case Op::inInterval:
-        case Op::makeRange:
-        case Op::inRange:
-        case Op::makeTuple:
-        case Op::tuplePart:
-        case Op::makeList:
-        case Op::ifStart:
-        case Op::elseStart:
-        case Op::ifEnd:
-        case Op::loopStart:
-        case Op::exitUnless:
-        case Op::loopEnd:
-        case Op::breakLoop:
-        case Op::continueLoop:
-        case Op::returnValue:
-            return noItem;
+            for (const Item item : ofLocal(instruction.first)) {
+                visit(item);
+            }
+            return;
+        default:
+            return;
         }
-        return noItem;
     }
 
     // The lists each loop uses that were made before it, by the loop's end, a list looped over among them. A use goes
@@ -226,14 +213,14 @@ private:
             if (op == Op::loopStart || op == Op::forStart) {
                 open.push_back({.start = index, .used = ItemSet(owners.size())});
             }
-            if (const Item item = usedBy(index); item != noItem) {
+            eachUsed(index, [&](Item item) {
                 for (std::size_t loop = open.size(); loop-- > 0;) {
                     if (madeAt[item] > open[loop].start || open[loop].used.has(item)) {
                         break;
                     }
                     open[loop].used.add(item);
                 }
-            }
+            });
             if (op == Op::loopEnd) {
                 usedInLoop.push_back(std::move(open.back().used));
                 open.pop_back();
@@ -247,6 +234,7 @@ private:
         case Op::ifEnd:
         case Op::shortCircuitEnd:
         case Op::choiceEnd:
+            use(index);
             branches.push_back({.end = index, .after = live});
             return;
         case Op::elseStart:
@@ -284,25 +272,33 @@ private:
             return;
         case Op::returnValue:
             live = ItemSet(owners.size());
+            use(index);
             return;
         case Op::writeLocal:
-            if (const Item item = isList(at(instruction.second).type) ? ofLocal(instruction.first) : noItem;
-                item != noItem) {
-                make(index, item);
+            if (isList(at(instruction.second).type)) {
+                make(index, ofLocal(instruction.first).front());
             }
+            use(index);
             return;
         case Op::makeList:
-            if (itemOfValue[index] != noItem) {
-                make(index, itemOfValue[index]);
+            if (!itemsOfValue[index].empty()) {
+                make(index, itemsOfValue[index].front());
             }
+            use(index);
             return;
         default:
-            if (const Item item = usedBy(index); item != noItem && !live.has(item)) {
+            use(index);
+            return;
+        }
+    }
+
+    void use(std::uint32_t index) {
+        eachUsed(index, [&](Item item) {
+            if (!live.has(item)) {
                 found.after.push_back({.at = index, .item = item});
                 live.add(item);
             }
-            return;
-        }
+        });
     }
 
     // One never used is done with as soon as it is made.
@@ -368,9 +364,9 @@ private:
     const std::uint32_t count;
     std::vector<ListOwner> owners;
     std::vector<std::uint32_t> madeAt;
-    std::vector<Item> itemOfLocal;
-    // Of a value that is a list: the list it is.
-    std::vector<Item> itemOfValue;
+    std::vector<std::vector<Item>> itemsOfLocal;
+    // Of a value that is a list or lies in one: which; two when a choice decides.
+    std::vector<std::vector<Item>> itemsOfValue;
     // By each loop's end, in order, so the walk back takes them from the back.
     std::vector<ItemSet> usedInLoop;
     ItemSet live;

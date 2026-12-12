@@ -209,3 +209,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - One place turns a bool into its byte and back (`store`, `load`), with intervals' and ranges' flags, which lie in memory as bools do.
 - The test walks the LLVM code of one program using bools everywhere and counts what is stored as a bare bit: 48 before, 0 after. A second test runs it, as the values must stay the same.
 - Planted bugs caught: 5 of 5, one (a range's direction) by a loop that never ended.
+
+### `struct-lists` (Dec 12 2026)
+
+- Changing `ps[i].x` makes the element a hidden local whose slot is its place in the list, so writing a part, `mut` methods and a struct's checks needed no second version. `p := mut ps[i]` is to be the same local with a name.
+- A large struct read from a list is an address into its block, which brought two dangers numbers never had: the list freed before its element is used, and `ps.append(ps[0])` reading the block that growing has just freed. Both are tested on the checked heap with every struct by address.
+- Found by a test of where the free goes, not by running programs: `bs[0].grow()` as the list's last use freed it just before the call.
+- The list of every instruction's operands was kept twice, for frees and for large values; now once, in `operands.h`.
+- Planted bugs: 6 of 8 caught at first. The two missed were gaps in the tests (elements written while the list moved were never read; every nested part changed was the first), now closed.
