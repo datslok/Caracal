@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # where clang-format is: one home for each (CLAUDE.md rule 5).
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 import docs_check  # noqa: E402
-from format_check import clang_format, wants_format  # noqa: E402
+from format_check import clang_format, split_words_in, wants_format  # noqa: E402
 
 # A doc's facts a script can see (.claude/rules/docs.md, "Compact, never lose meaning"): backticked names, links, and
 # numbers that say something (a decimal, two digits or more, or a unit), each with its unit. Bare one-digit numbers
@@ -671,6 +671,17 @@ def check_format(event):
                             text=True)
     if result.returncode != 0:
         block(f"clang-format failed on {path.name}: {result.stderr.strip()}")
+    block_split_words([path], root)
+
+
+# Words split across string literals, which clang-format leaves in a long one (MISTAKES.md), shown once the files
+# are formatted, as the format check would show them in the suite.
+def block_split_words(paths, root):
+    problems = []
+    for path in paths:
+        problems += split_words_in(path, path.relative_to(root).as_posix() if path.is_relative_to(root) else path.name)
+    if problems:
+        block("\n".join(problems) + "\nBuild long text from named strings joined with +, never adjacent literals.")
 
 
 # The changed-files format hook (PostToolUse, Bash and PowerShell): formats the C++ files git sees changed or new, as
@@ -694,6 +705,7 @@ def check_changed_format(event):
                             capture_output=True, text=True)
     if result.returncode != 0:
         block(f"clang-format failed on the C++ files this command changed: {result.stderr.strip()}")
+    block_split_words(paths, root)
 
 
 # The runs check (Stop): keeps the turn going while one of Claude's runs of caracal goes (CLAUDE.md rule 11). Every

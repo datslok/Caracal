@@ -88,13 +88,20 @@ ESCAPE_BEFORE = re.compile(r"\\[A-Za-z]$|\\x[0-9A-Fa-f]+$")
 def split_words(root):
     problems = []
     for path in formatted_files(root):
-        text = (Path(root) / path).read_text(encoding="utf-8", errors="replace")
-        for match in SPLIT_WORD.finditer(text):
-            if ESCAPE_BEFORE.search(text[max(0, match.start() - 16):match.start() + 1]):
-                continue
-            line = text.count("\n", 0, match.start()) + 1
-            problems.append(f'format: {path}:{line}: a word split across string literals; write it as a raw string, '
-                            f'R"(...)"')
+        problems += split_words_in(Path(root) / path, path)
+    return problems
+
+
+# One file's split words, each named by `shown_as`: the format hooks call it on each file they format.
+def split_words_in(path, shown_as):
+    text = Path(path).read_text(encoding="utf-8", errors="replace")
+    problems = []
+    for match in SPLIT_WORD.finditer(text):
+        if ESCAPE_BEFORE.search(text[max(0, match.start() - 16):match.start() + 1]):
+            continue
+        line = text.count("\n", 0, match.start()) + 1
+        problems.append(f'format: {shown_as}:{line}: a word split across string literals; write it as a raw string, '
+                        f'R"(...)"')
     return problems
 
 
