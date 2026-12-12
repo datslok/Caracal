@@ -1,6 +1,6 @@
 # The checked program
 
-Covers: `src/program/program.h`, `src/program/types.h`
+Covers: `src/program/`
 
 What the checker (`checker.md`) makes and lowering (`compiling.md`) reads: every name resolved and every value typed.
 

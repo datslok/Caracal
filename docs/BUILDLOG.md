@@ -184,3 +184,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - No program leaks any more, so the leak report's tests build with the new setting `freeLists` off. The list tests run with it on, so a checked heap now tries the freeing in each of them.
 - Measured: one function with 2,000 lists, each in its own loop and `if`, lowers in 25.0 ms against 20.9 with `freeLists` off, and LLVM at `-O0` takes 305 ms against 255, for the code the frees add; 200 lists in loops 40 deep lower in 36 ms against 33.
 - Planted bugs caught: 14 of 14, after one was missed (a loop body that always returns, now tested) and one that crashed the compiler was planted again more gently.
+
+### `plan-change-skill` (Dec 12 2026)
+
+- The user asked for their Witcher4Lore skill `plan-change` here, used every time the plan changes or a new feature is planned: the ask restated, decisions looked up, contradictions and everything touched listed, then presented, nothing built until they agree.
+- Changed for Caracal: it looks through `docs/design/` and the roadmap, and adds the research (rule 2), what the cost grows with (rule 8), one decision at a time (rule 1), and going back to the plan when building shows it wrong.
