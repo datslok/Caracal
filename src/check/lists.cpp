@@ -90,6 +90,11 @@ program::InstructionId BodyChecker::makeList(const std::vector<Operand>& element
     for (const Operand& part : elements) {
         values.push_back(widened(part, element, part.span));
     }
+    return makeListOf(values, type, span);
+}
+
+program::InstructionId BodyChecker::makeListOf(const std::vector<program::InstructionId>& values, Type type,
+                                               base::Span span) {
     const auto first = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());
     return emit({.op = Op::makeList,

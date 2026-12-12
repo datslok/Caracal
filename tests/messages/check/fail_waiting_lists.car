@@ -32,3 +32,12 @@ tally(n: i64) -> i64 :=
     seen := []
     return n
 print(tally(1))
+# message at 13: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+# help: line 26 makes `pair` a List[u8]
+pair := [1, 300]
+byte: u8 = 1
+pair.append(byte)
+# message at 11: mismatched-types: `flags` became a List[bool] on line 28, but this is a whole number (1)
+# message at 14: mismatched-types: `flags` became a List[bool] on line 28, but this is a whole number (1)
+flags := [0, 1]
+flags.append(true)

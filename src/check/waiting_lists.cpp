@@ -1,9 +1,11 @@
-// `results := []`, an empty list waiting for its type (the user's rule, docs/design/lists.md): its first typed element,
-// decimal or read settles it, and what was emitted meanwhile as a List[i64] takes that type in place, so the cost
-// grows with the list's uses, never with the body. Only written whole numbers given make it a List[i64].
+// `results := []`, an empty list waiting for its type (the user's rule, docs/design/lists.md), and `v := [0, 0]`, one
+// of written whole numbers only (the user's choice): its first typed element, decimal or read settles it, and what was
+// emitted meanwhile as a List[i64] takes that type in place, so the cost grows with the list's uses, never with the
+// body. Only written whole numbers given make it a List[i64].
 
 #include "check/checker.h"
 
+#include <algorithm>
 #include <cmath>
 #include <format>
 #include <utility>
@@ -14,12 +16,32 @@ using program::BuiltKind;
 using program::Op;
 using program::Type;
 
-void BodyChecker::makeWaitingList(base::NameId name, base::Span nameSpan, base::Span listSpan) {
-    const Type list = context.program.types.intern({.kind = BuiltKind::list, .element = Type::i64});
-    const program::InstructionId made = makeList({}, list, listSpan);
-    const program::LocalId local = newLocal(name, list, nameSpan.start, LocalRole::variable);
+bool isWaitingWritten(const Operand& value) {
+    return value.kind == OperandKind::writtenList && std::ranges::all_of(value.writtenParts, [](const Operand& part) {
+               return part.kind == OperandKind::wholeNumber;
+           });
+}
+
+// Its written numbers are emitted as i64s for now, as `append` gives them, and retyped once it settles.
+void BodyChecker::makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list) {
+    WaitingList waiting{.name = nameSpan};
+    std::vector<program::InstructionId> values;
+    for (const Operand& number : list.writtenParts) {
+        values.push_back(emitWritten(number));
+        waiting.written.emplace_back(values.back(), number);
+    }
+    const Type type = context.program.types.intern({.kind = BuiltKind::list, .element = Type::i64});
+    const program::InstructionId made = makeListOf(values, type, list.span);
+    waiting.lists.push_back(made);
+    const program::LocalId local = newLocal(name, type, nameSpan.start, LocalRole::variable);
     emit({.op = Op::writeLocal, .first = local.value, .second = made.value});
-    waitingLists.emplace(local.value, WaitingList{.name = nameSpan, .lists = {made}});
+    waitingLists.emplace(local.value, std::move(waiting));
+}
+
+// A written whole number given to a waiting list, as an i64 for now: whether it fits is told once its type is known.
+program::InstructionId BodyChecker::emitWritten(const Operand& number) {
+    const program::IntegerId id = context.program.integers.push(static_cast<std::int64_t>(number.whole.lowBits()));
+    return emit({.op = Op::integer, .type = Type::i64, .first = id.value});
 }
 
 bool BodyChecker::isWaiting(const Operand& list) const {
@@ -68,9 +90,7 @@ std::expected<std::optional<program::InstructionId>, ErrorCause> BodyChecker::gi
         return std::unexpected(isOne.error());
     }
     if (value.kind == OperandKind::wholeNumber) {
-        // Whether it fits is told once the list's type is known.
-        const program::IntegerId id = context.program.integers.push(static_cast<std::int64_t>(value.whole.lowBits()));
-        const program::InstructionId number = emit({.op = Op::integer, .type = Type::i64, .first = id.value});
+        const program::InstructionId number = emitWritten(value);
         waitingLists.at(local).written.emplace_back(number, value);
         return number;
     }

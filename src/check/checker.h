@@ -519,6 +519,8 @@ bool isConstant(const Operand& operand);
 bool isWritten(const Operand& operand);
 // `[]`: a written list with no elements, no type of its own yet.
 bool isEmptyList(const Operand& operand);
+// `[]` or `[0, 1]`, written whole numbers only: what waits for its type when defined without one.
+bool isWaitingWritten(const Operand& value);
 // lists.cpp: why a list can't hold values of this type yet; none for numbers and bools.
 std::optional<std::string> notListedYet(const program::TypeTable& types, program::Type type);
 // choices.cpp: for a choice of written numbers, the one that decides which types it may take; else the operand.
@@ -1027,6 +1029,8 @@ private:
     // lists.cpp (docs/design/lists.md): made from the elements on the stack; read by position, `last` and `len`.
     Operand list(base::Span closeSpan);
     program::InstructionId makeList(const std::vector<Operand>& elements, program::Type type, base::Span span);
+    program::InstructionId makeListOf(const std::vector<program::InstructionId>& values, program::Type type,
+                                      base::Span span);
     diagnostics::Reported reportElementClash(const std::vector<Operand>& elements);
     Operand listElement(const Operand& list, const std::vector<Operand>& inside, base::Position at, base::Span span);
     Operand lastPosition(base::Span span);
@@ -1035,8 +1039,10 @@ private:
     Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callLength(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     std::optional<ErrorCause> listNotBuiltYet(const Operand& value, std::string_view what);
-    // waiting_lists.cpp (docs/design/lists.md): `results := []`, its type settled by its first typed use.
-    void makeWaitingList(base::NameId name, base::Span nameSpan, base::Span listSpan);
+    // waiting_lists.cpp (docs/design/lists.md): `results := []` or `v := [0, 0]`, its type settled by its first
+    // typed use.
+    void makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list);
+    program::InstructionId emitWritten(const Operand& number);
     bool isWaiting(const Operand& list) const;
     void noteWaitingRead(std::uint32_t local, program::InstructionId read);
     void noteChangedElement(const Operand& list, const Operand& element);
@@ -1385,7 +1391,7 @@ private:
     // Indexed by local, counted from this body's first; a broken one's cause by its number.
     std::vector<LocalRole> roles;
     std::map<std::uint32_t, ErrorCause> brokenLocals = {};
-    // An empty list made without its type, `results := []`, until its first typed use settles it
+    // A list made without its type, `results := []` or `v := [0, 0]`, until its first typed use settles it
     // (docs/design/lists.md); meanwhile its type is a List[i64], what it takes if only written whole numbers are given.
     // By local: its name, and what then changes: the instructions of the list's type (making and reading it) and of its
     // element's (an element read to be changed), and each written whole number given, with its instruction.
