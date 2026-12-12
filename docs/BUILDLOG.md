@@ -215,3 +215,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - An `=`'s target tells a change from a read by the tree's shape, noted at the range's start as short circuits are; `+=` reads, so it settles.
 - checker.md, at its budget, gave its lists section to a new `architecture/lists.md`, as tuples have theirs.
 - Planted bugs caught: 5 of 5, after two fixes: a plant's test word, `Waiting`, matched no run test (MISTAKES.md), and a test appending `0` passed with the decimal's conversion removed, so it appends `3`.
+
+### `waiting-written-list` (Dec 12 2026)
+
+- Decided first: `v := [0, 0]` waits as `[]` does (lists.md), so the two spellings of one list agree; weighed against a `List[i64]` at once, as `count := 3` is.
+- Built on `waiting-list`'s machinery: the literal's numbers are emitted as i64s and noted as given, as `append(0)`'s are, so settling, its range checks and its messages needed nothing new. `makeList` split off `makeListOf`, which takes the emitted values.
+- Planted bugs caught: 3 of 3; a decimal wrongly waiting is caught only by the message file.
