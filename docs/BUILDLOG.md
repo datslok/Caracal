@@ -230,3 +230,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Planned with the `plan-change` skill. The roadmap line held two questions nobody had asked: the layout, and that the cut past 1000 elements, decided for numbers, would let a list of structs flood the terminal.
 - Trying the printed form as code showed that Caracal refuses a comma after the last element, `[1, 2,]`, so the printed form ends without one. No decision says why it is refused.
+
+### `print-struct-lists` (Dec 12 2026)
+
+- The runtime lays the list out and the compiler's function per type only gathers text, so the 80, the 50 and the writing are in one place for every type.
+- One line is tried in the buffer itself and kept if it fits, so a short list is gathered once; a long one gives up after a line's worth, whatever its length.
+- Which runtime function prints a value (signed, unsigned, bool, f32, f64, fixed digits) was decided in two places and would have been in three; now `printedKind` alone. The minus sign's code, in two files, is `writeSigned`.
+- Measured (release, built and run by `caracal run`): a million structs of two decimals with `all = true`, 47 MB, in 0.24 s.
+- Planted bugs caught: 12 of 12, one only after a test was added: a try that overflowed the buffer, forgotten, shows only if the text ends just after the buffer was emptied.

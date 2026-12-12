@@ -190,11 +190,7 @@ int caracalFormatFixed(double value, int decimals, char* text) {
 }
 
 int caracalSignedCell(long long value, int width, int ending, char* text) {
-    if (value >= 0) {
-        return caracalUnsignedCell(static_cast<Bits>(value), width, ending, text);
-    }
-    text[0] = '-';
-    return finishCell(1 + writeDigits(0 - static_cast<Bits>(value), text + 1), width, ending, text);
+    return finishCell(writeSigned(value, text), width, ending, text);
 }
 
 int caracalUnsignedCell(unsigned long long value, int width, int ending, char* text) {

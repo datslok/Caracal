@@ -99,6 +99,7 @@ LoweredProgram lowerProgram(const program::Program& program, const source::Sourc
     Types types(program.types, context, module.getDataLayout(), options);
     WindowsCalls windows(module, lowered.imports);
     Runtime runtime(module, windows, options.checkedHeap, options.leakStacks);
+    ElementPrinters elementPrinters(program.types, names, types, runtime, module);
     DebugLocations debug(module, files);
 
     const std::vector<llvm::Function*> functions = declareFunctions(program, types, module);
@@ -108,6 +109,7 @@ LoweredProgram lowerProgram(const program::Program& program, const source::Sourc
                                 .functions = functions,
                                 .types = types,
                                 .runtime = runtime,
+                                .elementPrinters = elementPrinters,
                                 .debug = debug,
                                 .options = options};
     for (std::uint32_t index = 0; index < program.functions.size(); ++index) {

@@ -1,5 +1,6 @@
 #include "runtime/print_list.h"
 
+#include "runtime/list_text.h"
 #include "runtime/runtime.h"
 #include "runtime/write_text.h"
 
@@ -7,68 +8,13 @@ namespace runtime {
 
 namespace {
 
-static_assert(listTextBytes > 2 * cellTextBytes, "a list's text holds the longest element with room to gather more");
-
-// The list's text so far, written out whenever the next element might not fit.
-class ListText {
-public:
-    explicit ListText(WriteOutput write) : write(write) {}
-
-    char* room() {
-        if (used > listTextBytes - cellTextBytes) {
-            flush();
-        }
-        return text + used;
-    }
-
-    void wrote(int length) {
-        used += static_cast<unsigned int>(length);
-    }
-
-    void word(const char* bytes) {
-        wrote(writeWord(bytes, room()));
-    }
-
-    void flush() {
-        if (used > 0) {
-            write(text, used);
-        }
-        used = 0;
-    }
-
-private:
-    WriteOutput write;
-    unsigned int used = 0;
-    char text[listTextBytes];
-};
-
 // `format(index, text)` writes the element at `index` and returns its length, at most cellTextBytes.
 template <typename Format>
 void printList(Size length, bool all, int ending, WriteOutput write, Format format) {
     ListText text(write);
-    text.word("[");
-    const bool summary = !all && length > listSummaryPast;
-    for (Size index = 0; index < length; ++index) {
-        if (summary && index == listSummaryEnds) {
-            text.word(", ...");
-            index = length - listSummaryEnds;
-        }
-        if (index > 0) {
-            text.word(", ");
-        }
-        text.wrote(format(index, text.room()));
-    }
-    text.word("]");
-    if (summary) {
-        text.word(" (");
-        text.wrote(writeGroupedDigits(length, text.room()));
-        text.word(" elements)");
-    }
-    if (ending != 0) {
-        *text.room() = static_cast<char>(ending);
-        text.wrote(1);
-    }
-    text.flush();
+    gatherList(text, length, !all && length > listSummaryPast, oneLine,
+               [&](Size index) { text.wrote(format(index, text.room())); });
+    endList(text, ending);
 }
 
 // The element at `index` of whole numbers `elementBytes` wide, widened to 64 bits as its type's sign says.
@@ -111,14 +57,8 @@ extern "C" {
 
 void caracalPrintListSigned(const void* elements, Size length, Size elementBytes, bool all, int ending,
                             WriteOutput write) {
-    printList(length, all, ending, write, [&](Size index, char* text) {
-        const long long value = signedElement(elements, index, elementBytes);
-        if (value >= 0) {
-            return writeDigits(static_cast<unsigned long long>(value), text);
-        }
-        text[0] = '-';
-        return 1 + writeDigits(0 - static_cast<unsigned long long>(value), text + 1);
-    });
+    printList(length, all, ending, write,
+              [&](Size index, char* text) { return writeSigned(signedElement(elements, index, elementBytes), text); });
 }
 
 void caracalPrintListUnsigned(const void* elements, Size length, Size elementBytes, bool all, int ending,

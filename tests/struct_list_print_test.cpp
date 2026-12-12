@@ -151,14 +151,19 @@ print(ps, all = true)
 )");
     CHECK_EQUAL(many, "[\n" + pairLines(1000, 2999, true) + "]\n");
 
-    const std::string wide =
-        outputAtEveryLimit("structListWide", "print([(1.0, 2.0, 3.0, 4.0, 5.0)], decimals = 1000)\n");
+    // Three such numbers leave only `)]` in the buffer when the line is measured; five pass it twice.
     const std::string zeros(1000, '0');
-    std::string numbers;
-    for (int number = 1; number <= 5; ++number) {
-        numbers += (number == 1 ? "" : ", ") + std::to_string(number) + "." + zeros;
+    for (const int count : {3, 5}) {
+        std::string written;
+        std::string printed;
+        for (int number = 1; number <= count; ++number) {
+            const std::string between = number == 1 ? "" : ", ";
+            written += between + std::to_string(number) + ".0";
+            printed += between + std::to_string(number) + "." + zeros;
+        }
+        CHECK_EQUAL(outputAtEveryLimit("structListWide", "print([(" + written + ")], decimals = 1000)\n"),
+                    "[\n    (" + printed + ")\n]\n");
     }
-    CHECK_EQUAL(wide, "[\n    (" + numbers + ")\n]\n");
 
     const std::string name(5000, 'N');
     const std::string named =

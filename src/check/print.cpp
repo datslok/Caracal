@@ -175,7 +175,7 @@ std::expected<void, diagnostics::Reported> BodyChecker::printable(const Operand&
 }
 
 // Intervals and ranges wait for their decision (ROADMAP.md, the intervals' step); a tuple or struct prints if each of
-// its parts does. Nothing, as a `T` may be, has nothing to print.
+// its parts does, a list if its elements do. Nothing, as a `T` may be, has nothing to print.
 std::optional<BodyChecker::Unprintable> BodyChecker::unprintable(Type type) const {
     // `print` takes anything, whatever an interface asks for (the user's rule, docs/design/interfaces.md).
     if (!program::isBuilt(type) || context.isPlaceholder(type)) {
@@ -190,13 +190,7 @@ std::optional<BodyChecker::Unprintable> BodyChecker::unprintable(Type type) cons
     case program::BuiltKind::function:
         return Unprintable{.kind = diagnostics::Kind::notBuiltYet, .why = "printing a function isn't built yet"};
     case program::BuiltKind::list:
-        if (context.program.types.hasParts(shape.element) && !context.isPlaceholder(shape.element)) {
-            return Unprintable{.kind = diagnostics::Kind::notBuiltYet,
-                               .why = context.program.types.isTuple(shape.element)
-                                          ? "printing a list of tuples isn't built yet"
-                                          : "printing a list of structs isn't built yet"};
-        }
-        return std::nullopt;
+        return unprintable(shape.element);
     case program::BuiltKind::nothing:
         return Unprintable{.kind = diagnostics::Kind::noValue,
                            .why = "a part of this is nothing, which can't be printed"};

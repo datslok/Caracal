@@ -392,11 +392,11 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Tests: each read, changed, grown, freed and looped over, large and small; the messages
         - [x] An element changed through a local lying in the list, which named looks reuse
         - [x] The list lives as long as an element read from it is used; every instruction's operands named once
-    - [ ] Printing a list of structs or tuples, gathered and written in chunks as a list of numbers is (lists.md)
+    - [x] Printing a list of structs or tuples, gathered and written in chunks (lists.md): `print-struct-lists`
         - [x] Decided: one line if it fits in 80 characters, else one element a line (lists.md): `decide-struct-list-print`
         - [x] Decided: past 50 elements a summary, its first and last 3 (lists.md): `decide-struct-list-print`
         - [x] Tests: one line, a line an element, at 80 and past it; 50 and 51; `all`, `decimals`; large structs, tuples
-        - [ ] The compiler makes one printer per element type; the runtime lays the list out and writes it in chunks
+        - [x] The compiler makes one printer per element type; the runtime lays the list out and writes it in chunks
     - [ ] Looks that change: `p := mut ps[3]`, `for p in mut ps`, fields alike (memory.md)
         - [ ] The path rule for one look: its list can't change size or be replaced while it is used
         - [ ] A plain loop's variable refused when changed, with the help `for p in mut ps` (lists.md)
