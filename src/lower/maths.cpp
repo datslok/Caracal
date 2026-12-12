@@ -100,8 +100,8 @@ llvm::Value* BodyLowerer::clamp(const program::Instruction& instruction, llvm::V
     const Type element = parts.program.types.shape(typeOfValue(instruction.third)).element;
     llvm::Value* start = builder.CreateExtractValue(interval, 0);
     llvm::Value* end = builder.CreateExtractValue(interval, 1);
-    llvm::Value* openStart = builder.CreateExtractValue(interval, 2);
-    llvm::Value* openEnd = builder.CreateExtractValue(interval, 3);
+    llvm::Value* openStart = flagOf(interval, 2);
+    llvm::Value* openEnd = flagOf(interval, 3);
     const auto readAs = [&](llvm::Value* value) {
         if (element == type) {
             return value;

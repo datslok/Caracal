@@ -192,6 +192,10 @@ private:
     llvm::Value* newPlace(program::Type type);
     void endPlaces();
     void store(llvm::Value* value, program::Type type, llvm::Value* address);
+    llvm::Value* load(program::Type type, llvm::Value* address);
+    llvm::Value* toMemory(llvm::Value* value, program::Type type);
+    llvm::Value* fromMemory(llvm::Value* value, program::Type type);
+    llvm::Value* flagOf(llvm::Value* whole, unsigned index);
     llvm::Value* read(program::Type type, llvm::Value* address);
     llvm::Value* partOf(llvm::Value* whole, program::Type type, std::uint32_t part);
 

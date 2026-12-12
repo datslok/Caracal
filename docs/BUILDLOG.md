@@ -203,3 +203,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user decided that a loop's variable can't change without `mut`; asked what the other choice did, the example that settled it was a `print` inside the loop showing the changed copy while the list stayed the same.
 - Bools in memory moved up: structs holding one are about to be copied in and out of lists.
 - Passing a list to a function had no line of its own, though the particle box will want it.
+
+### `bool-byte` (Dec 12 2026)
+
+- One place turns a bool into its byte and back (`store`, `load`), with intervals' and ranges' flags, which lie in memory as bools do.
+- The test walks the LLVM code of one program using bools everywhere and counts what is stored as a bare bit: 48 before, 0 after. A second test runs it, as the values must stay the same.
+- Planted bugs caught: 5 of 5, one (a range's direction) by a loop that never ended.
