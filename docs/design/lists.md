@@ -36,10 +36,12 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
   ```
   print(linspace(0, 1, 1_000_000))
-  # [0.0, 1.0e-6, 2.0e-6, ..., 0.999998, 0.999999, 1.0] (1000000 elements)
+  # [0.0, 1.0e-6, 2.0e-6, ..., 0.999998, 0.999999, 1.0] (1,000,000 elements)
   ```
 
   **Why:** a forgotten `print` in a loop would otherwise flood the terminal for seconds, and a quick look at big data stays readable, as numpy users know. Weighed: everything, as Python's lists, which can always be pasted back as code, rarely wanted at that size ([research](../research/LISTS.md), section 9).
+
+  **The length in groups of three (the user's choice, Dec 12 2026),** `(1,000,000 elements)`. **Why:** 1000000 and 10000000 are hard to tell apart at a glance, and the leak report and the call stack write their counts so; a summary can't be pasted back anyway. Weighed: plain digits, as `print(1000000)` writes the number.
 - **Following from earlier rules,** not decided apart: `[1, 2.5]` is a `List[f64]`, as a whole number goes wherever a decimal is expected ([numbers](numbers.md)); a 2-D grid is one block with a shape, `d[i, j]`, as [arrays](arrays.md)' broadcasting and `reshape` need, its type's name decided when grids are built; a list of lists, `List[List[f64]]`, stays for ragged rows.
 
 ## As built
