@@ -250,3 +250,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The loop reads where the elements are and how many once, and each round loads the element at a hidden counter with no index check: nothing inside can change the length. Whether LLVM vectorises it waits for the benchmark, as nothing prints LLVM's code yet.
 - `append`, `reserve`, `clear` and `shrinkToFit` are refused, `reserve` and `shrinkToFit` too because they can move the elements; replacing a list variable was already `not-built-yet`. Changing an element stays allowed, read when the loop gets to it.
 - Planted bugs caught: 5 of 5, among them the counter never stepping (caught by the test's 10 s limit), one element too many, and a waiting list left unsettled.
+
+### `split-cheat-sheet` (Dec 12 2026)
+
+- The cheat sheet reached 8,187 of its 8,192 bytes, with the list loop's row still to add. The user chose splitting it over a bigger budget: `.claude/rules/caracal.md` is now an index, loaded whenever Caracal is written, of five topic sheets in `.claude/cheatsheets/`, each read when its topic comes up.
+- The sheets live outside `.claude/rules/`, because a rule file there loads on its own. So the docs check names any sheet the index doesn't link, which would otherwise never be read.
+- Each sheet is budgeted at 4 KB and read as a rule (long prose lines, paths checked). The 8 KB special case is gone. Every row and paragraph moved whole by a script, checked by comparing the old rows with the new.
+- The repeat check caught the same preamble in all five sheets; the index says it once now.
