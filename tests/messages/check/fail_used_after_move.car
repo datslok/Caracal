@@ -1,0 +1,49 @@
+# A list handed over by `b := a` is its new variable's (docs/design/memory.md): the old name can't be used any more.
+a := [1.5, 2.5]
+b := a
+# message at 7: used-after-move: `a` was moved to `b` on line 3, so it can't be used any more (1)
+# help: to keep both, copy it on line 3: `b := a.copy()`
+# fix maybe: 3:7 (0) ".copy()"
+print(a)
+print(a, b)
+# Changing it, or asking its length, is a use too.
+c := b
+# message at 1: used-after-move: `b` was moved to `c` on line 7, so it can't be used any more (1)
+# help: to keep both, copy it on line 7: `c := b.copy()`
+# fix maybe: 7:7 (0) ".copy()"
+b.append(3.5)
+d := c
+# message at 1: used-after-move: `c` was moved to `d` on line 9, so it can't be used any more (1)
+# help: to keep both, copy it on line 9: `d := c.copy()`
+# fix maybe: 9:7 (0) ".copy()"
+c[0] = 1.5
+inBranches(windy: bool) :=
+    xs := [1.5]
+    if windy:
+        ys := xs
+        print(ys)
+    else:
+        print(xs)
+    # message at 11: used-after-move: `xs` was moved to `ys` on line 14, so it can't be used any more (2)
+    # help: to keep both, copy it on line 14: `ys := xs.copy()`
+    # fix maybe: 14:17 (0) ".copy()"
+    print(xs)
+inBranches(true)
+inLoops(n: i64) :=
+    xs := [1.5]
+    for i in 0 ..< n:
+        # message at 15: used-after-move: `xs` was moved to `ys` on line 23, in an earlier round of the loop (2)
+        # help: to keep both, copy it on line 23: `ys := xs.copy()`
+        # fix maybe: 17 (0) ".copy()"
+        ys := xs
+        print(ys)
+inLoops(2)
+Ball := struct
+    x: f64
+balls := [Ball(1), Ball(2)]
+p := mut balls[0]
+# message at 10: looked-into: `p` still looks into `balls`, so `balls` can't be moved here; `p` is used on line 30 (5)
+# help: do this after the last use of `p`
+moved := balls
+p.x = 3
+print(moved)
