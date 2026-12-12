@@ -82,6 +82,34 @@ TEST(aMovedListIsFreedByItsNewVariable) {
                 (Lines{"4: copyList List[f64] %3 | L0", "5: listLength i64 %4 | %4"}));
 }
 
+// Each `=` starts a new list, so the old one goes after its own last use, not where the new one comes.
+TEST(aReplacedListIsFreedAfterItsOwnLastUse) {
+    CHECK_EQUAL(frees("xs := [1.5]\nprint(xs[0])\nprint(7)\nxs = [2.5]\nprint(xs[0])\n"),
+                (Lines{"5: listElement f64 %3 | L0", "14: listElement f64 %12 | L0"}));
+    // Written before it is read in each round, so no round needs the last one's.
+    CHECK_EQUAL(frees(R"(f(x: f64) :=
+    row := [x]
+    for i in 0 ..< 3:
+        row = [x]
+        print(row[0])
+    print(7)
+f(1)
+)",
+                      "f"),
+                (Lines{"2: writeLocal L1 %1 | L1", "12: listElement f64 %10 | L1"}));
+    // Read before it is written, so each round frees the last one's, and the end the newest.
+    CHECK_EQUAL(frees(R"(f(x: f64) :=
+    row := [x]
+    for i in 0 ..< 3:
+        print(row[0])
+        row = [x]
+    print(7)
+f(1)
+)",
+                      "f"),
+                (Lines{"9: listElement f64 %7 | L1", "14: loopEnd | L1"}));
+}
+
 TEST(aBranchThatNeverUsesAListFreesItAtItsStart) {
     CHECK_EQUAL(frees(R"(f(windy: bool) :=
     xs := [1.5]

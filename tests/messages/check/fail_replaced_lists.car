@@ -1,0 +1,35 @@
+# A list variable given another list, `a = b` (docs/design/memory.md): a move like `a := b`, and what can't be given.
+inLoops() :=
+    zs := [2.5]
+    others := [3.5]
+    for z in zs:
+        zs = [z]
+    for z in zs:
+        others = zs
+        print(others, z)
+    for z in zs:
+        zs, others = others, [z]
+inLoops()
+wholes: List[i64] = [1]
+wholes = [2.5]
+wholes = 3
+wholes += [4]
+decimals: List[f64] = [1.5]
+wholes = decimals
+marks := []
+marks = 7
+marks = [true]
+marks = [1]
+small: List[u8] = [1]
+small = [1, 300]
+big := [1, 300]
+small = big
+nothing := []
+small = nothing
+first, second := [1], [2]
+first, second = [1.5], 5
+number := 1
+number = []
+fixed(n: i64) :=
+    n = []
+fixed(1)

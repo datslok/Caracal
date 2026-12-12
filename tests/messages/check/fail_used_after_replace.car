@@ -1,0 +1,38 @@
+# A list handed over by `a = b` can't be read until `b` is given a new one (docs/design/memory.md).
+a := [1.5]
+b := [2.5]
+a = b
+print(b)
+b = [3.5]
+print(a, b)
+a, b = b, b
+print(a, b)
+inBranches(windy: bool) :=
+    xs := [1.5]
+    ys := xs
+    if windy:
+        xs = [2.5]
+    print(xs, ys)
+inBranches(true)
+inLoops(n: i64) :=
+    xs := [1.5]
+    ys := [2.5]
+    for i in 0 ..< n:
+        ys = xs
+    print(ys)
+inLoops(2)
+Ball := struct
+    x: f64
+balls := [Ball(1), Ball(2)]
+others := [Ball(3)]
+p := mut balls[0]
+balls = [Ball(4)]
+p.x = 3
+q := mut balls[0]
+balls, others = others, balls
+q.x = 3
+print(balls, others)
+r := mut balls[0]
+balls = others
+r.x = 3
+print(balls)
