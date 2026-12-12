@@ -550,6 +550,8 @@ struct FlowEvent {
     By by = By::copy;
     // The list resized or moved from under a look, the other look, or the variable a list is moved to.
     std::uint32_t with = 0;
+    // A list moved by `=`, not `:=`.
+    bool replaces = false;
 };
 
 // A copy of an element or a field: what it copied as written, and the variable holding that, if it may change.
@@ -892,6 +894,9 @@ private:
         Place place;
         base::Span span;
         program::InstructionId value;
+        // A list variable's, and the variable its new list was moved out of, if any.
+        bool givesList = false;
+        std::optional<std::uint32_t> movedFrom = std::nullopt;
     };
 
     // Where a choice's three parts begin, and how far the walk is through one (choices.cpp).
@@ -1101,16 +1106,26 @@ private:
     std::expected<program::InstructionId, ErrorCause> reserveCount(const Operand& count);
     Operand callLength(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     std::optional<ErrorCause> listNotBuiltYet(const Operand& value, std::string_view what);
-    // moves.cpp (docs/design/memory.md): `b := a` hands a list over.
+    // moves.cpp (docs/design/memory.md): `b := a` hands a list over, and `b = a` to a variable already holding one.
     bool isListVariable(const Operand& value) const;
-    std::optional<ErrorCause> mayMove(Operand& list, base::NameId to, std::optional<program::Type> declared);
+    program::Type typeOfLocal(std::uint32_t local);
+    std::optional<ErrorCause> mayMove(Operand& list, const std::string& target, std::optional<program::Type> declared);
     program::InstructionId takeList(const Operand& list);
     void noteListMade(std::uint32_t local, base::Span span);
-    void noteMoved(const Operand& list, std::uint32_t to);
+    void noteMoved(const Operand& list, std::uint32_t to, bool replaces);
+    // What an `=` gives a list variable, and the variable it was moved out of, if any.
+    struct GivenList {
+        program::InstructionId value;
+        std::optional<std::uint32_t> movedFrom = std::nullopt;
+    };
+    std::optional<GivenList> givenList(std::uint32_t target, base::Span targetSpan, Operand value);
+    void noteListGiven(std::uint32_t local, base::Span span, bool movedAway);
     void reportUsedAfterMove(const FlowEvent& move, base::Span use);
     // waiting_lists.cpp (docs/design/lists.md): `results := []` or `v := [0, 0]`, its type settled by its first
     // typed use.
     void makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list);
+    struct WaitingList;
+    program::InstructionId makeWaitingValue(WaitingList& waiting, const Operand& list);
     program::InstructionId emitWritten(const Operand& number);
     bool isWaiting(const Operand& list) const;
     void noteWaitingRead(std::uint32_t local, program::InstructionId read);

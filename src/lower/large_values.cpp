@@ -86,7 +86,8 @@ private:
         if (isLook) {
             const Instruction& list = at(instruction.second);
             listOf[instruction.first] = list.op == Op::readLocal ? std::optional(storageOf(list.first)) : std::nullopt;
-        } else if (instruction.op == Op::writeLocal) {
+        } else if (instruction.op == Op::writeLocal || instruction.op == Op::takeLocal) {
+            // A list moved away may be freed by its new variable before an element read from it is stored.
             noteChange(instruction.first, {}, index, false);
         } else if (instruction.op == Op::writePlace) {
             noteChange(instruction.first, path(instruction.third), index, false);

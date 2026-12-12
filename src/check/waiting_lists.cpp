@@ -22,9 +22,18 @@ bool isWaitingWritten(const Operand& value) {
            });
 }
 
-// Its written numbers are emitted as i64s for now, as `append` gives them, and retyped once it settles.
 void BodyChecker::makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list) {
     WaitingList waiting{.name = nameSpan};
+    const program::InstructionId made = makeWaitingValue(waiting, list);
+    const program::LocalId local = newLocal(name, body().instructions[made].type, nameSpan.start, LocalRole::variable);
+    emit({.op = Op::writeLocal, .first = local.value, .second = made.value});
+    waitingLists.emplace(local.value, std::move(waiting));
+    noteListMade(local.value, nameSpan);
+}
+
+// `[]` or `[0, 0]` given to a waiting list. Its written numbers are emitted as i64s for now, as `append` gives them,
+// and retyped once it settles.
+program::InstructionId BodyChecker::makeWaitingValue(WaitingList& waiting, const Operand& list) {
     std::vector<program::InstructionId> values;
     for (const Operand& number : list.writtenParts) {
         values.push_back(emitWritten(number));
@@ -33,10 +42,7 @@ void BodyChecker::makeWaitingList(base::NameId name, base::Span nameSpan, const 
     const Type type = context.program.types.intern({.kind = BuiltKind::list, .element = Type::i64});
     const program::InstructionId made = makeListOf(values, type, list.span);
     waiting.lists.push_back(made);
-    const program::LocalId local = newLocal(name, type, nameSpan.start, LocalRole::variable);
-    emit({.op = Op::writeLocal, .first = local.value, .second = made.value});
-    waitingLists.emplace(local.value, std::move(waiting));
-    noteListMade(local.value, nameSpan);
+    return made;
 }
 
 // A written whole number given to a waiting list, as an i64 for now: whether it fits is told once its type is known.

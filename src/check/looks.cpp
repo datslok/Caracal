@@ -107,10 +107,10 @@ void BodyChecker::noteNamed(std::uint32_t local, base::Span span) {
     }
 }
 
-// What an `=` or `+=` changes was named to be changed, which reads no copy.
+// What an `=` or `+=` changes was named to be changed, which reads no copy, nor the list an `=` replaces.
 void BodyChecker::noteTarget(const Operand& target) {
     const bool isVariable = target.kind == OperandKind::local || target.placeLocal.has_value();
-    if (!isVariable || !copies.contains(target.placeLocal.value_or(target.id))) {
+    if (!isListVariable(target) && (!isVariable || !copies.contains(target.placeLocal.value_or(target.id)))) {
         return;
     }
     const auto named = std::ranges::find_if(flowEvents.rbegin(), flowEvents.rend(), [&](const FlowEvent& event) {

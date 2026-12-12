@@ -31,6 +31,11 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
         noteReplaced(change.place, change.span);
         writeTo(change.place, change.value);
         noteChangedCopy(change.place.local, change.span);
+        if (change.givesList) {
+            const bool movedAway =
+                std::ranges::contains(changes, std::optional(change.place.local), &Change::movedFrom);
+            noteListGiven(change.place.local, change.span, movedAway);
+        }
     }
     for (const Change& change : changes) {
         checkChanged(change.place.local, change.place.path, false, change.span);
@@ -97,7 +102,26 @@ void BodyChecker::changeVariable(std::uint32_t target, const Operand& value, con
     noteTarget(variable);
     const std::expected<std::uint32_t, ErrorCause> local =
         changeableLocal(variable, context.scopes.find(name).kind == BindingKind::constant);
-    if (!local || value.kind == OperandKind::error || !isValue(value)) {
+    if (!local || value.kind == OperandKind::error) {
+        return;
+    }
+    const Place place = {.local = *local, .path = variable.placePath};
+    if (std::ranges::any_of(changes, [&](const Change& change) { return change.place == place; })) {
+        context.report(diagnostics::Kind::changedTwice, variable.span,
+                       std::format("`{}` changes twice on this line", context.names.text(name)));
+        return;
+    }
+    if (isListVariable(variable)) {
+        if (const std::optional<GivenList> given = givenList(*local, variable.span, value)) {
+            changes.push_back({.place = place,
+                               .span = variable.span,
+                               .value = given->value,
+                               .givesList = true,
+                               .movedFrom = given->movedFrom});
+        }
+        return;
+    }
+    if (!isValue(value)) {
         return;
     }
     if (!meets(value, variable.type)) {
@@ -107,12 +131,6 @@ void BodyChecker::changeVariable(std::uint32_t target, const Operand& value, con
                                                      describeOperand(value))
                                        : std::format("`{}` is {}, but `{}` is {}", text, describe(variable.type),
                                                      written, describe(value.type)));
-        return;
-    }
-    const Place place = {.local = *local, .path = variable.placePath};
-    if (std::ranges::any_of(changes, [&](const Change& change) { return change.place == place; })) {
-        context.report(diagnostics::Kind::changedTwice, variable.span,
-                       std::format("`{}` changes twice on this line", context.names.text(name)));
         return;
     }
     changes.push_back({.place = place, .span = variable.span, .value = widened(value, variable.type, value.span)});
