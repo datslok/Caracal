@@ -29,8 +29,8 @@ A throwaway C++ program (Dec 12 2026, Windows 11, `-O2`, GCC and Clang alike) ca
 
 ## 3. The options
 
-- **"Stack always": a short stack for every checked block (Zig's way, decided Dec 12 2026):** about 300 ns on each make, in checked runs only. The report always holds the stack.
-- **"Line first": the line, the stack when asked (Odin's way, then Zig's):** the compiler hands the allocator the line making the block (`sim.car:14:5`), stored as a 32-bit number, nearly free. The report names the line and says how to get the stack: a setting turns on the stack capture for that run.
+- **"Stack always": a short stack for every checked block (Zig's way, decided first, Dec 12 2026):** about 300 ns on each make, in checked runs only. The report always holds the stack.
+- **"Line first": the line, the stack when asked (Odin's way, then Zig's; the user's choice, Dec 12 2026):** the compiler hands the allocator the line making the block (`sim.car:14:5`), stored as a 32-bit number, nearly free. The report names the line and says how to get the stack: a setting turns on the stack capture for that run.
 - **Left out: a call record pushed on every call (Nim), so a capture is a copy:** it would slow every call in a checked run, not only those that make blocks.
 - **Left out for now: rerunning by itself to capture only the leaked blocks' stacks.** Runs repeat exactly (rule 9), so the n-th block could be found again; but a program reading input or the clock wouldn't, and the run takes twice as long.
 
