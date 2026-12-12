@@ -47,10 +47,7 @@ Operand BodyChecker::list(base::Span closeSpan) {
     }
     const base::Span span = joined(pop().span, closeSpan);
     if (elements.empty()) {
-        return Operand::broken(
-            context.reportError(diagnostics::Kind::notBuiltYet, span,
-                                "an empty list isn't built yet; give it its elements, as in `[0.0]`"),
-            span);
+        return {.kind = OperandKind::writtenList, .span = span, .type = Type::nothing};
     }
     // Each element is checked, so each mistake is told; the first one's cause is the list's.
     std::optional<ErrorCause> broken;

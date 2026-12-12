@@ -871,12 +871,14 @@ llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
     llvm::Type* elementType = parts.types.of(element);
     const std::uint64_t elementBytes = parts.types.bytes(element);
     const std::uint64_t count = instruction.second;
-    const std::uint64_t room = ::runtime::listRoomFor(count, elementBytes);
+    const std::uint64_t room = count == 0 ? 0 : ::runtime::listRoomFor(count, elementBytes);
     const std::string madeWhat = program::withArticle(parts.program.types.name(instruction.type, parts.names)) +
                                  " made at " + place(instruction.at);
-    // Freed, when grown, with its room times its element's size, so it asks for just that.
+    // Freed, when grown, with its room times its element's size, so it asks for just that. An empty one has no block
+    // and no room, so its first element makes its first block (docs/design/heap.md).
     llvm::Value* elements =
-        parts.runtime.allocate(builder, builder.getInt64(room * elementBytes), instruction.at, madeWhat);
+        count == 0 ? parts.runtime.emptyListPointer(builder, instruction.at, madeWhat)
+                   : parts.runtime.allocate(builder, builder.getInt64(room * elementBytes), instruction.at, madeWhat);
     for (std::uint64_t index = 0; index < count; ++index) {
         const program::InstructionId value = parts.program.arguments[instruction.first + index];
         builder.CreateStore(valueOf(value.value), builder.CreateConstInBoundsGEP1_64(elementType, elements, index));

@@ -195,6 +195,10 @@ bool isWritten(const Operand& operand) {
            operand.kind == OperandKind::writtenChoice;
 }
 
+bool isEmptyList(const Operand& operand) {
+    return operand.kind == OperandKind::writtenList && operand.writtenParts.empty();
+}
+
 double asDouble(const Operand& operand) {
     return operand.kind == OperandKind::wholeNumber ? operand.whole.toDouble() : operand.decimal;
 }
@@ -402,8 +406,14 @@ std::expected<void, ErrorCause> BodyChecker::isValue(const Operand& operand) {
     case OperandKind::decimalNumber:
     case OperandKind::writtenTuple:
     case OperandKind::writtenInterval:
-    case OperandKind::writtenList:
     case OperandKind::writtenChoice:
+        return {};
+    case OperandKind::writtenList:
+        if (isEmptyList(operand)) {
+            return std::unexpected(context.reportError(
+                diagnostics::Kind::notBuiltYet, operand.span,
+                "an empty list waiting for its type isn't built yet; write it, as in `xs: List[f64] = []`"));
+        }
         return {};
     case OperandKind::nothing:
         return std::unexpected(
@@ -452,9 +462,10 @@ std::optional<Type> BodyChecker::typeOf(const Operand& operand) const {
     case OperandKind::local:
     case OperandKind::writtenTuple:
     case OperandKind::writtenInterval:
-    case OperandKind::writtenList:
     case OperandKind::writtenChoice:
         return operand.type;
+    case OperandKind::writtenList:
+        return isEmptyList(operand) ? std::nullopt : std::optional(operand.type);
     default:
         return std::nullopt;
     }
@@ -520,6 +531,9 @@ std::string BodyChecker::describeOperand(const Operand& operand) const {
         }
         return "a tuple " + writtenTupleName(operand, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
     case OperandKind::writtenList:
+        if (isEmptyList(operand)) {
+            return "an empty list";
+        }
         // A written whole number goes where a decimal is expected, so one decimal among them makes them decimals.
         return isDecimal(operand.type) || isDecimal(context.program.types.shape(operand.type).element)
                    ? "a list of decimals"

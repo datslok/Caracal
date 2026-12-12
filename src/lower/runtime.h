@@ -127,6 +127,9 @@ public:
     // where in the source, and what is made with where, "a List[f64] made at sim.car:3:11".
     llvm::Value* allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes, base::Position at,
                           const std::string& madeWhat);
+    // An empty list's pointer, as it has no block: null, or for a checked heap the number of the place that made it,
+    // which its first block is recorded with (runtime::emptyListPlace).
+    llvm::Value* emptyListPointer(llvm::IRBuilder<>& builder, base::Position at, const std::string& madeWhat);
     // Doubles the room of the full list whose three numbers are at `list`, or gives an empty one its first; a checked
     // heap's new block keeps the list's place (runtime/lists.h).
     void growList(llvm::IRBuilder<>& builder, llvm::Value* list, std::uint64_t elementBytes);
@@ -189,6 +192,8 @@ private:
     void traceStacks(llvm::IRBuilder<>& start);
     // caracal.leakPlaces: every place's number and text in the report's order (src/runtime/leak_report.h).
     llvm::GlobalVariable* defineLeakPlaces();
+    // The number of the place that made a block, given the first time the place is asked for.
+    std::uint32_t leakPlace(base::Position at, const std::string& madeWhat);
 
     llvm::Module& module;
     WindowsCalls& windows;

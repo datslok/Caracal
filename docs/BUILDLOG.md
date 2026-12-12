@@ -201,3 +201,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A list of written numbers waits as a `writtenList`, as tuples and intervals do, so `heights: List[f64] = [0, 1, 2]` is a list of decimals; alone it is a `List[i64]` as before. Pulled forward from the `[]` step, which will be a `writtenList` with no elements.
 - In a function's first line or a struct's field the type still says it isn't built: passing and keeping lists wait for moves and borrows.
 - Planted bugs caught: 5 of 5. A warning from `growing-lists` (an unused variable) was found and dropped: MISTAKES.md.
+
+### `empty-list` (Dec 12 2026)
+
+- `[]` is a `writtenList` with no elements: it fits any list type and has no type alone, so it is a value only where a variable's list type is written (`isEmptyList`); anywhere else it says waiting for its type isn't built yet, until the next step lets `results := []` wait.
+- An empty list asks the heap for nothing: null in a plain run, its place's number in a checked one (`Runtime::emptyListPointer`), so the runtime's growing, built earlier, records its first block at the line that made the list. The place numbering moved into `Runtime::leakPlace`, shared with `allocate`.
+- Planted bugs caught: 6 of 6. Twice this session a message test reused a name the file already had; the file test caught both at once.
