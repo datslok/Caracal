@@ -74,13 +74,13 @@ Its test and debug allocator, once `GeneralPurposeAllocator`, then `DebugAllocat
 
 ## What it leaves Caracal to decide
 
-- **Size classes:** powers of two (Zig, feoramalloc: one class per doubling, simple, a list's rooms fit exactly, up to half wasted for other sizes) or four per doubling (mimalloc: at most 1/8 wasted, a table to look up).
-- **Finding a block's size at free:** handed in by the compiler (Zig: no header, no lookup) or found from the address (mimalloc: `free(p)` alone, a page map kept).
-- **Free lists:** one per class (Zig: fewer lists) or one per slab (mimalloc: blocks used together stay together, measured faster).
-- **The big-block line:** blocks above it go straight to the system (Zig 32 KiB, mimalloc about 80 KiB, Odin's draft 1.5 MiB); on Linux they can grow by `mremap` without copying.
-- **Giving memory back:** never for small slabs (Zig) or an empty slab after a delay (mimalloc, 1 s); big blocks are always given back on free.
-- **Threads:** decided with concurrency; the choices are Zig's shared slots, mimalloc's per-thread heaps with atomic remote frees, or snmalloc's messages. Today's choice should leave room for any.
-- **Test builds' checks** beside the leak report: double free, write after free (fill and check), never reusing memory (Zig's `SafeAllocator`).
+- **Size classes** (decided Dec 12 2026: quarter steps): powers of two (Zig, feoramalloc: one class per doubling, simple, a list's rooms fit exactly, up to half wasted for other sizes) or four per doubling (mimalloc: at most 1/8 wasted, a table to look up).
+- **Finding a block's size at free** (decided Dec 12 2026: handed in): handed in by the compiler (Zig: no header, no lookup) or found from the address (mimalloc: `free(p)` alone, a page map kept).
+- **Free lists** (decided Dec 12 2026: one per chunk): one per class (Zig: fewer lists) or one per slab (mimalloc: blocks used together stay together, measured faster).
+- **The big-block line** (decided Dec 12 2026: three kinds, a middle kind from 4 MB chunks): blocks above it go straight to the system (Zig 32 KiB, mimalloc about 80 KiB, Odin's draft 1.5 MiB); on Linux they can grow by `mremap` without copying.
+- **Giving memory back** (decided Dec 12 2026: once a few chunks are spare, counted; a third way, not in the sources): never for small slabs (Zig) or an empty slab after a delay (mimalloc, 1 s); big blocks are always given back on free.
+- **Threads** (open, DESIGN.md): decided with concurrency; the choices are Zig's shared slots, mimalloc's per-thread heaps with atomic remote frees, or snmalloc's messages. Today's choice should leave room for any.
+- **Test builds' checks** (decided Dec 12 2026: records plus poison; never reusing left out) beside the leak report: double free, write after free (fill and check), never reusing memory (Zig's `SafeAllocator`).
 
 [jai-book]: https://github.com/Ivo-Balbaert/The_Way_to_Jai/blob/main/book/21_Memory_Allocators_and_Temporary_Storage.md
 [lx-madvise]: https://man7.org/linux/man-pages/man2/madvise.2.html

@@ -267,3 +267,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The packed-bools question lost the user at first ("as Clang does", "8 to a byte"); it worked when started from a concrete list of cells and what one value costs.
 - The cheat sheet hit its budget twice more; it is at 8187 of 8192 bytes.
 - A merge sent beside the commit it needed ran on the feature branch, merging nothing: MISTAKES.md.
+
+### `research-allocator`, the allocator's decisions (Dec 12 2026)
+
+- ALLOCATOR.md from three helper agents reading Zig's and mimalloc's source, Odin's, and Microsoft's and Linux's docs; seven questions left.
+- The first draft claimed list rooms are powers of two; only for elements of power-of-two size. `Vec3` lists (24 bytes) fit quarter steps, which made the case for them.
+- Six decided, each the recommended option: quarter steps, size handed in, a free list per chunk, three kinds of block, spare chunks counted, poison in test builds.
+- "Keep a few spare" is ours, not from a source: mimalloc's 1 s delay would make memory use vary from run to run, against the determinism rule.
+- Threads left open until concurrency is decided; per-chunk lists leave room for mimalloc's way.
+- A kernel mailing-list link held a mail address; the personal check refused it, and the kernel's source file replaced it.
