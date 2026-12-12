@@ -371,7 +371,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] The checker and lowering: `all` an option; a list's print lowered to its printer
     - [ ] `for x in xs` reads each element in order; `for p in mut ps` waits for looks (memory.md, parameters.md)
         - [x] Researched and decided: a list can't change size inside a loop over it (lists.md): `for-in-list`
-        - [ ] Tests: each element read in order, a waiting list settled; growing it inside its loop refused
+        - [x] Tests: each element read in order, a waiting list settled; growing it inside its loop refused
         - [ ] The checker and lowering: the loop's list read once, its elements by a counter; the refusal
     - [ ] A list example in `examples/`: heights appended in a loop, printed, looped over (the user's choice, Dec 12 2026)
     - [ ] Memory freed after its last use; a type's own cleanup at its block's end (memory.md)
