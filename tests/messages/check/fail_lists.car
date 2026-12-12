@@ -39,14 +39,14 @@ xs[0] = true
 xs.append(true)
 # message at 4: wrong-argument-count: `append` takes 1 argument, but was given 2 (6)
 xs.append(1.0, 2.0)
-# message at 4: no-such-field: a list has no method `add`; it has `append` (3)
+# message at 4: no-such-field: a list has no method `add`; it has `append`, `reserve`, `clear` and `shrinkToFit` (3)
 xs.add(1.0)
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (5)
 [1.0].append(2.0)
 # message at 11: not-a-value: `append` is a method, not a value (6)
 # help: call it with `()`
 got := xs.append
-# message at 4: no-such-field: a list has no method `apend`; it has `append` (5)
+# message at 4: no-such-field: a list has no method `apend`; it has `append`, `reserve`, `clear` and `shrinkToFit` (5)
 # help: did you mean `append`?
 # fix maybe: 4 (5) "append"
 xs.apend(1.0)
@@ -96,3 +96,16 @@ found := 3 in xs
 # message at 10: not-built-yet: a `for` loop over a list isn't built yet (2)
 for x in xs:
     print(x)
+# message at 12: number-doesnt-fit: `reserve` takes how many elements, 0 or more, but this is -3 (2)
+xs.reserve(-3)
+# message at 12: mismatched-types: `reserve` takes how many elements, a whole number, but this is a decimal (3)
+# help: make it whole with `floor`, `round` or `trunc`
+xs.reserve(2.5)
+# message at 4: wrong-argument-count: `reserve` takes 1 argument, but was given 0 (7)
+xs.reserve()
+# message at 4: wrong-argument-count: `clear` takes 0 arguments, but was given 1 (5)
+xs.clear(1)
+# message at 4: no-such-field: a list has no method `reserv`; it has `append`, `reserve`, `clear` and `shrinkToFit` (6)
+# help: did you mean `reserve`?
+# fix maybe: 4 (6) "reserve"
+xs.reserv(10)

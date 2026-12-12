@@ -249,6 +249,67 @@ print(len(cs))
     CHECK_EQUAL(run.exitCode, leakExitCode);
 }
 
+// `reserve` gives room for a total, `clear` empties a list and keeps its room, `shrinkToFit` gives back what isn't
+// needed, an empty list's whole block (docs/design/lists.md). None settles a list waiting for its type. What is left is
+// reported with the room it ends with: `xs`'s 5 f64s take a 48-byte block, `results`'s 10 an 80-byte one; `gone`'s
+// block was given back, so its next is its first again.
+TEST(aListsRoomIsReservedClearedAndShrunk) {
+    const ProgramRun run = buildAndRun("listRoom", R"(xs := [1.0, 2.0]
+xs.reserve(100)
+for i in 0 ..< 3:
+    xs.append(i * 0.5)
+print(len(xs), xs[4])
+xs.clear()
+print(len(xs))
+xs.append(7.5)
+xs.shrinkToFit()
+print(len(xs), xs[0])
+n: u8 = 5
+xs.reserve(n)
+results := []
+results.reserve(10)
+results.append(2.5)
+print(results[0])
+gone := [3, 4]
+gone.clear()
+gone.shrinkToFit()
+print(len(gone))
+gone.append(9)
+print(gone[0])
+)");
+    CHECK_EQUAL(run.output, "5 1.0\n0\n1 7.5\n2.5\n0\n9\n");
+    const std::string xs = "caracal: never freed: 1 block, 48 bytes, a List[f64] made at program.car:1:7\n";
+    const std::string results = "caracal: never freed: 1 block, 80 bytes, a List[f64] made at program.car:13:12\n";
+    const std::string gone = "caracal: never freed: 1 block, 64 bytes, a List[i64] made at program.car:17:9\n";
+    CHECK(run.errors.starts_with(xs + results + gone));
+    CHECK_EQUAL(run.exitCode, leakExitCode);
+}
+
+// Running out of memory stops the program with the list's type, the size it needed and the stack (the user's rule,
+// docs/design/heap.md): 10^15 f64s are 8 PB, more than any machine commits; 2^62 of them more bytes than a 64-bit
+// number counts. A negative count stops it too.
+TEST(aListThatCantGetItsRoomStopsTheProgram) {
+    const ProgramRun huge = buildAndRun("listReserveHuge", R"(xs := [1.0]
+xs.reserve(1000000000000000)
+)");
+    CHECK_EQUAL(huge.exitCode, runtimeErrorExitCode);
+    CHECK(huge.errors.starts_with(runtimeError("out of memory: a List[f64] needed 8.0 PB", 2, 1)));
+
+    const ProgramRun past = buildAndRun("listReservePast", R"(xs := [1.0]
+xs.reserve(2^62)
+)");
+    CHECK_EQUAL(past.exitCode, runtimeErrorExitCode);
+    CHECK(past.errors.starts_with(runtimeError("out of memory: a List[f64] needed 36.9 EB", 2, 1)));
+
+    const ProgramRun negative = buildAndRun("listReserveNegative", R"(xs := [1.0]
+n := -3
+xs.reserve(n)
+)");
+    CHECK_EQUAL(negative.exitCode, runtimeErrorExitCode);
+    CHECK(negative.errors.starts_with(
+        runtimeError("`reserve` takes how many elements, 0 or more, but this is -3", 3, 1)));
+}
+
 // An empty list has no element to read.
 TEST(anEmptyListHasNoPositions) {
     const ProgramRun run = buildAndRun("listEmptyIndex", R"(xs: List[f64] = []

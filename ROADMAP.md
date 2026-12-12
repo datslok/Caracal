@@ -362,6 +362,8 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Tests; the calls declared; each list call's note of its type and place, `append`'s passed
             - [x] Reserving and shrinking a block; a size's text; the note handed to out of memory
         - [ ] The checker and lowering: `reserve`, `clear`, `shrinkToFit`, a waiting list kept waiting; a bad count: `list-room`
+            - [x] Tests: the three in programs; out of memory and a negative count stopping them; the errors
+            - [ ] The methods checked and lowered; the out-of-memory message with the list's type, size and stack
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
     - [ ] `for x in xs` reads each element in order; `for p in mut ps` waits for looks (memory.md, parameters.md)
     - [ ] A list example in `examples/`: heights appended in a loop, printed, looped over (the user's choice, Dec 12 2026)
