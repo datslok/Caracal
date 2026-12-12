@@ -170,3 +170,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - No list test but `list_test.cpp`'s ran a list; one changed to expect 102.
 - Planted bugs caught: 10 of 10 that built, two more rewritten after `-Werror` refused them; a freed block counted under place 0 crashed the test.
 - clang-format split two long adjacent string literals into one-letter pieces (MISTAKES.md).
+
+### `split-word-hook` (Dec 12 2026)
+
+- The formatter's split literals reached 3 in MISTAKES.md; the user approved a hook. The format check already refused a word split across literals (`split_words`), but only in the suite, after the test had run.
+- Both format hooks now call its one-file part, `split_words_in`, on what they just formatted, so the problem shows on the edit that made it. Planted bugs caught: 2 of 2.
