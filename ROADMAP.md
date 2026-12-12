@@ -350,10 +350,10 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] `xs.append(v)`: a full list's room doubled, the elements copied, the old block freed
             - [x] The runtime's growing (`lists.cpp`); a checked run's new block keeps the list's leak line and stack
             - [x] The checker's `xs.append(v)` and its lowering, the growing out of the loop's fast path
-        - [ ] `[]` settled by later use, a written number waiting; `xs: List[f64] = []` written; the errors
+        - [x] `[]` settled by later use, a written number waiting; `xs: List[f64] = []` written; the errors
             - [x] `List[f64]` written as a variable's type; a written list, `[0, 1]`, waits and takes the type it meets: `list-type-written`
             - [x] `xs: List[f64] = []`, a written list with no elements; an empty list has no block, a checked run's keeps its line in the pointer: `empty-list`
-            - [ ] `results := []` waits: settled by `append`, `xs[i] = v` or a read, earlier written numbers then retyped; the errors
+            - [x] `results := []` waits: settled by `append`, `xs[i] = v` or a read, earlier written numbers then retyped; the errors: `waiting-list`
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, heap.md)
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
     - [ ] Memory freed after its last use; a type's own cleanup at its block's end (memory.md)

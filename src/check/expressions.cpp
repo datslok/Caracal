@@ -410,9 +410,9 @@ std::expected<void, ErrorCause> BodyChecker::isValue(const Operand& operand) {
         return {};
     case OperandKind::writtenList:
         if (isEmptyList(operand)) {
-            return std::unexpected(context.reportError(
-                diagnostics::Kind::notBuiltYet, operand.span,
-                "an empty list waiting for its type isn't built yet; write it, as in `xs: List[f64] = []`"));
+            return std::unexpected(
+                context.reportError(diagnostics::Kind::listTypeUnknown, operand.span,
+                                    "this empty list's type is unknown; write it, as in `xs: List[f64] = []`"));
         }
         return {};
     case OperandKind::nothing:
@@ -630,17 +630,19 @@ program::InstructionId BodyChecker::constant(const Operand& operand, Type type) 
     return emit({.op = Op::decimal, .type = type, .first = id.value});
 }
 
-std::optional<diagnostics::Reported> BodyChecker::reportIfOutside(const Operand& operand, Type type) {
+std::optional<diagnostics::Reported> BodyChecker::reportIfOutside(const Operand& operand, Type type,
+                                                                  std::vector<diagnostics::Help> help) {
     if (operand.whole < base::BigInteger(program::smallestOf(type))) {
         return context.reportError(diagnostics::Kind::numberDoesntFit, operand.span,
                                    std::format("`{}` is too small for {}; the smallest is {}",
-                                               context.textOf(operand.span), describe(type),
-                                               program::smallestOf(type)));
+                                               context.textOf(operand.span), describe(type), program::smallestOf(type)),
+                                   std::move(help));
     }
     if (operand.whole > base::BigInteger::fromUnsigned(program::largestOf(type))) {
         return context.reportError(diagnostics::Kind::numberDoesntFit, operand.span,
                                    std::format("`{}` is too large for {}; the largest is {}",
-                                               context.textOf(operand.span), describe(type), program::largestOf(type)));
+                                               context.textOf(operand.span), describe(type), program::largestOf(type)),
+                                   std::move(help));
     }
     return std::nullopt;
 }
@@ -686,7 +688,11 @@ program::InstructionId BodyChecker::materialize(const Operand& operand, Type typ
         if (context.program.types.isFunction(operand.type)) {
             functionReads[static_cast<std::uint32_t>(body().instructions.size())] = operand.span;
         }
-        return emit({.op = Op::readLocal, .type = operand.type, .first = operand.id});
+        {
+            const program::InstructionId read = emit({.op = Op::readLocal, .type = operand.type, .first = operand.id});
+            noteWaitingRead(operand.id, read);
+            return read;
+        }
     case OperandKind::writtenTuple:
         if (!operand.given.empty()) {
             return buildWritten(operand, type);
@@ -1515,7 +1521,7 @@ std::expected<program::InstructionId, ErrorCause> BodyChecker::condition(const O
 
 // What `[ ]` after an operand holds: a box's label (`Interval[f64]`) or a struct's blanks (`Pair[f64]`), which give a
 // type, or the number of a tuple's part; positions, indexing, wait for lists.
-Operand BodyChecker::index(base::Span closeSpan) {
+Operand BodyChecker::index(base::Span closeSpan, bool changed) {
     std::vector<Operand> inside;
     while (!operands.empty() && operands.back().kind != OperandKind::indexStart) {
         inside.insert(inside.begin(), pop());
@@ -1527,7 +1533,12 @@ Operand BodyChecker::index(base::Span closeSpan) {
         return Operand::broken(causeOf(base), span);
     }
     if (typeOf(base) && context.program.types.isList(base.type)) {
-        return listElement(base, inside, opening, span);
+        if (const std::optional<ErrorCause> told = readWaiting(base, changed, span)) {
+            return Operand::broken(*told, span);
+        }
+        const Operand element = listElement(base, inside, opening, span);
+        noteChangedElement(base, element);
+        return element;
     }
     if (typeOf(base) && context.program.types.isTuple(base.type)) {
         return partAt(base, inside, span);

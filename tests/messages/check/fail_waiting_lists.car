@@ -6,7 +6,7 @@ y := heights[0]
 heights.append(2.5)
 weights := []
 weights.append(1.5)
-# message at 16: mismatched-types: `weights` became a List[f64] on line 8, but this is a bool (4)
+# message at 16: mismatched-types: `weights` became a List[f64] on line 7, but this is a bool (4)
 weights.append(true)
 # message at 1: list-type-unknown: `unused` is never given anything, so its type is unknown (6)
 # help: write its type, as in `unused: List[f64] = []`
@@ -18,13 +18,13 @@ empty := []
 z := empty[0]
 small := []
 # message at 14: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
-# help: line 24 makes `small` a List[u8]
+# help: line 16 makes `small` a List[u8]
 small.append(300)
 tiny: u8 = 1
 small.append(tiny)
 marks := []
 marks[0] = true
-# message at 14: mismatched-types: `marks` became a List[bool] on line 26, but this is a whole number (1)
+# message at 14: mismatched-types: `marks` became a List[bool] on line 18, but this is a whole number (1)
 marks.append(1)
 tally(n: i64) -> i64 :=
     # message at 5: list-type-unknown: `seen` is never given anything, so its type is unknown (4)

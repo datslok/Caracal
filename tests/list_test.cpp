@@ -194,7 +194,7 @@ print(len(none))
 TEST(anEmptyListWaitsForItsType) {
     const ProgramRun run = buildAndRun("listWaiting", R"(results := []
 print(len(results))
-results.append(0)
+results.append(3)
 for i in 1 .. 3:
     results.append(i * 0.5)
 print(len(results), results[0], results[3])
@@ -215,7 +215,7 @@ ns := []
 ns.append(3)
 print(ns[0] // 2)
 )");
-    CHECK_EQUAL(run.output, "0\n4 0.0 1.5\n2\n2.5\n201\n1\n");
+    CHECK_EQUAL(run.output, "0\n4 3.0 1.5\n2\n2.5\n201\n1\n");
     const std::string results = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:1:12\n";
     const std::string counts = "caracal: never freed: 1 block, 64 bytes, a List[i64] made at program.car:7:11\n";
     const std::string heights = "caracal: never freed: 1 block, 64 bytes, a List[f64] made at program.car:11:12\n";

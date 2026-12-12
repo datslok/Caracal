@@ -28,6 +28,7 @@ add_library(check STATIC
     scopes.cpp
     suggest.cpp
     tree_shape.cpp
+    waiting_lists.cpp
     struct_blanks.cpp
     structs.cpp
     embedding.cpp
