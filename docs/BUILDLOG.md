@@ -159,3 +159,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Everything else a list could meet says "isn't built yet", at the place it is met: copied, passed, returned, in a tuple, kept by an unnamed function, changed, compared, chosen, printed, its type written, lists of anything but numbers and bools.
 - `caracal build` turns `checkedHeap` off before `--set` (`driver::defaultSettings`); lowering's tests see which allocator call a module makes and that a program without lists imports nothing from ntdll.
 - A dozen sources and a message file got CRLF endings from a script's `open(path, "w")` and the Write tool; the plant tool's whole-line match found two plants 0 times (MISTAKES.md).
+
+### `leak-report`, step 1: a line per leaking place (Dec 12 2026)
+
+- Decided first: a leak ends with exit code 102, its own (LeakSanitizer uses 23, Valgrind keeps the program's); the report groups by line, so a loop leaking a million times stays one line.
+- The record's "live" word now holds the making place plus one, so the checked heap stores nothing more per block; the places' table costs what the source has, written once at the end of lowering.
+- Source order costs nothing: places are numbered on first use but kept in a map ordered by position, and the table is written in that order, each entry carrying its number.
+- The stack printer's grouped digits moved to `write_text.h` for the report to share; the article ("a", "an") moved from the checker to `program/types.h`.
+- `aProgramCarriesOnlyThePrintingItUses` broke without anything growing much: file sizes round each section to 512 bytes, and "whole" and "fixed" landed on one size. It now sums the sections' own sizes.
+- No list test but `list_test.cpp`'s ran a list; one changed to expect 102.
+- Planted bugs caught: 10 of 10 that built, two more rewritten after `-Werror` refused them; a freed block counted under place 0 crashed the test.
+- clang-format split two long adjacent string literals into one-letter pieces (MISTAKES.md).

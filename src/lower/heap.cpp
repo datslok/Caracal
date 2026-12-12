@@ -1,6 +1,7 @@
 #include "lower/runtime.h"
 
 #include "runtime/allocator.h"
+#include "runtime/leak_report.h"
 
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/DerivedTypes.h>
@@ -66,12 +67,56 @@ void Runtime::startHeap(llvm::IRBuilder<>& start) {
                                  llvm::ConstantPointerNull::get(llvm::PointerType::getUnqual(context))});
 }
 
-llvm::Value* Runtime::allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes) {
+llvm::Value* Runtime::allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes, base::Position at,
+                               const std::string& madeWhat) {
     llvm::Type* pointer = builder.getPtrTy();
-    llvm::Function* call =
-        machineCodeFunction(checkedHeap ? "caracalAllocateChecked" : "caracalAllocate",
-                            llvm::FunctionType::get(pointer, {pointer, builder.getInt64Ty()}, false));
-    return builder.CreateCall(call, {heap(), bytes});
+    if (!checkedHeap) {
+        llvm::Function* call = machineCodeFunction(
+            "caracalAllocate", llvm::FunctionType::get(pointer, {pointer, builder.getInt64Ty()}, false));
+        return builder.CreateCall(call, {heap(), bytes});
+    }
+    const auto [entry, added] = leakPlaces.try_emplace({at, madeWhat}, static_cast<std::uint32_t>(leakPlaces.size()));
+    llvm::Function* call = machineCodeFunction(
+        "caracalAllocateChecked",
+        llvm::FunctionType::get(pointer, {pointer, builder.getInt64Ty(), builder.getInt32Ty()}, false));
+    return builder.CreateCall(call, {heap(), bytes, builder.getInt32(entry->second)});
+}
+
+llvm::Value* Runtime::endHeap(llvm::IRBuilder<>& end) {
+    if (!checkedHeap) {
+        return end.getInt32(0);
+    }
+    llvm::Type* pointer = end.getPtrTy();
+    llvm::Function* report = machineCodeFunction(
+        "caracalReportLeaks", llvm::FunctionType::get(end.getInt1Ty(), {pointer, pointer, pointer}, false));
+    llvm::Value* leaked = end.CreateCall(report, {heap(), defineLeakPlaces(), errorWriter()});
+    return end.CreateSelect(leaked, end.getInt32(leakExitCode), end.getInt32(0));
+}
+
+// Laid out as src/runtime/leak_report.h says: the count and texts' size, each place's number and text in the map's
+// order, then the texts.
+llvm::GlobalVariable* Runtime::defineLeakPlaces() {
+    llvm::LLVMContext& context = module.getContext();
+    llvm::Type* i32 = llvm::Type::getInt32Ty(context);
+    std::vector<llvm::Constant*> words;
+    std::string texts;
+    for (const auto& [key, number] : leakPlaces) {
+        const std::string& placeText = key.second;
+        words.push_back(llvm::ConstantInt::get(i32, number));
+        words.push_back(llvm::ConstantInt::get(i32, static_cast<std::uint32_t>(texts.size())));
+        words.push_back(llvm::ConstantInt::get(i32, static_cast<std::uint32_t>(placeText.size())));
+        texts += placeText;
+    }
+    llvm::Constant* header =
+        llvm::ConstantStruct::getAnon({llvm::ConstantInt::get(i32, static_cast<std::uint32_t>(leakPlaces.size())),
+                                       llvm::ConstantInt::get(i32, static_cast<std::uint32_t>(texts.size()))});
+    llvm::Constant* places = llvm::ConstantArray::get(llvm::ArrayType::get(i32, words.size()), words);
+    llvm::Constant* textBytes = llvm::ConstantDataArray::getString(context, texts, false);
+    llvm::Constant* table = llvm::ConstantStruct::getAnon({header, places, textBytes}, true);
+    auto* global = new llvm::GlobalVariable(module, table->getType(), true, llvm::GlobalValue::PrivateLinkage, table,
+                                            "caracal.leakPlaces");
+    global->setAlignment(llvm::Align(alignof(::runtime::LeakPlaces)));
+    return global;
 }
 
 // caracal.outOfMemory(context, bytes): "… out of memory: 1600000000 bytes needed". The message and the stack of

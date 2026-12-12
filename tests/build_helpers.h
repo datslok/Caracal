@@ -35,3 +35,6 @@ ProgramRun buildAndRun(const std::string& testName, const std::string& source,
 // A run-time error's exit code, and what it writes, its place shown as program.car alone (docs/design/errors.md).
 constexpr unsigned long runtimeErrorExitCode = 101;
 std::string runtimeError(const std::string& message, int line, int column);
+
+// A program that leaked ends with this code after its leak report (docs/design/memory.md).
+constexpr unsigned long leakExitCode = 102;
