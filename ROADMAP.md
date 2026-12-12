@@ -325,6 +325,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Windows' pages, a 4 MB chunk aligned by hand: `allocator`
     - [ ] A program's own heap: ntdll's two calls imported, the heap made at start; with lists (allocator.md)
     - [x] Decided: `run` and `test` use the checked heap, `build` doesn't; `checkedHeap` flips it (memory.md): `decide-checked-runs`
+    - [x] Researched: where a block was made, a stack's cost measured ([LEAK_STACKS.md](docs/research/LEAK_STACKS.md)): `research-leak-stacks`
     - [ ] Its leak report in test builds: each block never freed, its size, type and a short stack (memory.md)
     - [ ] Lists: `[1, 2.5]`, `[]` settled by later use, `append`, `len`, `xs[i]` checked; ×2 growth, 64-byte start (lists.md)
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
