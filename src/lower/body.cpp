@@ -1,10 +1,12 @@
 #include "lower/body.h"
 
 #include "runtime/allocator.h"
+#include "runtime/lists.h"
 #include "runtime/runtime.h"
 
 #include <llvm/IR/Constants.h>
 #include <llvm/IR/Instructions.h>
+#include <llvm/IR/MDBuilder.h>
 
 #include <algorithm>
 #include <format>
@@ -232,6 +234,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return builder.CreateLoad(parts.types.of(instruction.type), elementAddress(instruction));
     case Op::setListElement:
         builder.CreateStore(valueOf(instruction.third), elementAddress(instruction));
+        return nullptr;
+    case Op::appendToList:
+        appendToList(instruction);
         return nullptr;
     case Op::tuplePart:
         return partOf(valueOf(instruction.first), typeOfValue(instruction.first), instruction.second);
@@ -866,11 +871,12 @@ llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
     llvm::Type* elementType = parts.types.of(element);
     const std::uint64_t elementBytes = parts.types.bytes(element);
     const std::uint64_t count = instruction.second;
-    const std::uint64_t firstRoom = std::max<std::uint64_t>(1, ::runtime::firstListRoomBytes / elementBytes);
-    const std::uint64_t blockBytes = ::runtime::caracalBlockBytes(std::max(count, firstRoom) * elementBytes);
+    const std::uint64_t room = ::runtime::listRoomFor(count, elementBytes);
     const std::string madeWhat = program::withArticle(parts.program.types.name(instruction.type, parts.names)) +
                                  " made at " + place(instruction.at);
-    llvm::Value* elements = parts.runtime.allocate(builder, builder.getInt64(blockBytes), instruction.at, madeWhat);
+    // Freed, when grown, with its room times its element's size, so it asks for just that.
+    llvm::Value* elements =
+        parts.runtime.allocate(builder, builder.getInt64(room * elementBytes), instruction.at, madeWhat);
     for (std::uint64_t index = 0; index < count; ++index) {
         const program::InstructionId value = parts.program.arguments[instruction.first + index];
         builder.CreateStore(valueOf(value.value), builder.CreateConstInBoundsGEP1_64(elementType, elements, index));
@@ -878,7 +884,7 @@ llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
     llvm::Value* list = llvm::PoisonValue::get(parts.types.of(instruction.type));
     list = builder.CreateInsertValue(list, elements, 0);
     list = builder.CreateInsertValue(list, builder.getInt64(count), 1);
-    return builder.CreateInsertValue(list, builder.getInt64(blockBytes / elementBytes), 2);
+    return builder.CreateInsertValue(list, builder.getInt64(room), 2);
 }
 
 // Where the element at position `second` of the list `first` lies, the program stopped at `at` if none does. One
@@ -893,6 +899,30 @@ llvm::Value* BodyLowerer::elementAddress(const program::Instruction& instruction
     enter(fine);
     const Type element = parts.program.types.shape(typeOfValue(instruction.first)).element;
     return builder.CreateInBoundsGEP(parts.types.of(element), builder.CreateExtractValue(list, 0), index);
+}
+
+// The value goes after the last element; a full list's room is doubled first, by a call off the usual path, which
+// LLVM is told is rarely taken.
+void BodyLowerer::appendToList(const program::Instruction& instruction) {
+    const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
+    llvm::Type* listParts = parts.types.of(listType);
+    const Type element = typeOfValue(instruction.second);
+    llvm::Value* slot = slotOf(instruction.first);
+    llvm::Value* lengthPlace = builder.CreateStructGEP(listParts, slot, 1);
+    llvm::Value* length = builder.CreateLoad(builder.getInt64Ty(), lengthPlace);
+    llvm::Value* room = builder.CreateLoad(builder.getInt64Ty(), builder.CreateStructGEP(listParts, slot, 2));
+    llvm::BasicBlock* grow = newBlock("grow");
+    llvm::BasicBlock* append = newBlock("append");
+    llvm::MDBuilder weights(builder.getContext());
+    builder.CreateCondBr(builder.CreateICmpEQ(length, room), grow, append, weights.createUnlikelyBranchWeights());
+    enter(grow);
+    parts.runtime.growList(builder, slot, parts.types.bytes(element));
+    builder.CreateBr(append);
+    enter(append);
+    llvm::Value* elements = builder.CreateLoad(builder.getPtrTy(), builder.CreateStructGEP(listParts, slot, 0));
+    builder.CreateStore(valueOf(instruction.second),
+                        builder.CreateInBoundsGEP(parts.types.of(element), elements, length));
+    builder.CreateStore(builder.CreateNUWAdd(length, builder.getInt64(1)), lengthPlace);
 }
 
 // A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or

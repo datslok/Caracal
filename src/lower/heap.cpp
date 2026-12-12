@@ -95,6 +95,14 @@ llvm::Value* Runtime::allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes, b
     return builder.CreateCall(call, {heap(), bytes, builder.getInt32(entry->second)});
 }
 
+void Runtime::growList(llvm::IRBuilder<>& builder, llvm::Value* list, std::uint64_t elementBytes) {
+    llvm::Type* pointer = builder.getPtrTy();
+    llvm::Function* call = machineCodeFunction(
+        checkedHeap ? "caracalListGrowChecked" : "caracalListGrow",
+        llvm::FunctionType::get(builder.getVoidTy(), {pointer, pointer, builder.getInt64Ty()}, false));
+    builder.CreateCall(call, {heap(), list, builder.getInt64(elementBytes)});
+}
+
 llvm::Value* Runtime::endHeap(llvm::IRBuilder<>& end) {
     if (!checkedHeap) {
         return end.getInt32(0);

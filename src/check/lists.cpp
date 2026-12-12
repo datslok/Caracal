@@ -2,7 +2,9 @@
 // uses wait for later steps of ROADMAP.md and say so.
 
 #include "check/checker.h"
+#include "check/suggest.h"
 
+#include <array>
 #include <format>
 #include <optional>
 
@@ -171,6 +173,52 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
         return;
     }
     emit({.op = Op::setListElement, .first = read.first, .second = read.second, .third = stored->value, .at = read.at});
+}
+
+// `xs.append`: a list's method by its name; a misspelt one gets the closest as a fix. A list has no fields.
+Operand BodyChecker::listMethodNamed(std::uint32_t node, const Operand& list, base::Span span) {
+    const base::Span nameSpan = context.nodeSpan(node);
+    const std::string_view wanted = context.names.text(context.nameAt(node));
+    constexpr std::array<std::string_view, 1> methods = {"append"};
+    if (wanted == methods[0]) {
+        return {.kind = OperandKind::listMethod,
+                .span = nameSpan,
+                .id = static_cast<std::uint32_t>(ListMethod::append),
+                .writtenParts = {list}};
+    }
+    std::vector<diagnostics::Help> help;
+    if (const std::optional<std::size_t> closest = closestName(wanted, methods)) {
+        help.push_back(
+            {.text = std::format("did you mean `{}`?", methods[*closest]),
+             .fix = diagnostics::Fix{.edits = {{.span = nameSpan, .text = std::string(methods[*closest])}}}});
+    }
+    return Operand::broken(context.reportError(diagnostics::Kind::noSuchField, nameSpan,
+                                               std::format("a list has no method `{}`; it has `append`", wanted),
+                                               std::move(help)),
+                           span);
+}
+
+// `xs.append(v)`: `v` goes in at the end, the room doubled first when full; the list is a variable that may change.
+Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments("append", callee, arguments, 1); !fine) {
+        return Operand::broken(fine.error());
+    }
+    const Operand& list = callee.writtenParts.front();
+    const Operand& value = arguments.front();
+    const std::expected<std::uint32_t, ErrorCause> local = changeableLocal(list, false);
+    if (!local) {
+        return Operand::broken(local.error());
+    }
+    const Type element = context.program.types.shape(list.type).element;
+    if (!meets(value, element)) {
+        return Operand::broken(
+            reportMisfit(value, element, list.span,
+                         std::format("an element of `{}` is {}, but this is {}", context.textOf(list.span),
+                                     describe(element), describeOperand(value))));
+    }
+    const program::InstructionId stored = widened(value, element, value.span);
+    emit({.op = Op::appendToList, .first = *local, .second = stored.value, .at = span.start});
+    return {.kind = OperandKind::nothing, .span = span};
 }
 
 // `last` inside `[ ]`: the length less one of what the innermost `[ ]` indexes, read where it is written.

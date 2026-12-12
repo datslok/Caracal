@@ -419,7 +419,12 @@ enum class OperandKind : std::uint8_t {
     // `c.area` before its brackets: `id` is the method's FunctionInfo, its one `writtenParts` what it is called on, and
     // `span` its name.
     method,
+    // `xs.append` before its brackets: `id` is the ListMethod, its one `writtenParts` the list, and `span` its name.
+    listMethod,
 };
+
+// A list's methods (docs/design/lists.md).
+enum class ListMethod : std::uint8_t { append };
 
 struct Operand {
     OperandKind kind;
@@ -1014,6 +1019,8 @@ private:
     Operand listElement(const Operand& list, const std::vector<Operand>& inside, base::Position at, base::Span span);
     Operand lastPosition(base::Span span);
     program::InstructionId listLength(const Operand& list);
+    Operand listMethodNamed(std::uint32_t node, const Operand& list, base::Span span);
+    Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     Operand callLength(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     std::optional<ErrorCause> listNotBuiltYet(const Operand& value, std::string_view what);
     // Tuples (docs/design/tuples.md): made from the parts on the stack; a part read by its written number or name.

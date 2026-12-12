@@ -370,6 +370,9 @@ Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
     if (typeOf(tuple) && context.program.types.isStruct(tuple.type)) {
         return fieldNamed(node, tuple, span);
     }
+    if (typeOf(tuple) && context.program.types.isList(tuple.type)) {
+        return listMethodNamed(node, tuple, span);
+    }
     if (!context.program.types.isTuple(tuple.type)) {
         return Operand::broken(
             context.reportError(

@@ -163,6 +163,8 @@ enum class Op : std::uint8_t {
     listElement,
     // Writes `third` into the list `first` at the position `second`, checked as listElement is, at `at`.
     setListElement,
+    // Adds `second` at the end of the list in the local `first`, its room doubled first when full, at `at`.
+    appendToList,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,
     elseStart,

@@ -127,6 +127,9 @@ public:
     // where in the source, and what is made with where, "a List[f64] made at sim.car:3:11".
     llvm::Value* allocate(llvm::IRBuilder<>& builder, llvm::Value* bytes, base::Position at,
                           const std::string& madeWhat);
+    // Doubles the room of the full list whose three numbers are at `list`, or gives an empty one its first; a checked
+    // heap's new block keeps the list's place (runtime/lists.h).
+    void growList(llvm::IRBuilder<>& builder, llvm::Value* list, std::uint64_t elementBytes);
     // At the program's end, for a program with lists: a checked heap's leak report. The exit code: leakExitCode if
     // anything leaked, else 0.
     llvm::Value* endHeap(llvm::IRBuilder<>& end);
