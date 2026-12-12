@@ -339,6 +339,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] The runtime: blocks counted by the place that made them, the report's lines
             - [x] The compiler: each making place numbered, their table, the report at the end, exit code 102
         - [ ] `leakStacks`: a short call stack per block, a line per place and stack
+            - [x] Decided: several stacks of one place in source order (memory.md): `leak-stacks`
+            - [ ] The runtime: up to 6 return addresses per block, each stack kept once, the report's stack lines
+            - [ ] The compiler: the `leakStacks` setting; without it, the report says how to see the stacks
     - [ ] Lists: `[]` settled by later use, `append`, `xs[i] = v`; ×2 growth, 64-byte start (lists.md)
     - [ ] `reserve`, `clear`, `shrinkToFit`; out of memory stops with a message and the stack (lists.md, memory.md)
     - [ ] Printing a list; a summary past 1000 elements, `print(xs, all = true)` (lists.md)
