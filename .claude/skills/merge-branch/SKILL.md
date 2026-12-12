@@ -16,6 +16,7 @@ CLAUDE.md rule 6 in short: one branch a feature, merged into `main` with `--no-f
 7. **Delete on GitHub** only if it was pushed there (`git ls-remote --heads origin <branch>` prints it): `git push origin --delete <branch>`.
 8. **Check:** `git status -sb` shows `main` level with GitHub's, nothing ahead, and `git ls-remote --heads origin` lists no merged branch.
 9. **Reply** as a full report the user can scan, bold-led sections of short bullets:
+   - first, before anything else, each question for the user (a mistake's count at 3 or more, an offer needing a yes), headed "Decision needed:", with options and a recommendation; never under **Left for later**;
    - one opening line: merged, pushed, deleted; whether the suite ran on `main` and why;
    - **What it does** (plain words), **Surprises** (findings that changed the plan), **Tests** (counts, planted bugs caught);
-   - **Left for later** (gaps, offers not on the roadmap), **Next** on `ROADMAP.md`, and what happens before building it (research, a decision of the user's).
+   - **Left for later** (gaps noted, nothing to answer), **Next** on `ROADMAP.md`, and what happens before building it (research, a decision of the user's).
