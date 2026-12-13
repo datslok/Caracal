@@ -68,7 +68,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   - `a, b := xs, xs` is that error too, at the second `xs`.
   - A list can't be moved while a loop runs over it, or while a look into it is used later (`looked-into`).
   - A waiting list is settled by its move or copy, as by a read; `b: List[f64] = a` settles `a := [1, 2]` as that type.
-  - `.copy()` works on any list, `[1, 2].copy()` too; its room is a new list's, not the old one's. On a struct or tuple it waits for those holding lists.
+  - `.copy()` works on any list, `[1, 2].copy()` too; its room is a new list's, not the old one's. On a struct or tuple holding lists: below.
 - **`a = b` on a list variable (the user's go, Dec 13 2026),** following from the rules above:
 
   ```
@@ -102,6 +102,15 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   ```
 
   `points := ship.points` stays a look, as naming a field is. **Why:** the compiler always knows which field is meant, unlike `grid[i]`, whose rows stay where they are, so every mistake is caught before the program runs, and nobody pays for a copy they don't need. Rust does the same ([research](../research/OWNERSHIP.md), section 3). Weighed: always an error asking for `.copy()`, a struct then always whole and one rule with a grid's rows, but a copy paid even when done with the struct.
+- **Structs and tuples holding lists as built (Dec 13 2026, told to the user, not reviewed):** they move, copy and are looked at as lists do, at any depth, and so do lists of them.
+  - A field's list is a place of its own: `for p in ship.points` stops `ship.points` from changing size, not `ship.sizes`.
+  - Used while incomplete (`used-after-move`): "`ship` is incomplete: `ship.points` was moved into `shapes` on line 13", with the fix `ship.points.copy()` and the help "or give it a new one first: `ship.points = ...`". A struct moved whole isn't made whole again by giving it one field.
+  - Only a variable's field gives its list away: "`ships[0].points` belongs to the list it is in", and a look, `mut` too, "`points` only looks at `ship.points`, so it can't be moved".
+  - Building a struct or a tuple moves in what it is given, `Mesh(1, points)`; unpacking a tuple moves it, "`pair` was taken apart on line 57".
+  - Moved and read on one line, also a plain list: `print(xs, [xs])` is "this reads `xs` after `xs` was moved into a list, later on the same line"; it printed `[]` before.
+  - A default list is each struct's own. One that is another field's, `high: List[f64] = low`, is an error with the fix `low.copy()`.
+  - A `check` may read a struct's lists, and runs after any change inside them, so changing another field of an incomplete struct with a `check` is an error.
+  - Not built yet, and said so: giving one to a function, calling a method on one, returning one, choosing between two, `==`, a tree (`Node` holding a `List[Node]`), and a list of a blank's type, `List[T]`. `([], 1)` needs the list's type written before it.
 - **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it. To keep a value, a parameter says [`keep`](parameters.md). That one rule removes most of Rust's difficulty: there are no lifetime annotations.
 - **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
 

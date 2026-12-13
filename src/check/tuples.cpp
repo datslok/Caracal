@@ -24,12 +24,12 @@ Operand BodyChecker::tuple(base::Span closeSpan) {
     }
     // Each part is checked, so each mistake is told; the first one's cause is the tuple's.
     std::optional<ErrorCause> broken;
-    for (const Operand& part : parts) {
+    for (Operand& part : parts) {
         if (part.kind == OperandKind::error) {
             broken = broken.value_or(causeOf(part));
         } else if (const std::expected<void, ErrorCause> value = isValue(part); !value) {
             broken = broken.value_or(value.error());
-        } else if (const std::optional<ErrorCause> told = listNotBuiltYet(part, "a list in a tuple")) {
+        } else if (const std::optional<ErrorCause> told = mayOwn(part, "", std::nullopt)) {
             broken = broken.value_or(*told);
         }
     }
@@ -52,18 +52,28 @@ Operand BodyChecker::tuple(base::Span closeSpan) {
     // Made when it meets a type; a variable's value is read now, where it is written, as in `a, b = b, 0`.
     Operand tuple = {.kind = OperandKind::writtenTuple, .span = span, .type = type};
     for (const Operand& part : parts) {
-        tuple.writtenParts.push_back(
-            part.kind == OperandKind::local ? valueOperand(materialize(part, part.type), part.type, part.span) : part);
+        tuple.writtenParts.push_back(readNow(part, MovedInto::writtenTuple));
     }
     return tuple;
+}
+
+// A variable's value read where it is written, or moved out of it there if it holds a list; anything else as it is.
+Operand BodyChecker::readNow(const Operand& part, MovedInto into, const std::string& to) {
+    if (isWritten(part) || (part.kind != OperandKind::local && !holdsList(part))) {
+        return part;
+    }
+    return valueOperand(own(part, part.type, into, to), part.type, part.span);
 }
 
 // The tuple of `type` from its parts, each taking the type's part in its place.
 program::InstructionId BodyChecker::makeTuple(const std::vector<Operand>& parts, Type type) {
     const std::vector<Type> partTypes = context.program.types.shape(type).parts;
+    const bool isStruct = context.program.types.isStruct(type);
+    const std::string name(isStruct ? context.names.text(context.program.types.shape(type).structName) : "");
     std::vector<program::InstructionId> values;
     for (std::size_t part = 0; part < parts.size(); ++part) {
-        values.push_back(widened(parts[part], partTypes[part], parts[part].span));
+        values.push_back(
+            own(parts[part], partTypes[part], isStruct ? MovedInto::structure : MovedInto::writtenTuple, name));
     }
     return makeTupleOf(values, type);
 }
@@ -386,6 +396,11 @@ Operand BodyChecker::partNamed(std::uint32_t node, const Operand& tuple) {
     }
     const std::string_view written = context.textOf(tuple.span);
     const std::vector<base::NameId>& names = context.program.types.shape(tuple.type).names;
+    if (!std::ranges::contains(names, context.nameAt(node))) {
+        if (const std::optional<Operand> copying = copyNamed(node, tuple)) {
+            return *copying;
+        }
+    }
     if (names.empty()) {
         return Operand::broken(
             context.reportError(
@@ -434,7 +449,10 @@ Operand BodyChecker::readPart(const Operand& tuple, std::uint32_t part, base::Sp
         body().instructions.truncate(tuple.id);
     }
     path.push_back(part);
-    return readPlaceAt({.local = tuple.placeLocal.value_or(tuple.id), .path = std::move(path)}, type, span);
+    notePartNamed(tuple, path, span);
+    Operand read = readPlaceAt({.local = tuple.placeLocal.value_or(tuple.id), .path = std::move(path)}, type, span);
+    read.byLook = tuple.byLook;
+    return read;
 }
 
 // The part at that place, read there, keeping where it is.
@@ -444,6 +462,10 @@ Operand BodyChecker::readPlaceAt(Place place, Type type, base::Span span) {
     read.placeLocal = place.local;
     read.placePath = std::move(place.path);
     return read;
+}
+
+std::span<const std::uint32_t> BodyChecker::pathAt(std::uint32_t start) const {
+    return std::span(context.program.paths).subspan(start + 1, context.program.paths[start]);
 }
 
 // The path's place in Program::paths.

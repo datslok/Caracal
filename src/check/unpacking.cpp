@@ -72,11 +72,19 @@ BodyChecker::UnpackedPart BodyChecker::tupleToUnpack(const Operand& value) {
     }
     const Type type = typeOf(value).value_or(Type::nothing);
     if (program::isBuilt(type) && context.program.types.isTuple(type)) {
-        return materialize(value, type);
+        return wholeToUnpack(value, type);
     }
     return std::unexpected(context.reportError(
         diagnostics::Kind::mismatchedTypes, value.span,
         std::format("only a tuple unpacks into several names, but this is {}", describeOperand(value))));
+}
+
+// The tuple itself, moved out of its variable if it holds a list, as its parts go to new names.
+BodyChecker::UnpackedPart BodyChecker::wholeToUnpack(Operand value, Type type) {
+    if (const std::optional<ErrorCause> told = mayOwn(value, "", std::nullopt)) {
+        return std::unexpected(*told);
+    }
+    return own(value, type, MovedInto::unpacking);
 }
 
 // `x, v := 0.0, 1.0`: each name takes its value as `x := 0.0` would; brackets take a tuple (the user's rule).
@@ -99,7 +107,7 @@ void BodyChecker::unpackValues(const UnpackedLine& line) {
         }
         const std::expected<void, ErrorCause> fine = isValue(value);
         const Type type = fine ? defaultType(value) : Type::nothing;
-        const UnpackedPart part = fine ? UnpackedPart(materialize(value, type)) : std::unexpected(fine.error());
+        const UnpackedPart part = fine ? wholeToUnpack(value, type) : std::unexpected(fine.error());
         unpackTarget(target, part, type, std::string(context.textOf(value.span)));
     }
 }
@@ -158,8 +166,13 @@ void BodyChecker::definePart(std::uint32_t node, UnpackedPart part, Type type) {
         newBrokenLocal(name, Type::nothing, span.start, part.error());
         return;
     }
+    const program::InstructionId stored =
+        own(valueOperand(*part, type, span), type, MovedInto::definition, std::string(context.names.text(name)));
     const program::LocalId local = newLocal(name, type, span.start, LocalRole::variable);
-    emit({.op = Op::writeLocal, .first = local.value, .second = part->value});
+    emit({.op = Op::writeLocal, .first = local.value, .second = stored.value});
+    if (context.program.types.holdsList(type)) {
+        noteListMade({.local = local.value}, span);
+    }
 }
 
 // The roots of the subtrees lying one after another from `first` up to `end`, in order.

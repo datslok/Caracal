@@ -23,7 +23,7 @@ wholes: List[i64] = [1]
 wholes = [2.5]
 # message at 10: mismatched-types: `wholes` is a List[i64], but this is a whole number (1)
 wholes = 3
-# message at 1: not-built-yet: changing a whole list with arithmetic isn't built yet (6)
+# message at 1: not-built-yet: changing a list as a whole with arithmetic isn't built yet (6)
 wholes += [4]
 decimals: List[f64] = [1.5]
 # message at 10: mismatched-types: `wholes` is a List[i64], but this is a List[f64] (8)

@@ -59,7 +59,7 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
     }
     const std::array switches = {
         SwitchOption{.given = sorted->all,
-                     .isFor = &program::TypeTable::isList,
+                     .isFor = &program::TypeTable::holdsList,
                      .noneHere = "`all` is for lists, but nothing here is a list"},
         SwitchOption{.given = sorted->aligned,
                      .isFor = &program::TypeTable::isGrid,

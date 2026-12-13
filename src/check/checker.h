@@ -14,10 +14,12 @@
 #include "program/program.h"
 #include "source/source_files.h"
 
+#include <algorithm>
 #include <cstdint>
 #include <deque>
 #include <expected>
 #include <initializer_list>
+#include <limits>
 #include <map>
 #include <optional>
 #include <set>
@@ -476,6 +478,8 @@ struct Operand {
     // first, so an assignment can write it back (docs/design/functions.md).
     std::optional<std::uint32_t> placeLocal = std::nullopt;
     std::vector<std::uint32_t> placePath = {};
+    // Named through a look, `points` after `points := mut ship.points`, or a part of one.
+    bool byLook = false;
     // A variable read early, before a call in the same line could change it (BodyChecker::readWaitingVariables).
     std::optional<std::uint32_t> readAs = std::nullopt;
     // A callee called through a value with a written type: what the call must give.
@@ -532,13 +536,31 @@ struct Place {
     bool operator==(const Place&) const = default;
 };
 
-// A list as a variable holds it: the variable's own at depth 0, one of its elements at 1, as `grid[2]`, an element of
-// that at 2. Which element isn't kept, as it is known only when the program runs.
+// Where a list, or a value holding some, lies: the variable it is in, and the steps leading there, a part's number or
+// `anElement` of a list. Which element isn't kept, as it is known only when the program runs, so `grid[1]` and
+// `grid[2]` are one place.
 struct ListPlace {
+    static constexpr std::uint32_t anElement = std::numeric_limits<std::uint32_t>::max();
+
     std::uint32_t variable;
-    std::uint32_t depth = 0;
+    std::vector<std::uint32_t> path = {};
 
     bool operator==(const ListPlace&) const = default;
+
+    // Whether it lies inside a list.
+    bool inList() const {
+        return std::ranges::contains(path, anElement);
+    }
+
+    // Whether it is the other place, or the other lies inside it.
+    bool holds(const ListPlace& other) const {
+        return variable == other.variable && startsWith(other.path, path);
+    }
+
+    // Whether `path` begins with all of `start`.
+    static bool startsWith(std::span<const std::uint32_t> path, std::span<const std::uint32_t> start) {
+        return start.size() <= path.size() && std::ranges::equal(start, path.first(start.size()));
+    }
 };
 
 // How an element read in `xs[i]` is used: as a value; given a new one, `xs[i] = v`; or changed inside, as `grid[0]` in
@@ -565,8 +587,17 @@ struct WaitingKind {
     bool operator==(const WaitingKind&) const = default;
 };
 
-// What a list is moved into: a new variable, one given it by `=`, a list with a name, or one written in place.
-enum class MovedInto : std::uint8_t { definition, assignment, namedList, writtenList };
+// What a list, or a value holding some, is moved into: a new variable, a variable or field given it by `=`, a list with
+// a name, a list, tuple or struct written in place, or the names a tuple is unpacked into.
+enum class MovedInto : std::uint8_t {
+    definition,
+    assignment,
+    namedList,
+    writtenList,
+    writtenTuple,
+    structure,
+    unpacking
+};
 
 /*
  * Something a body does to a look, a copied element or a list variable, just before the instruction `at` (looks.cpp):
@@ -576,7 +607,7 @@ enum class MovedInto : std::uint8_t { definition, assignment, namedList, written
 struct FlowEvent {
     enum class Kind : std::uint8_t { starts, uses, changes };
     // What changes: a copy itself; its list's size; what holds a look's field, replaced; its list, moved to another
-    // variable; another look is named; or a list variable's own list is moved.
+    // variable; another look is named; or a variable's own list, or one in a part of it, is moved.
     enum class By : std::uint8_t { copy, resized, replaced, holderMoved, secondLook, sameField, moved };
     std::uint32_t at;
     Kind kind;
@@ -584,11 +615,17 @@ struct FlowEvent {
     std::uint32_t item;
     base::Span span;
     By by = By::copy;
-    // The list resized or moved from under a look, the other look, or the variable a list is moved to.
+    // The other look.
     std::uint32_t with = 0;
-    // The list changed lies inside the list variable `with`, or at any depth in there.
+    // The list resized or moved from under a look, or what a list is moved into, as it is written: `ship.points`.
+    std::string name = "";
+    // The list changed lies inside the list `name`, at any depth.
     bool inside = false;
     MovedInto into = MovedInto::definition;
+    // Named before the move on its line, and read after it.
+    bool sameLine = false;
+    // Which part of the variable is moved, used, or given a new value, by the parts' numbers; all of it if empty.
+    std::vector<std::uint32_t> path = {};
 };
 
 // A copy of an element or a field, or a look at one: what it names as written, and the variable holding that, if it may
@@ -825,6 +862,10 @@ struct Context {
     diagnostics::Reported reportUnknown(base::NameId name, base::Span span);
 
     // The type a box's label names, `Interval[f64]`, from what its `[ ]` holds; reported when it names none.
+    // While a struct's fields are read, the one place outside a body a list's type may be written so far.
+    bool readingFields = false;
+    // Some struct with a `check` holds a list, so a change in a list may need one run (docs/design/checks.md).
+    bool checksLists = false;
     TypeRead boxType(program::BuiltKind kind, base::Span labelSpan, const std::vector<LabelPart>& parts);
     // `Interval` written where a type goes, without its label.
     diagnostics::Reported reportBareBox(program::BuiltKind kind, base::Span span);
@@ -899,7 +940,7 @@ private:
         bool awaitingCondition = false;
         // `for _ in`: the loop has no variable.
         bool ignoresElement = false;
-        // A `for` over a list variable or a list inside one: it, which can't change size until the loop ends
+        // A `for` over a list in a variable, or anywhere inside one: it, which can't change size until the loop ends
         // (docs/design/lists.md).
         std::optional<ListPlace> loopedList = std::nullopt;
         // `for p in mut ps`.
@@ -914,7 +955,7 @@ private:
         BlockOwner owner;
         bool returns = false;
     };
-    // A `look` only reads: `row := grid[1]`.
+    // A `look` only reads: `row := grid[1]`, `points := ship.points`.
     enum class LocalRole : std::uint8_t { variable, parameter, loopVariable, look, kept, broken };
     // How many `wrap(...)` brackets the node being checked is inside.
     std::uint32_t wrapDepth = 0;
@@ -934,7 +975,7 @@ private:
         Place place;
         base::Span span;
         program::InstructionId value;
-        // A list variable's, and the variable its new list was moved out of, if any.
+        // A variable's or part's holding lists, and the variable its new value was moved out of, if any.
         bool givesList = false;
         std::optional<std::uint32_t> movedFrom = std::nullopt;
     };
@@ -968,6 +1009,7 @@ private:
     std::expected<void, ErrorCause> elementsChangeable(const Operand& over);
     diagnostics::Reported reportLoopVariable(std::uint32_t local, base::Span span, std::string_view changer);
     const Frame* loopOver(const ListPlace& list) const;
+    std::string loopedText(const ListPlace& changed, const ListPlace& looped);
     std::expected<void, ErrorCause> refuseIfLooped(const ListPlace& list, base::Span span);
     bool refuseIfReplacedInLoop(const ListPlace& list, base::Span span);
     void endLoop();
@@ -993,8 +1035,13 @@ private:
     std::optional<ElementPlace> elementPlace(const Operand& value);
     Operand holderOf(const ElementPlace& place, base::Span span);
     Operand lookedAt(const Operand& value);
+    std::optional<std::uint32_t> changeableHolder(const Operand& value);
     std::optional<ListPlace> placeOfList(const Operand& list);
     ListPlace placeOfVariable(std::uint32_t local);
+    ListPlace placeOfPart(const Place& place);
+    std::string nameOfPlace(const ListPlace& place);
+    std::uint32_t lookAt(const Operand& value);
+    std::span<const std::uint32_t> pathAt(std::uint32_t start) const;
     std::expected<std::uint32_t, ErrorCause> listToChange(const Operand& list, base::Span call);
     void replaceListElement(std::uint32_t node, const Operand& target, const ElementPlace& place, Operand value);
     void assignElement(std::uint32_t node, const Operand& target, const ElementPlace& place, const Operand& value);
@@ -1153,26 +1200,31 @@ private:
     Operand callRoomMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);
     std::expected<program::InstructionId, ErrorCause> reserveCount(const Operand& count);
     Operand callLength(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
-    std::optional<ErrorCause> listNotBuiltYet(const Operand& value, std::string_view what);
+    std::optional<ErrorCause> listNotBuiltYet(const Operand& value, std::string_view before,
+                                              std::string_view after = "");
+    bool holdsList(const Operand& value) const;
     // moves.cpp (docs/design/memory.md): `b := a` hands a list over, and `b = a` to a variable already holding one.
     bool isListVariable(const Operand& value) const;
+    bool isListPart(const Operand& value) const;
     program::Type typeOfLocal(std::uint32_t local);
     std::optional<ErrorCause> mayMove(Operand& list, const std::string& target, std::optional<program::Type> declared);
     std::optional<ErrorCause> mayOwn(Operand& value, const std::string& target, std::optional<program::Type> wanted);
     diagnostics::Reported reportMovedOut(const Operand& list);
-    program::InstructionId own(const Operand& value, program::Type type, MovedInto into,
-                               std::optional<std::uint32_t> to = std::nullopt);
+    diagnostics::Reported reportParameterMoved(const Operand& list);
+    program::InstructionId own(const Operand& value, program::Type type, MovedInto into, const std::string& to = "");
     program::InstructionId takeList(const Operand& list);
-    void noteListMade(std::uint32_t local, base::Span span);
-    void noteMoved(const Operand& list, MovedInto into, std::optional<std::uint32_t> to);
-    // What an `=` gives a list variable, and the variable it was moved out of, if any.
+    program::InstructionId takePart(const Operand& value);
+    void noteListMade(const Place& place, base::Span span);
+    void noteMoved(const Operand& list, MovedInto into, const std::string& to);
+    void noteStillRead(const ListPlace& moved);
+    // What an `=` gives a list variable or field, and the variable it was moved out of, if any.
     struct GivenList {
         program::InstructionId value;
         std::optional<std::uint32_t> movedFrom = std::nullopt;
     };
-    std::optional<GivenList> givenList(std::uint32_t target, base::Span targetSpan, Operand value);
-    void noteListGiven(std::uint32_t local, base::Span span, bool movedAway);
-    void reportUsedAfterMove(const FlowEvent& move, base::Span use);
+    std::optional<GivenList> givenList(const Place& place, const Operand& target, Operand value);
+    void noteListGiven(const Place& place, base::Span span, bool movedAway);
+    void reportUsedAfterMove(const FlowEvent& move, const FlowEvent& use);
     // waiting_lists.cpp (docs/design/lists.md): `results := []` or `v := [0, 0]`, its type settled by what it is
     // given first.
     bool leavesWaiting(const Operand& value);
@@ -1204,6 +1256,7 @@ private:
     std::string becameText(std::uint32_t local, const Operand& value);
     // Tuples (docs/design/tuples.md): made from the parts on the stack; a part read by its written number or name.
     Operand tuple(base::Span closeSpan);
+    Operand readNow(const Operand& part, MovedInto into, const std::string& to = "");
     program::InstructionId makeTuple(const std::vector<Operand>& parts, program::Type type);
     program::InstructionId makeTupleOf(const std::vector<program::InstructionId>& values, program::Type type);
     Operand tupleType(const std::vector<Operand>& parts, base::Span span);
@@ -1225,6 +1278,8 @@ private:
     Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields, base::Span at);
     std::optional<std::uint32_t> checksOf(program::Type type, base::Span at);
     void callChecks(std::uint32_t checks, const std::vector<program::InstructionId>& fields, base::Position at);
+    std::optional<Operand> copyNamed(std::uint32_t node, const Operand& whole);
+    void checkHolder(const Operand& list, base::Span at);
     void checkChanged(std::uint32_t local, const std::vector<std::uint32_t>& path, bool whole, base::Span at);
     // One `check` line's condition, left by its range: true, or the program stops.
     void takeCheck();
@@ -1421,6 +1476,7 @@ private:
     std::uint32_t storageOf(std::uint32_t local);
     std::uint32_t nextInstruction();
     void noteNamed(std::uint32_t local, base::Span span);
+    void notePartNamed(const Operand& whole, const std::vector<std::uint32_t>& path, base::Span span);
     void noteTarget(const Operand& target);
     void noteChangedCopy(std::uint32_t local, base::Span span);
     void noteResized(std::uint32_t list, base::Span span);
@@ -1428,7 +1484,7 @@ private:
     void noteReplaced(const Place& replaced, base::Span span);
     void noteCopy(std::uint32_t local, const Operand& value);
     void checkLooks();
-    void reportLookedInto(const FlowEvent& change, base::Span use);
+    void reportLookedInto(const FlowEvent& change, const FlowEvent& useEvent);
     void warnLostChange(const FlowEvent& change);
     // unpacking.cpp: `a, (b, _) := t`, each name a new variable holding its part.
     void unpack(std::uint32_t node);
@@ -1439,6 +1495,7 @@ private:
     std::expected<void, diagnostics::Reported> partsFit(const std::vector<std::uint32_t>& targets, program::Type type,
                                                         const std::string& written);
     UnpackedPart tupleToUnpack(const Operand& value);
+    UnpackedPart wholeToUnpack(Operand value, program::Type type);
     void unpackValues(const UnpackedLine& line);
     void unpackInto(const std::vector<std::uint32_t>& targets, UnpackedPart whole, program::Type type,
                     const std::string& written);
@@ -1608,8 +1665,11 @@ private:
     std::map<std::uint32_t, Place> looks = {};
     // Those whose name is still in reach: one out of reach has no later use.
     std::set<std::uint32_t> openLooks = {};
-    // By a local lying in a list: that list.
-    std::map<std::uint32_t, ListPlace> listUnder = {};
+    // By a local lying inside another value (Local::isLook): where, and what it lies in, the list or the part.
+    std::map<std::uint32_t, ListPlace> lookPlaces = {};
+    std::map<std::uint32_t, Operand> lookHolders = {};
+    // By a value with no name a part was moved out of: the nameless variable it was given for that.
+    std::map<std::uint32_t, std::uint32_t> takenApart = {};
     // By a look that only reads, `row := grid[1]`: what it looks at, as written, and the variable holding that, if it
     // may change.
     std::map<std::uint32_t, CopiedPart> readRows = {};

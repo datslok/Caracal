@@ -45,11 +45,12 @@ class MakingTest(unittest.TestCase):
     def test_a_seed_always_makes_the_same_program(self):
         for seed in range(10):
             self.assertEqual(random_lists.make_program(seed), random_lists.make_program(seed))
-        self.assertNotEqual(random_lists.make_program(0), random_lists.make_program(2))
+        self.assertNotEqual(random_lists.make_program(0), random_lists.make_program(3))
 
-    def test_the_two_kinds_take_turns(self):
+    def test_the_three_kinds_take_turns(self):
         self.assertNotIn("g :=", texts(random_lists.make_program(0)))
         self.assertIn("g := [[n, 2], [3]]", texts(random_lists.make_program(1)))
+        self.assertIn("Ship := struct", texts(random_lists.make_program(2)))
 
     # A kind of statement never made would be tested by nothing, in silence.
     def test_every_kind_of_statement_is_made(self):

@@ -19,7 +19,7 @@ void BodyChecker::returnValue(const Operand& returned) {
         }
         return;
     }
-    if (const std::optional<ErrorCause> told = listNotBuiltYet(value, "returning a list")) {
+    if (const std::optional<ErrorCause> told = listNotBuiltYet(value, "returning ")) {
         brokenReturn = brokenReturn.value_or(*told);
         return;
     }

@@ -65,6 +65,14 @@ public:
     void printList(llvm::IRBuilder<>& builder, const PrintedList& list, program::Type elementType);
     // Prints a list of tuples or structs, each gathered by the function (src/runtime/print_rows.h).
     void printRows(llvm::IRBuilder<>& builder, const PrintedList& list, llvm::Function* gatherElement);
+    // Prints one tuple or struct holding a list, gathered by the function (src/runtime/print_rows.h).
+    struct PrintedWhole {
+        llvm::Value* decimals;
+        llvm::Value* all;
+        char ending;
+    };
+    void printGathered(llvm::IRBuilder<>& builder, llvm::Value* address, llvm::Function* gather,
+                       const PrintedWhole& printed);
     // Prints a list of lists of numbers, its columns lined up if `aligned`, an i1 (src/runtime/print_aligned.h).
     void printAligned(llvm::IRBuilder<>& builder, const PrintedList& list, llvm::Value* aligned,
                       llvm::Function* gatherRow);

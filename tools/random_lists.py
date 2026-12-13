@@ -1,5 +1,5 @@
-"""Makes the random programs of tools/random_programs.py: lists, and lists of lists, moved, copied, swapped, changed
-and left early, each written in Caracal and in Python (docs/architecture/testing.md, "Random programs").
+"""Makes the random programs of tools/random_programs.py: lists, lists of lists, and structs and tuples holding lists,
+moved, copied, swapped, changed and left early, each written in Caracal and in Python (docs/architecture/testing.md, "Random programs").
 
 A new list feature adds its statements here: a method, and its name in KINDS, twice or more if it should come often.
 """
@@ -11,7 +11,7 @@ from dataclasses import dataclass, field
 # Blocks inside blocks stop here, so a program ends.
 DEEPEST_BLOCK = 5
 
-# A grid takes no more rows past this, so loops over it stay short.
+# A grid or a fleet takes no more past this, so loops over it stay short.
 MOST_ROWS = 7
 
 
@@ -380,7 +380,250 @@ class GridMaker(Maker):
         self.leave_on(self.grid())
 
 
-MAKERS = [ListMaker, GridMaker]
+# Structs holding lists: two ships, s and u, large ones; a list of them, fleet; a tuple holding a list, p; and two lists
+# moved in and out of them, a and b. In Python a Ship is the prologue's class (random_programs.py).
+class HolderMaker(Maker):
+    KINDS = ["change_points", "change_points", "change_rows", "set_field", "set_field", "take_field", "take_field",
+             "take_row_list", "look_at_field", "change_by_look", "each_point", "new", "copy", "move", "swap", "show", "show",
+             "read", "launch", "launch", "change_fleet", "replace_in_fleet", "look_at_fleet", "each_ship", "copy_fleet",
+             "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "branch", "count_up", "repeat",
+             "leave"]
+
+    def make(self):
+        with self.block("Ship := struct", "if True:"):
+            for field_line in ["id: i64", "points: List[i64]", "rows: List[List[i64]] = []", "check len(rows) < 99"]:
+                self.put(field_line, "pass")
+        with self.block("f(n: i64) :=", "def f(n):"):
+            self.put("a := [n, 2]")
+            self.put("b := [3]")
+            self.put("s := Ship(n, [4, 5])")
+            self.put("u := Ship(2, [], [[6], []])")
+            self.put("fleet: List[Ship] = []", "fleet = []")
+            self.put("p := ([7], n)", "p = Pair([[7], n])")
+            self.statements(11)
+        self.put("f(1)")
+        return self.lines
+
+    def ship(self):
+        return self.random.choice("su")
+
+    def row(self):
+        return self.random.choice("ab")
+
+    def in_fleet(self, i):
+        return self.block(f"if len(fleet) > {i}:")
+
+    def change_points(self):
+        s, n = self.ship(), self.digit()
+        for _ in range(self.random.choice([1, 1, 9])):
+            self.put(f"{s}.points.append({n})")
+        if self.chance(0.4):
+            self.put(f"{s}.points[0] += {n}")
+        if self.chance(0.2):
+            self.put(f"{s}.points.shrinkToFit()", "pass")
+        if self.chance(0.2):
+            self.put(f"{s}.points.clear()")
+        if self.chance(0.4):
+            self.put(f"{s}.id = {n}")
+
+    def change_rows(self):
+        s, a, n = self.ship(), self.row(), self.digit()
+        with self.block(f"if len({s}.rows) < {MOST_ROWS}:"):
+            self.put(f"{s}.rows.append({self.random.choice([f'[{n}]', f'{a}.copy()', f'{s}.points.copy()'])})")
+            self.put(f"{s}.rows[0].append({n})")
+
+    def set_field(self):
+        s, a, n = self.ship(), self.row(), self.digit()
+        self.put(self.random.choice([f"{s}.points = {a}.copy()", f"{s}.points = [{n}]", f"{s}.points = []",
+                                     f"{s}.points = {s}.points.copy()", f"{s}.rows = [{a}.copy(), []]"]))
+        if self.chance(0.5):
+            self.put(f"{s}.points = {a}")
+            self.put(f"{a} = [{n}]")
+
+    # The other fields are used while one is empty, and the ship once it is whole again, or never.
+    def take_field(self):
+        s, a, n = self.ship(), self.row(), self.digit()
+        if self.chance(0.5):
+            self.put(f"{a} = {s}.points")
+            if self.chance(0.5):
+                self.put(f"print({s}.id, {s}.rows)")
+            self.put(f"{s}.points = [{n}]")
+            return
+        t, kept = self.new_name("t"), self.new_name("kept")
+        self.put(f"{t} := {s}.copy()")
+        self.put(f"{kept} := [[{n}]]")
+        with self.block(f"if {t}.id < {n}:"):
+            self.put(f"{kept}.append({t}.points)")
+            self.put(f"print({t}.id)")
+        self.put(f"print({kept}, {t}.rows)")
+
+    def take_row_list(self):
+        s, t = self.ship(), self.new_name("t")
+        self.put(f"{t} := [[{self.digit()}]]")
+        self.put(f"{t} = {s}.rows")
+        self.put(f"{s}.rows = []")
+        self.put(f"print({t})")
+
+    def look_at_field(self):
+        s, points = self.ship(), self.new_name("points")
+        self.put(f"{points} := {s}.points")
+        self.put(f"print({points}, len({points}))")
+        if self.chance(0.5):
+            self.put(f"{s}.points.append({self.digit()})")
+            self.put(f"print({points})")
+
+    def change_by_look(self):
+        s, n, points = self.ship(), self.digit(), self.new_name("points")
+        self.put(f"{points} := mut {s}.points")
+        self.put(f"{points}.append({n})")
+        if self.chance(0.4):
+            self.put(f"{points} = [{n}, {n}]", f"{points}[:] = [{n}, {n}]")
+        self.put(f"print({points}[last])", f"print({points}[-1])")
+
+    def each_point(self):
+        point = self.new_name("point")
+        with self.block(f"for {point} in {self.ship()}.points:"):
+            self.put(f"if {point} == {self.digit()}: {self.random.choice(['break', 'continue', 'return'])}")
+            self.put(f"print({point})")
+
+    def new(self):
+        n, a = self.digit(), self.row()
+        self.put(f"{self.ship()} = {self.random.choice([f'Ship({n}, [{n}])', f'Ship({n}, {a}.copy(), [[{n}], {a}.copy()])'])}")
+
+    def copy(self):
+        s, u = self.random.sample("su", 2)
+        self.put(f"{s} = {u}.copy()")
+
+    def move(self):
+        s, u = self.random.sample("su", 2)
+        self.put(f"{s} = {u}")
+        self.put(f"{u} = Ship({self.digit()}, [{self.digit()}])")
+
+    def swap(self):
+        self.put("s, u = u, s")
+
+    def show(self):
+        self.put(f"print({self.random.choice(['s', 'u', 'fleet', 'p', 's, u', 'a, b', 's.points', 'u.rows'])})")
+
+    def read(self):
+        s = self.ship()
+        with self.block(f"if len({s}.points) > 0:"):
+            self.put(f"print({s}.points[last], {s}.id + {s}.points[0])", f"print({s}.points[-1], {s}.id + {s}.points[0])")
+
+    def launch(self):
+        s, n, a = self.ship(), self.digit(), self.row()
+        with self.block(f"if len(fleet) < {MOST_ROWS}:"):
+            if self.chance(0.5):
+                self.put(f"fleet.append({s})")
+                self.put(f"{s} = Ship({n}, [{n}])")
+            else:
+                self.put(f"fleet.append({self.random.choice([f'{s}.copy()', f'Ship({n}, {a}.copy())'])})")
+
+    def change_fleet(self):
+        i, n = self.digit() % 3, self.digit()
+        with self.in_fleet(i):
+            self.put(f"fleet[{i}].points.append({n})")
+            self.put(f"fleet[{i}].points[0] += {n}")
+            if self.chance(0.5):
+                self.put(f"fleet[{i}].rows = [[{n}], fleet[{i}].points.copy()]")
+                self.put(f"fleet[{i}].rows[1].append({n})")
+            if self.chance(0.4):
+                self.put(f"fleet[{i}].id = {n}")
+
+    def replace_in_fleet(self):
+        s, i, n, a = self.ship(), self.digit() % 3, self.digit(), self.row()
+        with self.in_fleet(i):
+            self.put(self.random.choice([f"fleet[{i}] = Ship({n}, {a}.copy())", f"fleet[0] = fleet[{i}].copy()",
+                                         f"fleet[{i}].points = {s}.points.copy()", f"{s} = fleet[{i}].copy()"]))
+
+    def look_at_fleet(self):
+        i, n, seen = self.digit() % 3, self.digit(), self.new_name("seen")
+        with self.in_fleet(i):
+            if self.chance(0.5):
+                self.put(f"{seen} := fleet[{i}]")
+                self.put(f"print({seen}.points, {seen})")
+                return
+            self.put(f"{seen} := mut fleet[{i}]")
+            self.put(f"{seen}.points.append({n})")
+            self.put(f"{seen}.points = [{n}, {seen}.id]")
+            self.put(f"print({seen})")
+
+    def each_ship(self):
+        each = self.new_name("each")
+        if self.chance(0.5):
+            with self.block(f"for {each} in fleet:"):
+                self.put(f"if {each}.id == {self.digit()}: {self.random.choice(['break', 'continue', 'return'])}")
+                self.put(f"print({each}.points, len({each}.rows))")
+            return
+        with self.block(f"for {each} in mut fleet:"):
+            self.put(f"{each}.points.append(len({each}.points))")
+            if self.chance(0.4):
+                self.put(f"{each}.points = {self.row()}.copy()")
+
+    def copy_fleet(self):
+        t = self.new_name("t")
+        self.put(f"{t} := fleet.copy()", f"{t} = [ship.copy() for ship in fleet]")
+        if self.chance(0.6):
+            self.put(f"fleet = {t}")
+
+    def clear_fleet(self):
+        self.put(self.random.choice(["fleet.clear()", "fleet = []"]))
+
+    def change_pair(self):
+        a, n = self.row(), self.digit()
+        self.put(f"p[0].append({n})")
+        if self.chance(0.4):
+            self.put(f"p[1] = {n}")
+        if self.chance(0.4):
+            self.put(f"p[0] = {a}.copy()")
+        if self.chance(0.4):
+            self.put(f"p = ({a}, {n})", f"p = Pair([{a}, {n}])")
+            self.put(f"{a} = [{n}]")
+
+    def unpack_pair(self):
+        a, n, part = self.row(), self.digit(), self.new_name("part")
+        if self.chance(0.5):
+            self.put(f"{part}, _ := p")
+            self.put(f"{part}.append({n})")
+            self.put(f"print({part})")
+        else:
+            self.put(f"{a}, _ = p")
+        self.put(f"p = ([{n}], {n})", f"p = Pair([[{n}], {n}])")
+
+    def copy_pair(self):
+        t = self.new_name("t")
+        self.put(f"{t} := p.copy()")
+        self.put(f"{t}[0].append({self.digit()})")
+        self.put(f"print({t}, p)")
+
+    # Values no variable holds: freed right after what reads them.
+    def fresh(self):
+        a, n = self.row(), self.digit()
+        self.put(self.random.choice([
+            f"print(len(Ship({n}, {a}.copy()).points), Ship({n}, [{n}], [[{n}]]).rows[0])",
+            f"print({self.ship()}.copy().points)",
+            f"{a} = Ship({n}, [{n}, 1]).points",
+            f"print([Ship({n}, {a}.copy())][0].id)",
+        ]))
+
+    def local(self):
+        s, t, a = self.ship(), self.new_name("t"), self.row()
+        self.put(f"{t} := Ship({self.digit()}, {a})")
+        self.put(f"{a} = [{self.digit()}]")
+        if self.chance(0.6):
+            self.put(f"{s} = {t}")
+
+    def branch(self):
+        self.branch_on(self.random.choice(["s.points", "u.rows", "fleet", "a"]))
+
+    def repeat(self):
+        self.loop_while(self.random.choice(["s.points", "u.points", "a"]))
+
+    def leave(self):
+        self.leave_on(self.random.choice(["s.points", "u.rows", "fleet", "a"]))
+
+
+MAKERS = [ListMaker, GridMaker, HolderMaker]
 
 
 # A seed always makes the same program; the makers take turns.

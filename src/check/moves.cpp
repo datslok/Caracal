@@ -1,6 +1,7 @@
 // `b := a` and `b = a` hand a list over (the user's rule, docs/design/memory.md): its elements stay where they are, and
-// `a` can't be read until `=` gives it a new one. Found once the body is finished, with what looks and changed copies
-// ask (looks.cpp), as a later line, or a loop's next round, may be the use.
+// `a` can't be read until `=` gives it a new one. A tuple or struct holding lists moves so too, whole, and a list may
+// be moved out of a field, the other fields still there. Found once the body is finished, with what looks and changed
+// copies ask (looks.cpp), as a later line, or a loop's next round, may be the use.
 
 #include "check/checker.h"
 
@@ -21,8 +22,14 @@ diagnostics::Help copyInstead(std::string text, base::Span list) {
 
 } // namespace
 
+// A variable whose value is a list or holds some.
 bool BodyChecker::isListVariable(const Operand& value) const {
-    return value.kind == OperandKind::local && context.program.types.isList(value.type);
+    return value.kind == OperandKind::local && holdsList(value);
+}
+
+// The same, a variable's part: `ship.points`.
+bool BodyChecker::isListPart(const Operand& value) const {
+    return value.placeLocal && holdsList(value);
 }
 
 program::Type BodyChecker::typeOfLocal(std::uint32_t local) {
@@ -30,11 +37,14 @@ program::Type BodyChecker::typeOfLocal(std::uint32_t local) {
 }
 
 // `target` is the line's start, `b :=` or `b =`. Settles a waiting list, as the type it must have if there is one; a
-// list a loop runs over stays, as the loop still reads
-// it. Why it can't be moved, told.
+// list a loop runs over stays, as the loop still reads it. Why it can't be moved, told.
 std::optional<ErrorCause> BodyChecker::mayMove(Operand& list, const std::string& target, std::optional<Type> declared) {
-    if (body().locals[program::LocalId{.value = list.id}].isLook) {
+    const std::uint32_t local = list.placeLocal.value_or(list.id);
+    if (list.byLook || body().locals[program::LocalId{.value = local}].isLook) {
         return reportMovedOut(list);
+    }
+    if (roles[local] == LocalRole::parameter) {
+        return reportParameterMoved(list);
     }
     if (isWaiting(list) && declared && context.program.types.isList(*declared)) {
         settleAs(list.id, *declared, list.span);
@@ -42,161 +52,264 @@ std::optional<ErrorCause> BodyChecker::mayMove(Operand& list, const std::string&
     if (const std::optional<ErrorCause> told = settleWhole(list)) {
         return told;
     }
-    const Frame* loop = loopOver({.variable = storageOf(list.id)});
+    const ListPlace place = placeOfList(list).value();
+    const Frame* loop = loopOver(place);
     if (!loop) {
         return std::nullopt;
     }
     const std::string_view name = context.textOf(list.span);
-    const bool overIt = loop->loopedList->depth == 0;
     const std::string copied = std::format("{}{}{}.copy()", target, target.empty() ? "" : " ", name);
     return context.reportError(
         diagnostics::Kind::lookedInto, list.span,
         std::format("`{}` can't be moved while the loop on line {} runs over {}", name, context.lineOf(loop->at),
-                    overIt ? "it" : "a list inside it"),
+                    loopedText(place, *loop->loopedList)),
         {{.text = "move it after the loop"}, copyInstead(std::format("or copy it: `{}`", copied), list.span)});
 }
 
-// A list inside another stays there: moved out, it would leave a hole (the user's rule, docs/design/memory.md).
+// A list inside another stays there: moved out, it would leave a hole (the user's rule, docs/design/memory.md). What
+// only looks at a variable's part can't move it either.
 diagnostics::Reported BodyChecker::reportMovedOut(const Operand& list) {
     const std::string_view name = context.textOf(list.span);
-    return context.reportError(diagnostics::Kind::movedOutOfList, list.span,
-                               std::format("`{}` belongs to the list it is in, so it can't be moved out", name),
+    const std::optional<ListPlace> place = placeOfList(list);
+    const std::string why =
+        !place || place->inList()
+            ? std::format("`{}` belongs to the list it is in, so it can't be moved out", name)
+            : std::format("`{}` only looks at `{}`, so it can't be moved", name, nameOfPlace(*place));
+    return context.reportError(diagnostics::Kind::movedOutOfList, list.span, why,
                                {copyInstead(std::format("copy it: `{}.copy()`", name), list.span)});
 }
 
-// Whether a value may be kept by what takes it: a list variable's is moved, a fresh one given over, one inside a list
-// neither. Why not, told; any other value may.
+// A parameter is the caller's own value, which it may still use; a field read by a later one's default is the struct's.
+diagnostics::Reported BodyChecker::reportParameterMoved(const Operand& list) {
+    const std::string_view name = context.textOf(list.span);
+    const diagnostics::Help help = copyInstead(std::format("copy it: `{}.copy()`", name), list.span);
+    if (info->builds) {
+        return context.reportError(diagnostics::Kind::movedOutOfList, list.span,
+                                   std::format("`{}` belongs to the `{}` being built, so it can't be moved out", name,
+                                               context.names.text(info->name)),
+                                   {help});
+    }
+    return context.reportError(diagnostics::Kind::notBuiltYet, list.span,
+                               std::format("`{}` is the caller's, and keeping it, with `keep`, isn't built yet", name),
+                               {help});
+}
+
+// Whether a value may be kept by what takes it: a variable's, or a part of one, is moved, a fresh one given over, one
+// inside a list neither. Why not, told; a value holding no list may.
 std::optional<ErrorCause> BodyChecker::mayOwn(Operand& value, const std::string& target, std::optional<Type> wanted) {
-    if (!typeOf(value) || !context.program.types.isList(value.type)) {
+    if (!holdsList(value)) {
         return std::nullopt;
     }
-    if (value.kind == OperandKind::local) {
+    if (isListVariable(value) || isListPart(value)) {
         return mayMove(value, target, wanted);
     }
+    // A written one's parts are asked for as it is written.
     return elementPlace(value) ? std::optional<ErrorCause>(reportMovedOut(value)) : std::nullopt;
 }
 
-// The value for what keeps it, which it may (mayOwn) and whose type it meets.
-program::InstructionId BodyChecker::own(const Operand& value, Type type, MovedInto into,
-                                        std::optional<std::uint32_t> to) {
-    if (!isListVariable(value)) {
+// The value for what keeps it, which it may (mayOwn) and whose type it meets; `to` is what a move goes into, as
+// written.
+program::InstructionId BodyChecker::own(const Operand& value, Type type, MovedInto into, const std::string& to) {
+    if (!holdsList(value) || isWritten(value)) {
         return widened(value, type, value.span);
     }
-    const program::InstructionId taken = takeList(value);
-    noteMoved(value, into, to);
-    return taken;
+    if (isListVariable(value) || isListPart(value)) {
+        const program::InstructionId taken = takeList(value);
+        noteMoved(value, into, to);
+        return widened(valueOperand(taken, value.type, value.span), type, value.span);
+    }
+    if (body().instructions[program::InstructionId{.value = value.id}].op == Op::tuplePart) {
+        return widened(valueOperand(takePart(value), value.type, value.span), type, value.span);
+    }
+    return widened(value, type, value.span);
 }
 
 // A use of its own, as in `a, b := xs, xs` both names are read before the first is moved.
 program::InstructionId BodyChecker::takeList(const Operand& list) {
-    noteNamed(list.id, list.span);
-    return emit({.op = Op::takeLocal, .type = list.type, .first = list.id});
+    if (!list.placeLocal) {
+        noteNamed(list.id, list.span);
+        return emit({.op = Op::takeLocal, .type = list.type, .first = list.id});
+    }
+    flowEvents.push_back({.at = nextInstruction(),
+                          .kind = FlowEvent::Kind::uses,
+                          .item = *list.placeLocal,
+                          .span = list.span,
+                          .path = list.placePath});
+    return emit({.op = Op::takePlace, .type = list.type, .first = *list.placeLocal, .second = addPath(list.placePath)});
 }
 
-// From here on the variable holds a list, also in a loop's next round, where one moved in the last is made anew.
-void BodyChecker::noteListMade(std::uint32_t local, base::Span span) {
-    flowEvents.push_back({.at = nextInstruction(), .kind = FlowEvent::Kind::starts, .item = local, .span = span});
+// A part of a value with no name, as in `xs, n := ([1, 2], 3)`: the whole goes into a nameless variable, once, and the
+// part is moved out of that, so what nobody takes is freed with it.
+program::InstructionId BodyChecker::takePart(const Operand& value) {
+    std::vector<std::uint32_t> path;
+    program::InstructionId whole = {.value = value.id};
+    while (body().instructions[whole].op == Op::tuplePart) {
+        path.insert(path.begin(), body().instructions[whole].second);
+        whole = {.value = body().instructions[whole].first};
+    }
+    auto found = takenApart.find(whole.value);
+    if (found == takenApart.end()) {
+        const program::LocalId local = addLocal({}, body().instructions[whole].type, LocalRole::variable);
+        emit({.op = Op::writeLocal, .first = local.value, .second = whole.value});
+        found = takenApart.emplace(whole.value, local.value).first;
+    }
+    return emit({.op = Op::takePlace, .type = value.type, .first = found->second, .second = addPath(path)});
 }
 
-void BodyChecker::noteMoved(const Operand& list, MovedInto into, std::optional<std::uint32_t> to) {
-    cutLooksInto({.variable = storageOf(list.id)}, FlowEvent::By::holderMoved, list.span);
+// From here on the variable, or that part of it, holds a list, also in a loop's next round, where one moved in the last
+// is made anew.
+void BodyChecker::noteListMade(const Place& place, base::Span span) {
+    flowEvents.push_back({.at = nextInstruction(),
+                          .kind = FlowEvent::Kind::starts,
+                          .item = place.local,
+                          .span = span,
+                          .path = place.path});
+}
+
+void BodyChecker::noteMoved(const Operand& list, MovedInto into, const std::string& to) {
+    cutLooksInto(placeOfList(list).value(), FlowEvent::By::holderMoved, list.span);
     flowEvents.push_back({.at = nextInstruction(),
                           .kind = FlowEvent::Kind::changes,
-                          .item = list.id,
+                          .item = list.placeLocal.value_or(list.id),
                           .span = list.span,
                           .by = FlowEvent::By::moved,
-                          .with = to.value_or(0),
-                          .into = into});
+                          .name = to,
+                          .into = into,
+                          .path = list.placePath});
+    noteStillRead(placeOfList(list).value());
 }
 
-// The list `a = value` gives the variable `target`, checked to fit and not yet stored; none when it can't be, told.
-// A waiting list takes the type it is given, and waits on if that says too little.
-std::optional<BodyChecker::GivenList> BodyChecker::givenList(std::uint32_t target, base::Span targetSpan,
-                                                             Operand value) {
-    const std::string_view name = context.textOf(targetSpan);
-    if (refuseIfReplacedInLoop(placeOfVariable(target), targetSpan)) {
+// What the line has named and not used yet, as `xs` in `print(xs, [xs])`, is used after the move.
+void BodyChecker::noteStillRead(const ListPlace& moved) {
+    for (const Operand& waiting : operands) {
+        if (!isListVariable(waiting) && !isListPart(waiting)) {
+            continue;
+        }
+        const ListPlace place = placeOfList(waiting).value();
+        if (place.holds(moved) || moved.holds(place)) {
+            flowEvents.push_back({.at = nextInstruction(),
+                                  .kind = FlowEvent::Kind::uses,
+                                  .item = moved.variable,
+                                  .span = waiting.span,
+                                  .sameLine = true,
+                                  .path = place.path});
+        }
+    }
+}
+
+// The list `a = value` gives the variable or part `target` at `place`, checked to fit and not yet stored; none when it
+// can't be, told. A waiting list takes the type it is given, and waits on if that says too little.
+std::optional<BodyChecker::GivenList> BodyChecker::givenList(const Place& place, const Operand& target, Operand value) {
+    const std::string_view name = context.textOf(target.span);
+    const std::uint32_t local = place.local;
+    if (refuseIfReplacedInLoop(placeOfPart(place), target.span)) {
         return std::nullopt;
     }
-    if (waitingLists.contains(target) && value.kind == OperandKind::writtenList) {
-        const std::expected<bool, ErrorCause> waits = waitsAfter({.local = target}, writtenKind(value), value);
+    if (isWaiting(target) && value.kind == OperandKind::writtenList) {
+        const std::expected<bool, ErrorCause> waits = waitsAfter({.local = local}, writtenKind(value), value);
         if (!waits) {
             return std::nullopt;
         }
         if (*waits) {
-            return GivenList{.value = emitGiven({.local = target}, value)};
+            return GivenList{.value = emitGiven({.local = local}, value)};
         }
     }
     if (!isEmptyList(value) && !isValue(value)) {
         return std::nullopt;
     }
-    const std::optional<Type> wanted =
-        waitingLists.contains(target) ? std::nullopt : std::optional(typeOfLocal(target));
-    if (mayOwn(value, std::format("{} =", name), wanted)) {
+    const auto typeNow = [&] { return place.path.empty() ? typeOfLocal(local) : target.type; };
+    if (mayOwn(value, std::format("{} =", name), isWaiting(target) ? std::nullopt : std::optional(typeNow()))) {
         return std::nullopt;
     }
-    if (waitingLists.contains(target)) {
+    if (isWaiting(target)) {
         const Type given = defaultType(value);
         if (!context.program.types.isList(given)) {
             context.reportError(diagnostics::Kind::mismatchedTypes, value.span,
                                 std::format("`{}` is a list, but this is {}", name, describeOperand(value)));
             return std::nullopt;
         }
-        if (!waitsAfter({.local = target}, {.known = WaitingKind::Known::type, .type = given}, value)) {
+        if (!waitsAfter({.local = local}, {.known = WaitingKind::Known::type, .type = given}, value)) {
             return std::nullopt;
         }
     }
-    const Type type = typeOfLocal(target);
+    const Type type = typeNow();
     if (!meets(value, type)) {
-        reportMisfit(value, type, targetSpan,
-                     settledLists.contains(target)
-                         ? becameText(target, value)
+        reportMisfit(value, type, target.span,
+                     place.path.empty() && settledLists.contains(local)
+                         ? becameText(local, value)
                          : std::format("`{}` is {}, but this is {}", name, describe(type), describeOperand(value)));
         return std::nullopt;
     }
-    return GivenList{.value = own(value, type, MovedInto::assignment, target),
+    return GivenList{.value = own(value, type, MovedInto::assignment, std::string(name)),
                      .movedFrom = isListVariable(value) ? std::optional(value.id) : std::nullopt};
 }
 
-// The variable holds its new list. A look into the old one may be used no more, told once where its line moved that
-// away, as a swap does.
-void BodyChecker::noteListGiven(std::uint32_t local, base::Span span, bool movedAway) {
+// The variable or part holds its new list. A look into the old one may be used no more, told once where its line moved
+// that away, as a swap does.
+void BodyChecker::noteListGiven(const Place& place, base::Span span, bool movedAway) {
     if (!movedAway) {
-        cutLooksInto(placeOfVariable(local), FlowEvent::By::replaced, span);
+        cutLooksInto(placeOfPart(place), FlowEvent::By::replaced, span);
     }
     // A look stays the look it was, its place now holding another list.
-    if (!body().locals[program::LocalId{.value = local}].isLook) {
-        noteListMade(local, span);
+    if (!body().locals[program::LocalId{.value = place.local}].isLook) {
+        noteListMade(place, span);
     }
 }
 
-void BodyChecker::reportUsedAfterMove(const FlowEvent& move, base::Span use) {
+void BodyChecker::reportUsedAfterMove(const FlowEvent& move, const FlowEvent& use) {
     const std::string_view name = context.textOf(move.span);
-    const std::string_view to = context.names.text(body().locals[program::LocalId{.value = move.with}].name);
     const std::uint32_t line = context.lineOf(move.span.start);
     // Used above the move, or by the move itself: in the loop's next round.
-    const bool nextRound = use.start.value <= move.span.start.value;
+    const bool nextRound = use.span.start.value <= move.span.start.value;
     std::string moved;
     std::string copied = std::format("{}.copy()", name);
     switch (move.into) {
     case MovedInto::definition:
-        moved = std::format("to `{}`", to);
-        copied = std::format("{} := {}", to, copied);
+        moved = std::format("moved to `{}`", move.name);
+        copied = std::format("{} := {}", move.name, copied);
         break;
     case MovedInto::assignment:
-        moved = std::format("to `{}`", to);
-        copied = std::format("{} = {}", to, copied);
+        moved = std::format("moved to `{}`", move.name);
+        copied = std::format("{} = {}", move.name, copied);
         break;
     case MovedInto::namedList:
-        moved = std::format("into `{}`", to);
+        moved = std::format("moved into `{}`", move.name);
         break;
     case MovedInto::writtenList:
-        moved = "into a list";
+        moved = "moved into a list";
+        break;
+    case MovedInto::writtenTuple:
+        moved = "moved into a tuple";
+        break;
+    case MovedInto::structure:
+        moved = std::format("moved into a `{}`", move.name);
+        break;
+    case MovedInto::unpacking:
+        moved = "taken apart";
         break;
     }
-    context.report(diagnostics::Kind::usedAfterMove, use,
-                   std::format("`{}` was moved {} on line {}, {}", name, moved, line,
-                               nextRound ? "in an earlier round of the loop" : "so it can't be used any more"),
-                   {copyInstead(std::format("to keep both, copy it on line {}: `{}`", line, copied), move.span)});
+    if (use.sameLine) {
+        context.report(diagnostics::Kind::usedAfterMove, use.span,
+                       std::format("this reads `{}` after `{}` was {}, later on the same line",
+                                   context.textOf(use.span), name, moved),
+                       {copyInstead(std::format("to keep both, copy it: `{}.copy()`", name), move.span)});
+        return;
+    }
+    const std::string when = nextRound ? "in an earlier round of the loop" : "so it can't be used any more";
+    std::vector<diagnostics::Help> help = {
+        copyInstead(std::format("to keep both, copy it on line {}: `{}`", line, copied), move.span)};
+    if (use.path.size() >= move.path.size()) {
+        context.report(diagnostics::Kind::usedAfterMove, use.span,
+                       std::format("`{}` was {} on line {}, {}", name, moved, line, when), std::move(help));
+        return;
+    }
+    // The whole, or a part holding the one moved out.
+    help.push_back({.text = std::format("or give it a new one first: `{} = ...`", name)});
+    context.report(diagnostics::Kind::usedAfterMove, use.span,
+                   std::format("`{}` is incomplete: `{}` was {} on line {}{}",
+                               nameOfPlace({.variable = use.item, .path = use.path}), name, moved, line,
+                               nextRound ? ", " + when : ""),
+                   std::move(help));
 }
 
 } // namespace check

@@ -32,7 +32,6 @@ std::optional<std::string> notListedYet(const program::TypeTable& types, Type ty
         return "a list of functions isn't built yet";
     case BuiltKind::tuple:
     case BuiltKind::structure:
-        // None holds a list so far, so each is copied as its numbers are.
         return std::nullopt;
     case BuiltKind::nothing:
         break;
@@ -247,46 +246,86 @@ std::optional<ElementPlace> BodyChecker::elementPlace(const Operand& value) {
     return body().instructions[place.read].op == Op::listElement ? std::optional(place) : std::nullopt;
 }
 
-// The variable holding the element, to ask whether it may change, `grid` for `grid[1][0]`; or a value with no name.
+// The variable holding the element, to ask whether it may change, `grid` for `grid[1][0]` and `ship` for
+// `ship.points[0]`; or a value with no name.
 Operand BodyChecker::holderOf(const ElementPlace& place, base::Span span) {
     const program::Instruction* from = &body().instructions[place.read];
-    while (from->op == Op::listElement) {
+    while (from->op == Op::listElement || from->op == Op::tuplePart) {
         from = &body().instructions[program::InstructionId{.value = from->first}];
     }
-    if (from->op != Op::readLocal) {
+    if (from->op != Op::readLocal && from->op != Op::readPlace) {
         return {.kind = OperandKind::value, .span = span};
     }
-    return {.kind = OperandKind::local, .span = span, .type = from->type, .id = from->first};
+    return {.kind = OperandKind::local, .span = span, .type = typeOfLocal(from->first), .id = from->first};
 }
 
-// Where a variable's list is: its own, or inside another's for a look, as `row` after `row := grid[1]`.
-ListPlace BodyChecker::placeOfVariable(std::uint32_t local) {
-    if (const std::optional<ListPlace> under = listOfPlace(local)) {
-        return {.variable = under->variable, .depth = under->depth + 1};
+// The variable a value is, or is a part or an element of, if it may change.
+std::optional<std::uint32_t> BodyChecker::changeableHolder(const Operand& value) {
+    const std::optional<ElementPlace> element = elementPlace(value);
+    const Operand holder = element ? holderOf(*element, value.span) : value;
+    if (holder.kind != OperandKind::local && !holder.placeLocal) {
+        return std::nullopt;
     }
-    return {.variable = storageOf(local)};
+    const std::uint32_t local = holder.placeLocal.value_or(holder.id);
+    return roles[local] == LocalRole::variable ? std::optional(local) : std::nullopt;
 }
 
-// Where the list a variable or an element read is lies; none for one with no name.
+// Where a variable's value is: its own, or inside another's for a look, as `row` after `row := grid[1]`.
+ListPlace BodyChecker::placeOfVariable(std::uint32_t local) {
+    const auto look = lookPlaces.find(local);
+    return look == lookPlaces.end() ? ListPlace{.variable = storageOf(local)} : look->second;
+}
+
+ListPlace BodyChecker::placeOfPart(const Place& place) {
+    ListPlace part = placeOfVariable(place.local);
+    part.path.append_range(place.path);
+    return part;
+}
+
+// Where a list, or a value holding some, lies: a variable's, a part's or an element's; none for one with no name.
 std::optional<ListPlace> BodyChecker::placeOfList(const Operand& list) {
     if (list.kind == OperandKind::local) {
         return placeOfVariable(list.id);
     }
+    if (list.placeLocal) {
+        return placeOfPart({.local = *list.placeLocal, .path = list.placePath});
+    }
     if (list.kind != OperandKind::value) {
         return std::nullopt;
     }
-    std::uint32_t depth = 0;
+    // Innermost first.
+    std::vector<std::uint32_t> steps;
     const program::Instruction* from = &body().instructions[program::InstructionId{.value = list.id}];
-    while (from->op == Op::listElement) {
-        ++depth;
+    while (from->op == Op::listElement || from->op == Op::tuplePart) {
+        steps.push_back(from->op == Op::tuplePart ? from->second : ListPlace::anElement);
         from = &body().instructions[program::InstructionId{.value = from->first}];
     }
-    if (from->op != Op::readLocal) {
+    if (from->op != Op::readLocal && from->op != Op::readPlace) {
         return std::nullopt;
     }
     ListPlace place = placeOfVariable(from->first);
-    place.depth += depth;
+    if (from->op == Op::readPlace) {
+        place.path.append_range(pathAt(from->second));
+    }
+    place.path.insert(place.path.end(), steps.rbegin(), steps.rend());
     return place;
+}
+
+// The place as it is written, `ship.points` or `pair[0]`, up to the first list it lies in: `grid` for `grid[1]`.
+std::string BodyChecker::nameOfPlace(const ListPlace& place) {
+    const program::Local& local = body().locals[program::LocalId{.value = place.variable}];
+    std::string name(context.names.text(local.name));
+    Type type = local.type;
+    for (const std::uint32_t part : place.path) {
+        if (part == ListPlace::anElement) {
+            break;
+        }
+        const program::BuiltType& shape = context.program.types.shape(type);
+        name +=
+            shape.names.empty() ? std::format("[{}]", part) : std::format(".{}", context.names.text(shape.names[part]));
+        type = shape.parts[part];
+    }
+    return name;
 }
 
 // The local to change a list by, a variable's own or a look at a list inside one, `grid[0].append(1)`; or why it
@@ -299,7 +338,22 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::listToChange(const Operand
     if (const std::expected<void, ErrorCause> fine = refuseIfLooped(placeOfList(list).value(), call); !fine) {
         return std::unexpected(fine.error());
     }
-    return list.kind == OperandKind::local ? *variable : *lookedAt(list).placeLocal;
+    return list.kind == OperandKind::local ? *variable : lookAt(list);
+}
+
+// A nameless local lying where the value does: an element, a variable's part, or a part of an element.
+std::uint32_t BodyChecker::lookAt(const Operand& value) {
+    const Operand place = lookedAt(value);
+    if (place.placePath.empty()) {
+        return *place.placeLocal;
+    }
+    const program::LocalId local = addLocal({}, value.type, LocalRole::variable);
+    body().locals[local].isLook = true;
+    noteWaitingLook(local, value);
+    lookPlaces.emplace(local.value, placeOfPart({.local = *place.placeLocal, .path = place.placePath}));
+    lookHolders.emplace(local.value, place);
+    emit({.op = Op::lookAtPart, .first = local.value, .second = *place.placeLocal, .third = addPath(place.placePath)});
+    return local.value;
 }
 
 /*
@@ -316,10 +370,12 @@ Operand BodyChecker::lookedAt(const Operand& value) {
     const program::LocalId local = addLocal({}, read.type, LocalRole::variable);
     body().locals[local].isLook = true;
     noteWaitingLook(local, {.kind = OperandKind::value, .span = value.span, .id = place->read.value});
-    if (const std::optional<ListPlace> list =
-            placeOfList({.kind = OperandKind::value, .span = value.span, .id = read.first})) {
-        listUnder.emplace(local.value, *list);
+    const Operand list = {.kind = OperandKind::value, .span = value.span, .id = read.first};
+    if (std::optional<ListPlace> element = placeOfList(list)) {
+        element->path.push_back(ListPlace::anElement);
+        lookPlaces.emplace(local.value, std::move(*element));
     }
+    lookHolders.emplace(local.value, list);
     emit({.op = Op::lookAtElement, .first = local.value, .second = read.first, .third = read.second, .at = read.at});
     Operand look = value;
     look.placeLocal = local.value;
@@ -345,7 +401,7 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
         stored = *given;
         element.type = body().instructions[program::InstructionId{.value = target.id}].type;
     }
-    if (!stored && place.path.empty() && context.program.types.isList(element.type)) {
+    if (!stored && context.program.types.holdsList(element.type)) {
         replaceListElement(node, element, place, value);
         return;
     }
@@ -361,6 +417,7 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
               .second = read.second,
               .third = stored->value,
               .at = read.at});
+        checkHolder({.kind = OperandKind::value, .span = target.span, .id = read.first}, target.span);
         return;
     }
     const std::uint32_t look = *lookedAt(element).placeLocal;
@@ -368,12 +425,13 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
     checkChanged(look, place.path, false, target.span);
 }
 
-// `grid[1] = row`: the list there is freed and the new one moved in (the user's rule, docs/design/memory.md).
+// `grid[1] = row`, or `ships[1].points = row`: the list there is freed and the new one moved in (the user's rule,
+// docs/design/memory.md).
 void BodyChecker::replaceListElement(std::uint32_t node, const Operand& target, const ElementPlace& place,
                                      Operand value) {
     const std::string_view name = context.textOf(target.span);
     if (context.tokenKind(node) != lex::TokenKind::equal) {
-        listNotBuiltYet(target, "changing a whole list with arithmetic");
+        listNotBuiltYet(target, "changing ", " as a whole with arithmetic");
         return;
     }
     const ListPlace list = placeOfList(target).value();
@@ -386,10 +444,17 @@ void BodyChecker::replaceListElement(std::uint32_t node, const Operand& target, 
                      std::format("`{}` is {}, but this is {}", name, describe(target.type), describeOperand(value)));
         return;
     }
-    const program::InstructionId stored = own(value, target.type, MovedInto::namedList, list.variable);
+    const program::InstructionId stored = own(value, target.type, MovedInto::namedList, nameOfPlace(list));
     const program::Instruction read = body().instructions[place.read];
-    emit({.op = Op::setListElement, .first = read.first, .second = read.second, .third = stored.value, .at = read.at});
     cutLooksInto(list, FlowEvent::By::replaced, target.span);
+    if (!place.path.empty()) {
+        const std::uint32_t look = *lookedAt(target).placeLocal;
+        writeTo({.local = look, .path = place.path}, stored);
+        checkChanged(look, place.path, false, target.span);
+        return;
+    }
+    emit({.op = Op::setListElement, .first = read.first, .second = read.second, .third = stored.value, .at = read.at});
+    checkHolder({.kind = OperandKind::value, .span = target.span, .id = read.first}, target.span);
 }
 
 namespace {
@@ -473,6 +538,7 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
         if (*given) {
             emit({.op = Op::appendToList, .first = *local, .second = (*given)->value, .at = span.start});
             noteResized(*local, span);
+            checkChanged(*local, {}, false, span);
             return {.kind = OperandKind::nothing, .span = span};
         }
     }
@@ -485,9 +551,11 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
                               describeOperand(value));
         return Operand::broken(reportMisfit(value, element, list.span, message));
     }
-    const program::InstructionId stored = own(value, element, MovedInto::namedList, placeOfVariable(*local).variable);
+    const program::InstructionId stored =
+        own(value, element, MovedInto::namedList, nameOfPlace(placeOfVariable(*local)));
     emit({.op = Op::appendToList, .first = *local, .second = stored.value, .at = span.start});
     noteResized(*local, span);
+    checkChanged(*local, {}, false, span);
     return {.kind = OperandKind::nothing, .span = span};
 }
 
@@ -545,10 +613,12 @@ Operand BodyChecker::callRoomMethod(const Operand& callee, const std::vector<Ope
     }
     emit({.op = method == ListMethod::clear ? Op::clearList : Op::shrinkList, .first = *local, .at = span.start});
     noteResized(*local, span);
+    checkChanged(*local, {}, false, span);
     return {.kind = OperandKind::nothing, .span = span};
 }
 
-// `xs.copy()`, the one way a list is copied (the user's rule, docs/design/memory.md): of any list, changing none.
+// `xs.copy()`, the one way a list, or a tuple or struct holding some, is copied (the user's rule,
+// docs/design/memory.md): of any, changing none.
 Operand BodyChecker::callCopy(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
     if (const std::expected<void, ErrorCause> fine = unnamedArguments("copy", callee, arguments, 0); !fine) {
         return Operand::broken(fine.error());
@@ -608,12 +678,25 @@ Operand BodyChecker::callLength(const Operand& callee, const std::vector<Operand
     return valueOperand(listLength(list), Type::i64, callSpan);
 }
 
-// A list met where only a fresh one or a look at a variable's is built so far: told, with what waits.
-std::optional<ErrorCause> BodyChecker::listNotBuiltYet(const Operand& value, std::string_view what) {
-    if (!typeOf(value) || !context.program.types.isList(value.type)) {
+// A list, or a value holding one, met where that isn't built yet: told, the two texts going round what it is, as in
+// "passing a struct holding a list to a function".
+std::optional<ErrorCause> BodyChecker::listNotBuiltYet(const Operand& value, std::string_view before,
+                                                       std::string_view after) {
+    if (!holdsList(value)) {
         return std::nullopt;
     }
-    return context.reportError(diagnostics::Kind::notBuiltYet, value.span, std::format("{} isn't built yet", what));
+    const program::TypeTable& types = context.program.types;
+    const std::string_view what = types.isList(value.type)     ? "a list"
+                                  : types.isStruct(value.type) ? "a struct holding a list"
+                                                               : "a tuple holding a list";
+    return context.reportError(diagnostics::Kind::notBuiltYet, value.span,
+                               std::format("{}{}{} isn't built yet", before, what, after));
+}
+
+// Whether it is a list, or a tuple or struct with one in it, which is moved, and copied only by `.copy()`.
+bool BodyChecker::holdsList(const Operand& value) const {
+    const std::optional<Type> type = typeOf(value);
+    return type && context.program.types.holdsList(*type);
 }
 
 } // namespace check

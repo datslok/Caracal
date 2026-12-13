@@ -3,6 +3,7 @@
 #include "build_helpers.h"
 
 #include <string>
+#include <tuple>
 
 // Structs holding lists (docs/design/memory.md): moved, copied only by `.copy()`, freed after their last use, and a
 // list taken out of a field. Every program runs on a checked heap, which finds a list never freed, freed twice, or
@@ -273,4 +274,190 @@ print(ship, 5, decimals = 2)
 )"),
                 "Mesh(id = 1, points = [0.0, 1.0, 2.0, ..., 57.0, 58.0, 59.0] (60 elements))\n" + whole + "])\n" +
                     "Mesh(id = 1, points = [0.00, 1.00, 2.00, ..., 57.00, 58.00, 59.00] (60 elements)) 5\n");
+}
+
+// A tuple holding a list is moved and copied as a struct is; unpacked, its lists go to the new names.
+TEST(aTupleHoldsAList) {
+    CHECK_EQUAL(outputAtEveryLimit("tupleList", R"(xs := [1, 2]
+pair := (xs, 1.5)
+pair[0].append(3)
+print(pair, len(pair[0]), pair[0][last], pair[1])
+named := (low := [0.5], high := 7)
+named.low = [1, 2]
+named.high += 1
+print(named)
+moved := pair
+again := moved.copy()
+again[0][0] = 9
+print(moved, again)
+low, n := named
+low.append(n)
+print(low, n)
+a, (b, _), c := ([1], ([2.5], [3]), 4)
+print(a, b, c)
+a, b = [5], [6.5]
+print(a, b)
+wide: (List[f64], f64) = ([1, 2], 3)
+u: (List[i64], i64) = ([4], 5)
+wider: (List[i64], f64) = u
+print(wide, wider)
+rows, count := ([7, 8], 2)
+rows, count = ([9], 3)
+print(rows, count, len(([1, 2], 1)[0]))
+)"),
+                R"(([1, 2, 3], 1.5) 3 3 1.5
+(low := [1.0, 2.0], high := 8)
+([1, 2, 3], 1.5) ([9, 2, 3], 1.5)
+[1.0, 2.0, 8.0] 8
+[1] [2.5] 4
+[5] [6.5]
+([1.0, 2.0], 3.0) ([4], 5.0)
+[9] 3 2
+)");
+}
+
+// Freed with the list, and each changed, replaced and looked at where it lies.
+TEST(aListHoldsStructsWithLists) {
+    CHECK_EQUAL(outputAtEveryLimit("listOfStructLists", mesh + R"(ships := [Mesh(1, [1.5]), Mesh(2)]
+third := Mesh(3, [3])
+ships.append(third)
+ships[1].points.append(2)
+ships[1].points[0] += 0.5
+ships[0].points = [7]
+ships[2].id = 9
+print(ships[1], ships[1].points[0], len(ships[0].points))
+ships[0] = Mesh(4, [4])
+for ship in ships:
+    print(ship.id, ship.points)
+for ship in mut ships:
+    ship.points.append(0)
+for point in mut ships[0].points:
+    point += 1
+first := ships[0]
+print(first.points[0], first.id)
+second := mut ships[1]
+second.points.clear()
+second.points = [8, 8]
+points := mut ships[2].points
+points.append(5)
+print(ships)
+copied := ships.copy()
+copied[0].points[0] = 0
+alone := ships[1].copy()
+ships.clear()
+print(len(ships), copied[0], alone)
+for n in 0 ..< 20:
+    ships.append(Mesh(n, [n -> f64]))
+print(ships[19])
+pairs := [([1, 2], 0.5)]
+pairs[0][0].append(3)
+pairs.append(([4], 1))
+print(pairs)
+)"),
+                R"(Mesh(id = 2, points = [2.5]) 2.5 1
+4 [4.0]
+2 [2.5]
+9 [3.0]
+5.0 4
+[
+    Mesh(id = 4, points = [5.0, 1.0]),
+    Mesh(id = 2, points = [8.0, 8.0]),
+    Mesh(id = 9, points = [3.0, 0.0, 5.0])
+]
+0 Mesh(id = 4, points = [0.0, 1.0]) Mesh(id = 2, points = [8.0, 8.0])
+Mesh(id = 19, points = [19.0])
+[([1, 2, 3], 0.5), ([4], 1.0)]
+)");
+}
+
+// A struct's `check` may read its lists, and runs after any change in them, also far inside.
+TEST(aCheckReadsAStructsList) {
+    const std::string curve = R"(Curve := struct
+    xs: List[f64]
+    ys: List[f64]
+    check len(xs) == len(ys)
+
+World := struct
+    curves: List[Curve]
+    check len(curves) < 3
+
+world := World([Curve([1], [2]), Curve([], [])])
+)";
+    CHECK_EQUAL(outputAtEveryLimit("structListCheck", curve + R"(world.curves[0].xs[0] = 5
+world.curves[1] = Curve([1, 2], [3, 4])
+print(world)
+)"),
+                R"(World(curves = [Curve(xs = [5.0], ys = [2.0]), Curve(xs = [1.0, 2.0], ys = [3.0, 4.0])])
+)");
+    for (const auto& [name, change, line] :
+         {std::tuple("structListCheckInside", "world.curves[0].xs.append(1)",
+                     "error at run time: check failed: len(xs) == len(ys)"),
+          std::tuple("structListCheckOuter", "world.curves.append(Curve([], []))",
+                     "error at run time: check failed: len(curves) < 3"),
+          std::tuple("structListCheckLook", "xs := mut world.curves[1].xs\nxs.append(1)",
+                     "error at run time: check failed: len(xs) == len(ys)"),
+          std::tuple("structListCheckField", "world.curves[0].xs = [1, 2]",
+                     "error at run time: check failed: len(xs) == len(ys)")}) {
+        const ProgramRun run = buildAndRun(name, curve + change + "\nprint(7)\n");
+        CHECK_EQUAL(run.output, "");
+        CHECK_EQUAL(run.errors.substr(0, run.errors.find('\n')), line);
+        CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    }
+}
+
+// Values nothing names, read and looped over, and a look's field given to a `mut` parameter.
+TEST(aStructsListIsReadWhereItIsMade) {
+    CHECK_EQUAL(outputAtEveryLimit("structListFresh", mesh + R"(bump(id: mut i64) := id += 1
+grow(x: mut f64) := x += 1
+for x in Mesh(1, [3, 4]).points:
+    print(x)
+for x in [Mesh(1, [5])][0].points:
+    print(x)
+for m in [Mesh(1, [6]), Mesh(2)]:
+    print(m)
+xs := Mesh(1, [7]).points
+xs.append(8)
+print(xs, Mesh(9, [9]).copy().points[0])
+m := Mesh(1, [1.5])
+ms := [m.copy(), m]
+bump(ms[1].id)
+grow(ms[1].points[0])
+print(ms)
+)"),
+                R"(3.0
+4.0
+5.0
+Mesh(id = 1, points = [6.0])
+Mesh(id = 2, points = [])
+[7.0, 8.0] 9.0
+[Mesh(id = 1, points = [1.5]), Mesh(id = 2, points = [2.5])]
+)");
+}
+
+// A list of a blank's type waits, but a blank may be a list, and a part lends its list.
+TEST(listsInStructsWithBlanksAndParts) {
+    CHECK_EQUAL(outputAtEveryLimit("structListBlank", mesh + R"(Pair[T] := struct
+    first: T
+    second: T
+    tags: List[i64] = []
+
+Ship := struct
+    use mesh: Mesh
+    speed: f64
+
+xs := [1.5]
+pair := Pair(xs, [2.5])
+pair.first.append(3)
+pair.tags.append(4)
+print(pair, Pair(1, 2.5))
+ship := Ship(Mesh(1, [1]), 2)
+ship.points.append(2)
+print(ship, ship.points[0])
+other := Ship(id = 3, points = [5], speed = 1)
+print(other)
+)"),
+                R"(Pair(first = [1.5, 3.0], second = [2.5], tags = [4]) Pair(first = 1.0, second = 2.5, tags = [])
+Ship(mesh = Mesh(id = 1, points = [1.0, 2.0]), speed = 2.0) 1.0
+Ship(mesh = Mesh(id = 3, points = [5.0]), speed = 1.0)
+)");
 }

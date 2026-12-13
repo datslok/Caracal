@@ -12,7 +12,8 @@ namespace program {
 
 namespace {
 
-// A list's number in its body, counted in the order the lists are made.
+// A list's number in its body, counted in the order the lists are made. A tuple or struct holding lists counts as one,
+// its lists made, moved and freed with it (TypeTable::holdsList).
 using Item = std::uint32_t;
 
 // A set of lists as bits, so the sets two paths need are joined 64 lists at a time.
@@ -65,8 +66,8 @@ public:
           live(0) {}
 
     LastUses find() {
-        const bool any = std::ranges::any_of(
-            function.instructions, [](const Instruction& instruction) { return instruction.op == Op::makeList; });
+        const bool any = std::ranges::any_of(function.instructions,
+                                             [this](const Instruction& instruction) { return makes(instruction); });
         if (!any) {
             return {};
         }
@@ -101,8 +102,21 @@ private:
         return function.instructions[InstructionId{.value = index}];
     }
 
-    bool isList(Type type) const {
-        return program.types.isList(type);
+    bool holdsList(Type type) const {
+        return program.types.holdsList(type);
+    }
+
+    // Whether the instruction's value is a new list, or holds some, which nothing owns yet.
+    bool makes(const Instruction& instruction) const {
+        switch (instruction.op) {
+        case Op::makeList:
+        case Op::copyList:
+        case Op::makeTuple:
+        case Op::call:
+            return holdsList(instruction.type);
+        default:
+            return false;
+        }
     }
 
     bool isLook(std::uint32_t local) const {
@@ -111,15 +125,17 @@ private:
 
     // `xs := ...` or `xs = ...` of a list; through a look, the list changed is one inside another, which owns it.
     bool givesVariableList(const Instruction& instruction) const {
-        return instruction.op == Op::writeLocal && isList(at(instruction.second).type) && !isLook(instruction.first);
+        return instruction.op == Op::writeLocal && holdsList(at(instruction.second).type) && !isLook(instruction.first);
     }
 
-    // Calls `visit` with each value an instruction keeps, a list among them then belonging to a variable or to the list
-    // it is put in, not to its own value.
+    // Calls `visit` with each value an instruction keeps or gives away, a list among them then belonging to a variable,
+    // to what it is put in or to the caller, not to its own value. A filler puts what it is given in the struct it
+    // builds.
     template <typename Visit>
     void eachKept(const Instruction& instruction, Visit visit) const {
         switch (instruction.op) {
         case Op::writeLocal:
+        case Op::writePlace:
         case Op::appendToList:
             visit(instruction.second);
             return;
@@ -127,8 +143,13 @@ private:
             visit(instruction.third);
             return;
         case Op::makeList:
-            for (std::uint32_t element = 0; element < instruction.second; ++element) {
-                visit(program.arguments[instruction.first + element].value);
+        case Op::makeTuple:
+        case Op::returnValue:
+            eachOperand(program, instruction, visit);
+            return;
+        case Op::call:
+            if (program.functions[FunctionId{.value = instruction.first}].fillsDefaults) {
+                eachOperand(program, instruction, visit);
             }
             return;
         default:
@@ -147,8 +168,7 @@ private:
         itemsOfValue.assign(count, {});
         for (std::uint32_t index = 0; index < count; ++index) {
             const Instruction& instruction = at(index);
-            const bool makes = instruction.op == Op::makeList || instruction.op == Op::copyList;
-            if (makes && !isKept[index]) {
+            if (makes(instruction) && !isKept[index]) {
                 itemsOfValue[index] = {newItem({.made = {.value = index}})};
             } else if (givesVariableList(instruction)) {
                 const LocalId storage = function.locals[LocalId{.value = instruction.first}].storage;
@@ -157,6 +177,8 @@ private:
                 }
             } else if (instruction.op == Op::lookAtElement) {
                 itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
+            } else if (instruction.op == Op::lookAtPart) {
+                itemsOfLocal[instruction.first] = ofLocal(instruction.second);
             } else if (instruction.op == Op::forStart && isLook(instruction.first)) {
                 itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
             } else {
@@ -171,7 +193,7 @@ private:
     std::vector<Item> lyingIn(const Instruction& instruction) const {
         // A `mut` parameter is given a place whatever its type.
         const bool isPlace =
-            isList(instruction.type) || program.types.hasParts(instruction.type) || instruction.op == Op::addressOf;
+            holdsList(instruction.type) || program.types.hasParts(instruction.type) || instruction.op == Op::addressOf;
         if (!isPlace) {
             return {};
         }
@@ -221,6 +243,7 @@ private:
         switch (instruction.op) {
         case Op::readLocal:
         case Op::takeLocal:
+        case Op::takePlace:
         case Op::readPlace:
         case Op::addressOf:
         case Op::writeLocal:
@@ -230,6 +253,11 @@ private:
         case Op::clearList:
         case Op::shrinkList:
             for (const Item item : ofLocal(instruction.first)) {
+                visit(item);
+            }
+            return;
+        case Op::lookAtPart:
+            for (const Item item : ofLocal(instruction.second)) {
                 visit(item);
             }
             return;
@@ -329,14 +357,10 @@ private:
             }
             use(index);
             return;
-        case Op::makeList:
-        case Op::copyList:
-            if (!itemsOfValue[index].empty()) {
+        default:
+            if (makes(instruction) && !itemsOfValue[index].empty()) {
                 make(index, itemsOfValue[index].front());
             }
-            use(index);
-            return;
-        default:
             use(index);
             return;
         }

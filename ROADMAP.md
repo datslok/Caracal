@@ -449,11 +449,13 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
         - [x] Decided: a list can be taken out of a field not used afterwards (memory.md): `struct-list-fields`
         - [x] Tests: built, changed, moved, copied, looked at, a list taken out, at every limit for large structs
-        - [ ] A struct with a list field: built, read, changed, printed, freed after its last use; `[]` a default
-        - [ ] Moved by `b := a` and `a = b`, copied by `.copy()`, every list inside too; used after its move an error
-        - [ ] A list taken out of a field, the other fields still usable, the struct whole again once it is refilled
-        - [ ] Tuples holding lists, unpacked too
-        - [ ] Lists of such structs and tuples, with looks at their elements; the random programs make them
+        - [x] A struct with a list field: built, read, changed, printed, freed after its last use; `[]` a default
+        - [x] Moved by `b := a` and `a = b`, copied by `.copy()`, every list inside too; used after its move an error
+        - [x] A list taken out of a field, the other fields still usable, the struct whole again once it is refilled
+        - [x] Tuples holding lists, unpacked too
+        - [x] Lists of such structs and tuples, with looks at their elements; the random programs make them
+        - [x] Fix: `print(xs, [xs])` printed `[]`, the list moved before it was read; now an error
+        - [ ] Planted bugs, each caught by the tests
     - [ ] A look named in every branch of an `if` and used after it, refused as not built so far (memory.md)
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)

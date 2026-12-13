@@ -28,6 +28,13 @@ void caracalPrintRows(const void* elements, Size length, Size elementBytes, Gath
     endList(text, ending);
 }
 
+void caracalPrintGathered(const void* value, GatherElement gather, int decimals, bool all, int ending,
+                          WriteOutput write) {
+    ListText text(write, all);
+    gather(value, decimals, &text);
+    endList(text, ending);
+}
+
 void caracalGatherList(ListText* text, const void* elements, Size length, Size elementBytes,
                        GatherElement gatherElement, int decimals) {
     const bool summary = text->cutsInside(length);

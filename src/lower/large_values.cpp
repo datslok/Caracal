@@ -83,9 +83,12 @@ private:
         const bool isLook =
             instruction.op == Op::lookAtElement ||
             (instruction.op == Op::forStart && function.locals[program::LocalId{.value = instruction.first}].isLook);
-        if (isLook) {
-            const std::optional<std::uint32_t> list = variableOf(instruction.second);
+        if (isLook || instruction.op == Op::lookAtPart) {
+            const std::optional<std::uint32_t> list =
+                isLook ? variableOf(instruction.second) : std::optional(storageOf(instruction.second));
             listOf[instruction.first] = list ? std::optional(listOf[*list].value_or(*list)) : std::nullopt;
+        } else if (instruction.op == Op::takePlace) {
+            noteChange(instruction.first, path(instruction.second), index, false);
         } else if (instruction.op == Op::writeLocal || instruction.op == Op::takeLocal) {
             // A list moved away may be freed by its new variable before an element read from it is stored.
             noteChange(instruction.first, {}, index, false);
@@ -112,13 +115,14 @@ private:
         return function.locals[program::LocalId{.value = local}].storage.value;
     }
 
-    // The storage of the variable a list was read from, itself or as one inside it, `grid[1][0]`: a change anywhere in
-    // a list of lists counts as one of it all.
+    // The storage of the variable a list was read from, itself or as one inside it, `grid[1][0]` or `ship.points`: a
+    // change anywhere in what the variable holds counts as one of it all.
     std::optional<std::uint32_t> variableOf(std::uint32_t list) const {
-        while (at(list).op == Op::listElement) {
+        while (at(list).op == Op::listElement || at(list).op == Op::tuplePart) {
             list = at(list).first;
         }
-        return at(list).op == Op::readLocal ? std::optional(storageOf(at(list).first)) : std::nullopt;
+        const bool isRead = at(list).op == Op::readLocal || at(list).op == Op::readPlace;
+        return isRead ? std::optional(storageOf(at(list).first)) : std::nullopt;
     }
 
     // A change through a look is one of its list, wherever in it: which element is known only as the program runs.
@@ -168,7 +172,7 @@ private:
     LargeValues found;
     // By the local whose storage it is.
     std::vector<std::vector<Change>> changes;
-    // Of a look: its list's storage.
+    // Of a look: the storage of the variable it lies in.
     std::vector<std::optional<std::uint32_t>> listOf;
 };
 
