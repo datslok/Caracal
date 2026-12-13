@@ -44,6 +44,7 @@ The last line is where the ball landed, beside where the formula v² sin(2θ) / 
 - **Written like maths:** `x := 5` says "x is defined as 5", and `square(x) := x²` is f(x) ≔ x². `1 .. n` counts 1, 2, …, n, and `0 < x ≤ 1`, `x ∈ 0 .. 10`, `√(x)` and `θ` mean what they mean on paper. Every symbol has a plain way to type it: `<=`, `in`, `sqrt`.
 - **Honest numbers:** a whole number that grows too large for its type stops the program with a message. It never quietly becomes a wrong one.
 - **Correctly rounded maths:** `sin`, `cos` and `^` give the decimal nearest to the true answer.
+- **No garbage collector, and nothing to free by hand:** every list has one owner, and its memory is given back right after its last use. So a game never pauses to tidy up.
 - **Small programs:** `print(42)` becomes an 8 KB `.exe` that needs no C library.
 - **Messages that help:** Caracal checks the whole program before it runs, points at each mistake and suggests a fix where it can:
 
@@ -94,14 +95,11 @@ Short lessons, one page each, with programs to predict and then run. To run them
 
 Caracal is young: good for small programs with numbers, not yet for a game.
 
-- **Works today, on Windows:** whole numbers and decimals of every size from `i8` to `f64`, variables and constants, `if` and loops, functions with default and named arguments, functions as values (`x => x^2`), tuples, structs with methods and operators of their own, a struct lending another's fields and methods (`use motion: Body`), interfaces, functions and structs with a blank (`Pair[T]`), intervals, the everyday maths functions, and tables of numbers.
-- **Next:** lists and text, with a thousand particles bouncing in a box as the goal.
+- **Works today, on Windows:** whole numbers and decimals of every size from `i8` to `f64`, variables and constants, `if` and loops, functions with default and named arguments, functions as values (`x => x^2`), tuples, structs with methods and operators of their own, a struct lending another's fields and methods (`use motion: Body`), interfaces, functions and structs with a blank (`Pair[T]`), intervals, the everyday maths functions, tables of numbers, and lists that grow, of numbers, structs or other lists (`print(grid, aligned = true)` lines up the columns).
+- **Next:** structs that hold lists, lists given to functions, random numbers and text, with a thousand particles bouncing in a box as the goal.
 - **Later:** modules, whole-array maths, plotting, then Linux and ClowderOS.
 
-Two big ideas are decided but not built:
-
-- **Memory without a garbage collector.** Every value has one owner, and is freed when its owner is done with it. So there are no pauses in the middle of a game, and nothing to free by hand.
-- **Whole-array maths and plots.** This pendulum is the goal, and doesn't run yet:
+One big idea is decided but not built: **whole-array maths and plots.** This pendulum is the goal, and doesn't run yet:
 
 ```
 # Damped pendulum: a quick look
