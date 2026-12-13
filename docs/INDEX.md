@@ -61,6 +61,7 @@
 | [research/BLANKS_IN_FUNCTION_TYPES.md](research/BLANKS_IN_FUNCTION_TYPES.md) | A `T` in a function's type, `f: () -> T`: a `T` that is nothing, an unnamed function first; Rust, Swift, Kotlin, C++, TypeScript |
 | [research/EMBEDDING.md](research/EMBEDDING.md) | `use Body`: Go, Odin, Jai, Zig, Kotlin, V, C11; clashes, interfaces, the part's name, building |
 | [research/STRUCT_BLANKS.md](research/STRUCT_BLANKS.md) | Structs with a blank, `Pair[T]`: how others build them, and the plan |
+| [research/LIST_BRANCHES.md](research/LIST_BRANCHES.md) | A list started empty in one branch, its type known from another or after the `if`: Rust, Swift, Caracal today |
 | [research/LOOKS.md](research/LOOKS.md) | Changing a plain loop's variable in seven languages, how long a look lasts in Hylo, when a changed struct is checked again |
 | [research/LISTS.md](research/LISTS.md) | Building `List[T]`: layout, growth, memory with no C library, index checks, literals, freeing, leak reports, printing, bools |
 | [research/LIST_ROOM.md](research/LIST_ROOM.md) | A list's room in eight languages: `reserve` a total or more, exact or rounded, `clear`, shrinking |
