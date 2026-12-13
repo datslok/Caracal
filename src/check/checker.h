@@ -633,6 +633,15 @@ struct FlowEvent {
 struct CopiedPart {
     base::Span value;
     std::optional<std::uint32_t> holder;
+    // Where a look's `mut` is written, if it has one.
+    std::optional<base::Position> mutAt = std::nullopt;
+};
+
+// A name given in every branch of an `if`, a look in one of them at least, as it is after the `if` (branch_looks.cpp):
+// each branch's local, which may be such a one itself.
+struct PickedLook {
+    base::Position ifAt;
+    std::vector<std::uint32_t> branches;
 };
 
 // An element read from a list, or a part of it: the Op::listElement, and the parts' numbers leading from it.
@@ -946,6 +955,8 @@ private:
         // `for p in mut ps`.
         bool changesElements = false;
         std::uint32_t nestedIfs = 0;
+        // An `if`'s: how many locals there were before it.
+        std::uint32_t localsBefore = 0;
         bool hasElse = false;
         bool allBranchesReturn = true;
         std::vector<std::vector<std::pair<base::NameId, Binding>>> branches = {};
@@ -1009,7 +1020,7 @@ private:
     std::uint32_t loopLocal(TypeRead element, bool ignored);
     std::expected<void, ErrorCause> elementsChangeable(const Operand& over);
     diagnostics::Reported reportLoopVariable(std::uint32_t local, base::Span span, std::string_view changer);
-    const Frame* loopOver(const ListPlace& list) const;
+    const Frame* loopOver(const ListPlace& list);
     std::string loopedText(const ListPlace& changed, const ListPlace& looped);
     std::expected<void, ErrorCause> refuseIfLooped(const ListPlace& list, base::Span span);
     bool refuseIfReplacedInLoop(const ListPlace& list, base::Span span);
@@ -1320,7 +1331,7 @@ private:
     diagnostics::Reported reportUncalledMethod(const Operand& method);
     std::optional<std::uint32_t> methodNamed(program::Type type, base::NameId name) const;
     void readWaitingVariables();
-    std::optional<std::uint32_t> listChanged(const Operand& argument);
+    std::vector<std::uint32_t> listsChanged(const Operand& argument);
     std::expected<void, ErrorCause> mutArgumentsApart(const FunctionInfo& called, const OrderedArguments& arguments);
     program::InstructionId addressOf(const Operand& argument);
     std::optional<diagnostics::Help> mutHelp(base::NameId name) const;
@@ -1468,13 +1479,25 @@ private:
     // changed_since.cpp
     void warnOfChangesSinceMade();
     // looks.cpp: `p := mut ps[3]`, and what a look's or a changed copy's later use says.
-    void defineLook(const Operand& binding, const Operand& value);
+    void defineLook(const Operand& binding, const Operand& value, base::Position mutAt);
     std::expected<std::uint32_t, ErrorCause> lookHolder(const Operand& value);
     void defineRow(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
     diagnostics::Reported reportLook(std::uint32_t local, base::Span span, std::string_view changer);
     void startLook(std::uint32_t local, Place place, base::Span span);
-    std::optional<ListPlace> listOfPlace(std::uint32_t local);
+    std::vector<ListPlace> listsAround(std::uint32_t local);
     std::uint32_t storageOf(std::uint32_t local);
+    // branch_looks.cpp: a look named in every branch of an `if`, after it.
+    bool pickLook(base::NameId name, const Frame& ended, const std::vector<program::LocalId>& locals,
+                  const Binding& first);
+    bool liesInListMadeSince(std::uint32_t local, std::uint32_t localsBefore);
+    std::vector<std::uint32_t> pickedFrom(std::uint32_t local) const;
+    std::vector<Place> everyPlace(const Place& place);
+    std::vector<ListPlace> everyPlace(const ListPlace& place);
+    bool mayHold(const ListPlace& outer, const ListPlace& inner);
+    diagnostics::Reported reportPickedLook(std::uint32_t local, base::Span span, std::string_view changer);
+    diagnostics::Reported reportPickedMoved(std::uint32_t local, const Operand& list);
+    std::expected<void, ErrorCause> refuseIfCheckUnknown(std::uint32_t local, base::Span span);
+    diagnostics::Reported reportNotAfterIf(const Partial& partial, std::string_view name, base::Span span);
     std::uint32_t nextInstruction();
     void noteNamed(std::uint32_t local, base::Span span);
     void notePartNamed(const Operand& whole, const std::vector<std::uint32_t>& path, base::Span span);
@@ -1671,9 +1694,9 @@ private:
     std::map<std::uint32_t, Operand> lookHolders = {};
     // By a value with no name a part was moved out of: the nameless variable it was given for that.
     std::map<std::uint32_t, std::uint32_t> takenApart = {};
-    // By a look that only reads, `row := grid[1]`: what it looks at, as written, and the variable holding that, if it
-    // may change.
-    std::map<std::uint32_t, CopiedPart> readRows = {};
+    // By a look: what it looks at, as written, and the variable holding that, if it may change.
+    std::map<std::uint32_t, CopiedPart> lookedParts = {};
+    std::map<std::uint32_t, PickedLook> pickedLooks = {};
     std::map<std::uint32_t, CopiedPart> copies = {};
     // What happens to the looks and copies, in order.
     std::vector<FlowEvent> flowEvents = {};

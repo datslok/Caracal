@@ -16,7 +16,7 @@ using program::Op;
 using program::Type;
 
 // `p := mut ps[3]`: the name stands for the element or the field itself.
-void BodyChecker::defineLook(const Operand& binding, const Operand& value) {
+void BodyChecker::defineLook(const Operand& binding, const Operand& value, base::Position mutAt) {
     statementReturns(false);
     const base::NameId name{.value = binding.id};
     if (!mayDefine(name, binding.span, nullptr)) {
@@ -40,7 +40,12 @@ void BodyChecker::defineLook(const Operand& binding, const Operand& value) {
     } else {
         local = newLocal(name, value.type, at, LocalRole::variable).value;
         body().locals[program::LocalId{.value = local}].isLook = true;
+        if (blocks.back().owner == BlockOwner::branch) {
+            // Only a look after the `if` needs to know where it is.
+            emit({.op = Op::lookAtPart, .first = local, .second = root, .third = addPath(place.placePath)});
+        }
     }
+    lookedParts.emplace(local, CopiedPart{.value = value.span, .holder = *holder, .mutAt = mutAt});
     startLook(local, {.local = root, .path = place.placePath}, binding.span);
 }
 
@@ -60,15 +65,18 @@ void BodyChecker::defineRow(const Operand& binding, const Operand& value, std::o
     const std::uint32_t local = lookAt(value);
     body().locals[program::LocalId{.value = local}].name = name;
     roles[local] = LocalRole::look;
-    readRows.emplace(local, CopiedPart{.value = value.span, .holder = holder});
+    lookedParts.emplace(local, CopiedPart{.value = value.span, .holder = holder});
     context.scopes.define(name, {.kind = BindingKind::local, .id = local, .definedAt = at});
     startLook(local, {.local = local}, binding.span);
 }
 
 // A look without `mut` only reads.
 diagnostics::Reported BodyChecker::reportLook(std::uint32_t local, base::Span span, std::string_view changer) {
+    if (pickedLooks.contains(local)) {
+        return reportPickedLook(local, span, changer);
+    }
     const std::string_view name = context.names.text(body().locals[program::LocalId{.value = local}].name);
-    const CopiedPart& looked = readRows.at(local);
+    const CopiedPart& looked = lookedParts.at(local);
     const std::string_view at = context.textOf(looked.value);
     std::vector<diagnostics::Help> help;
     if (looked.holder) {
@@ -108,14 +116,21 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::lookHolder(const Operand& 
 // The look is in reach from here on; another into the same list, or at the same field, may be used no more.
 void BodyChecker::startLook(std::uint32_t local, Place place, base::Span span) {
     flowEvents.push_back({.at = nextInstruction(), .kind = FlowEvent::Kind::starts, .item = local, .span = span});
-    const std::optional<ListPlace> list = listOfPlace(place.local);
-    const ListPlace lies = placeOfPart(place);
+    const std::vector<ListPlace> lists = listsAround(place.local);
+    const std::vector<ListPlace> lies = everyPlace(placeOfPart(place));
     const auto changes = [&](std::uint32_t look) { return roles[look] == LocalRole::variable; };
     for (const std::uint32_t other : openLooks) {
         const Place& earlier = looks.at(other);
         const bool anyChanges = changes(local) || changes(other);
-        const bool samePlace = earlier == place || (anyChanges && !lies.inList() && placeOfPart(earlier) == lies);
-        const bool sameList = list && anyChanges && earlier.local != place.local && listOfPlace(earlier.local) == list;
+        const bool samePlace =
+            earlier == place ||
+            (anyChanges && std::ranges::any_of(everyPlace(placeOfPart(earlier)), [&](const ListPlace& one) {
+                 return !one.inList() && std::ranges::contains(lies, one);
+             }));
+        const bool sameList = anyChanges && earlier.local != place.local &&
+                              std::ranges::any_of(listsAround(earlier.local), [&](const ListPlace& list) {
+                                  return std::ranges::contains(lists, list);
+                              });
         if (samePlace || sameList) {
             flowEvents.push_back({.at = nextInstruction(),
                                   .kind = FlowEvent::Kind::changes,
@@ -129,15 +144,17 @@ void BodyChecker::startLook(std::uint32_t local, Place place, base::Span span) {
     openLooks.insert(local);
 }
 
-// The list a look lies in, the innermost; none for a variable's own, or a part of one.
-std::optional<ListPlace> BodyChecker::listOfPlace(std::uint32_t local) {
-    ListPlace place = placeOfVariable(local);
-    const auto last = std::ranges::find(place.path.rbegin(), place.path.rend(), ListPlace::anElement);
-    if (last == place.path.rend()) {
-        return std::nullopt;
+// The list a look lies in, the innermost; none for a variable's own, or a part of one; several where an `if` picked.
+std::vector<ListPlace> BodyChecker::listsAround(std::uint32_t local) {
+    std::vector<ListPlace> lists;
+    for (ListPlace& place : everyPlace(placeOfVariable(local))) {
+        const auto last = std::ranges::find(place.path.rbegin(), place.path.rend(), ListPlace::anElement);
+        if (last != place.path.rend()) {
+            place.path.erase(std::prev(last.base()), place.path.end());
+            lists.push_back(std::move(place));
+        }
     }
-    place.path.erase(std::prev(last.base()), place.path.end());
-    return place;
+    return lists;
 }
 
 std::uint32_t BodyChecker::storageOf(std::uint32_t local) {
@@ -206,7 +223,12 @@ void BodyChecker::noteResized(std::uint32_t list, base::Span span) {
 void BodyChecker::cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Span span) {
     for (const std::uint32_t look : openLooks) {
         const ListPlace lies = placeOfPart(looks.at(look));
-        if (list.holds(lies) && (by == FlowEvent::By::holderMoved || lies != list)) {
+        const bool cuts = std::ranges::any_of(everyPlace(list), [&](const ListPlace& changed) {
+            return std::ranges::any_of(everyPlace(lies), [&](const ListPlace& one) {
+                return changed.holds(one) && (by == FlowEvent::By::holderMoved || one != changed);
+            });
+        });
+        if (cuts) {
             flowEvents.push_back({.at = nextInstruction(),
                                   .kind = FlowEvent::Kind::changes,
                                   .item = look,
@@ -221,10 +243,12 @@ void BodyChecker::cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Sp
 // A whole value is replaced, `ball = ...`: no look at a part of it may be used after (the user's rule).
 void BodyChecker::noteReplaced(const Place& replaced, base::Span span) {
     for (const std::uint32_t look : openLooks) {
-        const Place& place = looks.at(look);
-        const bool holds = storageOf(place.local) == storageOf(replaced.local) &&
-                           replaced.path.size() < place.path.size() &&
-                           std::ranges::equal(replaced.path, std::span(place.path).first(replaced.path.size()));
+        const bool holds = std::ranges::any_of(everyPlace(replaced), [&](const Place& whole) {
+            return std::ranges::any_of(everyPlace(looks.at(look)), [&](const Place& place) {
+                return storageOf(place.local) == storageOf(whole.local) && whole.path.size() < place.path.size() &&
+                       ListPlace::startsWith(place.path, whole.path);
+            });
+        });
         if (holds) {
             flowEvents.push_back({.at = nextInstruction(),
                                   .kind = FlowEvent::Kind::changes,
@@ -284,9 +308,18 @@ public:
     std::set<std::uint32_t> happens;
 
 private:
+    // Looks named in an `if`'s branches go on as the one after it, so what changed in a branch is remembered there.
+    std::uint32_t itemOf(std::uint32_t local) const {
+        program::LocalId item = function.locals[program::LocalId{.value = local}].storage;
+        while (function.locals[item].pickedAs) {
+            item = *function.locals[item].pickedAs;
+        }
+        return item.value;
+    }
+
     void take(std::uint32_t index) {
         const FlowEvent& event = events[index];
-        const std::uint32_t item = function.locals[program::LocalId{.value = event.item}].storage.value;
+        const std::uint32_t item = itemOf(event.item);
         std::set<std::uint32_t>& changes = now[item];
         const auto pathOf = [&](std::uint32_t change) -> const std::vector<std::uint32_t>& {
             return events[change].path;

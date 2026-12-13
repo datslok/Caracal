@@ -169,6 +169,120 @@ for n in 0 ..< 3:
 )");
 }
 
+// An `if` inside any branch, its look picked again by the outer one, then looked into by a third `if`.
+TEST(aPickedLookIsPickedAgain) {
+    CHECK_EQUAL(outputAtEveryLimit("branchLookAgain", ships + R"(grid := [[1.5], [2.5], [3.5]]
+fleet := Fleet(1, [4.5])
+for n in 0 ..< 4:
+    if n == 0:
+        row := mut grid[0]
+    else:
+        if n == 1:
+            row := mut grid[1]
+        else:
+            if n == 2:
+                row := mut fleet.speeds
+            else:
+                row := mut grid[2]
+    row.append(n -> f64)
+    for y in mut row:
+        y += 1
+    if n < 2:
+        x := mut row[0]
+    else:
+        x := mut row[last]
+    x *= 2
+    print(n, row, x)
+print(grid, fleet)
+)"),
+                R"(0 [5.0, 1.0] 5.0
+1 [7.0, 2.0] 7.0
+2 [5.5, 6.0] 6.0
+3 [4.5, 8.0] 8.0
+[[5.0, 1.0], [7.0, 2.0], [4.5, 8.0]] Fleet(id = 1, speeds = [5.5, 6.0])
+)");
+}
+
+// What is read through the look before a change by the variable's own name, or the other way, keeps its value, also
+// where a large struct is only an address.
+TEST(aPickedLookIsReadBeforeAChange) {
+    CHECK_EQUAL(outputAtEveryLimit("branchLookOrder", ships + R"(Pair := struct
+    first: Ship
+    second: Ship
+
+faster(ship: mut Ship) -> f64 :=
+    ship.speed += 1
+    return ship.speed
+pair := Pair(Ship(1, 10), Ship(2, 20))
+ships := [Ship(3, 30), Ship(4, 40)]
+for n in 0 ..< 2:
+    if n == 0:
+        p := mut pair.second
+    else:
+        p := mut ships[1]
+    print(p, faster(p), p)
+    print(p, faster(pair.second), p)
+    kept := p
+    p = Ship(9, 90)
+    print(kept, p)
+print(pair, ships)
+)"),
+                R"(Ship(name = 2, speed = 20.0) 21.0 Ship(name = 2, speed = 21.0)
+Ship(name = 2, speed = 21.0) 22.0 Ship(name = 2, speed = 22.0)
+Ship(name = 2, speed = 22.0) Ship(name = 9, speed = 90.0)
+Ship(name = 4, speed = 40.0) 41.0 Ship(name = 4, speed = 41.0)
+Ship(name = 4, speed = 41.0) 91.0 Ship(name = 4, speed = 41.0)
+Ship(name = 4, speed = 41.0) Ship(name = 9, speed = 90.0)
+Pair(first = Ship(name = 1, speed = 10.0), second = Ship(name = 9, speed = 91.0)) [Ship(name = 3, speed = 30.0), Ship(name = 9, speed = 90.0)]
+)");
+}
+
+// The same for a part of what was picked, changed by its whole path.
+TEST(aPickedLooksPartIsReadBeforeAChange) {
+    CHECK_EQUAL(outputAtEveryLimit("branchLookPart", ships + R"(Pair := struct
+    first: Ship
+    second: Ship
+
+Fours := struct
+    left: Pair
+    right: Pair
+
+faster(ship: mut Ship) -> f64 :=
+    ship.speed += 1
+    return ship.speed
+fours := Fours(Pair(Ship(1, 10), Ship(2, 20)), Pair(Ship(3, 30), Ship(4, 40)))
+if fours.left.first.name > 1:
+    pair := mut fours.left
+else:
+    pair := mut fours.right
+print(pair.first, faster(fours.right.first), pair.first)
+)"),
+                R"(Ship(name = 3, speed = 30.0) 31.0 Ship(name = 3, speed = 31.0)
+)");
+}
+
+// A change in a struct with checks is checked inside a branch, and by its own checks after the `if`.
+TEST(aPickedStructIsChecked) {
+    const std::string source = R"(Span := struct
+    low: f64
+    high: f64
+    check low <= high
+
+spans := [Span(1, 2), Span(3, 4)]
+if len(spans) > 5:
+    s := mut spans[0]
+else:
+    s := mut spans[1]
+s.high = 5
+print(s)
+s.low = 6
+print(s)
+)";
+    const ProgramRun run = buildAndRun("branchLookCheck", source);
+    CHECK_EQUAL(run.output, "Span(low = 3.0, high = 5.0)\n");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
 // One branch looks with `mut`, the other copies: after the `if` the name reads whichever it was.
 TEST(aLookBesideACopyIsReadAfterTheIf) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookCopy", ships + R"(xs := [1.5, 2.5]

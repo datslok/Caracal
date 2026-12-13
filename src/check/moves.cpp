@@ -71,6 +71,9 @@ std::optional<ErrorCause> BodyChecker::mayMove(Operand& list, const std::string&
 diagnostics::Reported BodyChecker::reportMovedOut(const Operand& list) {
     const std::string_view name = context.textOf(list.span);
     const std::optional<ListPlace> place = placeOfList(list);
+    if (place && !place->inList() && pickedLooks.contains(place->variable)) {
+        return reportPickedMoved(place->variable, list);
+    }
     const std::string why =
         !place || place->inList()
             ? std::format("`{}` belongs to the list it is in, so it can't be moved out", name)
@@ -186,7 +189,7 @@ void BodyChecker::noteStillRead(const ListPlace& moved) {
             continue;
         }
         const ListPlace place = placeOfList(waiting).value();
-        if (place.holds(moved) || moved.holds(place)) {
+        if (mayHold(place, moved) || mayHold(moved, place)) {
             flowEvents.push_back({.at = nextInstruction(),
                                   .kind = FlowEvent::Kind::uses,
                                   .item = moved.variable,

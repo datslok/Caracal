@@ -13,3 +13,34 @@ grid.append([1])
 other = [[1]]
 print(picked)
 grid.append([1])
+if len(grid) > 1:
+    row := mut grid[0]
+else:
+    row := mut other[0]
+x := mut row[0]
+# message at 1: looked-into: `row` still looks into `grid`, so `grid` can't change size here; `row` is used on line 18 (16)
+# help: do this after the last use of `row`
+# message at 1: looked-into: `x` still looks into `grid`, so `grid` can't change size here; `x` is used on line 19 (16)
+# help: do this after the last use of `x`
+grid.append([2])
+# message at 1: looked-into: `x` still looks into `row`, so `row` can't change size here; `x` is used on line 19 (13)
+# help: do this after the last use of `x`
+row.append(2)
+x += 1
+ball := (1.5, (2.5, 3.5))
+if len(grid) > 1:
+    part := mut ball[1]
+else:
+    part := mut ball[1]
+# message at 1: looked-into: `part` still looks into `ball`, so `ball` can't be replaced here; `part` is used on line 26 (4)
+# help: do this after the last use of `part`
+ball = (1.5, (2.5, 3.5))
+part[0] = 1
+if len(grid) > 1:
+    late := mut other[0]
+    # message at 5: looked-into: `late` still looks into `other`, so `other` can't change size here; `late` is used on line 32 (17)
+    # help: do this after the last use of `late`
+    other.append([3])
+else:
+    late := mut grid[0]
+print(late)

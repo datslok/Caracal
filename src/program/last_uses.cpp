@@ -184,6 +184,22 @@ private:
             } else {
                 itemsOfValue[index] = lyingIn(instruction);
             }
+            if (instruction.op == Op::lookAtElement || instruction.op == Op::lookAtPart) {
+                noteInPicked(instruction.first);
+            }
+        }
+    }
+
+    // The look after an `if` may lie in any list its branches' looks lie in.
+    void noteInPicked(std::uint32_t look) {
+        for (auto into = function.locals[LocalId{.value = look}].pickedAs; into;
+             into = function.locals[*into].pickedAs) {
+            std::vector<Item>& items = itemsOfLocal[into->value];
+            for (const Item item : itemsOfLocal[look]) {
+                if (!std::ranges::contains(items, item)) {
+                    items.push_back(item);
+                }
+            }
         }
     }
 

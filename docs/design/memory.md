@@ -62,7 +62,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   - The path rule's message (`looked-into`): "`b` still looks into `balls`, so `balls` can't change size here; `b` is used on line 11", with the help "do this after the last use of `b`"; in a loop, "used again on line 24, in the loop's next round". For a field: "so `ball` can't be replaced here". A position's element may still be replaced, `balls[0] = other`, as its numbers change in place.
   - The lost change (`lost-change`, a warning, once a copy): "`b` is a copy, so this change is lost: `b` is never read after it", with the fix `b := mut balls[i]` where that could change. Reading it only to change it again, `total += n`, is no read. A `mut` call that gives something back, `counted.next()`, is never warned about: its change was of use.
   - A look inside another, `v := mut p.velocity` beside `p`, is fine, as `p.velocity` written out is. Two names for the very same field, both used, are an error (`mut-overlap`).
-  - Not built yet, and said so: two looks changing one list at once; a look named in every branch of an `if` and used after it, with the help to choose the position first, `p := mut ps[i if c else j]`.
+  - Not built yet, and said so: two looks changing one list at once.
 - **Rule (the user's, Dec 13 2026): a look named in every branch of an `if` lives on after it, and where one branch has a value of its own, the name only reads after the `if`:**
 
   ```
@@ -75,6 +75,8 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   ```
 
   It may change after the `if` only when every branch says `mut`: `p := mut ships[0]` in one and `p := mut ships[1]` in the other, then `p.speed += 1`. Until its last use, every place it may look into is protected, and a list of its own is freed after it. **Why:** reading is the common case and costs nothing, so "this row, or a default" needs no copy ([research](../research/LOOKS.md)). Weighed: an error asking for `grid[0].copy()`, a list then always yours to change, but a copy paid even to read. Copying silently would hide a cost.
+  - As built so far (Dec 13 2026, told to the user, not reviewed): looks in every branch, or beside a copied number or struct. Said to be not built yet: a list of its own in one branch, or a look into a list made in one; and changing after the `if` what may lie in a struct with a `check`, as `v := mut span.low` in one branch, with the help to change it inside each branch.
+  - Two `mut` arguments that may be the same place are refused (`mut-overlap`): "`both` changes both `a` and `b`, but here both may be the same place".
 - **Moves and `.copy()` as built (Dec 12 2026, told to the user, not reviewed):** for lists in variables so far.
   - Used after its move (`used-after-move`), at the use: "`a` was moved to `b` on line 3, so it can't be used any more", with the fix `b := a.copy()`; in a loop, "…, in an earlier round of the loop". Moved in one branch, it can't be used after the `if` either; moved and then left by `break` or `return` is fine.
   - `a, b := xs, xs` is that error too, at the second `xs`.

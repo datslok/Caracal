@@ -261,6 +261,9 @@ struct Local {
     // A list's element or a variable's part, where it lies, from its lookAtElement, lookAtPart or forStart on; or the
     // name of a look at a field, which no instruction uses.
     bool isLook = false;
+    // Named in one branch of an `if`, a look in another at least: the look the name is after the `if`, which lies where
+    // this one does if its branch ran (docs/architecture/looks.md). On the local whose storage it is.
+    std::optional<LocalId> pickedAs = std::nullopt;
 };
 
 struct Function {

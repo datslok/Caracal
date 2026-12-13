@@ -460,8 +460,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: where one branch has a list of its own, the name only reads after the `if`
         - [x] Tests: places picked, read and changed; nested `if`s, loops, fields, own lists freed; the messages
         - [x] Fix: a list named in every branch of nested `if`s, the inner one not in the first, was freed twice
-        - [ ] Looks in every branch: read after it, changed if every branch says `mut`, every place protected
+        - [x] Looks in every branch: read after it, changed if every branch says `mut`, every place protected
         - [ ] A list of its own in one branch, freed after the name's last use
+        - [ ] Changed after the `if` where a struct with a `check` may hold the place: that struct's checks run
         - [ ] The random programs make them; planted bugs, each caught by the tests
     - [ ] The same on one line, `row := grid[0] if c else grid[1]`
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)

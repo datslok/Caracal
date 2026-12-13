@@ -216,7 +216,8 @@ private:
     // Puts the block at the function's end and continues there.
     void enter(llvm::BasicBlock* block);
     llvm::Value* valueOf(std::uint32_t instruction) const;
-    llvm::Value* slotOf(std::uint32_t local) const;
+    llvm::Value* slotOf(std::uint32_t local);
+    void pick(std::uint32_t local);
     llvm::Value* placeOf(std::uint32_t local, std::uint32_t path);
     program::Type operandType(const program::Instruction& instruction) const;
     program::Type typeOfValue(std::uint32_t instruction) const;
@@ -232,6 +233,8 @@ private:
     llvm::IRBuilder<> builder;
     std::vector<llvm::Value*> values;
     std::vector<llvm::Value*> slots;
+    // Of a look picked by an `if` (Local::pickedAs): where its address is kept, which each branch stores.
+    std::vector<llvm::Value*> pickedSlots;
     LargeValues largeValues;
     program::LastUses lastUses;
     // 1 when a large result's place comes before the parameters.

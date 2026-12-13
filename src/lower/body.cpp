@@ -96,6 +96,13 @@ void BodyLowerer::lower() {
     for (std::uint32_t index = 0; index < function.locals.size(); ++index) {
         slots[index] = slots[function.locals[program::LocalId{.value = index}].storage.value];
     }
+    pickedSlots.assign(function.locals.size(), nullptr);
+    for (std::uint32_t index = 0; index < function.locals.size(); ++index) {
+        if (const std::optional<program::LocalId> picked = function.locals[program::LocalId{.value = index}].pickedAs;
+            picked && !pickedSlots[picked->value]) {
+            pickedSlots[picked->value] = builder.CreateAlloca(builder.getPtrTy());
+        }
+    }
     for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
         if (!givenByAddress(parameter)) {
             const Type type = function.locals[program::LocalId{.value = parameter}].type;
@@ -210,6 +217,7 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
             storeKept(instruction.second, slotOf(instruction.first));
         } else {
             store(valueOf(instruction.second), typeOfValue(instruction.second), slotOf(instruction.first));
+            pick(instruction.first);
         }
         return nullptr;
     case Op::readPlace:
@@ -286,9 +294,11 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return nullptr;
     case Op::lookAtElement:
         slots[instruction.first] = elementAddress(instruction.second, instruction.third, instruction.at);
+        pick(instruction.first);
         return nullptr;
     case Op::lookAtPart:
         slots[instruction.first] = placeOf(instruction.second, instruction.third);
+        pick(instruction.first);
         return nullptr;
     case Op::appendToList:
         appendToList(instruction);
@@ -1528,8 +1538,18 @@ llvm::Value* BodyLowerer::valueOf(std::uint32_t instruction) const {
     return values[instruction];
 }
 
-llvm::Value* BodyLowerer::slotOf(std::uint32_t local) const {
-    return slots[local];
+llvm::Value* BodyLowerer::slotOf(std::uint32_t local) {
+    llvm::Value* picked = pickedSlots[local];
+    return picked ? builder.CreateLoad(builder.getPtrTy(), picked) : slots[local];
+}
+
+// Where the local lies, for the look its name is after the `if`s whose branch this is.
+void BodyLowerer::pick(std::uint32_t local) {
+    const auto pickedAs = [&](program::LocalId from) { return function.locals[from].pickedAs; };
+    const program::LocalId storage = function.locals[program::LocalId{.value = local}].storage;
+    for (std::optional<program::LocalId> into = pickedAs(storage); into; into = pickedAs(*into)) {
+        builder.CreateStore(slots[local], pickedSlots[into->value]);
+    }
 }
 
 // The address of a part of a local, its path in Program::paths.

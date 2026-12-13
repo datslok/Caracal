@@ -451,8 +451,9 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::definition: {
         const Operand value = asValue(pop());
         const Operand binding = pop();
-        if (context.tokens.tokens[{.value = context.node(node).token.value + 1}].kind() == lex::TokenKind::mutKeyword) {
-            defineLook(binding, value);
+        const lex::TokenIndex next = {.value = context.node(node).token.value + 1};
+        if (context.tokens.tokens[next].kind() == lex::TokenKind::mutKeyword) {
+            defineLook(binding, value, context.spanOf(next).start);
             return;
         }
         define(binding, value, std::nullopt);
@@ -529,7 +530,10 @@ void BodyChecker::visit(std::uint32_t node) {
         endBlock();
         return;
     case parse::NodeKind::ifStart:
-        frames.push_back({.kind = FrameKind::ifChain, .at = span.start, .awaitingCondition = true});
+        frames.push_back({.kind = FrameKind::ifChain,
+                          .at = span.start,
+                          .awaitingCondition = true,
+                          .localsBefore = static_cast<std::uint32_t>(body().locals.size())});
         return;
     case parse::NodeKind::elifStart:
         emit({.op = Op::elseStart});
@@ -706,8 +710,12 @@ void BodyChecker::endIf() {
                 context.scopes.define(name, binding);
                 continue;
             }
+            const bool isLook = everywhere && !typesDiffer;
+            if (isLook && pickLook(name, frame, locals, binding)) {
+                continue;
+            }
             const std::uint32_t partial = context.scopes.addPartial(
-                {.ifAt = frame.at, .typesDiffer = everywhere && typesDiffer, .isLook = everywhere && !typesDiffer});
+                {.ifAt = frame.at, .typesDiffer = everywhere && typesDiffer, .ownList = isLook});
             context.scopes.define(name, {.kind = BindingKind::partial, .id = partial, .definedAt = binding.definedAt});
         }
     }
@@ -781,9 +789,9 @@ std::uint32_t BodyChecker::loopLocal(TypeRead element, bool ignored) {
 
 // The open loop running over the list, or over one inside it, if there is one. Two lists inside one list count as the
 // same, as which they are is known only when the program runs.
-const BodyChecker::Frame* BodyChecker::loopOver(const ListPlace& list) const {
+const BodyChecker::Frame* BodyChecker::loopOver(const ListPlace& list) {
     const auto looping = std::ranges::find_if(
-        frames, [&](const Frame& frame) { return frame.loopedList && list.holds(*frame.loopedList); });
+        frames, [&](const Frame& frame) { return frame.loopedList && mayHold(list, *frame.loopedList); });
     return looping == frames.end() ? nullptr : &*looping;
 }
 
@@ -808,7 +816,8 @@ std::expected<void, ErrorCause> BodyChecker::refuseIfLooped(const ListPlace& lis
     const std::string name = nameOfPlace(list);
     std::vector<diagnostics::Help> help = {
         {.text = "add the new elements to another list, and append them after the loop"}};
-    if (!loop->loopedList->inList()) {
+    // A look an `if` picked may be looped over instead, where no position of this list is one.
+    if (!loop->loopedList->inList() && loop->loopedList->variable == list.variable) {
         help.push_back(
             {.text = std::format("to visit the new elements too, loop by position, as in `while i < len({})`", name)});
     }
@@ -1136,6 +1145,9 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
         return std::unexpected(brokenLocals.at(local));
     case LocalRole::variable:
         break;
+    }
+    if (const std::expected<void, ErrorCause> fine = refuseIfCheckUnknown(local, target.span); !fine) {
+        return std::unexpected(fine.error());
     }
     return local;
 }

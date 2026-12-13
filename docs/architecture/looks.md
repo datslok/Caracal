@@ -1,6 +1,6 @@
 # Looks that change
 
-Covers: `src/check/looks.cpp`, `src/check/follow.h`, `tests/look_test.cpp`
+Covers: `src/check/looks.cpp`, `src/check/branch_looks.cpp`, `src/check/follow.h`, `tests/look_test.cpp`, `tests/branch_look_test.cpp`
 
 How `p := mut ps[3]`, `v := mut ball.velocity` and `for p in mut ps` work ([the rules](../design/memory.md)). The parser gives the `mut` no node: the checker reads it from the token after the `:=` or the `in`.
 
@@ -9,7 +9,16 @@ How `p := mut ps[3]`, `v := mut ball.velocity` and `for p in mut ps` work ([the 
 - **A list inside another value,** `row := grid[1]` or `points := ship.points`, or a struct holding one, is a look without `mut` too (`defineRow`), whose local has the role `look`, refused where it would change (`reportLook`); a plain loop's variable over a list of them likewise. A field's is a local lying there (`lookAt`, `lookAtPart`).
 - **A field** is a place in the variable holding it: `resolve` turns the name into a read of `ball.velocity`, so no address is kept, and a look at a look's field leads to the same variable. `mut ps[3].position` is both: a nameless element, and a part of it.
 - **A loop's look:** the `forStart`'s local is each element where it lies (`startListFor`), the plain loop's being a copy.
-- **In every branch of an `if`** a look may name another place, so it doesn't live on after it (`Partial::isLook`, `not-built-yet`).
+
+## Named in every branch of an `if`
+
+After the `if` the name is a look of its own (`pickLook`), lying where the branch that ran looked, or at that branch's own value.
+
+- **Its address is kept in the frame:** each branch's local points to it (`Local::pickedAs`), and lowering stores the place there as the branch's look is made (`pick`); LLVM turns it into a register. A field's look, else only a name, gets an address in a branch (`lookAtPart`). In nested `if`s each look points on to the outer one, and a place is stored for all of them.
+- **What it may lie in is every branch's place** (`everyPlace`): wherever two places are compared, for a look cut off, a loop's list, two looks into one list or two `mut` arguments, each it may be is. What a branch changed after its look still counts after the `if` (`ChangeFollower::itemOf`). Its cost grows with the branches picked from, only where such a look is compared.
+- **Freeing and large values:** the look uses every list its branches' looks lie in ([last-uses.md](last-uses.md)), and a large value read counts a change to any of them (`joinedTo`, [large-structs.md](large-structs.md)).
+- **Only reads** unless every branch said `mut`; the message tells one that didn't (`reportPickedLook`).
+- **Not built yet, and said so:** a branch with a list of its own, or looking into one made there (`Partial::ownList`); a change where a struct with checks may hold the place, as which checks to run is known only as the program runs (`refuseIfCheckUnknown`).
 
 ## What happens later in the body
 

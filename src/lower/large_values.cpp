@@ -43,8 +43,8 @@ public:
         for (std::uint32_t index = count; index-- > 0;) {
             noteUses(index);
         }
+        noteLooks();
         changes.resize(function.locals.size());
-        listOf.resize(function.locals.size());
         for (std::uint32_t index = 0; index < count; ++index) {
             noteChanges(index);
         }
@@ -78,16 +78,51 @@ private:
         return program.functions[program::FunctionId{.value = call.first}];
     }
 
+    // Joins each look with the variable it lies in, and a look picked by an `if` with every branch's, so a change by
+    // any of their names is found by the others. All before the changes, as a later `if` may join two variables.
+    void noteLooks() {
+        joinedTo.resize(function.locals.size());
+        std::ranges::iota(joinedTo, 0U);
+        isInside.assign(function.locals.size(), false);
+        for (std::uint32_t index = 0; index < function.instructions.size(); ++index) {
+            const Instruction& instruction = at(index);
+            const bool isElement = instruction.op == Op::lookAtElement ||
+                                   (instruction.op == Op::forStart &&
+                                    function.locals[program::LocalId{.value = instruction.first}].isLook);
+            if (!isElement && instruction.op != Op::lookAtPart) {
+                continue;
+            }
+            const std::optional<std::uint32_t> variable =
+                isElement ? variableOf(instruction.second) : std::optional(storageOf(instruction.second));
+            if (variable) {
+                join(instruction.first, *variable);
+                isInside[instruction.first] = true;
+            }
+        }
+        for (std::uint32_t index = 0; index < function.locals.size(); ++index) {
+            if (const auto picked = function.locals[program::LocalId{.value = index}].pickedAs) {
+                join(index, picked->value);
+                isInside[picked->value] = true;
+            }
+        }
+    }
+
+    std::uint32_t joined(std::uint32_t storage) {
+        while (joinedTo[storage] != storage) {
+            // Halved on the way, so a long chain is walked once.
+            joinedTo[storage] = joinedTo[joinedTo[storage]];
+            storage = joinedTo[storage];
+        }
+        return storage;
+    }
+
+    void join(std::uint32_t one, std::uint32_t other) {
+        joinedTo[joined(one)] = joined(other);
+    }
+
     void noteChanges(std::uint32_t index) {
         const Instruction& instruction = at(index);
-        const bool isLook =
-            instruction.op == Op::lookAtElement ||
-            (instruction.op == Op::forStart && function.locals[program::LocalId{.value = instruction.first}].isLook);
-        if (isLook || instruction.op == Op::lookAtPart) {
-            const std::optional<std::uint32_t> list =
-                isLook ? variableOf(instruction.second) : std::optional(storageOf(instruction.second));
-            listOf[instruction.first] = list ? std::optional(listOf[*list].value_or(*list)) : std::nullopt;
-        } else if (instruction.op == Op::takePlace) {
+        if (instruction.op == Op::takePlace) {
             noteChange(instruction.first, path(instruction.second), index, false);
         } else if (instruction.op == Op::writeLocal || instruction.op == Op::takeLocal) {
             // A list moved away may be freed by its new variable before an element read from it is stored.
@@ -128,9 +163,8 @@ private:
     // A change through a look is one of its list, wherever in it: which element is known only as the program runs.
     void noteChange(std::uint32_t local, std::span<const std::uint32_t> path, std::uint32_t index, bool byCall) {
         const std::uint32_t storage = storageOf(local);
-        const bool inList = listOf[storage].has_value();
-        changes[listOf[storage].value_or(storage)].push_back(
-            {.at = index, .path = inList ? std::span<const std::uint32_t>() : path, .byCall = byCall});
+        changes[joined(storage)].push_back(
+            {.at = index, .path = isInside[storage] ? std::span<const std::uint32_t>() : path, .byCall = byCall});
     }
 
     std::span<const std::uint32_t> path(std::uint32_t start) const {
@@ -142,15 +176,16 @@ private:
     bool changesBeforeLastUse(std::uint32_t read) {
         const Instruction& instruction = at(read);
         const std::uint32_t last = found.lastUse[read];
+        // Through a look, its path starts inside the variable, where isn't known: any change there may be one of it.
+        const bool namesPath = instruction.op == Op::readPlace && !isInside[storageOf(instruction.first)];
         const std::span<const std::uint32_t> readPath =
-            instruction.op == Op::readPlace ? path(instruction.second) : std::span<const std::uint32_t>();
+            namesPath ? path(instruction.second) : std::span<const std::uint32_t>();
         const std::optional<std::uint32_t> variable =
             instruction.op == Op::listElement ? variableOf(read) : std::optional(storageOf(instruction.first));
         if (!variable) {
             return false;
         }
-        const std::uint32_t storage = *variable;
-        const std::vector<Change>& all = changes[listOf[storage].value_or(storage)];
+        const std::vector<Change>& all = changes[joined(*variable)];
         for (auto change = std::ranges::upper_bound(all, read, {}, &Change::at);
              change != all.end() && change->at <= last; ++change) {
             if ((change->at < last || change->byCall) && overlap(change->path, readPath)) {
@@ -170,10 +205,12 @@ private:
     const program::Function& function;
     Types& types;
     LargeValues found;
-    // By the local whose storage it is.
+    // By the one local that those joined lead to.
     std::vector<std::vector<Change>> changes;
-    // Of a look: the storage of the variable it lies in.
-    std::vector<std::optional<std::uint32_t>> listOf;
+    // By a local's storage: another it is joined with, or itself.
+    std::vector<std::uint32_t> joinedTo;
+    // Whether it lies inside another variable, a look.
+    std::vector<bool> isInside;
 };
 
 } // namespace
