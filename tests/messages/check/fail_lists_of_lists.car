@@ -75,9 +75,9 @@ for x in row:
     # message at 5: resized-in-loop: a list inside `grid` can't change size while the loop on line 23 runs over one (17)
     # help: add the new elements to another list, and append them after the loop
     grid[0].append(1)
-# message at 13: mismatched-types: an element of `grid` is a List[i64], but this is a list of decimals (5)
+# message at 13: mismatched-types: `grid` became a List[List[i64]] on line 3, but this is a list of decimals (5)
 grid.append([2.5])
-# message at 13: mismatched-types: an element of `grid` is a List[i64], but this is a whole number (1)
+# message at 13: mismatched-types: `grid` became a List[List[i64]] on line 3, but this is a whole number (1)
 grid.append(3)
 # message at 11: mismatched-types: `grid[0]` is a List[i64], but this is a whole number (1)
 grid[0] = 3
@@ -93,10 +93,9 @@ print([[], 1])
 print([[1], 2])
 # message at 13: mismatched-types: a list's elements share one type, but this is a List[bool] and the first a list of whole numbers (6)
 print([[1], [true]])
-# message at 1: list-type-unknown: `waits` is never given anything, so its type is unknown (5)
-# help: write its type, as in `waits: List[f64] = []`
+# message at 1: list-type-unknown: `waits` is given only empty lists, so its type is unknown (5)
+# help: write its type, as in `waits: List[List[f64]] = []`
 waits := []
-# message at 14: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
 waits.append([])
 settled := []
 settled.append([1])

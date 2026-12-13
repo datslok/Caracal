@@ -1,5 +1,5 @@
 // `print` (docs/design/numbers.md): its values, then its options `decimals` and `width`, and for lists `all` and
-// `aligned` (docs/design/lists.md).
+// `aligned` (docs/design/list-printing.md).
 
 #include "check/checker.h"
 #include "check/suggest.h"
@@ -258,7 +258,8 @@ std::expected<void, diagnostics::Reported> BodyChecker::optionFits(const Operand
     return {};
 }
 
-// `all` and `aligned` take true or false, and go only where a value may be what they are for (docs/design/lists.md).
+// `all` and `aligned` take true or false, and go only where a value may be what they are for
+// (docs/design/list-printing.md).
 std::expected<void, diagnostics::Reported> BodyChecker::switchFits(const SwitchOption& option,
                                                                    const std::vector<Operand>& values) {
     const Operand& given = *option.given;

@@ -186,7 +186,7 @@ class ListMaker(Maker):
 # Two lists of lists, g and h, and two lists moved in and out of them, a and b.
 class GridMaker(Maker):
     KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "look_at_row",
-             "change_row", "append_to_row", "long_row", "each_row", "change_each_row", "copy", "move", "swap",
+             "change_row", "append_to_row", "long_row", "waiting_grid", "each_row", "change_each_row", "copy", "move", "swap",
              "clear", "new", "show", "show", "show_aligned", "change_list", "cell", "row_in_literal", "read_literal",
              "branch", "count_up", "repeat", "leave"]
 
@@ -279,6 +279,23 @@ class GridMaker(Maker):
             self.put(f"{g}.append({row})")
             self.put(f"print({g})")
             self.put(f"print({g}, aligned = true)", f"print_aligned({g})")
+
+    # Rows given before the grid's type is known, then settled by a decimal, a grid, or nothing.
+    def waiting_grid(self):
+        w, n = self.new_name("w"), self.digit()
+        decimal = self.chance(0.5)
+        numbers = f"[{n}.0, 2.0]" if decimal else f"[{n}, 2]"
+        self.put(*self.random.choice([(f"{w} := []",), (f"{w} := [[]]",), (f"{w} := [[{n}, 2]]", f"{w} = [{numbers}]")]))
+        self.put(f"{w}.append([{n}, 2])", f"{w}.append({numbers})")
+        self.put(f"{w}[0] = [{n}, 2]", f"{w}[0] = {numbers}")
+        if self.chance(0.3):
+            self.put(f"{w} = [[{n}, 2], []]", f"{w} = [{numbers}, []]")
+        if decimal:
+            self.put(f"{w}.append([0.5])")
+        self.put(f"print({w})")
+        # Left out, the grid is freed where it was last used.
+        if not decimal and self.chance(0.6):
+            self.put(f"{self.grid()} = {w}")
 
     def each_row(self):
         row, x = self.new_name("row"), self.new_name("x")

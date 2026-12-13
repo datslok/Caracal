@@ -1,11 +1,11 @@
 #pragma once
 
 /*
- * Printing a list (docs/design/lists.md): `[1, 2, 3]`, each element as `print` writes it alone; past listSummaryPast
- * elements a summary, the first and last listSummaryEnds and the length, `[0, 1, 2, ..., 998, 999, 1000] (1,001
- * elements)`, unless all of it is asked for. The text is laid out in a buffer and written a chunk at a time, so a long
- * list takes a few writes, not one per element. One printer per kind of element, so a program carries only the
- * formatting its lists use, as single values do (print_cell.cpp).
+ * Printing a list (docs/design/list-printing.md): `[1, 2, 3]`, each element as `print` writes it alone; past
+ * listSummaryPast elements a summary, the first and last listSummaryEnds and the length, `[0, 1, 2, ..., 998, 999,
+ * 1000] (1,001 elements)`, unless all of it is asked for. The text is laid out in a buffer and written a chunk at a
+ * time, so a long list takes a few writes, not one per element. One printer per kind of element, so a program carries
+ * only the formatting its lists use, as single values do (print_cell.cpp).
  */
 
 #include "runtime/allocator.h"

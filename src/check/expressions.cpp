@@ -196,7 +196,7 @@ bool isWritten(const Operand& operand) {
 }
 
 bool isEmptyList(const Operand& operand) {
-    return operand.kind == OperandKind::writtenList && operand.writtenParts.empty();
+    return operand.kind == OperandKind::writtenList && operand.type == Type::nothing;
 }
 
 double asDouble(const Operand& operand) {
@@ -425,8 +425,12 @@ std::expected<void, ErrorCause> BodyChecker::isValue(const Operand& operand) {
         return {};
     case OperandKind::writtenList:
         if (isEmptyList(operand)) {
+            const Operand* empty = &operand;
+            while (!empty->writtenParts.empty()) {
+                empty = &empty->writtenParts.front();
+            }
             return std::unexpected(
-                context.reportError(diagnostics::Kind::listTypeUnknown, operand.span,
+                context.reportError(diagnostics::Kind::listTypeUnknown, empty->span,
                                     "this empty list's type is unknown; write it, as in `xs: List[f64] = []`"));
         }
         return {};
@@ -547,7 +551,7 @@ std::string BodyChecker::describeOperand(const Operand& operand) const {
         return "a tuple " + writtenTupleName(operand, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
     case OperandKind::writtenList:
         if (isEmptyList(operand)) {
-            return "an empty list";
+            return operand.writtenParts.empty() ? "an empty list" : "a list of empty lists";
         }
         // A written whole number goes where a decimal is expected, so one decimal among them makes them decimals.
         if (program::isBuilt(context.program.types.shape(operand.type).element)) {
@@ -1545,7 +1549,7 @@ Operand BodyChecker::index(base::Span closeSpan, bool changed) {
         inside.insert(inside.begin(), pop());
     }
     const base::Position opening = pop().span.start;
-    const Operand base = pop();
+    Operand base = pop();
     const base::Span span = joined(base.span, closeSpan);
     if (base.kind == OperandKind::error) {
         return Operand::broken(causeOf(base), span);

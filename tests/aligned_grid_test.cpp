@@ -10,7 +10,7 @@
 #include <vector>
 
 // `print(grid, aligned = true)`: a row a line, its numbers pushed right to their column's width
-// (docs/design/lists.md). Messages: tests/messages/check/fail_print_options.car.
+// (docs/design/list-printing.md). Messages: tests/messages/check/fail_print_options.car.
 
 namespace {
 

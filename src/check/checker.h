@@ -414,9 +414,9 @@ enum class OperandKind : std::uint8_t {
     // `writtenParts`, `id` its operator's node; `type` is the one it takes alone, `Interval[i64]`.
     writtenInterval,
     // A list of written numbers, `[0, 1]`, made only when it meets a type, as a written tuple: its elements in
-    // `writtenParts`; `type` is the one it takes alone, `List[i64]` (docs/design/lists.md). `[]` is one with no
-    // elements, which fits any list type and has none alone (`type` is `nothing`), so it is a value only where a list
-    // type is expected (`isEmptyList`).
+    // `writtenParts`; `type` is the one it takes alone, `List[i64]` (docs/design/lists.md). `[]` and `[[]]` have none
+    // alone (`type` is `nothing`) and fit any list type, or list of lists type, so each is a value only where one is
+    // expected (`isEmptyList`).
     writtenList,
     // `1 if c else 2.5`, a choice of written numbers, which takes the type it meets: the two in `writtenParts`, each
     // with its instruction in `id`, as the choice has; `type` is the one it takes alone.
@@ -517,10 +517,8 @@ std::optional<base::Span> tooLargeForF32(std::initializer_list<const Operand*> n
 bool isConstant(const Operand& operand);
 // A written number, tuple, interval, list or choice of numbers: no type of its own until it meets one.
 bool isWritten(const Operand& operand);
-// `[]`: a written list with no elements, no type of its own yet.
+// `[]`, or `[[]]` of nothing but such: a written list with no type of its own yet.
 bool isEmptyList(const Operand& operand);
-// `[]` or `[0, 1]`, written whole numbers only: what waits for its type when defined without one.
-bool isWaitingWritten(const Operand& value);
 // lists.cpp: why a list can't hold values of this type yet; none for numbers and bools.
 std::optional<std::string> notListedYet(const program::TypeTable& types, program::Type type);
 
@@ -539,6 +537,20 @@ struct ListPlace {
     std::uint32_t depth = 0;
 
     bool operator==(const ListPlace&) const = default;
+};
+
+// What is known so far of a waiting list's elements (docs/design/lists.md): `(0, y)` is a tuple of a written whole
+// number, which takes the type its place meets, and y's type.
+struct WaitingKind {
+    // `nothing`: an empty list's elements. `decimal`: a written one, an f64 unless its place has a type already.
+    // `tuple` and `list` still hold something open, a list's elements being its one part; with nothing open, `type`.
+    enum class Known : std::uint8_t { nothing, whole, decimal, type, tuple, list };
+    Known known = Known::nothing;
+    program::Type type = program::Type::nothing;
+    std::vector<base::NameId> names = {};
+    std::vector<WaitingKind> parts = {};
+
+    bool operator==(const WaitingKind&) const = default;
 };
 
 // What a list is moved into: a new variable, one given it by `=`, a list with a name, or one written in place.
@@ -1146,26 +1158,34 @@ private:
     std::optional<GivenList> givenList(std::uint32_t target, base::Span targetSpan, Operand value);
     void noteListGiven(std::uint32_t local, base::Span span, bool movedAway);
     void reportUsedAfterMove(const FlowEvent& move, base::Span use);
-    // waiting_lists.cpp (docs/design/lists.md): `results := []` or `v := [0, 0]`, its type settled by its first
-    // typed use.
+    // waiting_lists.cpp (docs/design/lists.md): `results := []` or `v := [0, 0]`, its type settled by what it is
+    // given first.
+    bool leavesWaiting(const Operand& value);
+    WaitingKind elementOf(const Operand& list);
     void makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list);
     struct WaitingList;
     program::InstructionId makeWaitingValue(WaitingList& waiting, const Operand& list);
+    program::InstructionId emitWaiting(WaitingList& waiting, const Operand& value, const WaitingKind& kind,
+                                       std::vector<std::uint32_t>& path);
     program::InstructionId emitWritten(const Operand& number);
     bool isWaiting(const Operand& list) const;
     void noteWaitingRead(std::uint32_t local, program::InstructionId read);
     void noteChangedElement(const Operand& list, const Operand& element);
     std::optional<ErrorCause> settleWhole(Operand& list);
-    std::optional<ErrorCause> readWaiting(const Operand& list, bool changed, base::Span span);
+    ErrorCause breakWaiting(std::uint32_t local, ErrorCause told);
+    std::optional<ErrorCause> readWaiting(Operand& list, bool changed, base::Span span);
+    std::expected<bool, ErrorCause> waitsAfter(std::uint32_t local, const WaitingKind& given, const Operand& value);
     std::expected<std::optional<program::InstructionId>, ErrorCause> giveWaiting(std::uint32_t local,
                                                                                  const Operand& value);
+    void settleAs(std::uint32_t local, program::Type declared, base::Span at);
     void settleList(std::uint32_t local, program::Type element, base::Span at);
-    void retypeWritten(program::InstructionId id, const Operand& number, program::Type element, std::uint32_t local);
+    void retypeWritten(program::InstructionId id, const Operand& number, program::Type type, std::uint32_t local);
     void settleWaitingLists();
     std::string becameText(std::uint32_t local, const Operand& value);
     // Tuples (docs/design/tuples.md): made from the parts on the stack; a part read by its written number or name.
     Operand tuple(base::Span closeSpan);
     program::InstructionId makeTuple(const std::vector<Operand>& parts, program::Type type);
+    program::InstructionId makeTupleOf(const std::vector<program::InstructionId>& values, program::Type type);
     Operand tupleType(const std::vector<Operand>& parts, base::Span span);
     static std::vector<PartName> partNames(const std::vector<Operand>& parts);
     Operand tupleComparison(lex::TokenKind op, base::Span opSpan, const Operand& left, const Operand& right);
@@ -1536,14 +1556,27 @@ private:
     std::vector<LocalRole> roles;
     std::map<std::uint32_t, ErrorCause> brokenLocals = {};
     // A list made without its type, `results := []` or `v := [0, 0]`, until its first typed use settles it
-    // (docs/design/lists.md); meanwhile its type is a List[i64], what it takes if only written whole numbers are given.
-    // By local: its name, and what then changes: the instructions of the list's type (making and reading it) and of its
-    // element's (an element read to be changed), and each written whole number given, with its instruction.
+    // (docs/design/lists.md); meanwhile its type is the one it takes if nothing more is given, written whole numbers
+    // as i64s. By local: its name, what is known of its elements and where that was given last, and what then changes:
+    // the instructions of the list's type (making and reading it) and of its element's (an element read to be
+    // changed), and by their place in an element, each tuple and row made and each written whole number given.
     struct WaitingList {
+        struct Holder {
+            program::InstructionId made;
+            std::vector<std::uint32_t> path = {};
+        };
+        struct Written {
+            program::InstructionId made;
+            Operand number;
+            std::vector<std::uint32_t> path = {};
+        };
         base::Span name;
+        WaitingKind element = {};
+        base::Span shapedAt = {};
         std::vector<program::InstructionId> lists = {};
         std::vector<program::InstructionId> elements = {};
-        std::vector<std::pair<program::InstructionId, Operand>> written = {};
+        std::vector<Holder> holders = {};
+        std::vector<Written> written = {};
     };
     std::map<std::uint32_t, WaitingList> waitingLists = {};
     // Where each list that waited was settled, for a later use that disagrees.

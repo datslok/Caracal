@@ -1,8 +1,8 @@
 #pragma once
 
 /*
- * Printing a list of lists of numbers with its columns lined up, `print(grid, aligned = true)` (docs/design/lists.md):
- * a row a line, gathered twice, once to measure each column and once to print.
+ * Printing a list of lists of numbers with its columns lined up, `print(grid, aligned = true)`
+ * (docs/design/list-printing.md): a row a line, gathered twice, once to measure each column and once to print.
  */
 
 #include "runtime/lists.h"

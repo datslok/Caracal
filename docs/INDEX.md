@@ -21,6 +21,7 @@
 | [design/wrapping.md](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping the program |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
 | [design/lists.md](design/lists.md) | Lists: an empty `[]`, literals, grids |
+| [design/list-printing.md](design/list-printing.md) | Printing lists: short, long and huge ones, lists of structs, a grid's columns lined up |
 | [design/structs.md](design/structs.md) | Structs and methods |
 | [design/checks.md](design/checks.md) | Checked values, `check` in a struct: after every build and every change |
 | [design/embedding.md](design/embedding.md) | Embedding, `use body: Body`: the part's name, clashes, interfaces |

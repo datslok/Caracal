@@ -18,7 +18,7 @@ Part of [the research](../INDEX.md), for `print(ps)` on a list of structs or tup
 ## What Caracal has today
 
 - **Pasting back** (structs.md) works with a line an element, but not with a comma after the last one: `[1, 2,]` is a syntax error (tried Dec 12 2026), so a printed list can't end with one.
-- **The summary past 1000 elements** (lists.md) was decided so a forgotten `print` doesn't flood the terminal; a thousand structs a line each would.
+- **The summary past 1000 elements** (list-printing.md) was decided so a forgotten `print` doesn't flood the terminal; a thousand structs a line each would.
 
 ## A list of lists
 

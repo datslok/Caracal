@@ -37,7 +37,7 @@ std::optional<ErrorCause> BodyChecker::mayMove(Operand& list, const std::string&
         return reportMovedOut(list);
     }
     if (isWaiting(list) && declared && context.program.types.isList(*declared)) {
-        settleList(list.id, context.program.types.shape(*declared).element, list.span);
+        settleAs(list.id, *declared, list.span);
     }
     if (const std::optional<ErrorCause> told = settleWhole(list)) {
         return told;
@@ -110,16 +110,21 @@ void BodyChecker::noteMoved(const Operand& list, MovedInto into, std::optional<s
 }
 
 // The list `a = value` gives the variable `target`, checked to fit and not yet stored; none when it can't be, told.
-// A waiting list takes the type it is given, and waits on if that is written whole numbers.
+// A waiting list takes the type it is given, and waits on if that says too little.
 std::optional<BodyChecker::GivenList> BodyChecker::givenList(std::uint32_t target, base::Span targetSpan,
                                                              Operand value) {
     const std::string_view name = context.textOf(targetSpan);
     if (refuseIfReplacedInLoop(placeOfVariable(target), targetSpan)) {
         return std::nullopt;
     }
-    const auto waiting = waitingLists.find(target);
-    if (waiting != waitingLists.end() && isWaitingWritten(value)) {
-        return GivenList{.value = makeWaitingValue(waiting->second, value)};
+    if (waitingLists.contains(target) && value.kind == OperandKind::writtenList) {
+        const std::expected<bool, ErrorCause> waits = waitsAfter(target, elementOf(value), value);
+        if (!waits) {
+            return std::nullopt;
+        }
+        if (*waits) {
+            return GivenList{.value = makeWaitingValue(waitingLists.at(target), value)};
+        }
     }
     if (!isEmptyList(value) && !isValue(value)) {
         return std::nullopt;
@@ -136,7 +141,11 @@ std::optional<BodyChecker::GivenList> BodyChecker::givenList(std::uint32_t targe
                                 std::format("`{}` is a list, but this is {}", name, describeOperand(value)));
             return std::nullopt;
         }
-        settleList(target, context.program.types.shape(given).element, value.span);
+        const WaitingKind element = {.known = WaitingKind::Known::type,
+                                     .type = context.program.types.shape(given).element};
+        if (!waitsAfter(target, element, value)) {
+            return std::nullopt;
+        }
     }
     const Type type = typeOfLocal(target);
     if (!meets(value, type)) {

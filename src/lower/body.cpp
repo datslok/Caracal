@@ -1105,7 +1105,7 @@ void BodyLowerer::freeList(const program::ListOwner& owner) {
 
 // A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or
 // `Vec2(x = 1.0, y = 2.0)`, each part in turn (docs/design/tuples.md, structs.md). The checker lets through only what
-// prints. A list by the runtime, its text gathered and written in chunks (docs/design/lists.md).
+// prints. A list by the runtime, its text gathered and written in chunks (docs/design/list-printing.md).
 void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) {
     if (parts.program.types.isList(type)) {
         const Type element = parts.program.types.shape(type).element;
