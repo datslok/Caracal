@@ -1,6 +1,6 @@
 # Choosing between two values
 
-How other languages do `a if c else b`, read on Dec 8 2026 before building it. Its spelling, Python's, is already used in `docs/design/functions.md`.
+How other languages choose between two values on one line, read on Dec 8 2026 before building `a if c else b`. Python's order was taken then without asking; section 5, Dec 13 2026, is on the order.
 
 ## 1. How far each side reaches
 
@@ -24,8 +24,15 @@ How other languages do `a if c else b`, read on Dec 8 2026 before building it. I
 - **Only the chosen side,** the condition first, in Python and Mojo ([Python][py], [Mojo][mojo]). Guido van Rossum held this "essential" ([PEP 308][pep]): the condition often guards the value, as in `1 // n if n != 0 else 0`.
 - **In LLVM:** Clang emits a `select`, with no jump, when both sides are "cheap and safe to evaluate … unconditionally"; otherwise two blocks that meet again ([CGExprScalar.cpp][clang]).
 
+## 5. Which comes first
+
+- **Python** took `X if C else Y` in 2005, decided by Guido van Rossum after a vote in which no form had a clear majority; `if C then X else Y` was among those weighed ([PEP 308][pep]). He preferred it for adding no keyword and no extra symbols; the criticism he heard was mostly that the condition sits in the middle (python-list, 2003, read in a search's results only).
+- **Condition first, with `then`:** Carbon (section 1); Haskell, OCaml and Pascal's family *(from memory)*. C, Julia and Swift's `c ? a : b` put it first too; Rust's and Swift's newer `if c { a } else { b }` is the long `if` itself *(from memory)*.
+- **What it changes here:** nothing can be swallowed on the left, Python's trap (section 1), and the parts are written in the order they run.
+
 ## What it leaves Caracal to decide
 
+- Which comes first (section 5; decided Dec 13 2026, the condition, [syntax](../design/syntax.md)).
 - Whether arithmetic beside it needs brackets (section 1; decided Dec 8 2026, yes, [syntax](../design/syntax.md)).
 - Whether several in a row need brackets (section 2; decided Dec 8 2026, no, but best practice, [syntax](../design/syntax.md)).
 - What a whole number beside a decimal gives (section 3; decided Dec 8 2026, the decimal's type, [syntax](../design/syntax.md)).

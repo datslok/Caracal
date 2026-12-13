@@ -215,7 +215,7 @@ TEST(everyColumnOfAWideGridLinesUp) {
 for row in 0 ..< 2:
     numbers := []
     for i in 0 ..< 3000:
-        numbers.append((i * 10) if row == 1 else i)
+        numbers.append(if row == 1 then (i * 10) else i)
     grid.append(numbers)
 print(grid, aligned = true, all = true)
 )"),

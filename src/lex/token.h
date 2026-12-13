@@ -63,6 +63,7 @@ enum class TokenKind : std::uint8_t {
     error,
     // The keywords, in lex/keywords.cpp's order.
     ifKeyword,
+    thenKeyword,
     elifKeyword,
     elseKeyword,
     forKeyword,

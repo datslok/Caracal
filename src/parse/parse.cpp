@@ -132,7 +132,7 @@ void Parser::recover(std::size_t lineStart, std::size_t opensAtLineStart, lex::T
     for (const lex::TokenIndex name : definedNames) {
         addError(NodeKind::invalidDefinition, name, receipt);
     }
-    skippingClauses = tokens.tokens[firstToken].kind() == lex::TokenKind::ifKeyword;
+    skippingClauses = skippingClauses || tokens.tokens[firstToken].kind() == lex::TokenKind::ifKeyword;
     skipLine();
 }
 

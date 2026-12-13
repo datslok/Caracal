@@ -67,7 +67,7 @@ Sometimes the choice is only which value to use. That fits on one line:
 
 ```car
 temperature := 23
-fans := 2 if temperature > 20 else 0
+fans := if temperature > 20 then 2 else 0
 print(fans)
 ```
 
@@ -75,14 +75,14 @@ print(fans)
 2
 ```
 
-It reads as it looks: 2 if it's warm, else 0. Only the chosen side is worked out.
+It reads as it looks: if it's warm then 2, else 0. Only the chosen side is worked out. Python writes the value first, `2 if temperature > 20 else 0`; Caracal asks the question first, as the long `if` does.
 
 A side that is a sum or a product goes in brackets, to show how far the choice reaches:
 
 ```car
 won := false
-print(10 + (5 if won else 0))
-print((10 + 5) if won else 0)
+print(10 + (if won then 5 else 0))
+print(if won then (10 + 5) else 0)
 ```
 
 ```output
@@ -94,8 +94,8 @@ With three values or more, give each a line, as on paper. The first true conditi
 
 ```car
 sign(x) :=
-    1 if x > 0
-    else 0 if x == 0
+    if x > 0 then 1
+    else if x == 0 then 0
     else -1
 
 print(sign(7), sign(0), sign(-2.5))

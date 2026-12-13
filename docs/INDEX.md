@@ -34,7 +34,7 @@
 | [learn/01-first-program.md](learn/01-first-program.md) | Lesson 1: running a program, `print`, sums, decimals |
 | [learn/02-variables.md](learn/02-variables.md) | Lesson 2: variables, `:=`, `=` and `+=`, whole numbers and decimals |
 | [learn/03-functions.md](learn/03-functions.md) | Lesson 3: functions, `return`, the Fibonacci numbers slow and fast |
-| [learn/04-choices.md](learn/04-choices.md) | Lesson 4: `if`, `elif`, `else`, `a if c else b` |
+| [learn/04-choices.md](learn/04-choices.md) | Lesson 4: `if`, `elif`, `else`, `if c then a else b` |
 | [learn/05-loops.md](learn/05-loops.md) | Lesson 5: `for`, `while`, `break`, `continue` |
 | [learn/06-errors.md](learn/06-errors.md) | Lesson 6: reading a message, a typo, a run-time error |
 | [learn/07-maths.md](learn/07-maths.md) | Lesson 7: `sqrt`, `sin`, `cos`, rounding, `clamp` |
@@ -71,7 +71,7 @@
 | [research/LEAK_STACKS.md](research/LEAK_STACKS.md) | Where a leaked block was made: Zig's, ASan's and Odin's records; a stack's cost on Windows, measured; the options |
 | [research/GENERICS.md](research/GENERICS.md) | Generics: a function checked where it is written, what stands for `T`, printing, `==` and written numbers on a `T` |
 | [research/ORDERED.md](research/ORDERED.md) | Ordering your own types: what `<` gives in other languages, the two ways to make `<=`, `nan` |
-| [research/CONDITIONAL_VALUES.md](research/CONDITIONAL_VALUES.md) | `a if c else b`: how far each side reaches, several in a row, the two types, what runs |
+| [research/CONDITIONAL_VALUES.md](research/CONDITIONAL_VALUES.md) | `if c then a else b`: which comes first, how far each side reaches, several in a row, the two types, what runs |
 | [research/UNFINISHED_LINES.md](research/UNFINISHED_LINES.md) | A long line going on to the next without brackets: the operator last or first, a forgotten indent |
 | [research/FUNCTION_VALUES.md](research/FUNCTION_VALUES.md) | Functions as values, `x => x^2`: what a captured variable means, kept or only called, cost, syntax |
 | [research/OWNERSHIP.md](research/OWNERSHIP.md) | Ownership in detail: keeping an argument, when values are freed, moves, passing, the `mut` overlap rule, structs in LLVM |

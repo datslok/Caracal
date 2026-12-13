@@ -1,8 +1,8 @@
 #pragma once
 
 // The parser's insides, shared by its source files, one idea each: parse.cpp the loop over lines, blocks and
-// recovery; statements.cpp each kind of line; expression.cpp expressions; choice.cpp `a if c else b`; unnamed.cpp
-// `x => x^2`; precedence.cpp the operator table.
+// recovery; statements.cpp each kind of line; expression.cpp expressions; choice.cpp `if c then a else b`;
+// unnamed.cpp `x => x^2`; precedence.cpp the operator table.
 // Everything else uses parse/parse.h.
 
 #include "parse/parse.h"
@@ -21,8 +21,8 @@ namespace parse {
 struct Pending {
     // `namedPart`: a tuple part's `name :=` or `name:`, waiting for its value or type; at the `:=` or `:`.
     // `namedArgument`: a call's `name =`, waiting for its value; at the `=`.
-    // `choiceIf` and `choiceElse`: an `a if` waiting for its condition's `else`, then for its second value; at the
-    // `if`.
+    // `choiceIf`, `choiceThen` and `choiceElse`: an `if c then a else b` whose condition, first or second value is
+    // being read; at the `if`.
     // `mapsTo`: an unnamed function's `=>`, waiting for its value.
     enum class Kind : std::uint8_t {
         binary,
@@ -35,6 +35,7 @@ struct Pending {
         namedPart,
         namedArgument,
         choiceIf,
+        choiceThen,
         choiceElse,
         mapsTo
     };
@@ -50,6 +51,11 @@ struct Pending {
 
 inline bool isOperator(const Pending& entry) {
     return entry.kind == Pending::Kind::binary || entry.kind == Pending::Kind::prefix;
+}
+
+inline bool isChoice(const Pending& entry) {
+    return entry.kind == Pending::Kind::choiceIf || entry.kind == Pending::Kind::choiceThen ||
+           entry.kind == Pending::Kind::choiceElse;
 }
 
 // What an indented block belongs to, kept on a stack while its lines are read.
@@ -196,12 +202,14 @@ private:
     bool parseType();
 
     // choice.cpp
+    bool startsChoice() const;
     const Pending* looseOperator() const;
     bool parseChoiceIf();
-    bool endsChoiceCondition() const;
-    void parseChoiceElse();
+    bool insideChoice(Pending::Kind part) const;
+    void parseChoiceThen();
+    bool parseChoiceElse();
     bool reportedInSecondValue(Group group);
-    void failFirstValue(const Pending& loose);
+    bool reportedUnfinishedChoice();
     bool finishValue();
 
     // unnamed.cpp

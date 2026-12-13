@@ -12,8 +12,8 @@ k == 4
 42
 # message at 1: unused-value: this line works out a value and does nothing with it (1)
 (k, p)
-# message at 1: unused-value: this line works out a value and does nothing with it (1)
-k if p > 1 else p
+# message at 1: unused-value: this line works out a value and does nothing with it (2)
+if p > 1 then k else p
 # A call may do something, so it stands alone; a function's name without its brackets doesn't.
 sqrt(4.0)
 # message at 1: not-a-value: `print` is a function, not a value (5)

@@ -202,7 +202,7 @@ void Lexer::push(TokenKind kind, std::uint32_t payload, std::uint32_t start, std
     if (payload >= Token::payloadLimit) {
         throw std::length_error("more names or numbers than a token's payload holds");
     }
-    if (kind == TokenKind::ifKeyword || kind == TokenKind::elseKeyword) {
+    if (kind == TokenKind::thenKeyword || kind == TokenKind::elseKeyword) {
         countChoice(kind);
     }
     result.tokens.push(Token(kind, spaceBefore, payload, start));

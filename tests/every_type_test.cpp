@@ -250,7 +250,7 @@ Answer clampToInterval(const Value& left, const Value& right) {
     return type ? std::optional(shown(std::clamp(left.number, 0.0, 5.0), *type)) : std::nullopt;
 }
 
-// `left if c else right`: numbers share the type of their sum, whichever is chosen; other sides are of one type.
+// `if c then left else right`: numbers share the type of their sum, whichever is chosen; other sides are of one type.
 Answer choiceAnswer(const Value& left, const Value& right, bool first) {
     if (left.sort == right.sort && left.sort == Sort::boolean) {
         return "true";
@@ -291,7 +291,7 @@ void addPair(std::vector<Case>& cases, const Value& left, const Value& right) {
     add(std::format("{} in {}", left.code, right.code), membership(left, right));
 
     for (const bool first : {true, false}) {
-        add(std::format("{} if {} else {}", left.code, first, right.code), choiceAnswer(left, right, first));
+        add(std::format("if {} then {} else {}", first, left.code, right.code), choiceAnswer(left, right, first));
     }
 
     const std::optional<std::string> type = sumType(left, right);

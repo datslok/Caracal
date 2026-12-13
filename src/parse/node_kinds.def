@@ -95,7 +95,7 @@ CARACAL_NODE(comparison, 2, comparison)
 CARACAL_NODE(chainedComparison, 2, chainedComparison)
 // At the `->`: the value and the type it becomes.
 CARACAL_NODE(conversion, 2, conversion)
-// `a if c else b`, at the `if`: the first value, the condition and the second value, as written.
+// `if c then a else b`, at the `if`: the condition, the first value and the second value, as written.
 CARACAL_NODE(choice, 3, choice)
 // `x => x^2`, at the `=>`: the parameters, each a name alone, then the value.
 CARACAL_NODE(unnamedFunction, untilStart, unnamedStart)

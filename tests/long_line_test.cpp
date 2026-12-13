@@ -114,14 +114,15 @@ TEST(longLineHeaderIsIndentedMoreThanItsBlock) {
 }
 
 TEST(longLineGoesOnAtAnElse) {
-    checkSameTree("t := 1 if a\n    else 0 if b\n    else 2\n", "t := 1 if a else 0 if b else 2\n");
-    checkSameTree("if a: t = 1 if b\n    else 2\nelse: f()\n", "if a: t = 1 if b else 2\nelse: f()\n");
+    checkSameTree("t := if a then 1\n    else if b then 0\n    else 2\n", "t := if a then 1 else if b then 0 else 2\n");
+    checkSameTree("t := if a\n    then 1\n    else 2\n", "t := if a then 1 else 2\n");
+    checkSameTree("if a: t = if b then 1\n    else 2\nelse: f()\n", "if a: t = if b then 1 else 2\nelse: f()\n");
 }
 
 // One value below a function's `:=` is what it gives, as on the `:=` line.
 TEST(longLineBodyOfOneValueIsWhatAFunctionGives) {
-    checkSameTree("s(x) :=\n    1 if x > 0\n    else 0 if x == 0\n    else -1\nf()\n",
-                  "s(x) := 1 if x > 0 else 0 if x == 0 else -1\nf()\n");
+    checkSameTree("s(x) :=\n    if x > 0 then 1\n    else if x == 0 then 0\n    else -1\nf()\n",
+                  "s(x) := if x > 0 then 1 else if x == 0 then 0 else -1\nf()\n");
     checkSameTree("e(m, v) :=\n    0.5 * m\n    + v\n        - 2\n", "e(m, v) := 0.5 * m + v - 2\n");
     checkSameTree("V := struct\n    x: f64\n    size(self) :=\n        self.x\n    y: f64\n",
                   "V := struct\n    x: f64\n    size(self) := self.x\n    y: f64\n");
@@ -132,14 +133,15 @@ TEST(longLineBodyOfOneValueIsWhatAFunctionGives) {
 // More lines need `return`; calls may stand alone, as before.
 TEST(longLineBodyOfMoreLinesNeedsReturn) {
     CHECK_EQUAL(messagesOf("f(x: i64) :=\n    print(x)\n    x + 1\nf(1)\n"), (Kinds{"unused-value"}));
-    CHECK_EQUAL(messagesOf("f(x: i64) :=\n    1 if x > 0\n    else 2\n    print(x)\nf(1)\n"), (Kinds{"unused-value"}));
+    CHECK_EQUAL(messagesOf("f(x: i64) :=\n    if x > 0 then 1\n    else 2\n    print(x)\nf(1)\n"),
+                (Kinds{"unused-value"}));
     CHECK_EQUAL(messagesOf("f(x: i64) :=\n    print(x)\n    print(x)\nf(1)\n"), Kinds{});
 }
 
 TEST(longLineProgramsRun) {
     const ProgramRun run = buildAndRun("longLines", R"(sign(x) :=
-    1 if x > 0
-    else 0 if x == 0
+    if x > 0 then 1
+    else if x == 0 then 0
     else -1
 
 energy(m: f64, v: f64, h: f64) :=

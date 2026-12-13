@@ -105,7 +105,7 @@ change(g: mut Grid) -> f64 := sum(g.low)
 apart(r: mut Row, s: Row) := r.a = s.b
 disjoint(g: mut Grid) := apart(g.top, g.low)
 overlapping(g: mut Grid) := lower(g, g.low)
-chosen(g: Grid, r: Row, first: bool) -> f64 := sum(g.top if first else r)
+chosen(g: Grid, r: Row, first: bool) -> f64 := sum(if first then g.top else r)
 listed(g: Row) -> f64 :=
     rows := [g]
     return sum(rows[0])
@@ -246,23 +246,23 @@ TEST(choiceOfStructsIsItsOwnValue) {
     e: f64
     f: f64
 filled(a: f64) := Row(a, a, a, a, a, a)
-pick(x: Row, y: Row, first: bool) := x if first else y
+pick(x: Row, y: Row, first: bool) := if first then x else y
 swapped(x: mut Row, other: Row) :=
     x.a = other.b + 100
     return other
 
 x := filled(1)
 y := filled(2)
-z := x if x.a > y.a else y
+z := if x.a > y.a then x else y
 z.a = 50
-x, y = (y if y.a > 0 else x), (x if y.a > 0 else y)
+x, y = (if y.a > 0 then y else x), (if y.a > 0 then x else y)
 print(x.a, y.a, z.a)
 for i in 0 .. 2:
-    z = x if i == 0 else filled(i) if i == 1 else pick(x, y, false)
-    print(z.a, (x if i == 0 else filled(7)).f)
-print(swapped(x, x if x.a > 0 else y).a, x.a)
-interval := (0 .. 5) if x.a > 0 else (0 ..< 10)
-print(5 in interval, 5 in ((0 ..< 5) if x.a > 0 else (0 .. 5)))
+    z = if i == 0 then x else if i == 1 then filled(i) else pick(x, y, false)
+    print(z.a, (if i == 0 then x else filled(7)).f)
+print(swapped(x, if x.a > 0 then x else y).a, x.a)
+interval := if x.a > 0 then (0 .. 5) else (0 ..< 10)
+print(5 in interval, 5 in (if x.a > 0 then (0 ..< 5) else (0 .. 5)))
 )");
     CHECK_EQUAL(output, "2.0 1.0 50.0\n2.0 2.0\n1.0 7.0\n1.0 7.0\n2.0 102.0\ntrue false\n");
 }

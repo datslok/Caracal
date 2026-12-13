@@ -122,8 +122,8 @@ const c := sin
 const d := x => x
 # message at 1: mismatched-types: `+` takes numbers, but this is the function `sin` (1)
 g + 1
-# message at 13: mismatched-types: the two values around `if` and `else` have one type, but these are the function `sin` and the function `cos` (2)
-pick := sin if k > 1 else cos
+# message at 9: mismatched-types: the values after `then` and `else` have one type, but these are the function `sin` and the function `cos` (2)
+pick := if k > 1 then sin else cos
 two(x) :=
     if x > 0:
         return sin

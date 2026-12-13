@@ -208,8 +208,8 @@ mixed(n: i64) :=
 print(told(1), later(1), later(0), later(-1))
 print(typed(1, 0.5).first / 3, mixed(4), mixed(0))
 yes := true
-p := Pair(1, 2) if yes else Pair(0.5, 1)
-print(p, Pair(1, 2.5) if yes else Pair(0.5, 1))
+p := if yes then Pair(1, 2) else Pair(0.5, 1)
+print(p, if yes then Pair(1, 2.5) else Pair(0.5, 1))
 )");
     CHECK_EQUAL(
         run.output,

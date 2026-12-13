@@ -17,10 +17,10 @@ print(apply(x => x * 2, 3), apply(x => x * 2, 2.5), apply(square, 4), apply(floo
 // A `T` only the function says, from what it gives; a second blank from what a function makes of the first.
 TEST(blankInFunctionTypeFromWhatItGives) {
     const ProgramRun run = buildAndRun("functionTypeBlankGives", R"(made[T](f: () -> T) -> T := f()
-then[T, U](x: T, f: T -> U) -> U := f(x)
+passed[T, U](x: T, f: T -> U) -> U := f(x)
 pipe[A, B, C](f: A -> B, g: B -> C, x: A) := g(f(x))
 both[T, U](f: (T, f64) -> U, x: T) := f(x, 0.5)
-print(made(() => 4), made(() => 2.5), then(3, x => x / 2), then(2.5, floor))
+print(made(() => 4), made(() => 2.5), passed(3, x => x / 2), passed(2.5, floor))
 print(pipe(x => x / 4, y => y > 0.5, 3), pipe(x => x * 2, y => y + 1, 20), both((n, h) => n * h, 6))
 )");
     CHECK_EQUAL(run.output, R"(4 2.5 1.5 2
@@ -70,7 +70,7 @@ TEST(blankInFunctionTypeWithAnInterface) {
     (a: ThisType) + (b: ThisType) -> ThisType
 
 doubled[T: Adds](f: () -> T) -> T := f() + f()
-largest[T: Ordered](f: T -> T, a: T, b: T) := f(a) if f(a) > f(b) else f(b)
+largest[T: Ordered](f: T -> T, a: T, b: T) := if f(a) > f(b) then f(a) else f(b)
 print(doubled(() => 4), doubled(() => 1.5), largest(x => -x, 3, 5))
 )");
     CHECK_EQUAL(run.output, R"(8 3.0 -3

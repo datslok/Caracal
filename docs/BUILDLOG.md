@@ -237,3 +237,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The branches' lists become one, settled together. Where that would change numbers written in a branch, it waits until the name is used after the `if`, so `[1, 300]` and `[0.5]` only named alike print as before.
 - Planted bugs caught: 12 of 12, three only after a test settling on a `u8`, as f64 and i64 are equally wide.
 - The random programs make such lists, settled by a decimal, an i64 or a `u8`.
+
+### `question-first` (Dec 13 2026)
+
+- A value chosen on one line is `if c then a else b`, no longer Python's `a if c else b`. Found while explaining `p := mut xs[0] if c else mut xs[1]`: the user couldn't make sense of the order, and nobody had asked them about it on Dec 8, when it was taken from Python along with its brackets.
+- The checker no longer jumps around in the tree: the parts are written in the order they run.
+- A line starting with `if` is a choice when a `then` comes before any `:`, so a function's one value may start with it.
+- `then` is a keyword now; one test had a function named so.
+- The rule that a sum in the first value needs brackets stays, though with `then` and `else` round it, it reads only one way: the user's to decide.
+- Planted bugs: 9 of 12 caught. Two of the others changed nothing a program or a message can show; the third crashed the compiler instead of failing a test.

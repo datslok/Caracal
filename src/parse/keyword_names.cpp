@@ -51,7 +51,8 @@ bool mayFollowName(lex::TokenKind kind) {
 
 // Between two values, or around a choice's condition: after one, or in its place, a value is missing, not a name.
 bool joinsValues(lex::TokenKind kind) {
-    return lex::isBinaryOperator(kind) || kind == lex::TokenKind::ifKeyword || kind == lex::TokenKind::elseKeyword;
+    return lex::isBinaryOperator(kind) || kind == lex::TokenKind::ifKeyword || kind == lex::TokenKind::thenKeyword ||
+           kind == lex::TokenKind::elseKeyword;
 }
 
 } // namespace

@@ -148,8 +148,7 @@ std::optional<std::uint32_t> BodyChecker::run() {
             startRange(range);
         }
         for (; cursor < range.end; ++cursor) {
-            while (followChoice()) {
-            }
+            followChoices();
             prepareCall(cursor);
             if (const std::optional<std::uint32_t> needed = bodyNeededAt(cursor)) {
                 return needed;
@@ -225,9 +224,11 @@ void BodyChecker::startRange(parse::NodeRange range) {
     }
     std::ranges::sort(shortCircuitStarts);
     std::ranges::sort(rangeIntervals);
-    std::ranges::sort(choices, {}, &ChoiceNodes::first);
+    std::ranges::sort(choices, {}, &ChoiceNodes::condition);
     std::ranges::sort(changedElements);
-    moveTo(static_cast<std::uint32_t>(range.begin));
+    cursor = static_cast<std::uint32_t>(range.begin);
+    nextStart = 0;
+    nextChoice = 0;
     rangeStarted = true;
 }
 
