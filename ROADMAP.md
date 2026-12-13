@@ -440,7 +440,10 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Written rows and tuples leave a list waiting, each number in them by itself (lists.md): `waiting-rows`
             - [x] Tests: rows, tuples, empty rows and replaced ones settled later, also `[[]]` of a written type; the errors
             - [x] The checker: what is known of a waiting list's elements kept part by part
-        - [ ] Whether changing a number inside a row leaves the grid waiting, `grid[0][1] = 2.5`, `rows[last].append(x)`
+        - [x] Decided: changing a number inside a row leaves the grid waiting (lists.md): `waiting-row-changes`
+        - [ ] `grid[0][1] = 2.5`, `points[0].x = 1.5`, `rows[last].append(x)` on a waiting list, at any depth
+            - [ ] Tests: each change settling the list, or leaving it waiting; the errors; the random programs
+            - [ ] The checker: where a changed element lies in a waiting list, and that place's type settled
         - [ ] Fix: `[(0, 1.5), (1.5, 0)]` refused, though the same two tuples appended are fine
     - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
     - [ ] A look named in every branch of an `if` and used after it, refused as not built so far (memory.md)
