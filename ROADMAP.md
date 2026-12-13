@@ -459,6 +459,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] A look named in every branch of an `if` and used after it (memory.md): `if-looks`
         - [x] Decided: where one branch has a list of its own, the name only reads after the `if`
         - [x] Tests: places picked, read and changed; nested `if`s, loops, fields, own lists freed; the messages
+        - [ ] Fix: a list named in every branch of nested `if`s, the inner one not in the first, was freed twice
         - [ ] Looks in every branch: read after it, changed if every branch says `mut`, every place protected
         - [ ] A list of its own in one branch, freed after the name's last use
         - [ ] The random programs make them; planted bugs, each caught by the tests

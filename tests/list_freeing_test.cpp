@@ -295,6 +295,38 @@ print(total)
                 "50070000.0\n");
 }
 
+// The branches of nested `if`s name one variable, whichever of them holds the inner `if`.
+TEST(aListNamedInNestedIfsIsFreedOnce) {
+    CHECK_EQUAL(cleanOutput("freeNestedIfs", R"(for n in 0 ..< 5:
+    if n == 0:
+        row := [1.5]
+    else:
+        if n == 1:
+            row := [2.5]
+        else:
+            if n == 2:
+                row := [3.5]
+            else:
+                row := [4.5]
+    row.append(9)
+    moved := row
+    if n < 3:
+        if n < 2:
+            row = [5.5]
+        else:
+            row = moved.copy()
+    else:
+        row = [6.5]
+    print(n, moved, row)
+)"),
+                R"(0 [1.5, 9.0] [5.5]
+1 [2.5, 9.0] [5.5]
+2 [3.5, 9.0] [3.5, 9.0]
+3 [4.5, 9.0] [6.5]
+4 [4.5, 9.0] [6.5]
+)");
+}
+
 // A plain heap frees them too, and a program built without freeing runs the same until its report.
 TEST(freeingChangesNoOutput) {
     const std::string source = "xs := [1.5]\nfor i in 0 ..< 100: xs.append(i)\nprint(xs[last])\n";
