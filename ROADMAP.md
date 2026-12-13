@@ -476,7 +476,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided, and the tests in the new order
         - [x] The lexer, parser and checker; Python's order an error that shows the new one
         - [x] Lessons, cheat sheets and docs; planted bugs, each caught by the tests
-    - [ ] No brackets needed round a sum after `then`, `if c then a + 1 else b` (syntax.md): `bare-first-value`
+    - [x] No brackets needed round a sum after `then`, `if c then a + 1 else b` (syntax.md): `bare-first-value`
     - [ ] Lists and looks chosen on one line, `row := if c then grid[0] else grid[1]`; where `mut` goes decided first
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)

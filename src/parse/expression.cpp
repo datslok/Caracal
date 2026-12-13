@@ -55,12 +55,10 @@ bool Parser::parseExpression() {
                 }
                 continues = true;
             } else if (kind() == lex::TokenKind::thenKeyword && insideChoice(Pending::Kind::choiceIf)) {
-                parseChoiceThen();
+                startChoiceValue(Pending::Kind::choiceThen);
                 continues = true;
             } else if (kind() == lex::TokenKind::elseKeyword && insideChoice(Pending::Kind::choiceThen)) {
-                if (!parseChoiceElse()) {
-                    return false;
-                }
+                startChoiceValue(Pending::Kind::choiceElse);
                 continues = true;
             } else if (kind() == lex::TokenKind::ifKeyword) {
                 // Python's order. An `else` lined up below belongs to it, so it needs no message of its own.
