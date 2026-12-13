@@ -5,6 +5,8 @@
 #include "program_text.h"
 
 #include <algorithm>
+#include <fstream>
+#include <iterator>
 #include <string>
 
 // A call changing two elements of one list (docs/design/parameters.md): fine when they are two, the program stopped
@@ -72,9 +74,9 @@ trade(fleet[i].position.x, fleet[j].position.x)
 trade(a.position.y, a.velocity.x)
 shift(fleet[i].position, fleet[i].velocity.x)
 print(a.position.x, a.position.y, a.velocity.x, b.position.x)
-for i in 0 ..< len(fleet):
-    for j in i + 1 ..< len(fleet):
-        fleet[i].give(fleet[j], 1)
+for k in 0 ..< len(fleet):
+    for m in k + 1 ..< len(fleet):
+        fleet[k].give(fleet[m], 1)
 print(fleet[0].fuel, fleet[1].fuel, fleet[2].fuel)
 grid := [[1.0, 2.0], [3.0, 4.0]]
 trade(grid[i][j - 2], grid[i + 1][j - 2])
@@ -101,6 +103,8 @@ TEST(aCallChangingOneElementTwiceStops) {
               "`refuel` changes both `a` and `b`, but here both are `fleet[1]`");
     callStops("callSameRow", "grid := [[1.5], [2.5]]\ni := 1\ntrade(grid[1][0], grid[i][0])\n",
               "`trade` changes both `a` and `b`, but here both are `grid[i][0]`");
+    callStops("callSameBrackets", "i := 1\nrefuel((fleet[1]), (fleet[i]))\n",
+              "`refuel` changes both `a` and `b`, but here `(fleet[1])` and `(fleet[i])` are the same place");
     callStops("callSamePart", "i := 1\nshift(fleet[1].position, fleet[i].position.y)\n",
               "`shift` changes both `v` and `x`, but here `fleet[i].position.y` is part of `fleet[1].position`");
 }
@@ -129,6 +133,18 @@ shift(m, ship.position.y)
               "`shift` changes both `v` and `x`, but here one of `m` and `ship.position.y` is part of the other");
 }
 
+// The same `i` in both lines, another number by then.
+TEST(looksMadeBeforeAndAfterAPositionChangesAreTwo) {
+    const std::string source = ships + R"(i := 0
+m := mut fleet[i]
+i = 1
+n := mut fleet[i]
+refuel(m, n)
+print(fleet[0].fuel, fleet[1].fuel)
+)";
+    CHECK_EQUAL(outputAtEveryLimit("callsMoved", source), "0.0 20.0\n");
+}
+
 TEST(aPickedLookPassedBesideAnotherPlaceIsFine) {
     const std::string source = ships + R"(pair := (1.5, 2.5)
 m := if len(fleet) > 5 then mut pair[1] else mut pair[0]
@@ -153,4 +169,35 @@ TEST(onlyACallThatMayMeetIsChecked) {
     CHECK_EQUAL(checksIn("i, j := 0, 1\ntrade(fleet[i].fuel, fleet[j].position.x)\n"), 0);
     CHECK_EQUAL(checksIn("other := [shipAt(1)]\ni := 0\nrefuel(fleet[i], other[i])\n"), 0);
     CHECK_EQUAL(checksIn("ship := shipAt(1)\ni := 0\nrefuel(fleet[i], ship)\n"), 0);
+}
+
+// Whether the built program holds the message of a check, which goes with the check when LLVM sees it never fails.
+bool keepsItsCheck(const std::string& name, const std::string& script) {
+    const Built built = build(name, ships + script);
+    CHECK(built.succeeded);
+    std::ifstream file(built.executable, std::ios::binary);
+    const std::string bytes{std::istreambuf_iterator<char>(file), {}};
+    CHECK(!bytes.empty());
+    return bytes.contains("changes both");
+}
+
+// A loop over pairs, or one skipping `i == j`, pays nothing for the check (measured, docs/BUILDLOG.md).
+TEST(aLoopOverPairsDropsItsCheck) {
+    const std::string grow = "for n in 0 ..< 50: fleet.append(shipAt(n))\n";
+    CHECK(!keepsItsCheck("pairLoop", grow + R"(for i in 0 ..< len(fleet):
+    for j in i + 1 ..< len(fleet):
+        refuel(fleet[i], fleet[j])
+print(fleet[0].fuel)
+)"));
+    CHECK(!keepsItsCheck("skipLoop", grow + R"(for i in 0 ..< len(fleet):
+    for j in 0 ..< len(fleet):
+        if i != j:
+            refuel(fleet[i], fleet[j])
+print(fleet[0].fuel)
+)"));
+    CHECK(keepsItsCheck("everyLoop", grow + R"(for i in 0 ..< len(fleet):
+    for j in 0 ..< len(fleet):
+        refuel(fleet[i], fleet[j])
+print(fleet[0].fuel)
+)"));
 }

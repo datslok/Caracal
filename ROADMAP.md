@@ -483,15 +483,16 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] The parser and checker: a choice given to a name is an `if`, one with none a look: `looks-on-one-line`
         - [x] Fix: a value of its own on one side kept the last round's look, so a fine second look was refused
         - [x] The random programs make them; planted bugs, each caught by the tests
-    - [ ] Two names for elements of one list, the same one too; calls checked (memory.md)
+    - [x] Two names for elements of one list, the same one too; calls checked (memory.md, parameters.md)
         - [x] Decided: two names may be one element or field, only calls are checked: `two-looks`
         - [x] Tests: elements, fields, rows, loops inside loops, large structs, what still can't be done
         - [x] The checker lets two looks meet; the random programs make them: `two-looks`
         - [x] Tests: calls changing two elements, by position, look, loop and `if`; those that stop; the messages
-        - [ ] `collide(ships[i], ships[j])` stops if `i == j`, an error for `ships[0]` twice: `calls-changing-two`
-        - [ ] The random programs make them; planted bugs, each caught by the tests
+        - [x] `collide(ships[i], ships[j])` stops if `i == j`, an error for `ships[0]` twice: `calls-changing-two`
+        - [x] The random programs make them; planted bugs, each caught by the tests
     - [ ] The swap line on big elements, `ps[i], ps[j] = ps[j], ps[i]` (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
+        - [ ] The overlap check for a list beside what lies in it, `f(ps, ps[0])`
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)
     - [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first
     - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision

@@ -24,7 +24,7 @@ collide(ps[i], ps[j])        # both mut: checked while running, stops if i == j
 update(world.particles, world.forces)   # different fields never overlap: fine
 ```
 
-An error when the compiler can see it; a stop with a message while running when it can't, as with two elements of one list: "`ps[3]` is changed through `a` and read through `b`". That check is left out where the compiler sees they differ, as with `j` in `i + 1 ..< n`. Two names outside a call may be one element ([memory](memory.md)). **Why:** `multiply(m, m, m)` would overwrite entries of `m` it still has to read, a wrong answer with no error. Knowing a changed value never overlaps anything else also lets the compiler optimise as Fortran does *(from memory)*, with none of numpy's run-time overlap checks and hidden copies *(from memory)*. Swift enforces the same rule *(from memory)*.
+An error when the compiler can see it; a stop with a message while running when it can't, as with two elements of one list: "`collide` changes both `a` and `b`, but here both are `ps[3]`". That check is left out where the compiler sees they differ, as with `j` in `i + 1 ..< n`. Two names outside a call may be one element ([memory](memory.md)). **Why:** `multiply(m, m, m)` would overwrite entries of `m` it still has to read, a wrong answer with no error. Knowing a changed value never overlaps anything else also lets the compiler optimise as Fortran does *(from memory)*, with none of numpy's run-time overlap checks and hidden copies *(from memory)*. Swift enforces the same rule *(from memory)*.
 
 **Rule (the user's, Dec 8 2026): a small value read by such a call is copied first, by itself,** so the natural line works; only a big one is the error above:
 
@@ -39,6 +39,7 @@ The copy is made only when the two overlap. **Why:** the line is common in games
 **As built** (told to the user, Dec 8 2026):
 
 - **A `mut` parameter needs a variable, or a part of one:** `grow(2.0)` and `Circle(2).grow(1)` are errors, as the change would be lost. So it can't have a default either.
+- **Two elements of one list** (Dec 14 2026, told to the user, not reviewed): `collide(ps[i], ps[j])`, `ps[i].hit(ps[j])` and two names alike. An error where the line shows one element, `ps[0]` or `ps[i]` written twice; nothing checked for `ps[0]` and `ps[1]`, or for two different fields. A loop's name, or one an `if` picked, is told by name: "here `m` and `n` are the same place". So a name an `if` picked may now be passed beside a place it might be, and the program stops only when it is.
 - **A line reads left to right, as in Python:** with `bump(x)` adding 1 to `x` and giving it back, and `x` 1, `x + bump(x)` is 1 + 2, and `x += bump(x)` is the same as `x = x + bump(x)`.
 
 ## `keep` on parameters

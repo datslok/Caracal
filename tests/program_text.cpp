@@ -103,6 +103,8 @@ const char* opName(Op op) {
         return "isPicked";
     case Op::checkHolds:
         return "checkHolds";
+    case Op::checkApart:
+        return "checkApart";
     case Op::printOption:
         return "printOption";
     case Op::maths:

@@ -268,7 +268,7 @@ class ListMaker(Maker):
 
 # Two lists of lists, g and h, and two lists moved in and out of them, a and b.
 class GridMaker(Maker):
-    KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "look_at_row",
+    KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "trade_cells", "look_at_row",
              "change_row", "two_rows", "each_two_rows", "pick_row", "pick_row", "change_picked_row", "append_to_row",
              "long_row", "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
              "move", "swap", "clear", "new", "show", "show", "show_aligned", "change_list",
@@ -276,6 +276,7 @@ class GridMaker(Maker):
              "choose", "keep_choice", "branch", "count_up", "repeat", "leave"]
 
     def make(self):
+        self.put("trade(a: mut i64, b: mut i64) := a, b = b, a", "pass")
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("g := [[n, 2], [3]]")
             self.put("h: List[List[i64]] = []", "h = []")
@@ -344,6 +345,13 @@ class GridMaker(Maker):
             self.put(f"print({row}[last])", f"print({row}[-1])")
 
     # After the `if` the row is read only, as a branch may have one of its own.
+    # A call changing two numbers of one grid; Python only runs it where they are two.
+    def trade_cells(self):
+        g, i, j = self.grid(), self.digit() % 3, self.digit() % 3
+        with self.with_row(g, max(i, j)):
+            with self.block(f"if len({g}[{i}]) > 1 and len({g}[{j}]) > 0:"):
+                self.put(f"trade({g}[{i}][1], {g}[{j}][0])", f"{g}[{i}][1], {g}[{j}][0] = {g}[{j}][0], {g}[{i}][1]")
+
     # Two names, for one row when i is j.
     def two_rows(self):
         g, i, j, n = self.grid(), self.digit() % 3, self.digit() % 3, self.digit()

@@ -1898,11 +1898,14 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             note(blanks.error());
         }
     }
+    std::vector<ApartPair> mayMeet;
     if (called.builds && !called.blanks.empty()) {
         return broken ? Operand::broken(*broken) : buildKind(callee, arguments, written, callSpan);
     }
     if (!broken && !called.builds) {
-        if (const std::expected<void, ErrorCause> apart = mutArgumentsApart(called, arguments); !apart) {
+        if (auto apart = mutArgumentsApart(called, arguments)) {
+            mayMeet = std::move(*apart);
+        } else {
             note(apart.error());
         }
     }
@@ -1964,6 +1967,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const Operand& argument = passed[index];
         values.push_back(muts[index] ? addressOf(argument)
                                      : own(argument, key[index], MovedInto::structure, std::string(name)));
+    }
+    for (const ApartPair& pair : mayMeet) {
+        checkApart(pair, passed, values);
     }
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());

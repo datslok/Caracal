@@ -651,6 +651,22 @@ struct ElementPlace {
     program::InstructionId read;
     std::vector<std::uint32_t> path = {};
 };
+// An element of a list where a look, named or not, lies: the values its list and position were read as, and the list as
+// it is written, `grid[i]`.
+struct ElementLook {
+    program::InstructionId list;
+    program::InstructionId position;
+    base::Span written;
+};
+// Two arguments of a call, by their order there, that only the running program can tell apart (methods.cpp).
+struct ApartPair {
+    std::size_t first;
+    std::size_t second;
+    // `trade` changes both `a` and `b`, but here: what both messages begin with.
+    std::string start;
+};
+// Whether two values, or two places, are one.
+enum class Meeting : std::uint8_t { never, always, maybe };
 // choices.cpp: for a choice of written numbers, the one that decides which types it may take; else the operand.
 const Operand& decidingNumber(const Operand& operand);
 // Whether an interval's operator leaves out its start (`<..`, `<..<`) or its end (`..<`, `<..<`).
@@ -1077,6 +1093,7 @@ private:
     ListPlace placeOfVariable(std::uint32_t local);
     ListPlace placeOfPart(const Place& place);
     std::string nameOfPlace(const ListPlace& place);
+    std::string nameOfParts(program::Type type, std::span<const std::uint32_t> path) const;
     std::uint32_t lookAt(const Operand& value);
     std::span<const std::uint32_t> pathAt(std::uint32_t start) const;
     std::expected<std::uint32_t, ErrorCause> listToChange(const Operand& list, base::Span call);
@@ -1371,7 +1388,15 @@ private:
     std::optional<std::uint32_t> methodNamed(program::Type type, base::NameId name) const;
     void readWaitingVariables();
     std::vector<std::uint32_t> listsChanged(const Operand& argument);
-    std::expected<void, ErrorCause> mutArgumentsApart(const FunctionInfo& called, const OrderedArguments& arguments);
+    std::expected<std::vector<ApartPair>, ErrorCause> mutArgumentsApart(const FunctionInfo& called,
+                                                                        const OrderedArguments& arguments);
+    Meeting meeting(const Operand& left, const Operand& right);
+    std::optional<ElementLook> elementOf(const Operand& argument);
+    Meeting sameRead(program::InstructionId left, program::InstructionId right);
+    bool unchangedBetween(program::InstructionId left, program::InstructionId right);
+    std::string sayMeeting(const Operand& left, const Operand& right);
+    void checkApart(const ApartPair& pair, const std::vector<Operand>& passed,
+                    const std::vector<program::InstructionId>& addresses);
     program::InstructionId addressOf(const Operand& argument);
     std::optional<diagnostics::Help> mutHelp(base::NameId name) const;
     // own_operators.cpp: operators on structs.
@@ -1750,6 +1775,8 @@ private:
     std::set<std::uint32_t> openLooks = {};
     // By a local lying inside another value (Local::isLook): where, and what it lies in, the list or the part.
     std::map<std::uint32_t, ListPlace> lookPlaces = {};
+    // By a look's local, for one at an element whose position its line says.
+    std::map<std::uint32_t, ElementLook> elementLooks = {};
     std::map<std::uint32_t, Operand> lookHolders = {};
     // By a value with no name a part was moved out of: the nameless variable it was given for that.
     std::map<std::uint32_t, std::uint32_t> takenApart = {};

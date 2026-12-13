@@ -825,20 +825,52 @@ void Runtime::divisionByZero(llvm::IRBuilder<>& builder, std::string_view place)
     plainError(builder, divisionError, "caracal.divisionByZero", "division by zero", place);
 }
 
-void Runtime::checkFailed(llvm::IRBuilder<>& builder, std::string_view condition, std::string_view place) {
-    llvm::Type* pointer = builder.getPtrTy();
-    llvm::Type* i32 = builder.getInt32Ty();
-    if (!checkError) {
-        checkError = errorFunction("caracal.checkFailed", {pointer, i32, pointer, i32});
-        llvm::IRBuilder<> body(&checkError->getEntryBlock());
-        writeText(body, std::string(errorStart) + "check failed: ");
-        writeText(body, checkError->getArg(0), checkError->getArg(1));
+void Runtime::textError(llvm::IRBuilder<>& builder, llvm::Function*& function, const char* name, std::string_view start,
+                        std::string_view message, std::string_view place) {
+    if (!function) {
+        llvm::Type* pointer = builder.getPtrTy();
+        llvm::Type* i32 = builder.getInt32Ty();
+        function = errorFunction(name, {pointer, i32, pointer, i32});
+        llvm::IRBuilder<> body(&function->getEntryBlock());
+        writeText(body, std::string(errorStart) + std::string(start));
+        writeText(body, function->getArg(0), function->getArg(1));
         writeText(body, "\n");
-        printStack(body, checkError->getArg(2), checkError->getArg(3));
+        printStack(body, function->getArg(2), function->getArg(3));
         stop(body);
     }
-    callError(builder, checkError, {text(condition), builder.getInt32(static_cast<std::uint32_t>(condition.size()))},
-              place);
+    callError(builder, function, {text(message), builder.getInt32(static_cast<std::uint32_t>(message.size()))}, place);
+}
+
+void Runtime::checkFailed(llvm::IRBuilder<>& builder, std::string_view condition, std::string_view place) {
+    textError(builder, checkError, "caracal.checkFailed", "check failed: ", condition, place);
+}
+
+void Runtime::samePlace(llvm::IRBuilder<>& builder, std::string_view message, std::string_view place) {
+    textError(builder, placeError, "caracal.samePlace", "", message, place);
+}
+
+void Runtime::sameElement(llvm::IRBuilder<>& builder, std::string_view before, llvm::Value* position,
+                          std::string_view after, std::string_view place) {
+    if (!elementError) {
+        llvm::Type* pointer = builder.getPtrTy();
+        llvm::Type* i32 = builder.getInt32Ty();
+        elementError =
+            errorFunction("caracal.sameElement", {pointer, i32, builder.getInt64Ty(), pointer, i32, pointer, i32});
+        llvm::IRBuilder<> body(&elementError->getEntryBlock());
+        writeText(body, std::string(errorStart));
+        writeText(body, elementError->getArg(0), elementError->getArg(1));
+        // Inside its list, so never below 0.
+        body.CreateCall(writeInteger(), {windows.streamNumber(body, Stream::error), elementError->getArg(2),
+                                         body.getFalse(), body.getFalse()});
+        writeText(body, elementError->getArg(3), elementError->getArg(4));
+        writeText(body, "\n");
+        printStack(body, elementError->getArg(5), elementError->getArg(6));
+        stop(body);
+    }
+    const auto length = [&](std::string_view bytes) {
+        return builder.getInt32(static_cast<std::uint32_t>(bytes.size()));
+    };
+    callError(builder, elementError, {text(before), length(before), position, text(after), length(after)}, place);
 }
 
 void Runtime::indexOutOfRange(llvm::IRBuilder<>& builder, llvm::Value* index, bool isSigned, llvm::Value* length,

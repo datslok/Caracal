@@ -151,6 +151,11 @@ public:
     void negativeCount(llvm::IRBuilder<>& builder, llvm::Value* count, std::string_view place);
     // "… check failed: low <= high", the struct's condition as written (docs/design/checks.md).
     void checkFailed(llvm::IRBuilder<>& builder, std::string_view condition, std::string_view place);
+    // A call changing one place twice (docs/design/parameters.md), told by a whole message, or by one with an element's
+    // position in it, an i64.
+    void samePlace(llvm::IRBuilder<>& builder, std::string_view message, std::string_view place);
+    void sameElement(llvm::IRBuilder<>& builder, std::string_view before, llvm::Value* position, std::string_view after,
+                     std::string_view place);
 
     // At the program's start: keeps the bytes of stack back and sets up the handler that, when the stack runs out,
     // prints the run-time error and the call stack from where it broke in them (docs/design/errors.md).
@@ -206,6 +211,9 @@ private:
     llvm::Function* writeDecimal(program::Type type);
     llvm::Function* defineWriteInteger();
     // A run-time error whose message holds no numbers, its function made on first use into `function`.
+    // name(text, textLength, place, placeLength), the text this error's own.
+    void textError(llvm::IRBuilder<>& builder, llvm::Function*& function, const char* name, std::string_view start,
+                   std::string_view message, std::string_view place);
     void plainError(llvm::IRBuilder<>& builder, llvm::Function*& function, const char* name, std::string_view message,
                     std::string_view place);
     // caracal.write and the runtime function's kind: a buffer it lays the cell out in, then one write.
@@ -270,6 +278,8 @@ private:
     llvm::Function* divisionError = nullptr;
     llvm::Function* zeroStepError = nullptr;
     llvm::Function* checkError = nullptr;
+    llvm::Function* placeError = nullptr;
+    llvm::Function* elementError = nullptr;
     llvm::Function* indexError = nullptr;
     llvm::Function* countError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
