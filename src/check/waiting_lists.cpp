@@ -1,6 +1,7 @@
 // `results := []`, an empty list waiting for its type (the user's rule, docs/design/lists.md), and one given only
 // written whole numbers, alone or in rows and tuples, `v := [0, 0]` or `grid.append([0, 0])` (the user's choices): each
-// number takes the type its place meets first. What was emitted meanwhile takes its type in place, so the cost grows
+// number takes the type its place meets first, also one changed inside a row, `grid[0][1] = 2.5`. What was emitted
+// meanwhile takes its type in place, so the cost grows
 // with what the list is given, never with the body. A read, or nothing more, makes those numbers i64s.
 
 #include "check/checker.h"
@@ -151,7 +152,7 @@ WaitingKind settled(program::TypeTable& types, WaitingKind kind) {
     return open ? kind : WaitingKind{.known = Known::type, .type = typeAlone(types, kind)};
 }
 
-// Only lists can hold what nothing is known of, so it lies in lists alone: how many, `rows.append([])` one.
+// Only lists can hold what nothing is known of, so it lies in lists alone: how many, two after `rows.append([])`.
 std::optional<std::size_t> listsAroundNothing(const WaitingKind& kind) {
     std::size_t lists = 0;
     const WaitingKind* inside = &kind;
@@ -162,59 +163,57 @@ std::optional<std::size_t> listsAroundNothing(const WaitingKind& kind) {
     return inside->known == Known::nothing ? std::optional(lists) : std::nullopt;
 }
 
-diagnostics::Help writeItsType(std::string_view name, std::size_t listsInside) {
-    std::string element = "f64";
-    for (std::size_t list = 0; list < listsInside; ++list) {
-        element = std::format("List[{}]", element);
+diagnostics::Help writeItsType(std::string_view name, std::size_t lists) {
+    std::string type = "f64";
+    for (std::size_t list = 0; list < lists; ++list) {
+        type = std::format("List[{}]", type);
     }
-    return {.text = std::format("write its type, as in `{}: List[{}] = []`", name, element)};
+    return {.text = std::format("write its type, as in `{}: {} = []`", name, type)};
 }
 
-// The type at a place inside a list's element, by the parts leading to it; a list's one part is its element.
-Type typeAt(const program::TypeTable& types, Type element, const std::vector<std::uint32_t>& path) {
+// The type at a place inside a list, by the parts leading to it; a list's one part is its element.
+Type typeAt(const program::TypeTable& types, Type list, const std::vector<std::uint32_t>& path) {
+    Type type = list;
     for (const std::uint32_t part : path) {
-        element = types.isList(element) ? types.shape(element).element : types.shape(element).parts[part];
+        type = types.isList(type) ? types.shape(type).element : types.shape(type).parts[part];
     }
-    return element;
+    return type;
+}
+
+// What is known of that place, each tuple or list with a type on the way opened into its parts.
+WaitingKind& kindAt(const program::TypeTable& types, WaitingKind& list, const std::vector<std::uint32_t>& path) {
+    WaitingKind* kind = &list;
+    for (const std::uint32_t part : path) {
+        *kind = opened(types, *kind);
+        kind = &kind->parts.at(part);
+    }
+    return *kind;
 }
 
 } // namespace
 
 // Whether a written list says too little to have a type, so a variable it is given to waits.
 bool BodyChecker::leavesWaiting(const Operand& value) {
-    return value.kind == OperandKind::writtenList && elementOf(value).known != Known::type;
+    return value.kind == OperandKind::writtenList && writtenKind(value).known != Known::type;
 }
 
-WaitingKind BodyChecker::elementOf(const Operand& list) {
+WaitingKind BodyChecker::writtenKind(const Operand& value) {
     program::TypeTable& types = context.program.types;
-    return settled(types, kindOf(types, {&list}, defaultType(list)).parts.front());
+    return settled(types, kindOf(types, {&value}, defaultType(value)));
 }
 
 void BodyChecker::makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list) {
-    WaitingList waiting{.name = nameSpan, .element = elementOf(list), .shapedAt = list.span};
-    const program::InstructionId made = makeWaitingValue(waiting, list);
+    WaitingList waiting{.name = nameSpan, .kind = writtenKind(list), .shapedAt = list.span};
+    std::vector<std::uint32_t> path;
+    const program::InstructionId made = emitWaiting(waiting, list, waiting.kind, path);
     const program::LocalId local = newLocal(name, body().instructions[made].type, nameSpan.start, LocalRole::variable);
     emit({.op = Op::writeLocal, .first = local.value, .second = made.value});
     waitingLists.emplace(local.value, std::move(waiting));
     noteListMade(local.value, nameSpan);
 }
 
-// `[]` or `[0, 0]` given to a waiting list, whose element's kind already counts it.
-program::InstructionId BodyChecker::makeWaitingValue(WaitingList& waiting, const Operand& list) {
-    std::vector<program::InstructionId> values;
-    std::vector<std::uint32_t> path;
-    for (const Operand& part : list.writtenParts) {
-        values.push_back(emitWaiting(waiting, part, waiting.element, path));
-    }
-    const Type type = context.program.types.intern(
-        {.kind = BuiltKind::list, .element = typeAlone(context.program.types, waiting.element)});
-    const program::InstructionId made = makeListOf(values, type, list.span);
-    waiting.lists.push_back(made);
-    return made;
-}
-
 // A written value given to a waiting list, with the types it has for now: each tuple, list and number not settled yet
-// is noted with its place in the element, `path`, and retyped once it is.
+// is noted with its place in the list, `path`, and retyped once it is.
 program::InstructionId BodyChecker::emitWaiting(WaitingList& waiting, const Operand& value, const WaitingKind& kind,
                                                 std::vector<std::uint32_t>& path) {
     if (kind.known == Known::type) {
@@ -235,7 +234,7 @@ program::InstructionId BodyChecker::emitWaiting(WaitingList& waiting, const Oper
     const Type type = typeAlone(context.program.types, kind);
     const program::InstructionId made =
         kind.known == Known::list ? makeListOf(values, type, value.span) : makeTupleOf(values, type);
-    waiting.holders.push_back({.made = made, .path = path});
+    waiting.typed.push_back({.made = made, .path = path});
     return made;
 }
 
@@ -251,14 +250,43 @@ bool BodyChecker::isWaiting(const Operand& list) const {
 
 void BodyChecker::noteWaitingRead(std::uint32_t local, program::InstructionId read) {
     if (const auto found = waitingLists.find(local); found != waitingLists.end()) {
-        found->second.lists.push_back(read);
+        found->second.typed.push_back({.made = read});
     }
 }
 
-// An element of a list still waiting after `index` is one about to be changed: a read would have settled it.
-void BodyChecker::noteChangedElement(const Operand& list, const Operand& element) {
-    if (isWaiting(list) && element.kind == OperandKind::value) {
-        waitingLists.at(list.id).elements.push_back({.value = element.id});
+// Where a value read lies in a list still waiting, as the instructions before it say; none for any other.
+std::optional<WaitingPlace> BodyChecker::waitingPlace(const Operand& value) {
+    if (isWaiting(value)) {
+        return WaitingPlace{.local = value.id};
+    }
+    if (waitingLists.empty() || value.kind != OperandKind::value) {
+        return std::nullopt;
+    }
+    WaitingPlace place = {};
+    const program::Instruction* from = &body().instructions[program::InstructionId{.value = value.id}];
+    while (from->op == Op::listElement || from->op == Op::tuplePart) {
+        place.path.push_back(from->op == Op::tuplePart ? from->second : 0);
+        from = &body().instructions[program::InstructionId{.value = from->first}];
+    }
+    if (from->op != Op::readLocal || !waitingLists.contains(from->first)) {
+        return std::nullopt;
+    }
+    std::ranges::reverse(place.path);
+    place.local = from->first;
+    return place;
+}
+
+// An element, or a part of one, of a list still waiting is one about to be changed: a read would have settled it.
+void BodyChecker::noteChangedElement(const Operand& element) {
+    if (std::optional<WaitingPlace> place = waitingPlace(element)) {
+        waitingLists.at(place->local).typed.push_back({.made = {.value = element.id}, .path = std::move(place->path)});
+    }
+}
+
+// A look at an element of a waiting list has its type.
+void BodyChecker::noteWaitingLook(program::LocalId look, const Operand& element) {
+    if (std::optional<WaitingPlace> place = waitingPlace(element)) {
+        waitingLists.at(place->local).looks.push_back({.look = look, .path = std::move(place->path)});
     }
 }
 
@@ -270,29 +298,49 @@ ErrorCause BodyChecker::breakWaiting(std::uint32_t local, ErrorCause told) {
     return told;
 }
 
+// Nothing given yet, or only empty lists: the list has no type to read, told at `span`.
+ErrorCause BodyChecker::reportUnknownList(std::uint32_t local, std::size_t lists, base::Span span) {
+    const std::string_view name = context.names.text(body().locals[program::LocalId{.value = local}].name);
+    return breakWaiting(local,
+                        context.reportError(diagnostics::Kind::listTypeUnknown, span,
+                                            std::format("`{}` is given {} before this, so its type is unknown here",
+                                                        name, lists == 1 ? "nothing" : "only empty lists"),
+                                            {writeItsType(name, lists)}));
+}
+
 // Reading an element settles the list as what its written numbers take alone, a List[i64] (the user's choice), and
-// `list` with it; with nothing given yet, or only empty lists, there is no type to read, told.
-std::optional<ErrorCause> BodyChecker::readWaiting(Operand& list, bool changed, base::Span span) {
-    if (changed || !isWaiting(list)) {
+// `list` with it; why it has no type to read, told.
+std::optional<ErrorCause> BodyChecker::readWaiting(Operand& list, base::Span span) {
+    if (!isWaiting(list)) {
         return std::nullopt;
     }
-    const WaitingKind& element = waitingLists.at(list.id).element;
-    if (const std::optional<std::size_t> lists = listsAroundNothing(element)) {
-        const std::string_view name = context.textOf(list.span);
-        return breakWaiting(list.id,
-                            context.reportError(diagnostics::Kind::listTypeUnknown, span,
-                                                std::format("`{}` is given {} before this, so its type is unknown here",
-                                                            name, *lists == 0 ? "nothing" : "only empty lists"),
-                                                {writeItsType(name, *lists)}));
+    const WaitingKind& kind = waitingLists.at(list.id).kind;
+    if (const std::optional<std::size_t> lists = listsAroundNothing(kind)) {
+        return reportUnknownList(list.id, *lists, span);
     }
-    settleList(list.id, typeAlone(context.program.types, element), span);
+    settleList(list.id, typeAlone(context.program.types, kind), span);
     list.type = typeOfLocal(list.id);
     return std::nullopt;
 }
 
+// `rows[0]` in `rows[0][1] = 2.5` or `rows[0].append(1)` is no read, but with nothing known of it there is nothing to
+// change in it, told.
+std::optional<ErrorCause> BodyChecker::changeInside(const Operand& list, base::Span span) {
+    std::optional<WaitingPlace> place = waitingPlace(list);
+    if (!place) {
+        return std::nullopt;
+    }
+    place->path.push_back(0);
+    WaitingKind kind = waitingLists.at(place->local).kind;
+    if (kindAt(context.program.types, kind, place->path).known != Known::nothing) {
+        return std::nullopt;
+    }
+    return reportUnknownList(place->local, place->path.size(), span);
+}
+
 // A list read whole, by a move, a copy or a loop, its type then the one it settled as.
 std::optional<ErrorCause> BodyChecker::settleWhole(Operand& list) {
-    if (const std::optional<ErrorCause> told = readWaiting(list, false, list.span)) {
+    if (const std::optional<ErrorCause> told = readWaiting(list, list.span)) {
         return told;
     }
     if (list.kind == OperandKind::local) {
@@ -301,17 +349,20 @@ std::optional<ErrorCause> BodyChecker::settleWhole(Operand& list) {
     return std::nullopt;
 }
 
-// Whether the list still waits once its elements are given this too. One that disagrees settles it as what it was
+// Whether the list still waits once that place in it is given this too. One that disagrees settles it as what it was
 // before, left to the caller to tell; where that has no type, it is told here.
-std::expected<bool, ErrorCause> BodyChecker::waitsAfter(std::uint32_t local, const WaitingKind& given,
+std::expected<bool, ErrorCause> BodyChecker::waitsAfter(const WaitingPlace& place, const WaitingKind& given,
                                                         const Operand& value) {
+    const std::uint32_t local = place.local;
     WaitingList& waiting = waitingLists.at(local);
     program::TypeTable& types = context.program.types;
-    const std::optional<WaitingKind> both = together(context, waiting.element, given);
+    WaitingKind now = waiting.kind;
+    WaitingKind& changed = kindAt(types, now, place.path);
+    const std::optional<WaitingKind> both = together(context, changed, given);
     if (!both) {
-        if (const std::optional<std::size_t> lists = listsAroundNothing(waiting.element)) {
+        if (const std::optional<std::size_t> lists = listsAroundNothing(waiting.kind)) {
             std::string held = "a list";
-            for (std::size_t list = 0; list < *lists; ++list) {
+            for (std::size_t list = 1; list < *lists; ++list) {
                 held += " of lists";
             }
             const std::string message =
@@ -321,27 +372,27 @@ std::expected<bool, ErrorCause> BodyChecker::waitsAfter(std::uint32_t local, con
             return std::unexpected(
                 breakWaiting(local, context.reportError(diagnostics::Kind::mismatchedTypes, value.span, message)));
         }
-        settleList(local, typeAlone(types, waiting.element), waiting.shapedAt);
+        settleList(local, typeAlone(types, waiting.kind), waiting.shapedAt);
         return false;
     }
-    WaitingKind now = settled(types, *both);
+    changed = *both;
+    now = settled(types, std::move(now));
     if (now.known == Known::type) {
         settleList(local, now.type, value.span);
         return false;
     }
-    if (now != waiting.element) {
-        waiting.element = std::move(now);
+    if (now != waiting.kind) {
+        waiting.kind = std::move(now);
         waiting.shapedAt = value.span;
         // Read whole while it waits, as `print` does, it has the type it would have alone.
-        body().locals[program::LocalId{.value = local}].type =
-            types.intern({.kind = BuiltKind::list, .element = typeAlone(types, waiting.element)});
+        body().locals[program::LocalId{.value = local}].type = typeAlone(types, waiting.kind);
     }
     return true;
 }
 
-// A value given to a waiting list, by `append` or `xs[i] = v`: one saying too little leaves it waiting and gives its
-// instruction, with the type it has for now; anything else settles it, giving none.
-std::expected<std::optional<program::InstructionId>, ErrorCause> BodyChecker::giveWaiting(std::uint32_t local,
+// A value given to a place in a waiting list, by `append` or `xs[i] = v`: one saying too little leaves it waiting and
+// gives its instruction, with the type it has for now; anything else settles it, giving none.
+std::expected<std::optional<program::InstructionId>, ErrorCause> BodyChecker::giveWaiting(const WaitingPlace& place,
                                                                                           const Operand& value) {
     if (!isEmptyList(value)) {
         if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
@@ -352,44 +403,46 @@ std::expected<std::optional<program::InstructionId>, ErrorCause> BodyChecker::gi
         }
     }
     const std::expected<bool, ErrorCause> waits =
-        waitsAfter(local, kindOf(context.program.types, {&value}, defaultType(value)), value);
+        waitsAfter(place, kindOf(context.program.types, {&value}, defaultType(value)), value);
     if (!waits) {
         return std::unexpected(waits.error());
     }
     if (!*waits) {
         return std::nullopt;
     }
-    WaitingList& waiting = waitingLists.at(local);
-    std::vector<std::uint32_t> path;
-    return emitWaiting(waiting, value, waiting.element, path);
+    return emitGiven(place, value);
+}
+
+// The value given to that place, which already counts it.
+program::InstructionId BodyChecker::emitGiven(const WaitingPlace& place, const Operand& value) {
+    WaitingList& waiting = waitingLists.at(place.local);
+    WaitingKind list = waiting.kind;
+    std::vector<std::uint32_t> path = place.path;
+    return emitWaiting(waiting, value, kindAt(context.program.types, list, place.path), path);
 }
 
 // A waiting list moved to a place of a written type takes that one, if what it was given can.
 void BodyChecker::settleAs(std::uint32_t local, Type declared, base::Span at) {
-    const Type element = context.program.types.shape(declared).element;
-    if (together(context, waitingLists.at(local).element, {.known = Known::type, .type = element})) {
-        settleList(local, element, at);
+    if (together(context, waitingLists.at(local).kind, {.known = Known::type, .type = declared})) {
+        settleList(local, declared, at);
     }
 }
 
-void BodyChecker::settleList(std::uint32_t local, Type element, base::Span at) {
+void BodyChecker::settleList(std::uint32_t local, Type list, base::Span at) {
     const auto found = waitingLists.find(local);
     const WaitingList waiting = std::move(found->second);
     waitingLists.erase(found);
     settledLists.emplace(local, at);
-    const Type list = context.program.types.intern({.kind = BuiltKind::list, .element = element});
+    const program::TypeTable& types = context.program.types;
     body().locals[program::LocalId{.value = local}].type = list;
-    for (const program::InstructionId id : waiting.lists) {
-        body().instructions[id].type = list;
+    for (const WaitingList::Typed& typed : waiting.typed) {
+        body().instructions[typed.made].type = typeAt(types, list, typed.path);
     }
-    for (const program::InstructionId id : waiting.elements) {
-        body().instructions[id].type = element;
-    }
-    for (const WaitingList::Holder& holder : waiting.holders) {
-        body().instructions[holder.made].type = typeAt(context.program.types, element, holder.path);
+    for (const WaitingList::Look& look : waiting.looks) {
+        body().locals[look.look].type = typeAt(types, list, look.path);
     }
     for (const WaitingList::Written& written : waiting.written) {
-        retypeWritten(written.made, written.number, typeAt(context.program.types, element, written.path), local);
+        retypeWritten(written.made, written.number, typeAt(types, list, written.path), local);
     }
 }
 
@@ -425,15 +478,15 @@ void BodyChecker::settleWaitingLists() {
     while (!waitingLists.empty()) {
         const auto first = waitingLists.begin();
         const WaitingList& waiting = first->second;
-        const std::optional<std::size_t> lists = listsAroundNothing(waiting.element);
+        const std::optional<std::size_t> lists = listsAroundNothing(waiting.kind);
         if (!lists) {
-            settleList(first->first, typeAlone(context.program.types, waiting.element), waiting.name);
+            settleList(first->first, typeAlone(context.program.types, waiting.kind), waiting.name);
             continue;
         }
         const std::string_view name = context.textOf(waiting.name);
         context.reportError(diagnostics::Kind::listTypeUnknown, waiting.name,
                             std::format("`{}` is {}, so its type is unknown", name,
-                                        *lists == 0 ? "never given anything" : "given only empty lists"),
+                                        *lists == 1 ? "never given anything" : "given only empty lists"),
                             {writeItsType(name, *lists)});
         waitingLists.erase(first);
     }

@@ -520,6 +520,8 @@ bool isWritten(const Operand& operand);
 // `[]`, or `[[]]` of nothing but such: a written list with no type of its own yet.
 bool isEmptyList(const Operand& operand);
 // lists.cpp: why a list can't hold values of this type yet; none for numbers and bools.
+// Whether a list's method of that name changes it, so `rows[0].append(1)` is no read of `rows`.
+bool changesItsList(std::string_view method);
 std::optional<std::string> notListedYet(const program::TypeTable& types, program::Type type);
 
 // Where a variable or a part of one is: its local, and the parts' numbers leading to it.
@@ -539,8 +541,18 @@ struct ListPlace {
     bool operator==(const ListPlace&) const = default;
 };
 
-// What is known so far of a waiting list's elements (docs/design/lists.md): `(0, y)` is a tuple of a written whole
-// number, which takes the type its place meets, and y's type.
+// How an element read in `xs[i]` is used: as a value; given a new one, `xs[i] = v`; or changed inside, as `grid[0]` in
+// `grid[0][1] = v` and `grid[0].append(v)`. Only a read settles a waiting list (docs/design/lists.md).
+enum class ElementUse : std::uint8_t { read, replaced, changedInside };
+
+// A place in a waiting list: the variable, and the parts leading there, a list's one part its element.
+struct WaitingPlace {
+    std::uint32_t local = 0;
+    std::vector<std::uint32_t> path = {};
+};
+
+// What is known so far of a waiting list or a place in it (docs/design/lists.md): `(0, y)` is a tuple of a written
+// whole number, which takes the type its place meets, and y's type.
 struct WaitingKind {
     // `nothing`: an empty list's elements. `decimal`: a written one, an f64 unless its place has a type already.
     // `tuple` and `list` still hold something open, a list's elements being its one part; with nothing open, `type`.
@@ -976,6 +988,8 @@ private:
     void assign(std::uint32_t node);
     std::optional<program::InstructionId> assignedValue(std::uint32_t node, const Operand& target, Operand value);
     void writeTo(const Place& place, program::InstructionId value);
+    void noteChangedElements(std::uint32_t node, ElementUse use);
+    ElementUse elementUse(std::uint32_t node) const;
     std::optional<ElementPlace> elementPlace(const Operand& value);
     Operand holderOf(const ElementPlace& place, base::Span span);
     Operand lookedAt(const Operand& value);
@@ -1120,12 +1134,13 @@ private:
     void makeWrittenChoice(const Operand& choice, program::Type type);
     Operand call(std::uint32_t node);
     // `changed`: the target of an `=`, an element changed, not read.
-    Operand index(base::Span closeSpan, bool changed);
+    Operand index(base::Span closeSpan, ElementUse use);
     // lists.cpp (docs/design/lists.md): made from the elements on the stack; read by position, `last` and `len`.
     Operand list(base::Span closeSpan);
     program::InstructionId makeList(const std::vector<Operand>& elements, program::Type type, base::Span span);
     program::InstructionId makeListOf(const std::vector<program::InstructionId>& values, program::Type type,
                                       base::Span span);
+    std::optional<program::Type> sharedElement(const std::vector<const Operand*>& values);
     diagnostics::Reported reportElementClash(const std::vector<Operand>& elements);
     Operand listElement(const Operand& list, const std::vector<Operand>& inside, base::Position at, base::Span span);
     Operand lastPosition(base::Span span);
@@ -1161,24 +1176,29 @@ private:
     // waiting_lists.cpp (docs/design/lists.md): `results := []` or `v := [0, 0]`, its type settled by what it is
     // given first.
     bool leavesWaiting(const Operand& value);
-    WaitingKind elementOf(const Operand& list);
+    WaitingKind writtenKind(const Operand& value);
     void makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list);
     struct WaitingList;
-    program::InstructionId makeWaitingValue(WaitingList& waiting, const Operand& list);
     program::InstructionId emitWaiting(WaitingList& waiting, const Operand& value, const WaitingKind& kind,
                                        std::vector<std::uint32_t>& path);
     program::InstructionId emitWritten(const Operand& number);
     bool isWaiting(const Operand& list) const;
     void noteWaitingRead(std::uint32_t local, program::InstructionId read);
-    void noteChangedElement(const Operand& list, const Operand& element);
+    std::optional<WaitingPlace> waitingPlace(const Operand& value);
+    void noteChangedElement(const Operand& element);
+    void noteWaitingLook(program::LocalId look, const Operand& element);
     std::optional<ErrorCause> settleWhole(Operand& list);
     ErrorCause breakWaiting(std::uint32_t local, ErrorCause told);
-    std::optional<ErrorCause> readWaiting(Operand& list, bool changed, base::Span span);
-    std::expected<bool, ErrorCause> waitsAfter(std::uint32_t local, const WaitingKind& given, const Operand& value);
-    std::expected<std::optional<program::InstructionId>, ErrorCause> giveWaiting(std::uint32_t local,
+    ErrorCause reportUnknownList(std::uint32_t local, std::size_t lists, base::Span span);
+    std::optional<ErrorCause> readWaiting(Operand& list, base::Span span);
+    std::optional<ErrorCause> changeInside(const Operand& list, base::Span span);
+    std::expected<bool, ErrorCause> waitsAfter(const WaitingPlace& place, const WaitingKind& given,
+                                               const Operand& value);
+    std::expected<std::optional<program::InstructionId>, ErrorCause> giveWaiting(const WaitingPlace& place,
                                                                                  const Operand& value);
+    program::InstructionId emitGiven(const WaitingPlace& place, const Operand& value);
     void settleAs(std::uint32_t local, program::Type declared, base::Span at);
-    void settleList(std::uint32_t local, program::Type element, base::Span at);
+    void settleList(std::uint32_t local, program::Type list, base::Span at);
     void retypeWritten(program::InstructionId id, const Operand& number, program::Type type, std::uint32_t local);
     void settleWaitingLists();
     std::string becameText(std::uint32_t local, const Operand& value);
@@ -1557,12 +1577,16 @@ private:
     std::map<std::uint32_t, ErrorCause> brokenLocals = {};
     // A list made without its type, `results := []` or `v := [0, 0]`, until its first typed use settles it
     // (docs/design/lists.md); meanwhile its type is the one it takes if nothing more is given, written whole numbers
-    // as i64s. By local: its name, what is known of its elements and where that was given last, and what then changes:
-    // the instructions of the list's type (making and reading it) and of its element's (an element read to be
-    // changed), and by their place in an element, each tuple and row made and each written whole number given.
+    // as i64s. By local: its name, what is known of it and where that was given last, and what then changes, each by
+    // its place in the list: the instructions making or reading the list, a row or a tuple, or reading an element to
+    // change it; the looks such a change is made by; and each written whole number given.
     struct WaitingList {
-        struct Holder {
+        struct Typed {
             program::InstructionId made;
+            std::vector<std::uint32_t> path = {};
+        };
+        struct Look {
+            program::LocalId look;
             std::vector<std::uint32_t> path = {};
         };
         struct Written {
@@ -1571,11 +1595,10 @@ private:
             std::vector<std::uint32_t> path = {};
         };
         base::Span name;
-        WaitingKind element = {};
+        WaitingKind kind = {};
         base::Span shapedAt = {};
-        std::vector<program::InstructionId> lists = {};
-        std::vector<program::InstructionId> elements = {};
-        std::vector<Holder> holders = {};
+        std::vector<Typed> typed = {};
+        std::vector<Look> looks = {};
         std::vector<Written> written = {};
     };
     std::map<std::uint32_t, WaitingList> waitingLists = {};
@@ -1595,8 +1618,8 @@ private:
     std::vector<FlowEvent> flowEvents = {};
     // By a `for` loop's variable: what it runs over.
     std::map<std::uint32_t, Operand> loopedOver = {};
-    // The range's targets of `=`, by node, sorted.
-    std::vector<std::uint32_t> changedTargets;
+    // The range's `[ ]` read to change what they give, by node, sorted.
+    std::vector<std::pair<std::uint32_t, ElementUse>> changedElements;
     std::uint32_t loopDepth = 0;
     // A function whose return type is left out: what its returns have shown so far.
     std::optional<program::Type> returnType;

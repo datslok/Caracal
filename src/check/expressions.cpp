@@ -1543,7 +1543,7 @@ std::expected<program::InstructionId, ErrorCause> BodyChecker::condition(const O
 
 // What `[ ]` after an operand holds: a box's label (`Interval[f64]`) or a struct's blanks (`Pair[f64]`), which give a
 // type, or the number of a tuple's part; positions, indexing, wait for lists.
-Operand BodyChecker::index(base::Span closeSpan, bool changed) {
+Operand BodyChecker::index(base::Span closeSpan, ElementUse use) {
     std::vector<Operand> inside;
     while (!operands.empty() && operands.back().kind != OperandKind::indexStart) {
         inside.insert(inside.begin(), pop());
@@ -1555,11 +1555,14 @@ Operand BodyChecker::index(base::Span closeSpan, bool changed) {
         return Operand::broken(causeOf(base), span);
     }
     if (typeOf(base) && context.program.types.isList(base.type)) {
-        if (const std::optional<ErrorCause> told = readWaiting(base, changed, span)) {
+        const std::optional<ErrorCause> told = use == ElementUse::read            ? readWaiting(base, span)
+                                               : use == ElementUse::changedInside ? changeInside(base, span)
+                                                                                  : std::nullopt;
+        if (told) {
             return Operand::broken(*told, span);
         }
         const Operand element = listElement(base, inside, opening, span);
-        noteChangedElement(base, element);
+        noteChangedElement(element);
         return element;
     }
     if (typeOf(base) && context.program.types.isTuple(base.type)) {

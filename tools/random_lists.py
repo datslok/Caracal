@@ -290,8 +290,16 @@ class GridMaker(Maker):
         self.put(f"{w}[0] = [{n}, 2]", f"{w}[0] = {numbers}")
         if self.chance(0.3):
             self.put(f"{w} = [[{n}, 2], []]", f"{w} = [{numbers}, []]")
+        # Changed inside a row, which is no read: the grid waits on.
+        number = f"{n}.0" if decimal else f"{n}"
+        if self.chance(0.5):
+            self.put(f"{w}[0][1] = {n}", f"{w}[0][1] = {number}")
+            self.put(f"{w}[last].append({n})", f"{w}[-1].append({number})")
+        if self.chance(0.3):
+            self.put(f"{w}[0].clear()")
+            self.put(f"{w}[0].append({n})", f"{w}[0].append({number})")
         if decimal:
-            self.put(f"{w}.append([0.5])")
+            self.put(*self.random.choice([(f"{w}.append([0.5])",), (f"{w}[0][0] = 0.5",), (f"{w}[0].append(0.5)",)]))
         self.put(f"print({w})")
         # Left out, the grid is freed where it was last used.
         if not decimal and self.chance(0.6):

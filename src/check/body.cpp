@@ -206,7 +206,7 @@ void BodyChecker::startRange(parse::NodeRange range) {
     shortCircuitStarts.clear();
     rangeIntervals.clear();
     choices.clear();
-    changedTargets.clear();
+    changedElements.clear();
     for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
         if (isLogic(context, node)) {
             shortCircuitStarts.emplace_back(shape->subtreeBegin(node - 1), node);
@@ -214,7 +214,11 @@ void BodyChecker::startRange(parse::NodeRange range) {
         if (context.node(node).kind == parse::NodeKind::assignment &&
             context.tokenKind(node) == lex::TokenKind::equal) {
             // The target's subtree ends just before the value's begins.
-            changedTargets.push_back(shape->subtreeBegin(node - 1) - 1);
+            noteChangedElements(shape->subtreeBegin(node - 1) - 1, ElementUse::replaced);
+        }
+        if (context.node(node).kind == parse::NodeKind::dotName &&
+            changesItsList(context.names.text(context.nameAt(node)))) {
+            noteChangedElements(node - 1, ElementUse::changedInside);
         }
         noteRangeInterval(node);
         noteChoice(node);
@@ -222,9 +226,34 @@ void BodyChecker::startRange(parse::NodeRange range) {
     std::ranges::sort(shortCircuitStarts);
     std::ranges::sort(rangeIntervals);
     std::ranges::sort(choices, {}, &ChoiceNodes::first);
-    std::ranges::sort(changedTargets);
+    std::ranges::sort(changedElements);
     moveTo(static_cast<std::uint32_t>(range.begin));
     rangeStarted = true;
+}
+
+// Each `[ ]` on the way to what changes at `node`: both in `grid[0][1] = v`, the one in `points[0].x = v`.
+void BodyChecker::noteChangedElements(std::uint32_t node, ElementUse use) {
+    while (true) {
+        const parse::NodeKind kind = context.node(node).kind;
+        if (kind == parse::NodeKind::index) {
+            changedElements.emplace_back(node, use);
+            // Past the position, to the `[`, whose one child is what is indexed.
+            --node;
+            while (context.node(node).kind != parse::NodeKind::indexStart) {
+                node = shape->subtreeBegin(node) - 1;
+            }
+        } else if (kind != parse::NodeKind::dotName) {
+            return;
+        }
+        --node;
+        use = ElementUse::changedInside;
+    }
+}
+
+ElementUse BodyChecker::elementUse(std::uint32_t node) const {
+    const auto found =
+        std::ranges::lower_bound(changedElements, node, {}, &std::pair<std::uint32_t, ElementUse>::first);
+    return found != changedElements.end() && found->first == node ? found->second : ElementUse::read;
 }
 
 /*
@@ -381,7 +410,7 @@ void BodyChecker::visit(std::uint32_t node) {
         operands.push_back(lastPosition(span));
         return;
     case parse::NodeKind::index:
-        operands.push_back(index(span, std::ranges::binary_search(changedTargets, node)));
+        operands.push_back(index(span, elementUse(node)));
         return;
     case parse::NodeKind::call:
         operands.push_back(call(node));
