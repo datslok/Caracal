@@ -1,6 +1,6 @@
 # Methods and `mut` parameters in the compiler
 
-Covers: `src/check/methods.cpp`, `tests/method_test.cpp`
+Covers: `src/check/methods.cpp`, `tests/method_test.cpp`, `tests/call_apart_test.cpp`
 
 How a call reaches a struct's method, and how a function changes the caller's variable. Decided in docs/design/structs.md and docs/design/parameters.md.
 
@@ -10,7 +10,7 @@ How a call reaches a struct's method, and how a function changes the caller's va
 - **`mut` makes no node:** the checker reads the word from the tokens after the parameter's name (`FunctionInfo::parameterMuts`). Inside the function such a parameter is a variable (`LocalRole::variable`).
 - **Given by address** (`Local::byAddress`): the call emits `addressOf`, the place of a variable or of a part inside it, and lowering uses the pointer it gets as the parameter's slot. So a change costs what is changed, whatever holds it; a method changing a part never reads the part first. A filler of defaults hands the address on.
 - **What may be given** (`changeableLocal`, shared with `=`): a variable, a part of one, a `mut` parameter, or an element of a list that may change ([lists.md](lists.md)); else `mut-needs-variable` or `parameter-cant-change`, whose help writes the `mut`.
-- **The overlap rule** (`mutArgumentsApart`): the places given to two `mut` parameters of one call may not be the same, nor one inside the other (`mut-overlap`); it compares each pair. Everything a call only looks at is small so far (it holds no list), so it may overlap: lowering copies it first if it is passed by address ([large-structs.md](large-structs.md)).
+- **The overlap rule** (`mutArgumentsApart`): the places given to two `mut` parameters of one call may not be the same, nor one inside the other. Each pair is compared (`meeting`): a place by its variable and parts, two elements of one list by what their list and position were read from (`sameRead`: written numbers, or one name read twice with nothing changing it between). Sure to meet is `mut-overlap`; sure not to costs nothing; else the call gets a `checkApart` before it, comparing the two addresses, or for a part and a whole their ranges. One comparison a pair, which LLVM drops in a loop over pairs or after `i != j`. Its message is put together while compiling, with the position filled in as it stops (`Program::apartChecks`). Everything a call only looks at is small so far (it holds no list), so it may overlap: lowering copies it first if it is passed by address ([large-structs.md](large-structs.md)).
 - **Left to right** (`readWaitingVariables`): a name's value is read only when something uses it, so `x + bump(x)` would add the new `x`. Before a call with a `mut` parameter, every variable still waiting in the line is read (`Operand::readAs`), and before an `and` or `or`, whose right side may never run. Each is read once; programs without `mut` do none of it (`Context::anyMut`).
 - **The call stack** names the struct, `Box.split` (`Function::structName`).
 - **Not yet:** `noalias` and the other promises to LLVM (ROADMAP.md); `keep`.

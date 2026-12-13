@@ -84,6 +84,13 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
         visit(instruction.first);
         visit(instruction.second);
         return;
+    case Op::checkApart:
+        visit(instruction.first);
+        visit(instruction.second);
+        if (const std::optional<InstructionId>& position = program.apartChecks[instruction.third].position) {
+            visit(position->value);
+        }
+        return;
     case Op::lookAtElement:
         visit(instruction.second);
         visit(instruction.third);

@@ -314,9 +314,13 @@ std::optional<ListPlace> BodyChecker::placeOfList(const Operand& list) {
 // The place as it is written, `ship.points` or `pair[0]`, up to the first list it lies in: `grid` for `grid[1]`.
 std::string BodyChecker::nameOfPlace(const ListPlace& place) {
     const program::Local& local = body().locals[program::LocalId{.value = place.variable}];
-    std::string name(nameOfLocal(place.variable));
-    Type type = local.type;
-    for (const std::uint32_t part : place.path) {
+    return std::string(nameOfLocal(place.variable)) + nameOfParts(local.type, place.path);
+}
+
+// The parts leading from a value of the type as they are written, `.position.x` or `[0]`, up to the first list.
+std::string BodyChecker::nameOfParts(Type type, std::span<const std::uint32_t> path) const {
+    std::string name;
+    for (const std::uint32_t part : path) {
         if (part == ListPlace::anElement) {
             break;
         }
@@ -376,6 +380,7 @@ Operand BodyChecker::lookedAt(const Operand& value) {
         lookPlaces.emplace(local.value, std::move(*element));
     }
     lookHolders.emplace(local.value, list);
+    elementLooks.emplace(local.value, *elementOf(value));
     emit({.op = Op::lookAtElement, .first = local.value, .second = read.first, .third = read.second, .at = read.at});
     Operand look = value;
     look.placeLocal = local.value;

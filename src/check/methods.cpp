@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <format>
+#include <span>
 #include <vector>
 
 // Methods (docs/design/structs.md) and what `mut` parameters are given (docs/design/parameters.md). A method is a
@@ -86,66 +87,195 @@ Place placeOf(const Operand& operand) {
 }
 
 // One holds the other, or they are the same: the shorter path begins the longer.
-bool overlap(const Place& left, const Place& right) {
-    const std::size_t shared = std::min(left.path.size(), right.path.size());
-    return left.local == right.local &&
-           std::equal(left.path.begin(), left.path.begin() + static_cast<long>(shared), right.path.begin());
+bool overlap(std::span<const std::uint32_t> left, std::span<const std::uint32_t> right) {
+    const std::size_t shared = std::min(left.size(), right.size());
+    return std::ranges::equal(left.first(shared), right.first(shared));
 }
 
 } // namespace
 
 /*
- * The user's overlap rule: two `mut` parameters never get one value, nor one a part of the other's. What the call only
- * looks at is small, so it is copied before the call and may overlap (docs/design/parameters.md).
+ * The user's overlap rule: two `mut` parameters never get one value, nor one a part of the other's. Told here where the
+ * line shows it; the pairs given back are checked as the program runs. What the call only looks at is small, so it is
+ * copied before the call and may overlap (docs/design/parameters.md).
  */
-std::expected<void, ErrorCause> BodyChecker::mutArgumentsApart(const FunctionInfo& called,
-                                                               const OrderedArguments& arguments) {
-    std::vector<std::pair<std::size_t, const Operand*>> changed;
+std::expected<std::vector<ApartPair>, ErrorCause> BodyChecker::mutArgumentsApart(const FunctionInfo& called,
+                                                                                 const OrderedArguments& arguments) {
+    struct Changed {
+        std::size_t parameter;
+        std::size_t argument;
+    };
+    std::vector<Changed> changed;
+    std::vector<ApartPair> mayMeet;
     std::size_t next = 0;
     for (std::size_t index = 0; index < arguments.given.size(); ++index) {
         if (!arguments.given[index]) {
             continue;
         }
-        const Operand& argument = arguments.values[next++];
+        const std::size_t at = next++;
         if (!called.parameterMuts[index]) {
             continue;
         }
-        for (const auto& [earlier, other] : changed) {
-            const std::vector<std::uint32_t> lists = listsChanged(argument);
-            const bool sameElement =
-                !elementPlace(argument) && !elementPlace(*other) && placeOf(argument).local == placeOf(*other).local;
-            const bool sameList = std::ranges::any_of(
-                listsChanged(*other), [&](std::uint32_t list) { return std::ranges::contains(lists, list); });
-            if (!sameElement && sameList) {
-                return std::unexpected(
-                    context.reportError(diagnostics::Kind::notBuiltYet, argument.span,
-                                        "one call changing two elements of one list isn't built yet"));
-            }
-            const bool meet = overlap(placeOf(*other), placeOf(argument));
-            const bool mayMeet = std::ranges::any_of(everyPlace(placeOf(*other)), [&](const Place& one) {
-                return std::ranges::any_of(everyPlace(placeOf(argument)),
-                                           [&](const Place& place) { return overlap(one, place); });
-            });
-            if (!meet && !mayMeet) {
+        const Operand& argument = arguments.values[at];
+        for (const Changed& earlier : changed) {
+            const Operand& other = arguments.values[earlier.argument];
+            const Meeting meet = meeting(other, argument);
+            if (meet == Meeting::never) {
                 continue;
             }
-            const std::string_view first = context.textOf(other->span);
-            const std::string_view second = context.textOf(argument.span);
-            const std::size_t firstDepth = other->placePath.size();
-            const std::size_t secondDepth = argument.placePath.size();
-            const std::string how = !meet                       ? "both may be the same place"
-                                    : firstDepth == secondDepth ? std::format("both are `{}`", second)
-                                    : firstDepth < secondDepth  ? std::format("`{}` is part of `{}`", second, first)
-                                                                : std::format("`{}` is part of `{}`", first, second);
-            return std::unexpected(
-                context.reportError(diagnostics::Kind::mutOverlap, argument.span,
-                                    std::format("`{}` changes both `{}` and `{}`, but here {}", context.nameOf(called),
-                                                context.names.text(called.parameterNames[earlier]),
-                                                context.names.text(called.parameterNames[index]), how)));
+            std::string start = std::format("`{}` changes both `{}` and `{}`, but here ", context.nameOf(called),
+                                            context.names.text(called.parameterNames[earlier.parameter]),
+                                            context.names.text(called.parameterNames[index]));
+            if (meet == Meeting::always) {
+                return std::unexpected(context.reportError(diagnostics::Kind::mutOverlap, argument.span,
+                                                           start + sayMeeting(other, argument)));
+            }
+            mayMeet.push_back({.first = earlier.argument, .second = at, .start = std::move(start)});
         }
-        changed.emplace_back(index, &argument);
+        changed.push_back({.parameter = index, .argument = at});
     }
-    return {};
+    return mayMeet;
+}
+
+// Whether two changed arguments are one place, or one lies in the other, as far as the line shows.
+Meeting BodyChecker::meeting(const Operand& left, const Operand& right) {
+    const std::optional<ElementPlace> leftRead = elementPlace(left);
+    const std::optional<ElementPlace> rightRead = elementPlace(right);
+    const bool bothNamed = !leftRead && !rightRead;
+    const Place leftPlace = leftRead ? Place{.local = 0, .path = leftRead->path} : placeOf(left);
+    const Place rightPlace = rightRead ? Place{.local = 0, .path = rightRead->path} : placeOf(right);
+    if (bothNamed && leftPlace.local == rightPlace.local) {
+        return overlap(leftPlace.path, rightPlace.path) ? Meeting::always : Meeting::never;
+    }
+    const std::vector<std::uint32_t> lists = listsChanged(left);
+    const bool sameList = std::ranges::any_of(listsChanged(right),
+                                              [&](std::uint32_t list) { return std::ranges::contains(lists, list); });
+    const bool isPicked =
+        (!leftRead && pickedLooks.contains(leftPlace.local)) || (!rightRead && pickedLooks.contains(rightPlace.local));
+    if (isPicked) {
+        // Which place an `if` picked is known only as the program runs.
+        const bool mayMeet = bothNamed && std::ranges::any_of(everyPlace(leftPlace), [&](const Place& one) {
+                                 return std::ranges::any_of(everyPlace(rightPlace), [&](const Place& other) {
+                                     return one.local == other.local && overlap(one.path, other.path);
+                                 });
+                             });
+        return sameList || mayMeet ? Meeting::maybe : Meeting::never;
+    }
+    if (!sameList || !overlap(leftPlace.path, rightPlace.path)) {
+        return Meeting::never;
+    }
+    const std::optional<ElementLook> leftElement = elementOf(left);
+    const std::optional<ElementLook> rightElement = elementOf(right);
+    if (!leftElement || !rightElement) {
+        return Meeting::maybe;
+    }
+    const Meeting list = sameRead(leftElement->list, rightElement->list);
+    return list == Meeting::always ? sameRead(leftElement->position, rightElement->position) : list;
+}
+
+// The element an argument is or lies in, if its line or its look's says which; not for a loop's or a picked look.
+std::optional<ElementLook> BodyChecker::elementOf(const Operand& argument) {
+    if (const std::optional<ElementPlace> element = elementPlace(argument)) {
+        const program::Instruction& read = body().instructions[element->read];
+        const base::Span list = {.start = argument.span.start, .length = read.at.value - argument.span.start.value};
+        return ElementLook{.list = {.value = read.first}, .position = {.value = read.second}, .written = list};
+    }
+    const auto look = elementLooks.find(placeOf(argument).local);
+    return look == elementLooks.end() ? std::nullopt : std::optional(look->second);
+}
+
+// Whether two values are one list, or one position: written numbers, or the same name read twice, nothing between the
+// two changing it.
+Meeting BodyChecker::sameRead(program::InstructionId left, program::InstructionId right) {
+    if (left == right) {
+        return Meeting::always;
+    }
+    const program::Instruction& one = body().instructions[left];
+    const program::Instruction& other = body().instructions[right];
+    if (one.op != other.op) {
+        return Meeting::maybe;
+    }
+    // A list can't be replaced while a look into it is used.
+    const auto stays = [&] { return context.program.types.holdsList(one.type) || unchangedBetween(left, right); };
+    switch (one.op) {
+    case Op::integer:
+        return context.program.integers[{.value = one.first}] == context.program.integers[{.value = other.first}]
+                   ? Meeting::always
+                   : Meeting::never;
+    case Op::readLocal:
+        return one.first == other.first && stays() ? Meeting::always : Meeting::maybe;
+    case Op::readPlace:
+        return one.first == other.first && std::ranges::equal(pathAt(one.second), pathAt(other.second)) && stays()
+                   ? Meeting::always
+                   : Meeting::maybe;
+    case Op::listElement: {
+        const Meeting list = sameRead({.value = one.first}, {.value = other.first});
+        return list == Meeting::always ? sameRead({.value = one.second}, {.value = other.second}) : list;
+    }
+    default:
+        return Meeting::maybe;
+    }
+}
+
+// Only values are worked out between the two, so nothing changed: within a line, mostly, as any statement ends it. Its
+// cost grows with that line.
+bool BodyChecker::unchangedBetween(program::InstructionId left, program::InstructionId right) {
+    for (std::uint32_t index = std::min(left.value, right.value) + 1; index < std::max(left.value, right.value);
+         ++index) {
+        const program::Instruction& between = body().instructions[program::InstructionId{.value = index}];
+        if (between.type == Type::nothing || between.op == Op::addressOf) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// How the two meet, by their own names: "both are `x`".
+std::string BodyChecker::sayMeeting(const Operand& left, const Operand& right) {
+    const std::string_view first = context.textOf(left.span);
+    const std::string_view second = context.textOf(right.span);
+    const auto depth = [&](const Operand& argument) {
+        const std::optional<ElementPlace> element = elementPlace(argument);
+        return element ? element->path.size() : argument.placePath.size();
+    };
+    if (depth(left) != depth(right)) {
+        const bool secondIsPart = depth(left) < depth(right);
+        return std::format("`{}` is part of `{}`", secondIsPart ? second : first, secondIsPart ? first : second);
+    }
+    return first == second ? std::format("both are `{}`", second)
+                           : std::format("`{}` and `{}` are the same place", first, second);
+}
+
+// Stops the program before the call if the two places meet, naming the element where the code says which it is.
+void BodyChecker::checkApart(const ApartPair& pair, const std::vector<Operand>& passed,
+                             const std::vector<program::InstructionId>& addresses) {
+    const Operand& left = passed[pair.first];
+    const Operand& right = passed[pair.second];
+    const std::uint32_t local = placeOf(right).local;
+    const bool isPicked = pickedLooks.contains(placeOf(left).local) || pickedLooks.contains(local);
+    const auto element = elementLooks.find(local);
+    // Written in brackets, `(fleet[1])`, a list's text would begin with half of them.
+    const bool saysWhich =
+        !isPicked && element != elementLooks.end() && !context.textOf(element->second.written).contains('(');
+    program::ApartCheck check;
+    if (isPicked && left.type != right.type) {
+        check.before = std::format("{}one of `{}` and `{}` is part of the other", pair.start, context.textOf(left.span),
+                                   context.textOf(right.span));
+    } else if (saysWhich && left.placePath.size() == right.placePath.size()) {
+        check = {.before = std::format("{}both are `{}[", pair.start, context.textOf(element->second.written)),
+                 .position = element->second.position,
+                 .after = std::format("]{}`", nameOfParts(typeOfLocal(local), right.placePath))};
+    } else {
+        check.before = pair.start + (isPicked ? std::format("`{}` and `{}` are the same place",
+                                                            context.textOf(left.span), context.textOf(right.span))
+                                              : sayMeeting(left, right));
+    }
+    context.program.apartChecks.push_back(std::move(check));
+    emit({.op = Op::checkApart,
+          .first = addresses[pair.first].value,
+          .second = addresses[pair.second].value,
+          .third = static_cast<std::uint32_t>(context.program.apartChecks.size() - 1),
+          .at = right.span.start});
 }
 
 // The variable holding the list a changed argument lies in, by position or through a look; several where an `if`

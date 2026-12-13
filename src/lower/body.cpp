@@ -378,6 +378,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         enter(fine);
         return nullptr;
     }
+    case Op::checkApart:
+        checkApart(instruction);
+        return nullptr;
     case Op::inRange:
         return inRange(instruction);
     case Op::forStart:
@@ -489,6 +492,31 @@ llvm::Value* BodyLowerer::checked(llvm::Intrinsic::ID operation, llvm::Value* le
 llvm::Value* BodyLowerer::widened(llvm::Value* value, Type type) {
     return isUnsigned(type) ? builder.CreateZExt(value, builder.getInt64Ty())
                             : builder.CreateSExt(value, builder.getInt64Ty());
+}
+
+// Two places of one type meet only where they begin, and that comparison LLVM drops where the positions differ, as in a
+// loop over pairs; else one may lie anywhere in the other.
+void BodyLowerer::checkApart(const program::Instruction& instruction) {
+    llvm::Value* left = valueOf(instruction.first);
+    llvm::Value* right = valueOf(instruction.second);
+    const Type leftType = typeOfValue(instruction.first);
+    const Type rightType = typeOfValue(instruction.second);
+    const auto startsBeforeEnd = [&](llvm::Value* start, llvm::Value* other, Type type) {
+        llvm::Value* end = builder.CreateConstInBoundsGEP1_64(builder.getInt8Ty(), other, parts.types.bytes(type));
+        return builder.CreateICmpULT(start, end);
+    };
+    llvm::Value* meet = leftType == rightType ? builder.CreateICmpEQ(left, right)
+                                              : builder.CreateAnd(startsBeforeEnd(left, right, rightType),
+                                                                  startsBeforeEnd(right, left, leftType));
+    const program::ApartCheck& check = parts.program.apartChecks[instruction.third];
+    llvm::BasicBlock* fine = startFailure(meet);
+    if (check.position) {
+        llvm::Value* position = widened(valueOf(check.position->value), typeOfValue(check.position->value));
+        parts.runtime.sameElement(builder, check.before, position, check.after, place(instruction.at));
+    } else {
+        parts.runtime.samePlace(builder, check.before, place(instruction.at));
+    }
+    enter(fine);
 }
 
 llvm::BasicBlock* BodyLowerer::startFailure(llvm::Value* failed) {

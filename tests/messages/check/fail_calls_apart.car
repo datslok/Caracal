@@ -1,0 +1,38 @@
+# A call changing two elements of one list, where the line shows that they are one (docs/design/parameters.md). Where
+# only the running program knows, it stops: tests/call_apart_test.cpp.
+Ship := struct
+    x: f64
+    fuel: f64 = 10
+    give(self: mut, other: mut Ship) := other.fuel += self.fuel
+trade(a: mut f64, b: mut f64) := a, b = b, a
+drain(ship: mut Ship, fuel: mut f64) := ship.x += fuel
+next(i: mut i64) -> i64 :=
+    i += 1
+    return i
+fleet := [Ship(1), Ship(2)]
+grid := [[1.5, 2.5], [3.5]]
+i := 0
+# message at 15: mut-overlap: `give` changes both `self` and `other`, but here both are `fleet[0]` (8)
+fleet[0].give(fleet[0])
+# message at 15: mut-overlap: `give` changes both `self` and `other`, but here both are `fleet[i]` (8)
+fleet[i].give(fleet[i])
+# message at 19: mut-overlap: `trade` changes both `a` and `b`, but here both are `fleet[1].x` (10)
+trade(fleet[1].x, fleet[1].x)
+# message at 19: mut-overlap: `trade` changes both `a` and `b`, but here both are `grid[0][1]` (10)
+trade(grid[0][1], grid[0][1])
+# message at 17: mut-overlap: `drain` changes both `ship` and `fuel`, but here `fleet[1].fuel` is part of `fleet[1]` (13)
+drain(fleet[1], fleet[1].fuel)
+a := mut fleet[0]
+b := mut fleet[0]
+# message at 8: mut-overlap: `give` changes both `self` and `other`, but here `a` and `b` are the same place (1)
+a.give(b)
+ball := (mass := 1.5, size := 2.5)
+m := mut ball.mass
+n := mut ball.mass
+# message at 10: mut-overlap: `trade` changes both `a` and `b`, but here `m` and `n` are the same place (1)
+trade(m, n)
+# Fine: the line shows two, or the position changes between them.
+trade(grid[0][0], grid[0][1])
+trade(grid[0][0], grid[1][0])
+trade(fleet[i].x, fleet[i].fuel)
+trade(fleet[i].x, fleet[next(i)].x)

@@ -141,6 +141,7 @@ private:
     void failIfZero(llvm::Value* divisor, base::Position at);
     // Starts the block the error's code goes in when the condition holds, and returns where to go on otherwise.
     llvm::BasicBlock* startFailure(llvm::Value* failed);
+    void checkApart(const program::Instruction& instruction);
 
     void startIf(llvm::Value* condition);
     void startElse();

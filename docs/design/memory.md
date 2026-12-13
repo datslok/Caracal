@@ -89,7 +89,6 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
     - `mut` stands on a side only where the choice is a name's whole value; elsewhere an error (`misplaced-mut`). The choice itself can't change: `(if c then a else b).append(1)` is an error.
     - Messages say "on one side" where the long `if`'s say "in one branch". Sides of two types are told at once, not at the name's first use.
     - A variable still waiting for its type, looked at by a choice with no name, is settled as by a read. Inside another written list, `[if c then [1] else [2]]`, the choice settles alone, as a `List[i64]`.
-  - Two `mut` arguments that may be the same place are refused (`mut-overlap`): "`both` changes both `a` and `b`, but here both may be the same place".
 - **Moves and `.copy()` as built (Dec 12 2026, told to the user, not reviewed):** for lists in variables so far.
   - Used after its move (`used-after-move`), at the use: "`a` was moved to `b` on line 3, so it can't be used any more", with the fix `b := a.copy()`; in a loop, "…, in an earlier round of the loop". Moved in one branch, it can't be used after the `if` either; moved and then left by `break` or `return` is fine.
   - `a, b := xs, xs` is that error too, at the second `xs`.

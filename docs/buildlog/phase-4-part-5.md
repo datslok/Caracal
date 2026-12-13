@@ -132,3 +132,12 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 - The code only got shorter: the check that refused two looks went, and nothing replaced it. Reading a large struct through one look while the other changes it was already right, as every look into a list is joined with it (`noteLooks`).
 - Measured for the calls to come, in C with Clang at `-O2`: a comparison of two elements' addresses goes away by itself in a pair loop (`j` from `i + 1`) and after `if i == j: continue`.
 - Planted bugs caught: 3 of 3. The random programs make two looks at rows and ships, and loops inside loops.
+
+### `calls-changing-two` (Dec 14 2026)
+
+- `collide(ships[i], ships[j])` with both `mut`: refused where the line shows one element, checked while running where it can't, nothing where they differ. A new instruction, `checkApart`, compares the two addresses just before the call, so rows of a grid, looks and what an `if` picked need no cases of their own.
+- Places of one type are compared for being equal, not as ranges: that is the form LLVM drops in a loop over pairs and after `if i != j`, checked in the built program by its message being gone.
+- A name an `if` picked beside a place it might be was refused since `if-looks`; with the check it is the same question as two positions, so it runs, and stops only when they meet.
+- Found on the way: the old comparison took an element's value number for a variable's, so two unrelated arguments could have counted as one.
+- `checkFailed` and the new message share `textError`.
+- Planted bugs: 7 of 7, after one was missed and got its test: two looks made with the same `i`, changed in between.

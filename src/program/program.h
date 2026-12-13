@@ -46,6 +46,14 @@ struct PrintStyle {
     char ending = '\n';
 };
 
+// What an Op::checkApart says when it stops the program: the text before a list's position, the position, if known,
+// and the text after it.
+struct ApartCheck {
+    std::string before;
+    std::optional<InstructionId> position = std::nullopt;
+    std::string after = {};
+};
+
 // The built-in maths functions an Op::maths computes (docs/design/maths.md).
 enum class MathsFunction : std::uint8_t {
     // Exact by IEEE; nan for a negative.
@@ -87,9 +95,13 @@ enum class Op : std::uint8_t {
     // `first` is the local, `second` the value, `third` the part's place in Program::paths; gives nothing. The lists
     // lying there before are freed.
     writePlace,
-    // Where a local or a part of it is, as readPlace names it, for a `mut` parameter: only ever a call's argument. The
-    // instruction's type is what lies there.
+    // Where a local or a part of it is, as readPlace names it, for a `mut` parameter: only ever a call's argument, and
+    // what
+    // checkApart compares. The instruction's type is what lies there.
     addressOf,
+    // Stops the program at `at` if the two places `first` and `second`, each an addressOf of one call, are the same or
+    // one lies in the other; `third` is the message in Program::apartChecks. Gives nothing.
+    checkApart,
     // Arithmetic on two values of the instruction's type, `first` and `second`. On whole numbers, a result that doesn't
     // fit and a whole zero divisor stop the program, at `at` (docs/design/numbers.md).
     add,
@@ -309,6 +321,7 @@ struct Program {
     std::vector<PrintStyle> printStyles;
     // Each struct check's condition as written, `low <= high`, which a failed one shows.
     std::vector<std::string> checkTexts;
+    std::vector<ApartCheck> apartChecks;
     // The script's own lines, run top to bottom when the program starts: a function with no parameters.
     FunctionId script;
 };
