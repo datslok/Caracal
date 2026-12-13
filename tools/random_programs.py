@@ -2,7 +2,8 @@
 freed too early, twice or never (docs/architecture/testing.md, "Random programs").
 
 Run from the repo root: nice -n 10 python -I tools/random_programs.py [--build debug|release] [--first SEED]
-[--count N]. The suite adds --when-needed: nothing runs unless the branch changed how memory is freed.
+[--count N]. Builds caracal.exe first. The suite adds --when-needed: nothing runs unless the branch changed how
+memory is freed.
 """
 
 import argparse
@@ -248,6 +249,16 @@ def first_seed(root, count):
     return int(commits) * count if commits else 0
 
 
+# An old compiler would fail on what was built since (docs/MISTAKES.md). Nothing to build takes 0.1 s.
+def is_built(root, preset):
+    command = tests_program.build_command(root, preset, "caracal.exe")
+    build = tests_program.run(command, tests_program.BUILD_SECONDS, True)
+    if build is not None and build.returncode == 0:
+        return True
+    print((build.stdout if build else "") + "\nthe build failed, so no random program ran")
+    return False
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--build", default="release", choices=["debug", "release"])
@@ -259,6 +270,8 @@ def main():
     if options.when_needed and not is_needed(docs_only.changed_files(root)):
         print("not needed: the branch changed nothing that decides or does frees")
         return 0
+    if not is_built(root, options.build):
+        return 1
     first = first_seed(root, options.count) if options.first is None else options.first
     caracal = os.path.abspath(root / "build" / options.build / "caracal.exe")
     # Windows looks for the DLLs caracal needs on this process's PATH.

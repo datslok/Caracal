@@ -91,6 +91,7 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 `nice -n 10 python -I tools/random_programs.py [--build debug|release] [--first SEED] [--count N]` makes 1000 small programs that move, copy, swap, change and leave lists in odd mixes, runs each in Caracal on the checked heap and in Python, and compares what they print ([research](../research/RANDOM_PROGRAMS.md)). It is there for a list freed too early, twice or never.
 
 - **The suite runs it when the branch changed how memory is freed** (the user's choice, Dec 13 2026, over Claude deciding each time, as a bug there often comes from a change that looked harmless): anything in `src/check/`, `src/lower/`, `src/program/` or `src/runtime/`, or the tool (`FREEING_PATHS`). On `main`, or when git fails, it runs too; with `-Arguments` it doesn't.
+- **It builds `caracal.exe` first** (the user's choice, Dec 13 2026, after an old one failed 135 of 1000 programs); 0.1 s when nothing changed, and no program runs after a failed build.
 - **New programs after each commit, the same ones for the same commit:** the first seed is the number of commits times the programs a run.
 - **A failure is cut down** (`smallest`): lines and blocks go while it still fails in the same way, then the rest is shown with both outputs, for the first three. It then becomes an ordinary test.
 - **Each line is written in both languages** (`random_lists.py`), so cutting one cuts it in both. A program Python refuses is the tool's own mistake and stops the run.

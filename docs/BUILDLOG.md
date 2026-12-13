@@ -208,3 +208,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `[(0, 1.5), (1.5, 0)]` in one literal: written tuples and rows share their types part by part when no element's own type fits all.
 - Planted bugs caught: 11 of 11, one only after a test was added: every part of the written tuples had ended up a decimal, so parts mixed up looked the same.
 - 1000 random programs, now changing numbers inside waiting grids, print what Python prints. The first run had failed 135 on an old release build (MISTAKES.md).
+
+### `random-programs-build` (Dec 13 2026)
+
+- The random programs tool builds `caracal.exe` before it runs, the user's choice at a mistake's third time; a failed build stops it. Programs tried by hand still rest on building first.
+- Planted bugs caught: 4 of 4.
