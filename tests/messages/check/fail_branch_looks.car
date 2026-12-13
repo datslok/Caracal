@@ -1,0 +1,36 @@
+# A look named in every branch of an `if` (docs/design/memory.md): it changes after it only if every branch says `mut`.
+other := [[7.5]]
+grid := [[1.5], [2.5]]
+xs := [1.5, 2.5]
+if len(xs) > 1:
+    row := grid[0]
+else:
+    row := [0.5]
+# message at 1: look-cant-change: `row` can't change after the `if` on line 5: in one branch it only looks at `grid[0]` (3)
+# help: for a list of your own, copy it there: `row := grid[0].copy()`
+# fix maybe: 6:19 (0) ".copy()"
+row.append(1)
+# message at 1: look-cant-change: `row` can't change after the `if` on line 5: in one branch it only looks at `grid[0]` (3)
+# help: for a list of your own, copy it there: `row := grid[0].copy()`
+# fix maybe: 6:19 (0) ".copy()"
+row = [1]
+# message at 14: moved-out-of-list: `row` only looks at `grid[0]` in one branch of the `if` on line 5, so it can't be moved (3)
+# help: copy it: `row.copy()`
+# fix maybe: 17 (0) ".copy()"
+other.append(row)
+if len(xs) > 1:
+    x := mut xs[0]
+else:
+    x := xs[1]
+# message at 1: look-cant-change: `x` can't change after the `if` on line 12: in one branch it is a copy of `xs[1]` (1)
+# help: to change the one picked, write `mut` in every branch: `x := mut xs[1]`
+# fix maybe: 15:10 (0) "mut "
+x = 3
+if len(xs) > 1:
+    y := mut xs[0]
+else:
+    y := 0.5
+# message at 1: look-cant-change: `y` can't change after the `if` on line 17: in one branch it is a value of its own (1)
+# help: for a value of your own in every branch, leave out `mut`: `y := xs[0]`
+# fix maybe: 18:10 (4) ""
+y += 1

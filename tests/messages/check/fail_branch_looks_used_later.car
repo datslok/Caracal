@@ -1,0 +1,15 @@
+# A look named in every branch of an `if`: each list it may look into stays as it is until its last use.
+other := [[7.5]]
+grid := [[1.5], [2.5]]
+if len(grid) > 1:
+    picked := mut grid[0]
+else:
+    picked := mut other[0]
+# message at 1: looked-into: `picked` still looks into `grid`, so `grid` can't change size here; `picked` is used on line 10 (16)
+# help: do this after the last use of `picked`
+grid.append([1])
+# message at 1: looked-into: `picked` still looks into `other`, so `other` can't be replaced here; `picked` is used on line 10 (5)
+# help: do this after the last use of `picked`
+other = [[1]]
+print(picked)
+grid.append([1])
