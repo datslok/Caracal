@@ -446,7 +446,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] The checker: where a changed element lies in a waiting list, and that place's type settled
         - [x] Fix: `[(0, 1.5), (1.5, 0)]` refused, though the same two tuples appended are fine
         - [x] The random programs build the compiler before they run (testing.md): `random-programs-build`
-    - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
+    - [x] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
         - [x] Decided: a list can be taken out of a field not used afterwards (memory.md): `struct-list-fields`
         - [x] Tests: built, changed, moved, copied, looked at, a list taken out, at every limit for large structs
         - [x] A struct with a list field: built, read, changed, printed, freed after its last use; `[]` a default
@@ -455,7 +455,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Tuples holding lists, unpacked too
         - [x] Lists of such structs and tuples, with looks at their elements; the random programs make them
         - [x] Fix: `print(xs, [xs])` printed `[]`, the list moved before it was read; now an error
-        - [ ] Planted bugs, each caught by the tests (18 of 19; left: a nameless struct's place ending too soon)
+        - [x] Planted bugs, each caught by the tests
     - [ ] A look named in every branch of an `if` and used after it, refused as not built so far (memory.md)
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)

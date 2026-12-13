@@ -1,7 +1,16 @@
 #include "test.h"
 
 #include "build_helpers.h"
+#include "compile_helpers.h"
+#include "lower/lower.h"
 
+#include <llvm/IR/InstIterator.h>
+#include <llvm/IR/IntrinsicInst.h>
+#include <llvm/IR/LLVMContext.h>
+#include <llvm/IR/Module.h>
+
+#include <memory>
+#include <set>
 #include <string>
 #include <tuple>
 
@@ -23,6 +32,42 @@ Two := struct
     name: i64 = 7
 
 )";
+
+// How often the program's code, before LLVM's optimiser, gives back a place in the frame, and uses one after that.
+struct Places {
+    int ended = 0;
+    int usedAfterEnd = 0;
+};
+
+// In the order the code is written, so only for source without loops.
+Places placesIn(const std::string& source) {
+    const std::unique_ptr<FrontEnd> front = runFrontEnd(source);
+    REQUIRE_EQUAL(front->collector.errorCount(), 0U);
+    llvm::LLVMContext context;
+    const lower::LoweredProgram program =
+        lower::lowerProgram(front->program, front->files, front->names, lower::Options{}, context);
+    Places places;
+    for (const llvm::Function& function : *program.module) {
+        std::set<const llvm::Value*> ended;
+        for (const llvm::Instruction& instruction : llvm::instructions(function)) {
+            const auto* intrinsic = llvm::dyn_cast<llvm::IntrinsicInst>(&instruction);
+            const bool ends = intrinsic && intrinsic->getIntrinsicID() == llvm::Intrinsic::lifetime_end;
+            for (const llvm::Value* operand : instruction.operand_values()) {
+                const llvm::Value* place =
+                    operand->getType()->isPointerTy() ? operand->stripInBoundsOffsets() : operand;
+                if (!llvm::isa<llvm::AllocaInst>(place)) {
+                    continue;
+                }
+                places.usedAfterEnd += ended.contains(place) ? 1 : 0;
+                if (ends) {
+                    places.ended += 1;
+                    ended.insert(place);
+                }
+            }
+        }
+    }
+    return places;
+}
 
 } // namespace
 
@@ -442,6 +487,16 @@ Mesh(id = 2, points = [])
 [7.0, 8.0] 9.0
 [Mesh(id = 1, points = [1.5]), Mesh(id = 2, points = [2.5])]
 )");
+}
+
+// The struct is last used where its list is read, but its lists are freed only after the element is. Read from the
+// code, as running it shows nothing: LLVM keeps so small a program's structs out of the frame (the user's choice, Dec
+// 13 2026).
+TEST(aNamelessStructsPlaceLastsUntilItsListsAreFreed) {
+    const Places places = placesIn(mesh + R"(print(Two([1.5, 2.5], [1]).low[1])
+)");
+    CHECK_EQUAL(places.ended, 1);
+    CHECK_EQUAL(places.usedAfterEnd, 0);
 }
 
 // A list of a blank's type waits, but a blank may be a list, and a part lends its list.

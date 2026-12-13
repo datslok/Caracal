@@ -213,3 +213,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The random programs tool builds `caracal.exe` before it runs, the user's choice at a mistake's third time; a failed build stops it. Programs tried by hand still rest on building first.
 - Planted bugs caught: 4 of 4.
+
+### `struct-list-fields` (Dec 13 2026)
+
+- Structs and tuples hold lists, at any depth, and lists hold such structs. The user chose that a list can be taken out of a field not used afterwards, Rust's way, over always asking for `.copy()`.
+- A move, a look and a last use now name a place, a variable and the path to one of its parts, instead of a whole variable: `ship.points` moved leaves `ship.name` usable, and a look into one field leaves the others free to change.
+- Found: `print(xs, [xs])` printed `[]` on `main` too, as `xs` was read after the list had taken it; now an error.
+- Planted bugs caught: 19 of 19, 14 at first. Two plants were badly written; three showed gaps in the tests: a look outliving its struct's last mention, a look into a field's replaced list, and a nameless struct's place in the frame ending before its lists are freed.
+- That last one can't be seen by running a small program: LLVM keeps its structs out of the frame, and the program came out the same with the bug and without. The user chose a test that reads the code before LLVM's optimiser over a program too big for it to simplify, which a newer LLVM could quietly make useless.
