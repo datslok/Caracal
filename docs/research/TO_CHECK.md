@@ -130,3 +130,4 @@ Background only: no decision rests on these.
 | LIST_LOOPS.md's claims marked *(from memory)*: Swift's loop keeping its own copy of the array, Python and Julia visiting appended elements, Nim allowing it and its `items` asserting the length, C++'s `push_back` in a range-for undefined, Rust refusing `v[0] = 1` inside `for x in &v` (Dec 12 2026) | LIST_LOOPS.md |
 | LOOKS.md's claims marked *(from memory)*: Rust refusing a plain loop's variable changed without `mut`, and `for p in &mut ps`; Python's loop changing an object's field in the list but not a number (Dec 12 2026) | LOOKS.md |
 | LIST_PRINTING.md's claims marked *(from memory)* or read in a summary: Python's `print` keeping a list on one line whatever its length; Node's `breakLength` of 80 (Dec 12 2026) | LIST_PRINTING.md |
+| RANDOM_PROGRAMS.md's claim marked *(from memory)*: C-Reduce shrinks a failing program while it still fails (Dec 13 2026) | RANDOM_PROGRAMS.md |

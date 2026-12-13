@@ -436,7 +436,8 @@ The top open step is the next one; a change of order is made here first (the use
         - [ ] Fix: `g: List[List[i64]] = [[]]` refused as of unknown type, though its type is written
         - [x] Decided: a grid's row past 50 numbers is cut to its ends (lists.md): `grid-corners`
         - [x] Built, tests first: a huge grid shows its corners, aligned or not
-        - [ ] Whether `grid.append([0, 0])` lets a later row hold decimals, as `[0, 0]` does in a list
+        - [x] Decided: written rows and tuples wait, as written numbers do (lists.md): `decide-waiting-grids`
+        - [ ] Built, tests first: `grid.append([0, 0])` and `points.append((0, 0))` leave the list waiting
     - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
     - [ ] A look named in every branch of an `if` and used after it, refused as not built so far (memory.md)
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
