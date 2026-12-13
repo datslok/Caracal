@@ -448,6 +448,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] The random programs build the compiler before they run (testing.md): `random-programs-build`
     - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
         - [x] Decided: a list can be taken out of a field not used afterwards (memory.md): `struct-list-fields`
+        - [x] Tests: built, changed, moved, copied, looked at, a list taken out, at every limit for large structs
         - [ ] A struct with a list field: built, read, changed, printed, freed after its last use; `[]` a default
         - [ ] Moved by `b := a` and `a = b`, copied by `.copy()`, every list inside too; used after its move an error
         - [ ] A list taken out of a field, the other fields still usable, the struct whole again once it is refilled
