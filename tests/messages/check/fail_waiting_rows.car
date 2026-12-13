@@ -54,3 +54,30 @@ names.append((a := 1, b := 2))
 pairs := [(0, 0)]
 # message at 20: mismatched-types: `wrong` is a List[f64], but this is a List[(i64, i64)] (5)
 wrong: List[f64] = pairs
+changed := [[0, 0], [300]]
+changed[0][1] = 2.5
+# message at 17: mismatched-types: `changed[0][0]` is an f64, but this is a bool (4)
+changed[0][0] = true
+early := []
+# message at 1: list-type-unknown: `early` is given nothing before this, so its type is unknown here (8)
+# help: write its type, as in `early: List[f64] = []`
+early[0].append(1)
+early.append(2)
+inner := [[]]
+# message at 1: list-type-unknown: `inner` is given only empty lists before this, so its type is unknown here (11)
+# help: write its type, as in `inner: List[List[f64]] = []`
+inner[0][0][1] = 3
+clash := [(0, 1.5), (1.5, 0), true]
+settled := [[0]]
+print(settled[0][0])
+settled[0][0] = 2.5
+sizes := [[1, 300]]
+sizes[0][0] = tiny
+depths := [[[]]]
+depths[0][0] = 3
+corner := [(0, 0)]
+corner[0][1] = 0.5
+corner[0][0] = true
+short := [[0]]
+short[0].append(true)
+short[0].append(1.5)

@@ -211,3 +211,137 @@ print(decimals)
 [[1.0]]
 )");
 }
+
+// Changing a number inside a row or a tuple is no read (the user's choice): a decimal there settles the whole list.
+TEST(aWaitingGridTakesTheTypeOfAChangedNumber) {
+    CHECK_EQUAL(cleanOutput("waitingChangedNumber", R"(grid := [[0, 0], [0, 0]]
+grid[0][1] = 2.5
+grid[last][last] = 3
+print(grid)
+kept := [[0, 0]]
+kept[0][0] = 7
+kept[0][1] = 8
+kept.append([0.5])
+print(kept)
+whole := [[0, 0]]
+whole[0][1] = 5
+print(whole[0][1] // 2)
+deep := [[[0], [1]], [[2]]]
+deep[0][1][0] = 0.5
+print(deep)
+rows := [[[0]], [[1]]]
+rows[1][0] = [2.5, 3]
+print(rows)
+b: u8 = 250
+bytes := [[1, 2]]
+bytes[0][0] = b
+print(bytes[0][0] + bytes[0][1])
+)"),
+                R"([[0.0, 2.5], [0.0, 3.0]]
+[[7.0, 8.0], [0.5]]
+2
+[[[0.0], [0.5]], [[2.0]]]
+[[[0.0]], [[2.5, 3.0]]]
+252
+)");
+}
+
+TEST(aWaitingListOfTuplesTakesTheTypeOfAChangedPart) {
+    CHECK_EQUAL(cleanOutput("waitingChangedPart", R"(points := [(0, 0), (1, 1)]
+points[0][1] = 2.5
+points[1][0] = 4
+print(points)
+points.append((0.5, 1))
+print(points)
+named := [(x := 0, y := 0)]
+named[0].x = 1.5
+print(named[0].x, named[0].y)
+nested := [(0, (1, 2))]
+nested[0][1][0] = 0.5
+print(nested)
+rows := [[(0, 0)]]
+rows[0][0][1] = 1.5
+print(rows)
+y := 2.5
+mixed := [((y, 1), 0)]
+mixed[0][0][0] = 3
+mixed[0][0][1] = y
+print(mixed)
+)"),
+                R"([(0, 2.5), (4, 1.0)]
+[(0.0, 2.5), (4.0, 1.0), (0.5, 1.0)]
+1.5 0
+[(0, (0.5, 2))]
+[[(0, 1.5)]]
+[((3.0, 2.5), 0)]
+)");
+}
+
+TEST(aWaitingGridTakesTheTypeOfANumberAppendedToARow) {
+    CHECK_EQUAL(cleanOutput("waitingRowAppend", R"(rows := []
+rows.append([])
+rows[last].append(1)
+rows[last].append(2.5)
+rows.append([3])
+print(rows)
+fill(n: i64) :=
+    steps := []
+    for i in 0 ..< n:
+        steps.append([])
+        for j in 0 ..< i:
+            steps[last].append(i * 0.5)
+    print(steps)
+    room := [[1, 2], [3]]
+    room[0].reserve(20)
+    room[1].clear()
+    room[0].shrinkToFit()
+    room[1].append(0.5)
+    print(room)
+    deep := [[]]
+    deep[0].append([])
+    deep[0][0].append(1.5)
+    print(deep)
+    pairs := [[]]
+    pairs[0].append((0, 1))
+    pairs[0].append((0.5, 2))
+    print(pairs)
+    row := [4, 5]
+    moved := [[[0]]]
+    moved[0].append(row)
+    print(moved)
+fill(3)
+)"),
+                R"([[1.0, 2.5], [3.0]]
+[[], [0.5], [1.0, 1.0]]
+[[1.0, 2.0], [0.5]]
+[[[1.5]]]
+[[(0.0, 1), (0.5, 2)]]
+[[[0], [4, 5]]]
+)");
+}
+
+// The same tuples in one literal as appended one by one: each part takes its own type from all of them.
+TEST(aListsWrittenTuplesShareTheirPartsTypes) {
+    CHECK_EQUAL(cleanOutput("literalParts", R"(crossed := [(0, 1.5), (1.5, 0)]
+print(crossed)
+small: f32 = 0.5
+narrow := [(0.25, 0, 1), (small, 1.5, 0), (1, 0, 2.5)]
+print(narrow)
+print(narrow[0][0] + small)
+rows := [[(0, 1.5)], [], [(1.5, 0)]]
+print(rows)
+open := [(0, 1.5, 0), (1.5, 0, 1)]
+open.append((1, 1, 0.5))
+print(open)
+p := (2.5, 3)
+given := [(0, 1.5), p, (1, 2)]
+print(given[0][0])
+)"),
+                R"([(0.0, 1.5), (1.5, 0.0)]
+[(0.25, 0.0, 1.0), (0.5, 1.5, 0.0), (1.0, 0.0, 2.5)]
+0.75
+[[(0.0, 1.5)], [], [(1.5, 0.0)]]
+[(0.0, 1.5, 0.0), (1.5, 0.0, 1.0), (1.0, 1.0, 0.5)]
+0.0
+)");
+}
