@@ -47,15 +47,15 @@ print(grid, aligned = 1)
 # message at 11: mismatched-types: `aligned` lines up a list of lists of numbers, but nothing here is one (7)
 # help: take out `aligned = true`
 print(xs, aligned = true)
-# message at 18: mismatched-types: `aligned` lines up a list of lists of numbers, but nothing here is one (7)
+# message at 19: mismatched-types: `aligned` lines up a list of lists of numbers, but nothing here is one (7)
 # help: take out `aligned = true`
 print([[(1, 2)]], aligned = true)
-# message at 26: given-twice: `aligned` is given twice (7)
+# message at 29: given-twice: `aligned` is given twice (7)
 print(grid, aligned = true, aligned = true)
-# message at 13: unknown-parameter: `print` has no parameter `align` (5)
+# message at 13: unknown-parameter: `print` has no parameter `alignd` (6)
 # help: did you mean `aligned`?
-# fix maybe: 13 (5) "aligned"
-print(grid, align = true)
+# fix maybe: 13 (6) "aligned"
+print(grid, alignd = true)
 # `width` on a grid points to it.
 # message at 7: mismatched-types: `width` lines up single values, but this is a List[List[i64]] (4)
 # help: to line up its columns, write `aligned = true`

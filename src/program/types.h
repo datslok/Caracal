@@ -189,6 +189,15 @@ public:
         return isBuilt(type) && shape(type).kind == BuiltKind::list;
     }
 
+    // A list of lists of single values, rows whose numbers can line up in columns.
+    bool isGrid(Type type) const {
+        if (!isList(type) || !isList(shape(type).element)) {
+            return false;
+        }
+        const Type number = shape(shape(type).element).element;
+        return !hasParts(number) && !isList(number);
+    }
+
     bool isSignature(Type type) const {
         return isBuilt(type) && shape(type).kind == BuiltKind::signature;
     }

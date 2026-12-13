@@ -142,14 +142,7 @@ int writeWithPoint(BigWhole& number, int fraction, char* text) {
 
 // The value already written, pushed right to the width, then the ending character, unless it is 0; the whole length.
 int finishCell(int length, int width, int ending, char* text) {
-    if (length < width) {
-        const int spaces = width - length;
-        for (int index = length - 1; index >= 0; --index) {
-            text[index + spaces] = text[index];
-        }
-        writeRepeated(' ', spaces, text);
-        length = width;
-    }
+    length = pushRight(length, width, text);
     if (ending != 0) {
         text[length++] = static_cast<char>(ending);
     }

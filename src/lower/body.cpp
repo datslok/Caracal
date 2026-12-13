@@ -1115,7 +1115,10 @@ void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) 
                                            .decimals = layout.decimals,
                                            .all = layout.all,
                                            .ending = layout.ending};
-        if (parts.program.types.hasParts(element) || parts.program.types.isList(element)) {
+        if (layout.aligned && parts.program.types.isGrid(type)) {
+            parts.runtime.printAligned(builder, list, layout.aligned,
+                                       parts.elementPrinters.of(element, layout.decimals != nullptr));
+        } else if (parts.program.types.hasParts(element) || parts.program.types.isList(element)) {
             parts.runtime.printRows(builder, list, parts.elementPrinters.of(element, layout.decimals != nullptr));
         } else {
             parts.runtime.printList(builder, list, element);
@@ -1158,6 +1161,7 @@ BodyLowerer::PrintedAs BodyLowerer::printedAs(const program::Instruction& instru
     return {.decimals = style.decimals ? valueOf(style.decimals->value) : nullptr,
             .width = style.width ? valueOf(style.width->value) : nullptr,
             .all = style.all ? valueOf(style.all->value) : nullptr,
+            .aligned = style.aligned ? valueOf(style.aligned->value) : nullptr,
             .ending = style.ending};
 }
 

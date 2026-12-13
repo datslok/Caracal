@@ -102,7 +102,7 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
         visit(instruction.first);
         if (instruction.second != 0) {
             const PrintStyle& style = program.printStyles[instruction.second - 1];
-            for (const std::optional<InstructionId>& option : {style.decimals, style.width, style.all}) {
+            for (const std::optional<InstructionId>& option : {style.decimals, style.width, style.all, style.aligned}) {
                 if (option) {
                     visit(option->value);
                 }

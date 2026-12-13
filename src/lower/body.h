@@ -170,6 +170,7 @@ private:
         llvm::Value* decimals = nullptr;
         llvm::Value* width = nullptr;
         llvm::Value* all = nullptr;
+        llvm::Value* aligned = nullptr;
         char ending = '\n';
     };
     PrintedAs printedAs(const program::Instruction& instruction);

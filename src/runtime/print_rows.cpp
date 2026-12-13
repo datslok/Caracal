@@ -6,12 +6,6 @@
 
 namespace runtime {
 
-namespace {
-
-constexpr ListLayout rows = {.open = "[\n    ", .between = ",\n    ", .close = "\n]"};
-
-} // namespace
-
 extern "C" {
 
 // Tried on one line first: the buffer holds the try, so a short list is gathered once, and a long one gives up after
@@ -27,7 +21,7 @@ void caracalPrintRows(const void* elements, Size length, Size elementBytes, Gath
     gatherList(text, length, summary, oneLine, gather);
     if (text.tooWide()) {
         text.dropLine();
-        gatherList(text, length, summary, rows, gather);
+        gatherList(text, length, summary, elementALine, gather);
     } else {
         text.keepLine();
     }
@@ -37,8 +31,18 @@ void caracalPrintRows(const void* elements, Size length, Size elementBytes, Gath
 void caracalGatherList(ListText* text, const void* elements, Size length, Size elementBytes,
                        GatherElement gatherElement, int decimals, bool ofRows) {
     const bool summary = !text->all && length > (ofRows ? rowSummaryPast : listSummaryPast);
-    gatherList(*text, length, summary, oneLine, [&](Size index) {
+    const auto gather = [&](Size index) {
         gatherElement(static_cast<const char*>(elements) + index * elementBytes, decimals, text);
+    };
+    if (!text->hasColumns()) {
+        gatherList(*text, length, summary, oneLine, gather);
+        return;
+    }
+    Size column = 0;
+    gatherList(*text, length, summary, oneLine, [&](Size index) {
+        char* start = text->room();
+        gather(index);
+        text->endCell(start, column++);
     });
 }
 

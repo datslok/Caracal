@@ -72,4 +72,17 @@ inline int writeRepeated(char character, int count, char* text) {
     return count;
 }
 
+// The `length` bytes at `text` pushed right to `width`, spaces before them; the whole length.
+inline int pushRight(int length, int width, char* text) {
+    if (length >= width) {
+        return length;
+    }
+    const int spaces = width - length;
+    for (int index = length - 1; index >= 0; --index) {
+        text[index + spaces] = text[index];
+    }
+    writeRepeated(' ', spaces, text);
+    return width;
+}
+
 } // namespace runtime
