@@ -221,3 +221,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found: `print(xs, [xs])` printed `[]` on `main` too, as `xs` was read after the list had taken it; now an error.
 - Planted bugs caught: 19 of 19, 14 at first. Two plants were badly written; three showed gaps in the tests: a look outliving its struct's last mention, a look into a field's replaced list, and a nameless struct's place in the frame ending before its lists are freed.
 - That last one can't be seen by running a small program: LLVM keeps its structs out of the frame, and the program came out the same with the bug and without. The user chose a test that reads the code before LLVM's optimiser over a program too big for it to simplify, which a newer LLVM could quietly make useless.
+
+### `if-looks` (Dec 13 2026)
+
+- `row := grid[0]` in one branch and `row := grid[1]` in the other: `row` lives on after the `if`, as a look at the one picked. The user chose that it only reads where one branch has a list of its own, over an error asking for `.copy()`.
+- Each place it may lie in is protected, and after a change only the checks of the struct picked run, so the program keeps which branch ran where a check needs it.
+- Found, all in `main` before: a list named in every branch of nested `if`s was freed twice, `[p][0] if c else q` crashed the compiler, and a name wrong in one branch was told again after the `if`.
+- Left open: `w := []` in a branch, its type known only from another branch or after the `if`.
+- The random programs make such looks. Bugs planted in the last step: 6 of 7 caught by 300 of them, the seventh, about a value read before a change, by two ordinary tests.

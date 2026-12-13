@@ -2,6 +2,7 @@
 
 import contextlib
 import io
+import re
 import subprocess
 import sys
 import tempfile
@@ -61,6 +62,19 @@ class MakingTest(unittest.TestCase):
                 program.make()
                 made |= program.made
             self.assertEqual(sorted(made), sorted(set(maker.KINDS)))
+
+    # A branch leaving the name out would make a program neither language takes.
+    def test_every_branch_names_it(self):
+        shapes = set()
+        for seed in range(100):
+            maker = random_lists.ListMaker(seed)
+            maker.name_in_branches("a", lambda: maker.put("x := 1"))
+            made = texts(maker.lines)
+            self.assertEqual(len(re.findall(r"(?:if|else).*:\n *x := 1\n", made)), made.count("x := 1"))
+            self.assertEqual(made.count("else:"), len(re.findall(r"^ *if ", made, re.MULTILINE)))
+            self.assertEqual(made.count("x := 1"), len(re.findall(r"^ *(?:el)?if ", made, re.MULTILINE)) + 1)
+            shapes.add(("elif" in made, "    if" in made))
+        self.assertEqual(len(shapes), 4)
 
     def test_python_runs_the_programs(self):
         for seed in range(6):

@@ -84,6 +84,22 @@ class Maker:
             with self.block("else:"):
                 self.some_statements(3)
 
+    # An `if` each branch of which names the same thing by `name_one`, some by an `if` inside.
+    def name_in_branches(self, measured, name_one):
+        def branch():
+            if self.depth < DEEPEST_BLOCK and self.chance(0.25):
+                self.name_in_branches(measured, name_one)
+            else:
+                name_one()
+
+        with self.block(f"if len({measured}) % 2 == {self.digit() % 2}:"):
+            branch()
+        if self.chance(0.3):
+            with self.block(f"elif len({measured}) > {self.digit() % 5}:"):
+                branch()
+        with self.block("else:"):
+            branch()
+
     def count_up(self):
         if self.depth >= DEEPEST_BLOCK:
             self.put(f"print({self.digit()})")
@@ -118,8 +134,8 @@ class Maker:
 
 # Three lists of whole numbers.
 class ListMaker(Maker):
-    KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "branch",
-             "branch", "count_up", "repeat", "leave"]
+    KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "picked",
+             "branch", "branch", "count_up", "repeat", "leave"]
 
     def make(self):
         with self.block("f(n: i64) :=", "def f(n):"):
@@ -173,6 +189,17 @@ class ListMaker(Maker):
         self.put(f"{t}.append({self.digit()})")
         self.put(f"{y} = {t}")
 
+    # Every branch has a list of its own, so it changes and moves after the `if`.
+    def picked(self):
+        x, y = self.two_lists()
+        t, n = self.new_name("t"), self.digit()
+        self.name_in_branches(x, lambda: self.put(f"{t} := " + self.random.choice([x, f"{y}.copy()", f"[{n}]"])))
+        self.put(f"{x} = [{n}, 2]")
+        if self.chance(0.3):
+            self.leave_on(y)
+        self.put(f"{t}.append({n})")
+        self.put(self.random.choice([f"print({t})", f"{y} = {t}"]))
+
     def branch(self):
         self.branch_on(self.any_list())
 
@@ -186,8 +213,9 @@ class ListMaker(Maker):
 # Two lists of lists, g and h, and two lists moved in and out of them, a and b.
 class GridMaker(Maker):
     KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "look_at_row",
-             "change_row", "append_to_row", "long_row", "waiting_grid", "each_row", "change_each_row", "copy", "move", "swap",
-             "clear", "new", "show", "show", "show_aligned", "change_list", "cell", "row_in_literal", "read_literal",
+             "change_row", "pick_row", "pick_row", "change_picked_row", "append_to_row", "long_row",
+             "waiting_grid", "each_row", "change_each_row", "copy", "move", "swap", "clear", "new", "show", "show",
+             "show_aligned", "change_list", "cell", "row_in_literal", "read_literal",
              "branch", "count_up", "repeat", "leave"]
 
     def make(self):
@@ -257,6 +285,59 @@ class GridMaker(Maker):
                 self.put(f"{row} = [{n}, {n}]", f"{row}[:] = [{n}, {n}]")
                 self.put(f"{row}.append({n})")
             self.put(f"print({row}[last])", f"print({row}[-1])")
+
+    # After the `if` the row is read only, as a branch may have one of its own.
+    def pick_row(self):
+        g, h, a, i, n = self.grid(), self.grid(), self.row(), self.digit() % 3, self.digit()
+        row, made = self.new_name("row"), self.new_name("made")
+
+        def name_one():
+            kind = self.random.choice(["look", "look", "change", "own", "move", "made", "unnamed"])
+            if kind == "look":
+                self.put(f"{row} := {self.random.choice([f'{g}[{i}]', f'{h}[0]'])}")
+            elif kind == "change":
+                self.put(f"{row} := mut {h}[0]")
+                self.put(f"{row}.append({n})")
+            elif kind == "own":
+                self.put(f"{row} := [{n}, 2]")
+                self.put(f"{row}.append({n})")
+            elif kind == "move":
+                self.put(f"{row} := {a}")
+            elif kind == "made":
+                self.put(f"{made} := [[{n}], {a}.copy()]")
+                self.put(f"{row} := {made}[1]")
+            else:
+                self.put(f"{row} := [[{n}], {a}.copy()][1]")
+
+        with self.block(f"if len({g}) > {i} and len({h}) > 0:"):
+            self.name_in_branches(self.grid(), name_one)
+            self.put(f"{a} = [{n}]")
+            # Left out, what a branch made is freed where it was named.
+            if self.chance(0.9):
+                self.read_picked(row)
+
+    def read_picked(self, row):
+        self.put(f"print({row}, len({row}))")
+        if self.chance(0.3):
+            self.leave_on(row)
+        if self.chance(0.5):
+            x = self.new_name("x")
+            with self.block(f"for {x} in {row}:"):
+                self.put(f"if {x} == {self.digit()}: {self.random.choice(['break', 'continue', 'return'])}")
+                self.put(f"print({x})")
+            self.put(f"print({row})")
+
+    def change_picked_row(self):
+        g, h, i, n, row = self.grid(), self.grid(), self.digit() % 3, self.digit(), self.new_name("row")
+        with self.block(f"if len({g}) > {i} and len({h}) > 0:"):
+            self.name_in_branches(self.grid(), lambda: self.put(
+                f"{row} := mut {self.random.choice([f'{g}[{i}]', f'{g}[0]', f'{h}[0]'])}"))
+            for _ in range(self.random.choice([1, 9])):
+                self.put(f"{row}.append({n})")
+            if self.chance(0.4):
+                self.put(f"{row} = [{n}, {n}]", f"{row}[:] = [{n}, {n}]")
+            self.put(f"{row}[0] += {n}")
+            self.put(f"print({row})")
 
     def append_to_row(self):
         g, i = self.grid(), self.digit() % 3
@@ -384,7 +465,8 @@ class GridMaker(Maker):
 # moved in and out of them, a and b. In Python a Ship is the prologue's class (random_programs.py).
 class HolderMaker(Maker):
     KINDS = ["change_points", "change_points", "change_rows", "set_field", "set_field", "take_field", "take_field",
-             "take_row_list", "look_at_field", "change_by_look", "each_point", "new", "copy", "move", "swap", "show", "show",
+             "take_row_list", "look_at_field", "change_by_look", "pick_points", "change_picked_points", "pick_ship",
+             "each_point", "new", "copy", "move", "swap", "show", "show",
              "read", "launch", "launch", "change_fleet", "replace_in_fleet", "look_at_fleet", "each_ship", "copy_fleet",
              "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "branch", "count_up", "repeat",
              "leave"]
@@ -479,6 +561,42 @@ class HolderMaker(Maker):
         if self.chance(0.4):
             self.put(f"{points} = [{n}, {n}]", f"{points}[:] = [{n}, {n}]")
         self.put(f"print({points}[last])", f"print({points}[-1])")
+
+    # After the `if` the list is read only, as a branch may have one of its own.
+    def pick_points(self):
+        a, n, points = self.row(), self.digit(), self.new_name("points")
+        self.name_in_branches(self.row(), lambda: self.put(f"{points} := " + self.random.choice([
+            "s.points", "u.points", "p[0]", f"{a}.copy()", f"Ship({n}, [{n}, 1]).points",
+            f"[Ship({n}, {a}.copy())][0].points"])))
+        self.put(f"print({points}, len({points}))")
+        if self.chance(0.3):
+            self.leave_on(points)
+        self.put(f"print({points})")
+
+    # A Ship has a check, so each change also checks the ship picked.
+    def change_picked_points(self):
+        i, n, points = self.digit() % 3, self.digit(), self.new_name("points")
+        with self.in_fleet(i):
+            self.name_in_branches(self.row(), lambda: self.put(f"{points} := mut " + self.random.choice([
+                "s.points", "u.points", "p[0]", f"fleet[{i}].points"])))
+            self.put(f"{points}.append({n})")
+            if self.chance(0.4):
+                self.put(f"{points} = [{n}, {n}]", f"{points}[:] = [{n}, {n}]")
+            self.put(f"{points}[0] += {n}")
+            self.put(f"print({points})")
+
+    # A whole ship, and a list inside it picked again.
+    def pick_ship(self):
+        i, n, a = self.digit() % 3, self.digit(), self.row()
+        seen, points = self.new_name("seen"), self.new_name("points")
+        with self.in_fleet(i):
+            self.name_in_branches("fleet", lambda: self.put(f"{seen} := " + self.random.choice([
+                f"fleet[{i}]", "fleet[0]", "s.copy()", f"Ship({n}, {a}.copy())"])))
+            self.put(f"print({seen})")
+            if self.chance(0.6):
+                self.name_in_branches(a, lambda: self.put(f"{points} := " + self.random.choice([
+                    f"{seen}.points", "u.points", f"[{n}]"])))
+                self.put(f"print({points})")
 
     def each_point(self):
         point = self.new_name("point")
