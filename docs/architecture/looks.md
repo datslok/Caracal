@@ -1,6 +1,6 @@
 # Looks that change
 
-Covers: `src/check/looks.cpp`, `src/check/branch_looks.cpp`, `src/check/follow.h`, `tests/look_test.cpp`, `tests/branch_look_test.cpp`
+Covers: `src/check/looks.cpp`, `src/check/branch_looks.cpp`, `src/check/choice_branches.cpp`, `src/check/follow.h`, `tests/look_test.cpp`, `tests/branch_look_test.cpp`, `tests/choice_look_test.cpp`
 
 How `p := mut ps[3]`, `v := mut ball.velocity` and `for p in mut ps` work ([the rules](../design/memory.md)). The parser gives the `mut` no node: the checker reads it from the token after the `:=` or the `in`.
 
@@ -20,13 +20,22 @@ After the `if` the name is a look of its own (`pickLook`), lying where the branc
 - **Only reads** unless every branch said `mut`; the message tells one that didn't (`reportPickedLook`).
 - **A struct's checks** run after a change for the struct picked only (`checkPicked`): for each branch whose place a struct with checks holds, an `if` on `Op::isPicked`, whether that branch ran, then that place's checks as after any change. Lowering keeps which branch ran beside the look's address, only for a look asked about. The checks use what the branch worked out, a place in a list or a position, so those values are kept in the frame (`keepForAfterBranches`, by LLVM's `DemoteRegToStack`). Its cost: a comparison a change for each such branch, nothing where no struct has checks; the code doubles for each `if` in a chain whose branches both look into what the one before picked.
 
+## Chosen on one line
+
+`if c then a else b` picks a value (`choiceStart` to `choiceEnd`, [program.md](program.md)) until its first side turns out to be a list, or the line has a `mut`. Then it is an `if` (`choice_branches.cpp`): its `choiceStart` is made an `ifStart` (`startBranches`), so lowering, freeing and everything above know nothing new.
+
+- **Which choices give a name its value** is read from the tree before the walk (`noteNamedChoice`): a definition's whole value, and a choice that is a whole side of one, through brackets. `mut` has no node, so it is read from the token before a side (`sideMut`).
+- **Given to a name** (`ChoiceForm::named`): each side is a branch's block with the line's own definition in it (`nameSide`), and the name after it is joined as after an `if` (`joinBranches`). Choices around one that turns into branches become them too. A name already taken is left to the definition to tell.
+- **With no name** (`ChoiceForm::looked`): each side is a nameless local (`lookAtSide`), a look at a place or the owner of a new list, joined the same way. What it looks at is kept (`UnnamedChoice`), as moving the choice, in `own`, empties the place picked while running, and counts every place as moved (`noteSidesMoved`). Messages call it by its text (`nameOfLocal`).
+- **Its cost** grows with the choice's sides.
+
 ## What happens later in the body
 
 A list may not change size, nor a whole variable be replaced, while a look into it is used later; and a changed copy never read again is warned about. A list moved by `b := a` ([lists.md](lists.md)) may not be used later either. All ask about later code, so they wait until the body is finished (`checkLooks`).
 
 - **Noted as the body is checked** (`FlowEvent`, each with the next instruction's number): a look, copy or list variable starts, its name is used, or something changes. A change is a copy's own, or what cuts a look: its list resized or moved, its holder replaced, a second look into its list, or the same field named twice. A list is told by its place (`ListPlace`, [lists.md](lists.md)): a change to one cuts the looks at anything inside it, and a move also those at the list itself. An `=`'s or `+=`'s target isn't a read of a copy (`noteTarget`), so `total += n` alone is lost too. An `=` gives a list variable a new list, so its name there is no use, and what was moved before is forgotten. A list's change is its move, which is also a use of its own, as `a, b := xs, xs` reads both names before the first move.
 - **Parts are told apart:** an event names the part it is about (`FlowEvent::path`). Moving `ship.points` away meets a later use of it, of what holds it or of what is in it, not one of `ship.id` (`notePartNamed`); giving it a new list starts it afresh, and uses a `ship` that was itself moved. A struct's checks, reading every field, count as a use.
-- **Followed front to back** (`ChangeFollower`): each change waits by its look or copy until a use meets it. Met, it is a mistake for a look and fine for a copy; never met, the other way round. A look made again, as in a loop's next round, starts with nothing waiting.
+- **Followed front to back** (`ChangeFollower`): each change waits by its look or copy until a use meets it. Met, it is a mistake for a look and fine for a copy; never met, the other way round. A look made again, as in a loop's next round, starts with nothing waiting; so does a value of its own in a branch, as the name after the `if` may be a look.
 - **Branches and loops** are `FlowFollower` (`follow.h`), shared with the warning for functions' kept variables ([function-values.md](function-values.md)): two ways meeting know what either knew, and loops are walked again until nothing new comes round.
 - **Only in a program without other mistakes,** as a line left out for one could be the `return` that makes a use impossible. What looks themselves got wrong doesn't count (`Context::lookErrors`), so every body tells its own.
 - **Its cost:** nothing in a body without a change noted. Else it grows with the body, once more for each loop inside a loop. A resize is noted for each look still in reach (`openLooks`), not for all ever made.

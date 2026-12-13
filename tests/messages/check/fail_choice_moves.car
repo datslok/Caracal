@@ -5,20 +5,36 @@ grid := [[1.5], [2.5]]
 many := len(a) == 1
 
 longest := if many then a else b
+# message at 7: used-after-move: `a` was moved to `longest` on line 7, so it can't be used any more (1)
+# help: to keep both, copy it on line 7: `longest := a.copy()`
+# fix maybe: 7:26 (0) ".copy()"
 print(a)
+# message at 7: used-after-move: `b` was moved to `longest` on line 7, so it can't be used any more (1)
+# help: to keep both, copy it on line 7: `longest := b.copy()`
+# fix maybe: 7:33 (0) ".copy()"
 print(b, longest)
 row := if many then grid[0] else grid[1]
+# message at 1: looked-into: `row` still looks into `grid`, so `grid` can't change size here; `row` is used on line 12 (16)
+# help: do this after the last use of `row`
 grid.append([3])
 print(row)
 c := [1.5]
 d := [2.5]
 grid.append(if many then c else d)
+# message at 7: used-after-move: `c` was moved into `grid` on line 15, so it can't be used any more (1)
+# help: to keep both, copy it on line 15: `c.copy()`
+# fix maybe: 15:27 (0) ".copy()"
 print(c)
 e := [1.5]
 p := if many then mut e[0] else mut longest[0]
+# message at 1: looked-into: `p` still looks into `longest`, so `longest` can't change size here; `p` is used on line 20 (17)
+# help: do this after the last use of `p`
 longest.append(1)
 p += 1
 f := [1.5]
 for n in 0 ..< 2:
+    # message at 29: used-after-move: `f` was moved to `taken` on line 23, in an earlier round of the loop (1)
+    # help: to keep both, copy it on line 23: `taken := f.copy()`
+    # fix maybe: 30 (0) ".copy()"
     taken := if n == 0 then f else [2.5]
     print(taken)

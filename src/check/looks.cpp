@@ -99,7 +99,7 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::lookHolder(const Operand& 
     if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
         return std::unexpected(isOne.error());
     }
-    if (value.kind == OperandKind::local) {
+    if (value.kind == OperandKind::local && !unnamedChoices.contains(value.id)) {
         return std::unexpected(context.reportError(
             diagnostics::Kind::misplacedMut, value.span,
             std::format("`mut` names an element or a field, but `{}` is a whole variable, which has a name already",

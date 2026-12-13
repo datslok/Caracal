@@ -202,6 +202,7 @@ private:
     bool parseType();
 
     // choice.cpp
+    bool takesSideMut();
     bool startsChoice() const;
     bool parseChoiceIf();
     bool insideChoice(Pending::Kind part) const;
@@ -266,6 +267,8 @@ private:
     std::optional<diagnostics::Reported> failure = std::nullopt;
     // The names the line defines, so a failure leaves an invalid definition at each rather than an error statement.
     std::vector<lex::TokenIndex> definedNames;
+    // The value of an `x := ...` is being read, where each side of a choice may take a `mut`.
+    bool sidesTakeMut = false;
     // An `if` line failed: its `elif` and `else` lines are skipped in silence, with their blocks.
     bool skippingClauses = false;
 };

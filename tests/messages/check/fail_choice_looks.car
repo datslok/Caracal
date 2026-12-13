@@ -10,37 +10,78 @@ many := len(xs) > 1
 mesh := Mesh(1, [2.5])
 
 row := if many then grid[0] else [0.5]
+# message at 1: look-cant-change: `row` can't change after the `if` on line 12: on one side it only looks at `grid[0]` (3)
+# help: for a list of your own, copy it there: `grid[0].copy()`
+# fix maybe: 12:28 (0) ".copy()"
 row.append(1)
+# message at 13: moved-out-of-list: `row` only looks at `grid[0]` on one side of the `if` on line 12, so it can't be moved (3)
+# help: copy it: `row.copy()`
+# fix maybe: 16 (0) ".copy()"
 grid.append(row)
 other := if many then grid[0] else grid[1]
+# message at 1: look-cant-change: `other` can't change after the `if` on line 15: on one side it only looks at `grid[0]` (5)
+# help: to change the one picked, write `mut` on each side: `mut grid[0]`
+# fix maybe: 15:23 (0) "mut "
 other.append(1)
 x := if many then mut xs[0] else xs[1]
+# message at 1: look-cant-change: `x` can't change after the `if` on line 17: on one side it is a copy of `xs[1]` (1)
+# help: to change the one picked, write `mut` on each side: `mut xs[1]`
+# fix maybe: 17:34 (0) "mut "
 x = 3
 y := if many then mut xs[0] else 0.5
+# message at 1: look-cant-change: `y` can't change after the `if` on line 19: on one side it is a value of its own (1)
+# help: for a value of your own on each side, leave out `mut`: `xs[0]`
+# fix maybe: 19:19 (4) ""
 y += 1
 
+# message at 10: mismatched-types: the values after `then` and `else` have one type, but these are a List[f64] and a whole number (2)
 wrong := if many then xs else 3
 wrong.append(1)
+# message at 7: mismatched-types: the values after `then` and `else` have one type, but these are a whole number and a List[f64] (2)
 print(if many then 3 else xs)
+# message at 10: mismatched-types: the values after `then` and `else` have one type, but these are a list of decimals and a List[bool] (2)
 mixed := if many then [0.5] else [true]
+# message at 45: mismatched-types: `typed` is a List[f64], but this is a List[bool] (6)
 typed: List[f64] = if many then [1, 2] else [true]
+# message at 1: list-type-unknown: `empty` is never given anything, so its type is unknown (5)
+# help: write its type, as in `empty: List[f64] = []`
 empty := if many then [] else []
+# message at 7: list-type-unknown: these empty lists' type is unknown; write it, as in `xs: List[f64] = []` (23)
 print(if many then [] else [])
+# message at 24: moved-out-of-list: `grid[1]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `grid[1].copy()`
+# fix maybe: 31 (0) ".copy()"
 grid[0] = if many then grid[1] else [1]
+# message at 13: moved-out-of-list: `(if many then mesh else Mesh(2)).points` can't be moved out of what `if many then mesh else Mesh(2)` only looks at (39)
+# help: copy it: `(if many then mesh else Mesh(2)).points.copy()`
+# fix maybe: 52 (0) ".copy()"
 grid.append((if many then mesh else Mesh(2)).points)
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (28)
 (if many then xs else [1.5]).append(1)
+# message at 14: not-assignable: only a variable, or a part of one, can be changed (26)
 for z in mut if many then xs else [1.5]:
     z = 1
 for z in if many then xs else [1.5]:
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 34 runs over `if many then xs else [1.5]` (12)
+    # help: add the new elements to another list, and append them after the loop
     xs.append(z)
+# message at 1: already-defined: `xs` is already defined on line 8 (2)
+# help: to change it, write `xs = if many then [1.5] else [2.5]`
+# fix maybe: 1 (35) "xs = if many then [1.5] else [2.5]"
 xs := if many then [1.5] else [2.5]
 
 # Where `mut` goes.
+# message at 10: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (31)
 p := mut (if many then xs[0] else xs[1])
+# message at 20: misplaced-mut: `mut` in a choice is for a name's whole value, as in `p := if c then mut ps[0] else mut ps[1]` (3)
 q := (if many then mut xs[0] else mut xs[1], 1)
+# message at 23: misplaced-mut: `mut` names an element or a field, but `xs` is a whole variable, which has a name already (2)
 r := if many then mut xs else mut xs[0]
+# message at 23: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (6)
 s := if many then mut -xs[0] else mut xs[1]
+# message at 23: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (31)
 t := if many then mut (if many then xs[0] else xs[1]) else mut xs[1]
 
+# message at 10: not-built-yet: returning a list isn't built yet (25)
 one() := if true then [1] else [2]
 one()

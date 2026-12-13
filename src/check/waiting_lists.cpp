@@ -234,13 +234,20 @@ WaitingKind BodyChecker::writtenKind(const Operand& value) {
 }
 
 void BodyChecker::makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list) {
+    const program::LocalId local = addWaitingList(name, nameSpan, list);
+    context.scopes.define(name, {.kind = BindingKind::local, .id = local.value, .definedAt = nameSpan.start});
+}
+
+// Its variable, not yet in scope.
+program::LocalId BodyChecker::addWaitingList(base::NameId name, base::Span nameSpan, const Operand& list) {
     WaitingList waiting{.name = nameSpan, .kind = writtenKind(list), .shapedAt = list.span};
     std::vector<std::uint32_t> path;
     const program::InstructionId made = emitWaiting(waiting, list, waiting.kind, path);
-    const program::LocalId local = newLocal(name, body().instructions[made].type, nameSpan.start, LocalRole::variable);
+    const program::LocalId local = addLocal(name, body().instructions[made].type, LocalRole::variable);
     emit({.op = Op::writeLocal, .first = local.value, .second = made.value});
     waitingLists.emplace(local.value, std::move(waiting));
     noteListMade({.local = local.value}, nameSpan);
+    return local;
 }
 
 // A written value given to a waiting list, with the types it has for now: each tuple, list and number not settled yet
@@ -331,12 +338,21 @@ ErrorCause BodyChecker::breakWaiting(std::uint32_t local, ErrorCause told) {
 
 // Nothing given yet, or only empty lists: the list has no type to read, told at `span`.
 ErrorCause BodyChecker::reportUnknownList(std::uint32_t local, std::size_t lists, base::Span span) {
-    const std::string_view name = context.names.text(body().locals[program::LocalId{.value = local}].name);
+    if (unnamedChoices.contains(local)) {
+        return breakWaiting(local, reportUntypedChoice(local));
+    }
+    const std::string_view name = nameOfLocal(local);
     return breakWaiting(local,
                         context.reportError(diagnostics::Kind::listTypeUnknown, span,
                                             std::format("`{}` is given {} before this, so its type is unknown here",
                                                         name, lists == 1 ? "nothing" : "only empty lists"),
                                             {writeItsType(name, lists)}));
+}
+
+// `if c then [] else []` where nothing says what it holds.
+diagnostics::Reported BodyChecker::reportUntypedChoice(std::uint32_t local) {
+    return context.reportError(diagnostics::Kind::listTypeUnknown, unnamedChoices.at(local).span,
+                               "these empty lists' type is unknown; write it, as in `xs: List[f64] = []`");
 }
 
 // Reading an element settles the list as what its written numbers take alone, a List[i64] (the user's choice), and
@@ -397,8 +413,7 @@ std::expected<bool, ErrorCause> BodyChecker::waitsAfter(const WaitingPlace& plac
                 held += " of lists";
             }
             const std::string message =
-                std::format("`{}` became {} on line {}, but this is {}",
-                            context.names.text(body().locals[program::LocalId{.value = local}].name), held,
+                std::format("`{}` became {} on line {}, but this is {}", nameOfLocal(local), held,
                             context.lineOf(waiting.shapedAt.start), describeOperand(value));
             return std::unexpected(
                 breakWaiting(local, context.reportError(diagnostics::Kind::mismatchedTypes, value.span, message)));
@@ -486,8 +501,7 @@ void BodyChecker::retypeWritten(program::InstructionId id, const Operand& number
     program::Instruction& instruction = body().instructions[id];
     if (isWhole(type)) {
         const std::string help = std::format("line {} makes `{}` {}", context.lineOf(settledLists.at(local).start),
-                                             context.names.text(body().locals[program::LocalId{.value = local}].name),
-                                             describe(typeOfLocal(local)));
+                                             nameOfLocal(local), describe(typeOfLocal(local)));
         reportIfOutside(number, type, {{.text = help}});
         instruction.type = type;
         return;
@@ -512,6 +526,11 @@ void BodyChecker::settleWaitingLists() {
         const std::optional<std::size_t> lists = listsAroundNothing(waiting.kind);
         if (!lists) {
             settleList(first->first, typeAlone(context.program.types, waiting.kind), waiting.name);
+            continue;
+        }
+        if (unnamedChoices.contains(first->first)) {
+            reportUntypedChoice(first->first);
+            waitingLists.erase(first);
             continue;
         }
         const std::string_view name = context.textOf(waiting.name);
@@ -605,7 +624,7 @@ void BodyChecker::breakEmptyLists(const std::vector<Binding>& branches, const Er
 // A later use disagreeing with what settled the list, naming both lines.
 std::string BodyChecker::becameText(std::uint32_t local, const Operand& value) {
     const program::Local& list = body().locals[program::LocalId{.value = local}];
-    return std::format("`{}` became {} on line {}, but this is {}", context.names.text(list.name), describe(list.type),
+    return std::format("`{}` became {} on line {}, but this is {}", nameOfLocal(local), describe(list.type),
                        context.lineOf(settledLists.at(local).start), describeOperand(value));
 }
 

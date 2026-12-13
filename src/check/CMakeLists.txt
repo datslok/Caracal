@@ -3,6 +3,7 @@ add_library(check STATIC
     body.cpp
     broken_types.cpp
     check.cpp
+    choice_branches.cpp
     choices.cpp
     constants.cpp
     defaults.cpp

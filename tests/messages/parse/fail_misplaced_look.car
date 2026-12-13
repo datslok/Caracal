@@ -16,5 +16,7 @@ while mut xs[0]:
 fine := mut xs[0]
 for n in mut xs:
     print(n)
+# message at 23: misplaced-mut: `mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps` (3)
 u: f64 = if many then mut xs[0] else mut xs[1]
+# message at 20: misplaced-mut: `mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps` (3)
 print(if many then mut xs[0] else mut xs[1])

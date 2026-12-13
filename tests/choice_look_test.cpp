@@ -29,13 +29,13 @@ fleets := [Fleet(1, [5]), Fleet(2, [6, 7])]
 for n in 0 ..< 3:
     row := if n == 0 then grid[0] else grid[1]
     grid[1][0] += 10
-    speeds := if n == 1 then fleets[0].speeds else row
+    speeds := if n == 1 then fleets[0].speeds else grid[1]
     fleet := if n == 2 then fleets[1] else fleets[0]
     print(row, speeds, fleet, len(row))
 grid.append([4])
 print(grid)
 )"),
-                R"([1.5] [1.5] Fleet(id = 1, speeds = [5.0]) 1
+                R"([1.5] [12.5, 3.5] Fleet(id = 1, speeds = [5.0]) 1
 [22.5, 3.5] [5.0] Fleet(id = 1, speeds = [5.0]) 2
 [32.5, 3.5] [32.5, 3.5] Fleet(id = 2, speeds = [6.0, 7.0]) 2
 [[1.5], [32.5, 3.5], [4.0]]
@@ -189,6 +189,44 @@ print(a, b, grid, ship)
 [0.5] [2.5, 3.5]
 [1.5] [2.5, 3.5] [[4.0], [5.0, 6.0, 7.5]] Fleet(id = 1, speeds = [8.0])
 )");
+}
+
+// A field's default too: written lists take the type written for the field.
+TEST(choiceOfListsIsAFieldsDefault) {
+    CHECK_EQUAL(outputAtEveryLimit("choiceDefault", R"(Mesh := struct
+    id: i64
+    points: List[f64] = if 1 < 2 then [1, 2] else []
+    marks: List[u8] = if 1 > 2 then [1] else [2, 3]
+
+print(Mesh(1), Mesh(2, if 1 > 2 then [4] else [5]))
+)"),
+                "Mesh(id = 1, points = [1.0, 2.0], marks = [2, 3]) Mesh(id = 2, points = [5.0], marks = [2, 3])\n");
+}
+
+// Both sides may be the same list, and a line may hold several choices.
+TEST(choiceMovesTheSameListOnce) {
+    CHECK_EQUAL(outputAtEveryLimit("choiceSame", R"(a := [1.5]
+b := [2.5]
+many := len(a) == 1
+a, b = if many then b else [9], if many then a else [8]
+print(a, b)
+same := if many then a else a
+same.append(3)
+print(same)
+)"),
+                "[2.5] [1.5]\n[2.5, 3.0]\n");
+}
+
+// A name an earlier `if` left behind may be given a choice.
+TEST(choiceTakesANameLeftByAnIf) {
+    CHECK_EQUAL(outputAtEveryLimit("choiceLeftName", R"(xs := [1.5, 2.5]
+if len(xs) > 5:
+    x := 1
+x := if len(xs) == 2 then mut xs[0] else mut xs[1]
+x += 1
+print(xs)
+)"),
+                "[2.5, 2.5]\n");
 }
 
 // What keeps a list takes the picked one, and the other is freed.

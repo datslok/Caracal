@@ -40,7 +40,7 @@ void BodyChecker::checkDefaults() {
             const bool isEmpty = isEmptyList(value) && context.program.types.isList(asked);
             // Asked once, as asking tells what isn't a value, or can't be kept.
             const bool usable =
-                isEmpty || (value.kind != OperandKind::error && isValue(value) && !mayOwn(value, "", std::nullopt));
+                isEmpty || (value.kind != OperandKind::error && isValue(value) && !mayOwn(value, "", asked));
             if (usable && asked != Type::nothing && !meets(value, asked)) {
                 reportMisfit(value, asked, info->parameterSpans[index],
                              std::format("`{}` is {}, but this is {}", context.names.text(name), describe(asked),
@@ -226,7 +226,7 @@ TypeRead BodyChecker::blankDefaultType(std::size_t parameter, const Operand& val
 // A default's value, as if the caller had written it: its parameter's written type, else its own (a written number
 // an i64 or an f64). One that is no value, or doesn't fit, leaves its parameter without a local, so no call is made.
 void BodyChecker::takeDefault(std::size_t parameter) {
-    const Operand value = asValue(pop());
+    Operand value = asValue(pop());
     const base::NameId name = info->parameterNames[parameter];
     const auto fail = [&](ErrorCause cause) { defaultFailed = defaultFailed.value_or(cause); };
     std::optional<Type> declared = info->parameterTypes[parameter];
@@ -243,6 +243,11 @@ void BodyChecker::takeDefault(std::size_t parameter) {
             return;
         }
         declared = *read;
+    }
+    // A choice of written lists takes the written type, as one such list does.
+    if (declared && isWaiting(value)) {
+        settleAs(value.id, *declared, value.span);
+        value.type = typeOfLocal(value.id);
     }
     if (declared && !meets(value, *declared)) {
         fail(reportMisfit(value, *declared, info->parameterSpans[parameter],
