@@ -214,8 +214,9 @@ class ListMaker(Maker):
 class GridMaker(Maker):
     KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "look_at_row",
              "change_row", "pick_row", "pick_row", "change_picked_row", "append_to_row", "long_row",
-             "waiting_grid", "each_row", "change_each_row", "copy", "move", "swap", "clear", "new", "show", "show",
-             "show_aligned", "change_list", "cell", "row_in_literal", "read_literal",
+             "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
+             "move", "swap", "clear", "new", "show", "show", "show_aligned", "change_list",
+             "cell", "row_in_literal", "read_literal",
              "branch", "count_up", "repeat", "leave"]
 
     def make(self):
@@ -385,6 +386,51 @@ class GridMaker(Maker):
         # Left out, the grid is freed where it was last used.
         if not decimal and self.chance(0.6):
             self.put(f"{self.grid()} = {w}")
+
+    # Lists named in every branch of an `if` before their type is known, settled by one of them, a line after the `if`,
+    # or nothing. In Python the numbers are written as what they become.
+    def waiting_branches(self):
+        w, n = self.new_name("w"), self.digit()
+        rows, settles = self.chance(0.4), self.random.choice(["decimal", "decimal", "whole", "narrow"])
+        decimal, kinds = settles == "decimal", set()
+        # A typed number the list is settled by; a u8's bytes lie closer than those of the i64s written before it.
+        typed = {"decimal": f"{n}.5", "whole": "n", "narrow": self.new_name("narrow")}[settles]
+        if settles == "narrow":
+            self.put(f"{typed}: u8 = {n}", f"{typed} = {n}")
+
+        def number(value):
+            return f"{value}.0" if decimal else f"{value}"
+
+        def put_list(start, values, end):
+            self.put(f"{start}[{', '.join(values)}]{end}",
+                     f"{start.replace(':=', '=')}[{', '.join(number(value) for value in values)}]{end}")
+
+        def name_one():
+            kind = self.random.choice(["empty", "written", "appended", "settled"])
+            kinds.add(kind)
+            if kind == "empty":
+                self.put(f"{w} := []")
+            elif kind == "written":
+                put_list(f"{w} := [" if rows else f"{w} := ", [f"{n}", "2"], "]" if rows else "")
+            elif kind == "appended":
+                self.put(f"{w} := []")
+                if rows:
+                    put_list(f"{w}.append(", [f"{n}"], ")")
+                    self.put(f"{w}[0].append(3)", f"{w}[0].append({number(3)})")
+                else:
+                    self.put(f"{w}.append({n})", f"{w}.append({number(n)})")
+            else:
+                self.put(f"{w} := [[{typed}]]" if rows else f"{w} := [{typed}]")
+
+        self.name_in_branches(self.row(), name_one)
+        # Python's numbers are decimals already, so a decimal list is always settled here at the latest.
+        if decimal or self.chance(0.6):
+            self.put(f"{w}.append([{typed}])" if rows else f"{w}.append({typed})")
+        elif kinds == {"empty"}:
+            self.put(f"{w}.append([1])" if rows else f"{w}.append(1)")
+        self.put(f"print({w}, len({w}))")
+        if settles == "whole" and self.chance(0.6):
+            self.put(f"{self.grid() if rows else self.row()} = {w}")
 
     def each_row(self):
         row, x = self.new_name("row"), self.new_name("x")

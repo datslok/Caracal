@@ -82,6 +82,9 @@ struct Partial {
     base::Position ifAt;
     // Defined in every branch, but with these two types; else defined only in some.
     bool typesDiffer = false;
+    // Defined in every branch, its lists sharing one type only once the name is used (BodyChecker::joinBranches): each
+    // branch's own. Empty for a name that doesn't live on.
+    std::vector<Binding> joinedWhenUsed = {};
 };
 
 /*
@@ -107,6 +110,11 @@ public:
     // In the innermost block. A partial binding is replaced; the caller checks for any other first.
     void define(base::NameId name, Binding binding);
 
+    // A partial name now means this, in the block that has it, however deep the one it is used in.
+    void replacePartial(base::NameId name, Binding binding) {
+        bindings[name.value] = binding;
+    }
+
     // Every name in reach, globals first, then in the order defined, for suggestions (rule 9).
     std::vector<base::NameId> namesInReach() const;
 
@@ -121,7 +129,7 @@ public:
     void show(Hidden hidden);
 
     std::uint32_t addPartial(Partial partial) {
-        partials.push_back(partial);
+        partials.push_back(std::move(partial));
         return static_cast<std::uint32_t>(partials.size() - 1);
     }
 

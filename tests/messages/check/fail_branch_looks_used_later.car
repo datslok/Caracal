@@ -53,3 +53,12 @@ else:
 # help: to keep both, copy it on line 35: `given.copy()`
 # fix maybe: 35:23 (0) ".copy()"
 print(given)
+written := [[0.5]]
+if len(written) > 1:
+    halves := [1, 2]
+else:
+    halves := written[0]
+# message at 1: looked-into: `halves` still looks into `written`, so `written` can't change size here; `halves` is used on line 45 (15)
+# help: do this after the last use of `halves`
+written.clear()
+print(halves)

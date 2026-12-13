@@ -78,6 +78,7 @@ Research for phase 4's "Lists, windows and `last`" (ROADMAP.md): how others buil
 
 - **Typed literals:** Julia's `Float32[1, 2.3]`, Swift's `let xs: [Double] = []`; Swift errs on a mix only `[Any]` holds ([DiagnosticsSema.def][sw-diag]).
 - **For Caracal:** `List[Particle]()` is the written empty form (syntax.md); what `[1, 2.5]` holds is open.
+- **A type known only from another branch:** [LIST_BRANCHES.md](LIST_BRANCHES.md).
 
 ## 6. A list and a numpy array
 

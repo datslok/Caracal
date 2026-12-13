@@ -13,25 +13,26 @@ namespace check {
 using program::Op;
 using program::Type;
 
-// The name after the `if`, `locals` being each branch's.
-void BodyChecker::pickLook(base::NameId name, const Frame& ended, const std::vector<program::LocalId>& locals,
-                           const Binding& first) {
-    const bool changes = std::ranges::all_of(locals, [&](program::LocalId local) {
-        return looks.contains(local.value) && roles[local.value] == LocalRole::variable;
+// The name after the `if`, `branches` being each branch's.
+Binding BodyChecker::pickLook(base::NameId name, base::Position ifAt, const std::vector<Binding>& branches) {
+    const bool changes = std::ranges::all_of(branches, [&](const Binding& branch) {
+        return looks.contains(branch.id) && roles[branch.id] == LocalRole::variable;
     });
+    const Binding& first = branches.front();
     const program::LocalId picked =
         addLocal(name, typeOfLocal(first.id), changes ? LocalRole::variable : LocalRole::look);
     body().locals[picked].isLook = true;
-    PickedLook look = {.ifAt = ended.at, .branches = {}};
-    for (const program::LocalId local : locals) {
-        body().locals[local].pickedAs = picked;
-        look.branches.push_back(local.value);
+    PickedLook look = {.ifAt = ifAt, .branches = {}};
+    for (const Binding& branch : branches) {
+        body().locals[program::LocalId{.value = branch.id}].pickedAs = picked;
+        openLooks.erase(branch.id);
+        look.branches.push_back(branch.id);
     }
     pickedLooks.emplace(picked.value, std::move(look));
     // No start noted: what changed in a branch since its look still counts.
     looks[picked.value] = {.local = picked.value};
     openLooks.insert(picked.value);
-    context.scopes.define(name, {.kind = BindingKind::local, .id = picked.value, .definedAt = first.definedAt});
+    return {.kind = BindingKind::local, .id = picked.value, .definedAt = first.definedAt};
 }
 
 // The branches' own locals, those of an `if` inside a branch too; the local itself if no `if` picked it.

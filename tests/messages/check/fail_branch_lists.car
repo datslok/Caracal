@@ -1,0 +1,106 @@
+# Lists named in every branch of an `if`, sharing one type (docs/design/lists.md): what they can't be given, and where
+# nothing says their type.
+n := 1
+small: u8 = 7
+if n == 0:
+    # message at 18: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+    # help: line 8 makes `bytes` a List[u8]
+    bytes := [1, 300]
+else:
+    bytes := [small]
+print(bytes)
+if n == 0:
+    # message at 18: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+    # help: line 14 makes `later` a List[u8]
+    later := [1, 300]
+else:
+    later := [2]
+later.append(small)
+if n == 0:
+    whole := []
+else:
+    whole := [n]
+# message at 14: mismatched-types: `whole` became a List[i64] on line 18, but this is a decimal (3)
+whole.append(2.5)
+if n == 0:
+    marks := [0]
+else:
+    marks := [true]
+# message at 7: defined-in-some-branches: `marks` has a different type in each branch of the `if` on line 20, so it doesn't live on after it (5)
+print(marks)
+if n == 0:
+    mixed := [n]
+else:
+    mixed := [0.5]
+# message at 7: defined-in-some-branches: `mixed` has a different type in each branch of the `if` on line 25, so it doesn't live on after it (5)
+print(mixed)
+if n == 0:
+    # message at 5: list-type-unknown: `empty` is never given anything, so its type is unknown (5)
+    # help: write its type, as in `empty: List[f64] = []`
+    empty := []
+else:
+    empty := []
+print(empty)
+if n == 0:
+    early := []
+else:
+    early := []
+# message at 7: list-type-unknown: `early` is given nothing before this, so its type is unknown here (8)
+# help: write its type, as in `early: List[f64] = []`
+print(early[0])
+if n == 0:
+    deep := []
+else:
+    deep := [[]]
+# message at 13: mismatched-types: `deep` became a list of lists on line 43, but this is a whole number (1)
+deep.append(3)
+if n == 0:
+    # message at 5: list-type-unknown: `number` is never given anything, so its type is unknown (6)
+    # help: write its type, as in `number: List[f64] = []`
+    number := []
+else:
+    number := 3
+# message at 7: defined-in-some-branches: `number` has a different type in each branch of the `if` on line 45, so it doesn't live on after it (6)
+print(number)
+if n == 0:
+    told := []
+else:
+    # message at 13: unknown-name: `prnt` isn't defined (4)
+    # help: did you mean `print`? It's built in
+    # fix maybe: 13 (4) "print"
+    told := prnt
+print(told)
+if n == 0:
+    read := [0, 1]
+    print(read[0])
+else:
+    read := [0.5]
+# message at 7: defined-in-some-branches: `read` has a different type in each branch of the `if` on line 55, so it doesn't live on after it (4)
+print(read)
+grid := [[0.5]]
+if n == 0:
+    row := [1, 2]
+else:
+    row := grid[0]
+# message at 1: look-cant-change: `row` can't change after the `if` on line 62: in one branch it only looks at `grid[0]` (3)
+# help: for a list of your own, copy it there: `row := grid[0].copy()`
+# fix maybe: 65:19 (0) ".copy()"
+row.append(1)
+if n == 0:
+    pairs := [(0, n)]
+else:
+    pairs := [(0, 1.5)]
+# message at 7: defined-in-some-branches: `pairs` has a different type in each branch of the `if` on line 67, so it doesn't live on after it (5)
+print(pairs)
+if n == 0:
+    named := [(x := 0, y := 1)]
+else:
+    named := [(a := 0, b := 1)]
+# message at 7: defined-in-some-branches: `named` has a different type in each branch of the `if` on line 72, so it doesn't live on after it (5)
+print(named)
+if n == 0:
+    lengths := [(0, 1)]
+else:
+    lengths := [(0, 1, 2)]
+# message at 7: defined-in-some-branches: `lengths` has a different type in each branch of the `if` on line 77, so it doesn't live on after it (7)
+print(lengths)

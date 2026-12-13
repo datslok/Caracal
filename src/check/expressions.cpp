@@ -262,7 +262,15 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
     if (std::ranges::contains(fieldsOutOfReach, name)) {
         return Operand::broken(reportAmbiguousField(name, span), span);
     }
-    const Binding& binding = context.scopes.find(name);
+    Binding binding = context.scopes.find(name);
+    if (binding.kind == BindingKind::partial) {
+        const Partial partial = context.scopes.partial(binding.id);
+        if (partial.joinedWhenUsed.empty()) {
+            return Operand::broken(reportNotAfterIf(partial, context.names.text(name), span), span);
+        }
+        binding = joinBranches(name, partial.ifAt, partial.joinedWhenUsed);
+        context.scopes.replacePartial(name, binding);
+    }
     switch (binding.kind) {
     case BindingKind::local: {
         const program::LocalId local{.value = binding.id};
@@ -332,12 +340,9 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         }
         return number;
     }
-    case BindingKind::partial: {
-        return Operand::broken(reportNotAfterIf(context.scopes.partial(binding.id), context.names.text(name), span),
-                               span);
-    }
     case BindingKind::broken:
         return Operand::broken(binding.cause.value(), span);
+    case BindingKind::partial:
     case BindingKind::none:
         break;
     }
