@@ -261,3 +261,20 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - With no name the choice is a nameless look at both sides; moving it empties whichever place was picked, so the other list is still freed by its own variable.
 - Found by the new tests, there since `if-looks`: in a loop, a side with a value of its own didn't end the last round's look, so a fine second look into the list was refused. A branch's definition now starts its name afresh.
 - A struct field's default, `points: List[f64] = if c then [1, 2] else []`, needed the written type passed on in both places defaults are checked.
+
+### `two-looks` (Dec 14 2026)
+
+- Two names may be one element, field or row; only calls will be checked. The plan was the rule of Dec 11, stopping the program when two looks meet; the user asked why that had to be illegal, and for two names in one body no reason but a likely typo was left. What an error is for is now a rule of theirs (errors.md).
+- What does break a program, shown by a function growing `b`'s list while it looks into `a`'s, needs a call in between: inside one body both names lead to the same list, so the path rule already refuses it.
+- The code only got shorter: the check that refused two looks went, and nothing replaced it. Reading a large struct through one look while the other changes it was already right, as every look into a list is joined with it (`noteLooks`).
+- Measured for the calls to come, in C with Clang at `-O2`: a comparison of two elements' addresses goes away by itself in a pair loop (`j` from `i + 1`) and after `if i == j: continue`.
+- Planted bugs caught: 3 of 3. The random programs make two looks at rows and ships, and loops inside loops.
+
+### `calls-changing-two` (Dec 14 2026)
+
+- `collide(ships[i], ships[j])` with both `mut`: refused where the line shows one element, checked while running where it can't, nothing where they differ. A new instruction, `checkApart`, compares the two addresses just before the call, so rows of a grid, looks and what an `if` picked need no cases of their own.
+- Places of one type are compared for being equal, not as ranges: that is the form LLVM drops in a loop over pairs and after `if i != j`, checked in the built program by its message being gone.
+- A name an `if` picked beside a place it might be was refused since `if-looks`; with the check it is the same question as two positions, so it runs, and stops only when they meet.
+- Found on the way: the old comparison took an element's value number for a variable's, so two unrelated arguments could have counted as one.
+- `checkFailed` and the new message share `textError`.
+- Planted bugs: 7 of 7, after one was missed and got its test: two looks made with the same `i`, changed in between.
