@@ -1,6 +1,6 @@
 # Testing
 
-Covers: `tests/`, `tools/visible_tests.ps1`, `tools/update_messages.py`, `tools/test_update_messages.py`, `tools/plant.py`, `tools/test_plant.py`, `tools/tests_program.py`, `tools/test_tests_program.py`, `tools/docs_only.py`, `tools/test_docs_only.py`
+Covers: `tests/`, `tools/visible_tests.ps1`, `tools/update_messages.py`, `tools/test_update_messages.py`, `tools/plant.py`, `tools/test_plant.py`, `tools/tests_program.py`, `tools/test_tests_program.py`, `tools/docs_only.py`, `tools/test_docs_only.py`, `tools/random_programs.py`, `tools/random_lists.py`, `tools/test_random_programs.py`
 
 Our own small test framework, ported from Ocelot's: one program, `tests.exe`, holding every C++ test, with a progress bar on its window. Why our own and not a library: rule 12 allows no outside code but LLVM, and the framework is a few short files (`test.h`, the progress bar, the watchdog).
 
@@ -85,6 +85,18 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 - **A crash names its line:** the accepted lines run as one program through `caracal.exe`, so a crash there can't end the tests, and halving finds the line.
 - **What it doesn't cover:** edges (overflow, zero, `nan`), as its numbers are 5, -5 and 3; those have tests of their own.
 - **Cost:** operations × types², about 8 s in a debug build.
+
+## Random programs
+
+`nice -n 10 python -I tools/random_programs.py [--build debug|release] [--first SEED] [--count N]` makes 1000 small programs that move, copy, swap, change and leave lists in odd mixes, runs each in Caracal on the checked heap and in Python, and compares what they print ([research](../research/RANDOM_PROGRAMS.md)). It is there for a list freed too early, twice or never.
+
+- **The suite runs it when the branch changed how memory is freed** (the user's choice, Dec 13 2026, over Claude deciding each time, as a bug there often comes from a change that looked harmless): anything in `src/check/`, `src/lower/`, `src/program/` or `src/runtime/`, or the tool (`FREEING_PATHS`). On `main`, or when git fails, it runs too; with `-Arguments` it doesn't.
+- **New programs after each commit, the same ones for the same commit:** the first seed is the number of commits times the programs a run.
+- **A failure is cut down** (`smallest`): lines and blocks go while it still fails in the same way, then the rest is shown with both outputs, for the first three. It then becomes an ordinary test.
+- **Each line is written in both languages** (`random_lists.py`), so cutting one cuts it in both. A program Python refuses is the tool's own mistake and stops the run.
+- **A new list feature adds its statements** to `random_lists.py` in its own step; a test checks that every kind is made.
+- **Its programs never reach the user's cache:** they get one of their own, deleted with them.
+- **Cost:** grows with the programs a run, not with the compiler.
 
 ## Running
 

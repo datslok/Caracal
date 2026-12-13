@@ -13,6 +13,7 @@ How the framework works: `docs/architecture/testing.md`. CLAUDE.md rule 3: tests
 4. **A Python test of a tool:** `unittest`, in `tools/test_<tool>.py` or beside the tool (`tools/hooks/test_claude_hooks.py`); a file named `test_*.py` under `tools/` is run by the suite without being listed.
 5. **Error messages are a feature:** each kind is tested by a `tests/messages/<layer>/fail_*.car` file, the expected messages written above their lines; write the code, run `python -I tools/update_messages.py`, read the comments it adds (`docs/architecture/testing.md`, "Message tests").
 6. **Deterministic** (rule 9): no real time, no randomness without a fixed seed, no order between tests (each sets up what it needs). Time comes only through the clock interface.
+    - A new way to make, move, change or free a list also goes in `tools/random_lists.py`, whose random programs are compared with Python's.
 7. **No adjacent string literals** in C++ (`"a " "b"`): clang-format does not settle on a layout for them. Join named strings with `+` instead.
 8. **Shared helpers** go in one `tests/<topic>_helpers.h`, never copied between test files.
 9. **While iterating:** build from Bash, MSYS2's ucrt64 bin first on PATH (`docs/architecture/build.md`), `nice -n 10 ninja -C build/debug tests.exe`, then `nice -n 10 build/debug/tests.exe <part of the name>` (rule 11).

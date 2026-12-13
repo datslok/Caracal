@@ -1,0 +1,216 @@
+"""Tests of tools/random_programs.py and tools/random_lists.py: python -I -B tools/test_random_programs.py"""
+
+import contextlib
+import io
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import random_lists  # noqa: E402
+import random_programs  # noqa: E402
+from random_lists import Line  # noqa: E402
+
+# Stands in for caracal, called as it is: `run <file> --set ...`. The programs these tests write are Python already;
+# a line "wrong = 1" makes it print too much, "crash = 1" makes it fail.
+STAND_IN = """
+import sys
+text = open(sys.argv[2], encoding="utf-8").read()
+if "crash" in text:
+    print("error: freed twice at line", len(text.splitlines()), file=sys.stderr)
+    sys.exit(3)
+exec(text.replace("wrong = 1", "print('more')"))
+"""
+
+
+def line(text, *body, kept=False):
+    return Line(text, text, list(body), kept)
+
+
+def texts(lines):
+    return random_programs.program_text(lines, "caracal")
+
+
+def write_stand_in(folder, text):
+    path = Path(folder) / "stand_in.py"
+    path.write_text(text, encoding="utf-8", newline="\n")
+    return [sys.executable, "-I", str(path)]
+
+
+class MakingTest(unittest.TestCase):
+    def test_a_seed_always_makes_the_same_program(self):
+        for seed in range(10):
+            self.assertEqual(random_lists.make_program(seed), random_lists.make_program(seed))
+        self.assertNotEqual(random_lists.make_program(0), random_lists.make_program(2))
+
+    def test_the_two_kinds_take_turns(self):
+        self.assertNotIn("g :=", texts(random_lists.make_program(0)))
+        self.assertIn("g := [[n, 2], [3]]", texts(random_lists.make_program(1)))
+
+    # A kind of statement never made would be tested by nothing, in silence.
+    def test_every_kind_of_statement_is_made(self):
+        for maker in random_lists.MAKERS:
+            made = set()
+            for seed in range(300):
+                program = maker(seed)
+                program.make()
+                made |= program.made
+            self.assertEqual(sorted(made), sorted(set(maker.KINDS)))
+
+    def test_python_runs_the_programs(self):
+        for seed in range(6):
+            self.assertIsInstance(random_programs.python_output(random_lists.make_program(seed)), str)
+
+    def test_blocks_are_indented_in_both_languages(self):
+        lines = [Line("f(n: i64) :=", "def f(n):", [Line("a := 1", "a = 1")])]
+        self.assertEqual(random_programs.program_text(lines, "caracal"), "f(n: i64) :=\n    a := 1\n")
+        self.assertEqual(random_programs.program_text(lines, "python"), "def f(n):\n    a = 1\n")
+
+
+class ComparingTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.runner = random_programs.Runner(write_stand_in(folder.name, STAND_IN), Path(folder.name))
+
+    def test_the_same_output_is_no_failure(self):
+        self.assertIsNone(self.runner.failure([line("print(1)")], "p"))
+
+    def test_another_output_is_a_failure(self):
+        failure = self.runner.failure([line("print(1)"), line("wrong = 1")], "p")
+        self.assertEqual((failure.expected, failure.got), ("1\n", "1\nmore\n"))
+
+    # The line numbers in a message change as lines are cut, so they don't make it another failure.
+    def test_a_crash_is_the_same_failure_at_another_line(self):
+        long = self.runner.failure([line("crash = 1"), line("print(1)")], "p")
+        short = self.runner.failure([line("crash = 1")], "p")
+        self.assertIn("exit code 3", long.what)
+        self.assertIn("freed twice at line 2", long.got)
+        self.assertEqual(long.what, short.what)
+
+    def test_a_crash_and_another_output_are_not_the_same_failure(self):
+        crash = self.runner.failure([line("crash = 1")], "p")
+        other = self.runner.failure([line("wrong = 1")], "p")
+        self.assertNotEqual(crash.what, other.what)
+
+    # Cutting a name's first line adds "isn't defined" below the error looked for, which is no longer the same failure.
+    def test_another_error_beside_the_first_is_another_failure(self):
+        one = random_programs.what_failed(1, "error: `x1` is built in\n --> p.car:2:9\n")
+        self.assertEqual(one, random_programs.what_failed(1, "error: `x2` is built in\n --> p.car:7:9\n"))
+        self.assertNotEqual(one, random_programs.what_failed(
+            1, "error: `x1` is built in\n --> p.car:2:9\n\nerror: `a` isn't defined\n"))
+
+    # Fewer lists leak as lines are cut.
+    def test_a_smaller_leak_is_the_same_failure(self):
+        self.assertEqual(
+            random_programs.what_failed(102, "caracal: never freed: 3 blocks, 96 bytes in all, each a List[i64]\n"),
+            random_programs.what_failed(102, "caracal: never freed: 1 block, 64 bytes, a List[List[i64]]\n"))
+
+    # `i8` is a type's name.
+    def test_made_names_are_never_built_in(self):
+        for seed in range(100):
+            for made in random_programs.every_line(random_lists.make_program(seed)):
+                self.assertNotRegex(made.caracal, r"\b[iuf](8|16|32)\b")
+
+    def test_a_program_python_refuses_is_the_tools_own_mistake(self):
+        with self.assertRaises(random_programs.PythonRefused):
+            self.runner.failure([line("print(nothing)")], "p")
+
+    def test_a_failing_program_is_cut_down(self):
+        lines = [line("a = 1"), line("if a == 1:", line("b = 2"), line("wrong = 1")), line("print(a)")]
+        failure = self.runner.failure(lines, "p")
+        self.assertEqual(texts(self.runner.cut_down(lines, failure, "p")), "wrong = 1\n")
+
+    # Without its last line this program prints too much instead of crashing.
+    def test_cutting_keeps_to_the_failure_found(self):
+        lines = [line("wrong = 1"), line("crash = 1")]
+        failure = self.runner.failure(lines, "p")
+        self.assertEqual(texts(self.runner.cut_down(lines, failure, "p")), "crash = 1\n")
+        lines.reverse()
+        self.assertEqual(texts(self.runner.cut_down(lines, failure, "p")), "crash = 1\n")
+
+    def test_a_report_shows_the_program_and_both_outputs(self):
+        lines = [line("a = 1"), line("print(5)"), line("wrong = 1")]
+        report = self.runner.report(7, lines, self.runner.failure(lines, "p"))
+        self.assertIn("--first 7 --count 1", report)
+        self.assertIn("wrong = 1", report)
+        self.assertNotIn("a = 1", report)
+        self.assertIn("more", report)
+
+
+class CuttingTest(unittest.TestCase):
+    def test_what_the_failure_needs_stays(self):
+        lines = [line("x"), line("if:", line("y"), line("z", line("w"))), line("v")]
+        cut = random_programs.smallest(lines, lambda tried: "w" in texts(tried) and "x" in texts(tried))
+        self.assertEqual(texts(cut), "x\nw\n")
+
+    # A while loop without its counter would never end.
+    def test_a_kept_line_goes_only_with_its_block(self):
+        lines = [line("while:", line("count", kept=True), line("y"))]
+        cut = random_programs.smallest(lines, lambda tried: "while" in texts(tried))
+        self.assertEqual(texts(cut), "while:\n    count\n")
+
+    def test_cutting_stops_at_its_limit(self):
+        tried = []
+        lines = [line(str(i)) for i in range(2000)]
+        random_programs.smallest(lines, lambda candidate: tried.append(1) or False)
+        self.assertEqual(len(tried), random_programs.MOST_CUTS)
+
+    def test_the_lines_given_are_left_as_they_were(self):
+        lines = [line("if:", line("x"), line("y"))]
+        random_programs.smallest(lines, lambda tried: "x" in texts(tried))
+        self.assertEqual(texts(lines), "if:\n    x\n    y\n")
+
+
+class WhenNeededTest(unittest.TestCase):
+    def test_a_change_to_how_memory_is_freed_needs_the_run(self):
+        for path in ["src/check/moves.cpp", "src/lower/heap.cpp", "src/program/program.h", "src/runtime/list.cpp",
+                     "tools/random_lists.py", "tools/random_programs.py"]:
+            self.assertTrue(random_programs.is_needed(["README.md", path]), path)
+
+    def test_other_changes_do_not(self):
+        self.assertFalse(random_programs.is_needed(["README.md", "src/driver/run.cpp", "tools/plant.py"]))
+
+    # On main, or when git fails, nothing is certain.
+    def test_no_known_change_needs_the_run(self):
+        self.assertTrue(random_programs.is_needed([]))
+
+    def test_every_path_named_is_there(self):
+        root = Path(__file__).resolve().parent.parent
+        for path in random_programs.FREEING_PATHS:
+            self.assertTrue((root / path).exists(), path)
+
+    # A new commit tries new programs; the same commit the same ones.
+    def test_the_first_seed_comes_from_the_commits(self):
+        with tempfile.TemporaryDirectory() as folder:
+            def git(*arguments):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t", *arguments], cwd=folder, check=True,
+                               capture_output=True, timeout=30)
+            git("init", "-q", "-b", "main")
+            self.assertEqual(random_programs.first_seed(folder, 100), 0)
+            for commits in (1, 2):
+                git("commit", "-q", "--allow-empty", "--no-verify", "-m", "one")
+                self.assertEqual(random_programs.first_seed(folder, 100), commits * 100)
+
+
+class RunTest(unittest.TestCase):
+    def run_with(self, stand_in, count):
+        with tempfile.TemporaryDirectory() as folder:
+            printed = io.StringIO()
+            with contextlib.redirect_stdout(printed):
+                code = random_programs.run_programs(write_stand_in(folder, stand_in), 0, count)
+            return code, printed.getvalue()
+
+    def test_failures_fail_the_run_and_only_the_first_are_shown(self):
+        code, printed = self.run_with("import sys; sys.exit('error: no')", 6)
+        self.assertEqual(code, 1)
+        self.assertIn("6 of 6", printed)
+        self.assertEqual(printed.count("--count 1"), random_programs.MOST_SHOWN)
+        self.assertLess(printed.index("--first 0 "), printed.index("--first 1 "))
+
+
+if __name__ == "__main__":
+    unittest.main()
