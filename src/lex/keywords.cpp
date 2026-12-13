@@ -15,6 +15,7 @@ struct Keyword {
 // The one home of the list; a new feature's word joins it with its decision (docs/design/names.md).
 constexpr std::array keywordList{
     Keyword{.text = "if", .kind = TokenKind::ifKeyword},
+    Keyword{.text = "then", .kind = TokenKind::thenKeyword},
     Keyword{.text = "elif", .kind = TokenKind::elifKeyword},
     Keyword{.text = "else", .kind = TokenKind::elseKeyword},
     Keyword{.text = "for", .kind = TokenKind::forKeyword},

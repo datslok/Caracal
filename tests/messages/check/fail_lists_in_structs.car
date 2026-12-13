@@ -35,7 +35,7 @@ print(size(ship))
 print(ship.total())
 # message at 7: not-built-yet: comparing lists isn't built yet (12)
 print(ship == ship)
-# message at 9: not-built-yet: choosing between values holding lists isn't built yet (22)
+# message at 9: not-built-yet: choosing between values holding lists isn't built yet (27)
 pick := if true then ship else ship
 # message at 11: not-built-yet: returning a struct holding a list isn't built yet (7)
 made() := Mesh(1)

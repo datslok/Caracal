@@ -420,8 +420,8 @@ enum class OperandKind : std::uint8_t {
     // alone (`type` is `nothing`) and fit any list type, or list of lists type, so each is a value only where one is
     // expected (`isEmptyList`).
     writtenList,
-    // `1 if c else 2.5`, a choice of written numbers, which takes the type it meets: the two in `writtenParts`, each
-    // with its instruction in `id`, as the choice has; `type` is the one it takes alone.
+    // `if c then 1 else 2.5`, a choice of written numbers, which takes the type it meets: the two in `writtenParts`,
+    // each with its instruction in `id`, as the choice has; `type` is the one it takes alone.
     writtenChoice,
     // `c.area` before its brackets: `id` is the method's FunctionInfo, its one `writtenParts` what it is called on, and
     // `span` its name.
@@ -991,8 +991,8 @@ private:
 
     // Where a choice's three parts begin, and how far the walk is through one (choices.cpp).
     struct ChoiceNodes {
-        std::uint32_t first;
         std::uint32_t condition;
+        std::uint32_t first;
         std::uint32_t second;
     };
     enum class ChoicePart : std::uint8_t { condition, first, second };
@@ -1182,10 +1182,9 @@ private:
     void startShortCircuit(std::uint32_t logicNode);
     Operand endShortCircuit(const Operand& left, const Operand& right);
     std::expected<program::InstructionId, ErrorCause> condition(const Operand& operand);
-    // choices.cpp: `a if c else b`.
+    // choices.cpp: `if c then a else b`.
     void noteChoice(std::uint32_t node);
-    void moveTo(std::uint32_t node);
-    bool followChoice();
+    void followChoices();
     void startChoice(OpenChoice& open);
     Operand endChoice(std::uint32_t node);
     std::optional<program::Type> choiceType(const Operand& first, const Operand& second);

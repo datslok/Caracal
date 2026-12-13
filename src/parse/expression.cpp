@@ -54,14 +54,20 @@ bool Parser::parseExpression() {
                     return false;
                 }
                 continues = true;
-            } else if (kind() == lex::TokenKind::ifKeyword) {
-                if (!parseChoiceIf()) {
+            } else if (kind() == lex::TokenKind::thenKeyword && insideChoice(Pending::Kind::choiceIf)) {
+                parseChoiceThen();
+                continues = true;
+            } else if (kind() == lex::TokenKind::elseKeyword && insideChoice(Pending::Kind::choiceThen)) {
+                if (!parseChoiceElse()) {
                     return false;
                 }
                 continues = true;
-            } else if (kind() == lex::TokenKind::elseKeyword && endsChoiceCondition()) {
-                parseChoiceElse();
-                continues = true;
+            } else if (kind() == lex::TokenKind::ifKeyword) {
+                // Python's order. An `else` lined up below belongs to it, so it needs no message of its own.
+                skippingClauses = linesUp;
+                fail(diagnostics::Kind::questionFirst, "the question comes first, as in a long `if`",
+                     {{.text = "write `if c then a else b`"}});
+                return false;
             } else if ((kind() == lex::TokenKind::rightParen || kind() == lex::TokenKind::rightSquare) &&
                        insideBrackets()) {
                 if (!closeBracket()) {
@@ -72,7 +78,7 @@ bool Parser::parseExpression() {
                     return false;
                 }
                 continues = true;
-            } else if (reportedChangeInUnnamed()) {
+            } else if (reportedChangeInUnnamed() || reportedUnfinishedChoice()) {
                 return false;
             } else if (insideBrackets()) {
                 failUnclosed();
@@ -90,7 +96,7 @@ void Parser::goOnAtSameIndent() {
         return;
     }
     const lex::TokenKind next = kindAt(current + 1);
-    if (binaryGroup(next) || (next == lex::TokenKind::elseKeyword && endsChoiceCondition())) {
+    if (binaryGroup(next) || (next == lex::TokenKind::elseKeyword && insideChoice(Pending::Kind::choiceThen))) {
         ++current;
     }
 }
@@ -142,6 +148,11 @@ bool Parser::parseOperand(bool& callJustOpened) {
                  "`ThisType` is the type that fits an interface, so only an interface's lines use it",
                  {{.text = "write the type's own name here"}});
             return false;
+        case lex::TokenKind::ifKeyword:
+            if (!parseChoiceIf()) {
+                return false;
+            }
+            continue;
         case lex::TokenKind::mutKeyword:
             if (!pending.empty() && pending.back().kind == Pending::Kind::call) {
                 // Rust's and Swift's habit; only the definition says it (the user's rule, docs/design/parameters.md).

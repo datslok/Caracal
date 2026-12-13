@@ -1,10 +1,9 @@
 #include "check/checker.h"
 
-#include <algorithm>
 #include <format>
 
-// `a if c else b` (docs/design/syntax.md). The tree holds its three parts as written, but the condition runs first, so
-// the walk goes to the condition, back to the first value, then over the condition to the second.
+// `if c then a else b` (docs/design/syntax.md): its three parts are read in the order they run, and the instructions
+// between them are emitted as the walk reaches the next part.
 
 namespace check {
 
@@ -16,51 +15,33 @@ void BodyChecker::noteChoice(std::uint32_t node) {
         return;
     }
     const std::uint32_t second = shape->subtreeBegin(node - 1);
-    const std::uint32_t condition = shape->subtreeBegin(second - 1);
-    choices.push_back({.first = shape->subtreeBegin(condition - 1), .condition = condition, .second = second});
+    const std::uint32_t first = shape->subtreeBegin(second - 1);
+    choices.push_back({.condition = shape->subtreeBegin(first - 1), .first = first, .second = second});
 }
 
-void BodyChecker::moveTo(std::uint32_t node) {
-    cursor = node;
-    nextStart = static_cast<std::size_t>(
-        std::ranges::lower_bound(shortCircuitStarts, node, {}, &std::pair<std::uint32_t, std::uint32_t>::first) -
-        shortCircuitStarts.begin());
-    nextChoice =
-        static_cast<std::size_t>(std::ranges::lower_bound(choices, node, {}, &ChoiceNodes::first) - choices.begin());
-}
-
-// At the end of a choice's condition or first value, or at the start of a choice: on to the part that comes next.
-bool BodyChecker::followChoice() {
+// Where a choice's next part begins: ends the part before. Then starts the choice that begins here, if any.
+void BodyChecker::followChoices() {
     if (!openChoices.empty()) {
         OpenChoice& open = openChoices.back();
-        if (open.part == ChoicePart::condition && cursor == open.nodes.second) {
+        if (open.part == ChoicePart::condition && cursor == open.nodes.first) {
             startChoice(open);
             open.part = ChoicePart::first;
-            moveTo(open.nodes.first);
-            // Its own start again: past it, to what it holds.
-            ++nextChoice;
-            return true;
-        }
-        if (open.part == ChoicePart::first && cursor == open.nodes.condition) {
+        } else if (open.part == ChoicePart::first && cursor == open.nodes.second) {
             // Off the stack, so nothing in the second value reads it there, where it may not have run.
             open.first = asValue(pop());
             if (!open.brokenCondition) {
                 emit({.op = Op::choiceElse});
             }
             open.part = ChoicePart::second;
-            moveTo(open.nodes.second);
-            return true;
         }
     }
-    while (nextChoice < choices.size() && choices[nextChoice].first < cursor) {
+    while (nextChoice < choices.size() && choices[nextChoice].condition < cursor) {
         ++nextChoice;
     }
-    if (nextChoice == choices.size() || choices[nextChoice].first != cursor) {
-        return false;
+    if (nextChoice < choices.size() && choices[nextChoice].condition == cursor) {
+        openChoices.push_back({.nodes = choices[nextChoice]});
+        ++nextChoice;
     }
-    openChoices.push_back({.nodes = choices[nextChoice]});
-    moveTo(openChoices.back().nodes.condition);
-    return true;
 }
 
 // The condition is on the stack. One already told as a mistake starts nothing, though both values are still checked.
@@ -83,7 +64,7 @@ Operand BodyChecker::endChoice(std::uint32_t node) {
     const OpenChoice open = std::move(openChoices.back());
     openChoices.pop_back();
     const Operand& first = open.first.value();
-    const base::Span span = joined(first.span, second.span);
+    const base::Span span = joined(context.nodeSpan(node), second.span);
     // Nothing is built after a mistake, so the branches may stay open.
     if (open.brokenCondition) {
         return Operand::broken(*open.brokenCondition, span);
@@ -111,10 +92,10 @@ Operand BodyChecker::endChoice(std::uint32_t node) {
     }
     const std::optional<Type> type = choiceType(first, second);
     if (!type) {
-        const diagnostics::Reported told = context.reportError(
-            diagnostics::Kind::mismatchedTypes, context.nodeSpan(node),
-            std::format("the two values around `if` and `else` have one type, but these are {} and {}",
-                        describeOperand(first), describeOperand(second)));
+        const diagnostics::Reported told =
+            context.reportError(diagnostics::Kind::mismatchedTypes, context.nodeSpan(node),
+                                std::format("the values after `then` and `else` have one type, but these are {} and {}",
+                                            describeOperand(first), describeOperand(second)));
         return Operand::broken(told, span);
     }
     const program::InstructionId secondValue = widened(second, *type, second.span);

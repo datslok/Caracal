@@ -115,6 +115,7 @@ TEST(longLineHeaderIsIndentedMoreThanItsBlock) {
 
 TEST(longLineGoesOnAtAnElse) {
     checkSameTree("t := if a then 1\n    else if b then 0\n    else 2\n", "t := if a then 1 else if b then 0 else 2\n");
+    checkSameTree("t := if a\n    then 1\n    else 2\n", "t := if a then 1 else 2\n");
     checkSameTree("if a: t = if b then 1\n    else 2\nelse: f()\n", "if a: t = if b then 1 else 2\nelse: f()\n");
 }
 

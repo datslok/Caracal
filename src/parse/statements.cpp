@@ -25,7 +25,7 @@ bool Parser::parseStatement() {
     case lex::TokenKind::leftParen:
         return startsUnpacking() ? parseUnpacking() : parseExpressionLine();
     case lex::TokenKind::ifKeyword:
-        return parseIf();
+        return startsChoice() ? parseExpressionLine() : parseIf();
     case lex::TokenKind::elifKeyword:
     case lex::TokenKind::elseKeyword:
         return parseClause();
@@ -267,6 +267,7 @@ bool Parser::startsFunction() const {
 bool Parser::startsHeader() const {
     switch (kind()) {
     case lex::TokenKind::ifKeyword:
+        return !startsChoice();
     case lex::TokenKind::elifKeyword:
     case lex::TokenKind::elseKeyword:
     case lex::TokenKind::whileKeyword:

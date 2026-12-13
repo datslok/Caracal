@@ -73,7 +73,7 @@ private:
         llvm::Value* down = nullptr;
     };
     // An open `and` or `or`: the block that decided on the left value alone, and where the result is chosen.
-    // An `a if c else b`: where its second value starts and where the two meet; once known, the block each value's
+    // An `if c then a else b`: where its second value starts and where the two meet; once known, the block each value's
     // code has got to.
     struct OpenChoice {
         llvm::BasicBlock* second;

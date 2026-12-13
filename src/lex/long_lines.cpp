@@ -12,8 +12,8 @@ namespace lex {
 namespace {
 
 // The words that may start a line going on from the one above.
-constexpr std::array joiningWords{TokenKind::andKeyword, TokenKind::orKeyword, TokenKind::inKeyword,
-                                  TokenKind::byKeyword, TokenKind::elseKeyword};
+constexpr std::array joiningWords{TokenKind::andKeyword, TokenKind::orKeyword,   TokenKind::inKeyword,
+                                  TokenKind::byKeyword,  TokenKind::thenKeyword, TokenKind::elseKeyword};
 
 // Whether a value may end here, so an operator after it stands between two values. A mistake counts as one, so it
 // gives no second message.
@@ -80,11 +80,11 @@ bool Lexer::continuesLineAbove(std::uint32_t width) const {
         return false;
     }
     const std::optional<TokenKind> first = joiningTokenAhead();
-    // An `else` with no `a if c` before it is a misplaced line of its own.
+    // An `else` with no `if c then a` before it is a misplaced line of its own.
     return first && (*first != TokenKind::elseKeyword || statement.openChoices > 0);
 }
 
-// The operator or `else` the line starts with, if any, read without adding a token.
+// The operator, `then` or `else` the line starts with, if any, read without adding a token.
 std::optional<TokenKind> Lexer::joiningTokenAhead() const {
     const std::string_view word = text.substr(offset, skipNameCharacters(offset) - offset);
     if (word.empty()) {
@@ -116,7 +116,7 @@ void Lexer::checkHeaderIndent(std::uint32_t blockWidth) {
            "indent this more than the block below", {{.text = std::format("use {} spaces", blockWidth + indentStep)}});
 }
 
-// Counts the `a if` still waiting for their `else`; an `if` or `else` starting a line is a header.
+// Counts the `then` still waiting for their `else`; an `else` starting a line is a header.
 void Lexer::countChoice(TokenKind kind) {
     if (result.tokens.empty()) {
         return;
@@ -125,7 +125,7 @@ void Lexer::countChoice(TokenKind kind) {
     if (before == TokenKind::endOfLine || before == TokenKind::blockStart || before == TokenKind::blockEnd) {
         return;
     }
-    if (kind == TokenKind::ifKeyword) {
+    if (kind == TokenKind::thenKeyword) {
         ++statement.openChoices;
     } else if (kind == TokenKind::elseKeyword && statement.openChoices > 0) {
         --statement.openChoices;

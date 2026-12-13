@@ -32,10 +32,11 @@ bool Parser::startsUnnamed() const {
 // Its inputs and the `=>`; the body is then read as the rest of the expression.
 bool Parser::parseUnnamedStart() {
     const Pending* before = pending.empty() ? nullptr : &pending.back();
-    if (before &&
-        (isOperator(*before) || before->kind == Pending::Kind::choiceIf || before->kind == Pending::Kind::choiceElse)) {
-        const std::string_view text =
-            before->kind == Pending::Kind::choiceElse ? "else" : lex::spelling(tokens.tokens[before->token].kind());
+    if (before && (isOperator(*before) || isChoice(*before))) {
+        const std::string_view text = before->kind == Pending::Kind::choiceThen ? "then"
+                                      : before->kind == Pending::Kind::choiceElse
+                                          ? "else"
+                                          : lex::spelling(tokens.tokens[before->token].kind());
         fail(diagnostics::Kind::bracketsNeeded, std::format("an unnamed function after `{}` needs brackets", text),
              {{.text = "write `(x => ...)`"}});
         return false;
