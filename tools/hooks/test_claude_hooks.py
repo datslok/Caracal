@@ -256,6 +256,50 @@ class MainBranch(unittest.TestCase):
         self.assertEqual(claude_hooks.commit_branch("git commit", "feature"), "feature")
 
 
+class UncommittedFiles(unittest.TestCase):
+    # A merge or push sent beside a commit that failed ran without it, leaving main on GitHub with tests but not their
+    # code (docs/MISTAKES.md).
+    def test_merge_or_push_over_changes_is_blocked(self):
+        for line in ["git merge --no-ff x -m y", "git push origin main", "git -C E:/r push", "git push",
+                     "git checkout -q main && git merge --no-ff x"]:
+            self.assertIsNotNone(claude_hooks.uncommitted_problem(line, ["src/a.cpp"]), line)
+
+    # The refusal names the files.
+    def test_refusal_names_the_files(self):
+        self.assertIn("src/a.cpp", claude_hooks.uncommitted_problem("git push", ["src/a.cpp"]))
+
+    # With everything committed, both pass.
+    def test_nothing_uncommitted_passes(self):
+        self.assertIsNone(claude_hooks.uncommitted_problem("git merge --no-ff x && git push", []))
+
+    # A commit joined by && stops the line if it fails, so what follows is safe.
+    def test_after_a_commit_joined_by_and_passes(self):
+        for line in ["git add -A && git commit -m x && git push", "git commit -qam x && git log -1 && git push"]:
+            self.assertIsNone(claude_hooks.uncommitted_problem(line, ["a.md"]), line)
+
+    # Joined otherwise, or coming after, the commit proves nothing.
+    def test_after_a_commit_joined_otherwise_is_blocked(self):
+        for line in ["git commit -am x; git push", "git commit -am x\ngit push", "git commit -am x || git push",
+                     "git commit -am x && ls; git push", "git push && git commit -am x"]:
+            self.assertIsNotNone(claude_hooks.uncommitted_problem(line, ["a.md"]), line)
+
+    # Stopping or finishing a merge, deleting a branch on GitHub, and other commands bring nothing unfinished.
+    def test_harmless_commands_pass(self):
+        for line in ["git merge --abort", "git merge --continue", "git push origin --delete x", "git push -d origin x",
+                     "git status", "git commit -m 'merge and push'", "git log --merges", "git stash push -- src"]:
+            self.assertIsNone(claude_hooks.uncommitted_problem(line, ["a.md"]), line)
+
+    # The commands check asks it of the files changed now, for a push alone too.
+    def test_the_commands_check_asks(self):
+        for line in ["git push origin main", "git merge x"]:
+            with unittest.mock.patch.object(claude_hooks, "changed_paths", return_value=["a.md"]), \
+                    unittest.mock.patch.object(claude_hooks, "git", return_value="feature"), \
+                    unittest.mock.patch("sys.stderr", new_callable=io.StringIO) as stderr, \
+                    self.assertRaises(SystemExit):
+                claude_hooks.check_commands({"tool_input": {"command": line}})
+            self.assertIn("a.md", stderr.getvalue())
+
+
 class Heredocs(unittest.TestCase):
     # The Bash tool turns \n in a heredoc's body into a real line break, breaking escapes (docs/MISTAKES.md).
     def test_backslash_in_a_body_is_blocked(self):
