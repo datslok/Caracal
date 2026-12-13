@@ -559,6 +559,22 @@ for n in 0 ..< 3:
 )");
 }
 
+// A round that picks a value of its own leaves nothing of the look the round before picked.
+TEST(aValueOfItsOwnEndsTheLastRoundsLook) {
+    CHECK_EQUAL(outputAtEveryLimit("branchLookRound", R"(xs := [1.5, 2.5]
+for n in 0 ..< 2:
+    if n == 0:
+        x := mut xs[0]
+    else:
+        x := 7.5
+    print(x)
+    y := mut xs[1]
+    y += 1
+    print(y)
+)"),
+                "1.5\n3.5\n7.5\n4.5\n");
+}
+
 // Once the look is done, its list may grow.
 TEST(aPickedLookEndsAtItsLastUse) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookEnds", ships + R"(pick(n: i64) -> f64 :=

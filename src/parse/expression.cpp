@@ -157,6 +157,9 @@ bool Parser::parseOperand(bool& callJustOpened) {
                 skipMisplacedMut("a call writes nothing for `mut`");
                 continue;
             }
+            if (takesSideMut()) {
+                continue;
+            }
             fail(diagnostics::Kind::misplacedMut,
                  "`mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps`");
             return false;

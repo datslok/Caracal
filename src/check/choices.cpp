@@ -16,7 +16,12 @@ void BodyChecker::noteChoice(std::uint32_t node) {
     }
     const std::uint32_t second = shape->subtreeBegin(node - 1);
     const std::uint32_t first = shape->subtreeBegin(second - 1);
-    choices.push_back({.condition = shape->subtreeBegin(first - 1), .first = first, .second = second});
+    choices.push_back({.condition = shape->subtreeBegin(first - 1),
+                       .first = first,
+                       .second = second,
+                       .node = node,
+                       .firstMut = sideMut(first),
+                       .secondMut = sideMut(second)});
 }
 
 // Where a choice's next part begins: ends the part before. Then starts the choice that begins here, if any.
@@ -27,12 +32,7 @@ void BodyChecker::followChoices() {
             startChoice(open);
             open.part = ChoicePart::first;
         } else if (open.part == ChoicePart::first && cursor == open.nodes.second) {
-            // Off the stack, so nothing in the second value reads it there, where it may not have run.
-            open.first = asValue(pop());
-            if (!open.brokenCondition) {
-                emit({.op = Op::choiceElse});
-            }
-            open.part = ChoicePart::second;
+            endFirstValue();
         }
     }
     while (nextChoice < choices.size() && choices[nextChoice].condition < cursor) {
@@ -55,16 +55,67 @@ void BodyChecker::startChoice(OpenChoice& open) {
     if (context.anyMut) {
         readWaitingVariables();
     }
-    emit({.op = Op::choiceStart, .first = value->value});
+    open.start = emit({.op = Op::choiceStart, .first = value->value});
+}
+
+// The first value is known, and with it whether the choice is an `if`'s branches (choice_branches.cpp), and so are
+// those it is the first value of.
+void BodyChecker::endFirstValue() {
+    // Off the stack, so nothing in the second value reads it there, where it may not have run.
+    const Operand first = asValue(pop());
+    const ChoiceForm form = formOfChoice(first);
+    if (form == ChoiceForm::named) {
+        for (OpenChoice& around : openChoices) {
+            if (around.nodes.isNamed && around.form == ChoiceForm::value) {
+                startBranches(around, form);
+            }
+        }
+    } else if (form == ChoiceForm::looked) {
+        startBranches(openChoices.back(), form);
+    }
+    OpenChoice& open = openChoices.back();
+    open.first = first;
+    open.part = ChoicePart::second;
+    switch (form) {
+    case ChoiceForm::value:
+        if (!open.brokenCondition) {
+            emit({.op = Op::choiceElse});
+        }
+        return;
+    case ChoiceForm::named:
+        nameSide(first, open.nodes.firstMut);
+        emit({.op = Op::elseStart});
+        openSide();
+        return;
+    case ChoiceForm::looked:
+        lookAtChosen(open, *open.first);
+        emit({.op = Op::elseStart});
+        return;
+    }
 }
 
 // Both values are known: each is turned into the type they share, in its own branch.
 Operand BodyChecker::endChoice(std::uint32_t node) {
     const Operand second = asValue(pop());
-    const OpenChoice open = std::move(openChoices.back());
+    OpenChoice open = std::move(openChoices.back());
     openChoices.pop_back();
-    const Operand& first = open.first.value();
     const base::Span span = joined(context.nodeSpan(node), second.span);
+    if (open.form == ChoiceForm::named) {
+        return endNamedChoice(open, second, span);
+    }
+    const std::optional<base::Position> mutAt = open.nodes.firstMut ? open.nodes.firstMut : open.nodes.secondMut;
+    if (mutAt && !open.nodes.isNamed) {
+        open.broken = context.reportError(
+            diagnostics::Kind::misplacedMut, {.start = *mutAt, .length = 3},
+            "`mut` in a choice is for a name's whole value, as in `p := if c then mut ps[0] else mut ps[1]`");
+        if (open.form == ChoiceForm::value) {
+            return Operand::broken(*open.broken, span);
+        }
+    }
+    if (open.form == ChoiceForm::looked) {
+        return endLookedChoice(open, second, span);
+    }
+    const Operand& first = open.first.value();
     // Nothing is built after a mistake, so the branches may stay open.
     if (open.brokenCondition) {
         return Operand::broken(*open.brokenCondition, span);
@@ -79,24 +130,12 @@ Operand BodyChecker::endChoice(std::uint32_t node) {
     if (broken) {
         return Operand::broken(*broken, span);
     }
-    for (const Operand* value : {&first, &second}) {
-        if (holdsList(*value)) {
-            const std::string_view what = context.program.types.isList(value->type) ? "lists" : "values holding lists";
-            return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, span,
-                                                       std::format("choosing between {} isn't built yet", what)),
-                                   span);
-        }
-    }
     if (isWrittenNumber(first) && isWrittenNumber(second)) {
         return writtenChoice(first, second, span);
     }
-    const std::optional<Type> type = choiceType(first, second);
+    const std::optional<Type> type = sharedType(first, second);
     if (!type) {
-        const diagnostics::Reported told =
-            context.reportError(diagnostics::Kind::mismatchedTypes, context.nodeSpan(node),
-                                std::format("the values after `then` and `else` have one type, but these are {} and {}",
-                                            describeOperand(first), describeOperand(second)));
-        return Operand::broken(told, span);
+        return Operand::broken(reportSidesDiffer(first, second, node), span);
     }
     const program::InstructionId secondValue = widened(second, *type, second.span);
     emit({.op = Op::choiceFirst});
@@ -108,7 +147,7 @@ Operand BodyChecker::endChoice(std::uint32_t node) {
 
 // The type both values take: the first one's that the other meets too (the user's rule), or, for two written tuples or
 // intervals, the one their numbers take together. Names missing on one side come from the other.
-std::optional<Type> BodyChecker::choiceType(const Operand& first, const Operand& second) {
+std::optional<Type> BodyChecker::sharedType(const Operand& first, const Operand& second) {
     for (const Type type : {defaultType(first), defaultType(second)}) {
         if (meets(first, type) && meets(second, type)) {
             return context.joinNames(context.joinNames(type, first.type), second.type);

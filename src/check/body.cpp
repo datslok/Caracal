@@ -221,6 +221,10 @@ void BodyChecker::startRange(parse::NodeRange range) {
         }
         noteRangeInterval(node);
         noteChoice(node);
+        const parse::NodeKind kind = context.node(node).kind;
+        if (kind == parse::NodeKind::definition || kind == parse::NodeKind::typedDefinition) {
+            noteNamedChoice(node);
+        }
     }
     std::ranges::sort(shortCircuitStarts);
     std::ranges::sort(rangeIntervals);
@@ -452,6 +456,10 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::definition: {
         const Operand value = asValue(pop());
         const Operand binding = pop();
+        if (value.kind == OperandKind::namedChoice) {
+            statementReturns(false);
+            return;
+        }
         const lex::TokenIndex next = {.value = context.node(node).token.value + 1};
         if (context.tokens.tokens[next].kind() == lex::TokenKind::mutKeyword) {
             defineLook(binding, value, context.spanOf(next).start);
@@ -464,6 +472,10 @@ void BodyChecker::visit(std::uint32_t node) {
         const Operand value = pop();
         const Operand declared = pop();
         const Operand binding = pop();
+        if (value.kind == OperandKind::namedChoice) {
+            statementReturns(false);
+            return;
+        }
         if (declared.kind != OperandKind::annotation) {
             define(binding, Operand::broken(causeOf(declared), value.span), std::nullopt);
             return;
@@ -939,7 +951,8 @@ void BodyChecker::define(const Operand& binding, Operand value, std::optional<Ty
         own(value, type, MovedInto::definition, std::string(context.names.text(name)));
     const program::LocalId local = newLocal(name, type, at, LocalRole::variable);
     emit({.op = Op::writeLocal, .first = local.value, .second = stored.value});
-    if (context.program.types.holdsList(type)) {
+    // In a branch, the name after the `if` may look elsewhere: what changed in a loop's last round is forgotten.
+    if (context.program.types.holdsList(type) || blocks.back().owner == BlockOwner::branch) {
         noteListMade({.local = local.value}, binding.span);
     }
     if (type == value.type) {
@@ -1140,12 +1153,14 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
     }
     // A part of a variable's tuple or struct changes as the variable does (the user's rule, docs/design/tuples.md).
     const bool isPart = target.placeLocal.has_value();
-    if (target.kind != OperandKind::local && !isPart && !changer.empty()) {
+    const bool hasVariable = (target.kind == OperandKind::local || isPart) &&
+                             !unnamedChoices.contains(target.placeLocal.value_or(target.id));
+    if (!hasVariable && !changer.empty()) {
         return std::unexpected(
             context.reportError(diagnostics::Kind::mutNeedsVariable, target.span,
                                 std::format("`{}` changes this, so it needs a variable, or a part of one", changer)));
     }
-    if (target.kind != OperandKind::local && !isPart) {
+    if (!hasVariable) {
         return std::unexpected(context.reportError(diagnostics::Kind::notAssignable, target.span,
                                                    "only a variable, or a part of one, can be changed"));
     }

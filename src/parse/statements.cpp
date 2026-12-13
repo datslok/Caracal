@@ -165,7 +165,10 @@ bool Parser::parseDefinition(NodeKind nodeKind) {
     if (isLook) {
         ++current;
     }
-    if (!(isLook ? parseExpression() : parseValue())) {
+    sidesTakeMut = nodeKind == NodeKind::definition && !isLook;
+    const bool isRead = isLook ? parseExpression() : parseValue();
+    sidesTakeMut = false;
+    if (!isRead) {
         return false;
     }
     add(nodeKind, define);

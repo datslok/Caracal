@@ -71,7 +71,6 @@ count := len(5)
 none := len()
 # message at 19: not-built-yet: keeping a list in an unnamed function isn't built yet (2)
 getFirst := () => xs[0]
-# message at 9: not-built-yet: choosing between lists isn't built yet (23)
 pick := if true then xs else xs
 # These are fine: a written number takes the type the others share, and `last` is the last position.
 mixed := [1, 2.5]

@@ -423,6 +423,8 @@ enum class OperandKind : std::uint8_t {
     // `if c then 1 else 2.5`, a choice of written numbers, which takes the type it meets: the two in `writtenParts`,
     // each with its instruction in `id`, as the choice has; `type` is the one it takes alone.
     writtenChoice,
+    // `if c then a else b` whose sides gave the line's name its value (choice_branches.cpp): nothing is left to define.
+    namedChoice,
     // `c.area` before its brackets: `id` is the method's FunctionInfo, its one `writtenParts` what it is called on, and
     // `span` its name.
     method,
@@ -642,6 +644,8 @@ struct CopiedPart {
 struct PickedLook {
     base::Position ifAt;
     std::vector<std::uint32_t> branches;
+    // Picked by `if c then a else b`.
+    bool oneLine = false;
 };
 
 // An element read from a list, or a part of it: the Op::listElement, and the parts' numbers leading from it.
@@ -994,15 +998,37 @@ private:
         std::uint32_t condition;
         std::uint32_t first;
         std::uint32_t second;
+        std::uint32_t node;
+        // Where the sides' `mut`s are written.
+        std::optional<base::Position> firstMut = std::nullopt;
+        std::optional<base::Position> secondMut = std::nullopt;
+        // A definition's whole value, or a whole side of one; and whether any such side of that line has a `mut`.
+        bool isNamed = false;
+        bool anyMut = false;
     };
     enum class ChoicePart : std::uint8_t { condition, first, second };
+    // A value picked; or an `if`, as lists and places with `mut` need: the line's name defined on each side, or, where
+    // it gives none, each side looked at (choice_branches.cpp). Known once the first value is.
+    enum class ChoiceForm : std::uint8_t { value, named, looked };
     struct OpenChoice {
         ChoiceNodes nodes;
         ChoicePart part = ChoicePart::condition;
+        ChoiceForm form = ChoiceForm::value;
+        program::InstructionId start = {};
+        // Of one looked at: each side's local, the places among the sides, and the first mistake among them.
+        std::vector<Binding> sides = {};
+        std::vector<Operand> places = {};
+        std::optional<ErrorCause> broken = std::nullopt;
         // Why its choiceStart wasn't emitted: the condition's mistake.
         std::optional<ErrorCause> brokenCondition = std::nullopt;
         // Its first value, once checked.
         std::optional<Operand> first = std::nullopt;
+    };
+    // A choice of lists with no name, by its local: where it is written, and the places it
+    // looks at, which moving it moves.
+    struct UnnamedChoice {
+        base::Span span;
+        std::vector<Operand> places;
     };
 
     // body.cpp: the walk, blocks and statements.
@@ -1186,8 +1212,9 @@ private:
     void noteChoice(std::uint32_t node);
     void followChoices();
     void startChoice(OpenChoice& open);
+    void endFirstValue();
     Operand endChoice(std::uint32_t node);
-    std::optional<program::Type> choiceType(const Operand& first, const Operand& second);
+    std::optional<program::Type> sharedType(const Operand& first, const Operand& second);
     static bool isWrittenNumber(const Operand& operand);
     Operand writtenChoice(const Operand& first, const Operand& second, base::Span span);
     void makeWrittenChoice(const Operand& choice, program::Type type);
@@ -1242,6 +1269,7 @@ private:
     bool leavesWaiting(const Operand& value);
     WaitingKind writtenKind(const Operand& value);
     void makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list);
+    program::LocalId addWaitingList(base::NameId name, base::Span nameSpan, const Operand& list);
     struct WaitingList;
     program::InstructionId emitWaiting(WaitingList& waiting, const Operand& value, const WaitingKind& kind,
                                        std::vector<std::uint32_t>& path);
@@ -1254,6 +1282,7 @@ private:
     std::optional<ErrorCause> settleWhole(Operand& list);
     ErrorCause breakWaiting(std::uint32_t local, ErrorCause told);
     ErrorCause reportUnknownList(std::uint32_t local, std::size_t lists, base::Span span);
+    diagnostics::Reported reportUntypedChoice(std::uint32_t local);
     std::optional<ErrorCause> readWaiting(Operand& list, base::Span span);
     std::optional<ErrorCause> changeInside(const Operand& list, base::Span span);
     std::expected<bool, ErrorCause> waitsAfter(const WaitingPlace& place, const WaitingKind& given,
@@ -1506,6 +1535,25 @@ private:
     bool mayHold(const ListPlace& outer, const ListPlace& inner);
     diagnostics::Reported reportPickedLook(std::uint32_t local, base::Span span, std::string_view changer);
     diagnostics::Reported reportPickedMoved(std::uint32_t local, const Operand& list);
+
+    // choice_branches.cpp: a choice on one line of lists, or of places with `mut`, as the `if` it stands for.
+    std::optional<base::Position> sideMut(std::uint32_t begin) const;
+    void noteNamedChoice(std::uint32_t definition);
+    ChoiceForm formOfChoice(const Operand& first);
+    const Operand& choiceBinding() const;
+    const Operand* choiceType() const;
+    void startBranches(OpenChoice& open, ChoiceForm form);
+    void openSide();
+    void nameSide(const Operand& value, std::optional<base::Position> mutAt);
+    Operand endNamedChoice(const OpenChoice& open, const Operand& second, base::Span span);
+    ErrorCause reportSidesDiffer(const Operand& first, const Operand& second, std::uint32_t node);
+    Binding lookAtSide(Operand& value);
+    void lookAtChosen(OpenChoice& open, Operand& value);
+    Operand endLookedChoice(OpenChoice& open, Operand second, base::Span span);
+    const UnnamedChoice* lookedChoice(const Operand& value) const;
+    std::optional<ErrorCause> maySidesMove(const UnnamedChoice& choice, std::optional<program::Type> wanted);
+    void noteSidesMoved(const UnnamedChoice& choice, MovedInto into, const std::string& to);
+    std::string_view nameOfLocal(std::uint32_t local);
     void checkPicked(std::uint32_t local, base::Span at);
     bool liesInChecked(const Place& place, base::Span at);
     diagnostics::Reported reportNotAfterIf(const Partial& partial, std::string_view name, base::Span span);
@@ -1710,6 +1758,7 @@ private:
     // By a look: what it looks at, as written, and the variable holding that, if it may change.
     std::map<std::uint32_t, CopiedPart> lookedParts = {};
     std::map<std::uint32_t, PickedLook> pickedLooks = {};
+    std::map<std::uint32_t, UnnamedChoice> unnamedChoices = {};
     std::map<std::uint32_t, CopiedPart> copies = {};
     // What happens to the looks and copies, in order.
     std::vector<FlowEvent> flowEvents = {};

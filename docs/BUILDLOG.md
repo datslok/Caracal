@@ -254,3 +254,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-mut-on-each-side` (Dec 13 2026)
 
 - Where `mut` goes when a look is chosen on one line: on each side, as in the long `if`. Nothing built yet.
+
+### `looks-on-one-line` (Dec 13 2026)
+
+- Lists, rows and `mut` looks chosen on one line. A choice given to a name runs the long `if`'s own code, a definition on each side and the join after it, so only the parser and checker changed: no new instruction, nothing in lowering or freeing.
+- With no name the choice is a nameless look at both sides; moving it empties whichever place was picked, so the other list is still freed by its own variable.
+- Found by the new tests, there since `if-looks`: in a loop, a side with a value of its own didn't end the last round's look, so a fine second look into the list was refused. A branch's definition now starts its name afresh.
+- A struct field's default, `points: List[f64] = if c then [1, 2] else []`, needed the written type passed on in both places defaults are checked.

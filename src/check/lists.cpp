@@ -267,7 +267,7 @@ std::optional<std::uint32_t> BodyChecker::changeableHolder(const Operand& value)
         return std::nullopt;
     }
     const std::uint32_t local = holder.placeLocal.value_or(holder.id);
-    return roles[local] == LocalRole::variable ? std::optional(local) : std::nullopt;
+    return roles[local] == LocalRole::variable && !unnamedChoices.contains(local) ? std::optional(local) : std::nullopt;
 }
 
 // Where a variable's value is: its own, or inside another's for a look, as `row` after `row := grid[1]`.
@@ -314,7 +314,7 @@ std::optional<ListPlace> BodyChecker::placeOfList(const Operand& list) {
 // The place as it is written, `ship.points` or `pair[0]`, up to the first list it lies in: `grid` for `grid[1]`.
 std::string BodyChecker::nameOfPlace(const ListPlace& place) {
     const program::Local& local = body().locals[program::LocalId{.value = place.variable}];
-    std::string name(context.names.text(local.name));
+    std::string name(nameOfLocal(place.variable));
     Type type = local.type;
     for (const std::uint32_t part : place.path) {
         if (part == ListPlace::anElement) {

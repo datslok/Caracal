@@ -1,5 +1,6 @@
 #include "parse/parser.h"
 
+#include <algorithm>
 #include <format>
 
 // `if c then a else b` (docs/design/syntax.md): looser than every operator, but a second value with one other than a
@@ -89,6 +90,20 @@ void Parser::startChoiceValue(Pending::Kind part) {
     addOperators();
     pending.back().kind = part;
     ++current;
+}
+
+// At a `mut`: whether it starts a side of the choice a name is given, as in `p := if c then mut ps[0] else mut ps[1]`
+// (the user's choice, docs/design/memory.md); steps over it. The checker reads it from its token.
+bool Parser::takesSideMut() {
+    const lex::TokenKind before = kindAt(current - 1);
+    const bool startsSide = before == lex::TokenKind::thenKeyword || before == lex::TokenKind::elseKeyword;
+    const bool isWhole = std::ranges::all_of(
+        pending, [](const Pending& entry) { return isChoice(entry) || entry.kind == Pending::Kind::paren; });
+    if (!sidesTakeMut || !startsSide || !isWhole) {
+        return false;
+    }
+    ++current;
+    return true;
 }
 
 // Whether the binary operator here would stand bare in a choice's second value; reported if so. A `not` may start

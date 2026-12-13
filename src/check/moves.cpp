@@ -39,6 +39,9 @@ program::Type BodyChecker::typeOfLocal(std::uint32_t local) {
 // `target` is the line's start, `b :=` or `b =`. Settles a waiting list, as the type it must have if there is one; a
 // list a loop runs over stays, as the loop still reads it. Why it can't be moved, told.
 std::optional<ErrorCause> BodyChecker::mayMove(Operand& list, const std::string& target, std::optional<Type> declared) {
+    if (const UnnamedChoice* choice = lookedChoice(list)) {
+        return maySidesMove(*choice, declared);
+    }
     const std::uint32_t local = list.placeLocal.value_or(list.id);
     if (list.byLook || body().locals[program::LocalId{.value = local}].isLook) {
         return reportMovedOut(list);
@@ -71,6 +74,12 @@ std::optional<ErrorCause> BodyChecker::mayMove(Operand& list, const std::string&
 diagnostics::Reported BodyChecker::reportMovedOut(const Operand& list) {
     const std::string_view name = context.textOf(list.span);
     const std::optional<ListPlace> place = placeOfList(list);
+    if (place && unnamedChoices.contains(place->variable)) {
+        return context.reportError(
+            diagnostics::Kind::movedOutOfList, list.span,
+            std::format("`{}` can't be moved out of what `{}` only looks at", name, nameOfLocal(place->variable)),
+            {copyInstead(std::format("copy it: `{}.copy()`", name), list.span)});
+    }
     if (place && !place->inList() && pickedLooks.contains(place->variable)) {
         return reportPickedMoved(place->variable, list);
     }
@@ -118,7 +127,11 @@ program::InstructionId BodyChecker::own(const Operand& value, Type type, MovedIn
     }
     if (isListVariable(value) || isListPart(value)) {
         const program::InstructionId taken = takeList(value);
-        noteMoved(value, into, to);
+        if (const UnnamedChoice* choice = lookedChoice(value)) {
+            noteSidesMoved(*choice, into, to);
+        } else {
+            noteMoved(value, into, to);
+        }
         return widened(valueOperand(taken, value.type, value.span), type, value.span);
     }
     if (body().instructions[program::InstructionId{.value = value.id}].op == Op::tuplePart) {

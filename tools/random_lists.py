@@ -100,6 +100,51 @@ class Maker:
         with self.block("else:"):
             branch()
 
+    # `if c then a else b` in both languages, each side given by `value` or a choice itself.
+    def choice(self, measured, value, inside=0):
+        def side():
+            if inside < 2 and self.chance(0.25):
+                caracal, python = self.choice(measured, value, inside + 1)
+                return f"({caracal})", f"({python})"
+            written = value()
+            return written, written.replace("mut ", "")
+
+        (first, python_first), (second, python_second) = side(), side()
+        asked = f"len({measured}) % 2 == {self.digit() % 2}"
+        return f"if {asked} then {first} else {second}", f"{python_first} if {asked} else {python_second}"
+
+    # The name given one of what `value` gives, on one line or by an `if`'s branches.
+    def name_picked(self, measured, name, value):
+        if self.chance(0.5):
+            caracal, python = self.choice(measured, value)
+            self.put(f"{name} := {caracal}", f"{name} = {python}")
+        else:
+            self.name_in_branches(measured, lambda: self.put(f"{name} := {value()}"))
+
+    # With no name, a choice only looks at its lists.
+    def look_at_choice(self, measured, value):
+        caracal, python = self.choice(measured, value)
+        kind = self.random.choice(["print", "len", "copy", "loop"])
+        if kind == "print":
+            self.put(f"print({caracal})", f"print({python})")
+        elif kind == "len":
+            self.put(f"print(len({caracal}))", f"print(len({python}))")
+        elif kind == "copy":
+            self.put(f"print(({caracal}).copy())", f"print(({python}).copy())")
+        else:
+            x = self.new_name("x")
+            with self.block(f"for {x} in {caracal}:", f"for {x} in ({python}):"):
+                self.put(f"if {x} == {self.digit()}: {self.random.choice(['break', 'continue', 'return'])}")
+                self.put(f"print({x})")
+
+    # Given to what `keeps` it, a line's start and end, a choice moves the list picked; `lists` are then made anew.
+    def move_choice(self, measured, lists, value, keeps):
+        caracal, python = self.choice(measured, value)
+        start, end = keeps
+        self.put(f"{start}{caracal}{end}", f"{start}{python}{end}")
+        for one in lists:
+            self.put(f"{one} = [{self.digit()}]")
+
     def count_up(self):
         if self.depth >= DEEPEST_BLOCK:
             self.put(f"print({self.digit()})")
@@ -135,7 +180,7 @@ class Maker:
 # Three lists of whole numbers.
 class ListMaker(Maker):
     KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "picked",
-             "branch", "branch", "count_up", "repeat", "leave"]
+             "choose", "keep_choice", "branch", "branch", "count_up", "repeat", "leave"]
 
     def make(self):
         with self.block("f(n: i64) :=", "def f(n):"):
@@ -193,12 +238,23 @@ class ListMaker(Maker):
     def picked(self):
         x, y = self.two_lists()
         t, n = self.new_name("t"), self.digit()
-        self.name_in_branches(x, lambda: self.put(f"{t} := " + self.random.choice([x, f"{y}.copy()", f"[{n}]"])))
+        self.name_picked(x, t, lambda: self.random.choice([x, f"{y}.copy()", f"[{n}]"]))
         self.put(f"{x} = [{n}, 2]")
         if self.chance(0.3):
             self.leave_on(y)
         self.put(f"{t}.append({n})")
         self.put(self.random.choice([f"print({t})", f"{y} = {t}"]))
+
+    def choose(self):
+        x, y = self.two_lists()
+        n = self.digit()
+        self.look_at_choice(x, lambda: self.random.choice([x, y, "a", f"[{n}, 1]"]))
+
+    def keep_choice(self):
+        x, y = self.two_lists()
+        z, n = self.any_list(), self.digit()
+        self.move_choice(y, [one for one in (x, y) if one != z],
+                         lambda: self.random.choice([x, y, f"{z}.copy()", f"[{n}, 1]"]), (f"{z} = ", ""))
 
     def branch(self):
         self.branch_on(self.any_list())
@@ -217,7 +273,7 @@ class GridMaker(Maker):
              "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
              "move", "swap", "clear", "new", "show", "show", "show_aligned", "change_list",
              "cell", "row_in_literal", "read_literal",
-             "branch", "count_up", "repeat", "leave"]
+             "choose", "keep_choice", "branch", "count_up", "repeat", "leave"]
 
     def make(self):
         with self.block("f(n: i64) :=", "def f(n):"):
@@ -311,7 +367,11 @@ class GridMaker(Maker):
                 self.put(f"{row} := [[{n}], {a}.copy()][1]")
 
         with self.block(f"if len({g}) > {i} and len({h}) > 0:"):
-            self.name_in_branches(self.grid(), name_one)
+            if self.chance(0.5):
+                self.name_in_branches(self.grid(), name_one)
+            else:
+                self.name_picked(self.grid(), row, lambda: self.random.choice([
+                    f"{g}[{i}]", f"{h}[0]", f"mut {h}[0]", f"[{n}, 2]", a, f"[[{n}], {a}.copy()][1]"]))
             self.put(f"{a} = [{n}]")
             # Left out, what a branch made is freed where it was named.
             if self.chance(0.9):
@@ -331,8 +391,8 @@ class GridMaker(Maker):
     def change_picked_row(self):
         g, h, i, n, row = self.grid(), self.grid(), self.digit() % 3, self.digit(), self.new_name("row")
         with self.block(f"if len({g}) > {i} and len({h}) > 0:"):
-            self.name_in_branches(self.grid(), lambda: self.put(
-                f"{row} := mut {self.random.choice([f'{g}[{i}]', f'{g}[0]', f'{h}[0]'])}"))
+            self.name_picked(self.grid(), row, lambda: self.random.choice([
+                f"mut {g}[{i}]", f"mut {g}[0]", f"mut {h}[0]"]))
             for _ in range(self.random.choice([1, 9])):
                 self.put(f"{row}.append({n})")
             if self.chance(0.4):
@@ -497,6 +557,17 @@ class GridMaker(Maker):
         a, b = self.random.sample("ab", 2)
         self.put(f"print(len([{a}.copy(), {b}.copy()][1]), [[{self.digit()}], {a}.copy()][0])")
 
+    def choose(self):
+        g, a, i, n = self.grid(), self.row(), self.digit() % 3, self.digit()
+        with self.with_row(g, i):
+            self.look_at_choice(g, lambda: self.random.choice([f"{g}[{i}]", f"{g}[0]", a, f"[{n}, 1]"]))
+
+    def keep_choice(self):
+        g, n = self.grid(), self.digit()
+        with self.block(f"if len({g}) < {MOST_ROWS}:"):
+            self.move_choice(g, ["a", "b"], lambda: self.random.choice(["a", "b", f"[{n}, 1]"]),
+                             (f"{g}.append(", ")"))
+
     def branch(self):
         self.branch_on(self.grid())
 
@@ -514,7 +585,8 @@ class HolderMaker(Maker):
              "take_row_list", "look_at_field", "change_by_look", "pick_points", "change_picked_points", "pick_ship",
              "each_point", "new", "copy", "move", "swap", "show", "show",
              "read", "launch", "launch", "change_fleet", "replace_in_fleet", "look_at_fleet", "each_ship", "copy_fleet",
-             "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "branch", "count_up", "repeat",
+             "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
+             "keep_choice", "branch", "count_up", "repeat",
              "leave"]
 
     def make(self):
@@ -611,9 +683,9 @@ class HolderMaker(Maker):
     # After the `if` the list is read only, as a branch may have one of its own.
     def pick_points(self):
         a, n, points = self.row(), self.digit(), self.new_name("points")
-        self.name_in_branches(self.row(), lambda: self.put(f"{points} := " + self.random.choice([
+        self.name_picked(self.row(), points, lambda: self.random.choice([
             "s.points", "u.points", "p[0]", f"{a}.copy()", f"Ship({n}, [{n}, 1]).points",
-            f"[Ship({n}, {a}.copy())][0].points"])))
+            f"[Ship({n}, {a}.copy())][0].points"]))
         self.put(f"print({points}, len({points}))")
         if self.chance(0.3):
             self.leave_on(points)
@@ -623,8 +695,8 @@ class HolderMaker(Maker):
     def change_picked_points(self):
         i, n, points = self.digit() % 3, self.digit(), self.new_name("points")
         with self.in_fleet(i):
-            self.name_in_branches(self.row(), lambda: self.put(f"{points} := mut " + self.random.choice([
-                "s.points", "u.points", "p[0]", f"fleet[{i}].points"])))
+            self.name_picked(self.row(), points, lambda: "mut " + self.random.choice([
+                "s.points", "u.points", "p[0]", f"fleet[{i}].points"]))
             self.put(f"{points}.append({n})")
             if self.chance(0.4):
                 self.put(f"{points} = [{n}, {n}]", f"{points}[:] = [{n}, {n}]")
@@ -636,13 +708,24 @@ class HolderMaker(Maker):
         i, n, a = self.digit() % 3, self.digit(), self.row()
         seen, points = self.new_name("seen"), self.new_name("points")
         with self.in_fleet(i):
-            self.name_in_branches("fleet", lambda: self.put(f"{seen} := " + self.random.choice([
-                f"fleet[{i}]", "fleet[0]", "s.copy()", f"Ship({n}, {a}.copy())"])))
+            self.name_picked("fleet", seen, lambda: self.random.choice([
+                f"fleet[{i}]", "fleet[0]", "s.copy()", f"Ship({n}, {a}.copy())"]))
             self.put(f"print({seen})")
             if self.chance(0.6):
-                self.name_in_branches(a, lambda: self.put(f"{points} := " + self.random.choice([
-                    f"{seen}.points", "u.points", f"[{n}]"])))
+                self.name_picked(a, points, lambda: self.random.choice([f"{seen}.points", "u.points", f"[{n}]"]))
                 self.put(f"print({points})")
+
+    def choose(self):
+        a, n = self.row(), self.digit()
+        self.look_at_choice(a, lambda: self.random.choice([
+            "s.points", "u.points", "p[0]", a, f"[{n}, 1]", f"Ship({n}, [{n}, 1]).points"]))
+
+    # Moved out of a ship or a list, into a ship.
+    def keep_choice(self):
+        a, n, s = self.row(), self.digit(), self.ship()
+        other = "u" if s == "s" else "s"
+        self.move_choice(a, [a, f"{other}.points"], lambda: self.random.choice([a, f"{other}.points", f"[{n}, 1]"]),
+                         (f"{s}.points = ", ""))
 
     def each_point(self):
         point = self.new_name("point")

@@ -97,11 +97,15 @@ diagnostics::Reported BodyChecker::reportPickedLook(std::uint32_t local, base::S
         find([&](std::uint32_t branch) { return looks.contains(branch) && roles[branch] == LocalRole::variable; });
     const bool allLook = std::ranges::all_of(branches, [&](std::uint32_t branch) { return looks.contains(branch); });
     const auto before = [](base::Position at) { return base::Span{.start = at, .length = 0}; };
+    const PickedLook& picked = pickedLooks.at(local);
+    // On one line the name stands once, before the `if`, so a fix shows its side alone.
+    const std::string defined = picked.oneLine ? "" : std::format("{} := ", name);
+    const std::string_view everywhere = picked.oneLine ? "on each side" : "in every branch";
     const auto mutEverywhere = [&](const CopiedPart& part) {
-        return diagnostics::Help{
-            .text = std::format("to change the one picked, write `mut` in every branch: `{} := mut {}`", name,
-                                context.textOf(part.value)),
-            .fix = diagnostics::Fix{.edits = {{.span = before(part.value.start), .text = "mut "}}}};
+        return diagnostics::Help{.text = std::format("to change the one picked, write `mut` {}: `{}mut {}`", everywhere,
+                                                     defined, context.textOf(part.value)),
+                                 .fix =
+                                     diagnostics::Fix{.edits = {{.span = before(part.value.start), .text = "mut "}}}};
     };
     std::string why = "it is a value of its own";
     std::vector<diagnostics::Help> help;
@@ -114,8 +118,8 @@ diagnostics::Reported BodyChecker::reportPickedLook(std::uint32_t local, base::S
         } else {
             const bool isList = context.program.types.isList(typeOfLocal(local));
             const base::Position end = {.value = part.value.start.value + part.value.length};
-            help.push_back({.text = std::format("for {} of your own, copy it there: `{} := {}.copy()`",
-                                                isList ? "a list" : "one", name, at),
+            help.push_back({.text = std::format("for {} of your own, copy it there: `{}{}.copy()`",
+                                                isList ? "a list" : "one", defined, at),
                             .fix = diagnostics::Fix{.edits = {{.span = before(end), .text = ".copy()"}}}});
         }
     } else if (copied) {
@@ -128,12 +132,12 @@ diagnostics::Reported BodyChecker::reportPickedLook(std::uint32_t local, base::S
     if (help.empty() && changes) {
         const CopiedPart& part = lookedParts.at(*changes);
         const base::Span mut = {.start = *part.mutAt, .length = part.value.start.value - part.mutAt->value};
-        help.push_back({.text = std::format("for a value of your own in every branch, leave out `mut`: `{} := {}`",
-                                            name, context.textOf(part.value)),
+        help.push_back({.text = std::format("for a value of your own {}, leave out `mut`: `{}{}`", everywhere, defined,
+                                            context.textOf(part.value)),
                         .fix = diagnostics::Fix{.edits = {{.span = mut, .text = ""}}}});
     }
-    const std::string where = std::format("can't change after the `if` on line {}: in one branch {}",
-                                          context.lineOf(pickedLooks.at(local).ifAt), why);
+    const std::string where = std::format("can't change after the `if` on line {}: {} {}", context.lineOf(picked.ifAt),
+                                          picked.oneLine ? "on one side" : "in one branch", why);
     return context.reportError(diagnostics::Kind::lookCantChange, span,
                                changer.empty() ? std::format("`{}` {}", name, where)
                                                : std::format("`{}` changes `{}`, which {}", changer, name, where),
@@ -148,13 +152,14 @@ diagnostics::Reported BodyChecker::reportPickedMoved(std::uint32_t local, const 
     const auto look =
         std::ranges::find_if(branches, [&](std::uint32_t branch) { return lookedParts.contains(branch); });
     const base::Span after = {.start = {.value = list.span.start.value + list.span.length}, .length = 0};
-    return context.reportError(
-        diagnostics::Kind::movedOutOfList, list.span,
-        std::format("`{}` only looks at `{}` in one branch of the `if` on line {}, so {} can't be moved", name,
-                    context.textOf(lookedParts.at(*look).value), context.lineOf(pickedLooks.at(local).ifAt),
-                    moved == name ? "it" : std::format("`{}`", moved)),
-        {{.text = std::format("copy it: `{}.copy()`", moved),
-          .fix = diagnostics::Fix{.edits = {{.span = after, .text = ".copy()"}}}}});
+    return context.reportError(diagnostics::Kind::movedOutOfList, list.span,
+                               std::format("`{}` only looks at `{}` {} of the `if` on line {}, so {} can't be moved",
+                                           name, context.textOf(lookedParts.at(*look).value),
+                                           pickedLooks.at(local).oneLine ? "on one side" : "in one branch",
+                                           context.lineOf(pickedLooks.at(local).ifAt),
+                                           moved == name ? "it" : std::format("`{}`", moved)),
+                               {{.text = std::format("copy it: `{}.copy()`", moved),
+                                 .fix = diagnostics::Fix{.edits = {{.span = after, .text = ".copy()"}}}}});
 }
 
 // What the look an `if` picked lies in is checked, as after any change in it (checkChanged): of each branch's place,
