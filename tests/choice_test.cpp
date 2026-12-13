@@ -8,17 +8,28 @@ TEST(choiceGivesTheSideItsConditionPicks) {
     const ProgramRun run = buildAndRun("choicePicks", R"(biggest[T: Ordered](a: T, b: T) := if a > b then a else b
 size(x) := if x < 0 then -x else x
 ramp(x: f64) := if x > 0 then x^2 else 0
-collatz(n: i64) := if n % 2 == 0 then (n // 2) else (3 * n + 1)
+collatz(n: i64) := if n % 2 == 0 then n // 2 else (3 * n + 1)
 
 print(biggest(3, 5), biggest(5, 3), biggest(1, 2.5))
 print(size(-4), size(4), size(-2.5))
 print(ramp(3), ramp(-3))
 print(collatz(6), collatz(7))
 won := false
-print(10 + (if won then 5 else 0), if won then (10 + 5) else 0)
+print(10 + (if won then 5 else 0), if won then 10 + 5 else 0)
 print(if won then true else false, if won then (not won) else won)
 )");
     CHECK_EQUAL(run.output, "5 5 2.5\n4 4 2.5\n9.0 0.0\n3 22\n10 0\nfalse false\n");
+}
+
+// Any operator may stand bare between `then` and `else` (the user's choice).
+TEST(choiceTakesAnyOperatorAfterThen) {
+    const ProgramRun run = buildAndRun("choiceBareFirst", R"(x := 7
+for yes in 0 .. 1:
+    print(if yes == 1 then x * 2 + 1 else 0, if yes == 1 then x % 4 else if x > 5 then x - 1 else 0)
+    print(if yes == 1 then x > 9 or x == 7 else false, if yes == 1 then not (x > 9) else false)
+    print(if yes == 1 then x -> f64 else 0.5, 3 in (if yes == 1 then 1 .. 5 else (6 .. 9)))
+)");
+    CHECK_EQUAL(run.output, "0 6\nfalse false\n0.5 false\n15 3\ntrue true\n7.0 true\n");
 }
 
 // The first true condition wins, as with `elif`.

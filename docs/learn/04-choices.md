@@ -77,12 +77,12 @@ print(fans)
 
 It reads as it looks: if it's warm then 2, else 0. Only the chosen side is worked out. Python writes the value first, `2 if temperature > 20 else 0`; Caracal asks the question first, as the long `if` does.
 
-A side that is a sum or a product goes in brackets, to show how far the choice reaches:
+Beside a `+` or a `*`, the choice goes in brackets, to show how far it reaches; so does a sum after `else`. Between `then` and `else` a sum needs none:
 
 ```car
 won := false
 print(10 + (if won then 5 else 0))
-print(if won then (10 + 5) else 0)
+print(if won then 10 + 5 else 0)
 ```
 
 ```output
