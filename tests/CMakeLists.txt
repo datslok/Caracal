@@ -43,6 +43,7 @@ add_executable(tests
     look_test.cpp
     branch_list_test.cpp
     branch_look_test.cpp
+    choice_look_test.cpp
     list_freeing_test.cpp
     list_test.cpp
     waiting_rows_test.cpp

@@ -1,0 +1,46 @@
+# Lists and looks chosen on one line (docs/design/memory.md): the name changes only with `mut` on each side, and both
+# sides have one type.
+Mesh := struct
+    id: i64
+    points: List[f64] = []
+
+grid := [[1.5], [2.5]]
+xs := [1.5, 2.5]
+many := len(xs) > 1
+mesh := Mesh(1, [2.5])
+
+row := if many then grid[0] else [0.5]
+row.append(1)
+grid.append(row)
+other := if many then grid[0] else grid[1]
+other.append(1)
+x := if many then mut xs[0] else xs[1]
+x = 3
+y := if many then mut xs[0] else 0.5
+y += 1
+
+wrong := if many then xs else 3
+wrong.append(1)
+print(if many then 3 else xs)
+mixed := if many then [0.5] else [true]
+typed: List[f64] = if many then [1, 2] else [true]
+empty := if many then [] else []
+print(if many then [] else [])
+grid[0] = if many then grid[1] else [1]
+grid.append((if many then mesh else Mesh(2)).points)
+(if many then xs else [1.5]).append(1)
+for z in mut if many then xs else [1.5]:
+    z = 1
+for z in if many then xs else [1.5]:
+    xs.append(z)
+xs := if many then [1.5] else [2.5]
+
+# Where `mut` goes.
+p := mut (if many then xs[0] else xs[1])
+q := (if many then mut xs[0] else mut xs[1], 1)
+r := if many then mut xs else mut xs[0]
+s := if many then mut -xs[0] else mut xs[1]
+t := if many then mut (if many then xs[0] else xs[1]) else mut xs[1]
+
+one() := if true then [1] else [2]
+one()

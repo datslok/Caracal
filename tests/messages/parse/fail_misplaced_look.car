@@ -16,3 +16,5 @@ while mut xs[0]:
 fine := mut xs[0]
 for n in mut xs:
     print(n)
+u: f64 = if many then mut xs[0] else mut xs[1]
+print(if many then mut xs[0] else mut xs[1])

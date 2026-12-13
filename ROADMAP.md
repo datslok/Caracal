@@ -479,6 +479,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] No brackets needed round a sum after `then`, `if c then a + 1 else b` (syntax.md): `bare-first-value`
     - [ ] Lists and looks chosen on one line, `row := if c then grid[0] else grid[1]`, as the long `if` does (memory.md)
         - [x] Decided: `mut` on each side, `if c then mut xs[0] else mut xs[1]`: `decide-mut-on-each-side`
+        - [x] Tests: rows, whole lists, waiting ones, `mut`; `print`, `len`, loops; what keeps one; the messages
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)
