@@ -146,7 +146,7 @@ f(true)
                 (Lines{"7: listElement f64 %5 | L1", "skipping 4: andStart %3 | L1"}));
     CHECK_EQUAL(frees(R"(f(windy: bool) :=
     xs := [1.5]
-    print(xs[0] if windy else 2.5)
+    print(if windy then xs[0] else 2.5)
 f(true)
 )",
                       "f"),
@@ -220,7 +220,7 @@ TEST(everyPathFreesItsListsOnce) {
     if len(both) == 2:
         print(both[1])
     print(windy or xs[1] > 2)
-    print(xs[0] if not windy else 3.5)
+    print(if not windy then xs[0] else 3.5)
     return 6.5
 print(f(true))
 print(f(false))
@@ -319,9 +319,9 @@ TEST(aListOnlyOneSideOfAChoiceMakesIsFreed) {
 
 kept := Big(1, 2, 3)
 for n in 0 ..< 3:
-    print([Big(n -> f64, 5, 6)][0] if n % 2 == 0 else kept)
-    print(kept if n % 2 == 0 else [Big(n -> f64, 5, 6)][0])
-    big := [Big(n -> f64, 7, 8)][0] if n == 1 else [Big(n -> f64, 9, 10)][0]
+    print(if n % 2 == 0 then [Big(n -> f64, 5, 6)][0] else kept)
+    print(if n % 2 == 0 then kept else [Big(n -> f64, 5, 6)][0])
+    big := if n == 1 then [Big(n -> f64, 7, 8)][0] else [Big(n -> f64, 9, 10)][0]
     print(big)
 )"),
                 R"(Big(a = 0.0, b = 5.0, c = 6.0)

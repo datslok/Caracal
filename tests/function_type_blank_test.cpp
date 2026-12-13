@@ -70,7 +70,7 @@ TEST(blankInFunctionTypeWithAnInterface) {
     (a: ThisType) + (b: ThisType) -> ThisType
 
 doubled[T: Adds](f: () -> T) -> T := f() + f()
-largest[T: Ordered](f: T -> T, a: T, b: T) := f(a) if f(a) > f(b) else f(b)
+largest[T: Ordered](f: T -> T, a: T, b: T) := if f(a) > f(b) then f(a) else f(b)
 print(doubled(() => 4), doubled(() => 1.5), largest(x => -x, 3, 5))
 )");
     CHECK_EQUAL(run.output, R"(8 3.0 -3

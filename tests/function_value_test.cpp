@@ -34,7 +34,7 @@ join(f, a, b) := f(a, b)
 made(f) := f()
 print(apply(x => x^2 + 1, 3), apply(x => x / 2, 5.0))
 print(join((x, y) => x - y, 10, 4), made(() => 4))
-print(apply(x => x if x > 0 else -x, -7))
+print(apply(x => if x > 0 then x else -x, -7))
 cube := x => x^3
 print(cube(2), cube(0.5), apply(cube, 3))
 print((x => x + 1)(5))
@@ -178,7 +178,7 @@ change(f, x: mut i64) := f(x)
 scaler[T](k: T) := () => k
 useScaler[T](k: T) := scaler(k)()
 nested(f: f64 -> f64) := apply(x => f(x) + apply(y => f(y) * x, 1.0), 2.0)
-sign(x) := apply(v => 1 if v > 0 and v != 5 else 0 if v == 0 or v == 5 else -1, x)
+sign(x) := apply(v => if v > 0 and v != 5 then 1 else if v == 0 or v == 5 then 0 else -1, x)
 ball := Ball(3)
 print(ball.weigh(x => x + 0.5), ball.heavier()(2), massOf(ball))
 print(withDefault(4), withDefault(4, x => x + 1), withDefault(4, g = floor))
@@ -212,7 +212,7 @@ twice[S: Times](k: S, x: S) -> S :=
     f := scaled(k)
     return f(f(x))
 either[S: Times](k: S, first: bool) -> S :=
-    f := scaled(k) if first else passedOn(k)
+    f := if first then scaled(k) else passedOn(k)
     return f(k)
 typed[S: Times](k: S) -> f64 := scaled(2.5)(4.0)
 keeper[T](k: T) := () => k

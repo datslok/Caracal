@@ -17,7 +17,7 @@ Pair[T] := struct
     swapped(self) := Pair(self.second, self.first)
     total(self) where T: Adds := self.first + self.second
     doubled(self) where T: Adds := Pair(self.total(), self.total())
-    firstOr(self, other: T, useOther = false) := other if useOther else self.first
+    firstOr(self, other: T, useOther = false) := if useOther then other else self.first
     setBoth(self: mut, value: T) :=
         self.first = value
         self.second = value

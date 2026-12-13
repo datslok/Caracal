@@ -85,9 +85,9 @@ help: fib(n: i64) -> i64 :=
 - **Rule (the user's): a condition on a blank goes inside its brackets with `:`, or in a `where` at the end:**
 
   ```
-  biggest[T: Ordered](a: T, b: T) := a if a > b else b
+  biggest[T: Ordered](a: T, b: T) := if a > b then a else b
   totalArea[S: HasArea](shapes: List[S]) := sum(s.area() for s in shapes)
-  biggest[T](a: T, b: T) where T: Ordered := a if a > b else b
+  biggest[T](a: T, b: T) where T: Ordered := if a > b then a else b
   ```
 
   The condition is an [interface](structs.md), "what the type can do"; `biggest(cat1, cat2)` is an error if cats can't be compared. Both ways mean the same, so pick whichever reads cleaner: brackets for one short condition, `where` when there are many. **Why:** `:` already means "is of type", so `T: Ordered` reads "T is something ordered", like maths' x ∈ S, as in Python 3.12, Rust and Swift; `where` reads like maths' "…where T is ordered" and keeps a long list out of the name, as in Rust and Swift.

@@ -472,7 +472,11 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Fix: `[0]` and `[1, 2]` in two branches, then `append(2.5)`: the second list's bytes read as decimals
         - [x] The checker: the branches' waiting lists made one, settled together
         - [x] The random programs make them; planted bugs, each caught by the tests
-    - [ ] The same on one line, `row := grid[0] if c else grid[1]`
+    - [ ] The question first on one line too, `if c then a else b`, not Python's order (syntax.md): `question-first`
+        - [x] Decided, and the tests in the new order
+        - [ ] The lexer, parser and checker; Python's order an error that shows the new one
+        - [ ] Lessons, cheat sheets and docs; planted bugs, each caught by the tests
+    - [ ] Lists and looks chosen on one line, `row := if c then grid[0] else grid[1]`; where `mut` goes decided first
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)

@@ -73,7 +73,7 @@ v: (i64, i64) = Pair(1, 2)
 # message at 16: mismatched-types: `w` is a Pair[i64], but this is a tuple (whole number, whole number) (6)
 w: Pair[i64] = (1, 2)
 # message at 17: mismatched-types: the two values around `if` and `else` have one type, but these are a Pair[i64] and a tuple (whole number, whole number) (2)
-x := Pair(1, 2) if true else (1, 2)
+x := if true then Pair(1, 2) else (1, 2)
 Pair(1, 2)
 returns(n: i64) :=
     if n > 0: return Pair(1, 2)

@@ -23,7 +23,7 @@ const std::string boolsEverywhere = R"(Light := struct
     tint: (bool, u8) = (true, 7)
 
 flipped(light: Light, really: bool) -> Light :=
-    return Light(light.level, not light.on) if really else light
+    return if really then Light(light.level, not light.on) else light
 
 counted(inside: Interval[i64]) -> i64 :=
     n := 0

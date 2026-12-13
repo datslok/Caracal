@@ -47,7 +47,7 @@ second := ps[1]
 ps[1].mass = 50
 print(second.mass, ps[1].mass, weight(ps[1]))
 print(ps[0] == at(1, 2), ps[0] == ps[1])
-chosen := ps[0] if second.alive else ps[2]
+chosen := if second.alive then ps[0] else ps[2]
 print(chosen.mass)
 )";
     CHECK_EQUAL(outputAtEveryLimit("structListRead", source), R"(3 1.0 4.0 7.0
@@ -139,7 +139,7 @@ position() -> Vec2 :=
 chosen(first: bool) -> f64 :=
     ps := [at(1, 2)]
     qs := [at(3, 4)]
-    return weight(ps[0] if first else qs[0])
+    return weight(if first then ps[0] else qs[0])
 print(heaviest().mass, position().x, chosen(true), chosen(false))
 ps := [at(5, 6)]
 print(weight(ps[0]))

@@ -25,7 +25,7 @@ f1 := 1 + x => x
 f2 := -x => x
 # message at 27: brackets-needed: an unnamed function after `else` needs brackets (1)
 # help: write `(x => ...)`
-f3 := 1 if total > 0 else x => x
+f3 := if total > 0 then 1 else x => x
 
 # Its inputs are names.
 # message at 9: not-built-yet: an unnamed function's input takes no type yet (1)
