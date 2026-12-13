@@ -1,4 +1,5 @@
-"""Builds and starts tests.exe for the tools that need it, whichever Python runs them (docs/architecture/testing.md).
+"""Builds and starts tests.exe, or builds another program, for the tools that need it, whichever Python runs them
+(docs/architecture/testing.md).
 
 Every program is started by its absolute path: Windows won't start a relative one written with /, as MSYS2's Python
 writes them, and looks for a bare name on this process's PATH, not on the one given to the program.
@@ -19,9 +20,9 @@ def environment():
     return dict(os.environ, PATH=MSYS_BIN + os.pathsep + os.environ.get("PATH", ""))
 
 
-def build_command(root, preset):
+def build_command(root, preset, program="tests.exe"):
     ninja = shutil.which("ninja", path=environment()["PATH"]) or "ninja"
-    return [os.path.abspath(ninja), "-C", os.path.abspath(root / "build" / preset), "tests.exe"]
+    return [os.path.abspath(ninja), "-C", os.path.abspath(root / "build" / preset), program]
 
 
 def tests_command(root, preset, arguments):

@@ -445,6 +445,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Tests: each change settling the list, or leaving it waiting; the errors; the random programs
             - [x] The checker: where a changed element lies in a waiting list, and that place's type settled
         - [x] Fix: `[(0, 1.5), (1.5, 0)]` refused, though the same two tuples appended are fine
+        - [x] The random programs build the compiler before they run (testing.md): `random-programs-build`
     - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
     - [ ] A look named in every branch of an `if` and used after it, refused as not built so far (memory.md)
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
