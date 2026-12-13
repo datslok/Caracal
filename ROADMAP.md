@@ -463,9 +463,10 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Looks in every branch: read after it, changed if every branch says `mut`, every place protected
         - [x] A list of its own in one branch, freed after the name's last use
         - [x] Fix: a choice of an element of a list only one side makes, `[p][0] if c else q`, crashed the compiler
-        - [ ] Fix: a name whose line is wrong in one branch is told again after the `if`, as of two types
+        - [x] Fix: a name whose line is wrong in one branch was told again after the `if`, as of two types
         - [ ] Changed after the `if` where a struct with a `check` may hold the place: that struct's checks run
         - [ ] The random programs make them; planted bugs, each caught by the tests
+    - [ ] Decide: `w := []` in a branch, its type known only from another branch or after the `if`; refused now
     - [ ] The same on one line, `row := grid[0] if c else grid[1]`
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
