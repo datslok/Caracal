@@ -487,7 +487,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: two names may be one element or field, only calls are checked: `two-looks`
         - [x] Tests: elements, fields, rows, loops inside loops, large structs, what still can't be done
         - [x] The checker lets two looks meet; the random programs make them: `two-looks`
-        - [ ] `collide(ships[i], ships[j])`, both `mut`: stops if `i == j`, an error for `ships[0]` twice
+        - [x] Tests: calls changing two elements, by position, look, loop and `if`; those that stop; the messages
+        - [ ] `collide(ships[i], ships[j])` stops if `i == j`, an error for `ships[0]` twice: `calls-changing-two`
+        - [ ] The random programs make them; planted bugs, each caught by the tests
     - [ ] The swap line on big elements, `ps[i], ps[j] = ps[j], ps[i]` (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)

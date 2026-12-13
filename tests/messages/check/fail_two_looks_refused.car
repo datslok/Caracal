@@ -21,5 +21,5 @@ for c in mut ships:
 ball := (mass := 1.5, size := 2.5)
 m := mut ball.mass
 n := mut ball.mass
-# message at 10: mut-overlap: `trade` changes both `a` and `b`, but here both are `n` (1)
+# message at 10: mut-overlap: `trade` changes both `a` and `b`, but here `m` and `n` are the same place (1)
 trade(m, n)
