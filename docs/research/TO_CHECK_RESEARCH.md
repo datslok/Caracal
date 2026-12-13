@@ -97,3 +97,4 @@ Background only: no decision rests on these.
 | LIST_PRINTING.md's claims marked *(from memory)* or read in a summary: Python's `print` keeping a list on one line whatever its length; Node's `breakLength` of 80 (Dec 12 2026) | LIST_PRINTING.md |
 | RANDOM_PROGRAMS.md's claim marked *(from memory)*: C-Reduce shrinks a failing program while it still fails (Dec 13 2026) | RANDOM_PROGRAMS.md |
 | LOOKS.md on an `if`'s branches, marked *(from memory)*: Rust's `let r;` given `&mut a` in one branch and `&mut b` in the other, both borrowed until its last use; `Cow`, or a second variable, where one branch makes its own (Dec 13 2026) | LOOKS.md |
+| Haskell, OCaml and Pascal's family put the condition first with `then`; C, Julia and Swift's `c ? a : b` put it first; Rust's and Swift's `if` gives a value itself (Dec 13 2026) | CONDITIONAL_VALUES.md, section 5 |
