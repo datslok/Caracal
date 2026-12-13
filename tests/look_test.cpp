@@ -217,6 +217,137 @@ print(other)
                "", "low <= high");
 }
 
+// Two looks into one list may be used side by side, at two elements or at one (the user's rule): a change through
+// either name is seen through the other.
+TEST(twoLooksMayNameOneElement) {
+    const std::string source = balls + R"(bs := [ballAt(0), ballAt(5)]
+a := mut bs[0]
+b := mut bs[1]
+b.mass += a.mass
+a.mass = 0
+print(a.mass, b.mass)
+i := 1
+c := mut bs[i]
+c.mass += b.mass
+b.position.y = 8
+print(b.mass, c.mass, c.position.y, bs[1].mass)
+b.velocity.flip()
+kept := c
+c = ballAt(9)
+print(b.position.x, b.mass, kept.mass, kept.velocity.x)
+xs := [1, 2]
+x := mut xs[last]
+y := mut xs[last]
+y += 3
+x *= 2
+print(x, y, xs)
+)";
+    CHECK_EQUAL(outputAtEveryLimit("twoLooks", source), R"(0.0 2.0
+4.0 4.0 8.0 4.0
+9.0 1.0 4.0 -1.0
+10 10 [1, 10]
+)");
+}
+
+TEST(twoLooksMayNameOneField) {
+    const std::string source = balls + R"(ball := ballAt(3)
+p := mut ball.position
+q := mut ball.position
+x := mut q.x
+p.x += 1
+x *= 2
+q.y = 5
+print(p.x, p.y, x, ball.position.x)
+)";
+    CHECK_EQUAL(outputAtEveryLimit("twoLooksField", source), R"(8.0 5.0 8.0 8.0
+)");
+}
+
+// Each ball meets every ball, itself too; a pair loop meets each pair once.
+TEST(aLookLoopRunsInsideAnother) {
+    const std::string source = balls + R"(bs := [ballAt(0), ballAt(1), ballAt(2)]
+for a in mut bs:
+    for b in mut bs:
+        b.mass += 1
+        a.velocity.x += b.mass
+    print(a.mass, a.velocity.x)
+for i in 0 ..< len(bs):
+    for j in i + 1 ..< len(bs):
+        a := mut bs[i]
+        b := mut bs[j]
+        a.velocity.y += b.position.x
+        b.velocity.y -= a.position.x
+print(bs[0].velocity.y, bs[1].velocity.y, bs[2].velocity.y)
+)";
+    CHECK_EQUAL(outputAtEveryLimit("twoLooksLoops", source), R"(2.0 7.0
+3.0 10.0
+4.0 13.0
+3.0 2.0 -1.0
+)");
+}
+
+// What a line read through one look stays as it was when the other changes the same element later in the line.
+TEST(aReadKeepsItsValueWhenAnotherLookChangesIt) {
+    const std::string source = balls + R"(bump(m: mut f64) -> f64 :=
+    m += 1
+    return m
+
+weigh(b: Ball, more: f64) -> f64 := b.mass * 100 + more
+
+bs := [ballAt(1), ballAt(2)]
+a := mut bs[0]
+b := mut bs[0]
+print(weigh(a, bump(b.mass)), weigh(b, bump(a.mass)))
+pair := (a, bump(b.mass))
+print(pair[0].mass, pair[1], a.mass)
+)";
+    CHECK_EQUAL(outputAtEveryLimit("twoLooksRead", source), R"(102.0 203.0
+3.0 4.0 4.0
+)");
+}
+
+// Looks at rows, one of them growing the row the other names; and at a list in a struct's field.
+TEST(twoLooksMayNameOneRow) {
+    const std::string source = R"(Ship := struct
+    name: i64
+    points: List[f64] = []
+
+grid := [[1, 2], [3]]
+row := mut grid[0]
+same := mut grid[0]
+other := grid[1]
+for i in 0 ..< 20:
+    same.append(i)
+print(len(row), row[last], len(grid[0]), other)
+row = [7]
+print(same, grid)
+for r in mut grid:
+    for s in mut grid:
+        s.append(len(r))
+print(grid)
+ships := [Ship(1, [0.5]), Ship(2)]
+a := mut ships[0]
+b := mut ships[0]
+b.points.append(1.5)
+a.points.append(2.5)
+print(b.points, a.points)
+a = Ship(3, [4.0])
+print(b.name, b.points)
+first := mut b.points
+second := mut a.points
+first.append(5.0)
+second.append(6.0)
+print(first, second)
+)";
+    CHECK_EQUAL(outputAtEveryLimit("twoLooksRows", source), R"(22 19 22 [3]
+[7] [[7], [3]]
+[[7, 1, 2], [3, 2, 2]]
+[0.5, 1.5, 2.5] [0.5, 1.5, 2.5]
+3 [4.0]
+[4.0, 5.0, 6.0] [4.0, 5.0, 6.0]
+)");
+}
+
 // A list waiting for its type is settled by a look at it, as by any read.
 TEST(aLookSettlesAWaitingList) {
     const std::string source = R"(waits := [0, 0]

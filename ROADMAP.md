@@ -485,7 +485,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] The random programs make them; planted bugs, each caught by the tests
     - [ ] Two names for elements of one list, the same one too; calls checked (memory.md)
         - [x] Decided: two names may be one element or field, only calls are checked: `two-looks`
-        - [ ] Tests: elements, fields, rows, loops inside loops, large structs, what still can't be done
+        - [x] Tests: elements, fields, rows, loops inside loops, large structs, what still can't be done
         - [ ] The checker lets two looks meet: `two-looks`
         - [ ] `collide(ships[i], ships[j])`, both `mut`: stops if `i == j`, an error for `ships[0]` twice
     - [ ] The swap line on big elements, `ps[i], ps[j] = ps[j], ps[i]` (memory.md)

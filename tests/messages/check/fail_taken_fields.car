@@ -122,8 +122,6 @@ replaced() :=
 twice() :=
     ship := Mesh(1, [1.5])
     first := mut ship.points
-    # message at 5: mut-overlap: `first` and `second` name the same field; `first` is used on line 87 (6)
-    # help: use `first` for both
     second := mut ship.points
     first.append(1)
     second.append(1)
