@@ -239,6 +239,13 @@ void Runtime::printRows(llvm::IRBuilder<>& builder, const PrintedList& list, llv
                      builder.getInt32(static_cast<std::uint32_t>(list.ending)), outputWriter()});
 }
 
+void Runtime::gatherList(llvm::IRBuilder<>& builder, llvm::Value* gathered, const PrintedList& list,
+                         llvm::Function* gatherElement, bool ofRows) {
+    callMachineCode(builder, "caracalGatherList",
+                    {gathered, list.elements, list.length, builder.getInt64(list.elementBytes), gatherElement,
+                     list.decimals, builder.getInt8(ofRows ? 1 : 0)});
+}
+
 void Runtime::gatherText(llvm::IRBuilder<>& builder, llvm::Value* gathered, std::string_view bytes) {
     callMachineCode(builder, "caracalGatherText",
                     {gathered, text(bytes), builder.getInt32(static_cast<std::uint32_t>(bytes.size()))});

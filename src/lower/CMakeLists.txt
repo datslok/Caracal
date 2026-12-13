@@ -4,6 +4,7 @@ add_library(lower STATIC
     element_printers.cpp
     heap.cpp
     large_values.cpp
+    list_freeing.cpp
     lower.cpp
     maths.cpp
     options.cpp

@@ -341,7 +341,7 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
                     std::format(
                         "using `{}`, a look named in the branches of the `if` on line {}, after it isn't built " "yet",
                         text, line),
-                    {{.text = std::format("choose the position first, as in `{} := mut ps[i if c else j]`", text)}}),
+                    {{.text = "choose the position first, as in `ps[i if c else j]`"}}),
                 span);
         }
         const std::string where =
@@ -550,7 +550,7 @@ std::string BodyChecker::describeOperand(const Operand& operand) const {
             return "an empty list";
         }
         // A written whole number goes where a decimal is expected, so one decimal among them makes them decimals.
-        if (context.program.types.hasParts(context.program.types.shape(operand.type).element)) {
+        if (program::isBuilt(context.program.types.shape(operand.type).element)) {
             return describe(operand.type);
         }
         return isDecimal(operand.type) || isDecimal(context.program.types.shape(operand.type).element)
@@ -1688,8 +1688,8 @@ diagnostics::Reported BodyChecker::reportNoParameter(std::string_view function, 
 }
 
 std::expected<void, ErrorCause> BodyChecker::unnamedArguments(std::string_view name, const Operand& callee,
-                                                              const std::vector<Operand>& arguments,
-                                                              std::size_t count) {
+                                                              const std::vector<Operand>& arguments, std::size_t count,
+                                                              bool mayBeEmptyList) {
     if (arguments.size() != count) {
         return std::unexpected(context.reportError(diagnostics::Kind::wrongArgumentCount, callee.span,
                                                    std::format("`{}` takes {} argument{}, but was given {}", name,
@@ -1701,6 +1701,9 @@ std::expected<void, ErrorCause> BodyChecker::unnamedArguments(std::string_view n
         }
     }
     for (const Operand& argument : arguments) {
+        if (mayBeEmptyList && isEmptyList(argument)) {
+            continue;
+        }
         if (const std::expected<void, ErrorCause> value = isValue(argument); !value) {
             return value;
         }

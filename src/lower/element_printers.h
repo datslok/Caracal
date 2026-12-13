@@ -18,9 +18,10 @@ namespace lower {
 std::string textBeforePart(const program::BuiltType& shape, const base::Interner& names, std::size_t part);
 
 /*
- * For each tuple or struct type printed in a list, a function gathering one value's text (src/runtime/print_rows.h),
- * made the first time it is asked for. A part that is a tuple or struct is gathered by its own type's function, so
- * the code grows with the types printed, not with how often one lies inside others.
+ * For each type printed in a list of structs, tuples or lists, a function gathering one value's text
+ * (src/runtime/print_rows.h), made the first time it is asked for. A part or element that is a tuple, struct or list is
+ * gathered by its own type's function, so the code grows with the types printed, not with how often one lies inside
+ * others.
  */
 class ElementPrinters {
 public:
@@ -34,6 +35,11 @@ public:
 
 private:
     llvm::Function* made(program::Type type, bool hasDecimals);
+    // The value of `type` lying at `address`.
+    void gather(llvm::IRBuilder<>& builder, llvm::Value* address, program::Type type, llvm::Value* gathered,
+                llvm::Value* decimals, bool hasDecimals);
+    void gatherList(llvm::IRBuilder<>& builder, llvm::Value* address, program::Type type, llvm::Value* gathered,
+                    llvm::Value* decimals, bool hasDecimals);
 
     const program::TypeTable& table;
     const base::Interner& names;

@@ -75,31 +75,43 @@ print([[(1, 2)]])
 
 // The rows count as a list of structs' elements do, the numbers in a row as a list of numbers'.
 TEST(aLongListOfListsPrintsAsASummary) {
-    CHECK_EQUAL(
-        cleanOutput("gridSummary", R"(grid := []
+    std::string few;
+    for (int row = 0; row < 52; ++row) {
+        few += row == 51 ? "    [1]\n" : "    [1],\n";
+    }
+    CHECK_EQUAL(cleanOutput("gridSummary", R"(grid := []
 for i in 0 ..< 51:
     grid.append([i])
 print(grid)
-long := []
-for i in 0 ..< 1001:
-    long.append(i)
-both := [long]
-print(both)
-print(len(both[0]))
 few := []
 for i in 0 ..< 52:
     few.append([1])
 print(few, all = true)
 )"),
-        "[[0], [1], [2], ..., [48], [49], [50]] (51 elements)\n" "[[0, 1, 2, ..., 998, 999, 1000] (1,001 " "elements)]" "\n1001\n[" "\n" +
-            [] {
-                std::string rows;
-                for (int row = 0; row < 52; ++row) {
-                    rows += row == 51 ? "    [1]\n" : "    [1],\n";
-                }
-                return rows;
-            }() +
-            "]\n");
+                "[[0], [1], [2], ..., [48], [49], [50]] (51 elements)\n[\n" + few + "]\n");
+}
+
+TEST(aLongRowPrintsAsItDoesAlone) {
+    const auto upTo = [](int end) {
+        std::string row = "[0";
+        for (int number = 1; number < end; ++number) {
+            row += ", " + std::to_string(number);
+        }
+        return row + "]";
+    };
+    CHECK_EQUAL(cleanOutput("gridLongRow", R"(long := []
+for i in 0 ..< 1001:
+    long.append(i)
+grid := [long]
+print(grid)
+print(grid, all = true)
+shorter := []
+for i in 0 ..< 60:
+    shorter.append(i)
+print([shorter])
+)"),
+                "[[0, 1, 2, ..., 998, 999, 1000] (1,001 elements)]\n[\n    " + upTo(1001) + "\n]\n[\n    " + upTo(60) +
+                    "\n]\n");
 }
 
 TEST(aRowIsMovedIntoAListOfLists) {
@@ -169,8 +181,7 @@ print(deep)
 }
 
 TEST(aNamedRowIsALook) {
-    CHECK_EQUAL(
-        cleanOutput("gridLook", R"(grid := [[1, 2], [3]]
+    CHECK_EQUAL(cleanOutput("gridLook", R"(grid := [[1, 2], [3]]
 row := grid[0]
 print(row[1], len(row), row)
 grid[0][1] = 5
@@ -197,12 +208,21 @@ print(grid)
 for each in mut grid:
     each = [len(each)]
 print(grid)
-last := [[8], [9, 10]][1]
-print(last)
+second := [[8], [9, 10]][1]
+print(second)
 )"),
-        "2 2 [1, 2]\n[1, 5]\n[1, 5] [3]\n1\n5\n[3]\n[9, 5]\n[[1, 5], [6, 6, 7]]\n" "[[2, 6, 1], [7, 7, 8, " "1]]\n[[3],"
-                                                                                                            " " "[4]]"
-                                                                                                                "\n[9, " "10]\n");
+                R"(2 2 [1, 2]
+[1, 5]
+[1, 5] [3]
+1
+5
+[3]
+[9, 5]
+[[1, 5], [6, 6, 7]]
+[[2, 6, 1], [7, 7, 8, 1]]
+[[3], [4]]
+[9, 10]
+)");
 }
 
 // Changed where it lies: growing a row gives it another block, its label in the grid kept up to date.
@@ -240,8 +260,7 @@ print(big.e, rows[0][0].e)
 }
 
 TEST(aCopiedListOfListsHasRowsOfItsOwn) {
-    CHECK_EQUAL(
-        cleanOutput("gridCopy", R"(grid := [[1, 2], [], [3]]
+    CHECK_EQUAL(cleanOutput("gridCopy", R"(grid := [[1, 2], [], [3]]
 other := grid.copy()
 other[0][0] = 9
 other[1].append(4)
@@ -256,7 +275,11 @@ same[0][1][0] = 7
 print(deep, same)
 print(len([[1], [2]].copy()))
 )"),
-        "[[1, 2], [], [3, 5]] [[9, 2], [4], [3]]\n[1, 2] [1, 2, 6]\n" "[[[1], [2]], [[3]]] [[[1], [7]], [[3]]]\n2\n");
+                R"([[1, 2], [], [3, 5]] [[9, 2], [4], [3]]
+[1, 2] [1, 2, 6]
+[[[1], [2]], [[3]]] [[[1], [7]], [[3]]]
+2
+)");
 }
 
 // Every row's block leaks at the line that made it (docs/design/heap.md).
@@ -268,6 +291,6 @@ TEST(aRowIsReportedWhereItWasMade) {
     CHECK(run.errors.contains("1 block, 64 bytes, a List[f64] made at program.car:1:10\n"));
     CHECK(run.errors.contains("a List[List[f64]] made at program.car:1:9\n"));
     CHECK(run.errors.contains("1 block, 64 bytes, a List[f64] made at program.car:2:8\n"));
-    CHECK(run.errors.contains("2 blocks, 128 bytes, a List[f64] made at program.car:4:9\n"));
+    CHECK(run.errors.contains("2 blocks, 128 bytes in all, each a List[f64] made at program.car:4:9\n"));
     CHECK_EQUAL(run.exitCode, leakExitCode);
 }

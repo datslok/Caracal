@@ -48,7 +48,7 @@ if xs[1] > 2:
 else:
     chosen := mut xs[1]
 # message at 7: not-built-yet: using `chosen`, a look named in the branches of the `if` on line 30, after it isn't built yet (6)
-# help: choose the position first, as in `chosen := mut ps[i if c else j]`
+# help: choose the position first, as in `ps[i if c else j]`
 print(chosen)
 for x in xs:
     # message at 5: loop-variable-cant-change: `x` can't change here: the loop only looks at `xs` (1)

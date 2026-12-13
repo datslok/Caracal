@@ -18,7 +18,7 @@ extern "C" {
 // a line's worth.
 void caracalPrintRows(const void* elements, Size length, Size elementBytes, GatherElement gatherElement, int decimals,
                       bool all, int ending, WriteOutput write) {
-    ListText text(write);
+    ListText text(write, all);
     const bool summary = !all && length > rowSummaryPast;
     const auto gather = [&](Size index) {
         gatherElement(static_cast<const char*>(elements) + index * elementBytes, decimals, &text);
@@ -32,6 +32,14 @@ void caracalPrintRows(const void* elements, Size length, Size elementBytes, Gath
         text.keepLine();
     }
     endList(text, ending);
+}
+
+void caracalGatherList(ListText* text, const void* elements, Size length, Size elementBytes,
+                       GatherElement gatherElement, int decimals, bool ofRows) {
+    const bool summary = !text->all && length > (ofRows ? rowSummaryPast : listSummaryPast);
+    gatherList(*text, length, summary, oneLine, [&](Size index) {
+        gatherElement(static_cast<const char*>(elements) + index * elementBytes, decimals, text);
+    });
 }
 
 void caracalGatherText(ListText* text, const char* bytes, unsigned int length) {

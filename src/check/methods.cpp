@@ -146,9 +146,9 @@ std::expected<void, ErrorCause> BodyChecker::mutArgumentsApart(const FunctionInf
 // The list a changed argument lies in, by position or through a look.
 std::optional<std::uint32_t> BodyChecker::listChanged(const Operand& argument) {
     if (const std::optional<ElementPlace> element = elementPlace(argument)) {
-        return storageOf(holderOf(*element, {}).id);
+        return placeOfVariable(holderOf(*element, {}).id).variable;
     }
-    return listOfPlace(placeOf(argument).local);
+    return listOfPlace(placeOf(argument).local).transform([](const ListPlace& list) { return list.variable; });
 }
 
 // Where the argument is, for a `mut` parameter to change it there.

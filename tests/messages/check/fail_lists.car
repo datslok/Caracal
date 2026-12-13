@@ -55,7 +55,7 @@ bare: List = [1.0]
 two: List[f64, i64] = [1.0]
 # message at 13: not-a-type: a list's label is a type, as in `List[f64]` (1)
 label: List[3] = [1.0]
-# message at 14: not-built-yet: a list of lists isn't built yet (9)
+# message at 27: mismatched-types: `lists2` is a List[List[f64]], but this is a list of decimals (5)
 lists2: List[List[f64]] = [1.0]
 # message at 20: mismatched-types: `wrong` is a List[f64], but this is a List[bool] (6)
 wrong: List[f64] = [true]
@@ -65,7 +65,6 @@ whole: List[i64] = [1, 2.5]
 flags: List[bool] = [1]
 # message at 23: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
 small: List[u8] = [1, 300]
-# message at 12: not-built-yet: a list of lists isn't built yet (5)
 nested := [[1.0]]
 # message at 14: mismatched-types: `len` takes a list, but this is a whole number (1)
 count := len(5)

@@ -532,6 +532,18 @@ struct Place {
     bool operator==(const Place&) const = default;
 };
 
+// A list as a variable holds it: the variable's own at depth 0, one of its elements at 1, as `grid[2]`, an element of
+// that at 2. Which element isn't kept, as it is known only when the program runs.
+struct ListPlace {
+    std::uint32_t variable;
+    std::uint32_t depth = 0;
+
+    bool operator==(const ListPlace&) const = default;
+};
+
+// What a list is moved into: a new variable, one given it by `=`, a list with a name, or one written in place.
+enum class MovedInto : std::uint8_t { definition, assignment, namedList, writtenList };
+
 /*
  * Something a body does to a look, a copied element or a list variable, just before the instruction `at` (looks.cpp):
  * it starts, its name is used, or something changes after which a use would be a mistake, or whose change a use must
@@ -550,11 +562,13 @@ struct FlowEvent {
     By by = By::copy;
     // The list resized or moved from under a look, the other look, or the variable a list is moved to.
     std::uint32_t with = 0;
-    // A list moved by `=`, not `:=`.
-    bool replaces = false;
+    // The list changed lies inside the list variable `with`, or at any depth in there.
+    bool inside = false;
+    MovedInto into = MovedInto::definition;
 };
 
-// A copy of an element or a field: what it copied as written, and the variable holding that, if it may change.
+// A copy of an element or a field, or a look at one: what it names as written, and the variable holding that, if it may
+// change.
 struct CopiedPart {
     base::Span value;
     std::optional<std::uint32_t> holder;
@@ -861,8 +875,9 @@ private:
         bool awaitingCondition = false;
         // `for _ in`: the loop has no variable.
         bool ignoresElement = false;
-        // A `for` over a list variable: it, which can't change size until the loop ends (docs/design/lists.md).
-        std::optional<std::uint32_t> loopedList = std::nullopt;
+        // A `for` over a list variable or a list inside one: it, which can't change size until the loop ends
+        // (docs/design/lists.md).
+        std::optional<ListPlace> loopedList = std::nullopt;
         // `for p in mut ps`.
         bool changesElements = false;
         std::uint32_t nestedIfs = 0;
@@ -875,7 +890,8 @@ private:
         BlockOwner owner;
         bool returns = false;
     };
-    enum class LocalRole : std::uint8_t { variable, parameter, loopVariable, kept, broken };
+    // A `look` only reads: `row := grid[1]`.
+    enum class LocalRole : std::uint8_t { variable, parameter, loopVariable, look, kept, broken };
     // How many `wrap(...)` brackets the node being checked is inside.
     std::uint32_t wrapDepth = 0;
     struct PendingReturn {
@@ -927,8 +943,9 @@ private:
     std::uint32_t loopLocal(TypeRead element, bool ignored);
     std::expected<void, ErrorCause> elementsChangeable(const Operand& over);
     diagnostics::Reported reportLoopVariable(std::uint32_t local, base::Span span, std::string_view changer);
-    std::optional<base::Position> loopOver(std::uint32_t list) const;
-    std::expected<void, ErrorCause> refuseIfLooped(std::uint32_t list, base::Span span);
+    const Frame* loopOver(const ListPlace& list) const;
+    std::expected<void, ErrorCause> refuseIfLooped(const ListPlace& list, base::Span span);
+    bool refuseIfReplacedInLoop(const ListPlace& list, base::Span span);
     void endLoop();
     void define(const Operand& binding, Operand value, std::optional<program::Type> declared);
     // Nothing when the name may be defined here; else the cause of its being refused, told or earlier.
@@ -950,6 +967,10 @@ private:
     std::optional<ElementPlace> elementPlace(const Operand& value);
     Operand holderOf(const ElementPlace& place, base::Span span);
     Operand lookedAt(const Operand& value);
+    std::optional<ListPlace> placeOfList(const Operand& list);
+    ListPlace placeOfVariable(std::uint32_t local);
+    std::expected<std::uint32_t, ErrorCause> listToChange(const Operand& list, base::Span call);
+    void replaceListElement(std::uint32_t node, const Operand& target, const ElementPlace& place, Operand value);
     void assignElement(std::uint32_t node, const Operand& target, const ElementPlace& place, const Operand& value);
     // `changer` is the function a call gives the target to, as a `mut` argument; empty for a line changing it itself.
     std::expected<std::uint32_t, ErrorCause> changeableLocal(const Operand& target, bool namesConst,
@@ -1110,9 +1131,13 @@ private:
     bool isListVariable(const Operand& value) const;
     program::Type typeOfLocal(std::uint32_t local);
     std::optional<ErrorCause> mayMove(Operand& list, const std::string& target, std::optional<program::Type> declared);
+    std::optional<ErrorCause> mayOwn(Operand& value, const std::string& target, std::optional<program::Type> wanted);
+    diagnostics::Reported reportMovedOut(const Operand& list);
+    program::InstructionId own(const Operand& value, program::Type type, MovedInto into,
+                               std::optional<std::uint32_t> to = std::nullopt);
     program::InstructionId takeList(const Operand& list);
     void noteListMade(std::uint32_t local, base::Span span);
-    void noteMoved(const Operand& list, std::uint32_t to, bool replaces);
+    void noteMoved(const Operand& list, MovedInto into, std::optional<std::uint32_t> to);
     // What an `=` gives a list variable, and the variable it was moved out of, if any.
     struct GivenList {
         program::InstructionId value;
@@ -1349,15 +1374,17 @@ private:
     // looks.cpp: `p := mut ps[3]`, and what a look's or a changed copy's later use says.
     void defineLook(const Operand& binding, const Operand& value);
     std::expected<std::uint32_t, ErrorCause> lookHolder(const Operand& value);
+    void defineRow(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
+    diagnostics::Reported reportLook(std::uint32_t local, base::Span span, std::string_view changer);
     void startLook(std::uint32_t local, Place place, base::Span span);
-    std::optional<std::uint32_t> listOfPlace(std::uint32_t local);
+    std::optional<ListPlace> listOfPlace(std::uint32_t local);
     std::uint32_t storageOf(std::uint32_t local);
     std::uint32_t nextInstruction();
     void noteNamed(std::uint32_t local, base::Span span);
     void noteTarget(const Operand& target);
     void noteChangedCopy(std::uint32_t local, base::Span span);
     void noteResized(std::uint32_t list, base::Span span);
-    void cutLooksInto(std::uint32_t list, FlowEvent::By by, base::Span span);
+    void cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Span span);
     void noteReplaced(const Place& replaced, base::Span span);
     void noteCopy(std::uint32_t local, const Operand& value);
     void checkLooks();
@@ -1411,7 +1438,8 @@ private:
     diagnostics::Reported reportNoParameter(std::string_view function, const Operand& argument);
     // So many arguments, none named, for a built-in function; the cause after telling a mistake.
     std::expected<void, ErrorCause> unnamedArguments(std::string_view name, const Operand& callee,
-                                                     const std::vector<Operand>& arguments, std::size_t count);
+                                                     const std::vector<Operand>& arguments, std::size_t count,
+                                                     bool mayBeEmptyList = false);
     // maths.cpp: the built-in maths functions (docs/design/maths.md).
     Operand callMaths(const Operand& callee, const std::vector<Operand>& arguments, base::Span callSpan);
     Operand ownMaths(const Operand& callee, std::string_view name, const Operand& argument, base::Span callSpan);
@@ -1514,8 +1542,11 @@ private:
     std::map<std::uint32_t, Place> looks = {};
     // Those whose name is still in reach: one out of reach has no later use.
     std::set<std::uint32_t> openLooks = {};
-    // By a local lying in a list for a look: the list's variable.
-    std::map<std::uint32_t, std::uint32_t> listUnder = {};
+    // By a local lying in a list: that list.
+    std::map<std::uint32_t, ListPlace> listUnder = {};
+    // By a look that only reads, `row := grid[1]`: what it looks at, as written, and the variable holding that, if it
+    // may change.
+    std::map<std::uint32_t, CopiedPart> readRows = {};
     std::map<std::uint32_t, CopiedPart> copies = {};
     // What happens to the looks and copies, in order.
     std::vector<FlowEvent> flowEvents = {};

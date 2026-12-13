@@ -109,23 +109,48 @@ private:
         return function.locals[LocalId{.value = local}].isLook;
     }
 
+    // `xs := ...` or `xs = ...` of a list; through a look, the list changed is one inside another, which owns it.
+    bool givesVariableList(const Instruction& instruction) const {
+        return instruction.op == Op::writeLocal && isList(at(instruction.second).type) && !isLook(instruction.first);
+    }
+
+    // Calls `visit` with each value an instruction keeps, a list among them then belonging to a variable or to the list
+    // it is put in, not to its own value.
+    template <typename Visit>
+    void eachKept(const Instruction& instruction, Visit visit) const {
+        switch (instruction.op) {
+        case Op::writeLocal:
+        case Op::appendToList:
+            visit(instruction.second);
+            return;
+        case Op::setListElement:
+            visit(instruction.third);
+            return;
+        case Op::makeList:
+            for (std::uint32_t element = 0; element < instruction.second; ++element) {
+                visit(program.arguments[instruction.first + element].value);
+            }
+            return;
+        default:
+            return;
+        }
+    }
+
     // Each list gets its number where it is first made: a variable's where it is first written, the branches of an
     // `if` that define one variable, and each `=`, sharing it.
     void nameLists() {
-        std::vector<bool> hasVariable(count);
+        std::vector<bool> isKept(count);
         for (std::uint32_t index = 0; index < count; ++index) {
-            if (at(index).op == Op::writeLocal) {
-                hasVariable[at(index).second] = true;
-            }
+            eachKept(at(index), [&](std::uint32_t value) { isKept[value] = true; });
         }
         itemsOfLocal.assign(function.locals.size(), {});
         itemsOfValue.assign(count, {});
         for (std::uint32_t index = 0; index < count; ++index) {
             const Instruction& instruction = at(index);
             const bool makes = instruction.op == Op::makeList || instruction.op == Op::copyList;
-            if (makes && !hasVariable[index]) {
+            if (makes && !isKept[index]) {
                 itemsOfValue[index] = {newItem({.made = {.value = index}})};
-            } else if (instruction.op == Op::writeLocal && isList(at(instruction.second).type)) {
+            } else if (givesVariableList(instruction)) {
                 const LocalId storage = function.locals[LocalId{.value = instruction.first}].storage;
                 if (itemsOfLocal[storage.value].empty()) {
                     itemsOfLocal[storage.value] = {newItem({.local = storage})};
@@ -299,7 +324,7 @@ private:
             use(index);
             return;
         case Op::writeLocal:
-            if (isList(at(instruction.second).type)) {
+            if (givesVariableList(instruction)) {
                 make(index, ofLocal(instruction.first).front());
             }
             use(index);

@@ -85,6 +85,13 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   - A variable moved away may be filled again, `b := a` then `a = [5, 6]`, and `a, b = b, a` swaps two lists, copying no element.
   - A waiting `[]` takes the type of the list it is given; written whole numbers leave it waiting, as `append` does.
 - **Its messages as built (Dec 13 2026, told to the user, not reviewed):** "`zs` can't be replaced while the loop on line 5 runs over it" (`looked-into`), with the help "keep the new list in a variable of its own, and replace it after the loop"; "`p` still looks into `balls`, so `balls` can't be replaced here; `p` is used on line 30"; "`marks` is a list, but this is a whole number" for a list still waiting. `xs += [4]` is "changing a whole list with arithmetic isn't built yet".
+- **Lists of lists as built (Dec 13 2026, told to the user, not reviewed):**
+  - `grid.append(row)`, `grid[1] = row` and `[a, b]` move the lists in: "`row` was moved into `grid` on line 3, so it can't be used any more", or "into a list" for `[a, b]`, with the fix `row.copy()`. So `print([a, b])` moves `a` and `b` too.
+  - A list inside another never leaves it (`moved-out-of-list`): "`grid[0]` belongs to the list it is in, so it can't be moved out", with the fix `grid[0].copy()`; the same for a look at one, and for `row` in `for row in grid`.
+  - `row := grid[1]` only reads (`look-cant-change`): "`row` can't change here: it only looks at `grid[1]`", with the fix `row := mut grid[1]` where that could change, and `grid[1].copy()` for a list of your own.
+  - A look at a row sees what the row holds now, also after `grid[0] = [5]`. A look into a row stops every row of that grid from being replaced or changing size, as which row it is is known only when the program runs: "`p` still looks into a list inside `balls`, so no list there can change size here". So does a loop over a row.
+  - Two looks into one grid, one of them `mut`, both used later, are "not built yet", as two changing ones are; two that only read are fine.
+  - `grid.copy()` copies every list inside; `grid.clear()` and `grid[1] = row` free the lists they drop, right there.
 - **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it. To keep a value, a parameter says [`keep`](parameters.md). That one rule removes most of Rust's difficulty: there are no lifetime annotations.
 - **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
 

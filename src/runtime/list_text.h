@@ -13,7 +13,10 @@ static_assert(listTextBytes > 2 * cellTextBytes, "a list's text holds the longes
 // The list's text so far, written out whenever the next number might not fit.
 class ListText {
 public:
-    explicit ListText(WriteOutput write) : write(write) {}
+    explicit ListText(WriteOutput write, bool all = false) : all(all), write(write) {}
+
+    // Whether the lists inside are printed whole too, `print(grid, all = true)`.
+    const bool all;
 
     char* room() {
         if (used > listTextBytes - cellTextBytes) {

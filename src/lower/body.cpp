@@ -194,7 +194,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::readLocal:
         return read(instruction.type, slotOf(instruction.first));
     case Op::writeLocal:
-        store(valueOf(instruction.second), typeOfValue(instruction.second), slotOf(instruction.first));
+        // A variable's old list is freed after its own last use (last_uses.h); one inside a list, here.
+        storeKept(instruction.second, slotOf(instruction.first),
+                  function.locals[program::LocalId{.value = instruction.first}].isLook);
         return nullptr;
     case Op::readPlace:
         return read(instruction.type, placeOf(instruction.first, instruction.second));
@@ -265,8 +267,7 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::listElement:
         return read(instruction.type, elementAddress(instruction.first, instruction.second, instruction.at));
     case Op::setListElement:
-        store(valueOf(instruction.third), typeOfValue(instruction.third),
-              elementAddress(instruction.first, instruction.second, instruction.at));
+        storeKept(instruction.third, elementAddress(instruction.first, instruction.second, instruction.at), true);
         return nullptr;
     case Op::lookAtElement:
         slots[instruction.first] = elementAddress(instruction.second, instruction.third, instruction.at);
@@ -924,9 +925,10 @@ llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
     const std::uint64_t room = count == 0 ? 0 : ::runtime::listRoomFor(count, elementBytes);
     // Freed, when grown, with its room times its element's size, so it asks for just that. An empty one has no block
     // and no room, so its first element makes its first block (docs/design/heap.md).
-    llvm::Value* elements = count == 0 ? parts.runtime.emptyListPointer(builder, instruction.at, madeWhat(instruction))
-                                       : parts.runtime.allocate(builder, builder.getInt64(room * elementBytes),
-                                                                instruction.at, madeWhat(instruction));
+    llvm::Value* elements =
+        count == 0 ? parts.runtime.emptyListPointer(builder, instruction.at, madeWhat(instruction.type, instruction.at))
+                   : parts.runtime.allocate(builder, builder.getInt64(room * elementBytes), instruction.at,
+                                            madeWhat(instruction.type, instruction.at));
     for (std::uint64_t index = 0; index < count; ++index) {
         const program::InstructionId value = parts.program.arguments[instruction.first + index];
         store(valueOf(value.value), element, builder.CreateConstInBoundsGEP1_64(elementType, elements, index));
@@ -938,8 +940,8 @@ llvm::Value* BodyLowerer::makeList(const program::Instruction& instruction) {
 }
 
 // What the leak report says of a list made or copied here: `a List[f64] made at fib.car:3:6`.
-std::string BodyLowerer::madeWhat(const program::Instruction& making) {
-    return program::withArticle(parts.program.types.name(making.type, parts.names)) + " made at " + place(making.at);
+std::string BodyLowerer::madeWhat(Type type, base::Position at) {
+    return program::withArticle(parts.program.types.name(type, parts.names)) + " made at " + place(at);
 }
 
 // `xs.copy()`: its three numbers in a place of their own, where the runtime swaps the block for a new one.
@@ -949,8 +951,38 @@ llvm::Value* BodyLowerer::copyList(const program::Instruction& instruction) {
     llvm::Value* copied = atEntry.CreateAlloca(parts.types.of(instruction.type));
     builder.CreateStore(valueOf(instruction.first), copied);
     parts.runtime.copyList(builder, copied, listNote(instruction.type, instruction.at), instruction.at,
-                           madeWhat(instruction));
+                           madeWhat(instruction.type, instruction.at));
+    copyInside(copied, instruction.type, instruction);
     return builder.CreateLoad(parts.types.of(instruction.type), copied);
+}
+
+// Gives each list inside the copied one at `list` a block of its own, its elements still the first one's; a loop inside
+// a loop for lists deeper still.
+void BodyLowerer::copyInside(llvm::Value* list, Type type, const program::Instruction& copying) {
+    const Type inner = parts.program.types.shape(type).element;
+    if (!parts.program.types.isList(inner)) {
+        return;
+    }
+    llvm::Type* innerParts = parts.types.of(inner);
+    llvm::Value* whole = builder.CreateLoad(parts.types.of(type), list);
+    llvm::Value* elements = builder.CreateExtractValue(whole, 0);
+    llvm::Value* length = builder.CreateExtractValue(whole, 1);
+    llvm::BasicBlock* before = builder.GetInsertBlock();
+    llvm::BasicBlock* header = newBlock("copyEach");
+    llvm::BasicBlock* body = newBlock("copyOne");
+    llvm::BasicBlock* end = newBlock("copied");
+    builder.CreateBr(header);
+    enter(header);
+    llvm::PHINode* position = builder.CreatePHI(builder.getInt64Ty(), 2);
+    position->addIncoming(builder.getInt64(0), before);
+    builder.CreateCondBr(builder.CreateICmpULT(position, length), body, end);
+    enter(body);
+    llvm::Value* place = builder.CreateInBoundsGEP(innerParts, elements, position);
+    parts.runtime.copyList(builder, place, listNote(inner, copying.at), copying.at, madeWhat(inner, copying.at));
+    copyInside(place, inner, copying);
+    position->addIncoming(builder.CreateNUWAdd(position, builder.getInt64(1)), builder.GetInsertBlock());
+    builder.CreateBr(header);
+    enter(end);
 }
 
 // A move out of a variable: without room, what is left there has no block for its free to give back, on whichever
@@ -961,6 +993,17 @@ llvm::Value* BodyLowerer::takeLocal(const program::Instruction& instruction) {
     llvm::Value* taken = builder.CreateLoad(list, slot);
     builder.CreateStore(llvm::Constant::getNullValue(list), slot);
     return taken;
+}
+
+// Stores a value where it is kept, the list lying there before freed if `holdsList`.
+void BodyLowerer::storeKept(std::uint32_t value, llvm::Value* place, bool holdsList) {
+    const Type type = typeOfValue(value);
+    const bool replaces = holdsList && parts.program.types.isList(type);
+    llvm::Value* old = replaces ? builder.CreateLoad(parts.types.of(type), place) : nullptr;
+    store(valueOf(value), type, place);
+    if (replaces) {
+        parts.listFreeing.freeList(builder, old, type);
+    }
 }
 
 // Where the element at `position` of `list` lies, the program stopped at `at` if none does. One
@@ -1032,9 +1075,11 @@ void BodyLowerer::reserveList(const program::Instruction& instruction) {
     parts.runtime.reserveList(builder, slotOf(instruction.first), count, listNote(instruction));
 }
 
-// `xs.clear()`: the length is 0, the room kept.
+// `xs.clear()`: the length is 0, the room kept, and the lists inside a list of lists freed.
 void BodyLowerer::clearList(const program::Instruction& instruction) {
     const Type listType = function.locals[program::LocalId{.value = instruction.first}].type;
+    parts.listFreeing.freeInside(builder, builder.CreateLoad(parts.types.of(listType), slotOf(instruction.first)),
+                                 listType);
     builder.CreateStore(builder.getInt64(0),
                         builder.CreateStructGEP(parts.types.of(listType), slotOf(instruction.first), 1));
 }
@@ -1051,22 +1096,11 @@ void BodyLowerer::freeLists(const std::vector<program::LastUse>& uses, std::uint
     }
 }
 
-// Gives the list's block back with its size, its room times its element's (docs/design/heap.md); an empty list
-// without room has none.
 void BodyLowerer::freeList(const program::ListOwner& owner) {
     const Type listType = owner.local ? function.locals[*owner.local].type : typeOfValue(owner.made.value);
-    const std::uint64_t elementBytes = parts.types.bytes(parts.program.types.shape(listType).element);
     llvm::Value* list = owner.local ? builder.CreateLoad(parts.types.of(listType), slotOf(owner.local->value))
                                     : valueOf(owner.made.value);
-    llvm::Value* room = builder.CreateExtractValue(list, 2);
-    llvm::BasicBlock* free = newBlock("free");
-    llvm::BasicBlock* freed = newBlock("freed");
-    builder.CreateCondBr(builder.CreateICmpEQ(room, builder.getInt64(0)), freed, free);
-    enter(free);
-    parts.runtime.freeBlock(builder, builder.CreateExtractValue(list, 0),
-                            builder.CreateNUWMul(room, builder.getInt64(elementBytes)));
-    builder.CreateBr(freed);
-    enter(freed);
+    parts.listFreeing.freeList(builder, list, listType);
 }
 
 // A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or
@@ -1081,7 +1115,7 @@ void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) 
                                            .decimals = layout.decimals,
                                            .all = layout.all,
                                            .ending = layout.ending};
-        if (parts.program.types.hasParts(element)) {
+        if (parts.program.types.hasParts(element) || parts.program.types.isList(element)) {
             parts.runtime.printRows(builder, list, parts.elementPrinters.of(element, layout.decimals != nullptr));
         } else {
             parts.runtime.printList(builder, list, element);
