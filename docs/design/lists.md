@@ -67,7 +67,17 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
   ```
 
   **Why:** one rule for every list whose elements aren't single numbers, and short ones stay short. Against it: a 3 × 3 table fits on one line, so it doesn't look like one; but a list of lists is for rows of different lengths, and the maths grid `d[i, j]`, a type of its own, can still always print as a table, decided when it is built. Weighed: always a row a line (numpy), a steady shape, but four lines for `[[1], [2]]` and a second rule ([research](../research/LIST_PRINTING.md)).
-- **A grid's rows print plain, each as it prints alone; lining up its columns is an option asked for** (the user's choice, Dec 13 2026). **Why:** a print is mostly a quick look at whether the numbers are sensible, and a closer look gets set up a bit anyway. Weighed: lined up unasked, as numpy does, easier to read down a column, but one long number widens all of its column. The option's spelling is open.
+- **A grid's rows print plain, each as it prints alone; lining up its columns is an option asked for** (the user's choice, Dec 13 2026). **Why:** a print is mostly a quick look at whether the numbers are sensible, and a closer look gets set up a bit anyway. Weighed: lined up unasked, as numpy does, easier to read down a column, but one long number widens all of its column.
+- **`aligned = true` lines up a grid's columns** (the user's choice, Dec 13 2026): `print(grid, aligned = true)` finds each column's width itself and always gives a row a line, as columns only show that way; `decimals` works beside it.
+
+  ```
+  [
+      [ 5, 120,    7, 1500],
+      [12,   8, 1430,    2]
+  ]
+  ```
+
+  **Why:** it is asked for when looking closer, and guessing a width first gets in the way. Weighed: `width = 5`, nothing new to learn and two grids lining up with each other, but a width too small pushes a row out of line; it can still be added to lists.
 - **Rule (the user's, Dec 12 2026): a list can't change size inside a loop over it.** `for x in xs: xs.append(x * 2)` is an error while compiling, "`xs` can't change size while the loop runs over it"; changing an element, `xs[i] = 0`, is allowed. A queue that grows while it is worked through loops by index on purpose, `while i < len(xs)`. **Why:** the loop is a look at the whole list, so the window rule applies ([memory](memory.md)); it keeps where the elements are and how many in registers, with no check a round, so LLVM can vectorise it. Weighed: looping over the list as it was (Go, Swift), which needs a hidden copy here, and visiting the new elements (Python, Julia), Python's behaviour but the length read every round and a loop that always appends never ending ([research](../research/LIST_LOOPS.md)).
 - **Rule (the user's, Dec 12 2026): a loop's variable can't change without `mut`.** `for p in ps: p.x += 1` is an error, "`p` can't change here; write `for p in mut ps` to change the list"; so is `i = 2` inside `for i in 0 ..< n`, which has no list to change. A value to rework gets a name of its own, `y := x / 2`:
 
@@ -80,6 +90,8 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 - **Following from earlier rules,** not decided apart: `[1, 2.5]` is a `List[f64]`, as a whole number goes wherever a decimal is expected ([numbers](numbers.md)); a 2-D grid is one block with a shape, `d[i, j]`, as [arrays](arrays.md)' broadcasting and `reshape` need, its type's name decided when grids are built; a list of lists, `List[List[f64]]`, stays for ragged rows.
 
 ## As built
+
+- **`aligned` (Dec 13 2026, told to the user, not reviewed):** the numbers end at the same place, as `width` does, so decimals line up on their points only with `decimals`. A short row ends earlier. Only the rows and numbers a summary shows count for a width. It takes any bool, as `all` does, and leaves the other values of the same `print` alone. For anything but a list of lists of numbers or bools: "`aligned` lines up a list of lists of numbers, but nothing here is one", with the help to take it out. `width` on a grid now points to it.
 
 - **Lists of lists (Dec 13 2026, told to the user, not reviewed):** `[[1, 2], [2.5]]` is a `List[List[f64]]`, its written rows sharing a type as written numbers do; `[[], [1]]` works, and `[[]]` alone has no type. Printed, a row is always on one line however long, a summary past 1000 numbers (past 50 for rows of structs, tuples or lists); `all = true` and `decimals` reach every row. The first row given settles a waiting grid at once, so `grid.append([1, 2])` makes it a `List[List[i64]]` and a later `[1.5]` is an error. Moves, looks and copies: [memory](memory.md).
 - **Lists of structs and tuples (Dec 12 2026, told to the user, not reviewed):** `ps[0].x = 3` changes the particle in the list, and so do `ps[0].move(d)` and `double(ps[0].mass)`; the struct's checks run again after it. A written tuple settles a waiting list at once, `points.append((0, 0))` making it a `List[(i64, i64)]`, where a written number alone waits; `points: List[(f64, f64)] = [(0, 0)]` takes the written type. "one call changing two elements of one list isn't built yet".

@@ -39,7 +39,7 @@ COMPILER_SECONDS = 60
 MOST_SHOWN = 3
 MOST_CUTS = 400
 
-# Python prints lists as Caracal does, but for a list of lists too long for one line (docs/design/lists.md).
+# Python prints lists as Caracal does, but for a list of lists too long for one line, or aligned (docs/design/lists.md).
 PRELUDE = r"""
 import builtins
 
@@ -51,6 +51,14 @@ def shown(value):
 
 def print(*values):
     builtins.print(*[shown(value) for value in values])
+
+def print_aligned(grid):
+    if not grid:
+        return builtins.print("[]")
+    columns = max(len(row) for row in grid)
+    widths = [max(len(str(row[at])) for row in grid if at < len(row)) for at in range(columns)]
+    rows = ["    [" + ", ".join(str(x).rjust(width) for x, width in zip(row, widths)) + "]" for row in grid]
+    builtins.print("[\n" + ",\n".join(rows) + "\n]")
 
 """
 

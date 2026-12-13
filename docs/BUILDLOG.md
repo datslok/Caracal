@@ -168,3 +168,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Cutting a failing program down first stopped early: "3 blocks" never freed became "1 block", which counted as another failure. What the heap tells is now compared up to its first number, and a leak in 30 lines came down to 5.
 - 2000 programs alike on today's compiler. Three bugs planted in the compiler: a list not freed where an `if` is skipped failed 276 of 1000 programs, one freed too early in a loop 405, a grid's first row left behind 500.
 - Ten bugs planted in the tool: 9 caught, the tenth after a test was added (cutting could slide into another failure).
+
+### `aligned-grids` (Dec 13 2026)
+
+- Lined up was recommended as the default; the user chose plain, as a print is mostly a quick look, with lining up asked for.
+- Gathering twice with the same functions needed no new code per type: a first pass that writes nothing measures.
+- The widths of a very wide row can't come from the program's heap: a block made and freed behind the checked heap's back would lose its poison, and later look written after it was freed. So they take pages straight from the system, and only past 1000 columns.
+- The random programs print aligned grids too, against a layout written in Python.
+- Found on the way: `[[]]` with its type written out is refused (ROADMAP.md).
+- Tests 951 to 958. Planted bugs caught: 10 of 10, one planted again as it had crashed the checker; an eleventh, hidden rows measured too, did not compile and would only have cost memory.

@@ -10,6 +10,9 @@ namespace runtime {
 
 static_assert(listTextBytes > 2 * cellTextBytes, "a list's text holds the longest number with room to gather more");
 
+// A grid column's width in characters, at most cellTextBytes.
+using ColumnWidth = unsigned short;
+
 // The list's text so far, written out whenever the next number might not fit.
 class ListText {
 public:
@@ -46,6 +49,35 @@ public:
             bytes += count;
             length -= count;
         }
+    }
+
+    // From here each number in a row goes through endCell: measured first, its column's width kept in `widths`, then
+    // pushed right to that width (print_aligned.cpp).
+    void measureColumns(ColumnWidth* to) {
+        widths = to;
+        measuring = true;
+    }
+
+    void alignColumns(ColumnWidth* from) {
+        widths = from;
+        measuring = false;
+    }
+
+    bool hasColumns() const {
+        return widths != nullptr;
+    }
+
+    // The number gathered since `start`, which room() gave, is its row's `column`th shown. room() left space for the
+    // longest, so it lies in the buffer whole, pushed right too.
+    void endCell(char* start, Size column) {
+        const int length = static_cast<int>(text + used - start);
+        if (measuring) {
+            if (length > widths[column]) {
+                widths[column] = static_cast<ColumnWidth>(length);
+            }
+            return;
+        }
+        used += static_cast<unsigned int>(pushRight(length, widths[column], start) - length);
     }
 
     void flush() {
@@ -94,6 +126,8 @@ private:
     unsigned int used = 0;
     bool trying = false;
     bool overflowed = false;
+    ColumnWidth* widths = nullptr;
+    bool measuring = false;
     char text[listTextBytes];
 };
 
@@ -105,6 +139,7 @@ struct ListLayout {
 };
 
 inline constexpr ListLayout oneLine = {.open = "[", .between = ", ", .close = "]"};
+inline constexpr ListLayout elementALine = {.open = "[\n    ", .between = ",\n    ", .close = "\n]"};
 
 // `gatherElement(index)` gathers the element at `index`; a summary skips all but the ends and says how many there
 // are. Stops early once a line being tried is too wide.

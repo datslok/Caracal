@@ -10,6 +10,7 @@ set(RUNTIME_MACHINE_CODE_SOURCES
     allocator.cpp
     windows_pages.cpp
     decimal_power.cpp
+    print_aligned.cpp
     print_cell.cpp
     print_decimal.cpp
     print_list.cpp
@@ -33,6 +34,7 @@ set(RUNTIME_HEADERS
     ${CMAKE_CURRENT_SOURCE_DIR}/leak_report.h
     ${CMAKE_CURRENT_SOURCE_DIR}/leak_stacks.h
     ${CMAKE_CURRENT_SOURCE_DIR}/lists.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/print_aligned.h
     ${CMAKE_CURRENT_SOURCE_DIR}/print_list.h
     ${CMAKE_CURRENT_SOURCE_DIR}/print_rows.h
     ${CMAKE_CURRENT_SOURCE_DIR}/list_text.h

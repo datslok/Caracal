@@ -187,7 +187,7 @@ class ListMaker(Maker):
 class GridMaker(Maker):
     KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "look_at_row",
              "change_row", "append_to_row", "each_row", "change_each_row", "copy", "move", "swap", "clear", "new",
-             "show", "show", "change_list", "cell", "row_in_literal", "read_literal", "branch", "count_up", "repeat",
+             "show", "show", "show_aligned", "change_list", "cell", "row_in_literal", "read_literal", "branch", "count_up", "repeat",
              "leave"]
 
     def make(self):
@@ -307,6 +307,10 @@ class GridMaker(Maker):
     def show(self):
         g, a = self.grid(), self.row()
         self.put(f"print({self.random.choice([g, g, a, f'{g}, {a}'])})")
+
+    def show_aligned(self):
+        g = self.grid()
+        self.put(f"print({g}, aligned = true)", f"print_aligned({g})")
 
     def change_list(self):
         a, b = self.random.sample("ab", 2)

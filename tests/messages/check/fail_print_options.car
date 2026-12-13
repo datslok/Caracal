@@ -40,3 +40,23 @@ print(xs, all = 1)
 # message at 10: mismatched-types: `all` is for lists, but nothing here is a list (3)
 # help: take out `all = true`
 print(y, all = true)
+# `aligned` lines up a grid's columns, so it takes true or false and is for lists of lists of numbers.
+grid := [[1, 2], [3, 4]]
+# message at 23: mismatched-types: `aligned` takes true or false, but this is a whole number (1)
+print(grid, aligned = 1)
+# message at 11: mismatched-types: `aligned` lines up a list of lists of numbers, but nothing here is one (7)
+# help: take out `aligned = true`
+print(xs, aligned = true)
+# message at 19: mismatched-types: `aligned` lines up a list of lists of numbers, but nothing here is one (7)
+# help: take out `aligned = true`
+print([[(1, 2)]], aligned = true)
+# message at 29: given-twice: `aligned` is given twice (7)
+print(grid, aligned = true, aligned = true)
+# message at 13: unknown-parameter: `print` has no parameter `alignd` (6)
+# help: did you mean `aligned`?
+# fix maybe: 13 (6) "aligned"
+print(grid, alignd = true)
+# `width` on a grid points to it.
+# message at 7: mismatched-types: `width` lines up single values, but this is a List[List[i64]] (4)
+# help: to line up its columns, write `aligned = true`
+print(grid, width = 5)

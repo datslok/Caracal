@@ -65,6 +65,9 @@ public:
     void printList(llvm::IRBuilder<>& builder, const PrintedList& list, program::Type elementType);
     // Prints a list of tuples or structs, each gathered by the function (src/runtime/print_rows.h).
     void printRows(llvm::IRBuilder<>& builder, const PrintedList& list, llvm::Function* gatherElement);
+    // Prints a list of lists of numbers, its columns lined up if `aligned`, an i1 (src/runtime/print_aligned.h).
+    void printAligned(llvm::IRBuilder<>& builder, const PrintedList& list, llvm::Value* aligned,
+                      llvm::Function* gatherRow);
     // Gathers a list inside a printed one, on one line; `ofRows` if its elements are tuples, structs or lists.
     void gatherList(llvm::IRBuilder<>& builder, llvm::Value* gathered, const PrintedList& list,
                     llvm::Function* gatherElement, bool ofRows);

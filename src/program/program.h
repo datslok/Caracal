@@ -28,7 +28,7 @@ using IntegerId = base::Index<struct IntegerTag>;
 using DecimalId = base::Index<struct DecimalTag>;
 
 // `print`'s options (docs/design/numbers.md), each from 0 to a most of its own.
-enum class PrintOption : std::uint8_t { decimals, width, all };
+enum class PrintOption : std::uint8_t { decimals, width, all, aligned };
 
 constexpr int mostOf(PrintOption option) {
     return option == PrintOption::decimals ? runtime::mostDecimals : runtime::mostWidth;
@@ -41,6 +41,8 @@ struct PrintStyle {
     std::optional<InstructionId> width = std::nullopt;
     // A bool: a list past 1000 elements prints whole rather than as a summary (docs/design/lists.md).
     std::optional<InstructionId> all = std::nullopt;
+    // A bool: a list of lists of numbers prints a row a line, its columns lined up.
+    std::optional<InstructionId> aligned = std::nullopt;
     char ending = '\n';
 };
 

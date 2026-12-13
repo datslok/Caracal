@@ -429,7 +429,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Tests first; lists and lists of lists made up, a failing program cut down to the lines that matter
     - [ ] Questions on lists of lists, the user's to decide (lists.md)
         - [x] Decided: rows print plain, lining up columns is an option asked for (lists.md): `decide-grid-columns`
-        - [ ] The option that lines up a grid's columns: its spelling decided, then built
+        - [x] Decided: `print(grid, aligned = true)` lines up the columns, each width found (lists.md): `aligned-grids`
+        - [x] `aligned` built, tests first: its messages, long rows, rows of different lengths, `decimals` beside it
+        - [ ] Fix: `g: List[List[i64]] = [[]]` refused as of unknown type, though its type is written
         - [ ] How a huge grid is shortened: today 6 rows, each up to 1000 numbers
         - [ ] Whether `grid.append([0, 0])` lets a later row hold decimals, as `[0, 0]` does in a list
     - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
