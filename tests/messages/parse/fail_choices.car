@@ -3,33 +3,7 @@ won := true
 x := 2
 y: f32 = 1
 
-# The first value.
-# message at 25: brackets-needed: a value with `+` after `then` needs brackets (4)
-# help: write `if c then (a + b) else d`
-a := if won then 10 + x else 0
-# message at 24: brackets-needed: a value with `*` after `then` needs brackets (4)
-# help: write `if c then (a * b) else d`
-a := if won then x * 2 else 0
-# message at 28: brackets-needed: a value with `+` after `then` needs brackets (4)
-# help: write `if c then (a + b) else d`
-a := if won then x * 2 + 1 else 0
-# message at 24: brackets-needed: a value with `>` after `then` needs brackets (4)
-# help: write `if c then (a > b) else d`
-a := if won then x > 1 else false
-# message at 32: brackets-needed: a value with `and` after `then` needs brackets (4)
-# help: write `if c then (a and b) else d`
-a := if won then x > 1 and won else false
-# message at 26: brackets-needed: a value with `not` after `then` needs brackets (4)
-# help: write `if c then (not a) else d`
-a := if won then not won else false
-# message at 27: brackets-needed: a value with `->` after `then` needs brackets (4)
-# help: write `if c then (a -> f64) else d`
-a := if won then x -> f64 else 0.5
-# message at 25: brackets-needed: a value with `..` after `then` needs brackets (4)
-# help: write `if c then (a .. b) else d`
-a := if won then 1 .. 5 else (0 .. 2)
-
-# The second.
+# The second value.
 # message at 27: brackets-needed: `else` and `+` need brackets to show which comes first (1)
 # help: write `if a then b else (c + d)` or `(if a then b else c) + d`
 a := if won then 0 else x + 10
@@ -144,3 +118,13 @@ h := if won
     then 1
     else 2
 if (if won then won else false): print(1)
+
+# Fine: any operator between `then` and `else`.
+k1 := if won then 10 + x else 0
+k2 := if won then x * 2 else 0
+k3 := if won then x * 2 + 1 else 0
+k4 := if won then x > 1 else false
+k5 := if won then x > 1 and won else false
+k6 := if won then not won else false
+k7 := if won then x -> f64 else 0.5
+k8 := if won then 1 .. 5 else (0 .. 2)

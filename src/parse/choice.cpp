@@ -2,8 +2,9 @@
 
 #include <format>
 
-// `if c then a else b` (docs/design/syntax.md): looser than every operator, but a side with one other than a sign or a
-// power needs brackets, and so does a choice after one, so `if c then a else b + 1` is never misread (the user's rule).
+// `if c then a else b` (docs/design/syntax.md): looser than every operator, but a second value with one other than a
+// sign or a power needs brackets, and so does a choice after one, so `if c then a else b + 1` is never misread (the
+// user's rule). Between `then` and `else` nothing can be.
 
 namespace parse {
 
@@ -48,17 +49,6 @@ bool Parser::startsChoice() const {
     }
 }
 
-// The operator waiting in the value just read that needs brackets there: the first, which binds loosest.
-const Pending* Parser::looseOperator() const {
-    const Pending* loosest = nullptr;
-    for (auto entry = pending.rbegin(); entry != pending.rend() && isOperator(*entry); ++entry) {
-        if (needsBracketsInChoice(entry->group)) {
-            loosest = &*entry;
-        }
-    }
-    return loosest;
-}
-
 // At an `if` where a value starts.
 bool Parser::parseChoiceIf() {
     const Pending* before = pending.empty() ? nullptr : &pending.back();
@@ -94,29 +84,11 @@ bool Parser::insideChoice(Pending::Kind part) const {
     return entry != pending.rend() && entry->kind == part;
 }
 
-void Parser::parseChoiceThen() {
+// At the `then` or `else` of the innermost choice: on to the value after it.
+void Parser::startChoiceValue(Pending::Kind part) {
     addOperators();
-    pending.back().kind = Pending::Kind::choiceThen;
+    pending.back().kind = part;
     ++current;
-}
-
-bool Parser::parseChoiceElse() {
-    if (const Pending* loose = looseOperator()) {
-        const std::string_view symbol = lex::spelling(tokens.tokens[loose->token].kind());
-        std::string value = std::format("(a {} b)", symbol);
-        if (loose->kind == Pending::Kind::prefix) {
-            value = std::format("({} a)", symbol);
-        } else if (loose->group == Group::convert) {
-            value = std::format("(a -> {})", tokenText(lex::TokenIndex{.value = loose->token.value + 1}));
-        }
-        fail(diagnostics::Kind::bracketsNeeded, std::format("a value with `{}` after `then` needs brackets", symbol),
-             {{.text = std::format("write `if c then {} else d`", value)}});
-        return false;
-    }
-    addOperators();
-    pending.back().kind = Pending::Kind::choiceElse;
-    ++current;
-    return true;
 }
 
 // Whether the binary operator here would stand bare in a choice's second value; reported if so. A `not` may start

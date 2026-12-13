@@ -203,11 +203,9 @@ private:
 
     // choice.cpp
     bool startsChoice() const;
-    const Pending* looseOperator() const;
     bool parseChoiceIf();
     bool insideChoice(Pending::Kind part) const;
-    void parseChoiceThen();
-    bool parseChoiceElse();
+    void startChoiceValue(Pending::Kind part);
     bool reportedInSecondValue(Group group);
     bool reportedUnfinishedChoice();
     bool finishValue();

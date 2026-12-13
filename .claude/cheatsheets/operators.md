@@ -4,6 +4,6 @@
 |---|---|---|
 | `a < b > c` chains any way | chains only one way: `0 < x ≤ 1`, `a == b == c`; mixed directions are errors | syntax.md |
 | `a and b or c`, `i + 1 % n`, `x / 2 * pi`, `not a == b` | maths order as usual; brackets needed: `and` with `or`; `%` with `+ - * / //`; after `/`, `//` (`a * b / c` is fine); `not` before a comparison (`a != b`) | syntax.md |
-| `a if c else b` | the question first: `if c then a else b`; brackets round a side with an operator, `if c then (10 + a) else b`, and round it all after one, `10 + (if c then a else b)`; `if x < 0 then -x else x` is fine; chains: `if c then a else if d then b else e`, best bracketed or split over lines | syntax.md |
+| `a if c else b` | the question first: `if c then a else b`; brackets round a side with an operator after `else`, `if c then 10 + a else (b + 1)`, and round it all after one, `10 + (if c then a else b)`; `if x < 0 then -x else x` is fine; chains: `if c then a else if d then b else e`, best bracketed or split over lines | syntax.md |
 | `if items:`, `while n:` | conditions, `and`, `or`, `not` take true or false: `while n != 0:` | syntax.md |
 | `True`, `False` | `true`, `false`, of type `bool`; printed `true` | names.md |
