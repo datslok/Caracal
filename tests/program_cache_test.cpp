@@ -7,11 +7,14 @@
 
 #include <windows.h>
 
+#include <atomic>
+#include <barrier>
 #include <chrono>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <system_error>
 #include <thread>
 #include <vector>
 
@@ -375,6 +378,89 @@ TEST(runsAtOnceAllGetTheWholeLibrary) {
         CHECK_EQUAL(contents[run], libraryBytes);
     }
     CHECK(std::filesystem::is_empty(folder / "cache" / "tmp"));
+}
+
+// Runs make and delete their own files while two others clean: what is gone by the time its age is read is passed by,
+// and a folder both cleaners delete ends for both.
+TEST(cleaningPassesByWhatOtherRunsTakeAway) {
+    const std::filesystem::path folder = freshFolder("cache_clean_runs");
+    std::atomic<bool> cleaned = false;
+    std::vector<std::thread> runs;
+    for (const char* where : {"tmp", "o", "l", "h"}) {
+        const std::filesystem::path busy = folder / "cache" / where;
+        std::filesystem::create_directories(busy);
+        runs.emplace_back([busy, &cleaned] {
+            std::error_code ignored;
+            while (!cleaned) {
+                std::filesystem::create_directories(busy / "work", ignored);
+                write(busy / "work" / "fib.obj", "a build");
+                write(busy / "runtime.lib", "a library");
+                std::filesystem::remove(busy / "work" / "fib.obj", ignored);
+                std::filesystem::remove(busy / "work", ignored);
+                std::filesystem::remove(busy / "runtime.lib", ignored);
+            }
+        });
+    }
+    std::vector<std::string> failures(2);
+    std::vector<std::thread> cleaners;
+    for (std::string& failure : failures) {
+        cleaners.emplace_back([&folder, &failure] {
+            HandClock clock;
+            driver::ProgramCache cache(folder / "cache", clock);
+            for (int day = 0; day < 50 && failure.empty(); ++day) {
+                clock.time += 25h;
+                try {
+                    cache.cleanIfDue(5);
+                } catch (const std::filesystem::filesystem_error& error) {
+                    failure = error.what();
+                }
+            }
+        });
+    }
+    for (std::thread& cleaner : cleaners) {
+        cleaner.join();
+    }
+    cleaned = true;
+    for (std::thread& run : runs) {
+        run.join();
+    }
+    CHECK_EQUAL(failures, std::vector<std::string>(2));
+}
+
+// Two runs that start together both find the cleaning due and delete the same folders: both end, and the folders go.
+// Each round has plenty to delete, so the two meet.
+TEST(twoRunsCleaningAtOnceBothEnd) {
+    const std::filesystem::path folder = freshFolder("cache_clean_twice");
+    const std::filesystem::path left = folder / "cache" / "tmp";
+    constexpr int rounds = 10;
+    std::barrier together(3);
+    std::vector<std::thread> cleaners;
+    for (int cleaner = 0; cleaner < 2; ++cleaner) {
+        cleaners.emplace_back([&] {
+            HandClock clock;
+            driver::ProgramCache cache(folder / "cache", clock);
+            for (int round = 0; round < rounds; ++round) {
+                clock.time += 25h;
+                together.arrive_and_wait();
+                cache.cleanIfDue(5);
+                together.arrive_and_wait();
+            }
+        });
+    }
+    for (int round = 0; round < rounds; ++round) {
+        for (int work = 0; work < 20; ++work) {
+            const std::filesystem::path made = left / std::to_string(work);
+            std::filesystem::create_directories(made);
+            write(made / "fib.obj", "a build");
+            write(made / "fib.exe", "a program");
+        }
+        together.arrive_and_wait();
+        together.arrive_and_wait();
+        CHECK(std::filesystem::is_empty(left));
+    }
+    for (std::thread& cleaner : cleaners) {
+        cleaner.join();
+    }
 }
 
 TEST(librariesUnusedForKeepDaysAreDeleted) {
