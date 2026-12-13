@@ -186,9 +186,9 @@ class ListMaker(Maker):
 # Two lists of lists, g and h, and two lists moved in and out of them, a and b.
 class GridMaker(Maker):
     KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "look_at_row",
-             "change_row", "append_to_row", "each_row", "change_each_row", "copy", "move", "swap", "clear", "new",
-             "show", "show", "show_aligned", "change_list", "cell", "row_in_literal", "read_literal", "branch", "count_up", "repeat",
-             "leave"]
+             "change_row", "append_to_row", "long_row", "each_row", "change_each_row", "copy", "move", "swap",
+             "clear", "new", "show", "show", "show_aligned", "change_list", "cell", "row_in_literal", "read_literal",
+             "branch", "count_up", "repeat", "leave"]
 
     def make(self):
         with self.block("f(n: i64) :=", "def f(n):"):
@@ -268,6 +268,17 @@ class GridMaker(Maker):
                 self.put(f"{g}[{i}].shrinkToFit()", "pass")
             if self.chance(0.3):
                 self.put(f"{g}[{i}].clear()")
+
+    # Past 50 numbers a printed row is cut to its ends. Printed at once, as few of these rows last.
+    def long_row(self):
+        g, row, item = self.grid(), self.new_name("long"), self.new_name("item")
+        with self.block(f"if len({g}) < {MOST_ROWS}:"):
+            self.put(f"{row} := [{self.digit()}]")
+            with self.block(f"for {item} in 0 ..< 60:", f"for {item} in range(60):"):
+                self.put(f"{row}.append({item} * {self.digit()})")
+            self.put(f"{g}.append({row})")
+            self.put(f"print({g})")
+            self.put(f"print({g}, aligned = true)", f"print_aligned({g})")
 
     def each_row(self):
         row, x = self.new_name("row"), self.new_name("x")

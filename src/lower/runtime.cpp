@@ -250,10 +250,10 @@ void Runtime::printAligned(llvm::IRBuilder<>& builder, const PrintedList& list, 
 }
 
 void Runtime::gatherList(llvm::IRBuilder<>& builder, llvm::Value* gathered, const PrintedList& list,
-                         llvm::Function* gatherElement, bool ofRows) {
-    callMachineCode(builder, "caracalGatherList",
-                    {gathered, list.elements, list.length, builder.getInt64(list.elementBytes), gatherElement,
-                     list.decimals, builder.getInt8(ofRows ? 1 : 0)});
+                         llvm::Function* gatherElement) {
+    callMachineCode(
+        builder, "caracalGatherList",
+        {gathered, list.elements, list.length, builder.getInt64(list.elementBytes), gatherElement, list.decimals});
 }
 
 void Runtime::gatherText(llvm::IRBuilder<>& builder, llvm::Value* gathered, std::string_view bytes) {

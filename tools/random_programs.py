@@ -39,15 +39,25 @@ COMPILER_SECONDS = 60
 MOST_SHOWN = 3
 MOST_CUTS = 400
 
-# Python prints lists as Caracal does, but for a list of lists too long for one line, or aligned (docs/design/lists.md).
+# Python prints lists as Caracal does, but for a list of lists too long for one line, a long row in it, or an aligned
+# one (docs/design/lists.md).
 PRELUDE = r"""
 import builtins
 
+def row_text(cells, length):
+    if length <= 50:
+        return "[" + ", ".join(cells) + "]"
+    return "[" + ", ".join([*cells[:3], "...", *cells[-3:]]) + f"] ({length:,} elements)"
+
+def grid_text(rows, between):
+    return "[" + between + ("," + (between or " ")).join(rows) + ("\n" if between else "") + "]"
+
 def shown(value):
-    text = str(value)
-    if isinstance(value, list) and value and isinstance(value[0], list) and len(text) > 80:
-        return "[\n" + ",\n".join("    " + str(row) for row in value) + "\n]"
-    return text
+    if isinstance(value, list) and value and isinstance(value[0], list):
+        rows = [row_text([str(x) for x in row], len(row)) for row in value]
+        text = grid_text(rows, "")
+        return text if len(text) <= 80 else grid_text(rows, "\n    ")
+    return str(value)
 
 def print(*values):
     builtins.print(*[shown(value) for value in values])
@@ -55,10 +65,17 @@ def print(*values):
 def print_aligned(grid):
     if not grid:
         return builtins.print("[]")
-    columns = max(len(row) for row in grid)
-    widths = [max(len(str(row[at])) for row in grid if at < len(row)) for at in range(columns)]
-    rows = ["    [" + ", ".join(str(x).rjust(width) for x, width in zip(row, widths)) + "]" for row in grid]
-    builtins.print("[\n" + ",\n".join(rows) + "\n]")
+    # A cut row's last three stand in columns of their own.
+    def column(row, at):
+        return at - len(row) if len(row) > 50 and at >= len(row) - 3 else at
+    widths = {}
+    for row in grid:
+        for at, x in enumerate(row):
+            if len(row) <= 50 or at < 3 or at >= len(row) - 3:
+                widths[column(row, at)] = max(widths.get(column(row, at), 0), len(str(x)))
+    rows = [row_text([str(x).rjust(widths.get(column(row, at), 0)) for at, x in enumerate(row)], len(row))
+            for row in grid]
+    builtins.print(grid_text(rows, "\n    "))
 
 """
 

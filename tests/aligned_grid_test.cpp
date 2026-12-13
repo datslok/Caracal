@@ -112,8 +112,13 @@ print(7, grid, [8, 900], aligned = true)
 )");
 }
 
-// Only the rows and numbers shown count for a column's width, so a hidden long one leaves no gap.
+// Only the rows and numbers shown count for a column's width, so a hidden long one leaves no gap. The last numbers
+// of a cut row line up with other cut rows' only.
 TEST(aLongAlignedGridIsStillASummary) {
+    std::string sevens;
+    for (int count = 1; count < 50; ++count) {
+        sevens += ", 7";
+    }
     CHECK_EQUAL(printed("alignedSummary", R"(grid := []
 for i in 0 ..< 60:
     grid.append([i, 1])
@@ -127,6 +132,12 @@ for row in 0 ..< 2:
     numbers[500] = 1234567
     wide.append(numbers)
 print(wide, aligned = true)
+narrower := [[0], [7]]
+for i in 1 ..< 51:
+    narrower[0].append(i)
+    if i < 50:
+        narrower[1].append(7)
+print(narrower, aligned = true)
 )"),
                 R"([
     [ 0, 1],
@@ -140,6 +151,10 @@ print(wide, aligned = true)
 [
     [0, 1, 2, ...,  998,  999, 1000] (1,001 elements),
     [0, 2, 4, ..., 1996, 1998, 2000] (1,001 elements)
+]
+[
+    [0, 1, 2, ..., 48, 49, 50] (51 elements),
+    [7)" + sevens + R"(]
 ]
 )");
 }
@@ -157,7 +172,7 @@ void gatherWholeRow(const void* row, int /*decimals*/, runtime::ListText* text) 
     const auto gatherNumber = [](const void* number, int /*decimals*/, runtime::ListText* to) {
         runtime::caracalGatherSigned(to, *static_cast<const long long*>(number));
     };
-    runtime::caracalGatherList(text, parts.elements, parts.length, sizeof(long long), gatherNumber, 0, false);
+    runtime::caracalGatherList(text, parts.elements, parts.length, sizeof(long long), gatherNumber, 0);
 }
 
 } // namespace

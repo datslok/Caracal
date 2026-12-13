@@ -89,7 +89,7 @@ void ElementPrinters::gatherList(llvm::IRBuilder<>& builder, llvm::Value* addres
                         .decimals = decimals,
                         .all = nullptr,
                         .ending = 0},
-                       of(element, hasDecimals), table.hasParts(element) || table.isList(element));
+                       of(element, hasDecimals));
 }
 
 } // namespace lower
