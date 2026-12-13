@@ -39,7 +39,7 @@ constexpr int mostOf(PrintOption option) {
 struct PrintStyle {
     std::optional<InstructionId> decimals = std::nullopt;
     std::optional<InstructionId> width = std::nullopt;
-    // A bool: a list past 1000 elements prints whole rather than as a summary (docs/design/lists.md).
+    // A bool: a list past 1000 elements prints whole rather than as a summary (docs/design/list-printing.md).
     std::optional<InstructionId> all = std::nullopt;
     // A bool: a list of lists of numbers prints a row a line, its columns lined up.
     std::optional<InstructionId> aligned = std::nullopt;

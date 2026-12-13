@@ -29,7 +29,7 @@ print(decimals = 2)
 # message at 7: mismatched-types: `width` lines up single values, but this is a tuple (6)
 # help: give its parts apart, as in `print(a, b, width = 8)`
 print((1, y), width = 8)
-# A list's elements are no column either (docs/design/lists.md).
+# A list's elements are no column either (docs/design/list-printing.md).
 xs := [1.0, 2.0]
 # message at 7: mismatched-types: `width` lines up single values, but this is a List[f64] (2)
 # help: give its elements apart, as in `print(a, b, width = 8)`

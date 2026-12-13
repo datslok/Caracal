@@ -347,7 +347,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Tests, the test heap and the fake stack walker shared between the runtime's tests
             - [x] The runtime: up to 6 return addresses per block, each stack kept once, the report's stack lines
             - [x] The compiler: the `leakStacks` setting; without it, the report says how to see the stacks
-    - [ ] Lists: `[]` settled by later use, `append`, `xs[i] = v`; ×2 growth, 64-byte start (lists.md)
+    - [x] Lists: `[]` settled by later use, `append`, `xs[i] = v`; ×2 growth, 64-byte start (lists.md)
         - [x] Decided: a written number waits, `append(0)` then `append(h)` a `List[f64]` (lists.md): `growing-lists`
         - [x] Decided: a grown list's leak line is the line that made the list (heap.md): `growing-lists`
         - [x] `xs[i] = v` and `xs[i] += v` change an element, the position checked as when read
@@ -433,11 +433,15 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: rows print plain, lining up columns is an option asked for (lists.md): `decide-grid-columns`
         - [x] Decided: `print(grid, aligned = true)` lines up the columns, each width found (lists.md): `aligned-grids`
         - [x] `aligned` built, tests first: its messages, long rows, rows of different lengths, `decimals` beside it
-        - [ ] Fix: `g: List[List[i64]] = [[]]` refused as of unknown type, though its type is written
+        - [x] Fix: `g: List[List[i64]] = [[]]` refused as of unknown type, though its type is written
         - [x] Decided: a grid's row past 50 numbers is cut to its ends (lists.md): `grid-corners`
         - [x] Built, tests first: a huge grid shows its corners, aligned or not
         - [x] Decided: written rows and tuples wait, as written numbers do (lists.md): `decide-waiting-grids`
-        - [ ] Built, tests first: `grid.append([0, 0])` and `points.append((0, 0))` leave the list waiting
+        - [x] Written rows and tuples leave a list waiting, each number in them by itself (lists.md): `waiting-rows`
+            - [x] Tests: rows, tuples, empty rows and replaced ones settled later, also `[[]]` of a written type; the errors
+            - [x] The checker: what is known of a waiting list's elements kept part by part
+        - [ ] Whether changing a number inside a row leaves the grid waiting, `grid[0][1] = 2.5`, `rows[last].append(x)`
+        - [ ] Fix: `[(0, 1.5), (1.5, 0)]` refused, though the same two tuples appended are fine
     - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
     - [ ] A look named in every branch of an `if` and used after it, refused as not built so far (memory.md)
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)

@@ -1,6 +1,6 @@
 #pragma once
 
-// The text of a printed list, gathered in a buffer and written a chunk at a time (docs/design/lists.md).
+// The text of a printed list, gathered in a buffer and written a chunk at a time (docs/design/list-printing.md).
 
 #include "runtime/print_list.h"
 #include "runtime/runtime.h"

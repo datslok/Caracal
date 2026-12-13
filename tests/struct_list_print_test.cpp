@@ -4,8 +4,8 @@
 
 #include <string>
 
-// Printing a list of structs or tuples (docs/design/lists.md): one line if it fits in 80 characters, otherwise an
-// element a line; past 50 elements a summary. Each element prints as it does alone.
+// Printing a list of structs or tuples (docs/design/list-printing.md): one line if it fits in 80 characters, otherwise
+// an element a line; past 50 elements a summary. Each element prints as it does alone.
 
 namespace {
 

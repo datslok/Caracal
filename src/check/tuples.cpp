@@ -65,6 +65,10 @@ program::InstructionId BodyChecker::makeTuple(const std::vector<Operand>& parts,
     for (std::size_t part = 0; part < parts.size(); ++part) {
         values.push_back(widened(parts[part], partTypes[part], parts[part].span));
     }
+    return makeTupleOf(values, type);
+}
+
+program::InstructionId BodyChecker::makeTupleOf(const std::vector<program::InstructionId>& values, Type type) {
     const auto firstPart = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());
     return emit({.op = Op::makeTuple, .type = type, .first = firstPart});

@@ -42,6 +42,7 @@ add_executable(tests
     look_test.cpp
     list_freeing_test.cpp
     list_test.cpp
+    waiting_rows_test.cpp
     tuple_test.cpp
     interface_test.cpp
     method_test.cpp

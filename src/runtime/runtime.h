@@ -10,16 +10,16 @@
 namespace runtime {
 
 // A new list's first room in bytes, one cache line, and at least one element (the user's choice,
-// docs/design/lists.md).
+// docs/design/list-printing.md).
 inline constexpr unsigned long long firstListRoomBytes = 64;
 
 // A list longer than this prints as a summary, its first and last listSummaryEnds elements and its length; `all = true`
-// prints all of it (the user's choice, docs/design/lists.md).
+// prints all of it (the user's choice, docs/design/list-printing.md).
 inline constexpr unsigned long long listSummaryPast = 1000;
 inline constexpr unsigned long long listSummaryEnds = 3;
 // The same limit for a list of structs, tuples or lists, where an element takes a line: about a screenful; and for each
 // list inside another, so a huge grid shows its corners. A list of structs, tuples or lists prints on one line if it
-// fits in listLineWidth characters (the user's choices, docs/design/lists.md).
+// fits in listLineWidth characters (the user's choices, docs/design/list-printing.md).
 inline constexpr unsigned long long rowSummaryPast = 50;
 inline constexpr unsigned int listLineWidth = 80;
 

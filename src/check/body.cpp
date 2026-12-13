@@ -809,7 +809,7 @@ void BodyChecker::define(const Operand& binding, Operand value, std::optional<Ty
         return;
     }
     const base::Position at = binding.span.start;
-    if (!declared && isWaitingWritten(value)) {
+    if (!declared && leavesWaiting(value)) {
         makeWaitingList(name, binding.span, value);
         return;
     }

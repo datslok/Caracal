@@ -7,7 +7,8 @@ ys := []
 print(len([]))
 # message at 16: mismatched-types: `notList` is an f64, but this is an empty list (2)
 notList: f64 = []
-# message at 11: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
+# message at 1: list-type-unknown: `inner` is given only empty lists, so its type is unknown (5)
+# help: write its type, as in `inner: List[List[f64]] = []`
 inner := [[]]
 # message at 12: mismatched-types: a list's elements share one type, but this is a bool and the first a whole number (4)
 bad := [1, true]

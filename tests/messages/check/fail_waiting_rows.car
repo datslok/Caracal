@@ -1,0 +1,56 @@
+# Written rows and tuples waiting for their type (docs/design/lists.md): what settles them, and the errors.
+grid := []
+grid.append([0, 0])
+y := grid[0][0]
+# message at 13: mismatched-types: `grid` became a List[List[i64]] on line 4, but this is a list of decimals (5)
+grid.append([0.5])
+small := []
+# message at 18: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+# help: line 9 makes `small` a List[List[u8]]
+small.append([1, 300])
+tiny: u8 = 1
+small.append([tiny])
+points := []
+points.append((0, 0))
+# message at 15: mismatched-types: `points` became a List[(i64, i64)] on line 11, but this is a tuple (whole number, whole number, whole number) (9)
+points.append((1, 2, 3))
+# message at 15: mismatched-types: `points` became a List[(i64, i64)] on line 11, but this is a list of whole numbers (3)
+points.append([1])
+path := []
+path.append((0, 0))
+path.append((0, 1.5))
+# message at 13: mismatched-types: `path` became a List[(i64, f64)] on line 16, but this is a tuple (whole number, bool) (9)
+path.append((1, true))
+# message at 12: mismatched-types: `marks` became a List[List[bool]] on line 19, but this is a whole number (1)
+# message at 17: mismatched-types: `marks` became a List[List[bool]] on line 19, but this is a whole number (1)
+marks := [[0], [1]]
+marks.append([true])
+number := []
+number.append(0)
+# message at 15: mismatched-types: `number` became a List[i64] on line 21, but this is a list of whole numbers (3)
+number.append([1])
+rows := []
+rows.append([])
+# message at 13: mismatched-types: `rows` became a list of lists on line 24, but this is a whole number (1)
+rows.append(3)
+rows.append([1])
+empties := []
+empties.append([])
+# message at 10: list-type-unknown: `empties` is given only empty lists before this, so its type is unknown here (10)
+# help: write its type, as in `empties: List[List[f64]] = []`
+first := empties[0]
+# message at 1: list-type-unknown: `unknown` is given only empty lists, so its type is unknown (7)
+# help: write its type, as in `unknown: List[List[List[f64]]] = []`
+unknown := []
+unknown.append([[]])
+# message at 1: list-type-unknown: `alone` is given only empty lists, so its type is unknown (5)
+# help: write its type, as in `alone: List[List[f64]] = []`
+alone := [[]]
+# message at 8: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
+print([[]])
+names := [(x := 0, y := 0)]
+# message at 14: part-names-differ: `names` has parts `x` and `y`; `(a := 1, b := 2)` has `a` and `b` (16)
+names.append((a := 1, b := 2))
+pairs := [(0, 0)]
+# message at 20: mismatched-types: `wrong` is a List[f64], but this is a List[(i64, i64)] (5)
+wrong: List[f64] = pairs

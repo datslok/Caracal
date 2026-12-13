@@ -190,3 +190,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by the random programs, 3 of 1000 in one run: eight `caracal`s start at once on an empty cache, one cleans it, and a file it has listed is renamed before its time is read, which stopped it with "the cache can't be used". Anyone starting two programs at once could meet it.
 - A test with a thread busy in each of the cache's folders failed every time before the fix, 6 of 6. After it the test hung, taken at first for too many rounds; a debugger showed its threads in `std::filesystem::remove_all`, which in libstdc++ 16 never ends when another thread deletes the same folder meanwhile (a 50-line program hung 3 of 3, within 12 rounds).
 - The cache used it too, so two `caracal`s cleaning at once could hang for good. Its own `deleteAll` goes through a folder once. Tests 958 to 960. Planted bugs caught: 2 of 2, the hang only after a test of its own, with both cleaners starting at the same instant.
+
+### `waiting-rows` (Dec 13 2026)
+
+- `grid.append([0, 0])` then `[1.5, 2]`, and the same for tuples, rows inside rows and replaced ones; the user's choice the session before.
+- A tuple's parts have types of their own, so "waiting or settled" wasn't enough: a list now knows its elements part by part, and `(0, y)` settles only the second. Settling on the first tuple with a typed part was dropped: `path.append((0, y))` is how a path starts, and its next `(0.5, y)` would have been an error.
+- `[[]]` was refused before its written type was looked at; it now waits for one as `[]` does.
+- Found: `[(0, 1.5), (1.5, 0)]` in one literal is refused, as a literal takes one of its elements' types; on the roadmap.
+- The design's `lists.md` was full, so printing moved to `list-printing.md`.
+- Planted bugs caught: 9 of 9, after one that changed a type was replaced; 200 random programs, now with waiting grids, print what Python prints.

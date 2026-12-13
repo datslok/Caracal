@@ -68,11 +68,13 @@ Operand BodyChecker::list(base::Span closeSpan) {
             broken = broken.value_or(*told);
         }
     }
-    if (!broken && std::ranges::all_of(elements, isEmptyList)) {
-        broken = isValue(elements.front()).error();
-    }
     if (broken) {
         return Operand::broken(*broken, span);
+    }
+    // `[[]]` has no type alone either, and takes the one it meets.
+    if (std::ranges::all_of(elements, isEmptyList)) {
+        return {
+            .kind = OperandKind::writtenList, .span = span, .type = Type::nothing, .writtenParts = std::move(elements)};
     }
     // Those with a type of their own first, as theirs may be the one shared.
     std::vector<const Operand*> typedFirst;

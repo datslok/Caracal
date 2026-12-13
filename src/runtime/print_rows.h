@@ -1,7 +1,7 @@
 #pragma once
 
 /*
- * Printing a list of tuples, structs or lists (docs/design/lists.md): on one line if it fits in listLineWidth
+ * Printing a list of tuples, structs or lists (docs/design/list-printing.md): on one line if it fits in listLineWidth
  * characters, otherwise an element a line; past rowSummaryPast elements a summary, unless all of it is asked for. The
  * compiler makes one function per element type, which gathers an element's text through the functions below
  * (src/lower/element_printers.h); the layout and the writing are here, the same for every type.

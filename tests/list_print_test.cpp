@@ -4,8 +4,8 @@
 
 #include <string>
 
-// Printing a list (docs/design/lists.md): as written, `[1, 2, 3]`; past 1000 elements a summary, its first and last 3
-// and its length; `all = true` for every element. Messages: tests/messages/check/fail_print_options.car.
+// Printing a list (docs/design/list-printing.md): as written, `[1, 2, 3]`; past 1000 elements a summary, its first and
+// last 3 and its length; `all = true` for every element. Messages: tests/messages/check/fail_print_options.car.
 
 namespace {
 
