@@ -1493,7 +1493,8 @@ private:
     bool mayHold(const ListPlace& outer, const ListPlace& inner);
     diagnostics::Reported reportPickedLook(std::uint32_t local, base::Span span, std::string_view changer);
     diagnostics::Reported reportPickedMoved(std::uint32_t local, const Operand& list);
-    std::expected<void, ErrorCause> refuseIfCheckUnknown(std::uint32_t local, base::Span span);
+    void checkPicked(std::uint32_t local, base::Span at);
+    bool liesInChecked(const Place& place, base::Span at);
     diagnostics::Reported reportNotAfterIf(const Partial& partial, std::string_view name, base::Span span);
     std::uint32_t nextInstruction();
     void noteNamed(std::uint32_t local, base::Span span);

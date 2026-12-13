@@ -195,6 +195,9 @@ enum class Op : std::uint8_t {
     clearList,
     // Gives the list in the local `first` the smallest block holding its elements, none if empty, at `at`.
     shrinkList,
+    // Whether the look `first`, picked by an `if`, lies where the look `second` did, in the branch that ran
+    // (Local::pickedAs); a bool. Where it is true, what that branch worked out may be used again.
+    isPicked,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,
     elseStart,

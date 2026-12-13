@@ -10,6 +10,7 @@
 
 namespace check {
 
+using program::Op;
 using program::Type;
 
 // The name after the `if`, `locals` being each branch's.
@@ -155,34 +156,38 @@ diagnostics::Reported BodyChecker::reportPickedMoved(std::uint32_t local, const 
           .fix = diagnostics::Fix{.edits = {{.span = after, .text = ".copy()"}}}}});
 }
 
-// A struct's checks run after each change inside it, but which struct the `if` picked from is known only as the program
-// runs.
-std::expected<void, ErrorCause> BodyChecker::refuseIfCheckUnknown(std::uint32_t local, base::Span span) {
+// What the look an `if` picked lies in is checked, as after any change in it (checkChanged): of each branch's place,
+// only where that branch ran. Emits nothing for a branch whose place no struct with checks holds.
+void BodyChecker::checkPicked(std::uint32_t local, base::Span at) {
     if (!pickedLooks.contains(local)) {
-        return {};
+        return;
     }
-    for (const ListPlace& place : everyPlace(ListPlace{.variable = local})) {
-        const program::Local root = body().locals[program::LocalId{.value = place.variable}];
-        if (root.byAddress) {
+    for (const std::uint32_t branch : pickedFrom(local)) {
+        const Place place = looks.at(branch);
+        if (!liesInChecked(place, at)) {
             continue;
         }
-        Type type = root.type;
-        for (const std::uint32_t step : place.path) {
-            if (checksOf(type, span)) {
-                const base::NameId name = body().locals[program::LocalId{.value = local}].name;
-                const std::string changing =
-                    std::format("changing `{}` after the `if` on line {} isn't built yet", context.names.text(name),
-                                context.lineOf(pickedLooks.at(local).ifAt));
-                const std::string why = std::format(", as it may lie in a `{}`, whose checks must run",
-                                                    context.names.text(context.program.types.shape(type).structName));
-                return std::unexpected(context.reportError(diagnostics::Kind::notBuiltYet, span, changing + why,
-                                                           {{.text = "change it inside each branch"}}));
-            }
-            const program::BuiltType& shape = context.program.types.shape(type);
-            type = step == ListPlace::anElement ? shape.element : shape.parts[step];
-        }
+        const program::InstructionId ran =
+            emit({.op = Op::isPicked, .type = Type::boolean, .first = local, .second = branch});
+        emit({.op = Op::ifStart, .first = ran.value});
+        checkChanged(place.local, place.path, false, at);
+        emit({.op = Op::ifEnd});
     }
-    return {};
+}
+
+// Whether a struct with checks holds the place, or may; not one reached through a `mut` parameter, its caller's to
+// check.
+bool BodyChecker::liesInChecked(const Place& place, base::Span at) {
+    return std::ranges::any_of(everyPlace(placeOfPart(place)), [&](const ListPlace& one) {
+        const program::Local root = body().locals[program::LocalId{.value = one.variable}];
+        Type type = root.type;
+        return !root.byAddress && std::ranges::any_of(one.path, [&](std::uint32_t step) {
+            const Type whole = type;
+            const program::BuiltType& shape = context.program.types.shape(whole);
+            type = step == ListPlace::anElement ? shape.element : shape.parts[step];
+            return checksOf(whole, at).has_value();
+        });
+    });
 }
 
 // Why a name from an `if`'s branches isn't there after it.

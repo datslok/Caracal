@@ -99,6 +99,8 @@ const char* opName(Op op) {
         return "call";
     case Op::print:
         return "print";
+    case Op::isPicked:
+        return "isPicked";
     case Op::checkHolds:
         return "checkHolds";
     case Op::printOption:
@@ -225,6 +227,9 @@ std::vector<std::string> programText(const program::Program& program, const base
             break;
         case Op::writeLocal:
             line += std::format(" {} {}", local(instruction.first), value(instruction.second));
+            break;
+        case Op::isPicked:
+            line += std::format(" {} {}", local(instruction.first), local(instruction.second));
             break;
         case Op::readPlace:
         case Op::takePlace:

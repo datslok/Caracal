@@ -1157,9 +1157,6 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
     case LocalRole::variable:
         break;
     }
-    if (const std::expected<void, ErrorCause> fine = refuseIfCheckUnknown(local, target.span); !fine) {
-        return std::unexpected(fine.error());
-    }
     return local;
 }
 

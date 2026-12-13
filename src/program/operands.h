@@ -25,6 +25,7 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::takeLocal:
     case Op::takePlace:
     case Op::lookAtPart:
+    case Op::isPicked:
     case Op::readPlace:
     case Op::addressOf:
     case Op::choiceElse:

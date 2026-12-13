@@ -5,8 +5,11 @@
 #include "runtime/runtime.h"
 
 #include <llvm/IR/Constants.h>
+#include <llvm/IR/Dominators.h>
+#include <llvm/IR/InstIterator.h>
 #include <llvm/IR/Instructions.h>
 #include <llvm/IR/MDBuilder.h>
+#include <llvm/Transforms/Utils/Local.h>
 
 #include <algorithm>
 #include <format>
@@ -103,6 +106,11 @@ void BodyLowerer::lower() {
             pickedSlots[picked->value] = builder.CreateAlloca(builder.getPtrTy());
         }
     }
+    for (const program::Instruction& instruction : function.instructions) {
+        if (instruction.op == Op::isPicked && !pickedBranches.contains(instruction.first)) {
+            pickedBranches.emplace(instruction.first, builder.CreateAlloca(builder.getInt32Ty()));
+        }
+    }
     for (const program::LastUse& empty : lastUses.empty) {
         const std::uint32_t made = empty.owner.made.value;
         if (!empty.owner.local && !namelessSlots.contains(made)) {
@@ -126,6 +134,24 @@ void BodyLowerer::lower() {
         endPlaces();
     }
     finish();
+    if (!pickedBranches.empty()) {
+        keepForAfterBranches();
+    }
+}
+
+// Checks run after an `if` (Op::isPicked) use again what its branch worked out, a place in a list or a position: each
+// such value is kept in the frame, as the code after the `if` is also reached without it.
+void BodyLowerer::keepForAfterBranches() {
+    const llvm::DominatorTree reaches(*target);
+    std::vector<llvm::Instruction*> kept;
+    for (llvm::Instruction& value : llvm::instructions(*target)) {
+        if (std::ranges::any_of(value.uses(), [&](const llvm::Use& use) { return !reaches.dominates(&value, use); })) {
+            kept.push_back(&value);
+        }
+    }
+    for (llvm::Instruction* value : kept) {
+        llvm::DemoteRegToStack(*value);
+    }
 }
 
 bool BodyLowerer::givenByAddress(std::uint32_t local) const {
@@ -308,6 +334,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         slots[instruction.first] = placeOf(instruction.second, instruction.third);
         pick(instruction.first);
         return nullptr;
+    case Op::isPicked:
+        return builder.CreateICmpEQ(builder.CreateLoad(builder.getInt32Ty(), pickedBranches.at(instruction.first)),
+                                    builder.getInt32(instruction.second));
     case Op::appendToList:
         appendToList(instruction);
         return nullptr;
@@ -1581,6 +1610,9 @@ void BodyLowerer::pick(std::uint32_t local) {
     const program::LocalId storage = function.locals[program::LocalId{.value = local}].storage;
     for (std::optional<program::LocalId> into = pickedAs(storage); into; into = pickedAs(*into)) {
         builder.CreateStore(slots[local], pickedSlots[into->value]);
+        if (const auto branch = pickedBranches.find(into->value); branch != pickedBranches.end()) {
+            builder.CreateStore(builder.getInt32(storage.value), branch->second);
+        }
     }
 }
 

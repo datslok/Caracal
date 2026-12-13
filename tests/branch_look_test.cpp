@@ -465,6 +465,38 @@ for n in 0 ..< 4:
 )");
 }
 
+// Looked into after an earlier `if` picked it, its own struct without a check: the one around it is still checked.
+TEST(aPartOfAPickedLookIsCheckedByTheStructAround) {
+    const ProgramRun run = buildAndRun("branchCheckAround", R"(Ends := struct
+    low: f64
+    high: f64
+
+Box := struct
+    ends: Ends
+    check ends.low <= ends.high
+
+boxes := [Box(Ends(1, 2)), Box(Ends(3, 4))]
+if len(boxes) > 5:
+    ends := mut boxes[0].ends
+else:
+    ends := mut boxes[1].ends
+if len(boxes) > 5:
+    end := mut ends.low
+else:
+    end := mut ends.high
+end = 3.5
+print(boxes[1].ends.high)
+end = 2
+print(end)
+)");
+    CHECK_EQUAL(run.output, "3.5\n");
+    CHECK_EQUAL(run.errors, R"(error at run time: check failed: ends.low <= ends.high
+ --> program.car:7:11 in Box.check
+called from program.car:20:1
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+}
+
 // A broken check stops the program at the line changing the look, whichever way it is changed.
 TEST(aBrokenCheckOfAPickedStructStopsThere) {
     const auto errorsOf = [](const std::string& testName, const std::string& change) {
@@ -494,7 +526,7 @@ else:
     };
     const std::string most = R"(error at run time: check failed: len(speeds) <= most
  --> program.car:4:11 in Ship.check
-called from program.car:21:8
+called from program.car:21:1
 )";
     const std::string first = R"(error at run time: check failed: speeds[0] >= 0
  --> program.car:5:11 in Ship.check
