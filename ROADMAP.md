@@ -456,7 +456,18 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Lists of such structs and tuples, with looks at their elements; the random programs make them
         - [x] Fix: `print(xs, [xs])` printed `[]`, the list moved before it was read; now an error
         - [x] Planted bugs, each caught by the tests
-    - [ ] A look named in every branch of an `if` and used after it, refused as not built so far (memory.md)
+    - [x] A look named in every branch of an `if` and used after it (memory.md): `if-looks`
+        - [x] Decided: where one branch has a list of its own, the name only reads after the `if`
+        - [x] Tests: places picked, read and changed; nested `if`s, loops, fields, own lists freed; the messages
+        - [x] Fix: a list named in every branch of nested `if`s, the inner one not in the first, was freed twice
+        - [x] Looks in every branch: read after it, changed if every branch says `mut`, every place protected
+        - [x] A list of its own in one branch, freed after the name's last use
+        - [x] Fix: a choice of an element of a list only one side makes, `[p][0] if c else q`, crashed the compiler
+        - [x] Fix: a name whose line is wrong in one branch was told again after the `if`, as of two types (checker.md)
+        - [x] Changed after the `if` where a struct with a `check` may hold the place: the checks of the one picked run
+        - [x] The random programs make them; planted bugs, each caught by the tests
+    - [ ] Decide: `w := []` in a branch, its type known only from another branch or after the `if`; refused now
+    - [ ] The same on one line, `row := grid[0] if c else grid[1]`
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)

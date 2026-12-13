@@ -5,8 +5,11 @@
 #include "runtime/runtime.h"
 
 #include <llvm/IR/Constants.h>
+#include <llvm/IR/Dominators.h>
+#include <llvm/IR/InstIterator.h>
 #include <llvm/IR/Instructions.h>
 #include <llvm/IR/MDBuilder.h>
+#include <llvm/Transforms/Utils/Local.h>
 
 #include <algorithm>
 #include <format>
@@ -96,6 +99,24 @@ void BodyLowerer::lower() {
     for (std::uint32_t index = 0; index < function.locals.size(); ++index) {
         slots[index] = slots[function.locals[program::LocalId{.value = index}].storage.value];
     }
+    pickedSlots.assign(function.locals.size(), nullptr);
+    for (std::uint32_t index = 0; index < function.locals.size(); ++index) {
+        if (const std::optional<program::LocalId> picked = function.locals[program::LocalId{.value = index}].pickedAs;
+            picked && !pickedSlots[picked->value]) {
+            pickedSlots[picked->value] = builder.CreateAlloca(builder.getPtrTy());
+        }
+    }
+    for (const program::Instruction& instruction : function.instructions) {
+        if (instruction.op == Op::isPicked && !pickedBranches.contains(instruction.first)) {
+            pickedBranches.emplace(instruction.first, builder.CreateAlloca(builder.getInt32Ty()));
+        }
+    }
+    for (const program::LastUse& empty : lastUses.empty) {
+        const std::uint32_t made = empty.owner.made.value;
+        if (!empty.owner.local && !namelessSlots.contains(made)) {
+            namelessSlots.emplace(made, builder.CreateAlloca(parts.types.inMemory(typeOfValue(made))));
+        }
+    }
     for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
         if (!givenByAddress(parameter)) {
             const Type type = function.locals[program::LocalId{.value = parameter}].type;
@@ -104,6 +125,8 @@ void BodyLowerer::lower() {
     }
     for (current = 0; current < function.instructions.size(); ++current) {
         values[current] = lowerInstruction(function.instructions[program::InstructionId{.value = current}]);
+        keepNameless();
+        leaveEmpty();
         // A return has freed its own, before the function left.
         if (function.instructions[program::InstructionId{.value = current}].op != Op::returnValue) {
             freeLists(lastUses.after, current);
@@ -111,6 +134,24 @@ void BodyLowerer::lower() {
         endPlaces();
     }
     finish();
+    if (!pickedBranches.empty()) {
+        keepForAfterBranches();
+    }
+}
+
+// Checks run after an `if` (Op::isPicked) use again what its branch worked out, a place in a list or a position: each
+// such value is kept in the frame, as the code after the `if` is also reached without it.
+void BodyLowerer::keepForAfterBranches() {
+    const llvm::DominatorTree reaches(*target);
+    std::vector<llvm::Instruction*> kept;
+    for (llvm::Instruction& value : llvm::instructions(*target)) {
+        if (std::ranges::any_of(value.uses(), [&](const llvm::Use& use) { return !reaches.dominates(&value, use); })) {
+            kept.push_back(&value);
+        }
+    }
+    for (llvm::Instruction* value : kept) {
+        llvm::DemoteRegToStack(*value);
+    }
 }
 
 bool BodyLowerer::givenByAddress(std::uint32_t local) const {
@@ -210,6 +251,7 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
             storeKept(instruction.second, slotOf(instruction.first));
         } else {
             store(valueOf(instruction.second), typeOfValue(instruction.second), slotOf(instruction.first));
+            pick(instruction.first);
         }
         return nullptr;
     case Op::readPlace:
@@ -286,10 +328,15 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return nullptr;
     case Op::lookAtElement:
         slots[instruction.first] = elementAddress(instruction.second, instruction.third, instruction.at);
+        pick(instruction.first);
         return nullptr;
     case Op::lookAtPart:
         slots[instruction.first] = placeOf(instruction.second, instruction.third);
+        pick(instruction.first);
         return nullptr;
+    case Op::isPicked:
+        return builder.CreateICmpEQ(builder.CreateLoad(builder.getInt32Ty(), pickedBranches.at(instruction.first)),
+                                    builder.getInt32(instruction.second));
     case Op::appendToList:
         appendToList(instruction);
         return nullptr;
@@ -1152,8 +1199,32 @@ void BodyLowerer::freeLists(const std::vector<program::LastUse>& uses, std::uint
 
 void BodyLowerer::freeList(const program::ListOwner& owner) {
     const Type type = owner.local ? function.locals[*owner.local].type : typeOfValue(owner.made.value);
-    parts.listFreeing.free(builder, owner.local ? lyingAt(slotOf(owner.local->value), type) : valueOf(owner.made.value),
-                           type);
+    llvm::Value* place = slotOfList(owner);
+    parts.listFreeing.free(builder, place ? lyingAt(place, type) : valueOf(owner.made.value), type);
+}
+
+// Where the list is kept, none for a nameless one that is only a value.
+llvm::Value* BodyLowerer::slotOfList(const program::ListOwner& owner) {
+    if (owner.local) {
+        return slotOf(owner.local->value);
+    }
+    const auto kept = namelessSlots.find(owner.made.value);
+    return kept == namelessSlots.end() ? nullptr : kept->second;
+}
+
+void BodyLowerer::keepNameless() {
+    if (const auto kept = namelessSlots.find(current); kept != namelessSlots.end()) {
+        store(valueOf(current), typeOfValue(current), kept->second);
+    }
+}
+
+// The current instruction starts a way that doesn't make these lists.
+void BodyLowerer::leaveEmpty() {
+    for (const program::LastUse& empty : std::ranges::equal_range(
+             lastUses.empty, current, {}, [](const program::LastUse& use) { return use.at.value; })) {
+        const program::ListOwner& owner = empty.owner;
+        emptyLists(slotOfList(owner), owner.local ? function.locals[*owner.local].type : typeOfValue(owner.made.value));
+    }
 }
 
 // A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or
@@ -1528,8 +1599,21 @@ llvm::Value* BodyLowerer::valueOf(std::uint32_t instruction) const {
     return values[instruction];
 }
 
-llvm::Value* BodyLowerer::slotOf(std::uint32_t local) const {
-    return slots[local];
+llvm::Value* BodyLowerer::slotOf(std::uint32_t local) {
+    llvm::Value* picked = pickedSlots[local];
+    return picked ? builder.CreateLoad(builder.getPtrTy(), picked) : slots[local];
+}
+
+// Where the local lies, for the look its name is after the `if`s whose branch this is.
+void BodyLowerer::pick(std::uint32_t local) {
+    const auto pickedAs = [&](program::LocalId from) { return function.locals[from].pickedAs; };
+    const program::LocalId storage = function.locals[program::LocalId{.value = local}].storage;
+    for (std::optional<program::LocalId> into = pickedAs(storage); into; into = pickedAs(*into)) {
+        builder.CreateStore(slots[local], pickedSlots[into->value]);
+        if (const auto branch = pickedBranches.find(into->value); branch != pickedBranches.end()) {
+            builder.CreateStore(builder.getInt32(storage.value), branch->second);
+        }
+    }
 }
 
 // The address of a part of a local, its path in Program::paths.

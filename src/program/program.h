@@ -195,6 +195,9 @@ enum class Op : std::uint8_t {
     clearList,
     // Gives the list in the local `first` the smallest block holding its elements, none if empty, at `at`.
     shrinkList,
+    // Whether the look `first`, picked by an `if`, lies where the look `second` did, in the branch that ran
+    // (Local::pickedAs); a bool. Where it is true, what that branch worked out may be used again.
+    isPicked,
     // Blocks. `if`: ifStart (`first` the condition), the instructions, optionally elseStart and more, then ifEnd.
     ifStart,
     elseStart,
@@ -261,6 +264,9 @@ struct Local {
     // A list's element or a variable's part, where it lies, from its lookAtElement, lookAtPart or forStart on; or the
     // name of a look at a field, which no instruction uses.
     bool isLook = false;
+    // Named in one branch of an `if`, a look in another at least: the look the name is after the `if`, which lies where
+    // this one does if its branch ran (docs/architecture/looks.md). On the local whose storage it is.
+    std::optional<LocalId> pickedAs = std::nullopt;
 };
 
 struct Function {

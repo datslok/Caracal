@@ -19,7 +19,7 @@ std::string ownerText(const program::ListOwner& owner) {
 }
 
 // Each free as the instruction it follows and what it frees, `3: print %2 | L0`; one on the path that skips a right
-// side or an `if` without an `else` as `skipping 3: … | L0`.
+// side or an `if` without an `else` as `skipping 3: … | L0`, and a way leaving a list empty as `empty from 3: … | L0`.
 Lines frees(const std::string& source, std::string_view functionName = "script") {
     const std::unique_ptr<FrontEnd> front = runFrontEnd(source);
     REQUIRE(front->collector.empty());
@@ -39,6 +39,9 @@ Lines frees(const std::string& source, std::string_view functionName = "script")
     }
     for (const program::LastUse& last : found.whenSkipped) {
         lines.push_back(std::format("skipping {} | {}", text[last.at.value], ownerText(last.owner)));
+    }
+    for (const program::LastUse& empty : found.empty) {
+        lines.push_back(std::format("empty from {} | {}", text[empty.at.value], ownerText(empty.owner)));
     }
     return lines;
 }
@@ -293,6 +296,76 @@ for i in 0 ..< 10000:
 print(total)
 )"),
                 "50070000.0\n");
+}
+
+// A list made in one branch is freed once, after the `if`; the other branch leaves it empty, and only that one.
+TEST(aListMadeInOneBranchIsLeftEmptyInTheOther) {
+    CHECK_EQUAL(frees(R"(grid := [[1.5]]
+if len(grid) > 1:
+    row := grid[0]
+else:
+    row := [2.5]
+print(row)
+)"),
+                (Lines{"19: print %18 | L0", "19: print %18 | L2", "empty from 8: ifStart %7 | L2"}));
+}
+
+// A choice's value may lie in a list only one side made, freed once the value is done with, whichever side ran.
+TEST(aListOnlyOneSideOfAChoiceMakesIsFreed) {
+    CHECK_EQUAL(outputAtEveryLimit("choiceListOneSide", R"(Big := struct
+    a: f64
+    b: f64
+    c: f64
+
+kept := Big(1, 2, 3)
+for n in 0 ..< 3:
+    print([Big(n -> f64, 5, 6)][0] if n % 2 == 0 else kept)
+    print(kept if n % 2 == 0 else [Big(n -> f64, 5, 6)][0])
+    big := [Big(n -> f64, 7, 8)][0] if n == 1 else [Big(n -> f64, 9, 10)][0]
+    print(big)
+)"),
+                R"(Big(a = 0.0, b = 5.0, c = 6.0)
+Big(a = 1.0, b = 2.0, c = 3.0)
+Big(a = 0.0, b = 9.0, c = 10.0)
+Big(a = 1.0, b = 2.0, c = 3.0)
+Big(a = 1.0, b = 5.0, c = 6.0)
+Big(a = 1.0, b = 7.0, c = 8.0)
+Big(a = 2.0, b = 5.0, c = 6.0)
+Big(a = 1.0, b = 2.0, c = 3.0)
+Big(a = 2.0, b = 9.0, c = 10.0)
+)");
+}
+
+// The branches of nested `if`s name one variable, whichever of them holds the inner `if`.
+TEST(aListNamedInNestedIfsIsFreedOnce) {
+    CHECK_EQUAL(cleanOutput("freeNestedIfs", R"(for n in 0 ..< 5:
+    if n == 0:
+        row := [1.5]
+    else:
+        if n == 1:
+            row := [2.5]
+        else:
+            if n == 2:
+                row := [3.5]
+            else:
+                row := [4.5]
+    row.append(9)
+    moved := row
+    if n < 3:
+        if n < 2:
+            row = [5.5]
+        else:
+            row = moved.copy()
+    else:
+        row = [6.5]
+    print(n, moved, row)
+)"),
+                R"(0 [1.5, 9.0] [5.5]
+1 [2.5, 9.0] [5.5]
+2 [3.5, 9.0] [3.5, 9.0]
+3 [4.5, 9.0] [6.5]
+4 [4.5, 9.0] [6.5]
+)");
 }
 
 // A plain heap frees them too, and a program built without freeing runs the same until its report.

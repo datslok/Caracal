@@ -197,6 +197,7 @@ void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint3
     if (const auto holder = lookHolders.find(local); holder != lookHolders.end()) {
         checkHolder(Operand(holder->second), at);
     }
+    checkPicked(local, at);
 }
 
 // A list, or a part holding one, changed inside: the structs it lies in are checked, as for any change in them. Costs

@@ -1,0 +1,55 @@
+# A look named in every branch of an `if`: what it can't do after it, beside changing (fail_branch_looks.car).
+Span := struct
+    low: f64
+    high: f64
+    check low <= high
+
+both(a: mut f64, b: mut f64) := a, b = b, a
+grid := [[1.5], [2.5]]
+xs := [1.5]
+span := Span(1, 2)
+if len(xs) > 1:
+    edge := mut span.low
+else:
+    edge := mut xs[0]
+print(edge)
+# message at 12: not-built-yet: one call changing two elements of one list isn't built yet (5)
+both(edge, xs[0])
+pair := (1.5, 2.5)
+if len(xs) > 1:
+    part := mut pair[0]
+else:
+    part := mut pair[1]
+# message at 12: mut-overlap: `both` changes both `a` and `b`, but here both may be the same place (7)
+both(part, pair[1])
+if len(xs) > 1:
+    line := grid[0]
+else:
+    line := mut grid[1]
+# message at 1: look-cant-change: `line` can't change after the `if` on line 23: in one branch it only looks at `grid[0]` (4)
+# help: to change the one picked, write `mut` in every branch: `line := mut grid[0]`
+# fix maybe: 24:13 (0) "mut "
+line.append(1)
+# message at 10: moved-out-of-list: `line` only looks at `grid[0]` in one branch of the `if` on line 23, so it can't be moved (4)
+# help: copy it: `line.copy()`
+# fix maybe: 14 (0) ".copy()"
+kept := [line]
+whole := [1, 2]
+if len(xs) > 1:
+    item := mut whole[0]
+else:
+    item := mut xs[0]
+# message at 7: defined-in-some-branches: `item` has a different type in each branch of the `if` on line 30, so it doesn't live on after it (4)
+print(item)
+if len(xs) > 1:
+    looped := mut grid[0]
+else:
+    looped := mut grid[1]
+for y in looped:
+    # message at 5: resized-in-loop: `grid` can't change size while the loop on line 39 runs over `looped` (12)
+    # help: add the new elements to another list, and append them after the loop
+    grid.clear()
+    # message at 5: resized-in-loop: `looped` can't change size while the loop on line 39 runs over it (16)
+    # help: add the new elements to another list, and append them after the loop
+    # help: to visit the new elements too, loop by position, as in `while i < len(looped)`
+    looped.append(y)

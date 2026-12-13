@@ -333,25 +333,7 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         return number;
     }
     case BindingKind::partial: {
-        const Partial& partial = context.scopes.partial(binding.id);
-        const std::uint32_t line = context.lineOf(partial.ifAt);
-        const std::string_view text = context.names.text(name);
-        if (partial.isLook) {
-            return Operand::broken(
-                context.reportError(
-                    diagnostics::Kind::notBuiltYet, span,
-                    std::format(
-                        "using `{}`, a look named in the branches of the `if` on line {}, after it isn't built " "yet",
-                        text, line),
-                    {{.text = "choose the position first, as in `ps[i if c else j]`"}}),
-                span);
-        }
-        const std::string where =
-            partial.typesDiffer
-                ? std::format("`{}` has a different type in each branch of the `if` on line {}", text, line)
-                : std::format("`{}` is defined only in some branches of the `if` on line {}", text, line);
-        return Operand::broken(context.reportError(diagnostics::Kind::definedInSomeBranches, span,
-                                                   where + ", so it doesn't live on after it"),
+        return Operand::broken(reportNotAfterIf(context.scopes.partial(binding.id), context.names.text(name), span),
                                span);
     }
     case BindingKind::broken:

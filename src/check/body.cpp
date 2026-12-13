@@ -451,8 +451,9 @@ void BodyChecker::visit(std::uint32_t node) {
     case parse::NodeKind::definition: {
         const Operand value = asValue(pop());
         const Operand binding = pop();
-        if (context.tokens.tokens[{.value = context.node(node).token.value + 1}].kind() == lex::TokenKind::mutKeyword) {
-            defineLook(binding, value);
+        const lex::TokenIndex next = {.value = context.node(node).token.value + 1};
+        if (context.tokens.tokens[next].kind() == lex::TokenKind::mutKeyword) {
+            defineLook(binding, value, context.spanOf(next).start);
             return;
         }
         define(binding, value, std::nullopt);
@@ -667,7 +668,8 @@ void BodyChecker::endBlock() {
 /*
  * The `if` ends. A name defined in every branch with one type lives on after it as one variable, every branch's
  * local sharing the first's storage (docs/design/syntax.md); a name defined in only some, or with different types,
- * stays behind with the reason, for the message if it is used.
+ * stays behind with the reason, for the message if it is used. One whose line is wrong in a branch, which has been
+ * told, stays wrong after it, so its uses are silent.
  */
 void BodyChecker::endIf() {
     const Frame frame = frames.back();
@@ -675,21 +677,30 @@ void BodyChecker::endIf() {
     for (std::uint32_t index = 0; index <= frame.nestedIfs; ++index) {
         emit({.op = Op::ifEnd});
     }
+    const auto isVariable = [](const Binding& binding) {
+        return binding.kind == BindingKind::local || binding.kind == BindingKind::broken;
+    };
     std::vector<base::NameId> seen;
     for (const auto& branch : frame.branches) {
         for (const auto& [name, binding] : branch) {
-            if (binding.kind != BindingKind::local || std::ranges::find(seen, name) != seen.end()) {
+            if (!isVariable(binding) || std::ranges::find(seen, name) != seen.end()) {
                 continue;
             }
             seen.push_back(name);
+            std::size_t namedIn = 0;
+            std::optional<Binding> wrong;
             std::vector<program::LocalId> locals;
             bool typesDiffer = false;
             bool anyLook = false;
             for (const auto& other : frame.branches) {
-                const auto found = std::ranges::find_if(other, [&](const auto& entry) {
-                    return entry.first == name && entry.second.kind == BindingKind::local;
-                });
+                const auto found = std::ranges::find_if(
+                    other, [&](const auto& entry) { return entry.first == name && isVariable(entry.second); });
                 if (found == other.end()) {
+                    continue;
+                }
+                ++namedIn;
+                if (found->second.kind == BindingKind::broken || brokenLocals.contains(found->second.id)) {
+                    wrong = found->second;
                     continue;
                 }
                 const program::LocalId local{.value = found->second.id};
@@ -698,7 +709,11 @@ void BodyChecker::endIf() {
                 anyLook = anyLook || looks.contains(local.value);
                 locals.push_back(local);
             }
-            const bool everywhere = frame.hasElse && locals.size() == frame.branches.size();
+            const bool everywhere = frame.hasElse && namedIn == frame.branches.size();
+            if (everywhere && wrong) {
+                context.scopes.define(name, *wrong);
+                continue;
+            }
             if (everywhere && !typesDiffer && !anyLook) {
                 for (const program::LocalId local : locals) {
                     body().locals[local].storage = locals.front();
@@ -706,12 +721,27 @@ void BodyChecker::endIf() {
                 context.scopes.define(name, binding);
                 continue;
             }
-            const std::uint32_t partial = context.scopes.addPartial(
-                {.ifAt = frame.at, .typesDiffer = everywhere && typesDiffer, .isLook = everywhere && !typesDiffer});
+            if (everywhere && !typesDiffer) {
+                pickLook(name, frame, locals, binding);
+                continue;
+            }
+            const std::uint32_t partial =
+                context.scopes.addPartial({.ifAt = frame.at, .typesDiffer = everywhere && typesDiffer});
             context.scopes.define(name, {.kind = BindingKind::partial, .id = partial, .definedAt = binding.definedAt});
         }
     }
     statementReturns(frame.hasElse && frame.allBranchesReturn);
+}
+
+// An inner `if`'s branches point to its first one, which may itself point to an outer `if`'s first: each is pointed
+// straight to the last, as what reads the finished body follows one step. That one always comes earlier, so one pass
+// is enough.
+void BodyChecker::shareStorage() {
+    auto& locals = body().locals;
+    for (std::uint32_t index = 0; index < locals.size(); ++index) {
+        program::LocalId& storage = locals[program::LocalId{.value = index}].storage;
+        storage = locals[storage].storage;
+    }
 }
 
 // What a `for` loop's variable is: a list's elements, the whole numbers of an interval, or a range's points, in its
@@ -770,9 +800,9 @@ std::uint32_t BodyChecker::loopLocal(TypeRead element, bool ignored) {
 
 // The open loop running over the list, or over one inside it, if there is one. Two lists inside one list count as the
 // same, as which they are is known only when the program runs.
-const BodyChecker::Frame* BodyChecker::loopOver(const ListPlace& list) const {
+const BodyChecker::Frame* BodyChecker::loopOver(const ListPlace& list) {
     const auto looping = std::ranges::find_if(
-        frames, [&](const Frame& frame) { return frame.loopedList && list.holds(*frame.loopedList); });
+        frames, [&](const Frame& frame) { return frame.loopedList && mayHold(list, *frame.loopedList); });
     return looping == frames.end() ? nullptr : &*looping;
 }
 
@@ -797,7 +827,8 @@ std::expected<void, ErrorCause> BodyChecker::refuseIfLooped(const ListPlace& lis
     const std::string name = nameOfPlace(list);
     std::vector<diagnostics::Help> help = {
         {.text = "add the new elements to another list, and append them after the loop"}};
-    if (!loop->loopedList->inList()) {
+    // A look an `if` picked may be looped over instead, where no position of this list is one.
+    if (!loop->loopedList->inList() && loop->loopedList->variable == list.variable) {
         help.push_back(
             {.text = std::format("to visit the new elements too, loop by position, as in `while i < len({})`", name)});
     }
@@ -1253,6 +1284,7 @@ void BodyChecker::finish() {
             body().parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());
         }
     }
+    shareStorage();
     checkLooks();
     warnOfChangesSinceMade();
     context.scopes.close();

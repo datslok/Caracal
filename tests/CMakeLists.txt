@@ -41,6 +41,7 @@ add_executable(tests
     list_in_struct_test.cpp
     list_print_test.cpp
     look_test.cpp
+    branch_look_test.cpp
     list_freeing_test.cpp
     list_test.cpp
     waiting_rows_test.cpp

@@ -166,6 +166,9 @@ private:
     // Frees the lists among `uses` whose last use is the current instruction, or the one given.
     void freeLists(const std::vector<program::LastUse>& uses, std::uint32_t at);
     void freeList(const program::ListOwner& owner);
+    llvm::Value* slotOfList(const program::ListOwner& owner);
+    void leaveEmpty();
+    void keepNameless();
     bool freesWhenSkipped(std::uint32_t at) const;
     // A value's layout: the options' values, null for one not given, and the character after it, 0 for none.
     struct PrintedAs {
@@ -216,7 +219,9 @@ private:
     // Puts the block at the function's end and continues there.
     void enter(llvm::BasicBlock* block);
     llvm::Value* valueOf(std::uint32_t instruction) const;
-    llvm::Value* slotOf(std::uint32_t local) const;
+    llvm::Value* slotOf(std::uint32_t local);
+    void pick(std::uint32_t local);
+    void keepForAfterBranches();
     llvm::Value* placeOf(std::uint32_t local, std::uint32_t path);
     program::Type operandType(const program::Instruction& instruction) const;
     program::Type typeOfValue(std::uint32_t instruction) const;
@@ -232,6 +237,13 @@ private:
     llvm::IRBuilder<> builder;
     std::vector<llvm::Value*> values;
     std::vector<llvm::Value*> slots;
+    // Of a look picked by an `if` (Local::pickedAs): where its address is kept, which each branch stores.
+    std::vector<llvm::Value*> pickedSlots;
+    // Of one that an Op::isPicked asks about: where the branch's look it lies at is kept, by its local's number.
+    std::map<std::uint32_t, llvm::Value*> pickedBranches;
+    // Of a nameless list made on one way only and freed where both have met (LastUses::empty), by the instruction
+    // making it: where it is kept, as its value isn't there on the other way.
+    std::map<std::uint32_t, llvm::Value*> namelessSlots;
     LargeValues largeValues;
     program::LastUses lastUses;
     // 1 when a large result's place comes before the parameters.

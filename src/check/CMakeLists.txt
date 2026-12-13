@@ -19,6 +19,7 @@ add_library(check STATIC
     clamp.cpp
     lists.cpp
     looks.cpp
+    branch_looks.cpp
     moves.cpp
     maths.cpp
     methods.cpp

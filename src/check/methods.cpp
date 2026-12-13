@@ -111,27 +111,32 @@ std::expected<void, ErrorCause> BodyChecker::mutArgumentsApart(const FunctionInf
             continue;
         }
         for (const auto& [earlier, other] : changed) {
-            const std::optional<std::uint32_t> list = listChanged(argument);
+            const std::vector<std::uint32_t> lists = listsChanged(argument);
             const bool sameElement =
                 !elementPlace(argument) && !elementPlace(*other) && placeOf(argument).local == placeOf(*other).local;
-            if (!sameElement && list) {
-                if (listChanged(*other) != list) {
-                    continue;
-                }
+            const bool sameList = std::ranges::any_of(
+                listsChanged(*other), [&](std::uint32_t list) { return std::ranges::contains(lists, list); });
+            if (!sameElement && sameList) {
                 return std::unexpected(
                     context.reportError(diagnostics::Kind::notBuiltYet, argument.span,
                                         "one call changing two elements of one list isn't built yet"));
             }
-            if (!overlap(placeOf(*other), placeOf(argument))) {
+            const bool meet = overlap(placeOf(*other), placeOf(argument));
+            const bool mayMeet = std::ranges::any_of(everyPlace(placeOf(*other)), [&](const Place& one) {
+                return std::ranges::any_of(everyPlace(placeOf(argument)),
+                                           [&](const Place& place) { return overlap(one, place); });
+            });
+            if (!meet && !mayMeet) {
                 continue;
             }
             const std::string_view first = context.textOf(other->span);
             const std::string_view second = context.textOf(argument.span);
             const std::size_t firstDepth = other->placePath.size();
             const std::size_t secondDepth = argument.placePath.size();
-            const std::string how = firstDepth == secondDepth  ? std::format("both are `{}`", second)
-                                    : firstDepth < secondDepth ? std::format("`{}` is part of `{}`", second, first)
-                                                               : std::format("`{}` is part of `{}`", first, second);
+            const std::string how = !meet                       ? "both may be the same place"
+                                    : firstDepth == secondDepth ? std::format("both are `{}`", second)
+                                    : firstDepth < secondDepth  ? std::format("`{}` is part of `{}`", second, first)
+                                                                : std::format("`{}` is part of `{}`", first, second);
             return std::unexpected(
                 context.reportError(diagnostics::Kind::mutOverlap, argument.span,
                                     std::format("`{}` changes both `{}` and `{}`, but here {}", context.nameOf(called),
@@ -143,12 +148,16 @@ std::expected<void, ErrorCause> BodyChecker::mutArgumentsApart(const FunctionInf
     return {};
 }
 
-// The list a changed argument lies in, by position or through a look.
-std::optional<std::uint32_t> BodyChecker::listChanged(const Operand& argument) {
-    if (const std::optional<ElementPlace> element = elementPlace(argument)) {
-        return placeOfVariable(holderOf(*element, {}).id).variable;
+// The variable holding the list a changed argument lies in, by position or through a look; several where an `if`
+// picked.
+std::vector<std::uint32_t> BodyChecker::listsChanged(const Operand& argument) {
+    const std::optional<ElementPlace> element = elementPlace(argument);
+    std::vector<std::uint32_t> variables;
+    for (const ListPlace& list :
+         element ? everyPlace(placeOfVariable(holderOf(*element, {}).id)) : listsAround(placeOf(argument).local)) {
+        variables.push_back(list.variable);
     }
-    return listOfPlace(placeOf(argument).local).transform([](const ListPlace& list) { return list.variable; });
+    return variables;
 }
 
 // Where the argument is, for a `mut` parameter to change it there.
