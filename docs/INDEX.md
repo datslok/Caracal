@@ -80,6 +80,7 @@
 | [research/COMPARISONS.md](research/COMPARISONS.md) | Comparing numbers of two types by true value: Swift's mixed integers, Python's int against float |
 | [research/NUMBER_TYPES.md](research/NUMBER_TYPES.md) | Number types: negating an unsigned number, printing an f32, decimals worked out while compiling |
 | [research/TO_CHECK.md](research/TO_CHECK.md) | Claims made from memory, still waiting for a source |
+| [research/TO_CHECK_RESEARCH.md](research/TO_CHECK_RESEARCH.md) | The same for the claims the research files make |
 | [research/COMPARE_SWIFT_RUST.md](research/COMPARE_SWIFT_RUST.md) | Swift and Rust: ownership done two ways, why Swift added views that outlive a call |
 | [research/COMPARE_MOJO_CODON.md](research/COMPARE_MOJO_CODON.md) | Mojo and Codon: Python's feel compiled, and the decisions they reversed |
 | [research/COMPARE_JULIA_NIM.md](research/COMPARE_JULIA_NIM.md) | Julia and Nim: arrays, first-run latency, Nim's move from GC to ARC/ORC |
