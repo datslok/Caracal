@@ -29,8 +29,8 @@ void caracalPrintRows(const void* elements, Size length, Size elementBytes, Gath
 }
 
 void caracalGatherList(ListText* text, const void* elements, Size length, Size elementBytes,
-                       GatherElement gatherElement, int decimals, bool ofRows) {
-    const bool summary = !text->all && length > (ofRows ? rowSummaryPast : listSummaryPast);
+                       GatherElement gatherElement, int decimals) {
+    const bool summary = text->cutsInside(length);
     const auto gather = [&](Size index) {
         gatherElement(static_cast<const char*>(elements) + index * elementBytes, decimals, text);
     };
@@ -38,11 +38,10 @@ void caracalGatherList(ListText* text, const void* elements, Size length, Size e
         gatherList(*text, length, summary, oneLine, gather);
         return;
     }
-    Size column = 0;
     gatherList(*text, length, summary, oneLine, [&](Size index) {
         char* start = text->room();
         gather(index);
-        text->endCell(start, column++);
+        text->endCell(start, columnOf(index, length, summary));
     });
 }
 

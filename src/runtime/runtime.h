@@ -17,8 +17,9 @@ inline constexpr unsigned long long firstListRoomBytes = 64;
 // prints all of it (the user's choice, docs/design/lists.md).
 inline constexpr unsigned long long listSummaryPast = 1000;
 inline constexpr unsigned long long listSummaryEnds = 3;
-// The same limit for a list of structs or tuples, where an element takes a line: about a screenful. Such a list prints
-// on one line if it fits in listLineWidth characters (the user's choices, docs/design/lists.md).
+// The same limit for a list of structs, tuples or lists, where an element takes a line: about a screenful; and for each
+// list inside another, so a huge grid shows its corners. A list of structs, tuples or lists prints on one line if it
+// fits in listLineWidth characters (the user's choices, docs/design/lists.md).
 inline constexpr unsigned long long rowSummaryPast = 50;
 inline constexpr unsigned int listLineWidth = 80;
 

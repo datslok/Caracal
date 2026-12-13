@@ -177,3 +177,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The random programs print aligned grids too, against a layout written in Python.
 - Found on the way: `[[]]` with its type written out is refused (ROADMAP.md).
 - Tests 951 to 958. Planted bugs caught: 10 of 10, one planted again as it had crashed the checker; an eleventh, hidden rows measured too, did not compile and would only have cost memory.
+
+### `grid-corners` (Dec 13 2026)
+
+- The user chose corners: any list inside another is cut past 50, the limit its rows had. The flag saying what a row holds went, as the limit no longer depends on it.
+- Found by writing the test's expected text: a cut row's last numbers, counted as columns 4 to 6, pushed whole rows below apart for nothing. They have columns of their own now.
+- The random programs got a statement of its own for long rows: added to another, none of 500 programs printed one; now 166 do. A new statement is worth counting in what is printed, not only in what is made.
+- Planted bugs caught: 4 of 4; a fifth crashed the test program instead.

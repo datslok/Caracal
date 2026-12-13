@@ -13,7 +13,7 @@ namespace runtime {
 extern "C" {
 
 // `gatherRow` gathers a row, as for caracalPrintRows, which prints the grid if it isn't to be `aligned` or has no
-// rows. `heap` gives pages for the widths of a row longer than a summary shows.
+// rows. `heap` gives pages for the widths of very many columns.
 void caracalPrintAligned(const ListParts* rows, Size length, GatherElement gatherRow, int decimals, bool all,
                          bool aligned, int ending, WriteOutput write, Heap* heap);
 }

@@ -7,19 +7,21 @@ namespace runtime {
 
 namespace {
 
-// The numbers shown of the longest row shown: how many columns there are.
-Size columnsShown(const ListParts* rows, Size length, bool summary, bool all) {
+// How many columns the longest row has. Cut rows need no more than a fixed few (columnOf).
+Size columnsOf(const ListParts* rows, Size length, bool all) {
+    if (!all) {
+        return rowSummaryPast + listSummaryEnds;
+    }
     Size most = 0;
     for (Size index = 0; index < length; ++index) {
-        if (summary && index == listSummaryEnds) {
-            index = length - listSummaryEnds;
-        }
-        const bool rowSummary = !all && rows[index].length > listSummaryPast;
-        const Size shown = rowSummary ? 2 * listSummaryEnds : rows[index].length;
-        most = shown > most ? shown : most;
+        most = rows[index].length > most ? rows[index].length : most;
     }
     return most;
 }
+
+// 2 KB of widths; more columns than this, which only `all = true` shows, take pages.
+constexpr Size columnsOnStack = 1000;
+static_assert(columnsOnStack >= rowSummaryPast + listSummaryEnds, "a summary's widths lie on the stack");
 
 void writeNothing(const char* /*bytes*/, unsigned int /*length*/) {}
 
@@ -34,12 +36,12 @@ void caracalPrintAligned(const ListParts* rows, Size length, GatherElement gathe
         return;
     }
     const bool summary = !all && length > rowSummaryPast;
-    const Size columns = columnsShown(rows, length, summary, all);
-    ColumnWidth few[listSummaryPast] = {};
+    const Size columns = columnsOf(rows, length, all);
+    ColumnWidth few[columnsOnStack] = {};
     ColumnWidth* widths = few;
-    // Only `all = true` shows more. Pages of the system's own, as a block of the heap would need the checked heap's
+    // Pages of the system's own, as a block of the heap would need the checked heap's
     // calls in a test build; they come zeroed.
-    const bool takesPages = columns > listSummaryPast;
+    const bool takesPages = columns > columnsOnStack;
     const Size pageBytes = columns * sizeof(ColumnWidth);
     if (takesPages) {
         widths = static_cast<ColumnWidth*>(heap->pages.take(heap->pages.context, pageBytes, smallChunkBytes));

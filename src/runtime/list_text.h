@@ -51,8 +51,8 @@ public:
         }
     }
 
-    // From here each number in a row goes through endCell: measured first, its column's width kept in `widths`, then
-    // pushed right to that width (print_aligned.cpp).
+    // From here each number in a row goes through endCell: measured first, its column's width kept in `widths`, zeros
+    // so far, then pushed right to that width (print_aligned.cpp).
     void measureColumns(ColumnWidth* to) {
         widths = to;
         measuring = true;
@@ -67,7 +67,7 @@ public:
         return widths != nullptr;
     }
 
-    // The number gathered since `start`, which room() gave, is its row's `column`th shown. room() left space for the
+    // The number gathered since `start`, which room() gave, stands in `column`. room() left space for the
     // longest, so it lies in the buffer whole, pushed right too.
     void endCell(char* start, Size column) {
         const int length = static_cast<int>(text + used - start);
@@ -78,6 +78,11 @@ public:
             return;
         }
         used += static_cast<unsigned int>(pushRight(length, widths[column], start) - length);
+    }
+
+    // Whether a list inside this one is cut to its ends.
+    bool cutsInside(Size length) const {
+        return !all && length > rowSummaryPast;
     }
 
     void flush() {
@@ -166,6 +171,13 @@ void gatherList(ListText& text, Size length, bool summary, const ListLayout& lay
         text.wrote(writeGroupedDigits(length, text.room()));
         text.word(" elements)");
     }
+}
+
+// The column a number of a grid's row stands in. The last ones of a row cut to its ends have columns of their own,
+// after every other: they line up with other cut rows' only, as the dots stand before them.
+inline Size columnOf(Size index, Size length, bool summary) {
+    const Size firstOfEnd = length - listSummaryEnds;
+    return summary && index >= firstOfEnd ? rowSummaryPast + (index - firstOfEnd) : index;
 }
 
 // The character after the list, unless it is 0, and the last chunk written.
