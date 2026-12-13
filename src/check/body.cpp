@@ -668,7 +668,8 @@ void BodyChecker::endBlock() {
 /*
  * The `if` ends. A name defined in every branch with one type lives on after it as one variable, every branch's
  * local sharing the first's storage (docs/design/syntax.md); a name defined in only some, or with different types,
- * stays behind with the reason, for the message if it is used.
+ * stays behind with the reason, for the message if it is used. One whose line is wrong in a branch, which has been
+ * told, stays wrong after it, so its uses are silent.
  */
 void BodyChecker::endIf() {
     const Frame frame = frames.back();
@@ -676,21 +677,30 @@ void BodyChecker::endIf() {
     for (std::uint32_t index = 0; index <= frame.nestedIfs; ++index) {
         emit({.op = Op::ifEnd});
     }
+    const auto isVariable = [](const Binding& binding) {
+        return binding.kind == BindingKind::local || binding.kind == BindingKind::broken;
+    };
     std::vector<base::NameId> seen;
     for (const auto& branch : frame.branches) {
         for (const auto& [name, binding] : branch) {
-            if (binding.kind != BindingKind::local || std::ranges::find(seen, name) != seen.end()) {
+            if (!isVariable(binding) || std::ranges::find(seen, name) != seen.end()) {
                 continue;
             }
             seen.push_back(name);
+            std::size_t namedIn = 0;
+            std::optional<Binding> wrong;
             std::vector<program::LocalId> locals;
             bool typesDiffer = false;
             bool anyLook = false;
             for (const auto& other : frame.branches) {
-                const auto found = std::ranges::find_if(other, [&](const auto& entry) {
-                    return entry.first == name && entry.second.kind == BindingKind::local;
-                });
+                const auto found = std::ranges::find_if(
+                    other, [&](const auto& entry) { return entry.first == name && isVariable(entry.second); });
                 if (found == other.end()) {
+                    continue;
+                }
+                ++namedIn;
+                if (found->second.kind == BindingKind::broken || brokenLocals.contains(found->second.id)) {
+                    wrong = found->second;
                     continue;
                 }
                 const program::LocalId local{.value = found->second.id};
@@ -699,7 +709,11 @@ void BodyChecker::endIf() {
                 anyLook = anyLook || looks.contains(local.value);
                 locals.push_back(local);
             }
-            const bool everywhere = frame.hasElse && locals.size() == frame.branches.size();
+            const bool everywhere = frame.hasElse && namedIn == frame.branches.size();
+            if (everywhere && wrong) {
+                context.scopes.define(name, *wrong);
+                continue;
+            }
             if (everywhere && !typesDiffer && !anyLook) {
                 for (const program::LocalId local : locals) {
                     body().locals[local].storage = locals.front();
