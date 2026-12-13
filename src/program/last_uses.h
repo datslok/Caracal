@@ -28,6 +28,9 @@ struct LastUses {
     // The same on the path that skips code using the list: an andStart's or orStart's when its left side decides, an
     // ifEnd's when its `if` has no `else` and isn't taken.
     std::vector<LastUse> whenSkipped;
+    // By the instruction starting a branch or a choice's side: a list only the other way makes, freed where both have
+    // met. This way leaves it empty, so that free does nothing.
+    std::vector<LastUse> empty;
 };
 
 LastUses findLastUses(const Program& program, const Function& function);

@@ -39,6 +39,20 @@ public:
         }
     }
 
+    // Takes out the lists from `first` up to but not `end`, calling `visit` with each that was in.
+    template <typename Visit>
+    void takeOut(Item first, Item end, Visit visit) {
+        for (std::size_t word = first / 64; word * 64 < end; ++word) {
+            for (std::uint64_t left = words[word]; left != 0; left &= left - 1) {
+                const Item item = static_cast<Item>(word * 64 + static_cast<std::size_t>(__builtin_ctzll(left)));
+                if (item >= first && item < end) {
+                    remove(item);
+                    visit(item);
+                }
+            }
+        }
+    }
+
     // Calls `visit` with each list in this set and not in the other.
     template <typename Visit>
     void eachNotIn(const ItemSet& other, Visit visit) const {
@@ -79,6 +93,7 @@ public:
         }
         sort(found.after);
         sort(found.whenSkipped);
+        sort(found.empty);
         return inOrder();
     }
 
@@ -166,14 +181,17 @@ private:
         }
         itemsOfLocal.assign(function.locals.size(), {});
         itemsOfValue.assign(count, {});
+        madeBefore.assign(count, 0);
         for (std::uint32_t index = 0; index < count; ++index) {
             const Instruction& instruction = at(index);
+            madeBefore[index] = static_cast<Item>(owners.size());
             if (makes(instruction) && !isKept[index]) {
                 itemsOfValue[index] = {newItem({.made = {.value = index}})};
             } else if (givesVariableList(instruction)) {
                 const LocalId storage = function.locals[LocalId{.value = instruction.first}].storage;
                 if (itemsOfLocal[storage.value].empty()) {
                     itemsOfLocal[storage.value] = {newItem({.local = storage})};
+                    noteInPicked(storage.value);
                 }
             } else if (instruction.op == Op::lookAtElement) {
                 itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
@@ -190,7 +208,7 @@ private:
         }
     }
 
-    // The look after an `if` may lie in any list its branches' looks lie in.
+    // The look after an `if` may lie in any list its branches' looks lie in, or be a branch's own.
     void noteInPicked(std::uint32_t look) {
         for (auto into = function.locals[LocalId{.value = look}].pickedAs; into;
              into = function.locals[*into].pickedAs) {
@@ -403,7 +421,16 @@ private:
     void startBranch(std::uint32_t index) {
         OpenBranch open = std::move(branches.back());
         branches.pop_back();
-        const ItemSet& other = open.other ? *open.other : open.after;
+        ItemSet& other = open.other ? *open.other : open.after;
+        // Used after both ways have met, but made inside one: at the other's start it isn't there yet, nor before both.
+        const auto leaveEmpty = [&](ItemSet& set, std::uint32_t start) {
+            set.takeOut(madeBefore[index], madeBefore[open.end],
+                        [&](Item item) { found.empty.push_back({.at = start, .item = item}); });
+        };
+        leaveEmpty(live, index);
+        if (open.other) {
+            leaveEmpty(other, open.otherStart);
+        }
         note(found.after, index, other, live);
         if (open.other) {
             note(found.after, open.otherStart, live, other);
@@ -445,7 +472,7 @@ private:
             }
             return result;
         };
-        return {.after = named(found.after), .whenSkipped = named(found.whenSkipped)};
+        return {.after = named(found.after), .whenSkipped = named(found.whenSkipped), .empty = named(found.empty)};
     }
 
     const Program& program;
@@ -455,6 +482,8 @@ private:
     std::vector<std::vector<Item>> itemsOfLocal;
     // Of a value that is a list or lies in one: which; two when a choice decides.
     std::vector<std::vector<Item>> itemsOfValue;
+    // How many lists have their number before each instruction: those made between two are numbered between them.
+    std::vector<Item> madeBefore;
     // What each loop's round needs from before it, the last loop's first, as the walks back meet them.
     std::vector<ItemSet> neededByRound;
     std::size_t loopsMet = 0;
@@ -465,6 +494,7 @@ private:
     struct {
         std::vector<Found> after;
         std::vector<Found> whenSkipped;
+        std::vector<Found> empty;
     } found;
 };
 

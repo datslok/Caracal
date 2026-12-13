@@ -19,7 +19,7 @@ std::string ownerText(const program::ListOwner& owner) {
 }
 
 // Each free as the instruction it follows and what it frees, `3: print %2 | L0`; one on the path that skips a right
-// side or an `if` without an `else` as `skipping 3: … | L0`.
+// side or an `if` without an `else` as `skipping 3: … | L0`, and a way leaving a list empty as `empty from 3: … | L0`.
 Lines frees(const std::string& source, std::string_view functionName = "script") {
     const std::unique_ptr<FrontEnd> front = runFrontEnd(source);
     REQUIRE(front->collector.empty());
@@ -39,6 +39,9 @@ Lines frees(const std::string& source, std::string_view functionName = "script")
     }
     for (const program::LastUse& last : found.whenSkipped) {
         lines.push_back(std::format("skipping {} | {}", text[last.at.value], ownerText(last.owner)));
+    }
+    for (const program::LastUse& empty : found.empty) {
+        lines.push_back(std::format("empty from {} | {}", text[empty.at.value], ownerText(empty.owner)));
     }
     return lines;
 }
@@ -293,6 +296,18 @@ for i in 0 ..< 10000:
 print(total)
 )"),
                 "50070000.0\n");
+}
+
+// A list made in one branch is freed once, after the `if`; the other branch leaves it empty, and only that one.
+TEST(aListMadeInOneBranchIsLeftEmptyInTheOther) {
+    CHECK_EQUAL(frees(R"(grid := [[1.5]]
+if len(grid) > 1:
+    row := grid[0]
+else:
+    row := [2.5]
+print(row)
+)"),
+                (Lines{"19: print %18 | L0", "19: print %18 | L2", "empty from 8: ifStart %7 | L2"}));
 }
 
 // A choice's value may lie in a list only one side made, freed once the value is done with, whichever side ran.

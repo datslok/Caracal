@@ -49,4 +49,7 @@ if len(grid) > 1:
     other.append(given)
 else:
     given := grid[0]
+# message at 7: used-after-move: `given` was moved into `other` on line 35, so it can't be used any more (5)
+# help: to keep both, copy it on line 35: `given.copy()`
+# fix maybe: 35:23 (0) ".copy()"
 print(given)

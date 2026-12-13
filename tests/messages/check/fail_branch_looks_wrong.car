@@ -30,11 +30,11 @@ if len(xs) > 1:
     line := grid[0]
 else:
     line := mut grid[1]
-# message at 1: look-cant-change: `line` can't change after the `if` on line 30: in one branch it only looks at `grid[0]` (4)
+# message at 1: look-cant-change: `line` can't change after the `if` on line 24: in one branch it only looks at `grid[0]` (4)
 # help: to change the one picked, write `mut` in every branch: `line := mut grid[0]`
-# fix maybe: 31:13 (0) "mut "
+# fix maybe: 25:13 (0) "mut "
 line.append(1)
-# message at 10: moved-out-of-list: `line` only looks at `grid[0]` in one branch of the `if` on line 30, so it can't be moved (4)
+# message at 10: moved-out-of-list: `line` only looks at `grid[0]` in one branch of the `if` on line 24, so it can't be moved (4)
 # help: copy it: `line.copy()`
 # fix maybe: 14 (0) ".copy()"
 kept := [line]
@@ -43,17 +43,17 @@ if len(xs) > 1:
     item := mut whole[0]
 else:
     item := mut xs[0]
-# message at 7: defined-in-some-branches: `item` has a different type in each branch of the `if` on line 37, so it doesn't live on after it (4)
+# message at 7: defined-in-some-branches: `item` has a different type in each branch of the `if` on line 31, so it doesn't live on after it (4)
 print(item)
 if len(xs) > 1:
     looped := mut grid[0]
 else:
     looped := mut grid[1]
 for y in looped:
-    # message at 5: resized-in-loop: `grid` can't change size while the loop on line 46 runs over `looped` (12)
+    # message at 5: resized-in-loop: `grid` can't change size while the loop on line 40 runs over `looped` (12)
     # help: add the new elements to another list, and append them after the loop
     grid.clear()
-    # message at 5: resized-in-loop: `looped` can't change size while the loop on line 46 runs over it (16)
+    # message at 5: resized-in-loop: `looped` can't change size while the loop on line 40 runs over it (16)
     # help: add the new elements to another list, and append them after the loop
     # help: to visit the new elements too, loop by position, as in `while i < len(looped)`
     looped.append(y)

@@ -12,14 +12,9 @@ namespace check {
 
 using program::Type;
 
-// The name after the `if`, `locals` being each branch's; false if one is, or lies in, a list made there, which isn't
-// built yet.
-bool BodyChecker::pickLook(base::NameId name, const Frame& ended, const std::vector<program::LocalId>& locals,
+// The name after the `if`, `locals` being each branch's.
+void BodyChecker::pickLook(base::NameId name, const Frame& ended, const std::vector<program::LocalId>& locals,
                            const Binding& first) {
-    if (std::ranges::any_of(
-            locals, [&](program::LocalId local) { return liesInListMadeSince(local.value, ended.localsBefore); })) {
-        return false;
-    }
     const bool changes = std::ranges::all_of(locals, [&](program::LocalId local) {
         return looks.contains(local.value) && roles[local.value] == LocalRole::variable;
     });
@@ -36,18 +31,6 @@ bool BodyChecker::pickLook(base::NameId name, const Frame& ended, const std::vec
     looks[picked.value] = {.local = picked.value};
     openLooks.insert(picked.value);
     context.scopes.define(name, {.kind = BindingKind::local, .id = picked.value, .definedAt = first.definedAt});
-    return true;
-}
-
-// Whether a branch's local is a list of its own, or looks into one made since the `if` began, or with no name.
-bool BodyChecker::liesInListMadeSince(std::uint32_t local, std::uint32_t localsBefore) {
-    if (!looks.contains(local)) {
-        return context.program.types.holdsList(typeOfLocal(local));
-    }
-    return std::ranges::any_of(everyPlace(placeOfPart(looks.at(local))), [&](const ListPlace& place) {
-        const program::Local& root = body().locals[program::LocalId{.value = place.variable}];
-        return place.variable >= localsBefore && (root.isLook || context.program.types.holdsList(root.type));
-    });
 }
 
 // The branches' own locals, those of an `if` inside a branch too; the local itself if no `if` picked it.
@@ -205,12 +188,6 @@ std::expected<void, ErrorCause> BodyChecker::refuseIfCheckUnknown(std::uint32_t 
 // Why a name from an `if`'s branches isn't there after it.
 diagnostics::Reported BodyChecker::reportNotAfterIf(const Partial& partial, std::string_view name, base::Span span) {
     const std::uint32_t line = context.lineOf(partial.ifAt);
-    if (partial.ownList) {
-        const std::string what = std::format("using `{}` after the `if` on line {} isn't built yet", name, line);
-        return context.reportError(diagnostics::Kind::notBuiltYet, span,
-                                   what + ", as a list made in one branch must last as long",
-                                   {{.text = "make that list before the `if`"}});
-    }
     const std::string where =
         partial.typesDiffer ? std::format("`{}` has a different type in each branch of the `if` on line {}", name, line)
                             : std::format("`{}` is defined only in some branches of the `if` on line {}", name, line);

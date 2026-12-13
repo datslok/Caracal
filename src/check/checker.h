@@ -955,8 +955,6 @@ private:
         // `for p in mut ps`.
         bool changesElements = false;
         std::uint32_t nestedIfs = 0;
-        // An `if`'s: how many locals there were before it.
-        std::uint32_t localsBefore = 0;
         bool hasElse = false;
         bool allBranchesReturn = true;
         std::vector<std::vector<std::pair<base::NameId, Binding>>> branches = {};
@@ -1487,9 +1485,8 @@ private:
     std::vector<ListPlace> listsAround(std::uint32_t local);
     std::uint32_t storageOf(std::uint32_t local);
     // branch_looks.cpp: a look named in every branch of an `if`, after it.
-    bool pickLook(base::NameId name, const Frame& ended, const std::vector<program::LocalId>& locals,
+    void pickLook(base::NameId name, const Frame& ended, const std::vector<program::LocalId>& locals,
                   const Binding& first);
-    bool liesInListMadeSince(std::uint32_t local, std::uint32_t localsBefore);
     std::vector<std::uint32_t> pickedFrom(std::uint32_t local) const;
     std::vector<Place> everyPlace(const Place& place);
     std::vector<ListPlace> everyPlace(const ListPlace& place);

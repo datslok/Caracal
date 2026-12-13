@@ -16,9 +16,9 @@ After the `if` the name is a look of its own (`pickLook`), lying where the branc
 
 - **Its address is kept in the frame:** each branch's local points to it (`Local::pickedAs`), and lowering stores the place there as the branch's look is made (`pick`); LLVM turns it into a register. A field's look, else only a name, gets an address in a branch (`lookAtPart`). In nested `if`s each look points on to the outer one, and a place is stored for all of them.
 - **What it may lie in is every branch's place** (`everyPlace`): wherever two places are compared, for a look cut off, a loop's list, two looks into one list or two `mut` arguments, each it may be is. What a branch changed after its look still counts after the `if` (`ChangeFollower::itemOf`). Its cost grows with the branches picked from, only where such a look is compared.
-- **Freeing and large values:** the look uses every list its branches' looks lie in ([last-uses.md](last-uses.md)), and a large value read counts a change to any of them (`joinedTo`, [large-structs.md](large-structs.md)).
+- **Freeing and large values:** the look uses every list its branches' looks lie in or made, one made in a branch being empty where another ran ([last-uses.md](last-uses.md)), and a large value read counts a change to any of them (`joinedTo`, [large-structs.md](large-structs.md)).
 - **Only reads** unless every branch said `mut`; the message tells one that didn't (`reportPickedLook`).
-- **Not built yet, and said so:** a branch with a list of its own, or looking into one made there (`Partial::ownList`); a change where a struct with checks may hold the place, as which checks to run is known only as the program runs (`refuseIfCheckUnknown`).
+- **Not built yet, and said so:** a change where a struct with checks may hold the place, as which checks to run is known only as the program runs (`refuseIfCheckUnknown`).
 
 ## What happens later in the body
 

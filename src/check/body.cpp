@@ -530,10 +530,7 @@ void BodyChecker::visit(std::uint32_t node) {
         endBlock();
         return;
     case parse::NodeKind::ifStart:
-        frames.push_back({.kind = FrameKind::ifChain,
-                          .at = span.start,
-                          .awaitingCondition = true,
-                          .localsBefore = static_cast<std::uint32_t>(body().locals.size())});
+        frames.push_back({.kind = FrameKind::ifChain, .at = span.start, .awaitingCondition = true});
         return;
     case parse::NodeKind::elifStart:
         emit({.op = Op::elseStart});
@@ -710,12 +707,12 @@ void BodyChecker::endIf() {
                 context.scopes.define(name, binding);
                 continue;
             }
-            const bool isLook = everywhere && !typesDiffer;
-            if (isLook && pickLook(name, frame, locals, binding)) {
+            if (everywhere && !typesDiffer) {
+                pickLook(name, frame, locals, binding);
                 continue;
             }
-            const std::uint32_t partial = context.scopes.addPartial(
-                {.ifAt = frame.at, .typesDiffer = everywhere && typesDiffer, .ownList = isLook});
+            const std::uint32_t partial =
+                context.scopes.addPartial({.ifAt = frame.at, .typesDiffer = everywhere && typesDiffer});
             context.scopes.define(name, {.kind = BindingKind::partial, .id = partial, .definedAt = binding.definedAt});
         }
     }

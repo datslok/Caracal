@@ -103,6 +103,12 @@ void BodyLowerer::lower() {
             pickedSlots[picked->value] = builder.CreateAlloca(builder.getPtrTy());
         }
     }
+    for (const program::LastUse& empty : lastUses.empty) {
+        const std::uint32_t made = empty.owner.made.value;
+        if (!empty.owner.local && !namelessSlots.contains(made)) {
+            namelessSlots.emplace(made, builder.CreateAlloca(parts.types.inMemory(typeOfValue(made))));
+        }
+    }
     for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
         if (!givenByAddress(parameter)) {
             const Type type = function.locals[program::LocalId{.value = parameter}].type;
@@ -111,6 +117,8 @@ void BodyLowerer::lower() {
     }
     for (current = 0; current < function.instructions.size(); ++current) {
         values[current] = lowerInstruction(function.instructions[program::InstructionId{.value = current}]);
+        keepNameless();
+        leaveEmpty();
         // A return has freed its own, before the function left.
         if (function.instructions[program::InstructionId{.value = current}].op != Op::returnValue) {
             freeLists(lastUses.after, current);
@@ -1162,8 +1170,32 @@ void BodyLowerer::freeLists(const std::vector<program::LastUse>& uses, std::uint
 
 void BodyLowerer::freeList(const program::ListOwner& owner) {
     const Type type = owner.local ? function.locals[*owner.local].type : typeOfValue(owner.made.value);
-    parts.listFreeing.free(builder, owner.local ? lyingAt(slotOf(owner.local->value), type) : valueOf(owner.made.value),
-                           type);
+    llvm::Value* place = slotOfList(owner);
+    parts.listFreeing.free(builder, place ? lyingAt(place, type) : valueOf(owner.made.value), type);
+}
+
+// Where the list is kept, none for a nameless one that is only a value.
+llvm::Value* BodyLowerer::slotOfList(const program::ListOwner& owner) {
+    if (owner.local) {
+        return slotOf(owner.local->value);
+    }
+    const auto kept = namelessSlots.find(owner.made.value);
+    return kept == namelessSlots.end() ? nullptr : kept->second;
+}
+
+void BodyLowerer::keepNameless() {
+    if (const auto kept = namelessSlots.find(current); kept != namelessSlots.end()) {
+        store(valueOf(current), typeOfValue(current), kept->second);
+    }
+}
+
+// The current instruction starts a way that doesn't make these lists.
+void BodyLowerer::leaveEmpty() {
+    for (const program::LastUse& empty : std::ranges::equal_range(
+             lastUses.empty, current, {}, [](const program::LastUse& use) { return use.at.value; })) {
+        const program::ListOwner& owner = empty.owner;
+        emptyLists(slotOfList(owner), owner.local ? function.locals[*owner.local].type : typeOfValue(owner.made.value));
+    }
 }
 
 // A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or
