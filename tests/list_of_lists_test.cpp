@@ -91,7 +91,8 @@ print(few, all = true)
                 "[[0], [1], [2], ..., [48], [49], [50]] (51 elements)\n[\n" + few + "]\n");
 }
 
-TEST(aLongRowPrintsAsItDoesAlone) {
+// Past 50 numbers a row is cut to its ends too, so a huge grid shows its corners (the user's choice).
+TEST(aLongRowIsCutInsideAGrid) {
     const auto upTo = [](int end) {
         std::string row = "[0";
         for (int number = 1; number < end; ++number) {
@@ -105,13 +106,18 @@ for i in 0 ..< 1001:
 grid := [long]
 print(grid)
 print(grid, all = true)
+print(grid[0])
 shorter := []
-for i in 0 ..< 60:
+for i in 0 ..< 50:
     shorter.append(i)
-print([shorter])
+print([shorter.copy()])
+shorter.append(50)
+print([shorter.copy()])
+print([[shorter]])
 )"),
-                "[[0, 1, 2, ..., 998, 999, 1000] (1,001 elements)]\n[\n    " + upTo(1001) + "\n]\n[\n    " + upTo(60) +
-                    "\n]\n");
+                "[[0, 1, 2, ..., 998, 999, 1000] (1,001 elements)]\n[\n    " + upTo(1001) +
+                    "\n]\n[0, 1, 2, ..., 998, 999, 1000] (1,001 elements)\n[\n    " + upTo(50) +
+                    "\n]\n[[0, 1, 2, ..., 48, 49, 50] (51 elements)]\n[[[0, 1, 2, ..., 48, 49, 50] (51 elements)]]\n");
 }
 
 TEST(aRowIsMovedIntoAListOfLists) {
