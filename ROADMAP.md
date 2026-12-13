@@ -464,7 +464,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A list of its own in one branch, freed after the name's last use
         - [x] Fix: a choice of an element of a list only one side makes, `[p][0] if c else q`, crashed the compiler
         - [x] Fix: a name whose line is wrong in one branch was told again after the `if`, as of two types (checker.md)
-        - [ ] Changed after the `if` where a struct with a `check` may hold the place: that struct's checks run
+        - [ ] Changed after the `if` where a struct with a `check` may hold the place: the checks of the one picked run
         - [ ] The random programs make them; planted bugs, each caught by the tests
     - [ ] Decide: `w := []` in a branch, its type known only from another branch or after the `if`; refused now
     - [ ] The same on one line, `row := grid[0] if c else grid[1]`

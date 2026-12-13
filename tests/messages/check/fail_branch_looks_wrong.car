@@ -13,11 +13,7 @@ if len(xs) > 1:
 else:
     edge := mut xs[0]
 print(edge)
-# message at 1: not-built-yet: changing `edge` after the `if` on line 11 isn't built yet, as it may lie in a `Span`, whose checks must run (4)
-# help: change it inside each branch
-edge = 3
-# message at 6: not-built-yet: changing `edge` after the `if` on line 11 isn't built yet, as it may lie in a `Span`, whose checks must run (4)
-# help: change it inside each branch
+# message at 12: mut-overlap: `both` changes both `a` and `b`, but here both may be the same place (5)
 both(edge, xs[0])
 pair := (1.5, 2.5)
 if len(xs) > 1:

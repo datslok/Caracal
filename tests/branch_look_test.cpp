@@ -342,6 +342,170 @@ print(s)
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
 }
 
+// What was picked may lie in a struct with a `check`: after each line changing it, that struct's checks run where its
+// branch ran, and no other's. These checks print, so each run shows.
+TEST(onlyThePickedStructsChecksRun) {
+    CHECK_EQUAL(outputAtEveryLimit("branchCheckOnly", R"(told(id: i64, low: f64) -> bool :=
+    print(id, low)
+    return true
+
+Span := struct
+    id: i64
+    low: f64
+    high: f64
+    check told(id, low)
+
+Crew := struct
+    id: i64
+    spans: List[Span]
+    check told(id, spans[0].low)
+
+raise(x: mut f64) := x += 10
+
+one := Span(1, 0, 5)
+crews := [Crew(2, [Span(3, 0, 5)]), Crew(4, [Span(5, 0, 5)])]
+xs := [0.5]
+print(100)
+for n in 0 ..< 5:
+    i := n - 1
+    if n == 0:
+        low := mut one.low
+    elif n < 3:
+        low := mut crews[i].spans[0].low
+    elif n == 3:
+        inner := Span(6, 0, 5)
+        low := mut inner.low
+    else:
+        low := mut xs[0]
+    print(101 + n)
+    low = n + 1
+    raise(low)
+print(one.low, crews[0].spans[0].low, crews[1].spans[0].low, xs)
+)"),
+                R"(1 0.0
+3 0.0
+2 0.0
+5 0.0
+4 0.0
+100
+101
+1 1.0
+1 11.0
+102
+3 2.0
+2 2.0
+3 12.0
+2 12.0
+103
+5 3.0
+4 3.0
+5 13.0
+4 13.0
+6 0.0
+104
+6 4.0
+6 14.0
+105
+11.0 12.0 13.0 [15.0]
+)");
+}
+
+// The look picked again by a later `if`, or looked into, and one in a nested `if`.
+TEST(aLookPickedTwiceIsChecked) {
+    CHECK_EQUAL(outputAtEveryLimit("branchCheckTwice", R"(told(id: i64, low: f64) -> bool :=
+    print(id, low)
+    return true
+
+Span := struct
+    id: i64
+    low: f64
+    check told(id, low)
+
+Pair := struct
+    id: i64
+    first: Span
+    second: Span
+    check told(id, first.low + second.low)
+
+pairs := [Pair(1, Span(2, 0), Span(3, 0)), Pair(4, Span(5, 0), Span(6, 0))]
+alone := [Span(7, 0)]
+for n in 0 ..< 4:
+    if n % 2 == 0:
+        pair := mut pairs[0]
+    else:
+        pair := mut pairs[1]
+    if n < 3:
+        if n == 0:
+            span := mut pair.first
+        else:
+            span := mut pair.second
+    else:
+        span := mut alone[0]
+    print(101 + n)
+    span.low = n + 1
+)"),
+                R"(2 0.0
+3 0.0
+1 0.0
+5 0.0
+6 0.0
+4 0.0
+7 0.0
+101
+2 1.0
+1 1.0
+102
+6 2.0
+4 2.0
+103
+3 3.0
+1 4.0
+104
+7 4.0
+)");
+}
+
+// A broken check stops the program at the line changing the look, whichever way it is changed.
+TEST(aBrokenCheckOfAPickedStructStopsThere) {
+    const auto errorsOf = [](const std::string& testName, const std::string& change) {
+        const ProgramRun run = buildAndRun(testName, R"(Ship := struct
+    speeds: List[f64]
+    most: i64
+    check len(speeds) <= most
+    check speeds[0] >= 0
+
+negate(x: mut f64) := x = -x
+
+ships := [Ship([1, 2], 2), Ship([3], 3)]
+free := [[4.0]]
+if len(free) > 5:
+    speeds := mut free[0]
+elif len(free) > 3:
+    speeds := mut ships[1].speeds
+else:
+    speeds := mut ships[0].speeds
+if len(free) > 5:
+    speed := mut free[0][0]
+else:
+    speed := mut ships[0].speeds[0]
+)" + change + "\n");
+        CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+        return run.errors;
+    };
+    const std::string most = R"(error at run time: check failed: len(speeds) <= most
+ --> program.car:4:11 in Ship.check
+called from program.car:21:8
+)";
+    const std::string first = R"(error at run time: check failed: speeds[0] >= 0
+ --> program.car:5:11 in Ship.check
+called from program.car:21:1
+)";
+    CHECK_EQUAL(errorsOf("branchCheckAppend", "speeds.append(3)"), most);
+    CHECK_EQUAL(errorsOf("branchCheckWrite", "speed = -1"), first);
+    CHECK_EQUAL(errorsOf("branchCheckCall", "negate(speed)"), first);
+    CHECK_EQUAL(errorsOf("branchCheckElement", "speeds[0] = -1"), first);
+}
+
 // One branch looks with `mut`, the other copies: after the `if` the name reads whichever it was.
 TEST(aLookBesideACopyIsReadAfterTheIf) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookCopy", ships + R"(xs := [1.5, 2.5]
