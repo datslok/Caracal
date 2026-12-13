@@ -250,3 +250,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `bare-first-value` (Dec 13 2026)
 
 - `if won then 10 + 5 else 0` needs no brackets: between `then` and `else` it can't mean two things, the user's reason, though they find it slightly less readable. The parser lost a check and its message.
+
+### `decide-mut-on-each-side` (Dec 13 2026)
+
+- Where `mut` goes when a look is chosen on one line: on each side, as in the long `if`. Nothing built yet.
