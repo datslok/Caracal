@@ -84,15 +84,17 @@ private:
             instruction.op == Op::lookAtElement ||
             (instruction.op == Op::forStart && function.locals[program::LocalId{.value = instruction.first}].isLook);
         if (isLook) {
-            const Instruction& list = at(instruction.second);
-            listOf[instruction.first] = list.op == Op::readLocal ? std::optional(storageOf(list.first)) : std::nullopt;
+            const std::optional<std::uint32_t> list = variableOf(instruction.second);
+            listOf[instruction.first] = list ? std::optional(listOf[*list].value_or(*list)) : std::nullopt;
         } else if (instruction.op == Op::writeLocal || instruction.op == Op::takeLocal) {
             // A list moved away may be freed by its new variable before an element read from it is stored.
             noteChange(instruction.first, {}, index, false);
         } else if (instruction.op == Op::writePlace) {
             noteChange(instruction.first, path(instruction.third), index, false);
-        } else if (instruction.op == Op::setListElement && at(instruction.first).op == Op::readLocal) {
-            noteChange(at(instruction.first).first, {}, index, false);
+        } else if (instruction.op == Op::setListElement) {
+            if (const std::optional<std::uint32_t> list = variableOf(instruction.first)) {
+                noteChange(*list, {}, index, false);
+            }
         } else if (instruction.op == Op::appendToList) {
             // A full list moves before the new element is written, so one read from it must be a copy by then.
             noteChange(instruction.first, {}, index, true);
@@ -108,6 +110,15 @@ private:
 
     std::uint32_t storageOf(std::uint32_t local) const {
         return function.locals[program::LocalId{.value = local}].storage.value;
+    }
+
+    // The storage of the variable a list was read from, itself or as one inside it, `grid[1][0]`: a change anywhere in
+    // a list of lists counts as one of it all.
+    std::optional<std::uint32_t> variableOf(std::uint32_t list) const {
+        while (at(list).op == Op::listElement) {
+            list = at(list).first;
+        }
+        return at(list).op == Op::readLocal ? std::optional(storageOf(at(list).first)) : std::nullopt;
     }
 
     // A change through a look is one of its list, wherever in it: which element is known only as the program runs.
@@ -129,14 +140,12 @@ private:
         const std::uint32_t last = found.lastUse[read];
         const std::span<const std::uint32_t> readPath =
             instruction.op == Op::readPlace ? path(instruction.second) : std::span<const std::uint32_t>();
-        std::uint32_t local = instruction.first;
-        if (instruction.op == Op::listElement) {
-            if (at(local).op != Op::readLocal) {
-                return false;
-            }
-            local = at(local).first;
+        const std::optional<std::uint32_t> variable =
+            instruction.op == Op::listElement ? variableOf(read) : std::optional(storageOf(instruction.first));
+        if (!variable) {
+            return false;
         }
-        const std::uint32_t storage = storageOf(local);
+        const std::uint32_t storage = *variable;
         const std::vector<Change>& all = changes[listOf[storage].value_or(storage)];
         for (auto change = std::ranges::upper_bound(all, read, {}, &Change::at);
              change != all.end() && change->at <= last; ++change) {

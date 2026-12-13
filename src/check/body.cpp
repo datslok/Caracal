@@ -575,23 +575,27 @@ void BodyChecker::startBlock() {
         }
         const base::Span name = frame.ignoresElement ? base::Span() : operands.back().span;
         const std::uint32_t local = loopLocal(element, frame.ignoresElement);
-        const bool isLook = element && frame.changesElements;
+        const bool overList = element && context.program.types.isList(over.type);
+        // A list inside a list is looked at where it lies too, never copied (the user's rule, docs/design/memory.md).
+        const bool isLook = element && (frame.changesElements || context.program.types.isList(*element));
+        const std::optional<ListPlace> looped = overList ? placeOfList(over) : std::nullopt;
         if (isLook) {
             body().locals[program::LocalId{.value = local}].isLook = true;
-            roles[local] = LocalRole::variable;
-            listUnder[local] = over.id;
+            if (frame.changesElements) {
+                roles[local] = LocalRole::variable;
+            }
+            if (looped) {
+                listUnder.emplace(local, *looped);
+            }
         }
         loopedOver.emplace(local, over);
-        const bool overList = element && context.program.types.isList(over.type);
-        if (overList && over.kind == OperandKind::local) {
-            frame.loopedList = over.id;
-        }
+        frame.loopedList = looped;
         const std::uint32_t counter = overList ? addLocal({}, Type::i64, LocalRole::loopVariable).value : 0;
-        const std::uint32_t looped = element ? materialize(over, over.type).value : 0;
+        const std::uint32_t values = element ? materialize(over, over.type).value : 0;
         emit({.op = Op::forStart,
               .type = element.value_or(Type::i64),
               .first = local,
-              .second = looped,
+              .second = values,
               .third = counter});
         if (isLook) {
             startLook(local, {.local = local}, name);
@@ -732,25 +736,62 @@ std::uint32_t BodyChecker::loopLocal(TypeRead element, bool ignored) {
     return mayDefine(name, binding.span, nullptr) ? add(name, binding.span.start).value : 0;
 }
 
-// Where the loop running over the list is, if one is open.
-std::optional<base::Position> BodyChecker::loopOver(std::uint32_t list) const {
-    const auto looping = std::ranges::find_if(frames, [&](const Frame& frame) { return frame.loopedList == list; });
-    return looping == frames.end() ? std::nullopt : std::optional(looping->at);
+// The open loop running over the list, or over one inside it, if there is one. Two lists inside one variable's count as
+// the same, as which they are is known only when the program runs.
+const BodyChecker::Frame* BodyChecker::loopOver(const ListPlace& list) const {
+    const auto looping = std::ranges::find_if(frames, [&](const Frame& frame) {
+        return frame.loopedList && frame.loopedList->variable == list.variable && frame.loopedList->depth >= list.depth;
+    });
+    return looping == frames.end() ? nullptr : &*looping;
 }
+
+namespace {
+
+// What a loop runs over, after the list that can't change: that one, or one inside.
+std::string_view loopedText(const ListPlace& changed, const ListPlace& looped) {
+    if (changed.depth > 0) {
+        return "one";
+    }
+    return looped.depth == 0 ? "it" : "a list inside it";
+}
+
+} // namespace
 
 // A list can't change size inside a loop over it (the user's rule, docs/design/lists.md): the loop keeps where its
 // elements are and how many.
-std::expected<void, ErrorCause> BodyChecker::refuseIfLooped(std::uint32_t list, base::Span span) {
-    const std::optional<base::Position> loop = loopOver(list);
+std::expected<void, ErrorCause> BodyChecker::refuseIfLooped(const ListPlace& list, base::Span span) {
+    const Frame* loop = loopOver(list);
     if (!loop) {
         return {};
     }
-    const std::string_view name = context.names.text(body().locals[program::LocalId{.value = list}].name);
-    return std::unexpected(context.reportError(
-        diagnostics::Kind::resizedInLoop, span,
-        std::format("`{}` can't change size while the loop on line {} runs over it", name, context.lineOf(*loop)),
-        {{.text = "add the new elements to another list, and append them after the loop"},
-         {.text = std::format("to visit the new elements too, loop by position, as in `while i < len({})`", name)}}));
+    const std::string_view name = context.names.text(body().locals[program::LocalId{.value = list.variable}].name);
+    std::vector<diagnostics::Help> help = {
+        {.text = "add the new elements to another list, and append them after the loop"}};
+    if (loop->loopedList->depth == 0) {
+        help.push_back(
+            {.text = std::format("to visit the new elements too, loop by position, as in `while i < len({})`", name)});
+    }
+    return std::unexpected(
+        context.reportError(diagnostics::Kind::resizedInLoop, span,
+                            std::format("{}`{}` can't change size while the loop on line {} runs over {}",
+                                        list.depth == 0 ? "" : "a list inside ", name, context.lineOf(loop->at),
+                                        loopedText(list, *loop->loopedList)),
+                            std::move(help)));
+}
+
+// Replaced, the list the loop runs over would be freed under it. True if told.
+bool BodyChecker::refuseIfReplacedInLoop(const ListPlace& list, base::Span span) {
+    const Frame* loop = loopOver(list);
+    if (!loop) {
+        return false;
+    }
+    const std::string_view name = context.names.text(body().locals[program::LocalId{.value = list.variable}].name);
+    context.reportError(diagnostics::Kind::lookedInto, span,
+                        std::format("{}`{}` can't be replaced while the loop on line {} runs over {}",
+                                    list.depth == 0 ? "" : "a list inside ", name, context.lineOf(loop->at),
+                                    loopedText(list, *loop->loopedList)),
+                        {{.text = "keep the new list in a variable of its own, and replace it after the loop"}});
+    return true;
 }
 
 void BodyChecker::endLoop() {
@@ -784,6 +825,10 @@ void BodyChecker::define(const Operand& binding, Operand value, std::optional<Ty
         }
         return;
     }
+    if (typeOf(value) && context.program.types.isList(value.type) && elementPlace(value)) {
+        defineRow(binding, value, declared);
+        return;
+    }
     const bool moves = isListVariable(value);
     if (moves) {
         if (const std::optional<ErrorCause> told =
@@ -804,7 +849,7 @@ void BodyChecker::define(const Operand& binding, Operand value, std::optional<Ty
     const program::LocalId local = newLocal(name, type, at, LocalRole::variable);
     emit({.op = Op::writeLocal, .first = local.value, .second = stored.value});
     if (moves) {
-        noteMoved(value, local.value, false);
+        noteMoved(value, MovedInto::definition, local.value);
     }
     if (context.program.types.isList(type)) {
         noteListMade(local.value, binding.span);
@@ -1047,6 +1092,8 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
             std::format("`{}` changes `{}`, but an unnamed function only keeps its value", changer, variable)));
     case LocalRole::loopVariable:
         return std::unexpected(reportLoopVariable(local, target.span, changer));
+    case LocalRole::look:
+        return std::unexpected(reportLook(local, target.span, changer));
     case LocalRole::broken:
         return std::unexpected(brokenLocals.at(local));
     case LocalRole::variable:
@@ -1064,7 +1111,9 @@ diagnostics::Reported BodyChecker::reportLoopVariable(std::uint32_t local, base:
                                      : "the loop gives it its next value";
     diagnostics::Help help = {.text =
                                   std::format("give the new value a name of its own, as in `next := {} + 1`", name)};
-    if (overList && over.kind == OperandKind::local && roles[over.id] == LocalRole::variable) {
+    const std::optional<ElementPlace> inside = elementPlace(over);
+    const Operand holder = inside ? holderOf(*inside, over.span) : over;
+    if (overList && holder.kind == OperandKind::local && roles[holder.id] == LocalRole::variable) {
         help = {.text = std::format("to change the list, write `for {} in mut {}`", name, context.textOf(over.span)),
                 .fix = diagnostics::Fix{.edits = {{.span = {.start = over.span.start, .length = 0}, .text = "mut "}}}};
     } else if (overList) {

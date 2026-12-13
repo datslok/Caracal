@@ -72,7 +72,8 @@ enum class Op : std::uint8_t {
     // `first` is the local.
     readLocal,
     // Moves the list out of the local `first`, giving it and leaving an empty one without room, so freeing that
-    // does nothing (docs/design/memory.md). Only ever the value of the writeLocal right after it.
+    // does nothing (docs/design/memory.md). Only ever the value of what keeps it: a writeLocal, or a list it is
+    // moved into.
     takeLocal,
     // `first` is the local, `second` the value; gives nothing.
     writeLocal,
@@ -161,14 +162,17 @@ enum class Op : std::uint8_t {
     // A list of the instruction's type (docs/design/lists.md): its elements' values start at `first` in
     // Program::arguments, `second` of them; its block comes from the program's heap, made at `at`, the `[`.
     makeList,
-    // `xs.copy()`: another list with the elements of the list `first`, in a block of its own made at `at`.
+    // `xs.copy()`: another list with the elements of the list `first`, in a block of its own made at `at`; a list of
+    // lists has every list inside copied too.
     copyList,
     // How many elements the list `first` holds, an i64.
     listLength,
     // The element of the list `first` at the position `second`, a whole number of any type; one outside the list
     // stops the program at `at`, the `[` (docs/design/errors.md). The instruction's type is the element's.
     listElement,
-    // Writes `third` into the list `first` at the position `second`, checked as listElement is, at `at`.
+    // Writes `third` into the list `first` at the position `second`, checked as listElement is, at `at`. A list there
+    // is
+    // freed, and `third` is the list's from then on, as an element given to makeList or appendToList is.
     setListElement,
     // Makes the local `first` (Local::isLook) the element of the list `second` at the position `third`, where it lies:
     // from here on readPlace, writePlace and addressOf of the local reach into the list. Checked as listElement is, at
@@ -179,7 +183,7 @@ enum class Op : std::uint8_t {
     // Gives the list in the local `first` room for `second` elements in all, a whole number of any type; one below 0
     // stops the program at `at`, as does running out of memory.
     reserveList,
-    // Empties the list in the local `first`, keeping its room.
+    // Empties the list in the local `first`, keeping its room; the lists inside it are freed.
     clearList,
     // Gives the list in the local `first` the smallest block holding its elements, none if empty, at `at`.
     shrinkList,

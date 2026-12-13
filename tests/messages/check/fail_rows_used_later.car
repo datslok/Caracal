@@ -1,0 +1,74 @@
+# While a look into a list of lists is used later, nothing on its path is moved, replaced or changes size; a row moved
+# into a list can't be used any more (docs/design/memory.md).
+grid := [[1, 2], [3]]
+row := grid[0]
+# message at 1: looked-into: `row` still looks into `grid`, so `grid` can't change size here; `row` is used on line 6 (16)
+# help: do this after the last use of `row`
+grid.append([4])
+print(row)
+row2 := mut grid[0]
+# message at 1: looked-into: `row2` still looks into `grid`, so `grid` can't be replaced here; `row2` is used on line 9 (4)
+# help: do this after the last use of `row2`
+grid = [[5]]
+row2.append(1)
+row3 := mut grid[0]
+# message at 1: looked-into: `row3` still looks into `grid`, so `grid` can't change size here; `row3` is used on line 12 (12)
+# help: do this after the last use of `row3`
+grid.clear()
+row3 = [2]
+moved := grid
+Ball := struct
+    x: f64
+balls := [[Ball(1)], [Ball(2)]]
+p := mut balls[0][0]
+# message at 1: looked-into: `p` still looks into a list inside `balls`, so no list there can change size here; `p` is used on line 19 (24)
+# help: do this after the last use of `p`
+balls[0].append(Ball(3))
+p.x = 4
+q := mut balls[0][0]
+# message at 1: looked-into: `q` still looks into a list inside `balls`, so no list there can be replaced here; `q` is used on line 22 (8)
+# help: do this after the last use of `q`
+balls[1] = [Ball(3)]
+q.x = 4
+r := mut balls[0]
+s := mut r[0]
+# message at 1: looked-into: `s` still looks into a list inside `balls`, so no list there can change size here; `s` is used on line 26 (17)
+# help: do this after the last use of `s`
+r.append(Ball(3))
+s.x = 4
+t := mut balls[0]
+# message at 1: not-built-yet: two looks changing one list at the same time aren't built yet; `t` is used on line 29 (1)
+# help: name `u` after the last use of `t`
+u := mut balls[1]
+t.append(Ball(1))
+v := balls[0]
+# message at 1: not-built-yet: two looks into one list at the same time aren't built yet; `v` is used on line 32 (1)
+# help: name `w` after the last use of `v`
+w := mut balls[1]
+print(v)
+w.append(Ball(1))
+look := balls[0]
+# message at 9: looked-into: `look` still looks into `balls`, so `balls` can't be moved here; `look` is used on line 36 (5)
+# help: do this after the last use of `look`
+gone := balls
+print(look, gone)
+a := [1]
+# message at 13: used-after-move: `a` was moved into a list on line 38, so it can't be used any more (1)
+# help: to keep both, copy it on line 38: `a.copy()`
+# fix maybe: 11 (0) ".copy()"
+rows := [a, a]
+b := [2]
+rows.append(b)
+# message at 7: used-after-move: `b` was moved into `rows` on line 40, so it can't be used any more (1)
+# help: to keep both, copy it on line 40: `b.copy()`
+# fix maybe: 40:14 (0) ".copy()"
+print(b)
+rows[0] = b
+for i in 0 ..< 2:
+    # message at 17: used-after-move: `a` was moved into a list on line 38, so it can't be used any more (1)
+    # help: to keep both, copy it on line 38: `a.copy()`
+    # fix maybe: 38:14 (0) ".copy()"
+    # message at 17: used-after-move: `a` was moved into `rows` on line 44, in an earlier round of the loop (1)
+    # help: to keep both, copy it on line 44: `a.copy()`
+    # fix maybe: 18 (0) ".copy()"
+    rows.append(a)

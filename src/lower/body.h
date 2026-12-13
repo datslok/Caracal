@@ -3,6 +3,7 @@
 #include "lower/debug_locations.h"
 #include "lower/element_printers.h"
 #include "lower/large_values.h"
+#include "lower/list_freeing.h"
 #include "lower/options.h"
 #include "lower/runtime.h"
 #include "lower/types.h"
@@ -31,6 +32,7 @@ struct ProgramParts {
     Types& types;
     Runtime& runtime;
     ElementPrinters& elementPrinters;
+    ListFreeing& listFreeing;
     DebugLocations& debug;
     const Options& options;
 };
@@ -150,7 +152,9 @@ private:
     llvm::Value* makeList(const program::Instruction& instruction);
     llvm::Value* copyList(const program::Instruction& instruction);
     llvm::Value* takeLocal(const program::Instruction& instruction);
-    std::string madeWhat(const program::Instruction& making);
+    void storeKept(std::uint32_t value, llvm::Value* place, bool holdsList);
+    void copyInside(llvm::Value* list, program::Type type, const program::Instruction& copying);
+    std::string madeWhat(program::Type type, base::Position at);
     llvm::Value* elementAddress(std::uint32_t list, std::uint32_t position, base::Position at);
     void appendToList(const program::Instruction& instruction);
     llvm::Constant* listNote(const program::Instruction& instruction);

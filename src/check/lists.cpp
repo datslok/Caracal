@@ -22,7 +22,7 @@ std::optional<std::string> notListedYet(const program::TypeTable& types, Type ty
     }
     switch (types.shape(type).kind) {
     case BuiltKind::list:
-        return "a list of lists isn't built yet";
+        return std::nullopt;
     case BuiltKind::interval:
         return "a list of intervals isn't built yet";
     case BuiltKind::range:
@@ -52,7 +52,11 @@ Operand BodyChecker::list(base::Span closeSpan) {
     }
     // Each element is checked, so each mistake is told; the first one's cause is the list's.
     std::optional<ErrorCause> broken;
-    for (const Operand& element : elements) {
+    for (Operand& element : elements) {
+        // An empty list takes the others' type.
+        if (isEmptyList(element)) {
+            continue;
+        }
         if (element.kind == OperandKind::error) {
             broken = broken.value_or(causeOf(element));
         } else if (const std::expected<void, ErrorCause> value = isValue(element); !value) {
@@ -60,13 +64,28 @@ Operand BodyChecker::list(base::Span closeSpan) {
         } else if (const std::optional<std::string> why = notListedYet(context.program.types, defaultType(element))) {
             const ErrorCause told = context.reportError(diagnostics::Kind::notBuiltYet, element.span, *why);
             broken = broken.value_or(told);
+        } else if (const std::optional<ErrorCause> told = mayOwn(element, "", std::nullopt)) {
+            broken = broken.value_or(*told);
         }
+    }
+    if (!broken && std::ranges::all_of(elements, isEmptyList)) {
+        broken = isValue(elements.front()).error();
     }
     if (broken) {
         return Operand::broken(*broken, span);
     }
+    // Those with a type of their own first, as theirs may be the one shared.
+    std::vector<const Operand*> typedFirst;
+    for (const bool empty : {false, true}) {
+        for (const Operand& element : elements) {
+            if (isEmptyList(element) == empty) {
+                typedFirst.push_back(&element);
+            }
+        }
+    }
     std::vector<BlankArgument> shared;
-    for (const Operand& element : elements) {
+    for (const Operand* typed : typedFirst) {
+        const Operand& element = *typed;
         shared.push_back({.parameter = 0,
                           .value = &element,
                           .type = defaultType(element),
@@ -78,9 +97,10 @@ Operand BodyChecker::list(base::Span closeSpan) {
         return Operand::broken(reportElementClash(elements), span);
     }
     const Type type = context.program.types.intern({.kind = BuiltKind::list, .element = *element});
-    // Written tuples wait for the type they meet too, `[(1, 2)]` fitting a `List[(f64, f64)]`.
+    // Written tuples and lists wait for the type they meet too, `[(1, 2)]` fitting a `List[(f64, f64)]`.
     const bool waits = std::ranges::all_of(elements, [](const Operand& element) {
-        return isConstant(element) || element.kind == OperandKind::writtenTuple;
+        return isConstant(element) || element.kind == OperandKind::writtenTuple ||
+               element.kind == OperandKind::writtenList;
     });
     if (waits) {
         return {.kind = OperandKind::writtenList, .span = span, .type = type, .writtenParts = std::move(elements)};
@@ -88,12 +108,12 @@ Operand BodyChecker::list(base::Span closeSpan) {
     return valueOperand(makeList(elements, type, span), type, span);
 }
 
-// The list of these elements, each widened to the element type of `type`, a list type.
+// The list of these elements, each widened to the element type of `type`, a list type; a list variable's is moved in.
 program::InstructionId BodyChecker::makeList(const std::vector<Operand>& elements, Type type, base::Span span) {
     const Type element = context.program.types.shape(type).element;
     std::vector<program::InstructionId> values;
     for (const Operand& part : elements) {
-        values.push_back(widened(part, element, part.span));
+        values.push_back(own(part, element, MovedInto::writtenList));
     }
     return makeListOf(values, type, span);
 }
@@ -111,7 +131,7 @@ program::InstructionId BodyChecker::makeListOf(const std::vector<program::Instru
 
 // Told at the first element that can't share the first one's type, nor give it its own.
 diagnostics::Reported BodyChecker::reportElementClash(const std::vector<Operand>& elements) {
-    const Operand& first = elements.front();
+    const Operand& first = *std::ranges::find_if_not(elements, isEmptyList);
     const Operand* clashing = &elements.back();
     for (const Operand& element : elements) {
         const std::vector<BlankArgument> pair = {
@@ -126,9 +146,10 @@ diagnostics::Reported BodyChecker::reportElementClash(const std::vector<Operand>
             break;
         }
     }
-    return context.reportError(diagnostics::Kind::mismatchedTypes, clashing->span,
-                               std::format("a list's elements share one type, but this is {} and the first {}",
-                                           describeOperand(*clashing), describeOperand(first)));
+    return context.reportError(
+        diagnostics::Kind::mismatchedTypes, clashing->span,
+        std::format("a list's elements share one type, but this is {} and {} {}", describeOperand(*clashing),
+                    &first == &elements.front() ? "the first" : "another", describeOperand(first)));
 }
 
 // `xs[i]`: one position, a whole number of any type, checked against the length when the program runs.
@@ -182,14 +203,59 @@ std::optional<ElementPlace> BodyChecker::elementPlace(const Operand& value) {
     return body().instructions[place.read].op == Op::listElement ? std::optional(place) : std::nullopt;
 }
 
-// The list the element was read from, to ask whether it may change: its variable, or a value with no name.
+// The variable holding the element, to ask whether it may change, `grid` for `grid[1][0]`; or a value with no name.
 Operand BodyChecker::holderOf(const ElementPlace& place, base::Span span) {
-    const program::Instruction& read = body().instructions[place.read];
-    const program::Instruction& list = body().instructions[program::InstructionId{.value = read.first}];
-    if (list.op != Op::readLocal) {
+    const program::Instruction* from = &body().instructions[place.read];
+    while (from->op == Op::listElement) {
+        from = &body().instructions[program::InstructionId{.value = from->first}];
+    }
+    if (from->op != Op::readLocal) {
         return {.kind = OperandKind::value, .span = span};
     }
-    return {.kind = OperandKind::local, .span = span, .type = list.type, .id = list.first};
+    return {.kind = OperandKind::local, .span = span, .type = from->type, .id = from->first};
+}
+
+// Where a variable's list is: its own, or inside another's for a look, as `row` after `row := grid[1]`.
+ListPlace BodyChecker::placeOfVariable(std::uint32_t local) {
+    if (const std::optional<ListPlace> under = listOfPlace(local)) {
+        return {.variable = under->variable, .depth = under->depth + 1};
+    }
+    return {.variable = storageOf(local)};
+}
+
+// Where the list a variable or an element read is lies; none for one with no name.
+std::optional<ListPlace> BodyChecker::placeOfList(const Operand& list) {
+    if (list.kind == OperandKind::local) {
+        return placeOfVariable(list.id);
+    }
+    if (list.kind != OperandKind::value) {
+        return std::nullopt;
+    }
+    std::uint32_t depth = 0;
+    const program::Instruction* from = &body().instructions[program::InstructionId{.value = list.id}];
+    while (from->op == Op::listElement) {
+        ++depth;
+        from = &body().instructions[program::InstructionId{.value = from->first}];
+    }
+    if (from->op != Op::readLocal) {
+        return std::nullopt;
+    }
+    ListPlace place = placeOfVariable(from->first);
+    place.depth += depth;
+    return place;
+}
+
+// The local to change a list by, a variable's own or a look at a list inside one, `grid[0].append(1)`; or why it
+// can't change size here, told.
+std::expected<std::uint32_t, ErrorCause> BodyChecker::listToChange(const Operand& list, base::Span call) {
+    const std::expected<std::uint32_t, ErrorCause> variable = changeableLocal(list, false);
+    if (!variable) {
+        return variable;
+    }
+    if (const std::expected<void, ErrorCause> fine = refuseIfLooped(placeOfList(list).value(), call); !fine) {
+        return std::unexpected(fine.error());
+    }
+    return list.kind == OperandKind::local ? *variable : *lookedAt(list).placeLocal;
 }
 
 /*
@@ -205,6 +271,10 @@ Operand BodyChecker::lookedAt(const Operand& value) {
     const program::Instruction read = body().instructions[place->read];
     const program::LocalId local = addLocal({}, read.type, LocalRole::variable);
     body().locals[local].isLook = true;
+    if (const std::optional<ListPlace> list =
+            placeOfList({.kind = OperandKind::value, .span = value.span, .id = read.first})) {
+        listUnder.emplace(local.value, *list);
+    }
     emit({.op = Op::lookAtElement, .first = local.value, .second = read.first, .third = read.second, .at = read.at});
     Operand look = value;
     look.placeLocal = local.value;
@@ -244,11 +314,39 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
         }
         element.type = context.program.types.shape(body().locals[program::LocalId{.value = holder.id}].type).element;
     }
+    if (context.program.types.isList(element.type)) {
+        replaceListElement(node, element, place, value);
+        return;
+    }
     const std::optional<program::InstructionId> stored = assignedValue(node, element, value);
     if (!stored) {
         return;
     }
     emit({.op = Op::setListElement, .first = read.first, .second = read.second, .third = stored->value, .at = read.at});
+}
+
+// `grid[1] = row`: the list there is freed and the new one moved in (the user's rule, docs/design/memory.md).
+void BodyChecker::replaceListElement(std::uint32_t node, const Operand& target, const ElementPlace& place,
+                                     Operand value) {
+    const std::string_view name = context.textOf(target.span);
+    if (context.tokenKind(node) != lex::TokenKind::equal) {
+        listNotBuiltYet(target, "changing a whole list with arithmetic");
+        return;
+    }
+    const ListPlace list = placeOfList(target).value();
+    if (refuseIfReplacedInLoop(list, target.span) || (!isEmptyList(value) && !isValue(value)) ||
+        mayOwn(value, std::format("{} =", name), target.type)) {
+        return;
+    }
+    if (!meets(value, target.type)) {
+        reportMisfit(value, target.type, target.span,
+                     std::format("`{}` is {}, but this is {}", name, describe(target.type), describeOperand(value)));
+        return;
+    }
+    const program::InstructionId stored = own(value, target.type, MovedInto::namedList, list.variable);
+    const program::Instruction read = body().instructions[place.read];
+    emit({.op = Op::setListElement, .first = read.first, .second = read.second, .third = stored.value, .at = read.at});
+    cutLooksInto(list, FlowEvent::By::replaced, target.span);
 }
 
 namespace {
@@ -304,17 +402,19 @@ Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Ope
 
 // `xs.append(v)`: `v` goes in at the end, the room doubled first when full; the list is a variable that may change.
 Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
-    if (const std::expected<void, ErrorCause> fine = unnamedArguments("append", callee, arguments, 1); !fine) {
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments("append", callee, arguments, 1, true); !fine) {
         return Operand::broken(fine.error());
     }
     const Operand& list = callee.writtenParts.front();
-    const Operand& value = arguments.front();
-    const std::expected<std::uint32_t, ErrorCause> local = changeableLocal(list, false);
+    Operand value = arguments.front();
+    const std::expected<std::uint32_t, ErrorCause> local = listToChange(list, span);
     if (!local) {
         return Operand::broken(local.error());
     }
-    if (const std::expected<void, ErrorCause> fine = refuseIfLooped(*local, span); !fine) {
-        return Operand::broken(fine.error());
+    const std::optional<Type> wanted =
+        isWaiting(list) ? std::nullopt : std::optional(context.program.types.shape(typeOfLocal(*local)).element);
+    if (const std::optional<ErrorCause> told = mayOwn(value, "", wanted)) {
+        return Operand::broken(*told);
     }
     if (isWaiting(list)) {
         const auto given = giveWaiting(*local, value);
@@ -336,7 +436,7 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
                               describeOperand(value));
         return Operand::broken(reportMisfit(value, element, list.span, message));
     }
-    const program::InstructionId stored = widened(value, element, value.span);
+    const program::InstructionId stored = own(value, element, MovedInto::namedList, placeOfVariable(*local).variable);
     emit({.op = Op::appendToList, .first = *local, .second = stored.value, .at = span.start});
     noteResized(*local, span);
     return {.kind = OperandKind::nothing, .span = span};
@@ -348,12 +448,9 @@ Operand BodyChecker::callReserve(const Operand& callee, const std::vector<Operan
     if (const std::expected<void, ErrorCause> fine = unnamedArguments("reserve", callee, arguments, 1); !fine) {
         return Operand::broken(fine.error());
     }
-    const std::expected<std::uint32_t, ErrorCause> local = changeableLocal(callee.writtenParts.front(), false);
+    const std::expected<std::uint32_t, ErrorCause> local = listToChange(callee.writtenParts.front(), span);
     if (!local) {
         return Operand::broken(local.error());
-    }
-    if (const std::expected<void, ErrorCause> fine = refuseIfLooped(*local, span); !fine) {
-        return Operand::broken(fine.error());
     }
     const std::expected<program::InstructionId, ErrorCause> count = reserveCount(arguments.front());
     if (!count) {
@@ -393,12 +490,9 @@ Operand BodyChecker::callRoomMethod(const Operand& callee, const std::vector<Ope
     if (const std::expected<void, ErrorCause> fine = unnamedArguments(nameOf(method), callee, arguments, 0); !fine) {
         return Operand::broken(fine.error());
     }
-    const std::expected<std::uint32_t, ErrorCause> local = changeableLocal(callee.writtenParts.front(), false);
+    const std::expected<std::uint32_t, ErrorCause> local = listToChange(callee.writtenParts.front(), span);
     if (!local) {
         return Operand::broken(local.error());
-    }
-    if (const std::expected<void, ErrorCause> fine = refuseIfLooped(*local, span); !fine) {
-        return Operand::broken(fine.error());
     }
     emit({.op = method == ListMethod::clear ? Op::clearList : Op::shrinkList, .first = *local, .at = span.start});
     noteResized(*local, span);

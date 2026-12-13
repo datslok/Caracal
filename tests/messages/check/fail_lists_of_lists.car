@@ -1,0 +1,119 @@
+# A list of lists owns its rows, and a row read is a look (docs/design/memory.md); used later: fail_rows_used_later.car.
+grid := [[1, 2], [3]]
+row := grid[0]
+# message at 1: look-cant-change: `row` can't change here: it only looks at `grid[0]` (6)
+# help: to change `grid[0]` itself, write `row := mut grid[0]`
+# fix maybe: 3:8 (0) "mut "
+# help: for a list of your own, copy it: `row := grid[0].copy()`
+row[0] = 5
+# message at 1: look-cant-change: `row` can't change here: it only looks at `grid[0]` (3)
+# help: to change `grid[0]` itself, write `row := mut grid[0]`
+# fix maybe: 3:8 (0) "mut "
+# help: for a list of your own, copy it: `row := grid[0].copy()`
+row.append(5)
+# message at 1: look-cant-change: `row` can't change here: it only looks at `grid[0]` (3)
+# help: to change `grid[0]` itself, write `row := mut grid[0]`
+# fix maybe: 3:8 (0) "mut "
+# help: for a list of your own, copy it: `row := grid[0].copy()`
+row = [5]
+# message at 10: moved-out-of-list: `row` belongs to the list it is in, so it can't be moved out (3)
+# help: copy it: `row.copy()`
+# fix maybe: 13 (0) ".copy()"
+taken := row
+other := [9]
+# message at 9: moved-out-of-list: `grid[1]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `grid[1].copy()`
+# fix maybe: 16 (0) ".copy()"
+other = grid[1]
+# message at 13: moved-out-of-list: `grid[0]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `grid[0].copy()`
+# fix maybe: 20 (0) ".copy()"
+grid.append(grid[0])
+# message at 10: moved-out-of-list: `grid[0]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `grid[0].copy()`
+# fix maybe: 17 (0) ".copy()"
+# message at 19: moved-out-of-list: `row` belongs to the list it is in, so it can't be moved out (3)
+# help: copy it: `row.copy()`
+# fix maybe: 22 (0) ".copy()"
+both := [grid[0], row]
+# message at 11: moved-out-of-list: `row` belongs to the list it is in, so it can't be moved out (3)
+# help: copy it: `row.copy()`
+# fix maybe: 14 (0) ".copy()"
+grid[0] = row
+for each in grid:
+    # message at 5: loop-variable-cant-change: `each` can't change here: the loop only looks at `grid` (4)
+    # help: to change the list, write `for each in mut grid`
+    # fix maybe: 13:13 (0) "mut "
+    each.append(1)
+    # message at 5: loop-variable-cant-change: `each` can't change here: the loop only looks at `grid` (7)
+    # help: to change the list, write `for each in mut grid`
+    # fix maybe: 13:13 (0) "mut "
+    each[0] = 1
+    # message at 13: moved-out-of-list: `each` belongs to the list it is in, so it can't be moved out (4)
+    # help: copy it: `each.copy()`
+    # fix maybe: 17 (0) ".copy()"
+    kept := each
+    # message at 5: resized-in-loop: `grid` can't change size while the loop on line 13 runs over it (16)
+    # help: add the new elements to another list, and append them after the loop
+    # help: to visit the new elements too, loop by position, as in `while i < len(grid)`
+    grid.append([1])
+for x in grid[0]:
+    # message at 5: resized-in-loop: a list inside `grid` can't change size while the loop on line 18 runs over one (17)
+    # help: add the new elements to another list, and append them after the loop
+    grid[1].append(x)
+    # message at 5: looked-into: a list inside `grid` can't be replaced while the loop on line 18 runs over one (7)
+    # help: keep the new list in a variable of its own, and replace it after the loop
+    grid[0] = [1]
+    # message at 5: looked-into: `grid` can't be replaced while the loop on line 18 runs over a list inside it (4)
+    # help: keep the new list in a variable of its own, and replace it after the loop
+    grid = [[1]]
+    # message at 5: loop-variable-cant-change: `x` can't change here: the loop only looks at `grid[0]` (1)
+    # help: to change the list, write `for x in mut grid[0]`
+    # fix maybe: 18:10 (0) "mut "
+    x = 2
+for x in row:
+    # message at 5: resized-in-loop: a list inside `grid` can't change size while the loop on line 23 runs over one (17)
+    # help: add the new elements to another list, and append them after the loop
+    grid[0].append(1)
+# message at 13: mismatched-types: an element of `grid` is a List[i64], but this is a list of decimals (5)
+grid.append([2.5])
+# message at 13: mismatched-types: an element of `grid` is a List[i64], but this is a whole number (1)
+grid.append(3)
+# message at 11: mismatched-types: `grid[0]` is a List[i64], but this is a whole number (1)
+grid[0] = 3
+# message at 11: mismatched-types: `grid[0]` is a List[i64], but this is a list of decimals (5)
+grid[0] = [2.5]
+# message at 1: not-built-yet: changing a whole list with arithmetic isn't built yet (7)
+grid[0] += [1]
+# message at 8: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
+print([[]])
+# message at 8: mismatched-types: a list's elements share one type, but this is an empty list and another a whole number (2)
+print([[], 1])
+# message at 13: mismatched-types: a list's elements share one type, but this is a whole number and the first a list of whole numbers (1)
+print([[1], 2])
+# message at 13: mismatched-types: a list's elements share one type, but this is a List[bool] and the first a list of whole numbers (6)
+print([[1], [true]])
+# message at 1: list-type-unknown: `waits` is never given anything, so its type is unknown (5)
+# help: write its type, as in `waits: List[f64] = []`
+waits := []
+# message at 14: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
+waits.append([])
+settled := []
+settled.append([1])
+# message at 16: mismatched-types: `settled` became a List[List[i64]] on line 37, but this is a whole number (1)
+settled.append(2)
+# message at 20: mismatched-types: `typed` is a List[f64], but this is a List[i64] (7)
+typed: List[f64] = grid[0]
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (8)
+[[1]][0].append(2)
+# message at 7: mismatched-types: `width` lines up single values, but this is a List[List[i64]] (4)
+# help: give its elements apart, as in `print(a, b, width = 8)`
+print(grid, width = 8)
+# message at 9: not-built-yet: comparing lists isn't built yet (12)
+same := grid == grid
+# message at 15: not-assignable: only a variable, or a part of one, can be changed (8)
+second := mut [[1]][0]
+fixed := [[1]][0]
+# message at 1: look-cant-change: `fixed` can't change here: it only looks at `[[1]][0]` (8)
+# help: for a list of your own, copy it: `fixed := [[1]][0].copy()`
+fixed[0] = 2

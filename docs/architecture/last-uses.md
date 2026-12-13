@@ -8,6 +8,7 @@ How the compiler finds a list's last use, so its memory is freed right there ([t
 - **A value may lie in a list:** a tuple or struct read from one is its place in the block where it is large ([large-structs.md](large-structs.md)), so the list lasts until that value's last use, not its reading (`lyingIn`); a part of it likewise, and after a choice either list. A `mut` parameter given an element is a place whatever its type. `itemsOfValue` holds each value's lists.
 - **A walk back keeps the set of lists used later.** The first use met, seen from the end, is the last one: freed after that instruction. A list never used is freed as soon as it is made.
 - **Where two ways part,** an `if`, a choice, `and` or `or`, a list only one of them uses later is freed at the start of the other. Where that other way has no code of its own, an `if` without `else` or a right side skipped, the free is in `whenSkipped`, and lowering makes a block for it.
+- **A list put in another belongs to that one** (`eachKept`: `makeList`, `appendToList`, `setListElement`), so it is no list of its own here, and goes with the outer one. What is dropped from inside a list, by `grid[1] = row`, `clear` or through a look, lowering frees on the spot, as no variable holds it.
 - **An `=` starts a new list** under the same owner, so walking back past it takes the variable out of the set: the old list goes after its own last use, and at the `=` there is never one left to free.
 - **A loop:** a list made before it that a round reads is needed by every round, so it is freed after the loop, however the loop ended. One made inside, or read only after the round's own `=` gave its variable a new list, is freed each round, also on the way to a `break` or `continue`. What a round needs from before it is found by a walk back of its own first (`noteLoops`), over each body as if nothing came after it. A list looped over counts as used by the whole loop.
 - **A move is a use like any other,** and leaves the old variable an empty list, whose free does nothing ([lists.md](lists.md)). So a list moved on one path only needs no flag saying whether it still holds one.
@@ -22,5 +23,6 @@ How the compiler finds a list's last use, so its memory is freed right there ([t
 
 ## Lowering the frees
 
-- **`freeLists`** (`src/lower/body.cpp`) runs after each instruction, then `freeList` gives back the block with its size, its room times its element's. A list without room has no block, so one test skips the call.
+- **`freeLists`** (`src/lower/body.cpp`) runs after each instruction, then `ListFreeing` (`src/lower/list_freeing.h`) gives back the block with its size, its room times its element's. A list without room has no block, so one test skips the call.
+- **A list of lists** has the lists inside freed first, by one function per such type, `caracal.freeInside`, so its cost grows with the lists inside; a list of anything else has no loop.
 - **The setting `freeLists`,** on by default: off, every list leaks, which is how the leak report's tests get something to report ([allocator.md](allocator.md)).

@@ -32,7 +32,6 @@ void BodyChecker::defineLook(const Operand& binding, const Operand& value) {
     const Operand place = lookedAt(value);
     const std::uint32_t root = *place.placeLocal;
     if (inList) {
-        listUnder[root] = *holder;
         body().locals[program::LocalId{.value = root}].name = name;
     }
     std::uint32_t local = root;
@@ -43,6 +42,48 @@ void BodyChecker::defineLook(const Operand& binding, const Operand& value) {
         body().locals[program::LocalId{.value = local}].isLook = true;
     }
     startLook(local, {.local = root, .path = place.placePath}, binding.span);
+}
+
+// `row := grid[1]`: a list inside another is looked at, never copied or moved out, and only to read (the user's rule,
+// docs/design/memory.md). Its name is already free.
+void BodyChecker::defineRow(const Operand& binding, const Operand& value, std::optional<Type> declared) {
+    const base::NameId name{.value = binding.id};
+    const base::Position at = binding.span.start;
+    if (declared && !meets(value, *declared)) {
+        reportMisfit(value, *declared, binding.span,
+                     std::format("`{}` is {}, but this is {}", context.names.text(name), describe(*declared),
+                                 describeOperand(value)));
+        newLocal(name, *declared, at, LocalRole::variable);
+        return;
+    }
+    const Operand holder = holderOf(elementPlace(value).value(), value.span);
+    const bool mayChange = holder.kind == OperandKind::local && roles[holder.id] == LocalRole::variable;
+    const std::uint32_t local = *lookedAt(value).placeLocal;
+    body().locals[program::LocalId{.value = local}].name = name;
+    roles[local] = LocalRole::look;
+    readRows.emplace(local,
+                     CopiedPart{.value = value.span, .holder = mayChange ? std::optional(holder.id) : std::nullopt});
+    context.scopes.define(name, {.kind = BindingKind::local, .id = local, .definedAt = at});
+    startLook(local, {.local = local}, binding.span);
+}
+
+// A look without `mut` only reads.
+diagnostics::Reported BodyChecker::reportLook(std::uint32_t local, base::Span span, std::string_view changer) {
+    const std::string_view name = context.names.text(body().locals[program::LocalId{.value = local}].name);
+    const CopiedPart& looked = readRows.at(local);
+    const std::string_view at = context.textOf(looked.value);
+    std::vector<diagnostics::Help> help;
+    if (looked.holder) {
+        help.push_back(
+            {.text = std::format("to change `{0}` itself, write `{1} := mut {0}`", at, name),
+             .fix = diagnostics::Fix{.edits = {{.span = {.start = looked.value.start, .length = 0}, .text = "mut "}}}});
+    }
+    help.push_back({.text = std::format("for a list of your own, copy it: `{} := {}.copy()`", name, at)});
+    return context.reportError(diagnostics::Kind::lookCantChange, span,
+                               changer.empty()
+                                   ? std::format("`{}` can't change here: it only looks at `{}`", name, at)
+                                   : std::format("`{}` changes `{}`, which only looks at `{}`", changer, name, at),
+                               std::move(help));
 }
 
 // The variable a look may change a part of: the list's, for an element; or why there is none, told.
@@ -67,11 +108,13 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::lookHolder(const Operand& 
 // The look is in reach from here on; another into the same list, or at the same field, may be used no more.
 void BodyChecker::startLook(std::uint32_t local, Place place, base::Span span) {
     flowEvents.push_back({.at = nextInstruction(), .kind = FlowEvent::Kind::starts, .item = local, .span = span});
-    const std::optional<std::uint32_t> list = listOfPlace(place.local);
+    const std::optional<ListPlace> list = listOfPlace(place.local);
+    const auto changes = [&](std::uint32_t look) { return roles[look] == LocalRole::variable; };
     for (const std::uint32_t other : openLooks) {
         const Place& earlier = looks.at(other);
         const bool samePlace = earlier == place;
-        const bool sameList = list && earlier.local != place.local && listOfPlace(earlier.local) == list;
+        const bool sameList = list && (changes(local) || changes(other)) && earlier.local != place.local &&
+                              listOfPlace(earlier.local) == list;
         if (samePlace || sameList) {
             flowEvents.push_back({.at = nextInstruction(),
                                   .kind = FlowEvent::Kind::changes,
@@ -86,9 +129,9 @@ void BodyChecker::startLook(std::uint32_t local, Place place, base::Span span) {
 }
 
 // The list a place lies in, when a look leads there.
-std::optional<std::uint32_t> BodyChecker::listOfPlace(std::uint32_t local) {
+std::optional<ListPlace> BodyChecker::listOfPlace(std::uint32_t local) {
     const auto found = listUnder.find(local);
-    return found == listUnder.end() ? std::nullopt : std::optional(storageOf(found->second));
+    return found == listUnder.end() ? std::nullopt : std::optional(found->second);
 }
 
 std::uint32_t BodyChecker::storageOf(std::uint32_t local) {
@@ -107,10 +150,12 @@ void BodyChecker::noteNamed(std::uint32_t local, base::Span span) {
     }
 }
 
-// What an `=` or `+=` changes was named to be changed, which reads no copy, nor the list an `=` replaces.
+// What an `=` or `+=` changes was named to be changed, which reads no copy, nor the list an `=` replaces. Replacing
+// through a look uses the look.
 void BodyChecker::noteTarget(const Operand& target) {
     const bool isVariable = target.kind == OperandKind::local || target.placeLocal.has_value();
-    if (!isListVariable(target) && (!isVariable || !copies.contains(target.placeLocal.value_or(target.id)))) {
+    const bool replacesOwn = isListVariable(target) && !body().locals[program::LocalId{.value = target.id}].isLook;
+    if (!replacesOwn && (!isVariable || !copies.contains(target.placeLocal.value_or(target.id)))) {
         return;
     }
     const auto named = std::ranges::find_if(flowEvents.rbegin(), flowEvents.rend(), [&](const FlowEvent& event) {
@@ -129,19 +174,23 @@ void BodyChecker::noteChangedCopy(std::uint32_t local, base::Span span) {
 
 // The list changes size, which may move its elements: no look into it may be used after.
 void BodyChecker::noteResized(std::uint32_t list, base::Span span) {
-    cutLooksInto(list, FlowEvent::By::resized, span);
+    cutLooksInto(placeOfVariable(list), FlowEvent::By::resized, span);
 }
 
-void BodyChecker::cutLooksInto(std::uint32_t list, FlowEvent::By by, base::Span span) {
+// No look into the list, nor into one inside it, may be used after; into another inside the same variable neither, as
+// which of them it is isn't known.
+void BodyChecker::cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Span span) {
     for (const std::uint32_t look : openLooks) {
         const Place& place = looks.at(look);
-        if (listOfPlace(place.local) == storageOf(list)) {
+        const std::optional<ListPlace> into = listOfPlace(place.local);
+        if (into && into->variable == list.variable && into->depth >= list.depth) {
             flowEvents.push_back({.at = nextInstruction(),
                                   .kind = FlowEvent::Kind::changes,
                                   .item = look,
                                   .span = span,
                                   .by = by,
-                                  .with = list});
+                                  .with = list.variable,
+                                  .inside = list.depth > 0});
         }
     }
 }
@@ -281,6 +330,14 @@ void BodyChecker::reportLookedInto(const FlowEvent& change, base::Span use) {
     const std::string used = use.start.value < change.span.start.value
                                  ? std::format("`{}` is used again on line {}, in the loop's next round", look, line)
                                  : std::format("`{}` is used on line {}", look, line);
+    if (change.inside) {
+        context.report(diagnostics::Kind::lookedInto, change.span,
+                       std::format("`{}` still looks into a list inside `{}`, so no list there can {} here; {}", look,
+                                   nameOf(change.with),
+                                   change.by == FlowEvent::By::resized ? "change size" : "be replaced", used),
+                       {{.text = std::format("do this after the last use of `{}`", look)}});
+        return;
+    }
     switch (change.by) {
     case FlowEvent::By::moved:
         reportUsedAfterMove(change, use);
@@ -304,9 +361,14 @@ void BodyChecker::reportLookedInto(const FlowEvent& change, base::Span use) {
                        {{.text = std::format("do this after the last use of `{}`", look)}});
         return;
     case FlowEvent::By::secondLook:
-        context.report(diagnostics::Kind::notBuiltYet, change.span,
-                       std::format("two looks changing one list at the same time aren't built yet; {}", used),
-                       {{.text = std::format("name `{}` after the last use of `{}`", nameOf(change.with), look)}});
+        context.report(
+            diagnostics::Kind::notBuiltYet, change.span,
+            std::format("two looks {} one list at the same time aren't built yet; {}",
+                        roles[change.item] == LocalRole::variable && roles[change.with] == LocalRole::variable
+                            ? "changing"
+                            : "into",
+                        used),
+            {{.text = std::format("name `{}` after the last use of `{}`", nameOf(change.with), look)}});
         return;
     case FlowEvent::By::sameField:
         context.report(diagnostics::Kind::mutOverlap, change.span,

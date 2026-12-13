@@ -88,6 +88,7 @@ add_executable(tests
     list_growth_test.cpp
     list_move_test.cpp
     list_replace_test.cpp
+    list_of_lists_test.cpp
     memory_test.cpp
     ${CMAKE_SOURCE_DIR}/src/runtime/memory.cpp
     unwind_test.cpp

@@ -55,6 +55,18 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
   **Why:** short lists stay short, long ones read like a table, and both can be pasted back; Python's `pprint` does it at 80 too. Against it: the same `print` changes shape as the list grows. Weighed: always one line, one rule for every list but unreadable past a handful; always a line an element, a steady shape but four lines for `[(0, 0), (1, 2)]` ([research](../research/LIST_PRINTING.md)).
 
   **Past 50 elements it prints as a summary (the user's choice, Dec 12 2026),** its first and last 3, a line `...,` between them, and `] (100 elements)` at the end; `all = true` prints every one; the 50 is one named tuning value. **Why:** what matters is how much of the screen a list fills, and a struct takes a whole line, so 50 is about a screenful, as the 1000 is for numbers; pandas cuts past 60 rows. Against it: two limits to remember, and 100 structs need `all = true`. Weighed: 1000 for every list, one limit, but 900 structs scroll everything else away.
+- **A list of lists prints as a list of structs does (the user's choice, Dec 13 2026):** on one line if it fits in 80 characters, otherwise one row a line:
+
+  ```
+  [[1, 2, 3], [4, 5, 6]]
+
+  [
+      [20.0, 80.0, 20.0, 80.0, 20.0, 80.0, 20.0],
+      [30.0, 70.0, 30.0, 70.0, 30.0, 70.0, 30.0]
+  ]
+  ```
+
+  **Why:** one rule for every list whose elements aren't single numbers, and short ones stay short. Against it: a 3 × 3 table fits on one line, so it doesn't look like one; but a list of lists is for rows of different lengths, and the maths grid `d[i, j]`, a type of its own, can still always print as a table, decided when it is built. Weighed: always a row a line (numpy), a steady shape, but four lines for `[[1], [2]]` and a second rule ([research](../research/LIST_PRINTING.md)).
 - **Rule (the user's, Dec 12 2026): a list can't change size inside a loop over it.** `for x in xs: xs.append(x * 2)` is an error while compiling, "`xs` can't change size while the loop runs over it"; changing an element, `xs[i] = 0`, is allowed. A queue that grows while it is worked through loops by index on purpose, `while i < len(xs)`. **Why:** the loop is a look at the whole list, so the window rule applies ([memory](memory.md)); it keeps where the elements are and how many in registers, with no check a round, so LLVM can vectorise it. Weighed: looping over the list as it was (Go, Swift), which needs a hidden copy here, and visiting the new elements (Python, Julia), Python's behaviour but the length read every round and a loop that always appends never ending ([research](../research/LIST_LOOPS.md)).
 - **Rule (the user's, Dec 12 2026): a loop's variable can't change without `mut`.** `for p in ps: p.x += 1` is an error, "`p` can't change here; write `for p in mut ps` to change the list"; so is `i = 2` inside `for i in 0 ..< n`, which has no list to change. A value to rework gets a name of its own, `y := x / 2`:
 
@@ -68,6 +80,7 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
 ## As built
 
+- **Lists of lists (Dec 13 2026, told to the user, not reviewed):** `[[1, 2], [2.5]]` is a `List[List[f64]]`, its written rows sharing a type as written numbers do; `[[], [1]]` works, and `[[]]` alone has no type. Printed, a row is always on one line however long, a summary past 1000 numbers (past 50 for rows of structs, tuples or lists); `all = true` and `decimals` reach every row. The first row given settles a waiting grid at once, so `grid.append([1, 2])` makes it a `List[List[i64]]` and a later `[1.5]` is an error. Moves, looks and copies: [memory](memory.md).
 - **Lists of structs and tuples (Dec 12 2026, told to the user, not reviewed):** `ps[0].x = 3` changes the particle in the list, and so do `ps[0].move(d)` and `double(ps[0].mass)`; the struct's checks run again after it. A written tuple settles a waiting list at once, `points.append((0, 0))` making it a `List[(i64, i64)]`, where a written number alone waits; `points: List[(f64, f64)] = [(0, 0)]` takes the written type. "one call changing two elements of one list isn't built yet".
 - **Printing a list of structs or tuples (Dec 12 2026, told to the user, not reviewed):** the 80 counts the list's own text, not what the same `print` writes before it; characters, not bytes, so `θ` is one. A summary that fits in 80 stays on one line, `[(0, 1), (1, 1), (2, 1), ..., (48, 1), (49, 1), (50, 1)] (51 elements)`. `decimals` reaches every decimal inside. A list of structs holding an interval says what the struct alone does, "printing an interval isn't built yet".
 - **The waiting list's messages (Dec 12 2026, told to the user, not reviewed):** "`results` is never given anything, so its type is unknown" at its name and "`empty` is given nothing before this, so its type is unknown here" at a read, both `list-type-unknown`, with the help "write its type, as in `results: List[f64] = []`"; "`heights` became a List[i64] on line 3, but this is a decimal"; a written number given early that doesn't fit the type settled later, "`300` is too large for a u8", with the help "line 5 makes `small` a List[u8]". A `[]` elsewhere, `len([])`: "this empty list's type is unknown; write it, as in `xs: List[f64] = []`". How it works: [architecture](../architecture/lists.md).

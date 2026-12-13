@@ -418,8 +418,16 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] `=` with a list in the checker: a move, a new list, `a, b = b, a`; a waiting list takes its type
         - [x] Refused while a loop runs over the list, or while a look into it is used later
         - [x] Found by it: `a, b = b, a` on lists wasn't refused, and freed a block twice
-    - [ ] Lists of lists: `grid.append(row)`, `row := grid[1]` reads, the rows freed with the grid (memory.md)
-        - [ ] How a list of lists prints, the user's to decide (lists.md)
+    - [x] Lists of lists: `grid.append(row)`, `row := grid[1]` reads, the rows freed with the grid (memory.md)
+        - [x] Decided: it prints as a list of structs does, a row a line past 80 characters (lists.md): `lists-of-lists`
+        - [x] Tests first; made, read by `grid[i][j]`, looped over, printed, its rows freed with it
+        - [x] Rows moved in: `grid.append(row)`, `[a, b]`, `grid[1] = row` freeing the old one; `clear` frees the rows
+        - [x] `row := grid[1]` is a look that only reads, `row := mut grid[1]` changes it; the path rule for both
+        - [x] `grid[0].append(5)`; `grid.copy()` and `grid[1].copy()`, every row copied too
+    - [ ] Three questions on lists of lists, the user's to decide (lists.md)
+        - [ ] Whether the numbers line up in columns when a row is a line
+        - [ ] How a huge grid is shortened: today 6 rows, each up to 1000 numbers
+        - [ ] Whether `grid.append([0, 0])` lets a later row hold decimals, as `[0, 0]` does in a list
     - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
     - [ ] A look named in every branch of an `if` and used after it, refused as not built so far (memory.md)
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)

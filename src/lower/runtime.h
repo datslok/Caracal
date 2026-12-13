@@ -65,6 +65,9 @@ public:
     void printList(llvm::IRBuilder<>& builder, const PrintedList& list, program::Type elementType);
     // Prints a list of tuples or structs, each gathered by the function (src/runtime/print_rows.h).
     void printRows(llvm::IRBuilder<>& builder, const PrintedList& list, llvm::Function* gatherElement);
+    // Gathers a list inside a printed one, on one line; `ofRows` if its elements are tuples, structs or lists.
+    void gatherList(llvm::IRBuilder<>& builder, llvm::Value* gathered, const PrintedList& list,
+                    llvm::Function* gatherElement, bool ofRows);
     // Gathers text fixed while compiling, or a number (a whole one widened to an i64) or a bool as a byte, into a
     // printed list's text; `decimals` an i32, or null for none.
     void gatherText(llvm::IRBuilder<>& builder, llvm::Value* gathered, std::string_view bytes);
