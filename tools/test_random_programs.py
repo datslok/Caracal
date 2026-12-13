@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
@@ -210,6 +211,48 @@ class RunTest(unittest.TestCase):
         self.assertIn("6 of 6", printed)
         self.assertEqual(printed.count("--count 1"), random_programs.MOST_SHOWN)
         self.assertLess(printed.index("--first 0 "), printed.index("--first 1 "))
+
+
+# An old compiler failed 135 of 1000 programs on things already built (docs/MISTAKES.md).
+class BuildFirstTest(unittest.TestCase):
+    # The exit code, what was printed, and what was done, in order; `build` is the finished build, None past its time.
+    def main_with(self, build, *arguments):
+        done = []
+
+        def run(command, *_):
+            done.append(command)
+            return build
+
+        def run_programs(caracal, *_):
+            done.append(caracal)
+            return 0
+
+        printed = io.StringIO()
+        with (mock.patch.object(sys, "argv", ["random_programs.py", *arguments]),
+              mock.patch.object(random_programs.tests_program, "run", run),
+              mock.patch.object(random_programs, "run_programs", run_programs),
+              mock.patch.dict("os.environ"), contextlib.redirect_stdout(printed)):
+            code = random_programs.main()
+        return code, printed.getvalue(), done
+
+    def test_the_compiler_is_built_before_its_programs_run(self):
+        for preset in ["debug", "release"]:
+            finished = subprocess.CompletedProcess([], 0, stdout="")
+            code, _, done = self.main_with(finished, "--build", preset)
+            self.assertEqual(code, 0)
+            self.assertEqual(len(done), 2)
+            self.assertEqual(Path(done[0][2]), Path.cwd() / "build" / preset)
+            self.assertEqual(done[0][-1], "caracal.exe")
+            self.assertEqual(Path(done[1][0]), Path.cwd() / "build" / preset / "caracal.exe")
+
+    def test_no_program_runs_after_a_failed_build(self):
+        failed = subprocess.CompletedProcess([], 1, stdout="lists.cpp:3: error: no such name")
+        for build in [failed, None]:
+            code, printed, done = self.main_with(build)
+            self.assertEqual(code, 1)
+            self.assertIn("the build failed", printed)
+            self.assertEqual(len(done), 1)
+        self.assertIn("no such name", self.main_with(failed)[1])
 
 
 if __name__ == "__main__":
