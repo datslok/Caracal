@@ -44,3 +44,9 @@ if len(grid) > 1:
 else:
     late := mut grid[0]
 print(late)
+if len(grid) > 1:
+    given := [4.5]
+    other.append(given)
+else:
+    given := grid[0]
+print(given)

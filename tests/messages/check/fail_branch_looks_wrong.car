@@ -27,14 +27,6 @@ else:
 # message at 12: mut-overlap: `both` changes both `a` and `b`, but here both may be the same place (7)
 both(part, pair[1])
 if len(xs) > 1:
-    row := grid[0]
-else:
-    inner := [[3.5]]
-    row := inner[0]
-# message at 7: not-built-yet: using `row` after the `if` on line 24 isn't built yet, as a list made in one branch must last as long (3)
-# help: make that list before the `if`
-print(row)
-if len(xs) > 1:
     line := grid[0]
 else:
     line := mut grid[1]

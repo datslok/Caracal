@@ -295,6 +295,32 @@ print(total)
                 "50070000.0\n");
 }
 
+// A choice's value may lie in a list only one side made, freed once the value is done with, whichever side ran.
+TEST(aListOnlyOneSideOfAChoiceMakesIsFreed) {
+    CHECK_EQUAL(outputAtEveryLimit("choiceListOneSide", R"(Big := struct
+    a: f64
+    b: f64
+    c: f64
+
+kept := Big(1, 2, 3)
+for n in 0 ..< 3:
+    print([Big(n -> f64, 5, 6)][0] if n % 2 == 0 else kept)
+    print(kept if n % 2 == 0 else [Big(n -> f64, 5, 6)][0])
+    big := [Big(n -> f64, 7, 8)][0] if n == 1 else [Big(n -> f64, 9, 10)][0]
+    print(big)
+)"),
+                R"(Big(a = 0.0, b = 5.0, c = 6.0)
+Big(a = 1.0, b = 2.0, c = 3.0)
+Big(a = 0.0, b = 9.0, c = 10.0)
+Big(a = 1.0, b = 2.0, c = 3.0)
+Big(a = 1.0, b = 5.0, c = 6.0)
+Big(a = 1.0, b = 7.0, c = 8.0)
+Big(a = 2.0, b = 5.0, c = 6.0)
+Big(a = 1.0, b = 2.0, c = 3.0)
+Big(a = 2.0, b = 9.0, c = 10.0)
+)");
+}
+
 // The branches of nested `if`s name one variable, whichever of them holds the inner `if`.
 TEST(aListNamedInNestedIfsIsFreedOnce) {
     CHECK_EQUAL(cleanOutput("freeNestedIfs", R"(for n in 0 ..< 5:

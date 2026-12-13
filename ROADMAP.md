@@ -462,6 +462,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Fix: a list named in every branch of nested `if`s, the inner one not in the first, was freed twice
         - [x] Looks in every branch: read after it, changed if every branch says `mut`, every place protected
         - [ ] A list of its own in one branch, freed after the name's last use
+        - [ ] Fix: a choice of an element of a list only one side makes, `[p][0] if c else q`, crashes the compiler
         - [ ] Changed after the `if` where a struct with a `check` may hold the place: that struct's checks run
         - [ ] The random programs make them; planted bugs, each caught by the tests
     - [ ] The same on one line, `row := grid[0] if c else grid[1]`

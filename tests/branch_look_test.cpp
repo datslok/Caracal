@@ -134,6 +134,65 @@ Fleet(id = 2, speeds = [3.0])
 )");
 }
 
+// A list made in one branch and looked into there lasts as long as the name after the `if`, with a name of its own or
+// none, its struct small or large; the round after finds nothing left of it.
+TEST(aLookIntoAListMadeInOneBranchIsReadAfterTheIf) {
+    CHECK_EQUAL(outputAtEveryLimit("branchLookInner", ships + R"(Pair := struct
+    rows: List[List[f64]]
+    id: i64
+
+grid := [[1.5]]
+for n in 0 ..< 6:
+    if n % 3 == 0:
+        made := [[2.5], [n -> f64]]
+        row := made[1]
+    elif n % 3 == 1:
+        row := grid[0]
+    else:
+        row := [[3.5], [n -> f64, 4.5]][1]
+    if n % 2 == 0:
+        part := Pair([[n -> f64]], n).rows[0]
+    else:
+        part := row
+    print(n, row, part)
+)"),
+                R"(0 [0.0] [0.0]
+1 [1.5] [1.5]
+2 [2.0, 4.5] [2.0]
+3 [3.0] [3.0]
+4 [1.5] [4.0]
+5 [5.0, 4.5] [5.0, 4.5]
+)");
+}
+
+// What a round leaves early, by `break`, `continue` or `return`, is freed, and so is what only one branch made.
+TEST(aListOfItsOwnIsFreedHoweverTheRoundEnds) {
+    CHECK_EQUAL(outputAtEveryLimit("branchLookLeft", ships + R"(total(stop: i64) -> f64 :=
+    grid := [[1.5], [2.5]]
+    sum := 0.0
+    for n in 0 ..< 6:
+        if n % 2 == 0:
+            row := [n -> f64, 10]
+        elif n == 3:
+            row := grid[1]
+        else:
+            if n == 1:
+                row := [100.0]
+            else:
+                row := grid[0]
+        if n == 2: continue
+        if n == stop: return sum + row[0]
+        for x in row:
+            if x > 50: break
+            sum += x
+        if n == 4: break
+    return sum
+print(total(0), total(1), total(3), total(9))
+)"),
+                R"(0.0 110.0 12.5 26.5
+)");
+}
+
 // The lists looked into are named no more after the `if`, yet last as long as the look.
 TEST(everyListAPickedLookMayLieInLastsAsLong) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookLasts", ships + R"(for n in 0 ..< 2:
