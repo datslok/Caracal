@@ -1,6 +1,6 @@
 # Lists in the checker
 
-Covers: `src/check/lists.cpp`, `src/check/waiting_lists.cpp`, `src/check/moves.cpp`, `tests/list_move_test.cpp`, `tests/list_replace_test.cpp`
+Covers: `src/check/lists.cpp`, `src/check/waiting_lists.cpp`, `src/check/moves.cpp`, `tests/list_move_test.cpp`, `tests/list_replace_test.cpp`, `tests/aligned_grid_test.cpp`
 
 How the checker ([checker.md](checker.md)) makes, reads and changes lists, decided in docs/design/lists.md. Their memory and growing at run time: [allocator.md](allocator.md).
 

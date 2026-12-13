@@ -83,6 +83,7 @@ add_executable(tests
     nfc_test.cpp
     utf8_test.cpp
     runtime_library_test.cpp
+    aligned_grid_test.cpp
     allocator_test.cpp
     leak_stacks_test.cpp
     list_growth_test.cpp
