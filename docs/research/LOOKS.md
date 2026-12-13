@@ -30,6 +30,15 @@ The second open question (decided Dec 12 2026, [checks](../design/checks.md)): w
 
 - **Go:** staticcheck's SA4005 warns of a field assignment never observed ([checks][staticcheck]), but for methods, not for a `range` loop's copy.
 
+## A look named in each branch of an `if`
+
+Searched Dec 13 2026 for `p := mut ps[0]` in one branch, `p := mut ps[1]` in the other and `p` used after; what is linked was read in the search's results, not page by page.
+
+- **Mojo:** a reference that may be one of several is a *union* of their origins: it keeps every one of them alive, and "is mutable if and only if all of its constituent origins are mutable" ([lifetimes][mojo-life]).
+- **Rust:** `let r;` given `&mut a` in one branch and `&mut b` in the other works, both staying borrowed until `r`'s last use *(from memory)*. A borrowed list in one branch and a new one in the other don't fit one type: `Cow`, or a second variable declared above to own the new one *(from memory)*.
+- **Hylo:** a subscript may `yield &a` in one branch and `yield &b` in the other ([home page][hylo-home]).
+- **Swift:** the pitch for `inout` names leaves conditional ones out, for "some additional complexity" ([pitch][swift-inout]).
+
 [ada]: https://ada-lang.io/docs/arm/AA-6/AA-6.4
 [didset]: https://forums.swift.org/t/inout-behavious/58920
 [staticcheck]: https://staticcheck.io/docs/checks
@@ -39,3 +48,6 @@ The second open question (decided Dec 12 2026, [checks](../design/checks.md)): w
 [swift]: https://forums.swift.org/t/mutating-for-loop-error-left-side-of-mutating-operator-isnt-mutable/31423
 [go]: https://go.dev/wiki/Range
 [hylo]: https://docs.hylo-lang.org/language-tour/bindings
+[mojo-life]: https://mojolang.org/docs/manual/values/lifetimes/
+[hylo-home]: https://github.com/hylo-lang/hylo-lang.github.io/blob/main/index.md
+[swift-inout]: https://forums.swift.org/t/pitch-borrow-and-inout-declaration-keywords/62366
