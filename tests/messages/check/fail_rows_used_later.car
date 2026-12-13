@@ -1,0 +1,44 @@
+# While a look into a list of lists is used later, nothing on its path is moved, replaced or changes size; a row moved
+# into a list can't be used any more (docs/design/memory.md).
+grid := [[1, 2], [3]]
+row := grid[0]
+grid.append([4])
+print(row)
+row2 := mut grid[0]
+grid = [[5]]
+row2.append(1)
+row3 := mut grid[0]
+grid.clear()
+row3 = [2]
+moved := grid
+Ball := struct
+    x: f64
+balls := [[Ball(1)], [Ball(2)]]
+p := mut balls[0][0]
+balls[0].append(Ball(3))
+p.x = 4
+q := mut balls[0][0]
+balls[1] = [Ball(3)]
+q.x = 4
+r := mut balls[0]
+s := mut r[0]
+r.append(Ball(3))
+s.x = 4
+t := mut balls[0]
+u := mut balls[1]
+t.append(Ball(1))
+v := balls[0]
+w := mut balls[1]
+print(v)
+w.append(Ball(1))
+look := balls[0]
+gone := balls
+print(look, gone)
+a := [1]
+rows := [a, a]
+b := [2]
+rows.append(b)
+print(b)
+rows[0] = b
+for i in 0 ..< 2:
+    rows.append(a)

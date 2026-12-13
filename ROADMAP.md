@@ -420,7 +420,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Found by it: `a, b = b, a` on lists wasn't refused, and freed a block twice
     - [ ] Lists of lists: `grid.append(row)`, `row := grid[1]` reads, the rows freed with the grid (memory.md)
         - [x] Decided: it prints as a list of structs does, a row a line past 80 characters (lists.md): `lists-of-lists`
-        - [ ] Made, read by `grid[i][j]`, looped over, printed, its rows freed with it
+        - [ ] Tests first, then: made, read by `grid[i][j]`, looped over, printed, its rows freed with it
         - [ ] Rows moved in: `grid.append(row)`, `[a, b]`, `grid[1] = row` freeing the old one; `clear` frees the rows
         - [ ] `row := grid[1]` is a look that only reads, `row := mut grid[1]` changes it; the path rule for both
         - [ ] `grid[0].append(5)`; `grid.copy()` and `grid[1].copy()`, every row copied too

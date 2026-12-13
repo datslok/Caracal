@@ -1,0 +1,45 @@
+# A list of lists owns its rows, and a row read is a look (docs/design/memory.md); used later: fail_rows_used_later.car.
+grid := [[1, 2], [3]]
+row := grid[0]
+row[0] = 5
+row.append(5)
+row = [5]
+taken := row
+other := [9]
+other = grid[1]
+grid.append(grid[0])
+both := [grid[0], row]
+grid[0] = row
+for each in grid:
+    each.append(1)
+    each[0] = 1
+    kept := each
+    grid.append([1])
+for x in grid[0]:
+    grid[1].append(x)
+    grid[0] = [1]
+    grid = [[1]]
+    x = 2
+for x in row:
+    grid[0].append(1)
+grid.append([2.5])
+grid.append(3)
+grid[0] = 3
+grid[0] = [2.5]
+grid[0] += [1]
+print([[]])
+print([[], 1])
+print([[1], 2])
+print([[1], [true]])
+waits := []
+waits.append([])
+settled := []
+settled.append([1])
+settled.append(2)
+typed: List[f64] = grid[0]
+[[1]][0].append(2)
+print(grid, width = 8)
+same := grid == grid
+second := mut [[1]][0]
+fixed := [[1]][0]
+fixed[0] = 2
