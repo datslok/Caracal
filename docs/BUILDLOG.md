@@ -184,3 +184,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by writing the test's expected text: a cut row's last numbers, counted as columns 4 to 6, pushed whole rows below apart for nothing. They have columns of their own now.
 - The random programs got a statement of its own for long rows: added to another, none of 500 programs printed one; now 166 do. A new statement is worth counting in what is printed, not only in what is made.
 - Planted bugs caught: 4 of 4; a fifth crashed the test program instead.
+
+### `cache-cleaning-race` (Dec 13 2026)
+
+- Found by the random programs, 3 of 1000 in one run: eight `caracal`s start at once on an empty cache, one cleans it, and a file it has listed is renamed before its time is read, which stopped it with "the cache can't be used". Anyone starting two programs at once could meet it.
+- A test with a thread busy in each of the cache's folders failed every time before the fix, 6 of 6. After it the test hung, taken at first for too many rounds; a debugger showed its threads in `std::filesystem::remove_all`, which in libstdc++ 16 never ends when another thread deletes the same folder meanwhile (a 50-line program hung 3 of 3, within 12 rounds).
+- The cache used it too, so two `caracal`s cleaning at once could hang for good. Its own `deleteAll` goes through a folder once. Tests 958 to 960. Planted bugs caught: 2 of 2, the hang only after a test of its own, with both cleaners starting at the same instant.
