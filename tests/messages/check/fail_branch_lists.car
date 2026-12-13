@@ -1,0 +1,68 @@
+# Lists named in every branch of an `if`, sharing one type (docs/design/lists.md): what they can't be given, and where
+# nothing says their type.
+n := 1
+small: u8 = 7
+if n == 0:
+    bytes := [1, 300]
+else:
+    bytes := [small]
+print(bytes)
+if n == 0:
+    later := [1, 300]
+else:
+    later := [2]
+later.append(small)
+if n == 0:
+    whole := []
+else:
+    whole := [n]
+whole.append(2.5)
+if n == 0:
+    marks := [0]
+else:
+    marks := [true]
+print(marks)
+if n == 0:
+    mixed := [n]
+else:
+    mixed := [0.5]
+print(mixed)
+if n == 0:
+    empty := []
+else:
+    empty := []
+print(empty)
+if n == 0:
+    early := []
+else:
+    early := []
+print(early[0])
+if n == 0:
+    deep := []
+else:
+    deep := [[]]
+deep.append(3)
+if n == 0:
+    number := []
+else:
+    number := 3
+print(number)
+if n == 0:
+    told := []
+else:
+    told := prnt
+print(told)
+if n == 0:
+    read := [0, 1]
+    print(read[0])
+else:
+    read := [0.5]
+print(read)
+grid := [[0.5]]
+if n == 0:
+    row := [1, 2]
+else:
+    row := grid[0]
+grid.clear()
+print(row)
+row.append(1)

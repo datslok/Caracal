@@ -22,6 +22,18 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
   **A list of written whole numbers waits too (the user's choice, Dec 12 2026):** `v := [0, 0]` then `v.append(2.5)` makes `v` a `List[f64]`, as the same list built by `append(0)` twice would; if nothing settles it, it is a `List[i64]`. **Why:** the two spellings of one list behave alike, and Python's `v := [0, 0]` keeps working; a written number takes the type it meets, over lines as inside `[0, 0.5]`. Weighed: a `List[i64]` at once, as `count := 3` is an `i64`, its type readable on its own line but `[0.0, 0.0]` needed.
 
+  **Named in every branch of an `if`, it waits on after it (the user's choice, Dec 13 2026):** the branches' lists are one list to whatever follows, so any branch, or a line after the `if`, settles its type:
+
+  ```
+  if n == 0:
+      w := []
+  else:
+      w := [1, 2]
+  w.append(2.5)        # w is a List[f64], whichever branch ran
+  ```
+
+  **Why:** one rule with and without an `if`. Against it: one may have to read past the `if` to see what `w` holds. Weighed: the `if` settling it at its end, the type readable from the `if` alone, but the same two lines working outside an `if` and failing around one ([research](../research/LIST_BRANCHES.md)).
+
   **Why:** starting empty and appending in a loop is how many simulation scripts begin, and Python's line works unchanged. Caracal already settles things from where they're used: `const g := 9.81` takes the type it meets, a function's `T` its later arguments. Weighed: Swift's rule, the type known on `[]`'s own line, which keeps each type readable there but makes this common line write a type ([research](../research/LISTS.md), section 5).
 - **Rule (the user's, Dec 11 2026): a list variable holds three numbers, where its elements are, how many, and room for how many** (24 bytes, as Rust, Zig, Mojo and C++). The elements live in one block elsewhere. A window `xs[1 .. 3]` is the first two.
 
