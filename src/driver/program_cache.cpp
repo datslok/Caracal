@@ -101,8 +101,23 @@ std::optional<FileStamp> stampOf(const std::filesystem::path& path) {
                      .time = ticksOf(data.ftLastWriteTime)};
 }
 
-Time timeOf(const std::filesystem::path& path) {
-    return std::chrono::file_clock::to_sys(std::filesystem::last_write_time(path));
+// None once it is gone: another run may rename or delete it at any moment.
+std::optional<Time> timeOf(const std::filesystem::path& path) {
+    std::error_code error;
+    const auto time = std::filesystem::last_write_time(path, error);
+    return error ? std::nullopt : std::optional(Time(std::chrono::file_clock::to_sys(time)));
+}
+
+// What a folder holds now; nothing if it is gone, and what was met so far if it goes meanwhile.
+std::vector<std::filesystem::path> itemsIn(const std::filesystem::path& folder) {
+    std::vector<std::filesystem::path> items;
+    std::error_code error;
+    std::filesystem::directory_iterator item(folder, error);
+    while (!error && item != std::filesystem::directory_iterator()) {
+        items.push_back(item->path());
+        item.increment(error);
+    }
+    return items;
 }
 
 void setTime(const std::filesystem::path& path, Time time) {
@@ -207,24 +222,31 @@ std::string workFolderName() {
     return std::to_string(GetCurrentProcessId()) + "-" + std::to_string(++count);
 }
 
-// The newest time of anything in a folder: when its program was last marked used.
-Time newestTime(const std::filesystem::path& folder) {
-    Time newest = timeOf(folder);
-    std::error_code error;
-    for (const auto& item : std::filesystem::directory_iterator(folder, error)) {
-        newest = std::max(newest, timeOf(item.path()));
+// Deletes a file, or a folder with all in it, as far as it can. Not std::filesystem::remove_all: libstdc++'s never ends
+// when another run deletes the same folder meanwhile (docs/BUILDLOG.md, `cache-cleaning-race`).
+void deleteAll(const std::filesystem::path& path) {
+    for (const std::filesystem::path& item : itemsIn(path)) {
+        deleteAll(item);
+    }
+    std::error_code ignored;
+    std::filesystem::remove(path, ignored);
+}
+
+// The newest time of anything in a folder: when its program was last marked used. A file's own time.
+std::optional<Time> newestTime(const std::filesystem::path& path) {
+    std::optional<Time> newest = timeOf(path);
+    for (const std::filesystem::path& item : itemsIn(path)) {
+        newest = std::max(newest, timeOf(item));
     }
     return newest;
 }
 
 // Deletes each item of a folder older than the limit; one in use (a running program) stays, for next time.
 void deleteOlderThan(const std::filesystem::path& folder, Time now, Time::duration limit, bool byNewestInside) {
-    std::error_code error;
-    for (const auto& item : std::filesystem::directory_iterator(folder, error)) {
-        const Time time = byNewestInside && item.is_directory() ? newestTime(item.path()) : timeOf(item.path());
-        if (now - time > limit) {
-            std::error_code ignored;
-            std::filesystem::remove_all(item.path(), ignored);
+    for (const std::filesystem::path& item : itemsIn(folder)) {
+        const std::optional<Time> time = byNewestInside ? newestTime(item) : timeOf(item);
+        if (time && now - *time > limit) {
+            deleteAll(item);
         }
     }
 }
@@ -245,7 +267,7 @@ struct CacheEntry::State {
     // Marks the program and its list used, at most once an hour, so cleaning keeps them.
     void markUsed() const {
         const Time now = cache->clock.now();
-        if (now - timeOf(*program) > markUsedEvery) {
+        if (now - timeOf(*program).value_or(now) > markUsedEvery) {
             setTime(*program, now);
             setTime(listPath(), now);
         }
@@ -300,7 +322,7 @@ std::filesystem::path ProgramCache::library(std::string_view shaping, std::strin
     const std::optional<FileStamp> found = stampOf(path);
     if (found && found->size == bytes.size()) {
         const Time now = clock.now();
-        if (now - timeOf(path) > markUsedEvery) {
+        if (now - timeOf(path).value_or(now) > markUsedEvery) {
             setTime(path, now);
         }
         return path;
@@ -361,8 +383,7 @@ CacheEntry::~CacheEntry() {
         return;
     }
     if (!state->workFolder.empty()) {
-        std::error_code ignored;
-        std::filesystem::remove_all(state->workFolder, ignored);
+        deleteAll(state->workFolder);
     }
     releaseLock(state->lock);
 }
