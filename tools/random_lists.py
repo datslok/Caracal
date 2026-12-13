@@ -269,8 +269,8 @@ class ListMaker(Maker):
 # Two lists of lists, g and h, and two lists moved in and out of them, a and b.
 class GridMaker(Maker):
     KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "look_at_row",
-             "change_row", "pick_row", "pick_row", "change_picked_row", "append_to_row", "long_row",
-             "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
+             "change_row", "two_rows", "each_two_rows", "pick_row", "pick_row", "change_picked_row", "append_to_row",
+             "long_row", "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
              "move", "swap", "clear", "new", "show", "show", "show_aligned", "change_list",
              "cell", "row_in_literal", "read_literal",
              "choose", "keep_choice", "branch", "count_up", "repeat", "leave"]
@@ -344,6 +344,25 @@ class GridMaker(Maker):
             self.put(f"print({row}[last])", f"print({row}[-1])")
 
     # After the `if` the row is read only, as a branch may have one of its own.
+    # Two names, for one row when i is j.
+    def two_rows(self):
+        g, i, j, n = self.grid(), self.digit() % 3, self.digit() % 3, self.digit()
+        one, other = self.new_name("row"), self.new_name("row")
+        with self.with_row(g, max(i, j)):
+            self.put(f"{one} := mut {g}[{i}]")
+            self.put(f"{other} := {self.random.choice(['mut ', ''])}{g}[{j}]")
+            self.put(f"{one}.append(len({other}))")
+            if self.chance(0.4):
+                self.put(f"{one} = [{n}]", f"{one}[:] = [{n}]")
+            self.put(f"print({other}, {one})")
+
+    def each_two_rows(self):
+        g, one, other = self.grid(), self.new_name("row"), self.new_name("row")
+        with self.block(f"for {one} in mut {g}:"):
+            with self.block(f"for {other} in mut {g}:"):
+                self.put(f"{other}.append(len({one}))")
+                self.put(f"{one}[0] += 1")
+
     def pick_row(self):
         g, h, a, i, n = self.grid(), self.grid(), self.row(), self.digit() % 3, self.digit()
         row, made = self.new_name("row"), self.new_name("made")
@@ -584,7 +603,8 @@ class HolderMaker(Maker):
     KINDS = ["change_points", "change_points", "change_rows", "set_field", "set_field", "take_field", "take_field",
              "take_row_list", "look_at_field", "change_by_look", "pick_points", "change_picked_points", "pick_ship",
              "each_point", "new", "copy", "move", "swap", "show", "show",
-             "read", "launch", "launch", "change_fleet", "replace_in_fleet", "look_at_fleet", "each_ship", "copy_fleet",
+             "read", "launch", "launch", "change_fleet", "replace_in_fleet", "look_at_fleet", "two_ships", "each_ship",
+             "each_two_ships", "copy_fleet",
              "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
              "keep_choice", "branch", "count_up", "repeat",
              "leave"]
@@ -794,6 +814,27 @@ class HolderMaker(Maker):
             self.put(f"{seen}.points.append({n})")
             self.put(f"{seen}.points = [{n}, {seen}.id]")
             self.put(f"print({seen})")
+
+    # Two names, for one ship when i is j.
+    def two_ships(self):
+        i, j, n, one, other = self.digit() % 3, self.digit() % 3, self.digit(), self.new_name("one"), self.new_name("two")
+        with self.in_fleet(max(i, j)):
+            self.put(f"{one} := mut fleet[{i}]")
+            self.put(f"{other} := mut fleet[{j}]")
+            self.put(f"{one}.points.append({n})")
+            self.put(f"{other}.id += len({one}.points)")
+            if self.chance(0.4):
+                self.put(f"{other}.points = [{one}.id, {n}]")
+            if self.chance(0.4):
+                self.put(f"{one}.rows = [{other}.points.copy()]")
+            self.put(f"print({one}, {other})")
+
+    def each_two_ships(self):
+        one, other = self.new_name("one"), self.new_name("two")
+        with self.block(f"for {one} in mut fleet:"):
+            with self.block(f"for {other} in mut fleet:"):
+                self.put(f"{other}.points.append({one}.id % 9)")
+                self.put(f"{one}.id += 1")
 
     def each_ship(self):
         each = self.new_name("each")
