@@ -79,6 +79,8 @@ except FileNotFound:
 
 ## The compiler's messages
 
+- **Rule (the user's, Dec 14 2026): an error stops what would break the program, not what may only be wrong logic.** Two names for one ship are allowed, though `b.fuel += a.fuel` then `a.fuel = 0` loses its fuel ([memory](memory.md)). **Why:** Caracal can't know what a programmer wants to make.
+
 **The user's choice, Dec 1 2026,** after [the research](../research/PARSER_AND_ERRORS.md): Rust's shape in plain words. A typo in `fib.car`:
 
 ```

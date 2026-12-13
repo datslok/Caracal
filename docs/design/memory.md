@@ -42,9 +42,16 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   **Only an element or a field is named so (the user's go, Dec 12 2026):** `b := mut a`, with `a` a whole variable, is an error, as it would only be a second name for `a`. A struct's `check` runs after each line changing it through a look ([checks](checks.md)).
 
   **Why:** reading is the common case and costs nothing; changing takes `mut`, the word parameters and `for p in mut ps:` already use. A window (as a slice) would make one line change the list when an element is big and only a copy when it is small, so dropping a list field would silently stop the particles. An error offering `.copy()` would make every read of a row slow or long. Hylo's `let` and `inout` are much the same *(from memory)*.
-- **Rule (the user's, Dec 11 2026): two looks into one list follow the overlap rule of calls.** `a := mut ps[i]` beside `b := ps[j]` is allowed; if `i == j` the program stops with a message ("`ps[3]` is changed through `a` and read through `b`"), as `collide(mut ps[i], mut ps[j])` does ([parameters](parameters.md)). The check is left out where the compiler sees they differ, as with `j` in `i + 1 ..< n`. A small `b` is a copy and overlaps nothing.
+- **Rule (the user's, Dec 14 2026): two names may be the same element or field; only calls are checked.** It replaces their rule of Dec 11, which stopped the program when two looks met:
 
-  **Why:** names and calls keep one rule, and pair loops over big particles read naturally. Refusing every other use of `ps` while `a` lives (as Rust does) needs no check but makes those loops clumsier.
+  ```
+  a := mut ships[i]
+  b := mut ships[j]        # fine, also when i == j: two names for one ship
+  b.fuel = 3               # then a.fuel is 3 too
+  collide(a, b)            # the call is checked: stops if they are one ship
+  ```
+
+  So a `for b in mut ships:` inside a `for a in mut ships:` works, each ship also meeting itself. **Why:** an error is for what would break the program, not for logic that may be wrong ([errors](errors.md)). Names in one body can't break it: the compiler sees both come from `ships`, and the path rule below refuses what would. A function can't see that its two parameters are one ship ([parameters](parameters.md)). Against it: `ships[0]` typed twice goes unnoticed, and lines moved into a function may then stop.
 - **Rule (the user's, Dec 11 2026): while a window or look is used, nothing on its path is replaced or changes size.** With `part := lists[0][1 .. 3]`, neither `lists` nor `lists[0]` may be replaced or grow or shrink until `part`'s last use; the numbers inside may still change. Checked while compiling: "`part` still looks into `lists[0]`; it's used on line 9". `row := grid[0]` likewise stops `grid.append(…)` until `row`'s last use:
 
   ```
@@ -61,8 +68,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 - **As built (Dec 12 2026, told to the user, not reviewed):**
   - The path rule's message (`looked-into`): "`b` still looks into `balls`, so `balls` can't change size here; `b` is used on line 11", with the help "do this after the last use of `b`"; in a loop, "used again on line 24, in the loop's next round". For a field: "so `ball` can't be replaced here". A position's element may still be replaced, `balls[0] = other`, as its numbers change in place.
   - The lost change (`lost-change`, a warning, once a copy): "`b` is a copy, so this change is lost: `b` is never read after it", with the fix `b := mut balls[i]` where that could change. Reading it only to change it again, `total += n`, is no read. A `mut` call that gives something back, `counted.next()`, is never warned about: its change was of use.
-  - A look inside another, `v := mut p.velocity` beside `p`, is fine, as `p.velocity` written out is. Two names for the very same field, both used, are an error (`mut-overlap`).
-  - Not built yet, and said so: two looks changing one list at once.
+  - A look inside another, `v := mut p.velocity` beside `p`, is fine, as `p.velocity` written out is.
 - **Rule (the user's, Dec 13 2026): a look named in every branch of an `if` lives on after it, and where one branch has a value of its own, the name only reads after the `if`:**
 
   ```
@@ -111,7 +117,6 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   - A list inside another never leaves it (`moved-out-of-list`): "`grid[0]` belongs to the list it is in, so it can't be moved out", with the fix `grid[0].copy()`; the same for a look at one, and for `row` in `for row in grid`.
   - `row := grid[1]` only reads (`look-cant-change`): "`row` can't change here: it only looks at `grid[1]`", with the fix `row := mut grid[1]` where that could change, and `grid[1].copy()` for a list of your own.
   - A look at a row sees what the row holds now, also after `grid[0] = [5]`. A look into a row stops every row of that grid from being replaced or changing size, as which row it is is known only when the program runs: "`p` still looks into a list inside `balls`, so no list there can change size here". So does a loop over a row.
-  - Two looks into one grid, one of them `mut`, both used later, are "not built yet", as two changing ones are; two that only read are fine.
   - `grid.copy()` copies every list inside; `grid.clear()` and `grid[1] = row` free the lists they drop, right there.
 - **Rule (the user's, Dec 13 2026): a list can be taken out of a struct's field, if that field isn't used afterwards.** It is a move, as `b := a` is; the other fields still work, the struct as a whole only once the field has a new list:
 
