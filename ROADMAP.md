@@ -427,8 +427,9 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] Random list programs, compared with Python's, run before a merge (testing.md): `random-programs`
         - [x] Decided: the suite runs them when a branch changed how memory is freed
         - [x] Tests first; lists and lists of lists made up, a failing program cut down to the lines that matter
-    - [ ] Three questions on lists of lists, the user's to decide (lists.md)
-        - [ ] Whether the numbers line up in columns when a row is a line
+    - [ ] Questions on lists of lists, the user's to decide (lists.md)
+        - [x] Decided: rows print plain, lining up columns is an option asked for (lists.md): `decide-grid-columns`
+        - [ ] The option that lines up a grid's columns: its spelling decided, then built
         - [ ] How a huge grid is shortened: today 6 rows, each up to 1000 numbers
         - [ ] Whether `grid.append([0, 0])` lets a later row hold decimals, as `[0, 0]` does in a list
     - [ ] Structs and tuples holding a list, then big themselves: moved, copied with `.copy()` (memory.md)
