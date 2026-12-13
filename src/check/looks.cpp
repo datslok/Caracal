@@ -113,33 +113,9 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::lookHolder(const Operand& 
     return changeableLocal(value, false);
 }
 
-// The look is in reach from here on; another into the same list, or at the same field, may be used no more.
+// The look is in reach from here on, beside any other, at the same place too (the user's rule).
 void BodyChecker::startLook(std::uint32_t local, Place place, base::Span span) {
     flowEvents.push_back({.at = nextInstruction(), .kind = FlowEvent::Kind::starts, .item = local, .span = span});
-    const std::vector<ListPlace> lists = listsAround(place.local);
-    const std::vector<ListPlace> lies = everyPlace(placeOfPart(place));
-    const auto changes = [&](std::uint32_t look) { return roles[look] == LocalRole::variable; };
-    for (const std::uint32_t other : openLooks) {
-        const Place& earlier = looks.at(other);
-        const bool anyChanges = changes(local) || changes(other);
-        const bool samePlace =
-            earlier == place ||
-            (anyChanges && std::ranges::any_of(everyPlace(placeOfPart(earlier)), [&](const ListPlace& one) {
-                 return !one.inList() && std::ranges::contains(lies, one);
-             }));
-        const bool sameList = anyChanges && earlier.local != place.local &&
-                              std::ranges::any_of(listsAround(earlier.local), [&](const ListPlace& list) {
-                                  return std::ranges::contains(lists, list);
-                              });
-        if (samePlace || sameList) {
-            flowEvents.push_back({.at = nextInstruction(),
-                                  .kind = FlowEvent::Kind::changes,
-                                  .item = other,
-                                  .span = span,
-                                  .by = samePlace ? FlowEvent::By::sameField : FlowEvent::By::secondLook,
-                                  .with = local});
-        }
-    }
     looks[local] = std::move(place);
     openLooks.insert(local);
 }
@@ -432,21 +408,6 @@ void BodyChecker::reportLookedInto(const FlowEvent& change, const FlowEvent& use
                        std::format("`{0}` still looks into `{1}`, so `{1}` can't be replaced here; {2}", look,
                                    context.textOf(change.span), used),
                        {{.text = std::format("do this after the last use of `{}`", look)}});
-        return;
-    case FlowEvent::By::secondLook:
-        context.report(
-            diagnostics::Kind::notBuiltYet, change.span,
-            std::format("two looks {} one list at the same time aren't built yet; {}",
-                        roles[change.item] == LocalRole::variable && roles[change.with] == LocalRole::variable
-                            ? "changing"
-                            : "into",
-                        used),
-            {{.text = std::format("name `{}` after the last use of `{}`", nameOf(change.with), look)}});
-        return;
-    case FlowEvent::By::sameField:
-        context.report(diagnostics::Kind::mutOverlap, change.span,
-                       std::format("`{}` and `{}` name the same field; {}", look, nameOf(change.with), used),
-                       {{.text = std::format("use `{}` for both", look)}});
         return;
     case FlowEvent::By::copy:
         return;

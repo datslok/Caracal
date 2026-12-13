@@ -24,7 +24,7 @@ collide(ps[i], ps[j])        # both mut: checked while running, stops if i == j
 update(world.particles, world.forces)   # different fields never overlap: fine
 ```
 
-An error when the compiler can see it; a stop with a message while running when it can't, as with two elements of one list. **Why:** `multiply(m, m, m)` would overwrite entries of `m` it still has to read, a wrong answer with no error. Knowing a changed value never overlaps anything else also lets the compiler optimise as Fortran does *(from memory)*, with none of numpy's run-time overlap checks and hidden copies *(from memory)*. Swift enforces the same rule *(from memory)*.
+An error when the compiler can see it; a stop with a message while running when it can't, as with two elements of one list: "`ps[3]` is changed through `a` and read through `b`". That check is left out where the compiler sees they differ, as with `j` in `i + 1 ..< n`. Two names outside a call may be one element ([memory](memory.md)). **Why:** `multiply(m, m, m)` would overwrite entries of `m` it still has to read, a wrong answer with no error. Knowing a changed value never overlaps anything else also lets the compiler optimise as Fortran does *(from memory)*, with none of numpy's run-time overlap checks and hidden copies *(from memory)*. Swift enforces the same rule *(from memory)*.
 
 **Rule (the user's, Dec 8 2026): a small value read by such a call is copied first, by itself,** so the natural line works; only a big one is the error above:
 

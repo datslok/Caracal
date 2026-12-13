@@ -1,0 +1,25 @@
+# Two names may be one element or field, but a loop's list still can't change size through either, and a call changing
+# both is refused (docs/design/memory.md).
+Ship := struct
+    name: i64
+    points: List[f64] = []
+trade(a: mut f64, b: mut f64) := a, b = b, a
+ships := [Ship(1, [0.5]), Ship(2, [1.5])]
+a := mut ships[0]
+b := mut ships[0]
+for x in a.points:
+    # message at 5: resized-in-loop: a list inside `ships` can't change size while the loop on line 10 runs over one (18)
+    # help: add the new elements to another list, and append them after the loop
+    b.points.append(x)
+for c in mut ships:
+    for d in mut ships:
+        # message at 9: resized-in-loop: `ships` can't change size while the loop on line 12 runs over it (13)
+        # help: add the new elements to another list, and append them after the loop
+        # help: to visit the new elements too, loop by position, as in `while i < len(ships)`
+        ships.clear()
+        d.name = c.name
+ball := (mass := 1.5, size := 2.5)
+m := mut ball.mass
+n := mut ball.mass
+# message at 10: mut-overlap: `trade` changes both `a` and `b`, but here both are `n` (1)
+trade(m, n)

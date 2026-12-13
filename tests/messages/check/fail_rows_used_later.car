@@ -37,13 +37,9 @@ s := mut r[0]
 r.append(Ball(3))
 s.x = 4
 t := mut balls[0]
-# message at 1: not-built-yet: two looks changing one list at the same time aren't built yet; `t` is used on line 29 (1)
-# help: name `u` after the last use of `t`
 u := mut balls[1]
 t.append(Ball(1))
 v := balls[0]
-# message at 1: not-built-yet: two looks into one list at the same time aren't built yet; `v` is used on line 32 (1)
-# help: name `w` after the last use of `v`
 w := mut balls[1]
 print(v)
 w.append(Ball(1))

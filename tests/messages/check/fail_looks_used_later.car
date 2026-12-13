@@ -50,34 +50,26 @@ ball = Ball(Vec2(5, 5))
 px = 3
 p = Vec2(3, 4)
 p.x = 5
-# Two looks into one list wait for a step of their own.
+# Two looks into one list, the same element too, are fine.
 one := mut xs[0]
-# message at 1: not-built-yet: two looks changing one list at the same time aren't built yet; `one` is used on line 45 (3)
-# help: name `two` after the last use of `one`
 two := mut xs[1]
 two = 5
 one = 3
 for q in mut balls:
-    # message at 5: not-built-yet: two looks changing one list at the same time aren't built yet; `q` is used on line 48 (5)
-    # help: name `other` after the last use of `q`
     other := mut balls[1]
     other.mass = q.mass
     q.mass = 2
 for q in mut balls:
-    # message at 9: not-built-yet: two looks changing one list at the same time aren't built yet; `q` is used on line 53 (1)
-    # help: name `r` after the last use of `q`
     for r in mut balls:
         r.mass = 1
     q.mass = 3
-# One after the other is fine.
+# One after the other alike.
 three := mut xs[0]
 three = 1
 four := mut xs[1]
 four = 2
 # The same field twice.
 same := mut ball.mass
-# message at 1: mut-overlap: `same` and `again` name the same field; `same` is used on line 63 (5)
-# help: use `same` for both
 again := mut ball.mass
 again = 1
 same = 2

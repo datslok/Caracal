@@ -609,16 +609,14 @@ enum class MovedInto : std::uint8_t {
 struct FlowEvent {
     enum class Kind : std::uint8_t { starts, uses, changes };
     // What changes: a copy itself; its list's size; what holds a look's field, replaced; its list, moved to another
-    // variable; another look is named; or a variable's own list, or one in a part of it, is moved.
-    enum class By : std::uint8_t { copy, resized, replaced, holderMoved, secondLook, sameField, moved };
+    // variable; or a variable's own list, or one in a part of it, is moved.
+    enum class By : std::uint8_t { copy, resized, replaced, holderMoved, moved };
     std::uint32_t at;
     Kind kind;
     // The look's, copy's or list's local.
     std::uint32_t item;
     base::Span span;
     By by = By::copy;
-    // The other look.
-    std::uint32_t with = 0;
     // The list resized or moved from under a look, or what a list is moved into, as it is written: `ship.points`.
     std::string name = "";
     // The list changed lies inside the list `name`, at any depth.

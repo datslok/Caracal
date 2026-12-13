@@ -1,0 +1,32 @@
+# Two names may be one element, but what one of them looks into still can't go while that is used later
+# (docs/design/memory.md). What a loop runs over and a call changing both: fail_two_looks_refused.car.
+Ship := struct
+    name: i64
+    points: List[f64] = []
+ships := [Ship(1, [0.5]), Ship(2, [1.5])]
+a := mut ships[0]
+b := mut ships[0]
+first := mut a.points[0]
+# message at 1: looked-into: `first` still looks into a list inside `ships`, so no list there can change size here; `first` is used on line 11 (18)
+# help: do this after the last use of `first`
+b.points.append(2)
+first = 3
+second := mut a.points[0]
+# message at 1: looked-into: `second` still looks into a list inside `ships`, so no list there can be replaced here; `second` is used on line 14 (1)
+# help: do this after the last use of `second`
+b = Ship(3)
+second = 4
+third := mut a.points[0]
+# message at 1: looked-into: `third` still looks into a list inside `ships`, so no list there can be replaced here; `third` is used on line 17 (8)
+# help: do this after the last use of `third`
+b.points = [5]
+third = 6
+xs := [1.5, 2.5]
+x := mut xs[0]
+y := mut xs[0]
+# message at 1: looked-into: `x` still looks into `xs`, so `xs` can't change size here; `x` is used on line 22 (12)
+# help: do this after the last use of `x`
+# message at 1: looked-into: `y` still looks into `xs`, so `xs` can't change size here; `y` is used on line 22 (12)
+# help: do this after the last use of `y`
+xs.append(3)
+x = y
