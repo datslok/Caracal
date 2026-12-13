@@ -103,6 +103,12 @@ class ComparingTest(unittest.TestCase):
         self.assertNotEqual(one, random_programs.what_failed(
             1, "error: `x1` is built in\n --> p.car:2:9\n\nerror: `a` isn't defined\n"))
 
+    # Fewer lists leak as lines are cut.
+    def test_a_smaller_leak_is_the_same_failure(self):
+        self.assertEqual(
+            random_programs.what_failed(102, "caracal: never freed: 3 blocks, 96 bytes in all, each a List[i64]\n"),
+            random_programs.what_failed(102, "caracal: never freed: 1 block, 64 bytes, a List[List[i64]]\n"))
+
     # `i8` is a type's name.
     def test_made_names_are_never_built_in(self):
         for seed in range(100):
@@ -117,6 +123,14 @@ class ComparingTest(unittest.TestCase):
         lines = [line("a = 1"), line("if a == 1:", line("b = 2"), line("wrong = 1")), line("print(a)")]
         failure = self.runner.failure(lines, "p")
         self.assertEqual(texts(self.runner.cut_down(lines, failure, "p")), "wrong = 1\n")
+
+    # Without its last line this program prints too much instead of crashing.
+    def test_cutting_keeps_to_the_failure_found(self):
+        lines = [line("wrong = 1"), line("crash = 1")]
+        failure = self.runner.failure(lines, "p")
+        self.assertEqual(texts(self.runner.cut_down(lines, failure, "p")), "crash = 1\n")
+        lines.reverse()
+        self.assertEqual(texts(self.runner.cut_down(lines, failure, "p")), "crash = 1\n")
 
     def test_a_report_shows_the_program_and_both_outputs(self):
         lines = [line("a = 1"), line("print(5)"), line("wrong = 1")]

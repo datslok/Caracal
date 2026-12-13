@@ -156,6 +156,15 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A row read is a look where it lies, never the three numbers copied: a copied label would go stale when the row grows. That one choice made `for row in mut grid`, `grid[0].append(5)` and `r = [1]` work with the code looks had.
 - Which list a look or a loop is in is now a variable and a depth, without positions, so two rows of one grid count as the same. The overlap rule's step, which compares positions while running, can loosen it.
 - A list put in a list needed no new kind of move: the walk that places frees only had to learn that such a list is the outer one's.
-- Found by the suite, not the new tests: asking where a loop's list lies read a written list's empty number; the library's bounds check caught it.
+- Found by the related tests, not the new ones: asking where a loop's list lies read a written list's empty number; the library's bounds check caught it.
 - Checked with 800 random programs on grids against Python: all alike, nothing leaked.
 - Tests 941 to 951, and two message files. Planted bugs caught: 14 of 14, one planted again as it had not compiled.
+
+### `random-programs` (Dec 13 2026)
+
+- The last two branches each had a throwaway script making random programs; this is both as one tool. Python is the other side, as there is only one Caracal compiler to compare with.
+- The user chose that the suite decides when it runs, not Claude. Of the last 40 merges 18 would have run it, and one changed the compiler without needing it, so choosing by hand would have saved almost nothing.
+- Eight at once make 43 programs a second against 8 one at a time; 1000 take about 24 s, the same with a debug compiler.
+- Cutting a failing program down first stopped early: "3 blocks" never freed became "1 block", which counted as another failure. What the heap tells is now compared up to its first number, and a leak in 30 lines came down to 5.
+- 2000 programs alike on today's compiler. Three bugs planted in the compiler: a list not freed where an `if` is skipped failed 276 of 1000 programs, one freed too early in a loop 405, a grid's first row left behind 500.
+- Ten bugs planted in the tool: 9 caught, the tenth after a test was added (cutting could slide into another failure).

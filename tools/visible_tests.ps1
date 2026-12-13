@@ -1,7 +1,8 @@
 # Runs every test and check in a window of its own, so the run shows on the screen even when Claude starts it (its
 # shell has no visible console): builds, runs tests.exe in a new window that draws the progress bar, then the Python
-# tests and the checks, prints what they wrote and exits with their code. On a failure the window shows what failed
-# and stays open until closed or 10 seconds pass (never forever: a run Claude started would hang).
+# tests, the checks and the random programs (if needed), prints what they wrote and exits with their code. On a failure
+# the window shows what failed and stays open until closed or 10 seconds pass (never forever: a run Claude started
+# would hang).
 #   powershell -File tools/visible_tests.ps1 [-Build release|debug] [-Arguments "--times name ..."]
 # A branch that changed only docs gets the docs check alone (tools/docs_only.py).
 # -InWindow and -Log are this script's own, for the part that runs inside the window.
@@ -65,6 +66,15 @@ if ($InWindow) {
     foreach ($script in Get-PythonScripts) {
         "== $script" | Out-File -FilePath $Log -Append -Encoding utf8
         & $python -I -X utf8 $script 2>&1 | Add-ToLog
+        if ($code -eq 0) {
+            $code = $LASTEXITCODE
+        }
+    }
+    # Random programs against Python, unless only named tests were asked for. The script itself says when the branch
+    # changed nothing that frees memory (the user's choice, Dec 13 2026; docs/architecture/testing.md).
+    if ($testArguments.Count -eq 0) {
+        "== tools/random_programs.py" | Out-File -FilePath $Log -Append -Encoding utf8
+        & $python -I -X utf8 tools/random_programs.py --build $Build --when-needed 2>&1 | Add-ToLog
         if ($code -eq 0) {
             $code = $LASTEXITCODE
         }
