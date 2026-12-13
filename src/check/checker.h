@@ -1004,6 +1004,7 @@ private:
     void startBlock();
     void endBlock();
     void endIf();
+    void shareStorage();
     TypeRead loopElement(Operand& over);
     std::uint32_t loopLocal(TypeRead element, bool ignored);
     std::expected<void, ErrorCause> elementsChangeable(const Operand& over);

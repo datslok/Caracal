@@ -714,6 +714,17 @@ void BodyChecker::endIf() {
     statementReturns(frame.hasElse && frame.allBranchesReturn);
 }
 
+// An inner `if`'s branches point to its first one, which may itself point to an outer `if`'s first: each is pointed
+// straight to the last, as what reads the finished body follows one step. That one always comes earlier, so one pass
+// is enough.
+void BodyChecker::shareStorage() {
+    auto& locals = body().locals;
+    for (std::uint32_t index = 0; index < locals.size(); ++index) {
+        program::LocalId& storage = locals[program::LocalId{.value = index}].storage;
+        storage = locals[storage].storage;
+    }
+}
+
 // What a `for` loop's variable is: a list's elements, the whole numbers of an interval, or a range's points, in its
 // type; reported otherwise. Looping over a waiting list reads it, which settles it.
 TypeRead BodyChecker::loopElement(Operand& over) {
@@ -1253,6 +1264,7 @@ void BodyChecker::finish() {
             body().parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());
         }
     }
+    shareStorage();
     checkLooks();
     warnOfChangesSinceMade();
     context.scopes.close();
