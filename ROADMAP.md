@@ -455,7 +455,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Tuples holding lists, unpacked too
         - [x] Lists of such structs and tuples, with looks at their elements; the random programs make them
         - [x] Fix: `print(xs, [xs])` printed `[]`, the list moved before it was read; now an error
-        - [ ] Planted bugs, each caught by the tests
+        - [ ] Planted bugs, each caught by the tests (18 of 19; left: a nameless struct's place ending too soon)
     - [ ] A look named in every branch of an `if` and used after it, refused as not built so far (memory.md)
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)

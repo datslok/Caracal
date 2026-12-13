@@ -223,7 +223,8 @@ Mesh(id = 1, points = [1.0, 7.0])
 )");
 }
 
-// Naming a field is a look at it, as naming an element is; `mut` lets it change.
+// Naming a field is a look at it, as naming an element is; `mut` lets it change. The last two structs are named no
+// more once looked at, yet their lists stay.
 TEST(aFieldsListIsLookedAt) {
     CHECK_EQUAL(outputAtEveryLimit("structListLook", mesh + R"(Holder := struct
     mesh: Mesh
@@ -248,6 +249,13 @@ mesh := mut holder.mesh
 mesh.points.append(7)
 mesh.id = 9
 print(holder)
+read := Mesh(3, [8])
+eight := read.points
+print(eight)
+grown := Mesh(4, [8.5])
+growing := mut grown.points
+growing.append(9)
+print(growing)
 )"),
                 R"([4.0, 2.5] 2.5
 4.0
@@ -256,6 +264,8 @@ Mesh(id = 1, points = [4.0, 0.0, 5.0])
 Mesh(id = 1, points = [6.0])
 [6.0] 1
 Holder(mesh = Mesh(id = 9, points = [6.0, 7.0]), tag = 2)
+[8.0]
+[8.5, 9.0]
 )");
 }
 

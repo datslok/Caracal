@@ -7,48 +7,50 @@ Two := struct
     high: List[f64]
     id: i64
     check len(low) < 100
+Grid := struct
+    rows: List[List[f64]]
 taken() :=
     ship := Mesh(1, [1.5])
     shapes := [[0.5]]
     shapes.append(ship.points)
     print(ship.id, shapes)
-    # message at 11: used-after-move: `ship` is incomplete: `ship.points` was moved into `shapes` on line 13 (4)
-    # help: to keep both, copy it on line 13: `ship.points.copy()`
-    # fix maybe: 13:30 (0) ".copy()"
+    # message at 11: used-after-move: `ship` is incomplete: `ship.points` was moved into `shapes` on line 15 (4)
+    # help: to keep both, copy it on line 15: `ship.points.copy()`
+    # fix maybe: 15:30 (0) ".copy()"
     # help: or give it a new one first: `ship.points = ...`
     print(ship)
 again() :=
     ship := Mesh(1, [1.5])
     shapes := [[0.5]]
     shapes.append(ship.points)
-    # message at 5: used-after-move: `ship.points` was moved into `shapes` on line 19, so it can't be used any more (11)
-    # help: to keep both, copy it on line 19: `ship.points.copy()`
-    # fix maybe: 19:30 (0) ".copy()"
+    # message at 5: used-after-move: `ship.points` was moved into `shapes` on line 21, so it can't be used any more (11)
+    # help: to keep both, copy it on line 21: `ship.points.copy()`
+    # fix maybe: 21:30 (0) ".copy()"
     ship.points.append(1)
     ship.points = [1]
     print(ship, shapes)
 whole() :=
     ship := Mesh(1, [1.5])
     other := ship
-    # message at 11: used-after-move: `ship` was moved to `other` on line 25, so it can't be used any more (7)
-    # help: to keep both, copy it on line 25: `other := ship.copy()`
-    # fix maybe: 25:18 (0) ".copy()"
+    # message at 11: used-after-move: `ship` was moved to `other` on line 27, so it can't be used any more (7)
+    # help: to keep both, copy it on line 27: `other := ship.copy()`
+    # fix maybe: 27:18 (0) ".copy()"
     print(ship.id)
     print(other)
 refilled() :=
     ship := Mesh(1, [1.5])
     other := ship
-    # message at 5: used-after-move: `ship` was moved to `other` on line 30, so it can't be used any more (11)
-    # help: to keep both, copy it on line 30: `other := ship.copy()`
-    # fix maybe: 30:18 (0) ".copy()"
+    # message at 5: used-after-move: `ship` was moved to `other` on line 32, so it can't be used any more (11)
+    # help: to keep both, copy it on line 32: `other := ship.copy()`
+    # fix maybe: 32:18 (0) ".copy()"
     ship.points = [1]
     print(other)
 looped() :=
     ship := Mesh(1, [1.5])
     shapes := [[0.5]]
     for n in 1 .. 2:
-        # message at 23: used-after-move: `ship.points` was moved into `shapes` on line 37, in an earlier round of the loop (11)
-        # help: to keep both, copy it on line 37: `ship.points.copy()`
+        # message at 23: used-after-move: `ship.points` was moved into `shapes` on line 39, in an earlier round of the loop (11)
+        # help: to keep both, copy it on line 39: `ship.points.copy()`
         # fix maybe: 34 (0) ".copy()"
         shapes.append(ship.points)
         print(ship.id + n)
@@ -59,46 +61,46 @@ branched(n: i64) :=
         other := Mesh(2)
         other.points = ship.points
         print(other)
-    # message at 11: used-after-move: `ship` is incomplete: `ship.points` was moved to `other.points` on line 44 (4)
-    # help: to keep both, copy it on line 44: `other.points = ship.points.copy()`
-    # fix maybe: 44:35 (0) ".copy()"
+    # message at 11: used-after-move: `ship` is incomplete: `ship.points` was moved to `other.points` on line 46 (4)
+    # help: to keep both, copy it on line 46: `other.points = ship.points.copy()`
+    # fix maybe: 46:35 (0) ".copy()"
     # help: or give it a new one first: `ship.points = ...`
     print(ship)
 built() :=
     xs := [1.5]
-    # message at 20: used-after-move: `xs` was moved into a `Two` on line 49, so it can't be used any more (2)
-    # help: to keep both, copy it on line 49: `xs.copy()`
+    # message at 20: used-after-move: `xs` was moved into a `Two` on line 51, so it can't be used any more (2)
+    # help: to keep both, copy it on line 51: `xs.copy()`
     # fix maybe: 18 (0) ".copy()"
     two := Two(xs, xs, 1)
     print(two)
 inTuple() :=
     xs := [1.5]
     pair := (xs, 1)
-    # message at 11: used-after-move: `xs` was moved into a tuple on line 53, so it can't be used any more (2)
-    # help: to keep both, copy it on line 53: `xs.copy()`
-    # fix maybe: 53:16 (0) ".copy()"
+    # message at 11: used-after-move: `xs` was moved into a tuple on line 55, so it can't be used any more (2)
+    # help: to keep both, copy it on line 55: `xs.copy()`
+    # fix maybe: 55:16 (0) ".copy()"
     print(xs, pair)
 apart() :=
     pair := ([1.5], 1)
     xs, n := pair
-    # message at 11: used-after-move: `pair` was taken apart on line 57, so it can't be used any more (7)
-    # help: to keep both, copy it on line 57: `pair.copy()`
-    # fix maybe: 57:18 (0) ".copy()"
+    # message at 11: used-after-move: `pair` was taken apart on line 59, so it can't be used any more (7)
+    # help: to keep both, copy it on line 59: `pair.copy()`
+    # fix maybe: 59:18 (0) ".copy()"
     print(pair[1], xs, n)
 checked() :=
     two := Two([1], [2], 3)
     low := [0.5]
     low = two.low
-    # message at 5: used-after-move: `two` is incomplete: `two.low` was moved to `low` on line 62 (6)
-    # help: to keep both, copy it on line 62: `low = two.low.copy()`
-    # fix maybe: 62:18 (0) ".copy()"
+    # message at 5: used-after-move: `two` is incomplete: `two.low` was moved to `low` on line 64 (6)
+    # help: to keep both, copy it on line 64: `low = two.low.copy()`
+    # fix maybe: 64:18 (0) ".copy()"
     # help: or give it a new one first: `two.low = ...`
     two.id = 4
     print(low)
 looks() :=
     ship := Mesh(1, [1.5])
     points := ship.points
-    # message at 14: looked-into: `points` still looks into `ship`, so `ship` can't be moved here; `points` is used on line 69 (4)
+    # message at 14: looked-into: `points` still looks into `ship`, so `ship` can't be moved here; `points` is used on line 71 (4)
     # help: do this after the last use of `points`
     other := ship
     print(points, other)
@@ -106,21 +108,21 @@ looksAtPart() :=
     ship := Mesh(1, [1.5])
     points := ship.points
     shapes := [[0.5]]
-    # message at 19: looked-into: `points` still looks into `ship.points`, so `ship.points` can't be moved here; `points` is used on line 75 (11)
+    # message at 19: looked-into: `points` still looks into `ship.points`, so `ship.points` can't be moved here; `points` is used on line 77 (11)
     # help: do this after the last use of `points`
     shapes.append(ship.points)
     print(points, shapes)
 replaced() :=
     ship := Mesh(1, [1.5])
     first := mut ship.points
-    # message at 5: looked-into: `first` still looks into `ship`, so `ship` can't be replaced here; `first` is used on line 80 (4)
+    # message at 5: looked-into: `first` still looks into `ship`, so `ship` can't be replaced here; `first` is used on line 82 (4)
     # help: do this after the last use of `first`
     ship = Mesh(2)
     print(first)
 twice() :=
     ship := Mesh(1, [1.5])
     first := mut ship.points
-    # message at 5: mut-overlap: `first` and `second` name the same field; `first` is used on line 85 (6)
+    # message at 5: mut-overlap: `first` and `second` name the same field; `first` is used on line 87 (6)
     # help: use `first` for both
     second := mut ship.points
     first.append(1)
@@ -128,10 +130,20 @@ twice() :=
 resized() :=
     ships := [Mesh(1, [1.5])]
     points := ships[0].points
-    # message at 5: looked-into: `points` still looks into `ships`, so `ships` can't change size here; `points` is used on line 91 (21)
+    # message at 5: looked-into: `points` still looks into `ships`, so `ships` can't change size here; `points` is used on line 93 (21)
     # help: do this after the last use of `points`
     ships.append(Mesh(2))
     print(points)
+givenAnother() :=
+    grid := Grid([[1.5]])
+    row := grid.rows[0]
+    # message at 5: looked-into: `row` still looks into `grid.rows`, so `grid.rows` can't be replaced here; `row` is used on line 98 (9)
+    # help: do this after the last use of `row`
+    grid.rows = [[2.5]]
+    print(row)
+    rows := grid.rows
+    grid.rows = [[3.5]]
+    print(rows)
 sameLine() :=
     xs := [1.5]
     # message at 11: used-after-move: this reads `xs` after `xs` was moved into a list, later on the same line (2)
@@ -146,6 +158,7 @@ sameLine() :=
     other := Mesh(1, [1.5])
     print(other.id, len(other.points), (other, 1))
 taken()
+givenAnother()
 sameLine()
 again()
 whole()
