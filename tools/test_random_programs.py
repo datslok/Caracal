@@ -125,11 +125,11 @@ class ComparingTest(unittest.TestCase):
             random_programs.what_failed(102, "caracal: never freed: 3 blocks, 96 bytes in all, each a List[i64]\n"),
             random_programs.what_failed(102, "caracal: never freed: 1 block, 64 bytes, a List[List[i64]]\n"))
 
-    # `i8` is a type's name.
+    # `i8` is a type's name, fine only as a written type.
     def test_made_names_are_never_built_in(self):
         for seed in range(100):
             for made in random_programs.every_line(random_lists.make_program(seed)):
-                self.assertNotRegex(made.caracal, r"\b[iuf](8|16|32)\b")
+                self.assertNotRegex(made.caracal.replace(": u8 =", ""), r"\b[iuf](8|16|32)\b")
 
     def test_a_program_python_refuses_is_the_tools_own_mistake(self):
         with self.assertRaises(random_programs.PythonRefused):

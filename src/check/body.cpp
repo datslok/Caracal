@@ -646,8 +646,10 @@ void BodyChecker::startBlock() {
 void BodyChecker::endBlock() {
     std::vector<std::pair<base::NameId, Binding>> defined = context.scopes.close();
     for (const auto& [name, binding] : defined) {
-        if (binding.kind == BindingKind::local) {
-            openLooks.erase(binding.id);
+        for (const Binding& one : bindingsOf(binding)) {
+            if (one.kind == BindingKind::local) {
+                openLooks.erase(one.id);
+            }
         }
     }
     const Block block = blocks.back();
@@ -665,72 +667,101 @@ void BodyChecker::endBlock() {
     }
 }
 
-/*
- * The `if` ends. A name defined in every branch with one type lives on after it as one variable, every branch's
- * local sharing the first's storage (docs/design/syntax.md); a name defined in only some, or with different types,
- * stays behind with the reason, for the message if it is used. One whose line is wrong in a branch, which has been
- * told, stays wrong after it, so its uses are silent.
- */
+// The `if` ends, and each name its branches defined lives on after it or doesn't.
 void BodyChecker::endIf() {
     const Frame frame = frames.back();
     frames.pop_back();
     for (std::uint32_t index = 0; index <= frame.nestedIfs; ++index) {
         emit({.op = Op::ifEnd});
     }
-    const auto isVariable = [](const Binding& binding) {
-        return binding.kind == BindingKind::local || binding.kind == BindingKind::broken;
-    };
     std::vector<base::NameId> seen;
     for (const auto& branch : frame.branches) {
         for (const auto& [name, binding] : branch) {
-            if (!isVariable(binding) || std::ranges::find(seen, name) != seen.end()) {
-                continue;
+            if (!bindingsOf(binding).empty() && std::ranges::find(seen, name) == seen.end()) {
+                seen.push_back(name);
+                leaveAfterIf(name, frame);
             }
-            seen.push_back(name);
-            std::size_t namedIn = 0;
-            std::optional<Binding> wrong;
-            std::vector<program::LocalId> locals;
-            bool typesDiffer = false;
-            bool anyLook = false;
-            for (const auto& other : frame.branches) {
-                const auto found = std::ranges::find_if(
-                    other, [&](const auto& entry) { return entry.first == name && isVariable(entry.second); });
-                if (found == other.end()) {
-                    continue;
-                }
-                ++namedIn;
-                if (found->second.kind == BindingKind::broken || brokenLocals.contains(found->second.id)) {
-                    wrong = found->second;
-                    continue;
-                }
-                const program::LocalId local{.value = found->second.id};
-                typesDiffer = typesDiffer ||
-                              body().locals[local].type != body().locals[program::LocalId{.value = binding.id}].type;
-                anyLook = anyLook || looks.contains(local.value);
-                locals.push_back(local);
-            }
-            const bool everywhere = frame.hasElse && namedIn == frame.branches.size();
-            if (everywhere && wrong) {
-                context.scopes.define(name, *wrong);
-                continue;
-            }
-            if (everywhere && !typesDiffer && !anyLook) {
-                for (const program::LocalId local : locals) {
-                    body().locals[local].storage = locals.front();
-                }
-                context.scopes.define(name, binding);
-                continue;
-            }
-            if (everywhere && !typesDiffer) {
-                pickLook(name, frame, locals, binding);
-                continue;
-            }
-            const std::uint32_t partial =
-                context.scopes.addPartial({.ifAt = frame.at, .typesDiffer = everywhere && typesDiffer});
-            context.scopes.define(name, {.kind = BindingKind::partial, .id = partial, .definedAt = binding.definedAt});
         }
     }
     statementReturns(frame.hasElse && frame.allBranchesReturn);
+}
+
+// The variables a name at a branch's end stands for, several where an `if` inside it left them to be joined; none for
+// a name that is no variable there.
+std::vector<Binding> BodyChecker::bindingsOf(const Binding& binding) const {
+    if (binding.kind == BindingKind::partial) {
+        return context.scopes.partial(binding.id).joinedWhenUsed;
+    }
+    const bool isVariable = binding.kind == BindingKind::local || binding.kind == BindingKind::broken;
+    return isVariable ? std::vector{binding} : std::vector<Binding>{};
+}
+
+/*
+ * A name defined in every branch with one type lives on after the `if` as one variable (docs/design/syntax.md); one
+ * defined in only some, or with different types, stays behind with the reason, for the message if it is used. One
+ * whose line is wrong in a branch, which has been told, stays wrong after it, so its uses are silent.
+ *
+ * Lists still waiting for their type share one (docs/design/lists.md). Where that would change the numbers written in
+ * a branch, `[1, 2]` beside `[0.5]`, they are joined when the name is first used, as two lists only named alike have
+ * nothing to do with each other.
+ */
+void BodyChecker::leaveAfterIf(base::NameId name, const Frame& ended) {
+    std::size_t namedIn = 0;
+    std::optional<Binding> wrong;
+    std::vector<Binding> fine;
+    for (const auto& branch : ended.branches) {
+        const auto found = std::ranges::find_if(
+            branch, [&](const auto& entry) { return entry.first == name && !bindingsOf(entry.second).empty(); });
+        if (found == branch.end()) {
+            continue;
+        }
+        ++namedIn;
+        for (const Binding& one : bindingsOf(found->second)) {
+            if (one.kind == BindingKind::broken || brokenLocals.contains(one.id)) {
+                wrong = one;
+            } else {
+                fine.push_back(one);
+            }
+        }
+    }
+    const bool everywhere = ended.hasElse && namedIn == ended.branches.size();
+    if (everywhere && wrong) {
+        breakEmptyLists(fine, wrong->kind == BindingKind::broken ? wrong->cause.value() : brokenLocals.at(wrong->id));
+        context.scopes.define(name, *wrong);
+        return;
+    }
+    const std::optional<BranchesKind> together = everywhere ? kindOfBranches(fine) : std::nullopt;
+    if (together && together->keepsNumbers) {
+        context.scopes.define(name, joinBranches(name, ended.at, fine));
+        return;
+    }
+    if (together) {
+        // What changes a list looked into is noted from here on, not only once the name is used.
+        for (const Binding& branch : fine) {
+            if (looks.contains(branch.id)) {
+                openLooks.insert(branch.id);
+            }
+        }
+    }
+    const base::Position definedAt = fine.empty() ? wrong->definedAt : fine.front().definedAt;
+    const std::uint32_t partial =
+        context.scopes.addPartial({.ifAt = ended.at,
+                                   .typesDiffer = everywhere && !together,
+                                   .joinedWhenUsed = together ? fine : std::vector<Binding>{}});
+    context.scopes.define(name, {.kind = BindingKind::partial, .id = partial, .definedAt = definedAt});
+}
+
+// What the name means after the `if`: one variable, every branch's local sharing the first's storage, or a look at the
+// place the branch that ran looked at.
+Binding BodyChecker::joinBranches(base::NameId name, base::Position ifAt, const std::vector<Binding>& branches) {
+    settleBranches(branches, kindOfBranches(branches).value());
+    if (std::ranges::any_of(branches, [&](const Binding& branch) { return looks.contains(branch.id); })) {
+        return pickLook(name, ifAt, branches);
+    }
+    for (const Binding& branch : branches) {
+        body().locals[program::LocalId{.value = branch.id}].storage = {.value = branches.front().id};
+    }
+    return branches.front();
 }
 
 // An inner `if`'s branches point to its first one, which may itself point to an outer `if`'s first: each is pointed

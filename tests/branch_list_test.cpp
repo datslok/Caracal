@@ -254,3 +254,44 @@ for n in 0 ..< 2:
 1
 )");
 }
+
+// A `u8` is narrower than the i64 a written number is until then, so a list, row or look left behind in any branch
+// would be read or written in steps of the wrong size.
+TEST(aNarrowTypeReachesEveryBranch) {
+    CHECK_EQUAL(outputAtEveryLimit("branchListNarrow", R"(b: u8 = 9
+for n in 0 ..< 3:
+    if n == 0:
+        w := [1]
+        w.append(2)
+    else:
+        if n == 1:
+            w := [3]
+            w.append(4)
+        else:
+            w := []
+            w.append(5)
+            w.append(6)
+    w.append(b)
+    print(w)
+    if n == 0:
+        rows := [[1]]
+        rows[0].append(2)
+    else:
+        if n == 1:
+            rows := [[3]]
+            rows[0].append(4)
+        else:
+            rows := [[], [5]]
+            rows[0].append(6)
+            rows[1].append(7)
+    rows.append([b])
+    print(rows)
+)"),
+                R"([1, 2, 9]
+[[1, 2], [9]]
+[3, 4, 9]
+[[3, 4], [9]]
+[5, 6, 9]
+[[6], [5, 7], [9]]
+)");
+}

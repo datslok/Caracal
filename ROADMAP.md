@@ -466,12 +466,12 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Fix: a name whose line is wrong in one branch was told again after the `if`, as of two types (checker.md)
         - [x] Changed after the `if` where a struct with a `check` may hold the place: the checks of the one picked run
         - [x] The random programs make them; planted bugs, each caught by the tests
-    - [ ] Lists named in every branch of an `if` share one waiting type (lists.md): `lists-in-branches`
+    - [x] Lists named in every branch of an `if` share one waiting type (lists.md): `lists-in-branches`
         - [x] Decided: any branch, or a line after the `if`, settles it
-        - [ ] Tests: numbers, rows, tuples, nested `if`s, beside a look; the messages
-        - [ ] Fix: `[0]` and `[1, 2]` in two branches, then `append(2.5)`: the second list's bytes read as decimals
-        - [ ] The checker: the branches' waiting lists made one, settled together
-        - [ ] The random programs make them; planted bugs, each caught by the tests
+        - [x] Tests: numbers, rows, tuples, nested `if`s, beside a look; the messages
+        - [x] Fix: `[0]` and `[1, 2]` in two branches, then `append(2.5)`: the second list's bytes read as decimals
+        - [x] The checker: the branches' waiting lists made one, settled together
+        - [x] The random programs make them; planted bugs, each caught by the tests
     - [ ] The same on one line, `row := grid[0] if c else grid[1]`
     - [ ] Two looks into one list checked as calls are; the swap line on big elements (memory.md)
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)

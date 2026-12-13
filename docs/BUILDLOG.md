@@ -229,3 +229,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found, all in `main` before: a list named in every branch of nested `if`s was freed twice, `[p][0] if c else q` crashed the compiler, and a name wrong in one branch was told again after the `if`.
 - Left open: `w := []` in a branch, its type known only from another branch or after the `if`.
 - The random programs make such looks. Bugs planted in the last step: 6 of 7 caught by 300 of them, the seventh, about a value read before a change, by two ordinary tests.
+
+### `lists-in-branches` (Dec 13 2026)
+
+- `w := []` in one branch takes its type from another branch or a line after the `if`: the user's choice, so the rule for waiting lists is the same with and without an `if`, over the `if` settling it at its end.
+- Found while trying programs for that decision: `[0]` and `[1, 2]` in two branches, then `append(2.5)`, printed `[5e-324, 1e-323, 2.5]`, and with a `u8` corrupted the heap; in `main` since `[]` first waited.
+- The branches' lists become one, settled together. Where that would change numbers written in a branch, it waits until the name is used after the `if`, so `[1, 300]` and `[0.5]` only named alike print as before.
+- Planted bugs caught: 12 of 12, three only after a test settling on a `u8`, as f64 and i64 are equally wide.
+- The random programs make such lists, settled by a decimal, an i64 or a `u8`.

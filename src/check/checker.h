@@ -1013,6 +1013,9 @@ private:
     void startBlock();
     void endBlock();
     void endIf();
+    std::vector<Binding> bindingsOf(const Binding& binding) const;
+    Binding joinBranches(base::NameId name, base::Position ifAt, const std::vector<Binding>& branches);
+    void leaveAfterIf(base::NameId name, const Frame& ended);
     void shareStorage();
     TypeRead loopElement(Operand& over);
     std::uint32_t loopLocal(TypeRead element, bool ignored);
@@ -1263,6 +1266,18 @@ private:
     void settleList(std::uint32_t local, program::Type list, base::Span at);
     void retypeWritten(program::InstructionId id, const Operand& number, program::Type type, std::uint32_t local);
     void settleWaitingLists();
+    // Lists named in every branch of an `if`.
+    struct BranchesKind {
+        WaitingKind kind;
+        // The last branch that said something new.
+        base::Span at;
+        // No branch's written numbers become another type by what another branch says.
+        bool keepsNumbers = true;
+    };
+    std::optional<BranchesKind> kindOfBranches(const std::vector<Binding>& branches);
+    void settleBranches(const std::vector<Binding>& branches, const BranchesKind& together);
+    void breakEmptyLists(const std::vector<Binding>& branches, const ErrorCause& told);
+    void setWaitingType(std::uint32_t local, const WaitingList& waiting, program::Type type);
     std::string becameText(std::uint32_t local, const Operand& value);
     // Tuples (docs/design/tuples.md): made from the parts on the stack; a part read by its written number or name.
     Operand tuple(base::Span closeSpan);
@@ -1485,8 +1500,7 @@ private:
     std::vector<ListPlace> listsAround(std::uint32_t local);
     std::uint32_t storageOf(std::uint32_t local);
     // branch_looks.cpp: a look named in every branch of an `if`, after it.
-    void pickLook(base::NameId name, const Frame& ended, const std::vector<program::LocalId>& locals,
-                  const Binding& first);
+    Binding pickLook(base::NameId name, base::Position ifAt, const std::vector<Binding>& branches);
     std::vector<std::uint32_t> pickedFrom(std::uint32_t local) const;
     std::vector<Place> everyPlace(const Place& place);
     std::vector<ListPlace> everyPlace(const ListPlace& place);
@@ -1679,6 +1693,8 @@ private:
         std::vector<Typed> typed = {};
         std::vector<Look> looks = {};
         std::vector<Written> written = {};
+        // The other branches' locals, where an `if` names the list in each: one list to what follows it.
+        std::vector<std::uint32_t> inOtherBranches = {};
     };
     std::map<std::uint32_t, WaitingList> waitingLists = {};
     // Where each list that waited was settled, for a later use that disagrees.

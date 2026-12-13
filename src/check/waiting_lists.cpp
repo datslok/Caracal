@@ -9,6 +9,7 @@
 #include <algorithm>
 #include <cmath>
 #include <format>
+#include <ranges>
 #include <utility>
 
 namespace check {
@@ -110,6 +111,36 @@ std::optional<WaitingKind> together(const Context& context, const WaitingKind& h
     }
     for (std::size_t part = 0; part < both.parts.size(); ++part) {
         const std::optional<WaitingKind> met = together(context, both.parts[part], other.parts[part]);
+        if (!met) {
+            return std::nullopt;
+        }
+        both.parts[part] = *met;
+    }
+    return both;
+}
+
+// What two branches' lists are, taken as one; none if their types differ. Unlike a value given later, what has a type
+// already was made as that type, so nothing widens.
+std::optional<WaitingKind> sharedByBranches(const Context& context, const WaitingKind& one, const WaitingKind& other) {
+    if (one == other || other.known == Known::nothing) {
+        return one;
+    }
+    if (one.known == Known::nothing) {
+        return other;
+    }
+    if (one.known == Known::whole || other.known == Known::whole) {
+        const WaitingKind& typed = one.known == Known::whole ? other : one;
+        const bool takes = typed.known == Known::type && context.takesWritten(typed.type, OperandKind::wholeNumber);
+        return takes ? std::optional(typed) : std::nullopt;
+    }
+    WaitingKind both = opened(context.program.types, one);
+    const WaitingKind parts = opened(context.program.types, other);
+    if (both.known != parts.known || both.names != parts.names || both.parts.empty() ||
+        both.parts.size() != parts.parts.size()) {
+        return std::nullopt;
+    }
+    for (std::size_t part = 0; part < both.parts.size(); ++part) {
+        const std::optional<WaitingKind> met = sharedByBranches(context, both.parts[part], parts.parts[part]);
         if (!met) {
             return std::nullopt;
         }
@@ -385,7 +416,7 @@ std::expected<bool, ErrorCause> BodyChecker::waitsAfter(const WaitingPlace& plac
         waiting.kind = std::move(now);
         waiting.shapedAt = value.span;
         // Read whole while it waits, as `print` does, it has the type it would have alone.
-        body().locals[program::LocalId{.value = local}].type = typeAlone(types, waiting.kind);
+        setWaitingType(local, waiting, typeAlone(types, waiting.kind));
     }
     return true;
 }
@@ -434,7 +465,7 @@ void BodyChecker::settleList(std::uint32_t local, Type list, base::Span at) {
     waitingLists.erase(found);
     settledLists.emplace(local, at);
     const program::TypeTable& types = context.program.types;
-    body().locals[program::LocalId{.value = local}].type = list;
+    setWaitingType(local, waiting, list);
     for (const WaitingList::Typed& typed : waiting.typed) {
         body().instructions[typed.made].type = typeAt(types, list, typed.path);
     }
@@ -489,6 +520,85 @@ void BodyChecker::settleWaitingLists() {
                                         *lists == 1 ? "never given anything" : "given only empty lists"),
                             {writeItsType(name, *lists)});
         waitingLists.erase(first);
+    }
+}
+
+void BodyChecker::setWaitingType(std::uint32_t local, const WaitingList& waiting, Type type) {
+    body().locals[program::LocalId{.value = local}].type = type;
+    for (const std::uint32_t other : waiting.inOtherBranches) {
+        body().locals[program::LocalId{.value = other}].type = type;
+    }
+}
+
+// What a name is after an `if`, each branch's value, a list or any other, taken as one; none if their types differ.
+std::optional<BodyChecker::BranchesKind> BodyChecker::kindOfBranches(const std::vector<Binding>& branches) {
+    program::TypeTable& types = context.program.types;
+    std::optional<BranchesKind> together;
+    for (const Binding& branch : branches) {
+        const auto waiting = waitingLists.find(branch.id);
+        const bool waits = waiting != waitingLists.end();
+        const WaitingKind kind =
+            waits ? waiting->second.kind : WaitingKind{.known = Known::type, .type = typeOfLocal(branch.id)};
+        const auto settledAt = settledLists.find(branch.id);
+        const base::Span at = waits                             ? waiting->second.shapedAt
+                              : settledAt != settledLists.end() ? settledAt->second
+                                                                : base::Span{.start = branch.definedAt, .length = 0};
+        if (!together) {
+            together = {.kind = kind, .at = at};
+            continue;
+        }
+        std::optional<WaitingKind> shared = sharedByBranches(context, together->kind, kind);
+        if (!shared) {
+            return std::nullopt;
+        }
+        *shared = settled(types, std::move(*shared));
+        if (*shared != together->kind) {
+            together = {.kind = std::move(*shared), .at = at};
+        }
+    }
+    const Type type = typeAlone(types, together->kind);
+    together->keepsNumbers = std::ranges::none_of(branches, [&](const Binding& branch) {
+        const auto waiting = waitingLists.find(branch.id);
+        return waiting != waitingLists.end() &&
+               std::ranges::any_of(waiting->second.written, [&](const WaitingList::Written& number) {
+                   return typeAt(types, type, number.path) != Type::i64;
+               });
+    });
+    return together;
+}
+
+// The branches' lists still waiting become one under the first's local, or take the type the branches settle.
+void BodyChecker::settleBranches(const std::vector<Binding>& branches, const BranchesKind& together) {
+    if (together.kind.known == Known::type) {
+        for (const Binding& branch : branches) {
+            if (waitingLists.contains(branch.id)) {
+                settleList(branch.id, together.kind.type, together.at);
+            }
+        }
+        return;
+    }
+    WaitingList& first = waitingLists.at(branches.front().id);
+    for (const Binding& branch : branches | std::views::drop(1)) {
+        WaitingList& other = waitingLists.at(branch.id);
+        first.typed.append_range(std::move(other.typed));
+        first.looks.append_range(std::move(other.looks));
+        first.written.append_range(std::move(other.written));
+        first.inOtherBranches.push_back(branch.id);
+        first.inOtherBranches.append_range(other.inOtherBranches);
+        waitingLists.erase(branch.id);
+    }
+    first.kind = together.kind;
+    first.shapedAt = together.at;
+    setWaitingType(branches.front().id, first, typeAlone(context.program.types, first.kind));
+}
+
+// Another branch's line for the name is wrong, so whether these are ever given anything isn't known: silent too.
+void BodyChecker::breakEmptyLists(const std::vector<Binding>& branches, const ErrorCause& told) {
+    for (const Binding& branch : branches) {
+        const auto waiting = waitingLists.find(branch.id);
+        if (waiting != waitingLists.end() && listsAroundNothing(waiting->second.kind)) {
+            breakWaiting(branch.id, told);
+        }
     }
 }
 
