@@ -118,12 +118,12 @@ std::optional<BodyChecker::GivenList> BodyChecker::givenList(std::uint32_t targe
         return std::nullopt;
     }
     if (waitingLists.contains(target) && value.kind == OperandKind::writtenList) {
-        const std::expected<bool, ErrorCause> waits = waitsAfter(target, elementOf(value), value);
+        const std::expected<bool, ErrorCause> waits = waitsAfter({.local = target}, writtenKind(value), value);
         if (!waits) {
             return std::nullopt;
         }
         if (*waits) {
-            return GivenList{.value = makeWaitingValue(waitingLists.at(target), value)};
+            return GivenList{.value = emitGiven({.local = target}, value)};
         }
     }
     if (!isEmptyList(value) && !isValue(value)) {
@@ -141,9 +141,7 @@ std::optional<BodyChecker::GivenList> BodyChecker::givenList(std::uint32_t targe
                                 std::format("`{}` is a list, but this is {}", name, describeOperand(value)));
             return std::nullopt;
         }
-        const WaitingKind element = {.known = WaitingKind::Known::type,
-                                     .type = context.program.types.shape(given).element};
-        if (!waitsAfter(target, element, value)) {
+        if (!waitsAfter({.local = target}, {.known = WaitingKind::Known::type, .type = given}, value)) {
             return std::nullopt;
         }
     }

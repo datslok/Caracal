@@ -76,25 +76,11 @@ Operand BodyChecker::list(base::Span closeSpan) {
         return {
             .kind = OperandKind::writtenList, .span = span, .type = Type::nothing, .writtenParts = std::move(elements)};
     }
-    // Those with a type of their own first, as theirs may be the one shared.
-    std::vector<const Operand*> typedFirst;
-    for (const bool empty : {false, true}) {
-        for (const Operand& element : elements) {
-            if (isEmptyList(element) == empty) {
-                typedFirst.push_back(&element);
-            }
-        }
+    std::vector<const Operand*> values;
+    for (const Operand& value : elements) {
+        values.push_back(&value);
     }
-    std::vector<BlankArgument> shared;
-    for (const Operand* typed : typedFirst) {
-        const Operand& element = *typed;
-        shared.push_back({.parameter = 0,
-                          .value = &element,
-                          .type = defaultType(element),
-                          .span = element.span,
-                          .rule = BlankRule::meets});
-    }
-    const std::optional<Type> element = sharedType(shared);
+    const std::optional<Type> element = sharedElement(values);
     if (!element) {
         return Operand::broken(reportElementClash(elements), span);
     }
@@ -108,6 +94,69 @@ Operand BodyChecker::list(base::Span closeSpan) {
         return {.kind = OperandKind::writtenList, .span = span, .type = type, .writtenParts = std::move(elements)};
     }
     return valueOperand(makeList(elements, type, span), type, span);
+}
+
+// The one type a list's elements take, as the sides of a sum do; written tuples and rows share theirs part by part, so
+// `[(0, 1.5), (1.5, 0)]` holds pairs of decimals. None when they clash.
+std::optional<Type> BodyChecker::sharedElement(const std::vector<const Operand*>& values) {
+    program::TypeTable& types = context.program.types;
+    // Those with a type of their own first, as theirs may be the one shared; an empty list takes the others'.
+    std::vector<BlankArgument> typedFirst;
+    for (const bool empty : {false, true}) {
+        for (const Operand* value : values) {
+            if (isEmptyList(*value) == empty) {
+                typedFirst.push_back({.parameter = 0,
+                                      .value = value,
+                                      .type = defaultType(*value),
+                                      .span = value->span,
+                                      .rule = BlankRule::meets});
+            }
+        }
+    }
+    if (const std::optional<Type> shared = sharedType(typedFirst)) {
+        return shared;
+    }
+    const auto all = [&](auto&& is) {
+        return std::ranges::all_of(values, [&](const Operand* value) { return is(*value); });
+    };
+    if (all([](const Operand& value) { return value.kind == OperandKind::writtenList; })) {
+        std::vector<const Operand*> elements;
+        for (const Operand* list : values) {
+            for (const Operand& element : list->writtenParts) {
+                elements.push_back(&element);
+            }
+        }
+        const std::optional<Type> element = sharedElement(elements);
+        return element ? std::optional(types.intern({.kind = BuiltKind::list, .element = *element})) : std::nullopt;
+    }
+    const std::size_t count = values.front()->writtenParts.size();
+    if (!all([&](const Operand& value) {
+            return value.kind == OperandKind::writtenTuple && types.isTuple(value.type) &&
+                   value.writtenParts.size() == count;
+        })) {
+        return std::nullopt;
+    }
+    program::BuiltType tuple = {.kind = BuiltKind::tuple};
+    for (const Operand* value : values) {
+        const std::vector<base::NameId>& names = types.shape(value->type).names;
+        if (tuple.names.empty()) {
+            tuple.names = names;
+        } else if (!names.empty() && names != tuple.names) {
+            return std::nullopt;
+        }
+    }
+    for (std::size_t part = 0; part < count; ++part) {
+        std::vector<const Operand*> parts;
+        for (const Operand* value : values) {
+            parts.push_back(&value->writtenParts[part]);
+        }
+        const std::optional<Type> shared = sharedElement(parts);
+        if (!shared) {
+            return std::nullopt;
+        }
+        tuple.parts.push_back(*shared);
+    }
+    return types.intern(std::move(tuple));
 }
 
 // The list of these elements, each widened to the element type of `type`, a list type; a list variable's is moved in.
@@ -136,14 +185,7 @@ diagnostics::Reported BodyChecker::reportElementClash(const std::vector<Operand>
     const Operand& first = *std::ranges::find_if_not(elements, isEmptyList);
     const Operand* clashing = &elements.back();
     for (const Operand& element : elements) {
-        const std::vector<BlankArgument> pair = {
-            {.parameter = 0, .value = &first, .type = defaultType(first), .span = first.span, .rule = BlankRule::meets},
-            {.parameter = 0,
-             .value = &element,
-             .type = defaultType(element),
-             .span = element.span,
-             .rule = BlankRule::meets}};
-        if (!sharedType(pair)) {
+        if (!sharedElement({&first, &element})) {
             clashing = &element;
             break;
         }
@@ -273,6 +315,7 @@ Operand BodyChecker::lookedAt(const Operand& value) {
     const program::Instruction read = body().instructions[place->read];
     const program::LocalId local = addLocal({}, read.type, LocalRole::variable);
     body().locals[local].isLook = true;
+    noteWaitingLook(local, {.kind = OperandKind::value, .span = value.span, .id = place->read.value});
     if (const std::optional<ListPlace> list =
             placeOfList({.kind = OperandKind::value, .span = value.span, .id = read.first})) {
         listUnder.emplace(local.value, *list);
@@ -292,39 +335,37 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
     if (!changeableLocal(holder, false)) {
         return;
     }
-    if (!place.path.empty()) {
-        if (const std::optional<program::InstructionId> stored = assignedValue(node, target, value)) {
-            const std::uint32_t look = *lookedAt(target).placeLocal;
-            writeTo({.local = look, .path = place.path}, *stored);
-            checkChanged(look, place.path, false, target.span);
-        }
-        return;
-    }
     Operand element = target;
-    if (isWaiting(holder)) {
-        const auto given = giveWaiting(holder.id, value);
+    std::optional<program::InstructionId> stored;
+    if (const std::optional<WaitingPlace> waiting = waitingPlace(target)) {
+        const auto given = giveWaiting(*waiting, value);
         if (!given) {
             return;
         }
-        if (*given) {
-            emit({.op = Op::setListElement,
-                  .first = read.first,
-                  .second = read.second,
-                  .third = (*given)->value,
-                  .at = read.at});
-            return;
-        }
-        element.type = context.program.types.shape(body().locals[program::LocalId{.value = holder.id}].type).element;
+        stored = *given;
+        element.type = body().instructions[program::InstructionId{.value = target.id}].type;
     }
-    if (context.program.types.isList(element.type)) {
+    if (!stored && place.path.empty() && context.program.types.isList(element.type)) {
         replaceListElement(node, element, place, value);
         return;
     }
-    const std::optional<program::InstructionId> stored = assignedValue(node, element, value);
+    if (!stored) {
+        stored = assignedValue(node, element, value);
+    }
     if (!stored) {
         return;
     }
-    emit({.op = Op::setListElement, .first = read.first, .second = read.second, .third = stored->value, .at = read.at});
+    if (place.path.empty()) {
+        emit({.op = Op::setListElement,
+              .first = read.first,
+              .second = read.second,
+              .third = stored->value,
+              .at = read.at});
+        return;
+    }
+    const std::uint32_t look = *lookedAt(element).placeLocal;
+    writeTo({.local = look, .path = place.path}, *stored);
+    checkChanged(look, place.path, false, target.span);
 }
 
 // `grid[1] = row`: the list there is freed and the new one moved in (the user's rule, docs/design/memory.md).
@@ -361,6 +402,10 @@ std::string_view nameOf(ListMethod method) {
 }
 
 } // namespace
+
+bool changesItsList(std::string_view method) {
+    return method != nameOf(ListMethod::copy) && std::ranges::find(listMethodNames, method) != listMethodNames.end();
+}
 
 // `xs.append`: a list's method by its name; a misspelt one gets the closest as a fix. A list has no fields.
 Operand BodyChecker::listMethodNamed(std::uint32_t node, const Operand& list, base::Span span) {
@@ -413,13 +458,15 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
     if (!local) {
         return Operand::broken(local.error());
     }
+    std::optional<WaitingPlace> waiting = waitingPlace(list);
     const std::optional<Type> wanted =
-        isWaiting(list) ? std::nullopt : std::optional(context.program.types.shape(typeOfLocal(*local)).element);
+        waiting ? std::nullopt : std::optional(context.program.types.shape(typeOfLocal(*local)).element);
     if (const std::optional<ErrorCause> told = mayOwn(value, "", wanted)) {
         return Operand::broken(*told);
     }
-    if (isWaiting(list)) {
-        const auto given = giveWaiting(*local, value);
+    if (waiting) {
+        waiting->path.push_back(0);
+        const auto given = giveWaiting(*waiting, value);
         if (!given) {
             return Operand::broken(given.error());
         }

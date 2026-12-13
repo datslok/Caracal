@@ -199,3 +199,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found: `[(0, 1.5), (1.5, 0)]` in one literal is refused, as a literal takes one of its elements' types; on the roadmap.
 - The design's `lists.md` was full, so printing moved to `list-printing.md`.
 - Planted bugs caught: 9 of 9, after one that changed a type was replaced; 200 random programs, now with waiting grids, print what Python prints.
+
+### `waiting-row-changes` (Dec 13 2026)
+
+- `grid[0][1] = 2.5`, `points[0].x = 1.5` and `rows[last].append(x)` leave the list waiting, at any depth: the user's choice, so a grid of zeros can be filled in.
+- What is known of a list now covers the list itself, not only its elements, so a place in it is one path from the variable. The list, its rows and its tuples had three ways of being retyped; they have one.
+- Changing a row makes a nameless look at it, whose type is settled with the list's.
+- `[(0, 1.5), (1.5, 0)]` in one literal: written tuples and rows share their types part by part when no element's own type fits all.
+- Planted bugs caught: 11 of 11, one only after a test was added: every part of the written tuples had ended up a decimal, so parts mixed up looked the same.
+- 1000 random programs, now changing numbers inside waiting grids, print what Python prints. The first run had failed 135 on an old release build (MISTAKES.md).
