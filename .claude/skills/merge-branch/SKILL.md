@@ -9,6 +9,7 @@ CLAUDE.md rule 6 in short: one branch a feature, merged into `main` with `--no-f
 
 1. **No need to ask** (the user's rule, Dec 4 2026; widened Dec 6 to all work): finished work, a roadmap item or not (docs, a session's end), is merged as soon as it is finished, every step below without asking.
 2. **Finished means:** the whole suite (`powershell -File tools/visible_tests.ps1`, which runs the docs check alone when only docs changed) passed after its last change, every file committed, its `ROADMAP.md` line ticked and its `docs/BUILDLOG.md` entry in.
+    - **`README.md` still true:** a branch that changes what works today updates its "Where things stand" (and "What makes it different") in the same branch (the user's choice, Dec 13 2026, after it called built lists "next").
 3. **Merge:** `git checkout main` as its own call (the Bash hook reads the branch before the line runs, so it would judge the merge as on the feature branch), then `git merge --no-ff <branch> -m "Merge <branch>: <what it brings, one line>"`.
 4. **Test on `main` only if it moved:** `git diff --quiet <branch> main` succeeding means the merge holds the branch's files exactly, so a run would repeat the branch's; skip it. Otherwise run the whole suite on `main`; a failure is fixed on a new branch, never by a commit on `main`.
 5. **Push:** `git push origin main`.

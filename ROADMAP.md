@@ -428,6 +428,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: the suite runs them when a branch changed how memory is freed
         - [x] Tests first; lists and lists of lists made up, a failing program cut down to the lines that matter
     - [x] Fix: cleaning the cache stopped `caracal` when another run took a file away: `cache-cleaning-race`
+    - [x] The README checked before every merge (`merge-branch` skill), and brought up to date: `readme-before-merge`
     - [ ] Questions on lists of lists, the user's to decide (lists.md)
         - [x] Decided: rows print plain, lining up columns is an option asked for (lists.md): `decide-grid-columns`
         - [x] Decided: `print(grid, aligned = true)` lines up the columns, each width found (lists.md): `aligned-grids`
