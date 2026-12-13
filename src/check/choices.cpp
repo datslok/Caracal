@@ -99,10 +99,11 @@ Operand BodyChecker::endChoice(std::uint32_t node) {
         return Operand::broken(*broken, span);
     }
     for (const Operand* value : {&first, &second}) {
-        if (typeOf(*value) && context.program.types.isList(value->type)) {
-            return Operand::broken(
-                context.reportError(diagnostics::Kind::notBuiltYet, span, "choosing between lists isn't built yet"),
-                span);
+        if (holdsList(*value)) {
+            const std::string_view what = context.program.types.isList(value->type) ? "lists" : "values holding lists";
+            return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, span,
+                                                       std::format("choosing between {} isn't built yet", what)),
+                                   span);
         }
     }
     if (isWrittenNumber(first) && isWrittenNumber(second)) {

@@ -36,9 +36,11 @@ void BodyChecker::checkDefaults() {
             defaultOf = index;
             checkNodes(*info->defaults[index]);
             defaultOf.reset();
-            const Operand value = asValue(pop());
-            // Asked once, as asking tells what isn't a value.
-            const bool usable = value.kind != OperandKind::error && isValue(value).has_value();
+            Operand value = asValue(pop());
+            const bool isEmpty = isEmptyList(value) && context.program.types.isList(asked);
+            // Asked once, as asking tells what isn't a value, or can't be kept.
+            const bool usable =
+                isEmpty || (value.kind != OperandKind::error && isValue(value) && !mayOwn(value, "", std::nullopt));
             if (usable && asked != Type::nothing && !meets(value, asked)) {
                 reportMisfit(value, asked, info->parameterSpans[index],
                              std::format("`{}` is {}, but this is {}", context.names.text(name), describe(asked),
@@ -51,7 +53,7 @@ void BodyChecker::checkDefaults() {
             }
             info->brokenDefaults[index] =
                 context.collector.errorCount() > errorsBefore ? context.latestTold : std::nullopt;
-            if (!info->brokenDefaults[index] && usable && !context.holdsBlank(*info, defaultType(value))) {
+            if (!info->brokenDefaults[index] && usable && !isEmpty && !context.holdsBlank(*info, defaultType(value))) {
                 info->defaultsAlone[index] = defaultType(value);
             }
         }
@@ -227,11 +229,13 @@ void BodyChecker::takeDefault(std::size_t parameter) {
     const Operand value = asValue(pop());
     const base::NameId name = info->parameterNames[parameter];
     const auto fail = [&](ErrorCause cause) { defaultFailed = defaultFailed.value_or(cause); };
-    if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
+    std::optional<Type> declared = info->parameterTypes[parameter];
+    const bool isEmpty = isEmptyList(value) && declared && context.program.types.isList(*declared);
+    if (const std::expected<void, ErrorCause> isOne = isEmpty ? std::expected<void, ErrorCause>{} : isValue(value);
+        !isOne) {
         fail(isOne.error());
         return;
     }
-    std::optional<Type> declared = info->parameterTypes[parameter];
     if (info->parameterPatterns[parameter]) {
         const TypeRead read = blankDefaultType(parameter, value);
         if (!read) {
@@ -247,7 +251,7 @@ void BodyChecker::takeDefault(std::size_t parameter) {
         return;
     }
     const Type type = declared.value_or(defaultType(value));
-    const program::InstructionId stored = widened(value, type, value.span);
+    const program::InstructionId stored = own(value, type, MovedInto::structure);
     const auto local = static_cast<std::uint32_t>(body().locals.size());
     body().locals.push({.name = name, .type = type, .storage = program::LocalId{.value = local}});
     // A `mut` one with a default was reported; as a variable its call says nothing more.

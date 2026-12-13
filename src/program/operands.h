@@ -23,6 +23,8 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::decimal:
     case Op::readLocal:
     case Op::takeLocal:
+    case Op::takePlace:
+    case Op::lookAtPart:
     case Op::readPlace:
     case Op::addressOf:
     case Op::choiceElse:

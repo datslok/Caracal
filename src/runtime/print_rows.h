@@ -22,6 +22,10 @@ extern "C" {
 void caracalPrintRows(const void* elements, Size length, Size elementBytes, GatherElement gatherElement, int decimals,
                       bool all, int ending, WriteOutput write);
 
+// One tuple or struct holding a list, gathered as an element is: on one line, the lists inside it cut as rows are.
+void caracalPrintGathered(const void* value, GatherElement gather, int decimals, bool all, int ending,
+                          WriteOutput write);
+
 // A list inside the printed one, on one line whatever its length; a summary past rowSummaryPast elements, unless
 // all is asked for.
 void caracalGatherList(ListText* text, const void* elements, Size length, Size elementBytes,

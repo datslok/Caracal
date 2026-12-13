@@ -209,7 +209,7 @@ void BodyChecker::makeWaitingList(base::NameId name, base::Span nameSpan, const 
     const program::LocalId local = newLocal(name, body().instructions[made].type, nameSpan.start, LocalRole::variable);
     emit({.op = Op::writeLocal, .first = local.value, .second = made.value});
     waitingLists.emplace(local.value, std::move(waiting));
-    noteListMade(local.value, nameSpan);
+    noteListMade({.local = local.value}, nameSpan);
 }
 
 // A written value given to a waiting list, with the types it has for now: each tuple, list and number not settled yet
@@ -217,7 +217,7 @@ void BodyChecker::makeWaitingList(base::NameId name, base::Span nameSpan, const 
 program::InstructionId BodyChecker::emitWaiting(WaitingList& waiting, const Operand& value, const WaitingKind& kind,
                                                 std::vector<std::uint32_t>& path) {
     if (kind.known == Known::type) {
-        return widened(value, kind.type, value.span);
+        return own(value, kind.type, MovedInto::writtenList);
     }
     if (value.kind == OperandKind::wholeNumber) {
         const program::InstructionId number = emitWritten(value);

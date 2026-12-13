@@ -24,9 +24,7 @@ print(first(xs))
 made() := [1.0]
 # message at 9: not-built-yet: comparing lists isn't built yet (8)
 same := xs == xs
-# message at 10: not-built-yet: a list in a tuple isn't built yet (2)
-pair := (xs, 1)
-# message at 1: not-built-yet: changing a whole list with arithmetic isn't built yet (2)
+# message at 1: not-built-yet: changing a list as a whole with arithmetic isn't built yet (2)
 xs += [4.0]
 # message at 9: mismatched-types: `xs[0]` is an f64, but this is a bool (4)
 xs[0] = true
@@ -78,11 +76,8 @@ pick := xs if true else xs
 # These are fine: a written number takes the type the others share, and `last` is the last position.
 mixed := [1, 2.5]
 print(len(mixed), xs[last], xs[last - 1], [5, 6][0])
-# message at 10: not-built-yet: writing a list's type outside a function's body isn't built yet (9)
+# message at 10: not-built-yet: a function taking or giving a list isn't built yet (9)
 sumOf(v: List[f64]) := v[0]
-Cloud := struct
-    # message at 14: not-built-yet: writing a list's type outside a function's body isn't built yet (9)
-    heights: List[f64]
 # message at 15: not-built-yet: `in` on a list isn't built yet (2)
 found := 3 in xs
 # A loop reads each element; its list can't change size until the loop ends (the user's rule, docs/design/lists.md).
@@ -90,20 +85,20 @@ for x in xs:
     xs[0] = x
     others: List[f64] = []
     others.append(x)
-    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 48 runs over it (12)
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 45 runs over it (12)
     # help: add the new elements to another list, and append them after the loop
     # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
     xs.append(x)
     for y in [1.0, 2.0]:
-        # message at 9: resized-in-loop: `xs` can't change size while the loop on line 48 runs over it (10)
+        # message at 9: resized-in-loop: `xs` can't change size while the loop on line 45 runs over it (10)
         # help: add the new elements to another list, and append them after the loop
         # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
         xs.clear()
-    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 48 runs over it (14)
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 45 runs over it (14)
     # help: add the new elements to another list, and append them after the loop
     # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
     xs.reserve(10)
-    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 48 runs over it (16)
+    # message at 5: resized-in-loop: `xs` can't change size while the loop on line 45 runs over it (16)
     # help: add the new elements to another list, and append them after the loop
     # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
     xs.shrinkToFit()

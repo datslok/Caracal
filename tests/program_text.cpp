@@ -23,6 +23,8 @@ const char* opName(Op op) {
         return "setListElement";
     case Op::lookAtElement:
         return "lookAtElement";
+    case Op::lookAtPart:
+        return "lookAtPart";
     case Op::appendToList:
         return "appendToList";
     case Op::reserveList:
@@ -37,6 +39,8 @@ const char* opName(Op op) {
         return "readLocal";
     case Op::takeLocal:
         return "takeLocal";
+    case Op::takePlace:
+        return "takePlace";
     case Op::writeLocal:
         return "writeLocal";
     case Op::readPlace:
@@ -223,11 +227,15 @@ std::vector<std::string> programText(const program::Program& program, const base
             line += std::format(" {} {}", local(instruction.first), value(instruction.second));
             break;
         case Op::readPlace:
+        case Op::takePlace:
         case Op::addressOf:
             line += " " + place(instruction.first, instruction.second);
             break;
         case Op::writePlace:
             line += std::format(" {} {}", place(instruction.first, instruction.third), value(instruction.second));
+            break;
+        case Op::lookAtPart:
+            line += std::format(" {} {}", local(instruction.first), place(instruction.second, instruction.third));
             break;
         case Op::add:
         case Op::subtract:

@@ -147,6 +147,7 @@ struct BuiltType {
     std::uint32_t definition = 0;
     // What a struct's blanks are, `f64` in `Pair[f64]`: with the definition, what makes it one type.
     std::vector<Type> blankTypes = {};
+    bool fieldsGiven = false;
 };
 
 /*
@@ -189,6 +190,12 @@ public:
         return isBuilt(type) && shape(type).kind == BuiltKind::list;
     }
 
+    // Whether a value of it is a list or holds one in any part: what is moved, and copied only by `.copy()`
+    // (docs/design/memory.md).
+    bool holdsList(Type type) const {
+        return foundHoldsList(type).value_or(false);
+    }
+
     // A list of lists of single values, rows whose numbers can line up in columns.
     bool isGrid(Type type) const {
         if (!isList(type) || !isList(shape(type).element)) {
@@ -216,6 +223,8 @@ public:
         BuiltType& built = shapes[static_cast<std::size_t>(type) - static_cast<std::size_t>(Type::firstBuilt)];
         built.parts = std::move(fields);
         built.names = std::move(names);
+        built.fieldsGiven = true;
+        knownHoldsList.erase(type);
     }
 
     std::size_t size() const {
@@ -283,6 +292,32 @@ public:
     }
 
 private:
+    // Asked once a type, as a type may hold another many times over; none, and not kept, while a struct in it has no
+    // fields yet.
+    std::optional<bool> foundHoldsList(Type type) const {
+        if (isList(type)) {
+            return true;
+        }
+        if (!hasParts(type)) {
+            return false;
+        }
+        if (const auto known = knownHoldsList.find(type); known != knownHoldsList.end()) {
+            return known->second;
+        }
+        bool holds = false;
+        bool unknown = isStruct(type) && !shape(type).fieldsGiven;
+        for (const Type part : shape(type).parts) {
+            const std::optional<bool> found = foundHoldsList(part);
+            unknown = unknown || !found;
+            holds = holds || found.value_or(false);
+        }
+        if (unknown) {
+            return std::nullopt;
+        }
+        knownHoldsList.emplace(type, holds);
+        return holds;
+    }
+
     static Type typeAt(std::size_t row) {
         return static_cast<Type>(static_cast<std::size_t>(Type::firstBuilt) + row);
     }
@@ -312,6 +347,7 @@ private:
     std::vector<BuiltType> shapes;
     // Ordered by the numbers, never by address (rule 9).
     std::map<std::vector<std::uint32_t>, Type> byShape;
+    mutable std::map<Type, bool> knownHoldsList;
 };
 
 } // namespace program

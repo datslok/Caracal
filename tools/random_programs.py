@@ -40,8 +40,8 @@ COMPILER_SECONDS = 60
 MOST_SHOWN = 3
 MOST_CUTS = 400
 
-# Python prints lists as Caracal does, but for a list of lists too long for one line, a long row in it, or an aligned
-# one (docs/design/lists.md).
+# Python prints lists as Caracal does, but for a list of lists or structs too long for one line, a long list inside
+# another value, or an aligned grid (docs/design/list-printing.md).
 PRELUDE = r"""
 import builtins
 
@@ -53,9 +53,30 @@ def row_text(cells, length):
 def grid_text(rows, between):
     return "[" + between + ("," + (between or " ")).join(rows) + ("\n" if between else "") + "]"
 
+# What random_lists.py calls a Ship and a tuple.
+class Ship:
+    def __init__(self, id, points, rows=None):
+        self.id, self.points, self.rows = id, points, [] if rows is None else rows
+
+    def copy(self):
+        return Ship(self.id, self.points.copy(), [row.copy() for row in self.rows])
+
+class Pair(list):
+    def copy(self):
+        return Pair([self[0].copy(), self[1]])
+
+def inside(value):
+    if isinstance(value, Ship):
+        return f"Ship(id = {value.id}, points = {inside(value.points)}, rows = {inside(value.rows)})"
+    if isinstance(value, Pair):
+        return f"({inside(value[0])}, {value[1]})"
+    return row_text([inside(x) for x in value], len(value)) if isinstance(value, list) else str(value)
+
 def shown(value):
-    if isinstance(value, list) and value and isinstance(value[0], list):
-        rows = [row_text([str(x) for x in row], len(row)) for row in value]
+    if isinstance(value, (Ship, Pair)):
+        return inside(value)
+    if isinstance(value, list) and value and isinstance(value[0], (list, Ship)):
+        rows = [inside(row) for row in value]
         text = grid_text(rows, "")
         return text if len(text) <= 80 else grid_text(rows, "\n    ")
     return str(value)

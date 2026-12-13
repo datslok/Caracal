@@ -212,9 +212,7 @@ Operand BodyChecker::buildKind(const Operand& callee, const OrderedArguments& ar
                     .given = leavesDefaultOut ? arguments.given : std::vector<bool>{}};
     for (const Operand& field : arguments.values) {
         // A variable is read now, where it is written, as in a tuple.
-        made.writtenParts.push_back(field.kind == OperandKind::local
-                                        ? valueOperand(materialize(field, field.type), field.type, field.span)
-                                        : field);
+        made.writtenParts.push_back(readNow(field, MovedInto::structure, std::string(context.names.text(origin.name))));
     }
     return made;
 }

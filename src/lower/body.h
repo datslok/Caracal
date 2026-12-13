@@ -151,9 +151,11 @@ private:
     llvm::Value* makeTuple(const program::Instruction& instruction);
     llvm::Value* makeList(const program::Instruction& instruction);
     llvm::Value* copyList(const program::Instruction& instruction);
-    llvm::Value* takeLocal(const program::Instruction& instruction);
-    void storeKept(std::uint32_t value, llvm::Value* place, bool holdsList);
-    void copyInside(llvm::Value* list, program::Type type, const program::Instruction& copying);
+    llvm::Value* taken(program::Type type, llvm::Value* place);
+    void emptyLists(llvm::Value* place, program::Type type);
+    void storeKept(std::uint32_t value, llvm::Value* place);
+    llvm::Value* lyingAt(llvm::Value* place, program::Type type);
+    void copyListsAt(llvm::Value* place, program::Type type, const program::Instruction& copying);
     std::string madeWhat(program::Type type, base::Position at);
     llvm::Value* elementAddress(std::uint32_t list, std::uint32_t position, base::Position at);
     void appendToList(const program::Instruction& instruction);

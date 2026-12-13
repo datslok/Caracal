@@ -63,7 +63,18 @@ BodyLowerer::BodyLowerer(const ProgramParts& parts, program::FunctionId function
       builder(target->getContext()), values(this->function.instructions.size(), nullptr),
       largeValues(findLargeValues(parts.program, this->function, parts.types)),
       lastUses(parts.options.freeLists ? program::findLastUses(parts.program, this->function) : program::LastUses()),
-      firstParameter(parts.types.isLarge(this->function.returnType) ? 1 : 0) {}
+      firstParameter(parts.types.isLarge(this->function.returnType) ? 1 : 0) {
+    // A large value with no name lies in the frame until its lists are freed, which may be after its own last use: a
+    // list read from it outlives that.
+    for (const std::vector<program::LastUse>& uses : {lastUses.after, lastUses.whenSkipped}) {
+        for (const program::LastUse& last : uses) {
+            if (!last.owner.local && !largeValues.lastUse.empty()) {
+                std::uint32_t& until = largeValues.lastUse[last.owner.made.value];
+                until = std::max(until, last.at.value);
+            }
+        }
+    }
+}
 
 void BodyLowerer::lower() {
     enter(newBlock("entry"));
@@ -194,15 +205,17 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::readLocal:
         return read(instruction.type, slotOf(instruction.first));
     case Op::writeLocal:
-        // A variable's old list is freed after its own last use (last_uses.h); one inside a list, here.
-        storeKept(instruction.second, slotOf(instruction.first),
-                  function.locals[program::LocalId{.value = instruction.first}].isLook);
+        // A variable's old list is freed after its own last use (last_uses.h); one inside another value, here.
+        if (function.locals[program::LocalId{.value = instruction.first}].isLook) {
+            storeKept(instruction.second, slotOf(instruction.first));
+        } else {
+            store(valueOf(instruction.second), typeOfValue(instruction.second), slotOf(instruction.first));
+        }
         return nullptr;
     case Op::readPlace:
         return read(instruction.type, placeOf(instruction.first, instruction.second));
     case Op::writePlace:
-        store(valueOf(instruction.second), typeOfValue(instruction.second),
-              placeOf(instruction.first, instruction.third));
+        storeKept(instruction.second, placeOf(instruction.first, instruction.third));
         return nullptr;
     case Op::addressOf:
         return placeOf(instruction.first, instruction.second);
@@ -261,16 +274,21 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::copyList:
         return copyList(instruction);
     case Op::takeLocal:
-        return takeLocal(instruction);
+        return taken(instruction.type, slotOf(instruction.first));
+    case Op::takePlace:
+        return taken(instruction.type, placeOf(instruction.first, instruction.second));
     case Op::listLength:
         return builder.CreateExtractValue(valueOf(instruction.first), 1);
     case Op::listElement:
         return read(instruction.type, elementAddress(instruction.first, instruction.second, instruction.at));
     case Op::setListElement:
-        storeKept(instruction.third, elementAddress(instruction.first, instruction.second, instruction.at), true);
+        storeKept(instruction.third, elementAddress(instruction.first, instruction.second, instruction.at));
         return nullptr;
     case Op::lookAtElement:
         slots[instruction.first] = elementAddress(instruction.second, instruction.third, instruction.at);
+        return nullptr;
+    case Op::lookAtPart:
+        slots[instruction.first] = placeOf(instruction.second, instruction.third);
         return nullptr;
     case Op::appendToList:
         appendToList(instruction);
@@ -944,27 +962,42 @@ std::string BodyLowerer::madeWhat(Type type, base::Position at) {
     return program::withArticle(parts.program.types.name(type, parts.names)) + " made at " + place(at);
 }
 
-// `xs.copy()`: its three numbers in a place of their own, where the runtime swaps the block for a new one.
+// `xs.copy()`: the value in a place of its own, where the runtime swaps each list's block for a new one.
 llvm::Value* BodyLowerer::copyList(const program::Instruction& instruction) {
+    const Type type = instruction.type;
+    if (parts.types.isLarge(type)) {
+        llvm::Value* copied = newPlace(type);
+        store(valueOf(instruction.first), type, copied);
+        copyListsAt(copied, type, instruction);
+        return copied;
+    }
     llvm::BasicBlock& entry = target->getEntryBlock();
     llvm::IRBuilder<> atEntry(&entry, entry.begin());
-    llvm::Value* copied = atEntry.CreateAlloca(parts.types.of(instruction.type));
+    llvm::Value* copied = atEntry.CreateAlloca(parts.types.of(type));
     builder.CreateStore(valueOf(instruction.first), copied);
-    parts.runtime.copyList(builder, copied, listNote(instruction.type, instruction.at), instruction.at,
-                           madeWhat(instruction.type, instruction.at));
-    copyInside(copied, instruction.type, instruction);
-    return builder.CreateLoad(parts.types.of(instruction.type), copied);
+    copyListsAt(copied, type, instruction);
+    return builder.CreateLoad(parts.types.of(type), copied);
 }
 
-// Gives each list inside the copied one at `list` a block of its own, its elements still the first one's; a loop inside
-// a loop for lists deeper still.
-void BodyLowerer::copyInside(llvm::Value* list, Type type, const program::Instruction& copying) {
-    const Type inner = parts.program.types.shape(type).element;
-    if (!parts.program.types.isList(inner)) {
+// Gives each list the copied value at `place` holds a block of its own, its elements still the first one's; then, in a
+// loop, each list those hold.
+void BodyLowerer::copyListsAt(llvm::Value* place, Type type, const program::Instruction& copying) {
+    if (!parts.program.types.holdsList(type)) {
         return;
     }
-    llvm::Type* innerParts = parts.types.of(inner);
-    llvm::Value* whole = builder.CreateLoad(parts.types.of(type), list);
+    if (!parts.program.types.isList(type)) {
+        const std::vector<Type>& partTypes = parts.program.types.shape(type).parts;
+        for (std::uint32_t part = 0; part < partTypes.size(); ++part) {
+            copyListsAt(builder.CreateStructGEP(parts.types.of(type), place, part), partTypes[part], copying);
+        }
+        return;
+    }
+    parts.runtime.copyList(builder, place, listNote(type, copying.at), copying.at, madeWhat(type, copying.at));
+    const Type inner = parts.program.types.shape(type).element;
+    if (!parts.program.types.holdsList(inner)) {
+        return;
+    }
+    llvm::Value* whole = builder.CreateLoad(parts.types.of(type), place);
     llvm::Value* elements = builder.CreateExtractValue(whole, 0);
     llvm::Value* length = builder.CreateExtractValue(whole, 1);
     llvm::BasicBlock* before = builder.GetInsertBlock();
@@ -977,33 +1010,54 @@ void BodyLowerer::copyInside(llvm::Value* list, Type type, const program::Instru
     position->addIncoming(builder.getInt64(0), before);
     builder.CreateCondBr(builder.CreateICmpULT(position, length), body, end);
     enter(body);
-    llvm::Value* place = builder.CreateInBoundsGEP(innerParts, elements, position);
-    parts.runtime.copyList(builder, place, listNote(inner, copying.at), copying.at, madeWhat(inner, copying.at));
-    copyInside(place, inner, copying);
+    copyListsAt(builder.CreateInBoundsGEP(parts.types.of(inner), elements, position), inner, copying);
     position->addIncoming(builder.CreateNUWAdd(position, builder.getInt64(1)), builder.GetInsertBlock());
     builder.CreateBr(header);
     enter(end);
 }
 
-// A move out of a variable: without room, what is left there has no block for its free to give back, on whichever
-// path the program comes to it.
-llvm::Value* BodyLowerer::takeLocal(const program::Instruction& instruction) {
-    llvm::Type* list = parts.types.of(instruction.type);
-    llvm::Value* slot = slotOf(instruction.first);
-    llvm::Value* taken = builder.CreateLoad(list, slot);
-    builder.CreateStore(llvm::Constant::getNullValue(list), slot);
-    return taken;
+// What lies at `place`, as a value of `type` is kept: a large one by that address.
+llvm::Value* BodyLowerer::lyingAt(llvm::Value* place, Type type) {
+    return parts.types.isLarge(type) ? place : load(type, place);
 }
 
-// Stores a value where it is kept, the list lying there before freed if `holdsList`.
-void BodyLowerer::storeKept(std::uint32_t value, llvm::Value* place, bool holdsList) {
-    const Type type = typeOfValue(value);
-    const bool replaces = holdsList && parts.program.types.isList(type);
-    llvm::Value* old = replaces ? builder.CreateLoad(parts.types.of(type), place) : nullptr;
-    store(valueOf(value), type, place);
-    if (replaces) {
-        parts.listFreeing.freeList(builder, old, type);
+// A move out of a place: without room, the lists left there have no block for their free to give back, on whichever
+// path the program comes to it.
+llvm::Value* BodyLowerer::taken(Type type, llvm::Value* place) {
+    llvm::Value* value = nullptr;
+    if (parts.types.isLarge(type)) {
+        value = newPlace(type);
+        store(place, type, value);
+    } else {
+        value = load(type, place);
     }
+    emptyLists(place, type);
+    return value;
+}
+
+void BodyLowerer::emptyLists(llvm::Value* place, Type type) {
+    if (!parts.program.types.holdsList(type)) {
+        return;
+    }
+    llvm::Type* whole = parts.types.of(type);
+    if (parts.program.types.isList(type)) {
+        builder.CreateStore(llvm::Constant::getNullValue(whole), place);
+        return;
+    }
+    const std::vector<Type>& partTypes = parts.program.types.shape(type).parts;
+    for (std::uint32_t part = 0; part < partTypes.size(); ++part) {
+        emptyLists(builder.CreateStructGEP(whole, place, part), partTypes[part]);
+    }
+}
+
+// Stores a value where it is kept, the lists lying there before freed. The value never lies there itself, as only a
+// new one or one moved out of its place is kept.
+void BodyLowerer::storeKept(std::uint32_t value, llvm::Value* place) {
+    const Type type = typeOfValue(value);
+    if (parts.program.types.holdsList(type)) {
+        parts.listFreeing.free(builder, lyingAt(place, type), type);
+    }
+    store(valueOf(value), type, place);
 }
 
 // Where the element at `position` of `list` lies, the program stopped at `at` if none does. One
@@ -1097,15 +1151,15 @@ void BodyLowerer::freeLists(const std::vector<program::LastUse>& uses, std::uint
 }
 
 void BodyLowerer::freeList(const program::ListOwner& owner) {
-    const Type listType = owner.local ? function.locals[*owner.local].type : typeOfValue(owner.made.value);
-    llvm::Value* list = owner.local ? builder.CreateLoad(parts.types.of(listType), slotOf(owner.local->value))
-                                    : valueOf(owner.made.value);
-    parts.listFreeing.freeList(builder, list, listType);
+    const Type type = owner.local ? function.locals[*owner.local].type : typeOfValue(owner.made.value);
+    parts.listFreeing.free(builder, owner.local ? lyingAt(slotOf(owner.local->value), type) : valueOf(owner.made.value),
+                           type);
 }
 
 // A number as docs/design/numbers.md writes it; a tuple or struct as it is written, `(low := 2.0, high := 9.5)` or
 // `Vec2(x = 1.0, y = 2.0)`, each part in turn (docs/design/tuples.md, structs.md). The checker lets through only what
-// prints. A list by the runtime, its text gathered and written in chunks (docs/design/list-printing.md).
+// prints. A list, or a tuple or struct holding one, by the runtime, its text gathered and written in chunks
+// (docs/design/list-printing.md).
 void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) {
     if (parts.program.types.isList(type)) {
         const Type element = parts.program.types.shape(type).element;
@@ -1123,6 +1177,18 @@ void BodyLowerer::print(llvm::Value* value, Type type, const PrintedAs& layout) 
         } else {
             parts.runtime.printList(builder, list, element);
         }
+        return;
+    }
+    if (parts.program.types.holdsList(type)) {
+        llvm::Value* address = value;
+        if (!parts.types.isLarge(type)) {
+            llvm::BasicBlock& entry = target->getEntryBlock();
+            llvm::IRBuilder<> atEntry(&entry, entry.begin());
+            address = atEntry.CreateAlloca(parts.types.of(type));
+            builder.CreateStore(value, address);
+        }
+        parts.runtime.printGathered(builder, address, parts.elementPrinters.of(type, layout.decimals != nullptr),
+                                    {.decimals = layout.decimals, .all = layout.all, .ending = layout.ending});
         return;
     }
     const bool lineEnd = layout.ending == '\n';

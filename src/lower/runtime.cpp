@@ -239,6 +239,16 @@ void Runtime::printRows(llvm::IRBuilder<>& builder, const PrintedList& list, llv
                      builder.getInt32(static_cast<std::uint32_t>(list.ending)), outputWriter()});
 }
 
+void Runtime::printGathered(llvm::IRBuilder<>& builder, llvm::Value* address, llvm::Function* gather,
+                            const PrintedWhole& printed) {
+    callMachineCode(
+        builder, "caracalPrintGathered",
+        {address, gather,
+         printed.decimals ? builder.CreateTrunc(printed.decimals, builder.getInt32Ty()) : builder.getInt32(0),
+         printed.all ? builder.CreateZExt(printed.all, builder.getInt8Ty()) : builder.getInt8(0),
+         builder.getInt32(static_cast<std::uint32_t>(printed.ending)), outputWriter()});
+}
+
 void Runtime::printAligned(llvm::IRBuilder<>& builder, const PrintedList& list, llvm::Value* aligned,
                            llvm::Function* gatherRow) {
     callMachineCode(builder, "caracalPrintAligned",

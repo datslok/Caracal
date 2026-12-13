@@ -58,6 +58,9 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
     if (const std::optional<std::uint32_t> method = methodNamed(whole.type, wanted)) {
         return methodOn(whole, *method, nameSpan);
     }
+    if (const std::optional<Operand> copying = copyNamed(node, whole)) {
+        return *copying;
+    }
     const std::vector<std::uint32_t> lenders = partsLending(whole.type, wanted);
     if (lenders.size() == 1) {
         warnHiddenFromLent(whole, lenders.front(), wanted, nameSpan);
@@ -95,6 +98,18 @@ Operand BodyChecker::fieldNamed(std::uint32_t node, const Operand& whole, base::
                         listed({candidates.begin(), candidates.begin() + static_cast<std::ptrdiff_t>(ownNames)})),
             std::move(help)),
         span);
+}
+
+// `ship.copy` on a tuple or struct holding a list, copied by the list's own method; a field or method of the struct's
+// own with that name is found first.
+std::optional<Operand> BodyChecker::copyNamed(std::uint32_t node, const Operand& whole) {
+    if (context.names.text(context.nameAt(node)) != "copy" || !holdsList(whole)) {
+        return std::nullopt;
+    }
+    return Operand{.kind = OperandKind::listMethod,
+                   .span = context.nodeSpan(node),
+                   .id = static_cast<std::uint32_t>(ListMethod::copy),
+                   .writtenParts = {whole}};
 }
 
 /*
@@ -146,11 +161,12 @@ Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<O
 /*
  * Once a change ends (docs/design/checks.md): the checks of each struct holding the part changed, innermost first, its
  * fields read where they lie; with `whole`, of the part too, which a `mut` call may have changed inside. One reached
- * through a `mut` parameter is its caller's, checked when the call returns. Grows with the path, not the struct.
+ * through a `mut` parameter is its caller's, checked when the call returns. A look's holders come after, as the list it
+ * lies in may be a struct's. Grows with the path, not the struct.
  */
 void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint32_t>& path, bool whole, base::Span at) {
-    const program::Local& changed = body().locals[program::LocalId{.value = local}];
-    if (changed.byAddress || (!whole && path.empty())) {
+    const program::Local changed = body().locals[program::LocalId{.value = local}];
+    if (changed.byAddress) {
         return;
     }
     std::vector<Type> held = {changed.type};
@@ -163,6 +179,11 @@ void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint3
             continue;
         }
         std::vector<std::uint32_t> fieldPath(path.begin(), path.begin() + static_cast<long>(depth));
+        if (context.program.types.holdsList(held[depth])) {
+            // Its check reads every field, so none may be moved away.
+            flowEvents.push_back(
+                {.at = nextInstruction(), .kind = FlowEvent::Kind::uses, .item = local, .span = at, .path = fieldPath});
+        }
         fieldPath.push_back(0);
         const std::vector<Type>& fieldTypes = context.program.types.shape(held[depth]).parts;
         std::vector<program::InstructionId> values;
@@ -172,6 +193,37 @@ void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint3
                 emit({.op = Op::readPlace, .type = fieldTypes[field], .first = local, .second = addPath(fieldPath)}));
         }
         callChecks(*checks, values, at.start);
+    }
+    if (const auto holder = lookHolders.find(local); holder != lookHolders.end()) {
+        checkHolder(Operand(holder->second), at);
+    }
+}
+
+// A list, or a part holding one, changed inside: the structs it lies in are checked, as for any change in them. Costs
+// nothing in a program whose structs with checks hold no list.
+void BodyChecker::checkHolder(const Operand& list, base::Span at) {
+    if (!context.checksLists) {
+        return;
+    }
+    if (list.kind == OperandKind::local) {
+        checkChanged(list.id, {}, false, at);
+        return;
+    }
+    if (elementPlace(list)) {
+        const Operand look = lookedAt(list);
+        checkChanged(*look.placeLocal, look.placePath, false, at);
+        return;
+    }
+    if (list.placeLocal) {
+        checkChanged(*list.placeLocal, list.placePath, false, at);
+        return;
+    }
+    const program::Instruction read = body().instructions[program::InstructionId{.value = list.id}];
+    if (read.op == Op::readLocal) {
+        checkChanged(read.first, {}, false, at);
+    } else if (read.op == Op::readPlace) {
+        const std::span<const std::uint32_t> path = pathAt(read.second);
+        checkChanged(read.first, {path.begin(), path.end()}, false, at);
     }
 }
 

@@ -83,7 +83,7 @@ grid.append(3)
 grid[0] = 3
 # message at 11: mismatched-types: `grid[0]` is a List[i64], but this is a list of decimals (5)
 grid[0] = [2.5]
-# message at 1: not-built-yet: changing a whole list with arithmetic isn't built yet (7)
+# message at 1: not-built-yet: changing a list as a whole with arithmetic isn't built yet (7)
 grid[0] += [1]
 # message at 8: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
 print([[]])

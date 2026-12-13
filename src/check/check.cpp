@@ -259,10 +259,12 @@ TypeRead labelledTypeAt(Context& context, const TreeShape& shape, std::uint32_t 
         return std::unexpected(
             context.reportError(diagnostics::Kind::notAType, labelSpan, "expected a type, such as i64 or f64"));
     }
-    if (label.kind == BindingKind::box && static_cast<program::BuiltKind>(label.id) == program::BuiltKind::list) {
+    const bool isList =
+        label.kind == BindingKind::box && static_cast<program::BuiltKind>(label.id) == program::BuiltKind::list;
+    if (isList && !context.readingFields) {
         return std::unexpected(context.reportError(diagnostics::Kind::notBuiltYet,
                                                    joined(labelSpan, context.nodeSpan(indexRoot)),
-                                                   "writing a list's type outside a function's body isn't built yet"));
+                                                   "a function taking or giving a list isn't built yet"));
     }
     std::vector<std::uint32_t> roots;
     // The parts' roots, last first: each subtree ends just before the next.
@@ -272,7 +274,8 @@ TypeRead labelledTypeAt(Context& context, const TreeShape& shape, std::uint32_t 
     std::vector<LabelPart> parts;
     for (const std::uint32_t root : roots) {
         const base::Span span = joined(context.nodeSpan(shape.subtreeBegin(root)), context.nodeSpan(root));
-        parts.push_back(isStruct ? typedPart(typeAt(context, shape, root), span) : labelPartAt(context, shape, root));
+        parts.push_back(isStruct || isList ? typedPart(typeAt(context, shape, root), span)
+                                           : labelPartAt(context, shape, root));
     }
     if (isStruct) {
         return context.writtenKind(label.id, labelSpan, parts);
@@ -939,6 +942,7 @@ Type fieldType(const FunctionInfo& info, std::size_t field) {
 void readFields(Context& context, FunctionInfo& info) {
     const TreeShape shape(context.tree, info.nodes);
     std::vector<Member> members;
+    context.readingFields = true;
     context.scopes.open();
     for (const Blank& blank : info.blanks) {
         context.scopes.define(blank.name, {.kind = BindingKind::type,
@@ -969,6 +973,7 @@ void readFields(Context& context, FunctionInfo& info) {
                                             context.names.text(info.name))));
     }
     context.scopes.close();
+    context.readingFields = false;
     reportUnusedBlanks(context, info);
     std::vector<Type> fields;
     for (std::size_t field = 0; field < info.parameterTypes.size(); ++field) {
@@ -978,20 +983,23 @@ void readFields(Context& context, FunctionInfo& info) {
 }
 
 // The definitions of the structs a value of this type holds side by side: a struct's own, and those in
-// its blanks, as some field holds each blank; or those in a tuple's parts.
-void addStructsHeld(const Context& context, Type type, std::vector<std::uint32_t>& held) {
+// its blanks, as some field holds each blank; or those in a tuple's parts; with `throughLists`, also those its lists
+// do.
+void addStructsHeld(const Context& context, Type type, bool throughLists, std::vector<std::uint32_t>& held) {
     if (context.isPlaceholder(type)) {
         return;
     }
     if (context.program.types.isStruct(type)) {
         held.push_back(context.program.types.shape(type).definition);
         for (const Type blankType : context.program.types.shape(type).blankTypes) {
-            addStructsHeld(context, blankType, held);
+            addStructsHeld(context, blankType, throughLists, held);
         }
     } else if (context.program.types.isTuple(type)) {
         for (const Type part : context.program.types.shape(type).parts) {
-            addStructsHeld(context, part, held);
+            addStructsHeld(context, part, throughLists, held);
         }
+    } else if (throughLists && context.program.types.isList(type)) {
+        addStructsHeld(context, context.program.types.shape(type).element, throughLists, held);
     }
 }
 
@@ -1052,9 +1060,10 @@ std::vector<std::uint32_t> orderByNeeds(const std::vector<std::vector<std::uint3
 
 /*
  * A struct holding itself, straight or through others, would have no end: each loop is reported once, at the field
- * that closes it, and that field's type taken as a mistake, so no walk over a struct's fields goes round.
+ * that closes it, and that field's type taken as a mistake, so no walk over a struct's fields goes round. One holding
+ * itself through a list, a tree, has an end, but isn't built yet: `throughLists` finds those, once the others are told.
  */
-void reportStructsHoldingThemselves(Context& context) {
+void reportStructsHoldingThemselves(Context& context, bool throughLists) {
     std::vector<std::vector<std::uint32_t>> held(context.functions.size());
     std::vector<bool> walked(context.functions.size(), false);
     for (std::uint32_t id = 0; id < context.functions.size(); ++id) {
@@ -1063,7 +1072,7 @@ void reportStructsHoldingThemselves(Context& context) {
         }
         walked[id] = true;
         for (std::size_t field = 0; field < context.functions[id].parameterTypes.size(); ++field) {
-            addStructsHeld(context, fieldType(context.functions[id], field), held[id]);
+            addStructsHeld(context, fieldType(context.functions[id], field), throughLists, held[id]);
         }
     }
     orderByNeeds(held, walked, [&](std::uint32_t looped, std::uint32_t, std::uint32_t last) {
@@ -1072,14 +1081,20 @@ void reportStructsHoldingThemselves(Context& context) {
         std::vector<Type> fields;
         for (std::size_t field = 0; field < info.parameterTypes.size(); ++field) {
             std::vector<std::uint32_t> inField;
-            addStructsHeld(context, fieldType(info, field), inField);
+            addStructsHeld(context, fieldType(info, field), throughLists, inField);
             if (std::ranges::find(inField, looped) != inField.end()) {
                 if (!told) {
                     const std::string_view name = context.names.text(context.functions[looped].name);
                     const std::string through =
-                        looped == last ? "" : std::format(", through `{}`", context.names.text(info.name));
-                    told = context.reportError(diagnostics::Kind::structHoldsItself, info.parameterSpans[field],
-                                               std::format("`{}` would hold itself{}, without end", name, through));
+                        looped == last ? "" : std::format(", through `{}`,", context.names.text(info.name));
+                    told =
+                        throughLists
+                            ? context.reportError(
+                                  diagnostics::Kind::notBuiltYet, info.parameterSpans[field],
+                                  std::format("a `{}` holding a list of its own kind{} isn't built yet", name, through))
+                            : context.reportError(diagnostics::Kind::structHoldsItself, info.parameterSpans[field],
+                                                  std::format("`{}` would hold itself{} without end", name,
+                                                              through.empty() ? "," : through));
                 }
                 info.parameterTypes[field] = context.brokenTypes.make(*told);
                 info.parameterPatterns[field] = std::nullopt;
@@ -1353,7 +1368,8 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
             readFields(context, context.functions[id]);
         }
     }
-    reportStructsHoldingThemselves(context);
+    reportStructsHoldingThemselves(context, false);
+    reportStructsHoldingThemselves(context, true);
     context.giveWaitingFields();
     for (InterfaceInfo& interface : context.interfaces) {
         if (!interface.builtIn) {
@@ -1376,6 +1392,9 @@ program::Program checkFile(const parse::Tree& tree, const lex::TokenizedFile& to
             context.makeCheckCopy(id, context.program.types.shape(*info.builds).parts);
         }
     }
+    context.checksLists = std::ranges::any_of(context.functions, [&](const FunctionInfo& info) {
+        return info.builds && !info.checks.empty() && context.program.types.holdsList(*info.builds);
+    });
     context.givePlaceholders();
     workOutScriptConsts(context);
     // After the consts, which a default may use; before any call, which may leave one out.

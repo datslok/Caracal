@@ -272,7 +272,9 @@ Operand BodyChecker::resolve(base::NameId name, base::Span span) {
         noteNamed(local.value, span);
         // A look at a field stands for the field, as if it were written out.
         if (const auto look = looks.find(local.value); look != looks.end() && look->second.local != local.value) {
-            return readPlaceAt(look->second, body().locals[local].type, span);
+            Operand looked = readPlaceAt(look->second, body().locals[local].type, span);
+            looked.byLook = true;
+            return looked;
         }
         return {.kind = OperandKind::local, .span = span, .type = body().locals[local].type, .id = binding.id};
     }
@@ -1820,12 +1822,18 @@ diagnostics::Reported BodyChecker::reportWrongArgument(const FunctionInfo& calle
 }
 
 Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& asWritten, base::Span callSpan) {
-    for (const Operand& argument : asWritten) {
-        if (const std::optional<ErrorCause> told = listNotBuiltYet(argument, "passing a list to a function")) {
-            return Operand::broken(*told);
+    const FunctionInfo& called = context.functions[callee.id];
+    if (!called.builds) {
+        const Operand* receiver = callee.kind == OperandKind::method ? &asWritten.front() : nullptr;
+        for (const Operand& argument : asWritten) {
+            const std::optional<ErrorCause> told = &argument == receiver
+                                                       ? listNotBuiltYet(argument, "calling a method of ")
+                                                       : listNotBuiltYet(argument, "passing ", " to a function");
+            if (told) {
+                return Operand::broken(*told);
+            }
         }
     }
-    const FunctionInfo& called = context.functions[callee.id];
     // A struct built by the fields its parts lend, `Ball(position = p)`, is given each part (docs/design/embedding.md).
     std::vector<Operand> withParts;
     if (called.builds && !called.lends.empty()) {
@@ -1842,11 +1850,11 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     if (const std::optional<Operand> named = reportedNamedForAsked(called, written)) {
         return *named;
     }
-    const std::expected<OrderedArguments, ErrorCause> matched = matchArguments(called, callee, written);
+    std::expected<OrderedArguments, ErrorCause> matched = matchArguments(called, callee, written);
     if (!matched) {
         return Operand::broken(matched.error());
     }
-    const OrderedArguments& arguments = *matched;
+    OrderedArguments& arguments = *matched;
     const bool leavesDefaultOut = std::ranges::find(arguments.given, false) != arguments.given.end();
     if (scriptConst && (!called.builds || leavesDefaultOut)) {
         // No body is checked yet, so what the call gives may not be known: told here, never left to the const.
@@ -1866,10 +1874,17 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             }
             continue;
         }
-        const Operand& argument = arguments.values[next++];
+        Operand& argument = arguments.values[next++];
         const std::optional<Type> parameterType = called.parameterTypes[index];
-        if (const std::expected<void, ErrorCause> value = isValue(argument); !value) {
+        const bool isEmpty = isEmptyList(argument) && parameterType && context.program.types.isList(*parameterType);
+        // A field keeps what it is given; a filler hands on what its call gave it.
+        const bool keeps = called.builds && !filledCalled;
+        if (const std::expected<void, ErrorCause> value =
+                isEmpty ? std::expected<void, ErrorCause>{} : isValue(argument);
+            !value) {
             note(value.error());
+        } else if (const std::optional<ErrorCause> told = keeps ? mayOwn(argument, "", parameterType) : std::nullopt) {
+            note(*told);
         } else if (!called.brokenSignature && parameterType && !takes(called, index, argument, *parameterType)) {
             note(reportWrongArgument(called, index, argument, *parameterType));
         } else if (!called.brokenSignature && !called.builds) {
@@ -1960,7 +1975,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     std::vector<program::InstructionId> values;
     for (std::size_t index = 0; index < passed.size(); ++index) {
         const Operand& argument = passed[index];
-        values.push_back(muts[index] ? addressOf(argument) : widened(argument, key[index], argument.span));
+        values.push_back(muts[index] ? addressOf(argument)
+                                     : own(argument, key[index], MovedInto::structure, std::string(name)));
     }
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());

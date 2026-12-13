@@ -73,16 +73,19 @@ enum class Op : std::uint8_t {
     decimal,
     // `first` is the local.
     readLocal,
-    // Moves the list out of the local `first`, giving it and leaving an empty one without room, so freeing that
-    // does nothing (docs/design/memory.md). Only ever the value of what keeps it: a writeLocal, or a list it is
-    // moved into.
+    // Moves a list, or a tuple or struct holding some, out of the local `first`, giving it and leaving empty lists
+    // without room, so freeing those does nothing (docs/design/memory.md). Only ever the value of what keeps it: a
+    // writeLocal or writePlace, or a list, tuple or struct it is moved into.
     takeLocal,
+    // The same out of a part of the local `first`, `second` the part's place in Program::paths.
+    takePlace,
     // `first` is the local, `second` the value; gives nothing.
     writeLocal,
     // A part of a local's tuple or struct, read and written where it lies, so its cost grows with the part: `first` is
     // the local, `second` the part's place in Program::paths; the instruction's type is the part's.
     readPlace,
-    // `first` is the local, `second` the value, `third` the part's place in Program::paths; gives nothing.
+    // `first` is the local, `second` the value, `third` the part's place in Program::paths; gives nothing. The lists
+    // lying there before are freed.
     writePlace,
     // Where a local or a part of it is, as readPlace names it, for a `mut` parameter: only ever a call's argument. The
     // instruction's type is what lies there.
@@ -164,8 +167,8 @@ enum class Op : std::uint8_t {
     // A list of the instruction's type (docs/design/lists.md): its elements' values start at `first` in
     // Program::arguments, `second` of them; its block comes from the program's heap, made at `at`, the `[`.
     makeList,
-    // `xs.copy()`: another list with the elements of the list `first`, in a block of its own made at `at`; a list of
-    // lists has every list inside copied too.
+    // `xs.copy()`: another list with the elements of the list `first`, in a block of its own made at `at`, every list
+    // inside copied too. Of a tuple or struct holding lists: another, each of its lists copied so.
     copyList,
     // How many elements the list `first` holds, an i64.
     listLength,
@@ -180,6 +183,9 @@ enum class Op : std::uint8_t {
     // from here on readPlace, writePlace and addressOf of the local reach into the list. Checked as listElement is, at
     // `at`; gives nothing.
     lookAtElement,
+    // Makes the local `first` (Local::isLook) the part of the local `second` at `third`, its place in Program::paths,
+    // where it lies; gives nothing.
+    lookAtPart,
     // Adds `second` at the end of the list in the local `first`, its room doubled first when full, at `at`.
     appendToList,
     // Gives the list in the local `first` room for `second` elements in all, a whole number of any type; one below 0
@@ -252,8 +258,8 @@ struct Local {
     LocalId storage;
     // A `mut` parameter: the function is given the caller's own variable, by its address (docs/design/parameters.md).
     bool byAddress = false;
-    // A list's element, where it lies in the list, from its lookAtElement or forStart on; or the name of a look at a
-    // field, which no instruction uses.
+    // A list's element or a variable's part, where it lies, from its lookAtElement, lookAtPart or forStart on; or the
+    // name of a look at a field, which no instruction uses.
     bool isLook = false;
 };
 

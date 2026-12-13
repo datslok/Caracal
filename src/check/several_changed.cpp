@@ -34,7 +34,7 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
         if (change.givesList) {
             const bool movedAway =
                 std::ranges::contains(changes, std::optional(change.place.local), &Change::movedFrom);
-            noteListGiven(change.place.local, change.span, movedAway);
+            noteListGiven(change.place, change.span, movedAway);
         }
     }
     for (const Change& change : changes) {
@@ -86,8 +86,9 @@ void BodyChecker::changeTo(std::uint32_t target, const Operand& value, const std
         return;
     }
     const std::string tupleWritten = written.empty() ? std::string(context.textOf(value.span)) : written;
-    changeInto(subtreeRoots(shape->subtreeBegin(target) + 1, target), materialize(value, type), type, tupleWritten,
-               changes);
+    if (const UnpackedPart whole = wholeToUnpack(value, type)) {
+        changeInto(subtreeRoots(shape->subtreeBegin(target) + 1, target), *whole, type, tupleWritten, changes);
+    }
 }
 
 // A variable's new value, checked as `x = value` is, its type the variable's; a variable changed twice on one line is
@@ -111,8 +112,8 @@ void BodyChecker::changeVariable(std::uint32_t target, const Operand& value, con
                        std::format("`{}` changes twice on this line", context.names.text(name)));
         return;
     }
-    if (isListVariable(variable)) {
-        if (const std::optional<GivenList> given = givenList(*local, variable.span, value)) {
+    if (isListVariable(variable) || isListPart(variable)) {
+        if (const std::optional<GivenList> given = givenList(place, variable, value)) {
             changes.push_back({.place = place,
                                .span = variable.span,
                                .value = given->value,
