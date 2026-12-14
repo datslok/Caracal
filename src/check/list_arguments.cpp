@@ -13,19 +13,6 @@ namespace check {
 using program::Op;
 using program::Type;
 
-// What a function can't be given yet; the first parameter of a method is told by what it is called on.
-std::optional<ErrorCause> BodyChecker::listArgumentNotBuiltYet(const Operand& argument, bool isReceiver, bool changes) {
-    const std::optional<Type> type = typeOf(argument);
-    if (isReceiver) {
-        return listNotBuiltYet(argument, "calling a method of ");
-    }
-    if (type && context.program.types.isList(*type)) {
-        return std::nullopt;
-    }
-    return changes ? listNotBuiltYet(argument, "giving ", " to a `mut` parameter")
-                   : listNotBuiltYet(argument, "passing ", " to a function");
-}
-
 // A variable still waiting for its type takes the parameter's, or is settled as by any read.
 std::optional<ErrorCause> BodyChecker::settleArgument(Operand& argument, std::optional<Type> wanted) {
     if (isWaiting(argument) && wanted && context.program.types.isList(*wanted)) {
@@ -35,13 +22,9 @@ std::optional<ErrorCause> BodyChecker::settleArgument(Operand& argument, std::op
 }
 
 // What an argument the function looks at or changes must pass, beyond fitting its parameter.
-std::optional<ErrorCause> BodyChecker::mayLook(Operand& argument, std::optional<Type> wanted, bool isReceiver,
-                                               bool changes) {
+std::optional<ErrorCause> BodyChecker::mayLook(Operand& argument, std::optional<Type> wanted, bool changes) {
     if (!holdsList(argument)) {
         return std::nullopt;
-    }
-    if (const std::optional<ErrorCause> told = listArgumentNotBuiltYet(argument, isReceiver, changes)) {
-        return told;
     }
     // A list to change is the caller's own as it is when the call starts.
     if (const std::optional<ErrorCause> told = changes ? std::nullopt : refuseChangedUnread(argument)) {
@@ -108,10 +91,19 @@ Operand BodyChecker::whereItLies(const Operand& value) {
     return elementPlace(value) ? lookedAt(value) : named(value);
 }
 
-// Whether the two are one place, or may be, as an `if` picked one of them or both are elements of one list.
-bool BodyChecker::mayBe(const ListPlace& one, const ListPlace& other) {
-    return std::ranges::any_of(everyPlace(one),
-                               [&](const ListPlace& place) { return std::ranges::contains(everyPlace(other), place); });
+// Whether the part, if it lies in the whole at all, is the whole or one of its own numbers, in no list's block between
+// them, so that where it lies tells. An `if` may have picked either; then it must be so for each pair.
+bool BodyChecker::liesByItself(const ListPlace& whole, const ListPlace& part) {
+    bool isAny = false;
+    for (const ListPlace& outer : everyPlace(whole)) {
+        for (const ListPlace& inner : everyPlace(part)) {
+            if (outer.holds(inner) && !outer.holdsByItself(inner)) {
+                return false;
+            }
+            isAny = isAny || outer.holds(inner);
+        }
+    }
+    return isAny;
 }
 
 // The list a place lies in, or the part of a look's place its name stands for; none around a variable's own value, or
@@ -126,11 +118,11 @@ std::optional<Operand> BodyChecker::listAround(const Operand& part) {
     return holder == lookHolders.end() ? std::nullopt : std::optional(named(holder->second));
 }
 
-// From a part that may lie in `whole`, list by list outwards, to the one that may be `whole` itself; or to the look an
-// `if` picked on the way. Costs a step for each list around the part, whatever they hold.
+// From a part that may lie in `whole`, list by list outwards, to the one that may be `whole` itself or a field of it;
+// or to the look an `if` picked on the way. Costs a step for each list around the part, whatever they hold.
 Operand BodyChecker::outTo(const ListPlace& whole, const Operand& part) {
     Operand reached = named(part);
-    while (!mayBe(whole, placeOfList(reached).value())) {
+    while (!liesByItself(whole, placeOfList(reached).value())) {
         const std::optional<Operand> around = listAround(reached);
         if (!around) {
             break;
@@ -183,7 +175,7 @@ void BodyChecker::checkPartApart(const ApartPair& pair, const std::vector<Operan
 // Past a look an `if` picked, the place its branch looked at goes on, for each branch that ran.
 void BodyChecker::checkOutwards(const ListPlace& whole, program::Instruction check, const Operand& part) {
     const Operand reached = outTo(whole, part);
-    if (mayBe(whole, placeOfList(reached).value())) {
+    if (liesByItself(whole, placeOfList(reached).value())) {
         check.second = addressOf(whereItLies(reached)).value;
         emit(check);
         return;
@@ -297,8 +289,10 @@ void BodyChecker::noteChangedUnread(Operand& waiting, const Operand& changed) {
         return;
     }
     waiting.resizedBy = changed.span;
-    // A list itself, or a row, is still where it was.
-    waiting.placeLost = waiting.type != changed.type;
+    waiting.resizedIsList = context.program.types.isList(changed.type);
+    // A list itself, a row, or a field of a struct holding lists, is still where it was.
+    const std::optional<ListPlace> place = placeOfList(waiting);
+    waiting.placeLost = !place || !liesByItself(placeOfList(changed).value(), *place);
     if (holdsList(waiting)) {
         waiting.changedBy = changed.span;
     }
@@ -309,10 +303,10 @@ diagnostics::Reported BodyChecker::reportResized(const Operand& lookedUp) {
     const std::string_view name = context.textOf(lookedUp.span);
     const std::string_view changed = context.textOf(*lookedUp.resizedBy);
     const std::string before = changed == name ? "it" : std::format("`{}`", name);
-    return context.reportError(
-        diagnostics::Kind::mutOverlap, *lookedUp.resizedBy,
-        std::format("this may change the size of `{}` after {} was looked up, earlier on this line", changed, before),
-        {{.text = "make the change on a line of its own first"}});
+    return context.reportError(diagnostics::Kind::mutOverlap, *lookedUp.resizedBy,
+                               std::format("this may change {} `{}` after {} was looked up, earlier on this line",
+                                           lookedUp.resizedIsList ? "the size of" : "the lists in", changed, before),
+                               {{.text = "make the change on a line of its own first"}});
 }
 
 // `show(ships, bump(ships[0]))`: the line reads left to right, so `show` should get the list as it was, which only a
@@ -323,11 +317,13 @@ std::optional<ErrorCause> BodyChecker::refuseChangedUnread(const Operand& list) 
     }
     const std::string_view name = context.textOf(list.span);
     const std::string_view changed = context.textOf(*list.changedBy);
-    return context.reportError(diagnostics::Kind::mutOverlap, *list.changedBy,
-                               std::format("this changes `{}` after {} was read, earlier on the same line", changed,
-                                           changed == name ? "it" : std::format("`{}`", name)),
-                               {{.text = "for the changed list, make the change on a line of its own first"},
-                                copyOfLookedAt("for the list as it was, copy it", list)});
+    const std::string_view what = context.program.types.isList(list.type) ? "list" : "one";
+    return context.reportError(
+        diagnostics::Kind::mutOverlap, *list.changedBy,
+        std::format("this changes `{}` after {} was read, earlier on the same line", changed,
+                    changed == name ? "it" : std::format("`{}`", name)),
+        {{.text = std::format("for the changed {}, make the change on a line of its own first", what)},
+         copyOfLookedAt(std::format("for the {} as it was, copy it", what), list)});
 }
 
 } // namespace check

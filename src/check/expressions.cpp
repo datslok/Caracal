@@ -1843,7 +1843,6 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     }
     // The first mistake's cause; every argument's mistake is told.
     std::optional<ErrorCause> broken = called.brokenSignature;
-    const bool isMethod = callee.kind == OperandKind::method;
     const auto note = [&](ErrorCause cause) { broken = broken.value_or(cause); };
     std::size_t next = 0;
     for (std::size_t index = 0; index < count; ++index) {
@@ -1864,10 +1863,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             !value) {
             note(value.error());
         } else if (const std::optional<ErrorCause> told =
-                       keeps ? mayOwn(argument, "", parameterType)
-                       : !called.builds
-                           ? mayLook(argument, parameterType, index == 0 && isMethod, called.parameterMuts[index])
-                           : std::nullopt) {
+                       keeps            ? mayOwn(argument, "", parameterType)
+                       : !called.builds ? mayLook(argument, parameterType, called.parameterMuts[index])
+                                        : std::nullopt) {
             note(*told);
         } else if (!called.brokenSignature && parameterType && !takes(called, index, argument, *parameterType)) {
             note(reportWrongArgument(called, index, argument, *parameterType));
@@ -1998,7 +1996,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         if (muts[index]) {
             const std::uint32_t changed = argument.placeLocal.value_or(argument.id);
             if (holdsList(argument)) {
-                cutLooksInto(placeOfList(argument).value(), FlowEvent::By::given, argument.span, name);
+                cutLooksInto(placeOfList(argument).value(), FlowEvent::By::given, argument.span, name,
+                             context.program.types.isList(argument.type));
             }
             checkChanged(changed, argument.placePath, true, callee.span);
             // A change that gives something back, `counted.next()`, was of use.

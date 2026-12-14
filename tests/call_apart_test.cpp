@@ -69,6 +69,34 @@ cubes := [[[1], [2]], [[3], [4]]]
 other := [[7], [8]]
 )";
 
+// Structs holding lists given beside a part of another, or of the same one.
+const std::string holders = R"(Point := struct
+    x: i64
+Group := struct
+    n: i64
+    rows: List[(i64, List[i64])]
+Ship := struct
+    id: i64
+    at: Point = Point(0)
+    points: List[i64] = [1, 2]
+    parts: List[Point] = [Point(1)]
+    groups: List[Group] = [Group(1, [(1, [2])])]
+    join(self: mut, other: Ship) := self.id += other.id
+take(ship: mut Ship, n: mut i64) :=
+    ship.points.append(n)
+    n = 0
+look(ship: Ship, n: mut i64) := n += len(ship.points)
+lookRow(ship: Ship, row: mut List[i64]) := row.append(ship.id)
+feed(ship: mut Ship, row: List[i64]) := ship.id += len(row)
+nudge(ship: mut Ship, p: mut Point) := p.x += ship.id
+both(a: mut Ship, b: mut Ship) := a.id += b.id
+fleet := [Ship(1), Ship(2)]
+)";
+
+void holdersStop(const std::string& name, const std::string& script, const std::string& message) {
+    programStops(name, holders + script, message);
+}
+
 void rowsStop(const std::string& name, const std::string& script, const std::string& message) {
     programStops(name, rows + script, message);
 }
@@ -398,4 +426,68 @@ print(grid[0][0])
 print(grid[0][0])
 )",
                         rows));
+}
+
+TEST(aCallGetsAStructHoldingListsAndAPartOfAnother) {
+    CHECK_EQUAL(outputAtEveryLimit("holdersApart", holders + R"(i, j := 0, 1
+take(fleet[i], fleet[j].points[0])
+look(fleet[i], fleet[j].points[0])
+look(fleet[i], fleet[j].id)
+lookRow(fleet[i], fleet[j].points)
+lookRow(fleet[i], fleet[j].groups[0].rows[0][1])
+feed(fleet[i], fleet[j].points)
+nudge(fleet[j], fleet[i].parts[0])
+nudge(fleet[j], fleet[i].at)
+both(fleet[i], fleet[j])
+fleet[i].join(fleet[j])
+for ship in fleet: print(ship.id, ship.at, ship.points, ship.parts, ship.groups)
+p := if i == 0 then mut fleet[0].at else mut fleet[1].parts[0]
+nudge(fleet[j], p)
+ship := if i == 1 then mut fleet[0] else mut fleet[1]
+take(ship, fleet[0].points[0])
+print(fleet[0].at, fleet[1].points)
+)"),
+                R"(14 Point(x = 5) [1, 2, 1] [Point(x = 6)] [Group(n = 1, rows = [(1, [2])])]
+5 Point(x = 0) [3, 2, 1] [Point(x = 1)] [Group(n = 1, rows = [(1, [2, 1])])]
+Point(x = 10) [3, 2, 1, 1]
+)");
+}
+
+TEST(aCallGettingAStructHoldingListsAndAPartOfItStops) {
+    const std::string changesBoth = "`take` changes both `ship` and `n`, but here ";
+    holdersStop("holderElement", "i := 1\ntake(fleet[1], fleet[i].points[0])\n",
+                changesBoth + "`fleet[i].points[0]` is part of `fleet[1]`");
+    holdersStop("holderField", "i := 1\ntake(fleet[1], fleet[i].id)\n",
+                changesBoth + "`fleet[i].id` is part of `fleet[1]`");
+    holdersStop("holderDeep", "i := 1\ntake(fleet[1], fleet[i].groups[0].rows[0][1][0])\n",
+                changesBoth + "`fleet[i].groups[0].rows[0][1][0]` is part of `fleet[1]`");
+    holdersStop("holderRow", "i := 1\nlookRow(fleet[1], fleet[i].points)\n",
+                "`lookRow` changes `row` and looks at `ship`, but here `fleet[i].points` is part of `fleet[1]`");
+    holdersStop("holderFeed", "i := 1\nfeed(fleet[i], fleet[1].points)\n",
+                "`feed` changes `ship` and looks at `row`, but here `fleet[1].points` is part of `fleet[i]`");
+    holdersStop("holderSame", "i := 1\nfleet[i].join(fleet[1])\n",
+                "`join` changes `self` and looks at `other`, but here both are `fleet[1]`");
+    holdersStop("holderLoop", "for ship in mut fleet: take(ship, fleet[0].points[0])\n",
+                changesBoth + "`fleet[0].points[0]` is part of `ship`");
+}
+
+// One branch's place lies in the struct itself, the other's in a block of its list.
+TEST(aPickedPartOfAStructHoldingListsIsCompared) {
+    const std::string picked = "p := if len(fleet) > 5 then mut fleet[1].at else mut fleet[1].parts[0]\n";
+    const std::string meets = "`nudge` changes both `ship` and `p`, but here `p` is part of ";
+    holdersStop("holderPickedElement", "i := 1\n" + picked + "nudge(fleet[i], p)\n", meets + "`fleet[i]`");
+    holdersStop("holderPickedField",
+                "p := if len(fleet) > 1 then mut fleet[1].at else mut fleet[1].parts[0]\ni := 1\nnudge(fleet[i], p)\n",
+                meets + "`fleet[i]`");
+    holdersStop("holderPickedLook", picked + "ship := mut fleet[1]\nnudge(ship, p)\n", meets + "`ship`");
+    CHECK_EQUAL(
+        outputAtEveryLimit("holderPickedFine", holders + picked + "nudge(fleet[0], p)\nprint(fleet[1].parts)\n"),
+        "[Point(x = 2)]\n");
+}
+
+TEST(onlyAStructThatMayHoldThePartIsChecked) {
+    CHECK_EQUAL(checksIn("i, j := 0, 1\ntake(fleet[i], fleet[j].points[0])\n", holders), 1);
+    CHECK_EQUAL(checksIn("i, j := 0, 1\nnudge(fleet[i], fleet[j].at)\n", holders), 1);
+    CHECK_EQUAL(checksIn("take(fleet[0], fleet[1].points[0])\n", holders), 0);
+    CHECK_EQUAL(checksIn("i := 0\nother := fleet.copy()\ntake(fleet[i], other[i].points[0])\n", holders), 0);
 }

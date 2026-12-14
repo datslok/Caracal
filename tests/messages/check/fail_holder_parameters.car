@@ -1,0 +1,177 @@
+# Structs and tuples holding lists, given to functions and with methods (docs/design/parameters.md): what a function
+# may not do with one, and what may not happen to one meanwhile. Looks into one: fail_holder_looks.car.
+Ship := struct
+    id: i64
+    points: List[i64] = []
+
+    grow(self: mut) -> i64 :=
+        self.points.append(1)
+        return len(self.points)
+    total(self, n: i64 = 0) := self.id + n
+    change(self) :=
+        # message at 9: parameter-cant-change: `self` is a parameter, which can't change (11)
+        # help: to change the caller's own, write `self: mut`
+        # fix maybe: 11:16 (0) ": mut"
+        self.points.append(1)
+    # message at 19: parameter-cant-change: `grow` changes `self`, a parameter, which can't change (4)
+    # help: to change the caller's own, write `self: mut`
+    # fix maybe: 14 (0) ": mut"
+    hand(self) := self.grow()
+    hold(self) :=
+        # message at 18: not-built-yet: `self` is the caller's, and keeping it, with `keep`, isn't built yet (4)
+        # help: copy it: `self.copy()`
+        # fix maybe: 22 (0) ".copy()"
+        other := self
+        print(other)
+    # message at 19: not-built-yet: returning a list isn't built yet (11)
+    give(self) := self.points
+    addAll(self: mut, xs: List[i64]) :=
+        for x in xs: self.points.append(x)
+    join(self: mut, other: Ship) := self.addAll(other.points)
+
+grow(ship: mut Ship) -> i64 := ship.grow()
+show(ship: Ship, n: i64) := print(ship, n)
+# message at 20: parameter-cant-change: `ship` is a parameter, which can't change (11)
+# help: copy it into a variable first, such as `remaining := ship.copy()`
+# help: to change the caller's own, write `ship: mut Ship`
+# fix maybe: 11 (0) "mut "
+add(ship: Ship) := ship.points.append(1)
+# message at 34: parameter-cant-change: `pair` is a parameter, which can't change (7)
+# help: copy it into a variable first, such as `remaining := pair.copy()`
+# help: to change the caller's own, write `pair: mut (List[i64], i64)`
+# fix maybe: 13 (0) "mut "
+addTo(pair: (List[i64], i64)) := pair[0].append(1)
+first(pair: (List[i64], i64)) := pair[0][0]
+growPair(pair: mut (List[i64], i64)) -> i64 :=
+    pair[0].append(1)
+    return len(pair[0])
+both(a: mut Ship, b: mut Ship) := a.id = b.id
+setOne(ship: mut Ship, n: mut i64) := n = ship.id
+countIn(ship: Ship, n: mut i64) := n += len(ship.points)
+growAll(ships: mut List[Ship], ship: Ship) := ships.append(ship.copy())
+
+ship := Ship(1, [1])
+ships := [Ship(1), Ship(2, [2])]
+pair := ([1], 2)
+
+# One value twice in a call, or with a part of it.
+# message at 12: mut-overlap: `both` changes both `a` and `b`, but here both are `ship` (4)
+both(ship, ship)
+# message at 16: mut-overlap: `both` changes both `a` and `b`, but here both are `ships[1]` (8)
+both(ships[1], ships[1])
+# message at 11: mut-overlap: `join` changes `self` and looks at `other`, but here both are `ship` (4)
+# help: to look at it as it is before the call, copy it: `ship.copy()`
+# fix maybe: 15 (0) ".copy()"
+ship.join(ship)
+# message at 13: mut-overlap: `addAll` changes `self` and looks at `xs`, but here `ship.points` is part of `ship` (11)
+# help: to look at it as it is before the call, copy it: `ship.points.copy()`
+# fix maybe: 24 (0) ".copy()"
+ship.addAll(ship.points)
+# message at 14: mut-overlap: `setOne` changes both `ship` and `n`, but here `ship.id` is part of `ship` (7)
+setOne(ship, ship.id)
+# message at 14: mut-overlap: `setOne` changes both `ship` and `n`, but here `ship.points[0]` is part of `ship` (14)
+setOne(ship, ship.points[0])
+# message at 18: mut-overlap: `setOne` changes both `ship` and `n`, but here `ships[0].points[0]` is part of `ships[0]` (18)
+setOne(ships[0], ships[0].points[0])
+# message at 15: mut-overlap: `countIn` changes `n` and looks at `ship`, but here `ship.points[0]` is part of `ship` (14)
+# help: to look at it as it is before the call, copy it: `ship.copy()`
+# fix maybe: 13 (0) ".copy()"
+countIn(ship, ship.points[0])
+# message at 15: mut-overlap: `countIn` changes `n` and looks at `ship`, but here `ship.id` is part of `ship` (7)
+# help: to look at it as it is before the call, copy it: `ship.copy()`
+# fix maybe: 13 (0) ".copy()"
+countIn(ship, ship.id)
+# message at 16: mut-overlap: `growAll` changes `ships` and looks at `ship`, but here `ships[0]` is part of `ships` (8)
+# help: to look at it as it is before the call, copy it: `ships[0].copy()`
+# fix maybe: 24 (0) ".copy()"
+growAll(ships, ships[0])
+inside := mut ship.points[0]
+# message at 14: mut-overlap: `setOne` changes both `ship` and `n`, but here `inside` is part of `ship` (6)
+setOne(ship, inside)
+picked := if ship.id == 1 then mut ship.points[0] else mut ship.id
+setOne(ships[0], picked)
+# These are fine: two values, and a number copied first.
+both(ships[0], ships[1])
+show(ship, ship.id)
+
+# Read earlier on the line, and then changed.
+# message at 12: mut-overlap: this changes `ship` after it was read, earlier on the same line (4)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `ship.copy()`
+# fix maybe: 10 (0) ".copy()"
+show(ship, ship.grow())
+# message at 21: mut-overlap: this changes `ships[0]` after it was read, earlier on the same line (8)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `ships[0].copy()`
+# fix maybe: 14 (0) ".copy()"
+show(ships[0], grow(ships[0]))
+# message at 18: mut-overlap: this changes `ship` after it was read, earlier on the same line (4)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `ship.copy()`
+# fix maybe: 11 (0) ".copy()"
+print(ship, grow(ship))
+# message at 18: mut-overlap: this changes `ship` after it was read, earlier on the same line (4)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `ship.copy()`
+# fix maybe: 11 (0) ".copy()"
+print(ship.total(ship.grow()))
+# message at 22: mut-overlap: this changes `pair` after it was read, earlier on the same line (4)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `pair.copy()`
+# fix maybe: 11 (0) ".copy()"
+print(pair, growPair(pair))
+# message at 16: mut-overlap: this changes `ship` after it was read, earlier on the same line (4)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `ship.copy()`
+# fix maybe: 14 (0) ".copy()"
+kept := (ship, ship.grow())
+# message at 18: mut-overlap: this may change the lists in `ship` after `ship.points[0]` was looked up, earlier on this line (4)
+# help: make the change on a line of its own first
+ship.points[0] = ship.grow()
+# message at 13: mut-overlap: this may change the lists in `ship` after `ship.points` was looked up, earlier on this line (4)
+# help: make the change on a line of its own first
+ship.points[ship.grow()] = 1
+# message at 23: mut-overlap: this may change the lists in `pair` after `pair[0][0]` was looked up, earlier on this line (4)
+# help: make the change on a line of its own first
+pair[0][0] = growPair(pair)
+# These are fine: the change comes first, or what is changed stays where it is.
+print(ship.grow(), ship)
+ship.id = ship.grow()
+ship.points.append(ship.grow())
+
+# Changed while a loop runs over a list in it.
+# message at 27: resized-in-loop: `grow` may change the lists in `ship`, but the loop on line 74 runs over `ship.points` (4)
+# help: call `grow` after the loop
+for point in ship.points: ship.grow()
+for point in ship.points: print(ship.total(point))
+# message at 36: resized-in-loop: `grow` may change the lists in `ships`, but the loop on line 76 runs over one (8)
+# help: call `grow` after the loop
+for point in ships[0].points: grow(ships[1])
+# message at 33: resized-in-loop: `growPair` may change the lists in `pair`, but the loop on line 77 runs over `pair[0]` (4)
+# help: call `growPair` after the loop
+for number in pair[0]: growPair(pair)
+# message at 20: loop-variable-cant-change: `grow` changes `each`, which can't change here: the loop only looks at `ships` (4)
+# help: to change the list, write `for each in mut ships`
+# fix maybe: 13 (0) "mut "
+for each in ships: each.grow()
+for each in mut ships: each.grow()
+
+# What can't be changed, and what isn't one.
+# message at 1: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (7)
+Ship(1).grow()
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (7)
+grow(Ship(1))
+# message at 10: mut-needs-variable: `growPair` changes this, so it needs a variable, or a part of one (8)
+growPair(([1], 2))
+look := ships[0]
+# message at 1: look-cant-change: `grow` changes `look`, which only looks at `ships[0]` (4)
+# help: to change `ships[0]` itself, write `look := mut ships[0]`
+# fix maybe: 85:9 (0) "mut "
+# help: for one of your own, copy it: `look := ships[0].copy()`
+look.grow()
+# message at 6: wrong-argument-type: `show` takes a Ship here, but this is a whole number (1)
+show(3, 1)
+# message at 6: wrong-argument-type: `show` takes a Ship here, but this is a List[Ship] (5)
+show(ships, 1)
+# message at 7: wrong-argument-type: `first` takes a tuple (List[i64], i64) here, but this is a tuple (List[f64], whole number) (10)
+first(([0.5], 1))

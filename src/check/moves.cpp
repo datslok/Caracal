@@ -190,6 +190,7 @@ void BodyChecker::noteMoved(const Operand& list, MovedInto into, const std::stri
                           .span = list.span,
                           .by = FlowEvent::By::moved,
                           .name = to,
+                          .isList = context.program.types.isList(list.type),
                           .into = into,
                           .path = list.placePath});
     noteStillRead(placeOfList(list).value());
@@ -284,8 +285,10 @@ void BodyChecker::reportNotRefilled(const FlowEvent& move, std::uint32_t leftAt)
         }
     }
     context.report(diagnostics::Kind::notRefilled, move.span,
-                   std::format("`{}` is the caller's, so once moved it needs a new list before {}", name, end),
-                   {{.text = std::format("give it one, such as an empty one: `{} = []`", name)},
+                   std::format("`{}` is the caller's, so once moved it needs a new {} before {}", name,
+                               move.isList ? "list" : "value", end),
+                   {{.text = move.isList ? std::format("give it one, such as an empty one: `{} = []`", name)
+                                         : std::format("give it one: `{} = ...`", name)},
                     copyInstead(std::format("or keep it, and move a copy: `{}.copy()`", name), move.span)});
 }
 

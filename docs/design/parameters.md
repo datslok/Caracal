@@ -67,7 +67,7 @@ Every way out must have refilled it: an early `return`, and an error travelling 
   - A list still waiting for its type takes the parameter's; with no type written it is settled as by any read. `mean([])` works where the type is written.
   - Beside an element the call changes: "`refuel` changes `ship` and looks at `others`, but here `ships[0]` is part of `ships`", so `ship.avoid(ships)` in `for ship in mut ships` is an error too. The help offers `ships.copy()`.
   - Changed by a later argument, `show(ships, bump(ships[0]))`: "this changes `ships[0]` after `ships` was read, earlier on the same line". `print` is a call like any other here.
-  - Not built yet, and said so: a struct or tuple holding one, and `List[T]`.
+  - Not built yet, and said so: `List[T]`.
 - **A list changed** (Dec 14 2026, told to the user, not reviewed): `step(ps: mut List[Particle], dt)` changes the elements and the size of the caller's own list, a row (`grow(grid[1])`) or a field (`grow(ship.points)`) too.
   - **Only the first line counts:** any `mut` list may have grown or been replaced, whatever the function does inside, as with `keep`. In `for p in ps`, `step(ps, dt)` is an error: "`step` may change the size of `ps`, but the loop on line 3 runs over it". So is a look used after the call: "`row` still looks into `grid`, and `widen` may change the size of it here; `row` is used on line 14".
   - **Looked up, then moved:** `xs[0] = grow(xs)`, `xs[grow(xs)]` and `grid[0].append(widen(grid))` are errors, as the elements may lie elsewhere after the call: "this may change the size of `xs` after `xs[0]` was looked up, earlier on this line". A number read before the call is fine, `xs[0] + grow(xs)`, and so is the list itself, `xs.append(grow(xs))`.
@@ -79,6 +79,12 @@ Every way out must have refilled it: an early `return`, and an error travelling 
   - Looks, loops and a place an `if` picked too, however deep the part lies. An error while compiling where the lines show it, also through a look: `cell := mut grid[0][0]`, then `take(grid[0], cell)`.
   - It costs one comparison, however long the lists are, and nothing in a loop that skips `i == j`.
   - Changed by a later argument, `show(grid[i], grow(grid[j]))` stays an error, whatever `i` and `j` are.
+- **A struct or tuple holding lists** (Dec 14 2026, told to the user, not reviewed): `size(ship)`, `ship.total()`, `ship.add(5)` and `push(pair)` follow the rules of lists above, as it is big whatever its size.
+  - **Nothing copied:** the function gets the caller's own, so `ship.join(ship)` and `ship.addAll(ship.points)` are errors, their help a copy. `ship.move(ship.at)` is fine, the small `at` copied first.
+  - **Only the first line counts here too:** `ship.hit(p)` in `for p in ship.points`, with `hit(self: mut, …)`, is an error even where `hit` leaves `points` alone: "`hit` may change the lists in `ship`, but the loop on line 3 runs over `ship.points`". With `self` it is fine, and so is `for p in mut ship.points: p.x += 1`.
+  - **Its own fields stay where they are:** `at := mut ship.at` and `points := ship.points` may be used after `ship.grow()`, and `ship.id = ship.grow()` works; `ship.points.append(ship.load(5))` adds to the list `ship` has after the call, even if `load` gave it a new one (Python adds to the old); a look at an element, `p := mut ship.points[0]`, may not be used after.
+  - **Beside a part of another,** `take(fleet[i], fleet[j].points[0])` or `take(fleet[i], fleet[j].id)`: as for lists, the program stops only if they meet.
+  - **Replaced or moved out whole,** `log.append(ship)` then `ship = Ship(0)`: "`ship` is the caller's, so once moved it needs a new value before …".
 - **A line reads left to right, as in Python:** with `bump(x)` adding 1 to `x` and giving it back, and `x` 1, `x + bump(x)` is 1 + 2, and `x += bump(x)` is the same as `x = x + bump(x)`.
 
 ## `keep` on parameters

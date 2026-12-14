@@ -61,6 +61,20 @@ class Ship:
     def copy(self):
         return Ship(self.id, self.points.copy(), [row.copy() for row in self.rows])
 
+    # The methods, which call the program's own functions.
+    def weight(self):
+        return weigh(self)
+
+    def load(self, n):
+        return refit(self, n)
+
+    # What a Caracal function's `ship = other` does to its caller's, and `own := ship`.
+    def become(self, other):
+        self.id, self.points, self.rows = other.id, other.points, other.rows
+
+    def taken(self):
+        return Ship(self.id, self.points, self.rows)
+
 class Pair(list):
     def copy(self):
         return Pair([self[0].copy(), self[1]])
