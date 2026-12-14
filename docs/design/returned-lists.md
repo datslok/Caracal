@@ -37,4 +37,21 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   - **Returns that clash** name both lines: "`differs` returns a List[f64] on line 25 but a List[bool] on line 26".
   - **`return xs` inside `for x in xs`** is fine, as the loop ends there. So is a local struct's field, `return ship.points`.
   - **A row of a grid** made in the function is "`grid[1]` belongs to the list it is in, so it can't be moved out", with the fix `grid[1].copy()`.
-  - Not built yet, and said so: an input given back, "`xs` is the caller's, and giving it back isn't built yet"; a struct or tuple holding lists.
+  - Not built yet, and said so: an input given back, "`xs` is the caller's, and giving it back isn't built yet".
+- **A new struct or tuple holding lists given back, as built (Dec 14 2026, told to the user, not reviewed):** as a list is, handed over whole and the caller's to change.
+
+  ```
+  makeShip(n) :=
+      ship := Ship(n, [])
+      for i in 1 .. n: ship.points.append(i)
+      return ship
+
+  split(n) := ...  return (small, large)      # two lists: small, large := split(5)
+  points := makeShip(3).points                # its list alone; the rest is freed
+  ```
+
+  - **Written numbers in a tuple's list** take the type another `return` gives too: `return ([1], 2)` beside `return ([0.5], 1)` is `([1.0], 2)`.
+  - **`return Stack()`** waits for another `return`, as `return []` does. When none says: "nothing says what the struct `empty` gives back holds, so its type is unknown", help "write what it gives after `->`, as in `-> Stack[f64]`".
+  - **Two functions calling each other,** one with only a `return Stack()` so far, need a written return type, as for `return []`.
+  - **`return ([], 1)`** is still an error, also after a written `-> (List[i64], i64)`: an empty list in a tuple needs its type written before it ([memory](memory.md)).
+  - **One of its lists moved out before the `return`:** "`ship` is incomplete: `ship.points` was moved into a list on line 8".

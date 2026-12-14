@@ -22,6 +22,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 4: Ownership and structs
 
+### `returned-holders` (Dec 14 2026)
+
+- Taking the refusal away was nearly all it took for a struct or tuple holding lists, as moving one was built already. The work was again in types not known yet: a tuple's written lists, and `return Stack()`.
+- Found by trying two functions that call each other: the `T` one body was still waiting for reached the other, which then told a mistake nobody had made. Now it asks for a written return type, as `return []` did.
+
 ### `returned-lists` (Dec 14 2026)
 
 - Decided first, in one evening's questions: an input may be given back as a look, and a written return type says so, `-> look List[f64]`. Six languages compared ([research](research/RETURNED_LISTS.md)). Built so far: a new list given back.

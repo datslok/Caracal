@@ -134,6 +134,16 @@ Operand BodyChecker::makeWaitingStruct(const Operand& written, base::Span name) 
     return valueOperand(materialize(written, kind), kind, written.span);
 }
 
+// `return Stack()`, in a function whose type isn't written: another `return` says what it holds.
+Operand BodyChecker::returnedWaitingStruct(const Operand& written) {
+    const Operand made = makeWaitingStruct(written, written.span);
+    WaitingStruct& waiting = waitingStructs.back();
+    waiting.isReturned = true;
+    waiting.help = std::format("write what it gives after `->`, as in `-> {}`",
+                               context.exampleKind(context.program.types.shape(written.type).definition));
+    return made;
+}
+
 // `Stack(xs)`, `xs` an empty list waiting itself: both wait for one type.
 void BodyChecker::waitWithStruct(const FunctionInfo& structure, Operand& list, Type pattern) {
     std::vector<Type> types = Context::placeholdersOf(structure);
@@ -208,6 +218,7 @@ void BodyChecker::settleStandIn(Type standIn, Type type, base::Span at) {
         had = asSettled(had);
         noteStandIns(had, std::nullopt, local);
     }
+    takeSettledStructs();
     for (Operand& operand : operands) {
         takeSettledTypes(operand);
     }
@@ -407,6 +418,16 @@ diagnostics::Reported BodyChecker::reportUnknownStruct(Type type, base::Span spa
     return *waiting->told;
 }
 
+// The type was in a mistake just told, so that nothing said its blank isn't told too.
+void BodyChecker::silenceWaitingStruct(Type type, diagnostics::Reported told) {
+    const std::optional<Type> standIn = standInOf(asSettled(type));
+    for (WaitingStruct& waiting : waitingStructs) {
+        if (standIn && std::ranges::any_of(waiting.standIns, [&](Type own) { return asSettled(own) == *standIn; })) {
+            waiting.told = waiting.told.value_or(told);
+        }
+    }
+}
+
 std::string_view BodyChecker::nameOfStandIn(Type standIn) const {
     return context.names.text(context.program.types.shape(standIn).structName);
 }
@@ -453,13 +474,18 @@ void BodyChecker::settleWaitingStructs() {
             continue;
         }
         told.push_back(*open);
-        if (waiting.told) {
+        // Another `return` was a mistake, told, and may have been the one to say it.
+        if (waiting.told || (waiting.isReturned && brokenReturn)) {
             continue;
         }
         const std::string_view name = context.textOf(waiting.name);
-        const std::string message = someSaid(waiting)
-                                        ? std::format("nothing says what `{}` is in `{}`", nameOfStandIn(*open), name)
-                                        : std::format("`{}` is never given anything, so its type is unknown", name);
+        std::string message = std::format("`{}` is never given anything, so its type is unknown", name);
+        if (someSaid(waiting)) {
+            message = std::format("nothing says what `{}` is in `{}`", nameOfStandIn(*open), name);
+        } else if (waiting.isReturned) {
+            message = std::format("nothing says what the struct `{}` gives back holds, so its type is unknown",
+                                  context.nameOf(*info));
+        }
         waiting.told =
             context.reportError(diagnostics::Kind::listTypeUnknown, waiting.name, message, {{.text = waiting.help}});
     }

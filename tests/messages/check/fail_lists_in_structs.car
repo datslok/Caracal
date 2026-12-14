@@ -33,7 +33,6 @@ print(ship.total())
 # message at 7: not-built-yet: comparing lists isn't built yet (12)
 print(ship == ship)
 pick := if true then ship else ship
-# message at 11: not-built-yet: returning a struct holding a list isn't built yet (7)
 made() := Mesh(1)
 # message at 15: not-built-yet: keeping a struct holding a list in an unnamed function isn't built yet (4)
 f := x => x + ship.id

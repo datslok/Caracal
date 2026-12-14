@@ -547,7 +547,10 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Tests: the runs, on the checked heap; the mistakes to tell
             - [x] Handed over without a copy; a `return []` waiting for what another `return` says
             - [x] The random programs make them
-        - [ ] A struct or tuple holding lists given back
+        - [x] A struct or tuple holding lists given back, `makeShip()`: `returned-holders`
+            - [x] Tests: the runs, on the checked heap, types as narrow as `u8`; the mistakes to tell
+            - [x] Handed over whole; written numbers and `Stack()` waiting for what another `return` says
+            - [x] The random programs make them
         - [ ] An input given back as a look, worked out; its inputs held until the look's last use
             - [ ] Decide first: an input given back on one path, a new list on another
         - [ ] `-> look List[f64]` written, in interfaces too; `look` a keyword (names.md, the syntax sheet)

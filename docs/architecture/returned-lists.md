@@ -1,6 +1,6 @@
 # Lists given back, in the checker
 
-Covers: `src/check/returned_lists.cpp`, `tests/returned_list_test.cpp`
+Covers: `src/check/returned_lists.cpp`, `tests/returned_list_test.cpp`, `tests/returned_holder_test.cpp`
 
 How a function hands a new list to its caller ([the rules](../design/returned-lists.md)). The rest of a function's returns is `returns.cpp` ([checker.md](checker.md)).
 
@@ -10,4 +10,8 @@ How a function hands a new list to its caller ([the rules](../design/returned-li
   - **Settled** by the first `return` with a type (`settlePendingList`), by something later in the body (`row.append(0.5)` after `if n == 0: return row`), or by a call of itself, which takes what the returns so far say together (`pendingListGuess`, `kindOfBranches`, as for the branches of an `if`). At the body's end the same is asked once more, so `finishReturns` runs before the waiting lists are settled for good.
   - **Nothing said by any:** told once, at the first (`reportUntypedReturns`); the function's calls are then silent.
   - Its cost grows with the returns waiting, joined again at each, as for written numbers.
-- **From a struct still waiting,** `return s.items` of a `Stack()`: the return type holds the struct's stand-in, replaced once something settles it (`takeSettledStructs`).
+- **A struct or tuple holding lists** goes the same way, as `takeLocal` and `takePlace` take any value holding lists. One written in the `return` took its lists as it was written, and is only made there.
+- **A returned tuple's written lists** are made again as its numbers are once a type is known (`redoPending`): the list's type, then each element in place. Two such returns share a type as a list's elements do (`joinedLists`, `sharedElement`).
+- **A struct still waiting,** `return s.items`, `return s` or `return Stack()`, which waits as a nameless `s` would (`returnedWaitingStruct`): the return type holds the struct's stand-in ([struct-blanks.md](struct-blanks.md)), settled by the next `return` as by any use, and replaced then (`takeSettledStructs`).
+  - **Only its own body knows the stand-in,** so a call from another body meanwhile is told to write the return type (`CopyInfo::returnWaits`, read by `returnTypeOf`). So is a call of itself leaving a default out, as a filler is a body of its own.
+  - **Told once:** after a clash of returns the struct's unknown type isn't told too (`silenceWaitingStruct`).

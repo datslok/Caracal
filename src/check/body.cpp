@@ -1356,8 +1356,10 @@ void BodyChecker::finish() {
     } else if (info != nullptr) {
         takeSettledStructs();
         if (returnType && standInOf(*returnType)) {
-            // Told already, at the struct.
-            breakReturn(reportUnknownStruct(*returnType, info->nameSpan));
+            // Told already, at the struct or at another return.
+            if (!brokenReturn) {
+                breakReturn(reportUnknownStruct(*returnType, info->nameSpan));
+            }
             returnType = std::nullopt;
         }
         const std::optional<Type> returns = info->returnWritten ? writtenReturn() : returnType;

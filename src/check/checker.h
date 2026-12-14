@@ -244,6 +244,8 @@ struct CopyInfo {
     // A body still open whose returns so far were all written numbers or tuples: the type they take, `1` an i64 and
     // `(1, 2.5)` an (i64, f64), which a call of itself settles (docs/design/functions.md).
     std::optional<program::Type> returnGuess = std::nullopt;
+    // Either still holds what only its own body can settle, the `T` of a `return Stack()`: no other body may read it.
+    bool returnWaits = false;
     // Once its body is checked: BodyChecker::baseCaseLine.
     std::optional<std::uint32_t> baseCaseLine = std::nullopt;
     BodyState state = BodyState::unchecked;
@@ -1173,6 +1175,7 @@ private:
     std::optional<Operand> joinedReturns(const Operand& left, const Operand& right);
     std::optional<Operand> joinedTuples(const Operand& left, const Operand& right);
     Operand joinedIntervals(const Operand& left, const Operand& right);
+    std::optional<Operand> joinedLists(const Operand& left, const Operand& right);
     // returned_lists.cpp: new lists given back.
     std::optional<ErrorCause> mayGiveBack(Operand& value, std::optional<program::Type> wanted);
     program::InstructionId giveBack(const Operand& value, program::Type type);
@@ -1183,6 +1186,8 @@ private:
     // A call of itself, made since the last return, settled its type from the written numbers returned so far.
     void takeSettledReturnType();
     void takeSettledStructs();
+    void noteReturnType();
+    void noteReturnGuess();
     void checkValueUsed(std::uint32_t statement, const Operand& alone);
     void statementReturns(bool returns);
     void loopJump(std::uint32_t node);
@@ -1461,6 +1466,7 @@ private:
                       std::optional<std::uint32_t> local);
     program::Type newStandIn(const Blank& blank);
     Operand makeWaitingStruct(const Operand& written, base::Span name);
+    Operand returnedWaitingStruct(const Operand& written);
     void waitWithStruct(const FunctionInfo& structure, Operand& list, program::Type pattern);
     void settleTogether(program::Type one, program::Type other, base::Span at);
     void settleStandIn(program::Type standIn, program::Type type, base::Span at);
@@ -1472,6 +1478,7 @@ private:
     TypeRead returnWhileWaiting(std::uint32_t definition, const std::vector<program::Type>& key,
                                 const std::vector<bool>& given);
     diagnostics::Reported reportUnknownStruct(program::Type type, base::Span span);
+    void silenceWaitingStruct(program::Type type, diagnostics::Reported told);
     void settleWaitingStructs();
     Operand metBy(const Operand& side, const Operand& other);
     // embedding.cpp: what a field written `use motion: Body` lends (docs/design/embedding.md).
@@ -1937,6 +1944,8 @@ private:
         base::Span name;
         std::vector<program::Type> standIns = {};
         std::string help = {};
+        // It has no name, as a `return` gives it back.
+        bool isReturned = false;
         // Some of its blanks were known where it is made, the `K` of `Table([1])`.
         bool saidWhenMade = false;
         std::optional<diagnostics::Reported> told = std::nullopt;
