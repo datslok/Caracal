@@ -9,6 +9,7 @@ How `p := mut ps[3]`, `v := mut ball.velocity` and `for p in mut ps` work ([the 
 - **A list inside another value,** `row := grid[1]` or `points := ship.points`, or a struct holding one, is a look without `mut` too (`defineRow`), whose local has the role `look`, refused where it would change (`reportLook`); a plain loop's variable over a list of them likewise. A field's is a local lying there (`lookAt`, `lookAtPart`).
 - **A field** is a place in the variable holding it: `resolve` turns the name into a read of `ball.velocity`, so no address is kept, and a look at a look's field leads to the same variable. `mut ps[3].position` is both: a nameless element, and a part of it.
 - **A loop's look:** the `forStart`'s local is each element where it lies (`startListFor`), the plain loop's being a copy.
+- **A list a call gave back** may be any of its arguments, so it is a look that may lie in several places, as one an `if` picked ([returned-lists.md](returned-lists.md)).
 - **Two looks at one place** need no code: each reads and writes where it lies, every time, and what one looks into is compared by place, not by name. A large value read through one is copied first if the other changes it before its last use ([large-structs.md](large-structs.md)).
 
 ## Named in every branch of an `if`
