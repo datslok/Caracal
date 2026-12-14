@@ -150,6 +150,8 @@ TEST(aRunListsTheSettings) {
     const std::string cacheFolder = std::string("cache.folder =   (text, at most 32767 bytes)  ") +
                                     "Where built programs are kept; empty for the folder per user, " +
                                     "%LOCALAPPDATA%\\caracal\n";
+    const std::string useCache = std::string("cache.use = true  (true or false)  ") +
+                                 "Runs the program found in the cache; off, it is always built again\n";
     const std::string keepDays =
         "cache.keepDays = 5  (1 to 3650)  Programs unused this many days are deleted from the cache\n";
     const std::string wholeNumberBits =
@@ -188,7 +190,7 @@ TEST(aRunListsTheSettings) {
                               "Colour in messages: auto colours only a terminal, and NO_COLOR turns it off\n";
     const std::string maxErrors = std::string("maxErrors = 20  (0 to 1000000)  ") +
                                   "How many errors a run shows before it stops showing them; 0 shows every one\n";
-    CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + cacheFolder + keepDays +
+    CHECK_EQUAL(result.output, takes + about + timeout + output + timeReport + useCache + cacheFolder + keepDays +
                                    wholeNumberBits + maxCallNotes + maxCopyDepth + maxTypeDepth + overflowRoom +
                                    largestValue + heap + optimize + processor + stack + format + color + maxErrors);
 }

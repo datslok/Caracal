@@ -41,8 +41,9 @@ public:
     ProgramCache(std::filesystem::path folder, const base::Clock& clock);
 
     // Locks the key, so two runs of one program build it once, and looks for the program; the lock holds until the
-    // entry is dropped, which the caller does before starting the program.
-    CacheEntry open(const CacheKey& key);
+    // entry is dropped, which the caller does before starting the program. Without `mayFind` it looks for none, as if
+    // never built.
+    CacheEntry open(const CacheKey& key, bool mayFind = true);
 
     // A compiled library, written the first time a shaping needs it and found after (docs/design/building.md): its
     // path, l/<shaping's hash>/<fileName>. Written under a name of this run's own and renamed, so a cut-short file

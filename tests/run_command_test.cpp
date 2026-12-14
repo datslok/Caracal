@@ -127,6 +127,22 @@ TEST(aSecondRunFindsTheProgramInTheCache) {
     CHECK_EQUAL(programsIn(folder / "cache").size(), 1);
 }
 
+// The same change that the cache trusts is seen when told not to use it, for timing and debugging the compiler. What
+// was built is kept, so the next run finds it.
+TEST(aRunToldNotToUseTheCacheBuildsAgain) {
+    const std::filesystem::path folder = folderWithFib("run_uncached", "print(7)\n");
+    const std::int64_t anHourAgo = writeTicks(folder / "fib.car") - 3'600LL * 10'000'000;
+    setWriteTicks(folder / "fib.car", anHourAgo);
+    CHECK_EQUAL(runCaracal(folder, L"run fib.car").output, std::string("7\n"));
+    write(folder / "fib.car", "print(8)\n");
+    setWriteTicks(folder / "fib.car", anHourAgo);
+    CHECK_EQUAL(runCaracal(folder, L"run fib.car --set cache.use=false").output, std::string("8\n"));
+    CHECK_EQUAL(runCaracal(folder, L"run fib.car").output, std::string("8\n"));
+    const ProgramRun unchanged = runCaracal(folder, L"run fib.car --set cache.use=false --set timeReport=true");
+    CHECK_EQUAL(unchanged.output, std::string("8\n"));
+    CHECK(unchanged.errors.contains("LLVM"));
+}
+
 // caracal's own lines end as its programs' do, in \n alone, not C's \r\n for Windows' text.
 TEST(caracalsOwnLinesEndInNewlineAlone) {
     const std::filesystem::path folder = freshFolder("run_newlines");
