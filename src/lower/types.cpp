@@ -1,5 +1,7 @@
 #include "lower/types.h"
 
+#include <algorithm>
+
 #include <llvm/IR/DerivedTypes.h>
 
 #include <stdexcept>
@@ -23,6 +25,16 @@ llvm::Type* Types::inMemory(Type type) {
 
 bool Types::isLarge(Type type) {
     return known(type).isLarge;
+}
+
+bool Types::isByAddress(const program::Program& program, const program::Function& function, std::uint32_t parameter) {
+    const program::Local& given = function.locals[program::LocalId{.value = parameter}];
+    return given.byAddress || isLarge(given.type) ||
+           (program::givesPlace(program, function) && std::ranges::contains(function.looksInto, parameter));
+}
+
+bool Types::takesResultPlace(const program::Program& program, const program::Function& function) {
+    return isLarge(function.returnType) || program::givesPlace(program, function);
 }
 
 std::uint64_t Types::bytes(Type type) {

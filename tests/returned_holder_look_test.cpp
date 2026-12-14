@@ -192,6 +192,10 @@ World := struct
     size: (f64, f64, f64, f64, f64)
     ships: List[Ship]
 larger(a: World, b: World) := if a.size[0] > b.size[0] then a else b
+grow(w: mut World) :=
+    w.size[0] = 9.0
+    return 1.0
+added(size: (f64, f64, f64, f64, f64), n: f64) := size[0] + n
 
 a, b := Ship(5, [1]), Ship(8, [2, 3])
 print(a.itself(), a.over(b), a * b)
@@ -210,6 +214,7 @@ big := larger(w, World((0.5, 0.0, 0.0, 0.0, 0.0), []))
 w.size[4] = 6.0
 w.ships.append(Ship(1, []))
 print(big)
+print(added(big.size, grow(w)), big.size[0])
 )"),
                 R"(Ship(fuel = 5, points = [1]) Ship(fuel = 8, points = [2, 3]) Ship(fuel = 8, points = [2, 3])
 Ship(fuel = 4, points = [1, 1]) 2
@@ -219,6 +224,7 @@ Ship(fuel = 0, points = [7])
 ([1, 2], 3) ([1, 2], 3) 3
 8
 World(size = (1.0, 2.0, 3.0, 4.0, 6.0), ships = [Ship(fuel = 4, points = [1, 1, 9]), Ship(fuel = 1, points = [])])
+2.0 9.0
 )");
 }
 

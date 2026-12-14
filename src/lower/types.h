@@ -1,6 +1,7 @@
 #pragma once
 
 #include "lower/options.h"
+#include "program/program.h"
 #include "program/types.h"
 
 #include <llvm/IR/DataLayout.h>
@@ -26,6 +27,11 @@ public:
     // written and copying memory copies nothing undefined (Clang's way, docs/research/BOOLEANS.md).
     llvm::Type* inMemory(program::Type type);
     bool isLarge(program::Type type);
+    // Whether the function is given its parameter's address: `mut`, large, or one it may give back by its place.
+    bool isByAddress(const program::Program& program, const program::Function& function, std::uint32_t parameter);
+    // Whether the caller gives a place for the result first: a large one, or one given back by its place, which a new
+    // one is written to.
+    bool takesResultPlace(const program::Program& program, const program::Function& function);
     std::uint64_t bytes(program::Type type);
 
 private:

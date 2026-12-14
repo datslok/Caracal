@@ -66,7 +66,7 @@ BodyLowerer::BodyLowerer(const ProgramParts& parts, program::FunctionId function
       builder(target->getContext()), values(this->function.instructions.size(), nullptr),
       largeValues(findLargeValues(parts.program, this->function, parts.types)),
       lastUses(parts.options.freeLists ? program::findLastUses(parts.program, this->function) : program::LastUses()),
-      firstParameter(parts.types.isLarge(this->function.returnType) ? 1 : 0) {
+      firstParameter(parts.types.takesResultPlace(parts.program, this->function) ? 1 : 0) {
     // A large value with no name lies in the frame until its lists are freed, which may be after its own last use: a
     // list read from it outlives that.
     for (const std::vector<program::LastUse>& uses : {lastUses.after, lastUses.whenSkipped}) {
@@ -109,6 +109,11 @@ void BodyLowerer::lower() {
     for (const program::Instruction& instruction : function.instructions) {
         if (instruction.op == Op::isPicked && !pickedBranches.contains(instruction.first)) {
             pickedBranches.emplace(instruction.first, builder.CreateAlloca(builder.getInt32Ty()));
+        }
+    }
+    for (std::uint32_t index = 0; index < function.instructions.size(); ++index) {
+        if (callGivesPlace(index)) {
+            namelessSlots.emplace(index, builder.CreateAlloca(parts.types.inMemory(typeOfValue(index))));
         }
     }
     for (const program::LastUse& empty : lastUses.empty) {
@@ -155,8 +160,7 @@ void BodyLowerer::keepForAfterBranches() {
 }
 
 bool BodyLowerer::givenByAddress(std::uint32_t local) const {
-    const program::Local& given = function.locals[program::LocalId{.value = local}];
-    return given.byAddress || (local < function.parameterCount && parts.types.isLarge(given.type));
+    return local < function.parameterCount && parts.types.isByAddress(parts.program, function, local);
 }
 
 // A place in the frame for the large value the current instruction makes, the frame's again after its last use.
@@ -335,6 +339,11 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         slots[instruction.first] = elementAddress(instruction.second, instruction.third, instruction.at);
         pick(instruction.first);
         return nullptr;
+    case Op::lookAtResult:
+        slots[instruction.first] = givenPlaces.at(instruction.second);
+        resultOf.emplace(instruction.first, instruction.second);
+        pick(instruction.first);
+        return nullptr;
     case Op::lookAtPart:
         slots[instruction.first] = placeOf(instruction.second, instruction.third);
         pick(instruction.first);
@@ -409,13 +418,18 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         if (instruction.type == Type::nothing) {
             freeLists(lastUses.after, current);
             builder.CreateRetVoid();
+        } else if (program::givesPlace(parts.program, function)) {
+            llvm::Value* place = placeToReturn(instruction.first);
+            freeLists(lastUses.after, current);
+            builder.CreateRet(place);
         } else if (parts.types.isLarge(function.returnType)) {
-            store(valueOf(instruction.first), function.returnType, target->getArg(0));
+            store(valueToReturn(instruction.first), function.returnType, target->getArg(0));
             freeLists(lastUses.after, current);
             builder.CreateRetVoid();
         } else {
+            llvm::Value* value = valueToReturn(instruction.first);
             freeLists(lastUses.after, current);
-            builder.CreateRet(valueOf(instruction.first));
+            builder.CreateRet(value);
         }
         afterJump();
         return nullptr;
@@ -946,19 +960,32 @@ BodyLowerer::Widened BodyLowerer::widenedToHoldBoth(llvm::Value* left, llvm::Val
 
 llvm::Value* BodyLowerer::call(const program::Instruction& instruction) {
     locate(instruction.at);
-    const program::Function& called = parts.program.functions[program::FunctionId{.value = instruction.first}];
+    const program::Function& called = calledBy(instruction);
+    const bool givesPlace = program::givesPlace(parts.program, called);
     std::vector<llvm::Value*> arguments;
     // Always a fresh place, never the variable the result goes to, which an argument may still be looking at.
-    llvm::Value* place = parts.types.isLarge(called.returnType) ? newPlace(called.returnType) : nullptr;
+    llvm::Value* place = givesPlace                               ? namelessSlots.at(current)
+                         : parts.types.isLarge(called.returnType) ? newPlace(called.returnType)
+                                                                  : nullptr;
     if (place != nullptr) {
         arguments.push_back(place);
     }
+    if (givesPlace) {
+        // It stays empty if an argument is given back, so freeing it does nothing then.
+        emptyLists(place, called.returnType);
+    }
     for (std::uint32_t index = 0; index < called.parameterCount; ++index) {
-        arguments.push_back(valueOf(parts.program.arguments[instruction.second + index].value));
+        const std::uint32_t argument = parts.program.arguments[instruction.second + index].value;
+        const bool isPlace = givesPlace && std::ranges::contains(called.looksInto, index);
+        arguments.push_back(isPlace ? lyingWhere(argument) : valueOf(argument));
     }
     // Never merged with another call (one in each branch of an `if`), which would lose its line in the call stack.
     llvm::CallInst* result = builder.CreateCall(parts.functions[instruction.first], arguments);
     result->addFnAttr(llvm::Attribute::NoMerge);
+    if (givesPlace) {
+        givenPlaces[current] = result;
+        return lyingAt(result, called.returnType);
+    }
     if (place != nullptr) {
         result->addParamAttr(
             0, llvm::Attribute::getWithStructRetType(target->getContext(), parts.types.of(called.returnType)));
@@ -1229,9 +1256,95 @@ void BodyLowerer::reserveList(const program::Instruction& instruction) {
     parts.runtime.reserveList(builder, slotOf(instruction.first), count, listNote(instruction));
 }
 
+const program::Function& BodyLowerer::calledBy(const program::Instruction& call) const {
+    return parts.program.functions[program::FunctionId{.value = call.first}];
+}
+
+bool BodyLowerer::callGivesPlace(std::uint32_t instruction) const {
+    const program::Instruction& made = function.instructions[program::InstructionId{.value = instruction}];
+    return made.op == Op::call && program::givesPlace(parts.program, calledBy(made));
+}
+
+// Where a value lies, read from a variable, a part of one or a list: never a copy, as a look at it must see what
+// changes there later.
+llvm::Value* BodyLowerer::lyingWhere(std::uint32_t value) {
+    const program::Instruction& read = function.instructions[program::InstructionId{.value = value}];
+    switch (read.op) {
+    case Op::addressOf:
+        return valueOf(value);
+    case Op::readLocal:
+        return slotOf(read.first);
+    case Op::readPlace:
+        return placeOf(read.first, read.second);
+    case Op::listElement:
+        return elementAddress(read.first, read.second, read.at);
+    case Op::tuplePart:
+        return builder.CreateStructGEP(parts.types.of(typeOfValue(read.first)), lyingWhere(read.first), read.second);
+    default:
+        throw std::logic_error("a value a function may give back lies nowhere");
+    }
+}
+
+// Where the function's own result goes: the caller's place, or for a small one given back as a value, its own.
+llvm::Value* BodyLowerer::resultPlace() {
+    if (firstParameter == 1) {
+        return target->getArg(0);
+    }
+    if (ownResultPlace == nullptr) {
+        llvm::BasicBlock& entry = target->getEntryBlock();
+        llvm::IRBuilder<> atEntry(&entry, entry.begin());
+        ownResultPlace = atEntry.CreateAlloca(parts.types.inMemory(function.returnType));
+    }
+    return ownResultPlace;
+}
+
+// Where what a return gives lies: one it was given, where the caller has it; a new one, moved to the result's place.
+llvm::Value* BodyLowerer::placeToReturn(std::uint32_t value) {
+    const Op op = function.instructions[program::InstructionId{.value = value}].op;
+    if (op == Op::addressOf || op == Op::handOver) {
+        return valueOf(value);
+    }
+    if (callGivesPlace(value)) {
+        return handOverPlace(givenPlaces.at(value), namelessSlots.at(value), typeOfValue(value));
+    }
+    store(valueOf(value), typeOfValue(value), resultPlace());
+    return resultPlace();
+}
+
+// The value a return gives, where the function gives back no input: one only known by its place has been moved to the
+// result's.
+llvm::Value* BodyLowerer::valueToReturn(std::uint32_t value) {
+    const program::Instruction& given = function.instructions[program::InstructionId{.value = value}];
+    const bool isPlace = given.op == Op::handOver && !parts.program.types.isList(given.type);
+    return isPlace ? lyingAt(valueOf(value), given.type) : valueOf(value);
+}
+
+// If what is given back is the function's own, it is moved to the result's place and its lists left empty here.
+llvm::Value* BodyLowerer::handOverPlace(llvm::Value* given, llvm::Value* own, Type type) {
+    llvm::BasicBlock* before = builder.GetInsertBlock();
+    llvm::BasicBlock* move = newBlock("handOver");
+    llvm::BasicBlock* end = newBlock("handedOver");
+    llvm::Value* result = resultPlace();
+    builder.CreateCondBr(builder.CreateICmpEQ(given, own), move, end);
+    enter(move);
+    store(lyingAt(own, type), type, result);
+    emptyLists(own, type);
+    builder.CreateBr(end);
+    enter(end);
+    llvm::PHINode* place = builder.CreatePHI(builder.getPtrTy(), 2);
+    place->addIncoming(given, before);
+    place->addIncoming(result, move);
+    return place;
+}
+
 // Two lists share a block only where one is a look at the other, which has no room. So if the result lies in the
 // local's block, the room it takes is the local's.
 llvm::Value* BodyLowerer::handOver(const program::Instruction& instruction) {
+    if (!parts.program.types.isList(instruction.type)) {
+        const auto call = resultOf.find(instruction.second);
+        llvm::Value* own = call == resultOf.end() ? slotOf(instruction.second) : namelessSlots.at(call->second);
+        return handOverPlace(placeToReturn(instruction.first), own, instruction.type);
+    }
     llvm::Type* listType = parts.types.of(instruction.type);
     llvm::Value* result = valueOf(instruction.first);
     llvm::Value* place = slotOf(instruction.second);
@@ -1282,7 +1395,8 @@ llvm::Value* BodyLowerer::slotOfList(const program::ListOwner& owner) {
 }
 
 void BodyLowerer::keepNameless() {
-    if (const auto kept = namelessSlots.find(current); kept != namelessSlots.end()) {
+    // A call giving a place has written it there itself.
+    if (const auto kept = namelessSlots.find(current); kept != namelessSlots.end() && !callGivesPlace(current)) {
         store(valueOf(current), typeOfValue(current), kept->second);
     }
 }

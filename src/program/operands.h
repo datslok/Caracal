@@ -57,6 +57,7 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::exitUnless:
         visit(instruction.first);
         return;
+    case Op::lookAtResult:
     case Op::writeLocal:
     case Op::writePlace:
     case Op::appendToList:

@@ -22,6 +22,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 4: Ownership and structs
 
+### `returned-holder-looks` (Dec 14 2026)
+
+- A list is given back as three numbers; a struct can't be, as `a.fuel = 5` must show through the look. So its address is given back, and a new one goes in a place the caller gives. Weighed: giving back which input it was, by number, which keeps small structs in registers but can't name an element, `fleet[i]`, that the next step needs.
+- Found by the tests written first: a list from a call made before any `return` gave an input back was freed before it was given back, so `early([1], 3)` printed garbage. In `main` since `returned-looks`.
+- Found by trying odd programs: a list taken out of a struct some look still showed, `kept := [fleet.lead.points]` under `lead := fleet.lead`, printed as empty without a word. In `main` since structs could hold lists; now an error, unless the part has a new list first.
+- Planted bugs: 12 of 12.
+
 ### `returned-holders` (Dec 14 2026)
 
 - Taking the refusal away was nearly all it took for a struct or tuple holding lists, as moving one was built already. The work was again in types not known yet: a tuple's written lists, and `return Stack()`.

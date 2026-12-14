@@ -660,6 +660,8 @@ struct FlowEvent {
     bool sameLine = false;
     // Which part of the variable is moved, used, or given a new value, by the parts' numbers; all of it if empty.
     std::vector<std::uint32_t> path = {};
+    // Of a look at what holds a part: the part moved away, given a new list since, or named to be given one.
+    std::optional<ListPlace> part = std::nullopt;
 };
 
 // A copy of an element or a field, or a look at one: what it names as written, and the variable holding that, if it may
@@ -1420,6 +1422,7 @@ private:
     void noteListMade(const Place& place, base::Span span);
     void noteMoved(const Operand& list, MovedInto into, const std::string& to);
     void noteStillRead(const ListPlace& moved);
+    void notePartInLooks(const ListPlace& part, FlowEvent::Kind kind, base::Span span);
     // What an `=` gives a list variable or field, and the variable it was moved out of, if any.
     struct GivenList {
         program::InstructionId value;

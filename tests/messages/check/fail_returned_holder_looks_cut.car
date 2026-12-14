@@ -10,9 +10,13 @@ s := slower(a, b)
 a.fuel = 3
 a.points.append(1)
 a.points = [4]
+# message at 1: looked-into: `s` still looks into `a`, so `a` can't be replaced here; `s` is used on line 14 (1)
+# help: do this after the last use of `s`
 a = Ship(1, [])
 print(s)
 t := slower(a, b)
+# message at 10: looked-into: `t` still looks into `b`, so `b` can't be moved here; `t` is used on line 17 (1)
+# help: do this after the last use of `t`
 moved := b
 print(t)
 b = Ship(2, [])
@@ -28,10 +32,51 @@ ships := [Ship(1, [1]), Ship(2, [2])]
 v := slower(ships[0], a)
 ships[0].points.append(5)
 ships[0] = Ship(3, [])
+# message at 1: looked-into: `v` still looks into `ships`, so `ships` can't change size here; `v` is used on line 32 (25)
+# help: do this after the last use of `v`
 ships.append(Ship(4, []))
 print(v)
 for i in 1 .. 2:
     w := slower(a, b)
     print(w)
+    # message at 5: looked-into: `w` still looks into `a`, so `a` can't be replaced here; `w` is used on line 37 (1)
+    # help: do this after the last use of `w`
     a = Ship(i, [])
     print(w.fuel)
+
+# One of its lists moved away would show as empty; given a new one first, it may be used again.
+c := Ship(1, [1])
+x := slower(c, b)
+# message at 10: looked-into: `x` still looks into `c.points`, so `c.points` can't be moved here; `x` is used on line 43 (8)
+# help: do this after the last use of `x`
+kept := [c.points]
+print(x)
+# message at 13: used-after-move: `c` is incomplete: `c.points` was moved into a list on line 42 (1)
+# help: to keep both, copy it on line 42: `c.points.copy()`
+# fix maybe: 42:18 (0) ".copy()"
+# help: or give it a new one first: `c.points = ...`
+y := slower(c, b)
+c.points = [2]
+kept.append(c.points)
+print(y.fuel)
+c.points = [3]
+print(y, kept)
+c.points = [4]
+both := (slower(c, b).fuel, [c.points])
+Fleet := struct
+    lead: Ship
+fleet := Fleet(Ship(1, [1]))
+lead := fleet.lead
+# message at 13: looked-into: `lead` still looks into `fleet.lead.points`, so `fleet.lead.points` can't be moved here; `lead` is used on line 57 (17)
+# help: do this after the last use of `lead`
+kept.append(fleet.lead.points)
+print(lead)
+# message at 14: used-after-move: `fleet.lead` is incomplete: `fleet.lead.points` was moved into `kept` on line 56 (10)
+# help: to keep both, copy it on line 56: `fleet.lead.points.copy()`
+# fix maybe: 56:30 (0) ".copy()"
+# help: or give it a new one first: `fleet.lead.points = ...`
+other := mut fleet.lead
+fleet.lead.points = [5]
+kept.append(fleet.lead.points)
+other.points = [6]
+print(other)

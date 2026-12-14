@@ -10,29 +10,68 @@ longer(p, q) := if len(p[0]) > len(q[0]) then p else q
 a := Ship(10, [1])
 b := Ship(20, [2])
 s := slower(a, b)
+# message at 1: look-cant-change: `s` can't change here: it may be `a` or `b` (6)
+# help: for one of your own, copy it: `s := slower(a, b).copy()`
+# fix maybe: 12:18 (0) ".copy()"
 s.fuel = 3
+# message at 1: look-cant-change: `s` can't change here: it may be `a` or `b` (8)
+# help: for one of your own, copy it: `s := slower(a, b).copy()`
+# fix maybe: 12:18 (0) ".copy()"
 s.points.append(1)
+# message at 1: look-cant-change: `s` can't change here: it may be `a` or `b` (1)
+# help: for one of your own, copy it: `s := slower(a, b).copy()`
+# fix maybe: 12:18 (0) ".copy()"
 s = Ship(1, [])
+# message at 6: look-cant-change: `burn` changes `s`, which may be `a` or `b` (1)
+# help: for one of your own, copy it: `s := slower(a, b).copy()`
+# fix maybe: 12:18 (0) ".copy()"
 burn(s)
+# message at 9: moved-out-of-list: `s` may be `a` or `b`, so it can't be moved (1)
+# help: copy it: `s.copy()`
+# fix maybe: 10 (0) ".copy()"
 mine := s
+# message at 12: moved-out-of-list: `s.points` is part of `s`, which may be `a` or `b`, so it can't be moved (8)
+# help: copy it: `s.points.copy()`
+# fix maybe: 20 (0) ".copy()"
 points := [s.points]
+# message at 10: moved-out-of-list: `slower(a, b)` may be `a` or `b`, so it can't be moved (12)
+# help: copy it: `slower(a, b).copy()`
+# fix maybe: 22 (0) ".copy()"
 kept := [slower(a, b)]
+# message at 5: moved-out-of-list: `orNew(b)` may be `b`, so it can't be moved (8)
+# help: copy it: `orNew(b).copy()`
+# fix maybe: 13 (0) ".copy()"
 a = orNew(b)
 pair := ([1], 2)
 longest := longer(pair, ([2], 3))
+# message at 1: look-cant-change: `longest` can't change here: it may be `pair` or `([2], 3)` (10)
+# help: for one of your own, copy it: `longest := longer(pair, ([2], 3)).copy()`
+# fix maybe: 22:34 (0) ".copy()"
 longest[1] = 4
 
 # Changed and looked at by one call.
 both(x: mut Ship, y: Ship) := x.fuel += y.fuel
+# message at 9: mut-overlap: `both` changes `x` and looks at `y`, but here `slower(a, b)` may be `a` (12)
+# help: to look at it as it is before the call, copy it: `slower(a, b).copy()`
+# fix maybe: 21 (0) ".copy()"
 both(a, slower(a, b))
 
 # A written type gives one of the caller's own.
+# message at 29: moved-out-of-list: `ship` is already the caller's, but `-> Ship` says `same` gives one of the caller's own to change (4)
+# help: copy it: `ship.copy()`
+# fix maybe: 33 (0) ".copy()"
 same(ship: Ship) -> Ship := ship
+# message at 37: moved-out-of-list: `slower(x, y)` may already be the caller's, but `-> Ship` says `either` gives one of the caller's own to change (12)
+# help: copy it: `slower(x, y).copy()`
+# fix maybe: 49 (0) ".copy()"
 either(x: Ship, y: Ship) -> Ship := slower(x, y)
 
 # Called before the function says which it gives back.
 late(x: Ship, y: Ship, n: i64) :=
     if n == 0: return x
+    # message at 13: recursion-needs-return-type: `late` may give back its `y`, which no `return` had said yet at this call (17)
+    # help: copy what it gives: `late(y, x, n - 1).copy()`
+    # fix maybe: 30 (0) ".copy()"
     rest := late(y, x, n - 1)
     print(rest)
     return y
@@ -40,4 +79,7 @@ late(x: Ship, y: Ship, n: i64) :=
 # What it gives lies in a list that ends with the function.
 ofMine(y: Ship) :=
     ships := [Ship(1, []), Ship(2, [])]
+    # message at 12: moved-out-of-list: `slower(ships[0], y)` may lie in a list that ends with `ofMine`, so it can't be given back (19)
+    # help: copy it: `slower(ships[0], y).copy()`
+    # fix maybe: 31 (0) ".copy()"
     return slower(ships[0], y)

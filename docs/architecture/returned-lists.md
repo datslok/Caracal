@@ -1,6 +1,6 @@
 # Lists given back, in the checker
 
-Covers: `src/check/returned_lists.cpp`, `src/check/returned_looks.cpp`, `tests/returned_list_test.cpp`, `tests/returned_holder_test.cpp`, `tests/returned_look_test.cpp`
+Covers: `src/check/returned_lists.cpp`, `src/check/returned_looks.cpp`, `tests/returned_list_test.cpp`, `tests/returned_holder_test.cpp`, `tests/returned_look_test.cpp`, `tests/returned_holder_look_test.cpp`
 
 How a function hands a new list, or one it was given, to its caller ([the rules](../design/returned-lists.md)). The rest of a function's returns is `returns.cpp` ([checker.md](checker.md)).
 
@@ -24,4 +24,16 @@ How a function hands a new list, or one it was given, to its caller ([the rules]
 - **At a call** (`resultOf`) the result gets a nameless local of its own, which remembers the arguments it may be (`GivenLook`); `best := ...` gives that local its name. `everyPlace` gives those arguments' places, so all that protects a look an `if` picked protects this one ([looks.md](looks.md)). It differs in one way: it goes straight to the elements, so its list's own change cuts it too, not only a change around it (`cutLooksInto`). For the same reason the running program can't tell whether it lies in a changed argument, so a call that may do both is refused (`listAndPartMayMeet`).
 - **A new list among the arguments** gets a local first (`keepForResult`), and the result uses each such argument's list, so they are freed after its last use ([last-uses.md](last-uses.md)).
 - **A call before all its function's returns are known,** of itself or round through another, takes what is known then (`EarlyCall`). One given straight back adds to what the function gives until nothing new comes (`settleLooksInto`), at most one round for each input. Any other is checked once the body is (`checkKnown`), and told if it knew too little; a call whose types waited likewise.
+- **A list straight from such a call,** given back while the function's own may be it too, goes on to the caller: `handOver` keeps its first value (`eachKept` in `last_uses.cpp`), or it would be freed first.
 - **A filler** hands on what its function gives: an input its own call gave is a look, a default it made is handed over.
+
+## A struct or tuple it was given
+
+Three numbers without room won't do, as a field changed later must show. So the function gives back where it lies (`program::givesPlace`: what it gives holds lists, isn't one, and may be an input).
+
+- **The inputs it may give back come by address,** small ones too (`Types::isByAddress`), each the place itself, never a copy read for the call (`lyingWhere`).
+- **A new one goes in a place the caller gives** (`takesResultPlace`), whose address comes back then. The caller empties its lists before the call and frees them after the result's last use, so an input given back costs it nothing and no flag says which it was. It is the call's `namelessSlots`, in the frame for the whole function.
+- **The result's local** lies there (`Op::lookAtResult`, `Local::isLook`), so reading, picking by an `if` and protecting are a look's. A large value read through it counts changes to every argument it may be ([large-structs.md](large-structs.md)).
+- **In the function,** a `return` gives the input's address (`addressOf`), then compares it with each own one it may be (`handOverPlace`): that one is moved to the caller's place and left empty. An own one that another call made lies in that call's place (`resultOf`).
+- **A function giving back no input** may still pick among its own through another: it moves the one picked to its result's place, and gives it as any value (`valueToReturn`).
+- **Its cost** doesn't grow with the struct or its lists, but for a new one, moved once as before; a function that gives back no input is compiled as before.
