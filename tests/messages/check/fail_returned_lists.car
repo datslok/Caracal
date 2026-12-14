@@ -1,0 +1,74 @@
+# New lists given back by functions (docs/design/returned-lists.md); giving back one it was given waits.
+Ship := struct
+    points: List[f64]
+
+    give(self) := self.points
+    whole(self) -> List[f64] := self.points
+
+same(xs: List[f64]) := xs
+written(xs: List[f64]) -> List[f64] := xs
+changed(xs: mut List[f64]) := xs
+longest(a: List[f64], b: List[f64]) := if len(a) > len(b) then a else b
+orNew(a: List[f64]) := if len(a) > 1 then a else [1.0]
+blank[T](x: T) := x
+blank([1, 2])
+first(grid: List[List[f64]]) := grid[0]
+
+rowOf(n: i64) :=
+    grid := [[1, 2], [3, 4]]
+    row := grid[n]
+    if n == 0: return row
+    return grid[1]
+
+# Types that differ, the line that settled it named.
+differs(n: i64) :=
+    if n == 0: return [0.5]
+    return [true]
+notAList(n: i64) :=
+    if n == 0: return []
+    return 5
+numberFirst(n: i64) :=
+    if n == 0: return 5
+    return []
+numbersAndBools(n: i64) :=
+    if n == 0: return [1]
+    return [true]
+wrong(n: i64) -> List[i64] := [0.5]
+wrongRow() -> List[i64] :=
+    row := [1]
+    row.append(0.5)
+    return row
+notWritten() -> f64 := []
+nothingToo(n: i64) :=
+    if n == 0: return []
+    return
+
+# Nothing says what they hold.
+empty() := []
+emptyRow() :=
+    row := []
+    return row
+empties(n: i64) :=
+    if n == 0: return []
+    return []
+choice(n: i64) := if n == 0 then [] else []
+itself(n: i64) :=
+    if n == 0: return []
+    rest := itself(n - 1)
+    rest.append(n)
+    return rest
+
+# A number too large for what another `return` says.
+large(n: i64) :=
+    if n == 0: return [300]
+    small: List[u8] = []
+    return small
+
+# A new list is the caller's, but one with no name can't be changed.
+makeRow() := [1, 2]
+makeRow().append(3)
+makeRow()[0] = 3
+row := makeRow()
+moved := row
+print(row)
+text: f64 = makeRow()

@@ -544,6 +544,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: a function may give back a big input, as a look (returned-lists.md): `returned-lists`
         - [x] Decided: a written return type says when it is a look, `-> look List[f64]` (returned-lists.md)
         - [ ] A new list given back, `makeRow(n)`, by functions, methods and operators; freed by the caller
+            - [x] Tests: the runs, on the checked heap; the mistakes to tell
+            - [ ] Handed over without a copy; a `return []` waiting for what another `return` says
+            - [ ] The random programs make them
         - [ ] A struct or tuple holding lists given back
         - [ ] An input given back as a look, worked out; its inputs held until the look's last use
             - [ ] Decide first: an input given back on one path, a new list on another
