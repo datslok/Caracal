@@ -503,10 +503,10 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A test of list fields swapped between variables, `a.points, b.points = b.points, a.points`
         - [x] The random programs make both; planted bugs, each caught by the tests
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
-        - [ ] Looked at, `mean(xs: List[f64])` and `mean(xs)`, also handed on
-            - [ ] Tests: the runs, on the checked heap; the messages
-            - [ ] The checker reads the type in a first line and hands the list over without moving it
-            - [ ] A list beside an element the call changes, `f(ps, ps[0])` and `f(ps, grow(ps[0]))`, is an error
+        - [x] Looked at, `mean(xs: List[f64])` and `mean(xs)`, also handed on: `list-parameters`
+            - [x] Tests: the runs, on the checked heap; the messages
+            - [x] The checker reads the type in a first line and hands the list over without moving it
+            - [x] A list beside an element the call changes, `f(ps, ps[0])` and `f(ps, grow(ps[0]))`, is an error
         - [ ] Changed, `step(ps: mut List[Particle], dt)`: `append`, `=`, moved out and refilled
             - [ ] The overlap check where only the run tells, `f(grid[i], grid[j][0])`
         - [ ] Structs and tuples holding lists, passed and with methods

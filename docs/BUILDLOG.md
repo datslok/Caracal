@@ -192,3 +192,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - To refuse what only looks like a swap, a list given to an element beside other changes had to be checked, and then it could as well be built: `grid[0], n = row, 5`.
 - The random programs write the trade with fixed positions for Python where the line also changes the position, as Python uses the new one.
 - 5000 random programs alike. Planted bugs caught: 15 of 15, two after a test was added (two sums sharing one side; a large struct read from inside what is traded).
+
+### `list-parameters` (Dec 14 2026)
+
+- A list is three numbers, so a function that only looks gets them as any small value. Freeing needed no change: only what a variable is given makes it an owner, and a parameter is given nothing inside its function.
+- One leak was found while reading the code, before it could happen: the hidden function that fills in left-out defaults was taken to keep every list it is given, true for a struct's, not for `scaled(xs.copy())`.
+- Two of the overlap rules meant for `mut` lists were already needed: an element is small enough to change today, so `refuel(ships[0], ships)` and `show(ships, bump(ships[0]))` came within reach the moment lists could be passed.
+- `print(ships, bump(ships[0]))` compiled before and printed the changed list. It is an error now, as `print` is a call that looks.
+- Two rows picked by position, `fleets[i][0]` beside `fleets[0]`, need a check while running; left to the step where a list may be changed, which needs the same one.

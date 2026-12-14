@@ -12,15 +12,11 @@ namespace check {
 using program::Op;
 using program::Type;
 
-namespace {
-
 // The help that writes `.copy()` after the list moved at `list`.
 diagnostics::Help copyInstead(std::string text, base::Span list) {
     const base::Span after = {.start = {.value = list.start.value + list.length}, .length = 0};
     return {.text = std::move(text), .fix = diagnostics::Fix{.edits = {{.span = after, .text = ".copy()"}}}};
 }
-
-} // namespace
 
 // A variable whose value is a list or holds some.
 bool BodyChecker::isListVariable(const Operand& value) const {

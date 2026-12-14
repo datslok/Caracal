@@ -163,7 +163,7 @@ private:
             eachOperand(program, instruction, visit);
             return;
         case Op::call:
-            if (program.functions[FunctionId{.value = instruction.first}].fillsDefaults) {
+            if (program.functions[FunctionId{.value = instruction.first}].keepsGiven) {
                 eachOperand(program, instruction, visit);
             }
             return;

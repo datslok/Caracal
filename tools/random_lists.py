@@ -52,6 +52,19 @@ class Maker:
         self.depth -= 1
         self.lines = outer
 
+    # Functions that only look at a list, one left out a default, one handing its rows on.
+    def put_looking_functions(self):
+        with self.block("total(xs: List[i64], more: i64 = 1) -> i64 :=", "def total(xs, more=1):"):
+            self.put("added := more")
+            with self.block("for x in xs:"):
+                self.put("added += x")
+            self.put("return added")
+        with self.block("totals(rows) -> i64 :=", "def totals(rows):"):
+            self.put("added := 0")
+            with self.block("for row in rows:"):
+                self.put("added += total(row) + total(row, len(rows))")
+            self.put("return added")
+
     def new_name(self, start):
         self.names += 1
         return f"{start}{self.names}"
@@ -180,9 +193,10 @@ class Maker:
 # Three lists of whole numbers.
 class ListMaker(Maker):
     KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "picked",
-             "choose", "keep_choice", "branch", "branch", "count_up", "repeat", "leave"]
+             "choose", "keep_choice", "pass_on", "pass_on", "branch", "branch", "count_up", "repeat", "leave"]
 
     def make(self):
+        self.put_looking_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -226,6 +240,16 @@ class ListMaker(Maker):
     def read(self):
         x = self.any_list()
         self.put(f"print(len({x}) + {x}[0])")
+
+    # Given to a function that only looks: a variable, a list with no name, and several at once.
+    def pass_on(self):
+        (x, y), n = self.two_lists(), self.digit()
+        self.put(self.random.choice([
+            f"print(total({x}), {x})",
+            f"print(total({x}.copy(), {n}), total([{n}, 1]))",
+            f"print(totals([{x}.copy(), {y}.copy()]), total({y}, total({x})))",
+            f"{y} = [total({x}), total({x}, {n})]",
+        ]))
 
     def local(self):
         x, y = self.two_lists()
@@ -273,9 +297,10 @@ class GridMaker(Maker):
              "long_row", "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
              "move", "swap", "swap_rows", "swap_rows", "clear", "new", "show", "show", "show_aligned", "change_list",
              "cell", "row_in_literal", "read_literal",
-             "choose", "keep_choice", "branch", "count_up", "repeat", "leave"]
+             "choose", "keep_choice", "pass_on", "pass_on", "branch", "count_up", "repeat", "leave"]
 
     def make(self):
+        self.put_looking_functions()
         self.put("trade(a: mut i64, b: mut i64) := a, b = b, a", "pass")
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("g := [[n, 2], [3]]")
@@ -614,6 +639,18 @@ class GridMaker(Maker):
         if self.chance(0.6):
             self.put(f"{self.grid()} = {t}")
 
+    # Given to a function that only looks: a grid, a row, a row's look and one that goes with the call.
+    def pass_on(self):
+        g, a, i, t = self.grid(), self.row(), self.digit() % 3, self.new_name("t")
+        with self.with_row(g, i):
+            self.put(f"{t} := {g}[{i}]")
+            self.put(self.random.choice([
+                f"print(total({g}[{i}]), totals({g}), {g})",
+                f"print(total({t}), total({a}, total({t})))",
+                f"print(totals({g}.copy()), totals([{a}.copy(), [{i}]]))",
+                f"{a} = [total({t}), {i}]",
+            ]))
+
     def read_literal(self):
         a, b = self.random.sample("ab", 2)
         self.put(f"print(len([{a}.copy(), {b}.copy()][1]), [[{self.digit()}], {a}.copy()][0])")
@@ -647,7 +684,7 @@ class HolderMaker(Maker):
              "each_point", "new", "copy", "move", "swap", "swap_in_fleet", "swap_in_fleet", "show", "show",
              "read", "launch", "launch", "change_fleet", "replace_in_fleet", "look_at_fleet", "two_ships", "each_ship",
              "each_two_ships", "copy_fleet",
-             "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
+             "pass_on", "pass_on", "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
              "keep_choice", "branch", "count_up", "repeat",
              "leave"]
 
@@ -655,6 +692,12 @@ class HolderMaker(Maker):
         with self.block("Ship := struct", "if True:"):
             for field_line in ["id: i64", "points: List[i64]", "rows: List[List[i64]] = []", "check len(rows) < 99"]:
                 self.put(field_line, "pass")
+        self.put_looking_functions()
+        with self.block("allPoints(ships: List[Ship]) -> i64 :=", "def allPoints(ships):"):
+            self.put("added := 0")
+            with self.block("for ship in ships:"):
+                self.put("added += total(ship.points) + totals(ship.rows)")
+            self.put("return added")
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -909,6 +952,16 @@ class HolderMaker(Maker):
         self.put(f"{t} := fleet.copy()", f"{t} = [ship.copy() for ship in fleet]")
         if self.chance(0.6):
             self.put(f"fleet = {t}")
+
+    # Given to a function that only looks: the fleet, a field, and parts of values with no name.
+    def pass_on(self):
+        a, n, s = self.row(), self.digit(), self.ship()
+        self.put(self.random.choice([
+            "print(allPoints(fleet))",
+            f"print(total({s}.points), totals({s}.rows), total(p[0], {n}))",
+            f"print(allPoints([Ship({n}, {a}.copy())]), total(Ship({n}, [{n}, 1]).points))",
+            f"{a} = [total({s}.points), {n}]",
+        ]))
 
     def clear_fleet(self):
         self.put(self.random.choice(["fleet.clear()", "fleet = []"]))

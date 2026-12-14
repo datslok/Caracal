@@ -302,6 +302,8 @@ struct Function {
     // A filler of left-out defaults (docs/design/functions.md): always inlined and with no place of its own, so the
     // call stack never shows it; its code takes the place of the call it is inlined into.
     bool fillsDefaults = false;
+    // A struct's filler: the lists it is given go into what it builds.
+    bool keepsGiven = false;
     // Its parameters are its first locals, in order.
     std::uint32_t parameterCount = 0;
     // Its own, numbered from 0, so bodies may be checked in any order, one paused while another is checked

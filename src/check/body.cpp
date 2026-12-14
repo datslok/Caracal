@@ -1183,8 +1183,9 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
     }
     switch (roles[local]) {
     case LocalRole::parameter: {
+        const char* copied = context.program.types.holdsList(typeOfLocal(local)) ? ".copy()" : "";
         std::vector<diagnostics::Help> help = {
-            {.text = std::format("copy it into a variable first, such as `remaining := {}`", variable)}};
+            {.text = std::format("copy it into a variable first, such as `remaining := {}{}`", variable, copied)}};
         if (std::optional<diagnostics::Help> asMut = mutHelp(variableName)) {
             help.push_back(std::move(*asMut));
         }

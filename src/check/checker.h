@@ -484,6 +484,8 @@ struct Operand {
     bool byLook = false;
     // A variable read early, before a call in the same line could change it (BodyChecker::readWaitingVariables).
     std::optional<std::uint32_t> readAs = std::nullopt;
+    // A list a call has changed something in since the line named it: where (BodyChecker::noteListsChangedUnread).
+    std::optional<base::Span> changedBy = std::nullopt;
     // A callee called through a value with a written type: what the call must give.
     std::optional<program::Type> gives = std::nullopt;
     // An error's cause: the receipt of the message that made it, or unknown, so it can't be silent without one
@@ -497,6 +499,9 @@ struct Operand {
         return operand;
     }
 };
+
+// The help that writes `.copy()` after the list at `list` (moves.cpp).
+diagnostics::Help copyInstead(std::string text, base::Span list);
 
 // The cause an error operand holds, to pass on to what is made from it; asking a value for one is a compiler bug.
 inline ErrorCause causeOf(const Operand& error) {
@@ -889,8 +894,8 @@ struct Context {
     diagnostics::Reported reportUnknown(base::NameId name, base::Span span);
 
     // The type a box's label names, `Interval[f64]`, from what its `[ ]` holds; reported when it names none.
-    // While a struct's fields are read, the one place outside a body a list's type may be written so far.
-    bool readingFields = false;
+    // Where a list's type can't be written yet, a first line's `mut` parameter or what it gives: what that does.
+    std::string_view listNotHere = {};
     // Some struct with a `check` holds a list, so a change in a list may need one run (docs/design/checks.md).
     bool checksLists = false;
     TypeRead boxType(program::BuiltKind kind, base::Span labelSpan, const std::vector<LabelPart>& parts);
@@ -1268,6 +1273,16 @@ private:
     std::optional<ErrorCause> listNotBuiltYet(const Operand& value, std::string_view before,
                                               std::string_view after = "");
     bool holdsList(const Operand& value) const;
+    // list_arguments.cpp: lists a call only looks at, and what it may not change meanwhile.
+    std::optional<ErrorCause> listArgumentNotBuiltYet(const Operand& argument, bool isReceiver, bool changes);
+    std::optional<ErrorCause> settleArgument(Operand& argument, std::optional<program::Type> wanted);
+    diagnostics::Help copyOfLookedAt(std::string_view why, const Operand& list);
+    Meeting lyingInList(const Operand& changed, const Operand& list);
+    std::optional<ErrorCause> listsLookedAtApart(const FunctionInfo& called, const OrderedArguments& arguments);
+    void noteListsChangedUnread(const OrderedArguments& arguments, const FunctionInfo& called);
+    std::optional<ErrorCause> mayLook(Operand& argument, std::optional<program::Type> wanted, bool isReceiver,
+                                      bool changes);
+    std::optional<ErrorCause> refuseChangedUnread(const Operand& list);
     // moves.cpp (docs/design/memory.md): `b := a` hands a list over, and `b = a` to a variable already holding one.
     bool isListVariable(const Operand& value) const;
     bool isListPart(const Operand& value) const;

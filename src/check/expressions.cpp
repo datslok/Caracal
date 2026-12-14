@@ -1810,17 +1810,6 @@ diagnostics::Reported BodyChecker::reportWrongArgument(const FunctionInfo& calle
 
 Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Operand>& asWritten, base::Span callSpan) {
     const FunctionInfo& called = context.functions[callee.id];
-    if (!called.builds) {
-        const Operand* receiver = callee.kind == OperandKind::method ? &asWritten.front() : nullptr;
-        for (const Operand& argument : asWritten) {
-            const std::optional<ErrorCause> told = &argument == receiver
-                                                       ? listNotBuiltYet(argument, "calling a method of ")
-                                                       : listNotBuiltYet(argument, "passing ", " to a function");
-            if (told) {
-                return Operand::broken(*told);
-            }
-        }
-    }
     // A struct built by the fields its parts lend, `Ball(position = p)`, is given each part (docs/design/embedding.md).
     std::vector<Operand> withParts;
     if (called.builds && !called.lends.empty()) {
@@ -1851,6 +1840,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     }
     // The first mistake's cause; every argument's mistake is told.
     std::optional<ErrorCause> broken = called.brokenSignature;
+    const bool isMethod = callee.kind == OperandKind::method;
     const auto note = [&](ErrorCause cause) { broken = broken.value_or(cause); };
     std::size_t next = 0;
     for (std::size_t index = 0; index < count; ++index) {
@@ -1870,7 +1860,11 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                 isEmpty ? std::expected<void, ErrorCause>{} : isValue(argument);
             !value) {
             note(value.error());
-        } else if (const std::optional<ErrorCause> told = keeps ? mayOwn(argument, "", parameterType) : std::nullopt) {
+        } else if (const std::optional<ErrorCause> told =
+                       keeps ? mayOwn(argument, "", parameterType)
+                       : !called.builds
+                           ? mayLook(argument, parameterType, index == 0 && isMethod, called.parameterMuts[index])
+                           : std::nullopt) {
             note(*told);
         } else if (!called.brokenSignature && parameterType && !takes(called, index, argument, *parameterType)) {
             note(reportWrongArgument(called, index, argument, *parameterType));
@@ -1907,6 +1901,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             mayMeet = std::move(*apart);
         } else {
             note(apart.error());
+        }
+        if (const std::optional<ErrorCause> told = broken ? broken : listsLookedAtApart(called, arguments)) {
+            note(*told);
         }
     }
     if (broken) {
@@ -1954,6 +1951,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     }
     if (std::ranges::contains(muts, true)) {
         readWaitingVariables();
+        noteListsChangedUnread(arguments, called);
     }
     // An element given to a `mut` parameter is reached where it lies in its list.
     std::vector<Operand> passed = arguments.values;
@@ -1965,8 +1963,13 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     std::vector<program::InstructionId> values;
     for (std::size_t index = 0; index < passed.size(); ++index) {
         const Operand& argument = passed[index];
-        values.push_back(muts[index] ? addressOf(argument)
-                                     : own(argument, key[index], MovedInto::structure, std::string(name)));
+        if (muts[index]) {
+            values.push_back(addressOf(argument));
+        } else if (called.builds) {
+            values.push_back(own(argument, key[index], MovedInto::structure, std::string(name)));
+        } else {
+            values.push_back(widened(argument, key[index], argument.span));
+        }
     }
     for (const ApartPair& pair : mayMeet) {
         checkApart(pair, passed, values);

@@ -159,7 +159,7 @@ TEST(aParameterListIsReadAsAVariableIs) {
 
 widest(grid: List[List[i64]]) :=
     row := grid[0]
-    other := if len(row) > 1 then row else grid[1]
+    other := if len(row) > 1 then grid[0] else grid[1]
     print(row, other, if len(row) > 5 then row else grid[last])
 
 grown(xs: List[i64]) :=
@@ -206,9 +206,13 @@ alone.avoid(ships)
 print(alone)
 amounts := [3, 4]
 show(fill(ships[1], amounts), ships)
+fleets := [[Ship(1)], [Ship(2)]]
+fleets[0][0].avoid(fleets[1])
+print(fleets[0], fill(fleets[1][0], amounts))
 )"),
                 R"(Ship(fuel = 5, hits = 3)
 5 [Ship(fuel = 1, hits = 60), Ship(fuel = 5, hits = 30)]
+[Ship(fuel = 1, hits = 2)] 5
 )");
 }
 
