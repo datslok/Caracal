@@ -231,3 +231,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Errors that travel up to the caller aren't built; that step must count each as a way out.
 - 2000 random programs alike. Planted bugs caught: 8 of 8, two of them after a test was added; a ninth, which changed nothing, showed a check that was never needed, taken out.
 - Tests 1 more, and a message file.
+
+### `rows-apart-while-running` (Dec 14 2026)
+
+- Comparing the part's address with the list's block was weighed: it works one list deep only, and deeper it would have to walk every row. Going out from the part to the list as deep as the whole takes one comparison at any depth, and needed no new instruction.
+- Where the lists lie is compared, not where their elements do: two empty lists have no elements, and a test build keeps another number in that place.
+- The same walk serves the compiler, so `take(grid[0], cell)` with `cell := mut grid[0][0]` is told before the program runs.
+- Found by the first run: a look's list was recorded without its type, which nothing had read until now.
+- LLVM drops the check in a loop over rows that skips `i == j`, as it did for two elements; a test looks for its message in the built program.
+- 1000 random programs alike, with two new calls among them. Planted bugs caught: 9 of 9; a tenth, giving the check a list's numbers for its address, crashed the test program instead.
+- Tests 8 more, and two message files.

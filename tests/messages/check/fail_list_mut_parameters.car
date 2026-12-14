@@ -168,7 +168,7 @@ grow(decimals)
 for line in grid:
     # message at 10: loop-variable-cant-change: `grow` changes `line`, which can't change here: the loop only looks at `grid` (4)
     # help: to change the list, write `for line in mut grid`
-    # fix maybe: 94:13 (0) "mut "
+    # fix maybe: 96:13 (0) "mut "
     grow(line)
 
 # message at 28: parameter-cant-change: `grow` changes `a`, a parameter, which can't change (1)
@@ -185,7 +185,7 @@ apply(grow, xs)
 # A new list for the caller, `a = [1]`, is fine, but not while a loop runs over the old one.
 replace(a: mut List[i64]) :=
     for x in a:
-        # message at 9: looked-into: `a` can't be replaced while the loop on line 105 runs over it (1)
+        # message at 9: looked-into: `a` can't be replaced while the loop on line 107 runs over it (1)
         # help: keep the new list in a variable of its own, and replace it after the loop
         a = [x]
 

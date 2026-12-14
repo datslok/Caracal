@@ -128,10 +128,16 @@ std::expected<std::vector<ApartPair>, ErrorCause> BodyChecker::mutArgumentsApart
                                             context.names.text(called.parameterNames[earlier.parameter]),
                                             context.names.text(called.parameterNames[index]));
             if (oneIsPart) {
-                std::optional<ErrorCause> told = listAndPartApart(start, other, argument, {});
-                told = told ? told : listAndPartApart(start, argument, other, {});
-                if (told) {
-                    return std::unexpected(*told);
+                const auto isIn = listAndPartMayMeet(start, other, argument, {});
+                const auto holds = isIn ? listAndPartMayMeet(start, argument, other, {}) : isIn;
+                if (!holds) {
+                    return std::unexpected(holds.error());
+                }
+                if (*isIn) {
+                    mayMeet.push_back({.first = earlier.argument, .second = at, .start = start, .isPart = true});
+                }
+                if (*holds) {
+                    mayMeet.push_back({.first = at, .second = earlier.argument, .start = start, .isPart = true});
                 }
                 continue;
             }
@@ -274,6 +280,28 @@ std::string BodyChecker::sayMeeting(const Operand& left, const Operand& right) {
     }
     return first == second ? std::format("both are `{}`", second)
                            : std::format("`{}` and `{}` are the same place", first, second);
+}
+
+// The pairs of a call only the running program can tell apart: each is compared by where its two lie, also what the
+// call only looks at.
+void BodyChecker::checkAllApart(const std::vector<ApartPair>& pairs, std::vector<Operand> passed,
+                                std::vector<program::InstructionId> addresses, const std::vector<bool>& muts) {
+    for (std::size_t index = 0; index < passed.size(); ++index) {
+        const bool isLookedAt = !muts[index] && std::ranges::any_of(pairs, [&](const ApartPair& pair) {
+            return pair.first == index || pair.second == index;
+        });
+        if (isLookedAt) {
+            passed[index] = whereItLies(passed[index]);
+            addresses[index] = addressOf(passed[index]);
+        }
+    }
+    for (const ApartPair& pair : pairs) {
+        if (pair.isPart) {
+            checkPartApart(pair, passed, addresses);
+        } else {
+            checkApart(pair, passed, addresses);
+        }
+    }
 }
 
 // Stops the program before the call if the two places meet, naming the element where the code says which it is.

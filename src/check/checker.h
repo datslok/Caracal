@@ -675,6 +675,8 @@ struct ApartPair {
     std::size_t second;
     // `trade` changes both `a` and `b`, but here: what both messages begin with.
     std::string start;
+    // The second may lie in the list the first is, through lists of its own.
+    bool isPart = false;
 };
 // Whether two values, or two places, are one.
 enum class Meeting : std::uint8_t { never, always, maybe };
@@ -1286,15 +1288,24 @@ private:
     std::optional<ErrorCause> settleArgument(Operand& argument, std::optional<program::Type> wanted);
     diagnostics::Help copyOfLookedAt(std::string_view why, const Operand& list);
     Meeting lyingInList(const Operand& changed, const Operand& list);
-    std::optional<ErrorCause> listsLookedAtApart(const FunctionInfo& called, const OrderedArguments& arguments);
+    std::expected<std::vector<ApartPair>, ErrorCause> listsLookedAtApart(const FunctionInfo& called,
+                                                                         const OrderedArguments& arguments);
     void noteListsChangedUnread(const OrderedArguments& arguments, const FunctionInfo& called);
     std::optional<ErrorCause> mayLook(Operand& argument, std::optional<program::Type> wanted, bool isReceiver,
                                       bool changes);
     void noteChangedUnread(Operand& waiting, const Operand& changed);
     std::optional<ErrorCause> refuseChangedUnread(const Operand& list);
     diagnostics::Reported reportResized(const Operand& lookedUp);
-    std::optional<ErrorCause> listAndPartApart(const std::string& start, const Operand& whole, const Operand& part,
-                                               std::vector<diagnostics::Help> help);
+    std::expected<bool, ErrorCause> listAndPartMayMeet(const std::string& start, const Operand& whole,
+                                                       const Operand& part, std::vector<diagnostics::Help> help);
+    Operand named(const Operand& value);
+    Operand whereItLies(const Operand& value);
+    bool mayBe(const ListPlace& one, const ListPlace& other);
+    std::optional<Operand> listAround(const Operand& part);
+    Operand outTo(const ListPlace& whole, const Operand& part);
+    void checkPartApart(const ApartPair& pair, const std::vector<Operand>& passed,
+                        const std::vector<program::InstructionId>& addresses);
+    void checkOutwards(const ListPlace& whole, program::Instruction check, const Operand& part);
     // moves.cpp (docs/design/memory.md): `b := a` hands a list over, and `b = a` to a variable already holding one.
     bool isListVariable(const Operand& value) const;
     bool isListPart(const Operand& value) const;
@@ -1434,6 +1445,8 @@ private:
     Meeting sameRead(program::InstructionId left, program::InstructionId right);
     bool unchangedBetween(program::InstructionId left, program::InstructionId right);
     std::string sayMeeting(const Operand& left, const Operand& right);
+    void checkAllApart(const std::vector<ApartPair>& pairs, std::vector<Operand> passed,
+                       std::vector<program::InstructionId> addresses, const std::vector<bool>& muts);
     void checkApart(const ApartPair& pair, const std::vector<Operand>& passed,
                     const std::vector<program::InstructionId>& addresses);
     program::InstructionId addressOf(const Operand& argument);

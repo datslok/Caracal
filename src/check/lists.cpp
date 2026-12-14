@@ -374,7 +374,8 @@ Operand BodyChecker::lookedAt(const Operand& value) {
     const program::LocalId local = addLocal({}, read.type, LocalRole::variable);
     body().locals[local].isLook = true;
     noteWaitingLook(local, {.kind = OperandKind::value, .span = value.span, .id = place->read.value});
-    const Operand list = {.kind = OperandKind::value, .span = value.span, .id = read.first};
+    const Type listType = body().instructions[program::InstructionId{.value = read.first}].type;
+    const Operand list = {.kind = OperandKind::value, .span = value.span, .type = listType, .id = read.first};
     if (std::optional<ListPlace> element = placeOfList(list)) {
         element->path.push_back(ListPlace::anElement);
         lookPlaces.emplace(local.value, std::move(*element));

@@ -96,9 +96,11 @@ enum class Op : std::uint8_t {
     // lying there before are freed.
     writePlace,
     // Where a local or a part of it is, as readPlace names it, for a `mut` parameter: only ever a call's argument, what
-    // checkApart compares and what swapPlaces exchanges. The instruction's type is what lies there.
+    // checkApart compares, the list a part given to the call lies in too, and what swapPlaces exchanges. The
+    // instruction's type is what lies there.
     addressOf,
-    // Stops the program at `at` if the two places `first` and `second`, each an addressOf of one call, are the same or
+    // Stops the program at `at` if the two places `first` and `second`, each an addressOf made for one call, are the
+    // same or
     // one lies in the other; `third` is the message in Program::apartChecks. Gives nothing.
     checkApart,
     // The places `first` and `second`, each an addressOf of one type, exchange what they hold: no list is copied or

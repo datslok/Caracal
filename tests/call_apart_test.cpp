@@ -61,6 +61,7 @@ join(xs: mut List[i64], ys: mut List[i64]) :=
 take(xs: mut List[i64], n: mut i64) :=
     xs.append(n)
     n = 0
+give(n: mut i64, xs: mut List[i64]) := take(xs, n)
 count(n: mut i64, xs: List[i64]) := n += len(xs)
 countAll(n: mut i64, square: List[List[i64]]) := n += len(square)
 grid := [[1, 2], [3], [4, 5, 6]]
@@ -262,6 +263,8 @@ TEST(aCallGettingAListAndAPartOfItStops) {
              "`join` changes both `xs` and `ys`, but here both are `grid[2]`");
     rowsStop("rowsPart", "i := 1\ntake(grid[i], grid[1][0])\n",
              "`take` changes both `xs` and `n`, but here `grid[1][0]` is part of `grid[i]`");
+    rowsStop("rowsGiven", "i := 1\ngive(grid[i][0], grid[1])\n",
+             "`give` changes both `n` and `xs`, but here `grid[i][0]` is part of `grid[1]`");
     rowsStop("rowsLooked", "i := 1\ncount(grid[i][0], grid[1])\n",
              "`count` changes `n` and looks at `xs`, but here `grid[i][0]` is part of `grid[1]`");
     rowsStop("rowsLook", "i := 1\ncell := mut grid[1][0]\ntake(grid[i], cell)\n",
@@ -320,6 +323,56 @@ cell := mut square[1][0]
 countAll(cell, cubes[0])
 )",
              "`countAll` changes `n` and looks at `square`, but here `cell` is part of `cubes[0]`");
+}
+
+// A choice with no name looks at rows through a name of its own for each side, and an `if` may pick from what one
+// before it picked.
+TEST(aPartPickedThroughNamesIsCompared) {
+    const std::string functions =
+        rows + R"(addRow(square: mut List[List[i64]], row: List[i64]) := square.append(row.copy())
+)";
+    const std::string picks = R"(row := cubes[1][0]
+if len(grid) > 5:
+    square := mut cubes[0]
+else:
+    square := mut cubes[1]
+if len(grid) > 2:
+    cell := mut square[0][0]
+else:
+    cell := mut other[0][0]
+)";
+    CHECK_EQUAL(outputAtEveryLimit("namedPicks", functions + picks + R"(countAll(cell, cubes[0])
+addRow(cubes[0], if len(grid) > 2 then row else other[0])
+addRow(cubes[0], if len(grid) > 5 then cubes[0][1] else other[0])
+print(cubes)
+)"),
+                "[[[1], [2], [5], [7]], [[5], [4]]]\n");
+    programStops(
+        "namedPick", functions + picks + "addRow(cubes[1], if len(grid) > 2 then row else other[0])\n",
+        "`addRow` changes `square` and looks at `row`, but here `if len(grid) > 2 then row else other[0]` is " "part " "of " "`cubes[" "1]`");
+    programStops("pickOfPick", functions + picks + "countAll(cell, cubes[1])\n",
+                 "`countAll` changes `n` and looks at `square`, but here `cell` is part of `cubes[1]`");
+}
+
+TEST(aListInAFieldIsCompared) {
+    const std::string ships = rows + R"(Ship := struct
+    id: i64
+    points: List[i64]
+move(ships: mut List[Ship], i: i64, j: i64) -> bool :=
+    take(ships[i].points, ships[j].points[0])
+    return ships[j].points[0] == 0
+fleet := [Ship(1, [1]), Ship(2, [2, 3])]
+)";
+    CHECK_EQUAL(outputAtEveryLimit("fieldsApart", ships + R"(print(len(fleet) > 1 and move(fleet, 0, 1))
+count(fleet[0].id, fleet[0].points)
+i := 1
+count(fleet[i].id, fleet[1].points)
+for ship in mut fleet: count(ship.id, fleet[i].points)
+print(fleet)
+)"),
+                "true\n[Ship(id = 5, points = [1, 2]), Ship(id = 6, points = [0, 3])]\n");
+    programStops("fieldPart", ships + "i := 1\nship := mut fleet[1]\ntake(fleet[i].points, ship.points[0])\n",
+                 "`take` changes both `xs` and `n`, but here `ship.points[0]` is part of `fleet[i].points`");
 }
 
 TEST(onlyAListThatMayHoldThePartIsChecked) {

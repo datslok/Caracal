@@ -509,7 +509,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Tests: the runs, on the checked heap; the messages
             - [x] The checker reads the type in a first line and hands the list over without moving it
             - [x] A list beside an element the call changes, `f(ps, ps[0])` and `f(ps, grow(ps[0]))`, is an error
-        - [ ] Changed, `step(ps: mut List[Particle], dt)`
+        - [x] Changed, `step(ps: mut List[Particle], dt)`
             - [x] Its elements and its size, `append` and `clear`; a row and a field too: `mut-lists`
                 - [x] Tests: the runs, on the checked heap; the messages; the random programs
                 - [x] A loop over it, a look into it, or a read earlier on the line, beside such a call: an error
@@ -518,7 +518,7 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: the runs, on the checked heap; the messages; the random programs
             - [x] Moved out and refilled, `log.append(batch)` then `batch = []`: `mut-move-out`
                 - [x] Tests: the runs, on the checked heap; the messages; the random programs
-            - [ ] The overlap check where only the run tells, `f(grid[i], grid[j][0])`
+            - [x] The overlap check where only the run tells, `f(grid[i], grid[j][0])`: `rows-apart-while-running`
                 - [x] Tests: the runs, by position, look, loop and `if`; the messages; the random programs
         - [ ] Structs and tuples holding lists, passed and with methods
         - [ ] A list of a blank's type, `mean[T](xs: List[T])`
