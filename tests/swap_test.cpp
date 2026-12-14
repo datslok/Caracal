@@ -226,6 +226,27 @@ print(grid[1][0].d, kept.d)
     CHECK_EQUAL(output, "3 1 1\n4 2\n");
 }
 
+// So does one lying in what is traded itself.
+TEST(swapKeepsAPartOfWhatItTrades) {
+    const std::string output = outputAtEveryLimit("swapParts", R"(Cell := struct
+    a: i64
+    b: i64
+    c: i64
+    d: i64
+Ship := struct
+    cell: Cell
+    points: List[i64]
+ships := [Ship(Cell(1, 1, 1, 1), [1]), Ship(Cell(2, 2, 2, 2), [2])]
+kept := Cell(0, 0, 0, 0)
+ships[0], ships[1], kept = ships[1], ships[0], ships[0].cell
+print(ships[0].cell.d, ships[1].cell.d, kept.d)
+own := Ship(Cell(3, 3, 3, 3), [3])
+own, ships[0], kept = ships[0], own, own.cell
+print(own.cell.d, ships[0].cell.d, kept.d)
+)");
+    CHECK_EQUAL(output, "2 1 1\n2 3 3\n");
+}
+
 // The structs around the two places are checked once both have changed.
 TEST(swapChecksTheStructsAround) {
     const std::string start = R"(Crew := struct

@@ -184,8 +184,8 @@ std::optional<ElementLook> BodyChecker::elementOf(const Operand& argument) {
     return look == elementLooks.end() ? std::nullopt : std::optional(look->second);
 }
 
-// Whether two values are one list, or one position: written numbers, or the same name read twice, nothing between the
-// two changing it.
+// Whether two values are one list, or one position: written numbers, the same name read twice, nothing between the two
+// changing it, or the same sum of such, `xs[j + 1]` and `xs[last]`.
 Meeting BodyChecker::sameRead(program::InstructionId left, program::InstructionId right) {
     if (left == right) {
         return Meeting::always;
@@ -211,6 +211,27 @@ Meeting BodyChecker::sameRead(program::InstructionId left, program::InstructionI
     case Op::listElement: {
         const Meeting list = sameRead({.value = one.first}, {.value = other.first});
         return list == Meeting::always ? sameRead({.value = one.second}, {.value = other.second}) : list;
+    }
+    case Op::add:
+    case Op::subtract:
+    case Op::multiply:
+    case Op::floorDivide:
+    case Op::remainder: {
+        const bool same = one.type == other.type && one.wraps == other.wraps &&
+                          sameRead({.value = one.first}, {.value = other.first}) == Meeting::always &&
+                          sameRead({.value = one.second}, {.value = other.second}) == Meeting::always;
+        return same ? Meeting::always : Meeting::maybe;
+    }
+    case Op::negate:
+    case Op::convert: {
+        const bool same = one.type == other.type && one.wraps == other.wraps &&
+                          sameRead({.value = one.first}, {.value = other.first}) == Meeting::always;
+        return same ? Meeting::always : Meeting::maybe;
+    }
+    // The list is the same one, but may have grown between.
+    case Op::listLength: {
+        const bool same = sameRead({.value = one.first}, {.value = other.first}) == Meeting::always;
+        return same && unchangedBetween(left, right) ? Meeting::always : Meeting::maybe;
     }
     default:
         return Meeting::maybe;

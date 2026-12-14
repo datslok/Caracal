@@ -38,6 +38,7 @@ add_library(check STATIC
     embedding.cpp
     tuples.cpp
     several_changed.cpp
+    swaps.cpp
     unpacking.cpp
     unseen_names.cpp
 )

@@ -29,6 +29,13 @@ rows[choose(0)], rows[1] = rows[1], rows[choose(0)]
 # help: copy it: `rows[1].copy()`
 # fix maybe: 21 (0) ".copy()"
 rows[0], b = rows[1], 1
+# message at 24: moved-out-of-list: `rows[b + 2]` belongs to the list it is in, so it can't be moved out (11)
+# help: copy it: `rows[b + 2].copy()`
+# fix maybe: 35 (0) ".copy()"
+# message at 37: moved-out-of-list: `rows[b]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `rows[b].copy()`
+# fix maybe: 44 (0) ".copy()"
+rows[b], rows[b + 1] = rows[b + 2], rows[b]
 # One place twice.
 # message at 10: changed-twice: `rows[0]` changes twice on this line (7)
 rows[0], rows[0] = rows[0], rows[0]
@@ -59,20 +66,20 @@ kept := [[8]]
 kept, whole[0], other = whole, other, whole[0]
 # A list looped over stays.
 for x in rows[0]:
-    # message at 5: looked-into: a list inside `rows` can't be replaced while the loop on line 29 runs over one (7)
+    # message at 5: looked-into: a list inside `rows` can't be replaced while the loop on line 30 runs over one (7)
     # help: keep the new list in a variable of its own, and replace it after the loop
-    # message at 14: looked-into: a list inside `rows` can't be replaced while the loop on line 29 runs over one (7)
+    # message at 14: looked-into: a list inside `rows` can't be replaced while the loop on line 30 runs over one (7)
     # help: keep the new list in a variable of its own, and replace it after the loop
     rows[0], rows[1] = rows[1], rows[0]
 for x in other:
-    # message at 14: looked-into: `other` can't be replaced while the loop on line 31 runs over it (5)
+    # message at 14: looked-into: `other` can't be replaced while the loop on line 32 runs over it (5)
     # help: keep the new list in a variable of its own, and replace it after the loop
     rows[0], other = other, rows[0]
 # What can't change can't be traded.
 only := rows[0]
 # message at 1: look-cant-change: `only` can't change here: it only looks at `rows[0]` (4)
 # help: to change `rows[0]` itself, write `only := mut rows[0]`
-# fix maybe: 34:9 (0) "mut "
+# fix maybe: 35:9 (0) "mut "
 # help: for a list of your own, copy it: `only := rows[0].copy()`
 only, rows[1] = rows[1], only
 print(only)

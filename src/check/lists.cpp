@@ -453,24 +453,30 @@ void BodyChecker::checkElement(const Operand& target, const ElementPlace& place,
 // docs/design/memory.md).
 void BodyChecker::replaceListElement(std::uint32_t node, const Operand& target, const ElementPlace& place,
                                      Operand value) {
-    const std::string_view name = context.textOf(target.span);
     if (context.tokenKind(node) != lex::TokenKind::equal) {
         listNotBuiltYet(target, "changing ", " as a whole with arithmetic");
         return;
     }
+    if (const std::optional<program::InstructionId> stored = listForElement(target, std::move(value))) {
+        cutLooksInto(placeOfList(target).value(), FlowEvent::By::replaced, target.span);
+        checkElement(target, place, writeElement(target, place, *stored));
+    }
+}
+
+// The list, or the value holding some, an element is given by `=`, not yet stored; none when it can't be, told.
+std::optional<program::InstructionId> BodyChecker::listForElement(const Operand& target, Operand value) {
+    const std::string_view name = context.textOf(target.span);
     const ListPlace list = placeOfList(target).value();
     if (refuseIfReplacedInLoop(list, target.span) || (!isEmptyList(value) && !isValue(value)) ||
         mayOwn(value, std::format("{} =", name), target.type)) {
-        return;
+        return std::nullopt;
     }
     if (!meets(value, target.type)) {
         reportMisfit(value, target.type, target.span,
                      std::format("`{}` is {}, but this is {}", name, describe(target.type), describeOperand(value)));
-        return;
+        return std::nullopt;
     }
-    const program::InstructionId stored = own(value, target.type, MovedInto::namedList, nameOfPlace(list));
-    cutLooksInto(list, FlowEvent::By::replaced, target.span);
-    checkElement(target, place, writeElement(target, place, stored));
+    return own(value, target.type, MovedInto::namedList, nameOfPlace(list));
 }
 
 namespace {
