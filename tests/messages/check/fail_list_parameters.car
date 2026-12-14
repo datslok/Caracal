@@ -1,0 +1,79 @@
+# Lists given to functions (docs/design/parameters.md): what one that only looks may not do, and a list looked at
+# beside an element of it that changes.
+Ship := struct
+    fuel: i64
+
+    avoid(self: mut, others: List[Ship]) :=
+        self.fuel += len(others)
+
+grow(xs: List[f64]) :=
+    xs.append(1)
+
+replace(xs: List[f64]) :=
+    xs = [1]
+
+changeOne(xs: List[f64]) :=
+    xs[0] = 1
+
+changeEach(xs: List[f64]) :=
+    for x in mut xs:
+        x += 1
+
+take(xs: List[f64]) :=
+    ys := xs
+    print(ys)
+
+put(xs: List[f64]) :=
+    grid := [[0.5]]
+    grid.append(xs)
+    print(grid)
+
+giveBack(xs: List[f64]) := xs
+
+changes(xs: mut List[f64]) := xs.append(1)
+
+changesAny(xs: mut) := print(xs)
+
+makes(n: i64) -> List[f64] := [1.0]
+
+blank[T](xs: List[T]) := len(xs)
+
+refuel(ship: mut Ship, others: List[Ship]) :=
+    ship.fuel += len(others)
+
+bump(ship: mut Ship) -> i64 :=
+    ship.fuel += 1
+    return ship.fuel
+
+show(ships: List[Ship], n: i64) := print(ships, n)
+
+sum(xs: List[f64]) := xs[0]
+
+sumRow(ship: mut Ship, row: List[Ship]) :=
+    ship.fuel += len(row)
+
+ships := [Ship(1), Ship(2)]
+refuel(ships[0], ships)
+ships[1].avoid(ships)
+for ship in mut ships:
+    ship.avoid(ships)
+picked := mut ships[0]
+refuel(picked, ships)
+show(ships, bump(ships[0]))
+show(ships, 2 * bump(picked))
+print(ships, bump(ships[0]))
+fleets := [[Ship(1)], [Ship(2)]]
+refuel(fleets[0][0], fleets[0])
+i := 1
+sumRow(fleets[i][0], fleets[0])
+whole := [1, 2]
+print(whole[0])
+sum(whole)
+sum(3.5)
+sum([true])
+sum([])
+decimals := [1.5]
+print(sum(decimals), [decimals])
+changesAny(decimals.copy())
+more := [2.5]
+changesAny(more)
