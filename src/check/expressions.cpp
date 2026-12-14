@@ -223,6 +223,7 @@ std::optional<base::Span> tooLargeForF32(std::initializer_list<const Operand*> n
 program::InstructionId BodyChecker::emit(program::Instruction instruction) {
     instruction.wraps = wrapDepth > 0;
     const program::InstructionId id = body().instructions.push(instruction);
+    noteStandIns(instruction.type, id, std::nullopt);
     const bool changes = instruction.op == Op::writeLocal || instruction.op == Op::writePlace ||
                          instruction.op == Op::addressOf || instruction.op == Op::forStart;
     if (changes && !keptFrom.empty()) {
@@ -1580,6 +1581,10 @@ Operand BodyChecker::index(base::Span closeSpan, ElementUse use) {
         if (told) {
             return Operand::broken(*told, span);
         }
+        const Type elementType = context.program.types.shape(base.type).element;
+        if (use != ElementUse::replaced && isOfUnknownType(elementType)) {
+            return Operand::broken(reportUnknownStruct(elementType, span), span);
+        }
         const Operand element = listElement(base, inside, opening, span);
         noteChangedElement(element);
         return element;
@@ -1868,8 +1873,12 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return Operand::broken(failed != arguments.values.end() ? causeOf(*failed)
                                                                 : reportCallInConst(callSpan, callee.span));
     }
+    settleArguments(called, arguments);
     if (!called.brokenSignature) {
         settleBlankLists(called, arguments);
+        if (const Operand* unknown = unknownWithoutBlank(called, arguments)) {
+            return Operand::broken(reportUnknownStruct(unknown->type, unknown->span));
+        }
     }
     // The first mistake's cause; every argument's mistake is told.
     std::optional<ErrorCause> broken = called.brokenSignature;
@@ -1965,22 +1974,30 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return buildStruct(called, arguments.values, callee.span);
     }
     const std::vector<Type> key = copyKey(called, arguments).value();
+    const std::vector<bool> filled = leavesDefaultOut ? arguments.given : std::vector<bool>{};
+    const bool waits = waitsForTypes(key) || (called.builds && standInOf(*called.builds));
+    if (waits && !called.returnWritten && !givesOneTypeForAny(called)) {
+        const auto unknown = std::ranges::find_if(key, [&](Type type) { return standInOf(type).has_value(); });
+        return Operand::broken(reportUnknownStruct(*unknown, callSpan));
+    }
     const std::optional<std::uint32_t> made =
-        context.copyFor(callee.id, key, callSpan, copy, leavesDefaultOut ? arguments.given : std::vector<bool>{});
-    if (!made) {
+        waits ? std::nullopt : context.copyFor(callee.id, key, callSpan, copy, filled);
+    if (!waits && !made) {
         // Each copy asks for a bigger one: a tuple growing at every call (docs/design/functions.md).
         return Operand::broken(context.reportError(diagnostics::Kind::copiesTooDeep, callSpan,
                                                    std::format("`{}` keeps asking for a bigger copy of itself: {} deep",
                                                                name, context.checkOptions.maxCopyDepth)));
     }
-    const std::uint32_t copied = *made;
     // Defaults are checked before any body, and an uncalled body never pauses: its type waits for a call.
-    if (uncalledBody && context.copies[copied].state == BodyState::unchecked && !called.returnWritten) {
+    if (uncalledBody && made && context.copies[*made].state == BodyState::unchecked && !called.returnWritten) {
         return Operand::broken(unknown());
     }
-    const TypeRead given = returnTypeOf(copied, key);
+    const TypeRead given = waits ? returnWhileWaiting(callee.id, key, filled) : returnTypeOf(*made, key);
     if (!given) {
         return Operand::broken(given.error());
+    }
+    if (isOfUnknownType(*given)) {
+        return Operand::broken(reportUnknownStruct(*given, callSpan));
     }
     std::vector<bool> muts;
     for (std::size_t index = 0; index < count; ++index) {
@@ -2018,9 +2035,21 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     const Type returns = *given;
     const program::InstructionId result = emit({.op = Op::call,
                                                 .type = returns,
-                                                .first = context.copies[copied].function.value,
+                                                .first = made ? context.copies[*made].function.value : 0,
                                                 .second = firstArgument,
                                                 .at = callee.span.start});
+    if (waits) {
+        WaitingCall call = {.use = called.builds ? WaitingCall::Use::builds : WaitingCall::Use::calls,
+                            .made = result,
+                            .definition = callee.id,
+                            .key = key,
+                            .span = callSpan,
+                            .given = filled};
+        if (called.builds) {
+            call.key.insert(call.key.begin(), *called.builds);
+        }
+        waitingCalls.push_back(std::move(call));
+    }
     // What it changed is checked now it has returned (docs/design/checks.md).
     for (std::size_t index = 0; index < passed.size(); ++index) {
         const Operand& argument = passed[index];

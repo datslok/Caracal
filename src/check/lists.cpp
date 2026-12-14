@@ -420,6 +420,9 @@ std::expected<std::optional<program::InstructionId>, ErrorCause> BodyChecker::gi
                                                                                              const Operand& value) {
     const std::optional<WaitingPlace> waiting = waitingPlace(element);
     if (!waiting) {
+        Operand says = value;
+        settleMeeting(element.type, says, value.span);
+        takeSettledTypes(element);
         return std::nullopt;
     }
     auto given = giveWaiting(*waiting, value);
@@ -546,6 +549,7 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
     if (!local) {
         return Operand::broken(local.error());
     }
+    settleMeeting(context.program.types.shape(typeOfLocal(*local)).element, value, value.span);
     std::optional<WaitingPlace> waiting = waitingPlace(list);
     const std::optional<Type> wanted =
         waiting ? std::nullopt : std::optional(context.program.types.shape(typeOfLocal(*local)).element);

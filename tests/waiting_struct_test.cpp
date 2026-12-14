@@ -11,6 +11,9 @@ const std::string stack = R"(Stack[T] := struct
     items: List[T] = []
 
     push(self: mut, x: T) := self.items.append(x)
+    both(self: mut, x: T, y: T) :=
+        self.push(x)
+        self.push(y)
     size(self) := len(self.items)
     isEmpty(self) -> bool := self.size() == 0
     top(self) := self.items[last]
@@ -39,11 +42,14 @@ print(s, s.top())
 w := Stack([])
 w.push(3)
 print(w)
+two := Stack()
+two.both(1, 2.5)
+print(two)
 flags := Stack()
 flags.push(true)
 print(flags)
 rows := Stack()
-rows.push([1, 2])
+rows.items.append([1, 2])
 rows.items[0].append(3)
 print(rows)
 t := Table()
@@ -55,6 +61,7 @@ print(half)
 )"),
                 R"(Stack(items = [1.5, 2.0]) 2.0
 Stack(items = [3])
+Stack(items = [1.0, 2.5])
 Stack(items = [true])
 Stack(items = [[1, 2, 3]])
 Table(keys = [1], values = [0.5])
@@ -261,7 +268,92 @@ Bag(items = [0.5], most = 2)
 
 b := Bag()
 b.lower()
+print(1)
 b.push(0.5)
 )");
+    // Stopped by the change itself, before the type is known.
+    CHECK_EQUAL(run.output, "");
     CHECK(run.errors.find("check failed: most > 0") != std::string::npos);
+}
+
+// What `T` must fit, a method's own `T` left to another argument, and a helper called with the same types before and
+// after: what is checked early, for any `T`, is none of the program's.
+TEST(waitingStructWithConditionsAndHelpers) {
+    CHECK_EQUAL(outputAtEveryLimit("waitingStructConditions", R"(Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Sum[T: Adds] := struct
+    items: List[T] = []
+
+    push(self: mut, x: T) := self.items.append(x)
+    size(self) -> i64 := len(self.items)
+    total(self) -> T :=
+        sum := self.items[0]
+        for i in 1 ..< len(self.items):
+            sum = sum + self.items[i]
+        return sum
+
+Stack[T] := struct
+    items: List[T] = []
+
+    push(self: mut, x: T) := self.items.append(x)
+    size(self) := len(self.items)
+    twice(self) := 2 * helper(self.size())
+    total(self) -> T where T: Adds := self.items[0] + self.items[last]
+    grown(self: mut, x: T, n) :=
+        for i in 0 ..< n:
+            self.push(x)
+        return self.size()
+
+helper(n) := n + 1
+
+
+s := Sum()
+print(s.size())
+s.push(1.5)
+s.push(2)
+print(s.total())
+
+t := Stack()
+print(t.twice(), helper(3), helper(2.5))
+print(t.grown(1.5, 2))
+print(t.total(), t.twice())
+t.items[0] = 4
+print(t)
+
+a := Stack()
+b := Stack()
+n := 1
+a.items, n = [1], 2
+print(a, n)
+a, b = b, a
+print(a, b)
+
+rows := []
+r := Stack()
+rows.append(r)
+rows[0].push(true)
+print(rows)
+
+for i in 0 ..< 2:
+    w := Stack()
+    while w.size() < 2:
+        if w.size() == 1:
+            w.push(2)
+        else:
+            w.push(i)
+    print(w)
+)"),
+                R"(0
+3.5
+2 4 3.5
+2
+3.0 6
+Stack(items = [4.0, 1.5])
+Stack(items = [1]) 2
+Stack(items = []) Stack(items = [1])
+[Stack(items = [true])]
+Stack(items = [0, 2])
+Stack(items = [1, 2])
+)");
 }

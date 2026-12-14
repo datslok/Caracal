@@ -108,6 +108,9 @@ std::optional<ErrorCause> BodyChecker::mayOwn(Operand& value, const std::string&
     if (!holdsList(value)) {
         return std::nullopt;
     }
+    if (wanted) {
+        settleMeeting(*wanted, value, value.span);
+    }
     // `(xs, grow(xs))` would keep the changed list, not the one the line read (the user's rule, parameters.md).
     if (const std::optional<ErrorCause> told = refuseChangedUnread(value)) {
         return told;
@@ -216,7 +219,10 @@ void BodyChecker::noteStillRead(const ListPlace& moved) {
 
 // The list `a = value` gives the variable or part `target` at `place`, checked to fit and not yet stored; none when it
 // can't be, told. A waiting list takes the type it is given, and waits on if that says too little.
-std::optional<BodyChecker::GivenList> BodyChecker::givenList(const Place& place, const Operand& target, Operand value) {
+std::optional<BodyChecker::GivenList> BodyChecker::givenList(const Place& place, const Operand& given, Operand value) {
+    Operand target = given;
+    settleMeeting(target.type, value, value.span);
+    takeSettledTypes(target);
     const std::string_view name = context.textOf(target.span);
     const std::uint32_t local = place.local;
     if (refuseIfReplacedInLoop(placeOfPart(place), target.span)) {
@@ -239,13 +245,13 @@ std::optional<BodyChecker::GivenList> BodyChecker::givenList(const Place& place,
         return std::nullopt;
     }
     if (isWaiting(target)) {
-        const Type given = defaultType(value);
-        if (!context.program.types.isList(given)) {
+        const Type valueType = defaultType(value);
+        if (!context.program.types.isList(valueType)) {
             context.reportError(diagnostics::Kind::mismatchedTypes, value.span,
                                 std::format("`{}` is a list, but this is {}", name, describeOperand(value)));
             return std::nullopt;
         }
-        if (!waitsAfter({.local = local}, {.known = WaitingKind::Known::type, .type = given}, value)) {
+        if (!waitsAfter({.local = local}, {.known = WaitingKind::Known::type, .type = valueType}, value)) {
             return std::nullopt;
         }
     }

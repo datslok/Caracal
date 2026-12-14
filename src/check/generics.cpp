@@ -706,6 +706,15 @@ diagnostics::Reported BodyChecker::reportBlankClash(const FunctionInfo& called, 
             return !sharedType(std::vector{earlier, clashing});
         });
         const BlankArgument& other = before == arguments.first(last).end() ? arguments.front() : *before;
+        // A stack given to itself, or one settled by an earlier line.
+        for (const BlankArgument* each : {&other, &clashing}) {
+            if (standInOf(each->type)) {
+                return reportUnknownStruct(each->type, each->span);
+            }
+        }
+        if (const std::optional<diagnostics::Reported> told = reportedBecame(other, clashing)) {
+            return *told;
+        }
         const std::string_view blankName = context.names.text(blank.name);
         const std::string_view otherName = context.names.text(called.parameterNames[other.parameter]);
         const std::string_view name = context.names.text(called.parameterNames[clashing.parameter]);
@@ -762,6 +771,9 @@ std::expected<void, ErrorCause> BodyChecker::blanksFine(const FunctionInfo& call
                 } else if (fit.needs) {
                     throw std::logic_error("a bare struct's kind waiting on a body where none may wait");
                 }
+            } else if (standIns.contains(*type) && !fitOf(*type, interface, value.span).fits()) {
+                // Whether it meets the condition isn't known yet.
+                broken = broken.value_or(reportUnknownStruct(*type, value.span));
             } else if (const std::expected<void, ErrorCause> taken = takenByInterface(value, interface); !taken) {
                 broken = broken.value_or(taken.error());
             }

@@ -154,4 +154,5 @@
 | [buildlog/phase-4-part-4.md](buildlog/phase-4-part-4.md) | The build log's fourth part for phase 4: `error-receipts` to `close-structs` |
 | [buildlog/phase-4-part-5.md](buildlog/phase-4-part-5.md) | The build log's fifth part for phase 4: `research-lists` to `plant-words` |
 | [buildlog/phase-4-part-6.md](buildlog/phase-4-part-6.md) | The build log's sixth part for phase 4: `print-list` to `list-moves` |
+| [buildlog/phase-4-part-7.md](buildlog/phase-4-part-7.md) | The build log's seventh part for phase 4: `list-replace` to `looks-on-one-line` |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

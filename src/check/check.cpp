@@ -1191,8 +1191,11 @@ std::unique_ptr<BodyChecker> startBody(Context& context, std::uint32_t copy) {
 void checkFrom(Context& context, std::unique_ptr<BodyChecker> first, std::optional<std::uint32_t> firstCopy) {
     std::vector<std::pair<std::unique_ptr<BodyChecker>, std::optional<std::uint32_t>>> stack;
     stack.emplace_back(std::move(first), firstCopy);
+    const bool outer = context.checkingWritten;
     while (!stack.empty()) {
         auto& [checker, copy] = stack.back();
+        // One checked where it is written, needed early by a struct still waiting, makes no copies for the program.
+        context.checkingWritten = outer || (copy && context.copies[*copy].scratch);
         if (const std::optional<std::uint32_t> needed = checker->run()) {
             checker->hideNames();
             stack.emplace_back(startBody(context, *needed), *needed);
@@ -1209,6 +1212,7 @@ void checkFrom(Context& context, std::unique_ptr<BodyChecker> first, std::option
             stack.back().first->showNames();
         }
     }
+    context.checkingWritten = outer;
 }
 
 // Every copy not checked yet, in the order made: those no call needed checked first, as their return type is

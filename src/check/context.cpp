@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cassert>
 #include <format>
+#include <utility>
 
 namespace check {
 
@@ -75,7 +76,9 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
         return info.writtenCopy;
     }
     for (const std::uint32_t id : filler ? info.fillers : info.copies) {
-        if (copies[id].parameterTypes == parameterTypes && copies[id].given == given) {
+        // One made early to check a function where it is written is none of the program's.
+        const bool usable = checkingWritten || !copies[id].scratch;
+        if (usable && copies[id].parameterTypes == parameterTypes && copies[id].given == given) {
             return id;
         }
     }
@@ -115,6 +118,16 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
                       .given = given});
     (filler ? info.fillers : info.copies).push_back(id);
     return id;
+}
+
+std::uint32_t Context::copyWhereWritten(std::uint32_t definition) {
+    if (!functions[definition].writtenCopy) {
+        const bool outer = std::exchange(checkingWritten, true);
+        const std::vector<program::Type> standIns = functions[definition].standIns;
+        functions[definition].writtenCopy = copyFor(definition, standIns);
+        checkingWritten = outer;
+    }
+    return functions[definition].writtenCopy.value();
 }
 
 namespace {

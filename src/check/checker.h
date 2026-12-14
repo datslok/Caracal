@@ -837,6 +837,8 @@ struct Context {
                      std::vector<program::Type>& found) const;
     std::vector<program::Type> blankTypes(const FunctionInfo& info, const std::vector<program::Type>& parameterTypes,
                                           const std::vector<bool>& given = {}) const;
+    // The definition's copy checked where it is written, for any types that fit, made early when a call needs it.
+    std::uint32_t copyWhereWritten(std::uint32_t definition);
     std::optional<program::Type> writtenReturn(const FunctionInfo& info,
                                                const std::vector<program::Type>& parameterTypes,
                                                const std::vector<bool>& given = {});
@@ -1417,7 +1419,8 @@ private:
     Operand fieldNamed(std::uint32_t node, const Operand& whole, base::Span span);
     Operand buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields, base::Span at);
     std::optional<std::uint32_t> checksOf(program::Type type, base::Span at);
-    void callChecks(std::uint32_t checks, const std::vector<program::InstructionId>& fields, base::Position at);
+    bool hasChecks(program::Type type, base::Span at);
+    void callChecks(program::Type type, const std::vector<program::InstructionId>& fields, base::Span at);
     std::optional<Operand> copyNamed(std::uint32_t node, const Operand& whole);
     void checkHolder(const Operand& list, base::Span at);
     void checkChanged(std::uint32_t local, const std::vector<std::uint32_t>& path, bool whole, base::Span at);
@@ -1434,6 +1437,28 @@ private:
     bool mayBecome(const Operand& operand, program::Type type) const;
     program::InstructionId buildWritten(const Operand& written, program::Type type);
     std::optional<Operand> joinedStructs(const Operand& left, const Operand& right);
+    // waiting_structs.cpp (docs/design/lists.md): `s := Stack()`, its `T` a stand-in type until a later line says it.
+    void findStandIns(program::Type type, std::vector<program::Type>& found) const;
+    std::optional<program::Type> standInOf(program::Type type) const;
+    program::Type asSettled(program::Type type);
+    void takeSettledTypes(Operand& operand);
+    bool isOfUnknownType(program::Type type) const;
+    void noteStandIns(program::Type type, std::optional<program::InstructionId> made,
+                      std::optional<std::uint32_t> local);
+    program::Type newStandIn(const Blank& blank);
+    Operand makeWaitingStruct(const Operand& written, base::Span name);
+    void waitWithStruct(const FunctionInfo& structure, Operand& list, program::Type pattern);
+    void settleTogether(program::Type one, program::Type other, base::Span at);
+    void settleStandIn(program::Type standIn, program::Type type, base::Span at);
+    void settleMeeting(program::Type wanted, Operand& value, base::Span at);
+    void settleArguments(const FunctionInfo& called, OrderedArguments& arguments);
+    const Operand* unknownWithoutBlank(const FunctionInfo& called, const OrderedArguments& arguments) const;
+    static bool givesOneTypeForAny(const FunctionInfo& called);
+    bool waitsForTypes(const std::vector<program::Type>& key) const;
+    TypeRead returnWhileWaiting(std::uint32_t definition, const std::vector<program::Type>& key,
+                                const std::vector<bool>& given);
+    diagnostics::Reported reportUnknownStruct(program::Type type, base::Span span);
+    void settleWaitingStructs();
     Operand metBy(const Operand& side, const Operand& other);
     // embedding.cpp: what a field written `use motion: Body` lends (docs/design/embedding.md).
     std::vector<std::uint32_t> partsLending(program::Type type, base::NameId name) const;
@@ -1883,6 +1908,42 @@ private:
         std::vector<std::uint32_t> inOtherBranches = {};
     };
     std::map<std::uint32_t, WaitingList> waitingLists = {};
+    // What nothing says yet of a struct, its `T`: what it was settled as and where, the interfaces its struct asks of
+    // it, and the instructions and locals whose types hold it.
+    struct StandIn {
+        std::vector<std::uint32_t> interfaces = {};
+        std::optional<program::Type> is = std::nullopt;
+        base::Span settledAt = {};
+        std::vector<program::InstructionId> instructions = {};
+        std::vector<std::uint32_t> locals = {};
+    };
+    std::map<program::Type, StandIn> standIns = {};
+    // Each variable waiting so, in the order made: its name, its stand-ins, the help writing its type, and its message.
+    struct WaitingStruct {
+        base::Span name;
+        std::vector<program::Type> standIns = {};
+        std::string help = {};
+        // Some of its blanks were known where it is made, the `K` of `Table([1])`.
+        bool saidWhenMade = false;
+        std::optional<diagnostics::Reported> told = std::nullopt;
+    };
+    std::vector<WaitingStruct> waitingStructs = {};
+    // A call made before its types are known: its copy is made once they are. `key` as copyFor takes it, after the
+    // struct's own type for one that builds it; only that type for a struct's checks.
+    struct WaitingCall {
+        enum class Use : std::uint8_t { calls, builds, checks };
+        Use use;
+        program::InstructionId made;
+        std::uint32_t definition = 0;
+        std::vector<program::Type> key;
+        base::Span span;
+        std::vector<bool> given = {};
+    };
+    std::vector<WaitingCall> waitingCalls = {};
+    void makeWaitingCall(const WaitingCall& call);
+    std::string_view nameOfStandIn(program::Type standIn) const;
+    bool someSaid(const WaitingStruct& waiting);
+    std::optional<diagnostics::Reported> reportedBecame(const BlankArgument& had, const BlankArgument& given);
     // Where each list that waited was settled, for a later use that disagrees.
     std::map<std::uint32_t, base::Span> settledLists = {};
     // Each look by its name's local: the place it names, which for an element is that local itself.

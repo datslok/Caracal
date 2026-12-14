@@ -329,6 +329,11 @@ Operand BodyChecker::ownOperator(lex::TokenKind op, base::Span opSpan, const std
     if (const std::optional<diagnostics::Reported> told = reportedNegativePower(symbol, sides)) {
         return Operand::broken(*told, span);
     }
+    for (const Operand& side : sides) {
+        if (typeOf(side) && standInOf(side.type)) {
+            return Operand::broken(reportUnknownStruct(side.type, side.span), span);
+        }
+    }
     std::vector<std::uint32_t> fitting = fittingVersions(symbol, sides);
     if (fitting.empty()) {
         if (const std::optional<std::uint32_t> near = nearVersion(symbol, sides)) {
