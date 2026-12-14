@@ -58,6 +58,7 @@ void BodyChecker::returnValue(const Operand& returned) {
         for (const PendingReturn& pending : pendingReturns) {
             settleMeeting(defaultType(pending.constant), value, value.span);
         }
+        noteGivesNew();
         const Type guess = defaultType(value);
         const program::InstructionId placeholder = materialize(value, guess);
         const program::InstructionId returned =

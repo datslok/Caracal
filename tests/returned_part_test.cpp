@@ -103,6 +103,10 @@ refuel(fleet: mut List[Ship], i) :=
 refill(ship: mut Ship) :=
     ship.points = [ship.fuel]
     return ship.points
+trim(ship: mut Ship) :=
+    points := ship.points
+    ship.points = [0]
+    return points
 either(ship, n) :=
     mine := Ship(n, [n])
     return if n > 2 then mine.points else ship.points
@@ -137,7 +141,8 @@ a := Ship(3, [1, 2])
 print(refill(a), a)
 print(either(a, 1), either(a, 4), a)
 print(slowestOf(fleet, 0), slowestOf(fleet, 100), longOf(a, 4), longOf(Ship(0, [1, 2, 3]), 4))
-print(through(fleet, 0), through(fleet, 50), fleet, a)
+print(trim(a), a)
+print(through(fleet, 0), through(fleet, 50), fleet[0], a)
 )"),
                 R"(Ship(fuel = 5, points = [5, 6]) [1]
 Ship(fuel = 6, points = [5, 6])
@@ -150,7 +155,8 @@ Ship(fuel = 20, points = [9, 10])
 [3] Ship(fuel = 3, points = [3])
 [3] [4] Ship(fuel = 3, points = [3])
 Ship(fuel = 0, points = [0]) Ship(fuel = 2, points = [1, 2]) [4, 4] [1, 2, 3]
-[0] [1, 2] [Ship(fuel = 2, points = [1, 2]), Ship(fuel = 5, points = [5, 6]), Ship(fuel = 20, points = [9, 10])] Ship(fuel = 3, points = [3])
+[0] Ship(fuel = 3, points = [0])
+[0] [1, 2] Ship(fuel = 2, points = [1, 2]) Ship(fuel = 3, points = [0])
 )");
 }
 
@@ -269,5 +275,88 @@ Ship(fuel = 6, points = [6], spare = [6, 6])
 [[1, 2], [2]] 3 4
 (0.5, 7.0, 8.0, 9.0, 0.0) 3 Ship(fuel = 9, points = [9], spare = [9, 9]) World(size = (1.0, 2.0, 3.0, 4.0, 5.0), ships = [Ship(fuel = 1, points = [1], spare = [1, 1])])
 Ship(fuel = 2, points = [2], spare = [2, 2])
+)");
+}
+
+// Through functions that only hand it on, that may give a new one, that call each other or leave a default out.
+TEST(aReturnedPartGoesOnThroughOtherFunctions) {
+    CHECK_EQUAL(outputAtEveryLimit("returnedPartsThrough", R"(Ship := struct
+    fuel: i64
+    points: List[i64]
+World := struct
+    name: i64
+    rows: List[List[i64]]
+    ships: List[Ship]
+    best: (Ship, i64)
+rowsOf(w) := w.rows
+first(grid) := grid[0]
+cell(w) := first(rowsOf(w))
+bestOf(w) := w.best[0]
+bestPoints(w) := bestOf(w).points
+pick(fleet, i) := fleet[i]
+pickPoints(w, i) := pick(w.ships, i).points
+orNew(w, n) := if w.name > n then w.best[0] else Ship(n, [n])
+orNewPoints(w, n) := orNew(w, n).points
+orOne(w, n) :=
+    if w.name > n: return ([1, 2], 0)
+    return (w.rows[0].copy(), n)
+isEven(w: World, n: i64) :=
+    if n == 0: return w.rows
+    return isOdd(w, n - 1)
+isOdd(w: World, n: i64) :=
+    if n == 0: return w.rows
+    return isEven(w, n - 1)
+orNewLater(w, n) :=
+    if w.name > n: return w.best[0]
+    return Ship(n, [n, 0])
+orNewLaterPoints(w, n) := orNewLater(w, n).points
+orPair(pair: (List[i64], i64), n) :=
+    if n > 0: return ([n, n], 0)
+    return pair
+orPairPoints(pair, n) := orPair(pair, n)[0]
+second(w: World, i: i64 = 1, extra: List[i64] = [7]) := if i < len(w.ships) then w.ships[i].points else extra
+slower(x, y) := if x.fuel < y.fuel then x else y
+mineOrParts(w, n) :=
+    mine := World(n, [[n]], [], (Ship(n, [n, n]), n))
+    return slower(bestOf(mine), bestOf(w))
+minePoints(w, n) :=
+    mine := World(n, [[n]], [], (Ship(n, [n, n]), n))
+    s := if n > 3 then mine.best[0] else w.best[0]
+    return s.points
+total(xs: List[i64]) :=
+    sum := 0
+    for x in xs: sum += x
+    return sum
+refuel(ship: mut Ship, n: i64) :=
+    ship.fuel += n
+    ship.points.append(n)
+
+w := World(2, [[1, 2], [3]], [Ship(1, [1]), Ship(2, [2])], (Ship(5, [5]), 6))
+other := World(0, [[9]], [], (Ship(8, [8]), 1))
+print(cell(w), bestPoints(w), pickPoints(w, 1), orNewPoints(w, 1), orNewPoints(w, 9), orOne(w, 1), orOne(w, 3))
+print(orNewLaterPoints(w, 1), orNewLaterPoints(w, 9), orPairPoints(([3], 4), 0), orPairPoints(([3], 4), 7))
+print(isEven(w, 3), second(w), second(w, 5), second(w, 0))
+print(mineOrParts(w, 1), mineOrParts(w, 9), minePoints(w, 1), minePoints(w, 4))
+print(bestPoints(if w.name > 1 then other else w), total(cell(w)), w.best, other.ships)
+b := bestOf(w)
+refuel(w.best[0], 3)
+refuel(w.ships[0], total(bestPoints(w)))
+print(b, pickPoints(w, 0))
+for i in 0 .. 1:
+    for p in pickPoints(w, i):
+        w.ships[i].fuel += p
+print(w.ships)
+row := cell(w)
+w.name = total(row)
+print(w.name, row)
+)"),
+                R"([1, 2] [5] [2] [5] [9] ([1, 2], 0) ([1, 2], 3)
+[5] [9, 0] [3] [7, 7]
+[[1, 2], [3]] [2] [7] [1]
+Ship(fuel = 1, points = [1, 1]) Ship(fuel = 5, points = [5]) [5] [4, 4]
+[8] 3 (Ship(fuel = 5, points = [5]), 6) []
+Ship(fuel = 8, points = [5, 3]) [1, 8]
+[Ship(fuel = 18, points = [1, 8]), Ship(fuel = 4, points = [2])]
+3 [1, 2]
 )");
 }

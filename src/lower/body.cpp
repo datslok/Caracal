@@ -1340,14 +1340,15 @@ llvm::Value* BodyLowerer::handOverPlace(llvm::Value* given, llvm::Value* own, Ty
 // Two lists share a block only where one is a look at the other, which has no room. So if the result lies in the
 // local's block, the room it takes is the local's.
 llvm::Value* BodyLowerer::handOver(const program::Instruction& instruction) {
+    // Of what a call gave, only a new one is the function's own.
+    const auto call = resultOf.find(instruction.second);
+    llvm::Value* whole = call == resultOf.end() ? slotOf(instruction.second) : namelessSlots.at(call->second);
+    llvm::Value* place = partPlace(whole, instruction.second, instruction.third);
     if (!parts.program.types.isList(instruction.type)) {
-        const auto call = resultOf.find(instruction.second);
-        llvm::Value* own = call == resultOf.end() ? slotOf(instruction.second) : namelessSlots.at(call->second);
-        return handOverPlace(placeToReturn(instruction.first), own, instruction.type);
+        return handOverPlace(placeToReturn(instruction.first), place, instruction.type);
     }
     llvm::Type* listType = parts.types.of(instruction.type);
     llvm::Value* result = valueOf(instruction.first);
-    llvm::Value* place = slotOf(instruction.second);
     llvm::Value* roomPlace = builder.CreateStructGEP(listType, place, 2);
     llvm::Value* own = builder.CreateLoad(listType, place);
     llvm::Value* room = builder.CreateExtractValue(own, 2);
@@ -1801,12 +1802,17 @@ void BodyLowerer::pick(std::uint32_t local) {
 
 // The address of a part of a local, its path in Program::paths.
 llvm::Value* BodyLowerer::placeOf(std::uint32_t local, std::uint32_t path) {
+    return partPlace(slotOf(local), local, path);
+}
+
+// The same part in another place holding what the local does.
+llvm::Value* BodyLowerer::partPlace(llvm::Value* place, std::uint32_t local, std::uint32_t path) {
     std::vector<llvm::Value*> steps = {builder.getInt32(0)};
     for (std::uint32_t step = 0; step < parts.program.paths[path]; ++step) {
         steps.push_back(builder.getInt32(parts.program.paths[path + 1 + step]));
     }
     const Type whole = function.locals[program::LocalId{.value = local}].type;
-    return builder.CreateInBoundsGEP(parts.types.of(whole), slotOf(local), steps);
+    return builder.CreateInBoundsGEP(parts.types.of(whole), place, steps);
 }
 
 // The type of an instruction's first operand, which division shares with its second, and comparisons unless both are

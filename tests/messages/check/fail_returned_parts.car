@@ -15,54 +15,83 @@ a := Ship(1, [1], [2])
 grid := [[1], [2]]
 fleet := [a.copy(), a.copy()]
 points := track(a)
-# message at 1: look-cant-change: `points` can't change here: it may be `a.points`
+# message at 1: look-cant-change: `points` can't change here: it may be `a.points` (6)
+# help: for a list of your own, copy it: `points := track(a).copy()`
+# fix maybe: 17:19 (0) ".copy()"
 points.append(1)
 row := first(grid)
-# message at 1: look-cant-change: `row` can't change here: it may be inside `grid`
+# message at 1: look-cant-change: `row` can't change here: it may be inside `grid` (6)
+# help: for a list of your own, copy it: `row := first(grid).copy()`
+# fix maybe: 19:19 (0) ".copy()"
 row[0] = 1
 s := pick(fleet, 1)
-# message at 1: look-cant-change: `s` can't change here: it may be inside `fleet`
+# message at 1: look-cant-change: `s` can't change here: it may be inside `fleet` (6)
+# help: for one of your own, copy it: `s := pick(fleet, 1).copy()`
+# fix maybe: 21:20 (0) ".copy()"
 s.fuel = 1
 either := longer(a, grid[1])
-# message at 1: look-cant-change: `either` can't change here: it may be `a.trail` or `grid[1]`
+# message at 1: look-cant-change: `either` can't change here: it may be `a.trail` or `grid[1]` (6)
+# help: for a list of your own, copy it: `either := longer(a, grid[1]).copy()`
+# fix maybe: 23:29 (0) ".copy()"
 either.append(1)
-# message at 9: moved-out-of-list: `row` may be inside `grid`, so it can't be moved
+# message at 9: moved-out-of-list: `row` may be inside `grid`, so it can't be moved (3)
+# help: copy it: `row.copy()`
+# fix maybe: 12 (0) ".copy()"
 mine := row
-# message at 10: moved-out-of-list: `track(a)` may be `a.points`, so it can't be moved
+# message at 10: moved-out-of-list: `track(a)` may be `a.points`, so it can't be moved (8)
+# help: copy it: `track(a).copy()`
+# fix maybe: 18 (0) ".copy()"
 kept := [track(a)]
-# message at 10: moved-out-of-list: `s.points` is part of `s`, which may be inside `fleet`, so it can't be moved
+# message at 10: moved-out-of-list: `s.points` is part of `s`, which may be inside `fleet`, so it can't be moved (8)
+# help: copy it: `s.points.copy()`
+# fix maybe: 18 (0) ".copy()"
 also := [s.points]
-# message at 18: mut-overlap: `addAll` changes `xs` and looks at `more`, but here `track(a)` may be `a.points`
+# message at 18: mut-overlap: `addAll` changes `xs` and looks at `more`, but here `track(a)` may be `a.points` (8)
+# help: to look at it as it is before the call, copy it: `track(a).copy()`
+# fix maybe: 26 (0) ".copy()"
 addAll(a.points, track(a))
 addAll(a.trail, track(a))
-# message at 18: mut-overlap: `refuel` changes `ship` and looks at `other`, but here `pick(fleet, 1)` may be `fleet[0]`
+# message at 18: mut-overlap: `refuel` changes `ship` and looks at `other`, but here `pick(fleet, 1)` may be `fleet[0]` (14)
+# help: to look at it as it is before the call, copy it: `pick(fleet, 1).copy()`
+# fix maybe: 32 (0) ".copy()"
 refuel(fleet[0], pick(fleet, 1))
 for x in track(a):
     a.trail.append(x)
-    # message at 5: resized-in-loop: `a.points` can't change size while the loop on line 38 runs over `track(a)`
+    # message at 5: resized-in-loop: `a.points` can't change size while the loop on line 31 runs over `track(a)` (18)
+    # help: add the new elements to another list, and append them after the loop
     a.points.append(x)
 
 # A written type gives one of the caller's own.
-# message at 37: moved-out-of-list: `ship.points` is already the caller's, but `-> List[i64]` says `own` gives a list of the caller's own to change
+# message at 33: moved-out-of-list: `ship.points` is already the caller's, but `-> List[i64]` says `own` gives a list of the caller's own to change (11)
+# help: copy it: `ship.points.copy()`
+# fix maybe: 44 (0) ".copy()"
 own(ship: Ship) -> List[i64] := ship.points
-# message at 47: moved-out-of-list: `grid[0]` is already the caller's, but `-> List[i64]` says `ownRow` gives a list of the caller's own to change
+# message at 47: moved-out-of-list: `grid[0]` is already the caller's, but `-> List[i64]` says `ownRow` gives a list of the caller's own to change (7)
+# help: copy it: `grid[0].copy()`
+# fix maybe: 54 (0) ".copy()"
 ownRow(grid: List[List[i64]]) -> List[i64] := grid[0]
 ownFound(fleet: List[Ship]) -> Ship :=
     for ship in fleet:
-        # message at 34: moved-out-of-list: `ship` is already the caller's, but `-> Ship` says `ownFound` gives one of the caller's own to change
+        # message at 34: moved-out-of-list: `ship` is already the caller's, but `-> Ship` says `ownFound` gives one of the caller's own to change (4)
+        # help: copy it: `ship.copy()`
+        # fix maybe: 38 (0) ".copy()"
         if ship.fuel > 1: return ship
     return Ship(1, [], [])
 
 # Called before the function says which part it gives back.
 late(ship: Ship, n: i64) :=
     if n == 0: return ship.points
-    # message at 13: recursion-needs-return-type: `late` may give back its `ship.trail`, which no `return` had said yet at this call
+    # message at 13: recursion-needs-return-type: `late` may give back its `ship.trail`, which no `return` had said yet at this call (17)
+    # help: copy what it gives: `late(ship, n - 1).copy()`
+    # fix maybe: 30 (0) ".copy()"
     rest := late(ship, n - 1)
     print(rest)
     return ship.trail
 lateRow(grid: List[List[i64]], n: i64) :=
     if n == 0: return [0]
-    # message at 13: recursion-needs-return-type: `lateRow` may give back a part of its `grid`, which no `return` had said yet at this call
+    # message at 13: recursion-needs-return-type: `lateRow` may give back a part of its `grid`, which no `return` had said yet at this call (20)
+    # help: copy what it gives: `lateRow(grid, n - 1).copy()`
+    # fix maybe: 33 (0) ".copy()"
     rest := lateRow(grid, n - 1)
     print(rest)
     return grid[0]
@@ -70,15 +99,40 @@ lateOwn(grid: List[List[i64]], n: i64) :=
     if n == 0: return [0]
     if n == 1: return grid[0]
     mine := [[1]]
-    # message at 12: recursion-needs-return-type: `lateOwn` may give back a part of its `grid`, which no `return` had said yet at this call
+    # message at 12: moved-out-of-list: `lateOwn(mine, n - 1)` may lie in a list that ends with `lateOwn`, so it can't be given back (20)
+    # help: copy it: `lateOwn(mine, n - 1).copy()`
+    # fix maybe: 32 (0) ".copy()"
     return lateOwn(mine, n - 1)
+lateMine(grid: List[List[i64]], n: i64) :=
+    if n == 0: return [0]
+    if n > 1:
+        mine := [[1]]
+        # message at 16: recursion-needs-return-type: `lateMine` may give back a part of its `grid`, which no `return` had said yet at this call (21)
+        # help: copy what it gives: `lateMine(mine, n - 1).copy()`
+        # fix maybe: 37 (0) ".copy()"
+        return lateMine(mine, n - 1)
+    return grid[0]
 
 # What it gives lies in a list that ends with the function.
 ofMine(n: i64) :=
     mine := [[n]]
-    # message at 12: moved-out-of-list: `first(mine)` may lie in a list that ends with `ofMine`, so it can't be given back
+    # message at 12: moved-out-of-list: `first(mine)` may lie in a list that ends with `ofMine`, so it can't be given back (11)
+    # help: copy it: `first(mine).copy()`
+    # fix maybe: 23 (0) ".copy()"
     return first(mine)
+eitherRow(grid: List[List[i64]], n: i64) :=
+    mine := [[n]]
+    if n > 1:
+        row := mine[0]
+    else:
+        row := grid[0]
+    # message at 12: moved-out-of-list: `row` may lie in a list that ends with `eitherRow`, so it can't be given back (3)
+    # help: copy it: `row.copy()`
+    # fix maybe: 15 (0) ".copy()"
+    return row
 pickedMine(ship: Ship, n: i64) :=
     mine := [[n]]
-    # message at 12: moved-out-of-list: `longer(ship, mine[0])` may lie in a list that ends with `pickedMine`, so it can't be given back
+    # message at 12: moved-out-of-list: `longer(ship, mine[0])` may lie in a list that ends with `pickedMine`, so it can't be given back (21)
+    # help: copy it: `longer(ship, mine[0]).copy()`
+    # fix maybe: 33 (0) ".copy()"
     return longer(ship, mine[0])

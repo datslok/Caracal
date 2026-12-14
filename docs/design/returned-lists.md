@@ -48,7 +48,7 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   - **Returns that clash** name both lines: "`differs` returns a List[f64] on line 25 but a List[bool] on line 26".
   - **`return xs` inside `for x in xs`** is fine, as the loop ends there. So is a local struct's field, `return ship.points`.
   - **A row of a grid** made in the function is "`grid[1]` belongs to the list it is in, so it can't be moved out", with the fix `grid[1].copy()`.
-- **A list it was given, given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions, whole lists, and structs and tuples holding them (below). Not built yet, and said so: a part, `ship.points` or `grid[0]`.
+- **A list it was given, given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions, whole lists, structs and tuples holding them, and parts of either (below).
   - **The look only reads:** "`best` can't change here: it may be `monday` or `tuesday`", with the fix `best := longest(monday, tuesday).copy()`. It can't be moved or kept either, `[longest(monday, tuesday)]`.
   - **While `best` is used later,** neither list may change size, be replaced or be moved: "`best` still looks into `monday`, so `monday` can't change size here; `best` is used on line 11". An element may change, `monday[0] = 3.0`, and `best` shows it.
   - **A call changing one and looking at the other,** `addAll(monday, longest(monday, tuesday))`, is an error where the line shows they may be one list.
@@ -71,6 +71,30 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   - **While `s` is used later,** `a` can't be replaced whole or moved: "`s` still looks into `a`, so `a` can't be replaced here". An element may be, `fleet[0] = other`, as for any look at it.
   - **A list taken out of `a`,** `kept := [a.points]`, is an error if `s` is used before `a.points` has a new one, as `s` would show it empty. The same for every look at a struct, `lead := fleet.lead`.
   - The rest is as for a list: only to read, a new one on another path, one made for the call, a written `-> Ship`, a function calling itself.
+- **A part of what it was given, given back, as built (Dec 14 2026, told to the user, not reviewed):** a list, or a struct or tuple holding some, by its field or its position, however deep, or found by a loop.
+
+  ```
+  track(ship) := ship.points
+  pick(fleet, i) := fleet[i]
+  firstFuelled(fleet) :=
+      for s in fleet:
+          if s.fuel > 5: return s
+      return fleet[0]
+
+  points := track(a)           # looks at a.points
+  a.fuel = 5                   # fine: another part of a
+  a.points.append(7)           # error if points is used later
+  s := pick(fleet, 1)          # looks at fleet[1]
+  fleet[1].fuel = 3            # shows in s
+  fleet.append(other)          # error if s is used later
+  ```
+
+  - **Only that part is held,** as the function's body says: changing `a.trail` while `points` is used is fine.
+  - **A position isn't followed,** as for `row := grid[0]`: after `row := first(grid)` no list in `grid` may change size or be replaced while `row` is used. Of a struct in a list, its own lists may, and `fleet[1] = other` shows in `s`.
+  - **Messages name the part:** "`points` can't change here: it may be `a.points`", and where the position isn't known, "it may be inside `grid`".
+  - **A part of the function's own struct** beside one of an input, `if n > 2 then mine.points else ship.points`, is handed over if it is the one. An element of its own list can't be: "may lie in a list that ends with `f`".
+  - **A function calling itself** before a `return` said which part it gives: "`late` may give back its `ship.trail`, which no `return` had said yet at this call", or "a part of its `grid`".
+  - The rest is as for the whole: only to read, a new one on another path, one made for the call, a written `-> Ship`. A small part, `fleet[0].fuel`, is copied as ever.
 - **A new struct or tuple holding lists given back, as built (Dec 14 2026, told to the user, not reviewed):** as a list is, handed over whole and the caller's to change.
 
   ```

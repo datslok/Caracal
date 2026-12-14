@@ -98,10 +98,6 @@ Stack[T] := struct
 give[T](xs: List[T]) -> List[T] := xs
 # message at 6: not-built-yet: a list of intervals isn't built yet (2)
 with([], 1 .. 2)
-# message at 26: moved-out-of-list: `xs[0]` belongs to the list it is in, so it can't be moved out (5)
-# note at 64:1: xs is a List[List[i64]] in this copy, made by the call (17)
-# help: copy it: `xs[0].copy()`
-# fix maybe: 31 (0) ".copy()"
 first[T](xs: List[T]) := xs[0]
 first([[1], [2]])
 

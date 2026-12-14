@@ -234,6 +234,7 @@ private:
     void pick(std::uint32_t local);
     void keepForAfterBranches();
     llvm::Value* placeOf(std::uint32_t local, std::uint32_t path);
+    llvm::Value* partPlace(llvm::Value* place, std::uint32_t local, std::uint32_t path);
     program::Type operandType(const program::Instruction& instruction) const;
     program::Type typeOfValue(std::uint32_t instruction) const;
     // "file:line:column", for a run-time error at the position.

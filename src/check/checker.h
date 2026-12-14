@@ -306,6 +306,8 @@ struct CopyInfo {
     // The inputs it may give back, or parts of them, by their number, in order: all of them once its body is checked
     // (docs/architecture/returned-lists.md).
     std::vector<ListPlace> looksInto = {};
+    // Whether it may also give a new one, none of its inputs.
+    bool givesNew = false;
 };
 
 // A mistake inside copies a call made, held until every body is checked, so copies failing alike give one message
@@ -554,6 +556,7 @@ struct Operand {
 diagnostics::Help copyInstead(std::string text, base::Span list);
 // embedding.cpp: "`a`, `b` or `c`"
 std::string eitherOf(const std::vector<std::string>& choices);
+std::string listedOr(const std::vector<std::string>& choices);
 
 // The cause an error operand holds, to pass on to what is made from it; asking a value for one is a compiler bug.
 inline ErrorCause causeOf(const Operand& error) {
@@ -1105,15 +1108,19 @@ private:
         std::vector<Operand> places;
     };
 
-    // What a call gave back, by its local: the arguments it may be, or parts of them, and each as written.
+    // What a call gave back, by its local: the arguments it may be, or parts of them, and each as messages say it,
+    // "`a.points`" or "inside `grid`".
     struct GivenLook {
         std::vector<ListPlace> places = {};
-        std::vector<base::Span> arguments = {};
+        std::vector<std::string> arguments = {};
+        // Whether it may be none of them.
+        bool mayBeNew = true;
     };
-    // What a list about to be returned may be: an input, by its local, and a list of the function's own.
+    // What a list about to be returned may be: an input or a part of one, and the function's own or a part of it, in no
+    // list.
     struct HandedOver {
         std::vector<ListPlace> looked = {};
-        std::vector<std::uint32_t> own = {};
+        std::vector<ListPlace> own = {};
     };
     // A call giving a list while not all of the function's returns are known, as of itself: the inputs known then, and
     // its value, or its local if it was a look already.
@@ -1228,11 +1235,14 @@ private:
     diagnostics::Reported reportGivenMoved(const Operand& value);
     bool gatherHanded(const ListPlace& place, HandedOver& found);
     std::size_t parameterCount() const;
+    std::string sayGiven(const Operand& argument, std::span<const std::uint32_t> path);
     std::optional<ErrorCause> mayGiveInputBack(const Operand& value);
+    std::vector<std::vector<std::uint32_t>> partsLike(program::Type whole, program::Type wanted) const;
     program::InstructionId giveInputBack(const Operand& value, HandedOver found);
     void handOverArguments(const EarlyCall& call, program::Type type, HandedOver& found);
     bool isNameless(const EarlyCall& call) const;
     void noteLooksInto(const ListPlace& place);
+    void noteGivesNew();
     void noteResultCopied(const Operand& value);
     void settleLooksInto();
     void checkKnown(std::uint32_t called, const EarlyLook& early);
@@ -1240,7 +1250,6 @@ private:
     void reportKnownTooLate(std::uint32_t called, base::Span span, const ListPlace& place);
     // returned_lists.cpp: new lists given back.
     std::optional<ErrorCause> mayGiveBack(Operand& value, std::optional<program::Type> wanted);
-    bool mayBeInput(const Operand& value);
     program::InstructionId giveBack(const Operand& value, program::Type type);
     void returnWaiting(const Operand& value);
     std::optional<program::Type> pendingListGuess();

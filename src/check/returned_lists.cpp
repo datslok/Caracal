@@ -39,34 +39,20 @@ std::optional<ErrorCause> BodyChecker::mayGiveBack(Operand& value, std::optional
         }
         return std::nullopt;
     }
+    const std::optional<ListPlace> place = placeOfList(value);
+    if (place) {
+        HandedOver found;
+        gatherHanded(*place, found);
+        if (!found.looked.empty() || comesFromGiven(*place)) {
+            return mayGiveInputBack(value);
+        }
+    }
     if (!isListVariable(value) && !isListPart(value)) {
         return elementPlace(value) ? std::optional<ErrorCause>(reportMovedOut(value)) : std::nullopt;
     }
     const std::uint32_t local = value.placeLocal.value_or(value.id);
-    if (isListVariable(value) && mayBeInput(value)) {
-        return mayGiveInputBack(value);
-    }
-    if (value.byLook || body().locals[program::LocalId{.value = local}].isLook) {
-        return reportMovedOut(value);
-    }
-    // A `mut` one too: the caller's variable still needs its list.
-    if (roles[local] != LocalRole::parameter && !body().locals[program::LocalId{.value = local}].holdsAnothers()) {
-        return std::nullopt;
-    }
-    const std::string_view name = context.textOf(value.span);
-    return context.reportError(diagnostics::Kind::notBuiltYet, value.span,
-                               std::format("`{}` is the caller's, and giving it back isn't built yet", name),
-                               {copyInstead(std::format("copy it: `{}.copy()`", name), value.span)});
-}
-
-// Whether the variable is an input, or may be one a call gave back: not one only looked at inside a list.
-bool BodyChecker::mayBeInput(const Operand& value) {
-    if (value.id < parameterCount() || givenLook(value)) {
-        return true;
-    }
-    return pickedLooks.contains(value.id) && std::ranges::none_of(pickedFrom(value.id), [&](std::uint32_t branch) {
-               return body().locals[program::LocalId{.value = branch}].isLook && !givenLooks.contains(branch);
-           });
+    const bool isLook = value.byLook || body().locals[program::LocalId{.value = local}].isLook;
+    return isLook ? std::optional<ErrorCause>(reportMovedOut(value)) : std::nullopt;
 }
 
 // The value for the caller, which it may have (mayGiveBack) and whose type it meets. Nothing in the body runs after it,
@@ -74,14 +60,14 @@ bool BodyChecker::mayBeInput(const Operand& value) {
 program::InstructionId BodyChecker::giveBack(const Operand& value, Type type) {
     if (context.program.types.holdsList(type)) {
         HandedOver found;
-        const bool isLocal = value.kind == OperandKind::local;
         const bool isEarly = std::ranges::any_of(earlyCalls, [&](const EarlyCall& call) {
-            return call.result == value.id && !isLocal && !value.placeLocal && value.kind == OperandKind::value;
+            return call.result == value.id && !value.placeLocal && value.kind == OperandKind::value;
         });
-        if (isEarly || (isLocal && !isWaiting(value) && gatherHanded(placeOfList(value).value(), found) &&
-                        (mayBeInput(value) || !found.looked.empty()))) {
+        const std::optional<ListPlace> place = isWaiting(value) ? std::nullopt : placeOfList(value);
+        if (isEarly || (place && gatherHanded(*place, found) && (!found.looked.empty() || comesFromGiven(*place)))) {
             return giveInputBack(value, std::move(found));
         }
+        noteGivesNew();
     }
     if (!isListVariable(value) && !isListPart(value)) {
         return own(value, type, MovedInto::definition);

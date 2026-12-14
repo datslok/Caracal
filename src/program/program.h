@@ -90,9 +90,10 @@ enum class Op : std::uint8_t {
     // The list `first` without its room, as a function gives back one it was given: where it goes it frees nothing
     // (docs/architecture/returned-lists.md).
     giveLook,
-    // The list `first`, which a return gives; if it is the one in the local `second`, that one is left without room,
-    // and it is the caller's. Of a struct or tuple holding lists, `first` is where it lies, and so is what this gives:
-    // if that is the local `second`, it is moved to the place the caller keeps for a new one.
+    // The list `first`, which a return gives; if it is the one in the local `second`, or in its part at the path
+    // `third`, that one is left without room, and it is the caller's. Of a struct or tuple holding lists, `first` is
+    // where it lies, and so is what this gives: if that is the local, or that part, it is moved to the place the caller
+    // keeps for a new one.
     handOver,
     // `first` is the local, `second` the value; gives nothing.
     writeLocal,

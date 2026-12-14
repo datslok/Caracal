@@ -24,10 +24,19 @@ std::string lentBy(std::string_view name, const std::vector<std::string_view>& p
 
 // "`a`, `b` or `c`"
 std::string eitherOf(const std::vector<std::string>& choices) {
+    std::vector<std::string> quoted;
+    for (const std::string& choice : choices) {
+        quoted.push_back(std::format("`{}`", choice));
+    }
+    return listedOr(quoted);
+}
+
+// The same, each quoted already: "`a`, `b` or inside `c`".
+std::string listedOr(const std::vector<std::string>& choices) {
     std::string text;
     for (std::size_t index = 0; index < choices.size(); ++index) {
         const char* before = index == 0 ? "" : index + 1 == choices.size() ? " or " : ", ";
-        text += std::format("{}`{}`", before, choices[index]);
+        text += before + choices[index];
     }
     return text;
 }
