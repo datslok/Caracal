@@ -199,7 +199,11 @@ bool BodyChecker::liesInChecked(const Place& place, base::Span at) {
         return !root.byAddress && std::ranges::any_of(one.path, [&](std::uint32_t step) {
             const Type whole = type;
             const program::BuiltType& shape = context.program.types.shape(whole);
-            type = step == ListPlace::anElement ? shape.element : shape.parts[step];
+            if (step != ListPlace::anElement) {
+                type = shape.parts[step];
+            } else if (context.program.types.isList(whole)) {
+                type = shape.element;
+            }
             return hasChecks(whole, at);
         });
     });

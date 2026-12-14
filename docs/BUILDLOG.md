@@ -230,3 +230,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found while planning, not fixed here: an interface asking for `-> List[i64]` takes a method that gives a look. It has its line on the roadmap.
 - Our tests had used `look` as a name in six files, now `seen` or `peek`.
 - Planted bugs: 7 of 7, two of them by tests added after trying odd programs: parts' names that differ, and a row given on through two functions.
+
+### `interface-looks` (Dec 15 2026)
+
+- What fits was the small part: a look given where `-> List[i64]` is asked for is one more thing a type lacks, told where the others are.
+- A function taking the interface knows nothing of where in `t` the look lies, so it lies "somewhere inside", beside the fields asked for. The step that already meant "some element of a list" says just that, with nothing new in the rules using it.
+- "`p` still looks into `t`" was never checked where a generic function is written, only in the copies its calls make. So such a mistake waited for a call, and hung on what that type's method happened to do. Now told once where it is written, for every generic function; no older message changed.
+- Found on the way: a field an interface asks for was taken by its number in the interface, so a generic function handing a known struct on could hold the wrong field. Now found by its name.
+- `twin(self) := self` fits or not by what a `Pair` holds, which its `implements` line can't know; the call tells it.
+- Seen once in a full debug run, then not in 65 runs alone: `aListIsMovedIntoAStruct`, one of whose programs ended with code 1 after its first line, as one stopped for its time limit does. Nothing about running programs changed here. The helper now says when it was the time limit.
+- Planted bugs caught: 9 of 9. Tests 2 more, and two message files.

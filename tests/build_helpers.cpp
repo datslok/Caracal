@@ -95,6 +95,7 @@ std::string outputAtEveryLimit(const std::string& testName, const std::string& s
                 return "(not built)";
             }
             const ProgramRun run = runProgram(built.executable);
+            CHECK(!run.timedOut);
             CHECK_EQUAL(run.errors, "");
             CHECK_EQUAL(run.exitCode, 0);
             outputs.push_back(run.output);

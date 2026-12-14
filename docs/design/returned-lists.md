@@ -52,7 +52,25 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   - **`-> look T`** looks at a big `T` and copies a small one. Parts' names don't matter: a `(List[i64], i64)` may be given back as `(xs: List[i64], n: i64)`.
   - **Nothing to look at is an error:** "`f64` is small, so it is copied", and "`upTo` is given no `List[i64]`, so it gives a new one".
   - **An input under `-> List[f64]`** gets a second help, "or say that it is only to look at: `-> look`". `look` on a parameter is "a function only looks at what it is given unless it says `mut`", taken out by a sure fix.
-  - **Not yet:** in an interface or a function's type (`ROADMAP.md`).
+  - **Not yet:** in a function's type (`ROADMAP.md`).
+
+  In an interface, as built (Dec 15 2026, told to the user, not reviewed):
+
+  ```
+  HasTrack := interface
+      track(self) -> look List[i64]      # `-> List[i64]` asks for a list of the caller's own
+
+  show(t: mut HasTrack) :=
+      p := t.track()
+      t.refuel()           # error if the interface has it with `self: mut`, and p is used later
+      print(p)
+  ```
+
+  - **Asked for a look, a method may give a look or a new list,** as a function saying `look` may. Asked for `-> List[i64]`, it must give a new one: "`Ship` implements `HasTrack`, but its `track` gives a List[i64] only to look at, not the caller's own", help "if looking is enough, ask for `-> look List[i64]`". The same whether `track` writes its `look` or it is worked out, and for operators.
+  - **In a function taking the interface,** the look may lie anywhere in what it was asked of: "`p` can't change here: it may be inside `t`". A field of another type, `t.fuel = 2`, may change; a `trail: List[i64]` the interface asks for may not change size.
+  - **Told where the function is written,** called or not, also that a name "still looks into" something, which before waited for a call.
+  - **`-> ThisType` and structs with blanks:** `twin(self) := self` copies a `Pair[i64]`, which fits, but only looks at a `Pair[List[i64]]`, which doesn't: told at the call.
+  - **A new `T` of the function's own,** `u := t.twin()` then `return u.track()`, depends on the type: handed over if it can be, else told at the call giving that type.
 - **A new list given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions; it is handed over, no number copied, and is the caller's to change.
 
   ```

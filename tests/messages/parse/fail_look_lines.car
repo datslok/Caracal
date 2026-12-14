@@ -23,7 +23,6 @@ print(look)
 # message at 6: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
 g := look xs[0]
 HasTrack := interface
-    # message at 20: not-built-yet: an interface asking for a look isn't built yet (4)
     track(self) -> look List[f64]
 Ship := struct
     # message at 13: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)

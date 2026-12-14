@@ -1,0 +1,110 @@
+# What an interface's `-> look List[i64]` holds: all of what it is asked of, as it may lie anywhere in it
+# (docs/design/returned-lists.md).
+Looks := interface
+    fuel: i64
+    trail: List[i64]
+    names: List[f64]
+    track(self) -> look List[i64]
+    pick(self, other: ThisType, xs: List[i64]) -> look List[i64]
+    grow(self: mut)
+    twin(self) -> ThisType
+OnlyLooks := interface
+    track(self) -> look List[i64]
+    grow(self: mut)
+
+# What else is asked for may change, unless the look may be it.
+fields(t: mut Looks) :=
+    p := t.track()
+    t.fuel = 2
+    t.names.append(1.0)
+    t.trail[0] = 1
+    # message at 5: looked-into: `p` still looks into `t.trail`, so `t.trail` can't change size here; `p` is used on line 22 (17)
+    # help: do this after the last use of `p`
+    t.trail.append(4)
+    print(p)
+grows(t: mut Looks) :=
+    p := t.track()
+    # message at 5: looked-into: `p` still looks into `t`, and `grow` may change the lists in it here; `p` is used on line 26 (1)
+    # help: do this after the last use of `p`
+    t.grow()
+    print(p)
+growsOnly(t: mut OnlyLooks) :=
+    p := t.track()
+    # message at 5: looked-into: `p` still looks into `t`, and `grow` may change the lists in it here; `p` is used on line 30 (1)
+    # help: do this after the last use of `p`
+    t.grow()
+    print(p)
+before(t: mut OnlyLooks) :=
+    p := t.track()
+    print(p)
+    t.grow()
+others(t: Looks, u: mut Looks) :=
+    xs := [1]
+    p := t.pick(t, xs)
+    u.grow()
+    # message at 5: looked-into: `p` still looks into `xs`, so `xs` can't change size here; `p` is used on line 40 (12)
+    # help: do this after the last use of `p`
+    xs.append(2)
+    print(p)
+replaced(t: Looks) :=
+    u := t.twin()
+    p := u.track()
+    # message at 5: looked-into: `p` still looks into `u`, so `u` can't be replaced here; `p` is used on line 45 (1)
+    # help: do this after the last use of `p`
+    u = t.twin()
+    print(p)
+
+# Through another function, saying what it gives or not.
+given(t: OnlyLooks) := t.track()
+written(t: OnlyLooks) -> look List[i64] := t.track()
+through(t: mut OnlyLooks) :=
+    p := given(t)
+    # message at 5: looked-into: `p` still looks into `t`, and `grow` may change the lists in it here; `p` is used on line 53 (1)
+    # help: do this after the last use of `p`
+    t.grow()
+    print(p)
+throughWritten(t: mut OnlyLooks) :=
+    p := written(t)
+    # message at 5: looked-into: `p` still looks into `t`, and `grow` may change the lists in it here; `p` is used on line 57 (1)
+    # help: do this after the last use of `p`
+    t.grow()
+    print(p)
+Ship := struct
+    fuel: i64
+    points: List[i64]
+    track(self) := self.points
+    grow(self: mut) := self.points.append(1)
+known[T: OnlyLooks](t: T) :=
+    ship := Ship(1, [1])
+    p := given(ship)
+    ship.fuel = 3
+    # message at 5: looked-into: `p` still looks into `ship.points`, so `ship.points` can't change size here; `p` is used on line 68 (21)
+    # help: do this after the last use of `p`
+    ship.points.append(4)
+    print(p, t.track())
+
+# A field asked for is held alone, wherever the struct has it; and a function also called is told once, with no note.
+HasTrail := interface
+    trail: List[i64]
+Boat := struct
+    names: List[i64]
+    fuel: i64
+    trail: List[i64]
+trailOf(t: HasTrail) := t.trail
+inBoat[T: OnlyLooks](t: T) :=
+    boat := Boat([1], 2, [3])
+    p := trailOf(boat)
+    boat.names.append(1)
+    # message at 5: looked-into: `p` still looks into `boat.trail`, so `boat.trail` can't change size here; `p` is used on line 83 (20)
+    # help: do this after the last use of `p`
+    boat.trail.append(2)
+    print(p, t.track())
+called(t: mut OnlyLooks) :=
+    p := t.track()
+    # message at 5: looked-into: `p` still looks into `t`, and `grow` may change the lists in it here; `p` is used on line 87 (1)
+    # help: do this after the last use of `p`
+    t.grow()
+    print(p)
+mine := Ship(1, [1])
+called(mine)
+inBoat(mine)

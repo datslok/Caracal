@@ -1974,10 +1974,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return Operand::broken(unknown());
     }
     if (called.isAsked) {
-        // What an interface asks for, in a body that joins no program: only its type matters.
-        const Type type = *called.writtenReturnType;
-        return type == Type::nothing ? Operand{.kind = OperandKind::nothing}
-                                     : valueOperand(emit({.op = Op::call, .type = type}), type, {});
+        return callAsked(called, arguments.values, callSpan);
     }
     if (called.builds && !leavesDefaultOut) {
         return buildStruct(called, arguments.values, callee.span);
@@ -2028,8 +2025,10 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     // What its result may be: known from its copy, or while that waits for a type, from where it is written.
     const bool writtenOnly = called.builds || (called.returnWritten && !called.returnsLook);
     const std::uint32_t gives = made ? *made : writtenOnly ? 0 : context.copyWhereWritten(callee.id);
-    if (!writtenOnly) {
-        keepForResult(gives, *given, key, passed);
+    std::vector<ListPlace> looksInto;
+    if (!writtenOnly && context.program.types.holdsList(*given)) {
+        looksInto = looksGivenBy(gives, key, *given);
+        keepForResult(looksInto, context.copies[gives].state == BodyState::open, key, passed);
     }
     std::vector<program::InstructionId> values;
     for (std::size_t index = 0; index < passed.size(); ++index) {
@@ -2060,7 +2059,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                             .key = key,
                             .span = callSpan,
                             .given = filled,
-                            .looksInto = writtenOnly ? std::vector<ListPlace>{} : looksGivenBy(gives)};
+                            .looksInto = looksInto};
         if (called.builds) {
             call.key.insert(call.key.begin(), *called.builds);
         }
@@ -2085,7 +2084,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     if (returns == Type::nothing) {
         return {.kind = OperandKind::nothing};
     }
-    return writtenOnly ? valueOperand(result, returns, {}) : resultOf(gives, result, returns, passed, callSpan);
+    return writtenOnly ? valueOperand(result, returns, {})
+                       : resultOf(gives, looksInto, result, returns, passed, callSpan);
 }
 
 } // namespace check

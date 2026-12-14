@@ -92,7 +92,12 @@ BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vec
     }
     if (called.returnWritten) {
         const Type written = context.writtenReturn(called, types).value();
-        return isBroken(written) ? Given{.unknown = context.brokenTypes.causeOf(written)} : Given{.type = written};
+        if (isBroken(written)) {
+            return {.unknown = context.brokenTypes.causeOf(written)};
+        }
+        return {.type = written,
+                .isLook = called.returnsLook && context.mayHoldLists(written),
+                .saysLook = called.returnsLook};
     }
     const bool everyTypeWritten = std::ranges::all_of(called.parameterTypes, &std::optional<Type>::has_value);
     // An uncalled body makes no copy, as at its calls.
@@ -107,7 +112,11 @@ BodyChecker::Given BodyChecker::givenBy(std::uint32_t definition, const std::vec
         return {.needs = made};
     }
     const TypeRead returns = returnTypeOf(*made, types);
-    return returns ? Given{.type = *returns} : Given{.unknown = returns.error()};
+    if (!returns) {
+        return {.unknown = returns.error()};
+    }
+    // One still open, in a function calling itself, may turn out to give one: a call of it is told then (EarlyCall).
+    return {.type = *returns, .isLook = !context.copies[*made].looksInto.empty()};
 }
 
 // Whether `==` compares the two: what `comparison` would accept.
@@ -176,7 +185,27 @@ void BodyChecker::checkGiven(const Given& given, const FunctionInfo& asked, Type
         fit.misfits.push_back(
             {.asked = &asked,
              .why = std::format("{} gives {}, not {}", what, describe(*given.type), describe(wanted))});
+        return;
     }
+    if (given.isLook && !asked.returnsLook) {
+        const std::string type = context.program.types.name(
+            *asked.writtenReturnType, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+        fit.misfits.push_back(
+            {.asked = &asked,
+             .why = std::format("{} gives {} only to look at, not the caller's own", what, describe(*given.type)),
+             .hint = std::format("if looking is enough, ask for `-> look {}`", type),
+             .isOfKind = !given.saysLook && looksOnlyForKind(asked, actual)});
+    }
+}
+
+// Whether giving a look hangs on what the struct's blanks are: `twin(self) := self` copies a `Pair[f64]`, but only
+// looks at a `Pair[List[f64]]`.
+bool BodyChecker::looksOnlyForKind(const FunctionInfo& asked, Type actual) {
+    if (!context.program.types.isStruct(actual) || context.program.types.shape(actual).blankTypes.empty()) {
+        return false;
+    }
+    const Type anyKind = context.functions[context.program.types.shape(actual).definition].builds.value();
+    return !context.program.types.holdsList(context.withThisType(*asked.writtenReturnType, anyKind));
 }
 
 // A struct's field, or a tuple's named part, of exactly the type asked for, as a function may also write it.
@@ -531,7 +560,8 @@ std::expected<void, ErrorCause> BodyChecker::takenByInterface(const Operand& val
         }
         return {};
     }
-    if (const std::optional<ImplementsLine> line = promised(type, interface, value.span)) {
+    const bool isOfKind = std::ranges::all_of(fit.misfits, &Misfit::isOfKind);
+    if (const std::optional<ImplementsLine> line = isOfKind ? std::nullopt : promised(type, interface, value.span)) {
         return std::unexpected(context.implementsReceipt(*line));
     }
     std::vector<diagnostics::Help> helps = misfitHelp(interface, fit.misfits);

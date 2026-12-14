@@ -394,12 +394,14 @@ private:
 /*
  * Once the body is finished: each change that a look's later use forbids, each list used after it was moved or not
  * given back to the caller, and each copy whose changes nothing reads. Only where the body holds no other mistake, as
- * what a mistake left out could be a `return`. Costs nothing in a body with no look, no move and no changed copy; else
- * it grows with the body, walked again for loops inside loops.
+ * what a mistake left out could be a `return`. A function checked where it is written is told the errors too, for every
+ * call at once; a copy's warnings wait for its calls, which know what a `T` is. Costs nothing in a body with no look,
+ * no move and no changed copy; else it grows with the body, walked again for loops inside loops.
  */
 void BodyChecker::checkLooks() {
     const bool anyChange = std::ranges::contains(flowEvents, FlowEvent::Kind::changes, &FlowEvent::kind);
-    if (!anyChange || scratch || context.errorsSoFar() != context.lookErrors) {
+    const bool joinsNoProgram = scratch.has_value();
+    if (!anyChange || (joinsNoProgram && (!copy || uncalledBody)) || context.errorsSoFar() != context.lookErrors) {
         return;
     }
     ChangeFollower follower(body(), flowEvents);
@@ -415,7 +417,7 @@ void BodyChecker::checkLooks() {
             } else if (const auto left = follower.leftWithout.find(change); left != follower.leftWithout.end()) {
                 reportNotRefilled(event, left->second);
             }
-        } else if (use == follower.usedAfter.end() && lost.insert(event.item).second) {
+        } else if (!joinsNoProgram && use == follower.usedAfter.end() && lost.insert(event.item).second) {
             warnLostChange(event);
         }
     }
