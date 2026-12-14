@@ -96,6 +96,7 @@ add_executable(tests
     list_move_test.cpp
     list_mut_parameter_test.cpp
     list_parameter_test.cpp
+    holder_parameter_test.cpp
     list_replace_test.cpp
     change_places_test.cpp
     swap_test.cpp

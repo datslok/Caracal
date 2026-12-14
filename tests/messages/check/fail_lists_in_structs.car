@@ -29,9 +29,7 @@ keeps(mesh: Mesh) :=
     mine := mesh
     print(mine)
 ship := Mesh(1, [1.5])
-# message at 12: not-built-yet: passing a struct holding a list to a function isn't built yet (4)
 print(size(ship))
-# message at 7: not-built-yet: calling a method of a struct holding a list isn't built yet (4)
 print(ship.total())
 # message at 7: not-built-yet: comparing lists isn't built yet (12)
 print(ship == ship)

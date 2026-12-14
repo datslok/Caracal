@@ -1,0 +1,92 @@
+# Looks into a struct or tuple holding lists, given to a function that changes it, and its lists moved out of a `mut`
+# parameter (docs/design/parameters.md): the function may have moved the elements, but not the struct's own fields.
+Point := struct
+    x: i64
+Ship := struct
+    id: i64
+    at: Point = Point(0)
+    points: List[i64] = [1]
+
+    grow(self: mut) := self.points.append(1)
+    store(self: mut, log: mut List[List[i64]]) :=
+        # message at 20: not-refilled: `self.points` is the caller's, so once moved it needs a new list before `store` ends (11)
+        # help: give it one, such as an empty one: `self.points = []`
+        # help: or keep it, and move a copy: `self.points.copy()`
+        # fix maybe: 31 (0) ".copy()"
+        log.append(self.points)
+
+grow(ship: mut Ship) := ship.grow()
+growPair(pair: mut (List[i64], i64)) := pair[0].append(1)
+
+ship := Ship(1)
+ships := [Ship(1), Ship(2)]
+pair := ([1], 2)
+p := mut ship.points[0]
+# message at 1: looked-into: `p` still looks into `ship`, and `grow` may change the lists in it here; `p` is used on line 22 (4)
+# help: do this after the last use of `p`
+ship.grow()
+p = 2
+q := mut ships[0].points[0]
+# message at 6: looked-into: `q` still looks into `ships`, and `grow` may change the lists in it here; `q` is used on line 25 (8)
+# help: do this after the last use of `q`
+grow(ships[1])
+q = 2
+r := mut pair[0][0]
+# message at 10: looked-into: `r` still looks into `pair`, and `growPair` may change the lists in it here; `r` is used on line 28 (4)
+# help: do this after the last use of `r`
+growPair(pair)
+r = 2
+for turn in 1 .. 2:
+    top := mut ship.points[0]
+    # message at 5: looked-into: `top` still looks into `ship`, and `grow` may change the lists in it here; `top` is used on line 32 (4)
+    # help: do this after the last use of `top`
+    ship.grow()
+    top = turn
+# Its own fields and its list stay where they are.
+at := mut ship.at
+points := ship.points
+seen := ships[0]
+ship.grow()
+grow(ships[0])
+at.x = 3
+print(points, seen)
+
+# The caller's, so each needs a new one on every way out.
+store(ship: mut Ship, log: mut List[List[i64]]) :=
+    # message at 16: not-refilled: `ship.points` is the caller's, so once moved it needs a new list before `store` ends (11)
+    # help: give it one, such as an empty one: `ship.points = []`
+    # help: or keep it, and move a copy: `ship.points.copy()`
+    # fix maybe: 27 (0) ".copy()"
+    log.append(ship.points)
+    print(ship.id)
+storeAll(ship: mut Ship, log: mut List[Ship]) -> i64 :=
+    # message at 16: not-refilled: `ship` is the caller's, so once moved it needs a new value before the `return` on line 49 (4)
+    # help: give it one: `ship = ...`
+    # help: or keep it, and move a copy: `ship.copy()`
+    # fix maybe: 20 (0) ".copy()"
+    log.append(ship)
+    if len(log) > 3:
+        return 1
+    ship = Ship(0)
+    return 2
+used(ship: mut Ship, log: mut List[Ship]) :=
+    log.append(ship)
+    # message at 11: used-after-move: `ship` was moved into `log` on line 53, so it can't be used any more (7)
+    # help: to keep both, copy it on line 53: `ship.copy()`
+    # fix maybe: 53:20 (0) ".copy()"
+    print(ship.id)
+    ship = Ship(0)
+handedOn(ship: mut Ship, log: mut List[List[i64]]) :=
+    log.append(ship.points)
+    # message at 5: used-after-move: `ship` is incomplete: `ship.points` was moved into `log` on line 57 (4)
+    # help: to keep both, copy it on line 57: `ship.points.copy()`
+    # fix maybe: 57:27 (0) ".copy()"
+    # help: or give it a new one first: `ship.points = ...`
+    ship.grow()
+    ship.points = []
+partOnly(ship: mut Ship, log: mut List[Ship]) :=
+    log.append(ship)
+    # message at 5: used-after-move: `ship` was moved into `log` on line 61, so it can't be used any more (11)
+    # help: to keep both, copy it on line 61: `ship.copy()`
+    # fix maybe: 61:20 (0) ".copy()"
+    ship.points = []
