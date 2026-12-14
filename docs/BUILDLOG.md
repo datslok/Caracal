@@ -215,3 +215,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `points := ship.points`, `ship.points = []`, `return points` was expected to be an error. It isn't: the name looks at the field, and gives what it holds now.
 - Planted bugs caught: 15 of 15, after three missed got tests, one that crashed the compiler was replaced, and two that changed nothing showed code to take out: a name in a `return` was already noted as used.
 - Tests 5 more, and two message files.
+
+### `random-returned-looks` (Dec 14 2026)
+
+- The random programs give back what they were given, whole or a part: lists, rows, grids, ships, tuples and stacks; picked, found by a loop, changed first, or by a function calling itself. What comes back is printed, looped over, copied, picked by an `if`, or held while what it may be changes.
+- No bug found: 6000 programs print what Python prints, and 12,000 of an earlier version.
+- Planted bugs caught: 10 of 10, by 300 programs each. One got through at first: handing over a struct went wrong in 3 of 4000 programs, as most statements about ships waited for a fleet that was empty. Half now do without it, and 5 of 300 catch it.
+- A plant in what the checker notes about a call's arguments changed no correct program, only which errors are told, so it was replaced by two in the freeing itself.

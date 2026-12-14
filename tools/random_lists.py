@@ -134,6 +134,76 @@ class Maker:
             self.put("rows.append(made(n + 1))")
             self.put("return rows", kept=True)
 
+    # Functions that give back a list they were given, or maybe a new one: picked, by a call of itself or another,
+    # its own handed over, changed first, and a row found by a loop.
+    def put_returning_functions(self):
+        self.put("longer(xs, ys) := if len(xs) > len(ys) then xs else ys",
+                 "def longer(xs, ys): return xs if len(xs) > len(ys) else ys")
+        with self.block("turned(xs, ys, n: i64) :=", "def turned(xs, ys, n):"):
+            with self.block("if n <= 0:"):
+                self.put("return xs", kept=True)
+            self.put("return turned(ys, xs, n - 1)", kept=True)
+        with self.block("orMade(xs: List[i64], n: i64) :=", "def orMade(xs, n):"):
+            with self.block("if len(xs) > n:"):
+                self.put("return xs", kept=True)
+            self.put("own := made(n)")
+            with self.block("for x in own:"):
+                with self.block("if x == 4:"):
+                    self.put("return own")
+                with self.block("if x == 6:"):
+                    self.put("return [x, n]")
+            with self.block("if n % 3 == 1:"):
+                self.put("return orMade(xs, n - 1)")
+            self.put("best := longer(own, xs)")
+            self.put("return best", kept=True)
+        # Calls itself before any `return` says an input comes back, with a list of its own.
+        with self.block("early(xs: List[i64], n: i64) :=", "def early(xs, n):"):
+            with self.block("if n <= 0:"):
+                self.put("return [n]")
+            with self.block("if n > 1:"):
+                self.put("mine := [n, n]")
+                self.put("return early(mine, n - 2)")
+            self.put("return xs", kept=True)
+        with self.block("grown(xs: mut List[i64], n: i64) :=", "def grown(xs, n):"):
+            self.put("grow(xs, n)")
+            self.put("return xs", kept=True)
+        self.put("rowAt(rows, i) := rows[i]", "def rowAt(rows, i): return rows[i]")
+        with self.block("firstLong(rows: List[List[i64]], n: i64) :=", "def firstLong(rows, n):"):
+            with self.block("for row in rows:"):
+                with self.block("if len(row) >= n:"):
+                    self.put("return row")
+            self.put("return [n]", kept=True)
+
+    # What one of `calls` gives, which may be what it was given: read at once, looped over, or held.
+    def use_returned(self, measured, calls, changes, numbers=False):
+        kind = self.random.choice(["print", "loop", "hold", "hold", "pick", "pick"])
+        call, back = self.random.choice(calls), self.new_name("back")
+        if kind == "print":
+            self.put(f"print({call}, {self.random.choice(calls)})")
+        elif kind == "loop" and numbers:
+            x = self.new_name("x")
+            with self.block(f"for {x} in {call}:"):
+                self.put(f"if {x} == {self.digit()}: {self.random.choice(['break', 'continue', self.give()])}")
+                self.put(f"print({x})")
+        else:
+            if kind == "pick":
+                self.name_picked(measured, back, lambda: self.random.choice(calls))
+            else:
+                self.put(f"{back} := {call}")
+            self.hold(measured, back, changes)
+
+    # Read again after changes a look allows, which show through it as through Python's name.
+    def hold(self, measured, back, changes):
+        # Left out, what the call made is freed where it was named.
+        if self.chance(0.1):
+            return
+        self.put(f"print({back})")
+        for change in self.random.sample(changes, self.random.randint(0, len(changes))):
+            self.put(change)
+        if self.chance(0.2):
+            self.leave_on(measured)
+        self.put(f"print({back})")
+
     def new_name(self, start):
         self.names += 1
         return f"{start}{self.names}"
@@ -270,13 +340,14 @@ class Maker:
 class ListMaker(Maker):
     GIVEN = ["a", "b", "c"]
     KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "picked",
-             "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "branch", "branch",
-             "count_up", "repeat", "leave"]
+             "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned", "returned",
+             "returned", "branch", "branch", "count_up", "repeat", "leave"]
 
     def make(self):
         self.put_looking_functions()
         self.put_changing_functions()
         self.put_giving_functions()
+        self.put_returning_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -341,6 +412,25 @@ class ListMaker(Maker):
             f"{y} = [total({x}), total({x}, {n})]",
         ]))
 
+    # The third list is in none of the calls, so it may change in any way.
+    def returned(self):
+        x, y, z = self.random.sample("abc", 3)
+        n = self.digit()
+        changes = [f"if len({x}) > 0: {x}[0] = {n}", f"if len({y}) > 0: {y}[0] += 1", f"{z}.append({n})",
+                   f"{z} = [{n}]", f"grow({z}, {n})"]
+        if self.chance(0.2):
+            back = self.new_name("back")
+            self.put(f"{back} := grown({x}, {n})")
+            self.hold(z, back, changes)
+            return
+        calls = [f"longer({x}, {y})", f"longer({x}, [{n}, 1])", f"longer(made({n}), {y})", f"orMade({x}, {n})",
+                 f"turned({x}, {y}, {n % 4})", f"longer({x}, orMade({y}, {n}))", f"orMade(longer({x}, {y}), {n})",
+                 f"early({x}, {n})"]
+        if self.chance(0.2):
+            self.put(f"{self.any_list()} = {self.random.choice(calls)}.copy()")
+            return
+        self.use_returned(z, calls, changes, numbers=True)
+
     def local(self):
         x, y = self.two_lists()
         t = self.new_name("t")
@@ -388,13 +478,14 @@ class GridMaker(Maker):
              "long_row", "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
              "move", "swap", "swap_rows", "swap_rows", "clear", "new", "show", "show", "show_aligned", "change_list",
              "cell", "row_in_literal", "read_literal",
-             "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "branch", "count_up",
-             "repeat", "leave"]
+             "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned_row",
+             "returned_row", "returned_row", "returned_grid", "returned_grid", "branch", "count_up", "repeat", "leave"]
 
     def make(self):
         self.put_looking_functions()
         self.put_changing_functions()
         self.put_giving_functions()
+        self.put_returning_functions()
         self.put("trade(a: mut i64, b: mut i64) := a, b = b, a", "pass")
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("g := [[n, 2], [3]]")
@@ -777,6 +868,41 @@ class GridMaker(Maker):
             self.put(f"widen({g}, {n})")
             self.put(f"print({g}[0], len({g}))")
 
+    # A row given back by a call given its grid, or the row itself.
+    def returned_row(self):
+        g, h, i, n = self.grid(), self.grid(), self.digit() % 3, self.digit()
+        a, b = self.random.sample("ab", 2)
+        changes = [f"if len({g}[{i}]) > 0: {g}[{i}][0] = {n}", f"if len({a}) > 0: {a}[0] += 1", f"{b}.append({n})",
+                   f"{b} = [{n}]"]
+        with self.block(f"if len({g}) > {i} and len({h}) > 0:"):
+            if self.chance(0.2):
+                back = self.new_name("back")
+                self.put(f"{back} := grown({g}[{i}], {n})")
+                self.hold(b, back, changes)
+                return
+            calls = [f"rowAt({g}, {i})", f"longer({g}[{i}], {a})", f"longer(rowAt({g}, {i}), rowAt({h}, 0))",
+                     f"firstLong({g}, {n % 4})", f"firstLong(longer({g}, {h}), {n % 4})",
+                     f"firstLong(madeRows({n}), {n % 4})", f"rowAt(madeRows({n}), 1)", f"orMade(rowAt({g}, {i}), {n})",
+                     f"turned({a}, {g}[{i}], {n % 4})", f"rowAt(turned({g}, {h}, 2), {i})",
+                     f"early({g}[{i}], {n})"]
+            if self.chance(0.2):
+                self.put(self.random.choice([f"addAll({b}, {self.random.choice(calls)})",
+                                             f"{a} = {self.random.choice(calls)}.copy()",
+                                             f"{g}[{i}] = {self.random.choice(calls)}.copy()"]))
+                return
+            self.use_returned(b, calls, changes, numbers=True)
+
+    # A whole grid given back: its rows may change in size too, as the look is at the places they lie.
+    def returned_grid(self):
+        g, h, a, n = self.grid(), self.grid(), self.row(), self.digit()
+        calls = [f"longer({g}, {h})", f"turned({g}, {h}, {n % 4})", f"longer({g}, madeRows({n}))",
+                 f"longer(longer({g}, {h}), [[{n}]])"]
+        if self.chance(0.2):
+            self.put(f"{g} = {calls[0]}.copy()", f"{g} = [list(row) for row in {calls[0]}]")
+            return
+        self.use_returned(a, calls, [f"if len({g}) > 0: {g}[0].append({n})", f"{a}.append({n})",
+                                     f"if len({h}) > 0: {h}[0].clear()"])
+
     def read_literal(self):
         a, b = self.random.sample("ab", 2)
         self.put(f"print(len([{a}.copy(), {b}.copy()][1]), [[{self.digit()}], {a}.copy()][0])")
@@ -814,7 +940,9 @@ class HolderMaker(Maker):
              "pass_on", "pass_on", "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
              "keep_choice", "give_to_change", "give_to_change", "give_ship", "give_ship", "give_two_ships", "branch",
              "count_up", "repeat", "leave", "use_stack", "use_stack", "use_stacks",
-             "waiting_stack", "waiting_stack", "given_back", "given_back", "given_back"]
+             "waiting_stack", "waiting_stack", "given_back", "given_back", "given_back", "returned_ship",
+             "returned_ship", "returned_ship", "returned_points", "returned_points", "returned_points", "returned_pair",
+             "returned_stack"]
 
     def make(self):
         with self.block("Stack[T] := struct", "if True:"):
@@ -826,6 +954,7 @@ class HolderMaker(Maker):
                 self.put(field_line, "pass")
             self.put("weight(self) -> i64 := weigh(self)", "pass")
             self.put("load(self: mut, n: i64) -> i64 := refit(self, n)", "pass")
+            self.put("track(self) := self.points", "pass")
         self.put_looking_functions()
         with self.block("allPoints(ships: List[Ship]) -> i64 :=", "def allPoints(ships):"):
             self.put("added := 0")
@@ -847,6 +976,8 @@ class HolderMaker(Maker):
         self.put_ship_functions()
         self.put_stack_functions()
         self.put_holder_giving_functions()
+        self.put_returning_functions()
+        self.put_holder_returning_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -939,6 +1070,119 @@ class HolderMaker(Maker):
             self.put("return pile", kept=True)
         with self.block("madeFleet(n: i64) -> List[Ship] :=", "def madeFleet(n):"):
             self.put("return [madeShip(n), madeShip(n + 1)]", kept=True)
+
+    # Functions that give back a ship, a tuple or a stack they were given, a part of one, or maybe one of their own.
+    def put_holder_returning_functions(self):
+        self.put("lighter(one, two) := if one.id < two.id then one else two",
+                 "def lighter(one, two): return one if one.id < two.id else two")
+        with self.block("shipOr(ship: Ship, n: i64) :=", "def shipOr(ship, n):"):
+            with self.block("if ship.id > n:"):
+                self.put("return ship", kept=True)
+            self.put("own := madeShip(n)")
+            with self.block("if n % 3 == 0:"):
+                self.put("return Ship(n, [n])")
+            with self.block("if n % 3 == 1:"):
+                # Either may be the lighter, so its own is handed over on some calls only.
+                self.put("own.id = ship.id - (n % 2)")
+                self.put("return lighter(own, ship)")
+            self.put("own.points.append(n)")
+            self.put("return own", kept=True)
+        with self.block("earlyShip(ship: Ship, n: i64) :=", "def earlyShip(ship, n):"):
+            with self.block("if n <= 0:"):
+                self.put("return Ship(n, [n])")
+            with self.block("if n > 1:"):
+                self.put("mine := Ship(n, [n, n], [[n]])")
+                self.put("return earlyShip(mine, n - 2)")
+            self.put("return ship", kept=True)
+        with self.block("refitted(ship: mut Ship, n: i64) :=", "def refitted(ship, n):"):
+            self.put("refit(ship, n)")
+            self.put("return ship", kept=True)
+        with self.block("found(ships: List[Ship], n: i64) :=", "def found(ships, n):"):
+            with self.block("for ship in ships:"):
+                with self.block("if ship.id == n:"):
+                    self.put("return ship")
+            with self.block("if n % 2 == 0:"):
+                self.put("return Ship(n, [n])")
+            self.put("return ships[0]", kept=True)
+        self.put("pointsOf(ship) := ship.points", "def pointsOf(ship): return ship.points")
+        with self.block("eitherPoints(ship: Ship, n: i64) :=", "def eitherPoints(ship, n):"):
+            self.put("own := madeShip(n)")
+            with self.block("if n % 3 == 0:"):
+                self.put("return longer(own.points, ship.points)")
+            self.put("return if n > 4 then own.points else ship.points",
+                     "return own.points if n > 4 else ship.points", kept=True)
+        with self.block("rowOf(ship: Ship, n: i64) :=", "def rowOf(ship, n):"):
+            with self.block("for row in ship.rows:"):
+                with self.block("if len(row) > n:"):
+                    self.put("return row")
+            self.put("return ship.points", kept=True)
+        self.put("longerPair(p, q) := if len(p[0]) > len(q[0]) then p else q",
+                 "def longerPair(p, q): return p if len(p[0]) > len(q[0]) else q")
+        self.put("firstOf(p) := p[0]", "def firstOf(p): return p[0]")
+        self.put("taller[T](one: Stack[T], two: Stack[T]) := if one.size() > two.size() then one else two",
+                 "def taller(one, two): return one if one.size() > two.size() else two")
+        self.put("itemsOf(pile) := pile.items", "def itemsOf(pile): return pile.items")
+
+    # The fleet is often empty, so half the statements do without it: its lines are left out.
+    @contextlib.contextmanager
+    def with_fleet_or_not(self, i):
+        if self.chance(0.5):
+            with self.in_fleet(i):
+                yield lambda lines: lines
+        else:
+            yield lambda lines: [line for line in lines if "fleet" not in line]
+
+    # A look at a whole ship lets its lists change in size, and be replaced.
+    def returned_ship(self):
+        (s, u), i, n = self.random.sample("su", 2), self.digit() % 3, self.digit()
+        changes = [f"{s}.id = {n}", f"{s}.points.append({n})", f"{s}.points = [{n}]", f"{u}.rows = [[{n}]]",
+                   f"fleet[{i}].points.append({n})", f"fleet[{i}].id = {n}", f"fleet[{i}].rows = []", f"k.push({n})"]
+        with self.with_fleet_or_not(i) as usable:
+            if self.chance(0.2):
+                back = self.new_name("back")
+                self.put(f"{back} := refitted({self.random.choice(usable([s, f'fleet[{i}]']))}, {n})")
+                self.hold(self.row(), back, usable(changes))
+                return
+            calls = [f"lighter({s}, {u})", f"lighter({s}, fleet[{i}])", f"shipOr({s}, {n})", f"shipOr(fleet[{i}], {n})",
+                     f"found(fleet, {n})", f"lighter(found(fleet, {n}), {u})", f"lighter(madeShip({n}), {s})",
+                     f"found(madeFleet({n}), {n})", f"rowAt(fleet, {i})", f"turned({s}, {u}, {n % 4})",
+                     f"shipOr({s}, 7)", f"earlyShip({s}, {n})", f"earlyShip({s}, 3)", f"earlyShip(fleet[{i}], {n % 2})"]
+            if self.chance(0.2):
+                kept = self.random.choice(usable([s, f"fleet[{i}]"]))
+                self.put(f"{kept} = {self.random.choice(usable(calls))}.copy()")
+                return
+            self.use_returned(self.row(), usable(calls), usable(changes))
+
+    # A look at a list inside lets the rest of the ship change, and the list's elements.
+    def returned_points(self):
+        (s, u), i, n = self.random.sample("su", 2), self.digit() % 3, self.digit()
+        a, b = self.random.sample("ab", 2)
+        with self.with_fleet_or_not(i) as usable:
+            calls = usable([f"pointsOf({s})", f"{s}.track()", f"longer({s}.points, {u}.points)",
+                            f"eitherPoints({s}, {n})",
+                            f"rowOf({s}, {n % 4})", f"pointsOf(found(fleet, {n}))", f"pointsOf(lighter({s}, {u}))",
+                            f"lighter({s}, {u}).points", f"longer({a}, fleet[{i}].points)",
+                            f"longer(firstOf(p), {a})", f"pointsOf(madeShip({n}))",
+                            f"longer(itemsOf(k), pointsOf({s}))", f"orMade(fleet[{i}].track(), {n})"])
+            if self.chance(0.2):
+                self.put(self.random.choice([f"addAll({b}, {self.random.choice(calls)})",
+                                             f"{s}.points = {self.random.choice(calls)}.copy()"]))
+                return
+            self.use_returned(b, calls, usable([
+                f"{s}.id = {n}", f"fleet[{i}].id = {n}", f"if len({s}.points) > 0: {s}.points[0] = {n}", f"p[1] = {n}",
+                f"if len({a}) > 0: {a}[0] += 1", f"{b}.append({n})", f"stacks = [Stack([{n}])]"]), numbers=True)
+
+    def returned_pair(self):
+        n = self.digit()
+        calls = [f"longerPair(p, madePair({n}))", f"longerPair(madePair({n}), p)", f"turned(p, madePair({n}), {n % 4})"]
+        self.use_returned(self.row(), calls, [f"p[1] = {n}", f"p[0].append({n})", f"p[0] = [{n}]"])
+
+    def returned_stack(self):
+        n = self.digit()
+        with self.block("if len(stacks) > 0:"):
+            calls = [f"taller(k, madeStack({n}))", "taller(k, stacks[0])", f"taller(Stack([{n}, 1]), stacks[0])",
+                     "rowAt(stacks, 0)"]
+            self.use_returned(self.row(), calls, [f"k.push({n})", f"k.items = [{n}]", f"stacks[0].push({n})"])
 
     def given_back(self):
         n, s, a, name = self.digit(), self.ship(), self.row(), self.new_name("given")

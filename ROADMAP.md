@@ -552,7 +552,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Tests: the runs, on the checked heap, types as narrow as `u8`; the mistakes to tell
             - [x] Handed over whole; written numbers and `Stack()` waiting for what another `return` says
             - [x] The random programs make them
-        - [ ] An input given back as a look, worked out; its inputs held until the look's last use
+        - [x] An input given back as a look, worked out; its inputs held until the look's last use
             - [x] Decided: an input on one path, a new list on another, is a look too (returned-lists.md)
             - [x] Whole lists, by functions, methods and unnamed functions: `returned-looks`
             - [x] Structs and tuples holding lists, looked at where they lie: `returned-holder-looks`
@@ -563,7 +563,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] A part of an input, `ship.points` or `grid[0]`: `returned-parts`
                 - [x] Tests: fields, elements, loops, recursion, beside a part of the function's own; the messages
                 - [x] The checker, and the code: only that part is held by the caller
-            - [ ] The random programs make them
+            - [x] The random programs make them, and parts of them: `random-returned-looks`
         - [ ] `-> look List[f64]` written, in interfaces too; `look` a keyword (names.md, the syntax sheet)
         - [ ] `keep` on a parameter, stored or given back (parameters.md)
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
