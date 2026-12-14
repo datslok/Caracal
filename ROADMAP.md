@@ -500,15 +500,26 @@ The top open step is the next one; a change of order is made here first (the use
         - [ ] The random programs make both
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
         - [ ] The overlap check for a list beside what lies in it, `f(ps, ps[0])`
+        - [ ] Decide first: the overlap check inside one call's arguments, `f(a, grow(a))`
         - [ ] Decide first: may a list be moved out of a `mut` parameter, if it gets a new one before the end
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)
         - [ ] Decide first: a function giving back one of its inputs when it is big, `biggest(a, b)`
+    - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
+        - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements
+        - [ ] Decide first: the overlap rule for a window beside its list
+        - [ ] Decide: a function giving back a window into its input, `row(grid, i)`
+    - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
+        - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
+        - [ ] Decide: the function comparing two tuples whatever their names, its name, nested ones (tuples.md)
     - [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first
     - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
         - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)
         - [ ] Decide: may a function change a variable it captured, and how the overlap rule sees it
+        - [ ] Decide: what holds a function that owns a list it captured: moved or copied (memory.md)
+    - [ ] Every "isn't built yet" the compiler says read one by one: each on a step here, or asked about
 - [ ] Random numbers: the generator, its seed, fixing it in a test; researched, then decided (the user's choice, Dec 12 2026)
+    - [ ] Decide first: the bit operators, `& | ~ << >>`, and exclusive or, which generators are made of
 - [ ] The milestone: the particle box in `examples/`, the leak report empty (heap.md)
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
@@ -519,12 +530,25 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] Decided: mimalloc, fetched and pinned, may go into the benchmark, never into Caracal: `decide-mimalloc-benchmark`
     - [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
 - [ ] Threads and parallel loops, before `shared`, whose count they shape; researched first (the user's choice, Dec 12 2026)
+    - [ ] Decide: the allocator with threads, three ways known ([ALLOCATOR.md](docs/research/ALLOCATOR.md))
 - [ ] `shared` and `weak`; arenas (memory.md)
     - [ ] Decide first: what `shared` may change while two names hold one object
+    - [ ] Decide first: a struct with a `shared` field, copied in silence or big (memory.md)
+    - [ ] Decide first: a "nothing" value, which a `weak` name gives once its object is gone (names.md)
+    - [ ] Decide: a list of mixed types, `List[HasArea]` (STRUCTS.md)
 - [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
+    - [ ] Decide: a printed number's format: an exponent asked for, numbers inside text (numbers.md)
+    - [ ] Decide: a struct's own way of printing, and whether `use` lends it (embedding.md)
 - [ ] Complex numbers and quaternions, small vectors and matrices for games; researched, then decided (DESIGN.md "Still open")
     - [ ] Defining `@`, with matrices
+- [ ] Small questions no other step needs, one at a time (DESIGN.md "Still open")
+    - [ ] Decide: the first value of `if c then a else b` settling a function's type, as a `return` does
+    - [ ] Decide: `->` between true or false and numbers, `n -> bool`
+    - [ ] Decide: a function ending by calling itself endlessly, which hangs at `-O2`
+    - [ ] Decide: a field's type taken from its default, `mass := 1.0` (STRUCTS.md)
+    - [ ] Decide: unpacking a tuple by name; parameters given only by name or only by position
 - [ ] `caracal check`: the messages without building or running (building.md)
+    - [ ] Decide: whether a program found in the cache gives its warnings again (command-line.md)
 - [ ] The docs' Caracal examples pass `caracal check`, their code blocks marked ```` ```car ````
 - [ ] GitHub colours `.car` files as Python, one `.gitattributes` line (Linguist; *from memory*, check first)
 
@@ -535,11 +559,17 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 - [ ] A type's own cleanup at its block's end (memory.md), with the first type needing it (the user's choice, Dec 12 2026)
     - [ ] Decide first: files and GPU handles, never copied; how cleanup is written; a `close()` that can fail
 - [ ] `try` and `raises`, `import`, `test` blocks, scripts against projects
+    - [ ] Decide first: a project's settings file, its name and format (modules.md)
+    - [ ] Decide: a warning for a public function without `-> T` in a project
 - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (interfaces.md)
 - [ ] `assert`, stopping with the call stack (errors.md, tests.md)
 - [ ] A project's layers, checked by the compiler (modules.md)
 - [ ] Looping over a struct's fields while compiling, `fieldsOf` (structs.md)
 - [ ] The formatter (syntax.md, names.md)
+    - [ ] Decide first: a comma after the last argument, `f(a, b,)`
+    - [ ] Decide first: whether `:=`, `=` or a comma may end a line that goes on (lines.md)
+    - [ ] Decide first: `√x` without brackets (names.md)
+    - [ ] Decide first: whether "needs brackets" shows the user's own code or letters (syntax.md)
 - [ ] Debug files, DWARF or PDB, to step through Caracal lines in a debugger (building.md, errors.md)
 - [ ] Basic editor support: highlighting, `\theta` + Tab
 - [ ] Compile time as a timeline file for the browser, LLVM's own profiler ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md))
@@ -550,6 +580,10 @@ Milestone: the README's pendulum and the heat equation run, their speed measured
 
 - [ ] The order `sum` adds in: strict, fixed lanes or free; researched, then decided (the user's choice, Dec 12 2026)
 - [ ] Whole-array maths, broadcasting, fusion and its three rules, `@`
+    - [ ] Decide first: the grid `d[i, j]`, its type's name and how it prints (lists.md, list-printing.md)
+    - [ ] Decide first: large arrays of a fixed size, whether there are any, and if so moved or copied (memory.md)
+    - [ ] Decide: a decimal range by its number of points, numpy's `linspace` (arrays.md)
+    - [ ] Decide: a pipe, `data |> clip(0, 1) |> smooth(3)`, once real chains show the need
 - [ ] The rest of the everyday maths functions, built in: `exp`, `log`, `tan`, `abs`, `min`, `max` and their like (maths.md)
 - [ ] Linear algebra, FFT, ODE solvers: ours, C's or Python's; researched first (the user's choice, Dec 12 2026)
 
@@ -579,11 +613,14 @@ Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 
 - [ ] Calling C researched and decided first: Vulkan through NVIDIA's driver, for ClowderOS's apps and compositor
 - [ ] The rest of files; dictionaries, sets (syntax.md); Linux system calls; ClowderOS
+    - [ ] Decide first: hashing a struct by itself, for dictionary keys (STRUCTS.md)
 - [ ] The call stack's walker on Linux and ClowderOS: `.eh_frame` read by us, or frame pointers; researched first
 
 ## Later and optional
 
-- Units of measure; one source for CPU and GPU; a Python bridge; self-hosting
+- Units of measure; decide first: new units, units in parameter types, angles (numbers.md)
+- One source for CPU and GPU; decide first: how a GPU call is spelled (building.md)
+- A Python bridge; self-hosting
 - Our own correctly rounded `pow`, `sin`, `cos`, `exp`, `log`, swapped in once equal to LLVM libc's bit for bit, and as fast; `x^k` exact past 2⁵³ too (powers.md)
 - A `writing-caracal` skill for deeper detail than the cheat sheet, once the language needs it (the user's idea)
 - Our own back end, only if a fast linker and LLVM's quickest mode aren't fast enough (Zig and Odin: years of work)

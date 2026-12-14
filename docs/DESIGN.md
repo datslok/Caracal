@@ -65,42 +65,64 @@ It has three jobs, and every decision is weighed against all three:
 
 ## Still open
 
-To decide, roughly in this order:
+Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the step that needs it, in the same order as here. A new one gets its line there the same day.
 
-- **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), each on the roadmap at the step that needs it, with these holes found in the decided rules (Dec 8 2026):
-  - "Big" is defined by lists, dictionaries, sets and text, so a struct holding only a file handle would be copied silently and closed twice; `shared` fields, functions that own what they captured, tuples holding lists and large fixed-size arrays aren't placed
-  - `biggest(a, b) := if a > b then a else b` gives back a borrow when `a` and `b` are text
-  - The `mut` overlap rule covers one call's parameters only: not what a function value captured, two `shared` names of one object, a window beside its list, or `f(a, grow(a))`; with LLVM's `noalias` each would be a wrong program
-  - "Never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
-- **Structs' open questions** ([research](research/STRUCTS.md), its last section), in phase 4, with what the decided rules don't fit yet (Dec 8 2026):
-  - With `use`, lent methods count for interfaces (the user's choice, Dec 9 2026); whether a hook the language calls, custom printing first, is lent too, decided with that hook ([embedding](design/embedding.md))
-- **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them; what is an error until then: [functions as values](design/function-values.md)
-- Whether the first value of `if c then a else b` settles a function's type as a `return` above a call of itself does, so `fact(n) := if n < 2 then 1 else (n * fact(n - 1))` needs no `-> i64` ([functions](design/functions.md)); until decided it does
-- Whether `:=` of a variable, `=` or a comma may end a line that goes on without brackets ([lines](design/lines.md)); until decided an error
-- A pipe, `data |> clip(0, 1) |> smooth(3)` meaning `smooth(clip(data, 0, 1), 3)`, for chains of plain functions: weighed once lists give real chains ([research](research/METHOD_CALL_SYNTAX.md))
-- `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
-- What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built
-- A function that ends by calling itself, endlessly: at `-O2` LLVM makes it a loop, which hangs instead of running out of stack ([building](design/building.md))
-- The bit operators (`& | ~ << >>`) and how exclusive or is written, as `^` is a power
-- A comma after the last argument (`f(a, b,)`, Python allows it, handy when a call spans lines); until decided an error
-- Units of measure, for when they are built: new units, units in parameter types, angles
-- Calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
-- A project's settings file: its name and format
-- Complex numbers and quaternions (the user's ask, Dec 4 2026): their notation (`3 + 4i` clashes with `i` the loop variable; Julia writes `im`, Python `4j`), types, `f32` forms for games, their maths and powers; small vectors and matrices (`vec3`, `mat4`) beside them. A real `^` stays real: `(-8.0)^(1/3)` is `nan`, a complex base asks for a complex root (Julia's way); phase 4, researched first
-- Formatting a printed number: asking for an exponent ([numbers](design/numbers.md)), numbers inside text, with text in phase 4; "easy" (the user's ask, Dec 2 2026)
-- `->` between true or false and numbers (`(a < b) -> i64`, `n -> bool`): C and Python allow it, Rust only bool to number *(from memory)*; until decided it is `cant-convert`
-- `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); phase 4, with sorting, lists and arrays
-- Whether an empty slice still checks its ends lie inside the array (`u[7 .. 6]` on five elements): Python never checks a slice's ends, Julia lets any empty one through *(from memory)*; phase 4, with lists ([intervals](design/intervals.md))
-- A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects
-- Smaller ones kept in their topic files: a "nothing" value ([names](design/names.md)); the GPU call's spelling ([building](design/building.md))
-- The function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))
-- Smaller ones from the number rules ([research](research/NUMBER_RULES.md)), for when they're built: unpacking a tuple by name (Julia's `(; high, low) = r`); Python's `/` and `*` marking parameters only unnamed or only named; whether a function passed as a value keeps its defaults (C++ and Swift drop them); a decimal range by its number of points (numpy's `linspace`)
-- A function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([memory](design/memory.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))
-- From an outside review of the roadmap, each researched at its own step there (the user's choice, Dec 12 2026):
-  - Threads, parallel loops and tasks, before `shared`: whether its count must be safe between threads, which is slower, follows from them
-  - Random numbers: which generator, the same seed every run or the clock's, one per thread or not, how a test fixes the seed
-  - The order `sum` adds an array in: left to right, in lanes of a fixed order (repeats exactly, but its last digits may differ from left to right's), or free
-  - Where linear algebra, FFT and ODE solvers come from: our own, calling C (LAPACK), or the Python bridge
-  - Reading CSV and perhaps `.npy` files before plotting
-- How a type's own cleanup is written ([memory](design/memory.md) decides when it runs)
-- The allocator with threads, decided with concurrency (the user's choice, Dec 12 2026; until then the allocator gets nothing beyond what lists need, heap.md): Zig's shared slots, mimalloc's per-thread heaps with a per-chunk list for other threads' frees (which the per-chunk lists leave room for), or snmalloc's messages ([research](research/ALLOCATOR.md))
+### Phase 4: lists, slices and functions as values
+
+- **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), with these holes found in the decided rules (Dec 8 2026):
+  - *Lists returned:* `biggest(a, b) := if a > b then a else b` gives back a borrow when `a` and `b` are big, text or lists
+  - *Lists passed, slices, functions as values, `shared`:* the `mut` overlap rule covers one call's parameters only: not `f(a, grow(a))`, a window beside its list, what a function value captured, or two `shared` names of one object; with LLVM's `noalias` each would be a wrong program
+  - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
+  - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
+  - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
+- *Slices:* whether an empty slice still checks its ends lie inside the array (`u[7 .. 6]` on five elements): Python never checks a slice's ends, Julia lets any empty one through *(from memory)* ([intervals](design/intervals.md))
+- *Slices:* a function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([memory](design/memory.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))
+- *Comparing and sorting:* `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); lists and arrays alike
+- *Comparing and sorting:* the function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))
+- **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them); what is an error until then: [functions as values](design/function-values.md)
+
+### Phase 4: after lists
+
+Those marked † come from an outside review of the roadmap, each researched at its own step (the user's choice, Dec 12 2026).
+
+- *Random numbers:* † which generator, the same seed every run or the clock's, one per thread or not, how a test fixes the seed
+- *Random numbers:* the bit operators (`& | ~ << >>`) and how exclusive or is written, as `^` is a power
+- *Threads:* † threads, parallel loops and tasks, before `shared`: whether its count must be safe between threads, which is slower, follows from them
+- *Threads:* the allocator with threads, decided with concurrency (the user's choice, Dec 12 2026; until then the allocator gets nothing beyond what lists need, heap.md): Zig's shared slots, mimalloc's per-thread heaps with a per-chunk list for other threads' frees (which the per-chunk lists leave room for), or snmalloc's messages ([research](research/ALLOCATOR.md))
+- *`weak`:* a "nothing" value ([names](design/names.md)), which a `weak` name needs once its object is gone
+- *`shared`:* a list of mixed types, `List[HasArea]` as in Go, or a word marking the cost, as Swift's `any` ([research](research/STRUCTS.md))
+- *Text:* formatting a printed number: asking for an exponent ([numbers](design/numbers.md)), numbers inside text; "easy" (the user's ask, Dec 2 2026)
+- *Text:* a struct's own way of printing, and whether `use` lends such a hook, as it lends methods for interfaces (the user's choice, Dec 9 2026) ([embedding](design/embedding.md))
+- *Complex numbers* and quaternions (the user's ask, Dec 4 2026): their notation (`3 + 4i` clashes with `i` the loop variable; Julia writes `im`, Python `4j`), types, `f32` forms for games, their maths and powers; small vectors and matrices (`vec3`, `mat4`) beside them. A real `^` stays real: `(-8.0)^(1/3)` is `nan`, a complex base asks for a complex root (Julia's way); researched first
+- *Small questions,* which no other step needs:
+  - Whether the first value of `if c then a else b` settles a function's type as a `return` above a call of itself does, so `fact(n) := if n < 2 then 1 else (n * fact(n - 1))` needs no `-> i64` ([functions](design/functions.md)); until decided it does
+  - `->` between true or false and numbers (`(a < b) -> i64`, `n -> bool`): C and Python allow it, Rust only bool to number *(from memory)*; until decided it is `cant-convert`
+  - A function that ends by calling itself, endlessly: at `-O2` LLVM makes it a loop, which hangs instead of running out of stack ([building](design/building.md))
+  - A field's type from its default, `mass := 1.0`, or always written ([research](research/STRUCTS.md))
+  - Unpacking a tuple by name (Julia's `(; high, low) = r`); Python's `/` and `*` marking parameters only unnamed or only named ([research](research/NUMBER_RULES.md))
+- *`caracal check`:* whether a program found in the cache gives its warnings again, as Cargo does *(from memory)*; until decided it gives none ([how](architecture/command-line.md))
+
+### Phase 5: errors, modules and tests
+
+- *A type's own cleanup:* how it is written ([memory](design/memory.md) decides when it runs)
+- *Projects:* a project's settings file: its name and format
+- *Projects:* a warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out
+- *`private`:* whether a struct with a private field can be built from another file, and whether printing shows it ([research](research/STRUCTS.md))
+- *The formatter,* which writes these:
+  - A comma after the last argument (`f(a, b,)`, Python allows it, handy when a call spans lines); until decided an error
+  - Whether `:=` of a variable, `=` or a comma may end a line that goes on without brackets ([lines](design/lines.md)); until decided an error
+  - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
+  - What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built
+
+### Phase 6 and later
+
+- *Arrays:* the maths grid `d[i, j]`: its type's name, and whether it always prints as a table ([lists](design/lists.md), [printing](design/list-printing.md))
+- *Arrays:* a decimal range by its number of points (numpy's `linspace`) ([research](research/NUMBER_RULES.md))
+- *Arrays:* a pipe, `data |> clip(0, 1) |> smooth(3)` meaning `smooth(clip(data, 0, 1), 3)`, for chains of plain functions: weighed once lists give real chains ([research](research/METHOD_CALL_SYNTAX.md))
+- *Arrays:* † the order `sum` adds an array in: left to right, in lanes of a fixed order (repeats exactly, but its last digits may differ from left to right's), or free
+- *Arrays:* † where linear algebra, FFT and ODE solvers come from: our own, calling C (LAPACK), or the Python bridge
+- *Plotting:* † reading CSV and perhaps `.npy` files before it
+- *Standard library:* calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
+- *Dictionaries:* whether every struct hashes by itself, as it compares and prints ([research](research/STRUCTS.md))
+- *Units of measure:* new units, units in parameter types, angles ([numbers](design/numbers.md))
+- *One source for CPU and GPU:* the GPU call's spelling ([building](design/building.md))
