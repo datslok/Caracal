@@ -516,7 +516,8 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Put in something then changed, `(xs, grow(xs))`: an error, as `show(xs, grow(xs))` is: `changed-before-kept`
             - [x] Given a new list, `ps = next`; two traded, `a, b = b, a`: `mut-new-list`
                 - [x] Tests: the runs, on the checked heap; the messages; the random programs
-            - [ ] Moved out and refilled, `log.append(batch)` then `batch = []`
+            - [x] Moved out and refilled, `log.append(batch)` then `batch = []`: `mut-move-out`
+                - [x] Tests: the runs, on the checked heap; the messages; the random programs
             - [ ] The overlap check where only the run tells, `f(grid[i], grid[j][0])`
         - [ ] Structs and tuples holding lists, passed and with methods
         - [ ] A list of a blank's type, `mean[T](xs: List[T])`
@@ -579,6 +580,7 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 - [ ] A type's own cleanup at its block's end (memory.md), with the first type needing it (the user's choice, Dec 12 2026)
     - [ ] Decide first: files and GPU handles, never copied; how cleanup is written; a `close()` that can fail
 - [ ] `try` and `raises`, `import`, `test` blocks, scripts against projects
+    - [ ] An error travelling up is a way out too: a `mut` list moved out must be back by then (parameters.md)
     - [ ] Decide first: a project's settings file, its name and format (modules.md)
     - [ ] Decide: a warning for a public function without `-> T` in a project
 - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (interfaces.md)

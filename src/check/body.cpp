@@ -526,6 +526,7 @@ void BodyChecker::visit(std::uint32_t node) {
             return;
         }
         returnValue(pop());
+        noteReturnWord(span);
         return;
     case parse::NodeKind::returnNothing:
         returnNothing(span);

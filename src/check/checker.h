@@ -1136,6 +1136,7 @@ private:
     // returns.cpp: returns, and a return type worked out from them.
     void returnValue(const Operand& returned);
     void returnNothing(base::Span span);
+    void noteReturnWord(base::Span span);
     void noteBaseCase(base::Span returnSpan);
     void settleReturnType(program::Type type);
     void redoPending(const Operand& written, program::InstructionId at, program::Type type);
@@ -1316,6 +1317,7 @@ private:
     std::optional<GivenList> givenList(const Place& place, const Operand& target, Operand value);
     void noteListGiven(const Place& place, base::Span span, bool movedAway);
     void reportUsedAfterMove(const FlowEvent& move, const FlowEvent& use);
+    void reportNotRefilled(const FlowEvent& move, std::uint32_t leftAt);
     // waiting_lists.cpp (docs/design/lists.md): `results := []` or `v := [0, 0]`, its type settled by what it is
     // given first.
     bool leavesWaiting(const Operand& value);

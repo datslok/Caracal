@@ -276,6 +276,9 @@ public:
                 take(next);
             }
         }
+        if (reached && leavesAt(index)) {
+            noteLeftWithout(index);
+        }
     }
 
     void visit(std::uint32_t) {}
@@ -283,8 +286,28 @@ public:
     // Each change with the first use after it, in the order written, and the changes that can happen at all.
     std::map<std::uint32_t, std::uint32_t> usedAfter;
     std::set<std::uint32_t> happens;
+    // Each move of the caller's list out of a `mut` parameter after which the function may end with no new one there,
+    // by the first place it may: a return, or the body's end.
+    std::map<std::uint32_t, std::uint32_t> leftWithout;
 
 private:
+    bool leavesAt(std::uint32_t index) const {
+        return index == function.instructions.size() ||
+               function.instructions[program::InstructionId{.value = index}].op == program::Op::returnValue;
+    }
+
+    // The only change noted of a `mut` parameter itself is its move.
+    void noteLeftWithout(std::uint32_t index) {
+        for (const auto& [item, changes] : now) {
+            if (!function.locals[program::LocalId{.value = item}].byAddress) {
+                continue;
+            }
+            for (const std::uint32_t change : changes) {
+                leftWithout.try_emplace(change, index);
+            }
+        }
+    }
+
     // Looks named in an `if`'s branches go on as the one after it, so what changed in a branch is remembered there.
     std::uint32_t itemOf(std::uint32_t local) const {
         program::LocalId item = function.locals[program::LocalId{.value = local}].storage;
@@ -341,10 +364,10 @@ private:
 } // namespace
 
 /*
- * Once the body is finished: each change that a look's later use forbids, each list used after it was moved, and each
- * copy whose changes nothing reads. Only where the body holds no other mistake, as what a mistake left out could be a
- * `return`. Costs nothing in a body with no look, no move and no changed copy; else it grows with the body, walked
- * again for loops inside loops.
+ * Once the body is finished: each change that a look's later use forbids, each list used after it was moved or not
+ * given back to the caller, and each copy whose changes nothing reads. Only where the body holds no other mistake, as
+ * what a mistake left out could be a `return`. Costs nothing in a body with no look, no move and no changed copy; else
+ * it grows with the body, walked again for loops inside loops.
  */
 void BodyChecker::checkLooks() {
     const bool anyChange = std::ranges::contains(flowEvents, FlowEvent::Kind::changes, &FlowEvent::kind);
@@ -361,6 +384,8 @@ void BodyChecker::checkLooks() {
         if (event.by != FlowEvent::By::copy) {
             if (use != follower.usedAfter.end()) {
                 reportLookedInto(event, flowEvents[use->second]);
+            } else if (const auto left = follower.leftWithout.find(change); left != follower.leftWithout.end()) {
+                reportNotRefilled(event, left->second);
             }
         } else if (use == follower.usedAfter.end() && lost.insert(event.item).second) {
             warnLostChange(event);

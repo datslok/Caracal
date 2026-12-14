@@ -44,8 +44,8 @@ bool BodyChecker::namesSamePlace(std::uint32_t target, const Operand& value) {
     return place && holdsList(named) && placeOfList(named) == place && meeting(named, value) == Meeting::always;
 }
 
-// Whether a list may be moved out of where it is: a variable's own or a part of one's, not one inside another list,
-// one looked at, or the caller's.
+// Whether a list is simply moved out of where it is: a variable's own or a part of one's, not one inside another list
+// or one looked at. The caller's could be, but trades where it lies.
 bool BodyChecker::leavesItsPlace(const Operand& list) {
     if (elementPlace(list) || list.byLook) {
         return false;

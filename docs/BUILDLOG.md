@@ -222,3 +222,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - A variable's old list goes after its last use, often before the `=`. A `mut` parameter's can't: the caller owns it, so it lives until the `=`, and is freed there, as a row replaced through a look already was. One question, `holdsAnothers`, now covers both.
 - `a, b = b, a` would have needed moving a list out of the caller's variable, the next step. The exchange made for two rows does it without, so it came along.
+
+### `mut-move-out` (Dec 14 2026)
+
+- Nothing new for the program that runs: a move already leaves an empty list behind, here in the caller's variable, and the `=` frees that for nothing. The work was one question to the walk that finds uses after a move: can the function end while the list is still gone?
+- Asked where a `return` stands, not noted at each: a function that moves nothing out pays nothing.
+- Told at the move, not at the `return`: the copy that would fix it goes there, and one move may miss several ways out.
+- Errors that travel up to the caller aren't built; that step must count each as a way out.
+- 2000 random programs alike. Planted bugs caught: 8 of 8, two of them after a test was added; a ninth, which changed nothing, showed a check that was never needed, taken out.
+- Tests 1 more, and a message file.

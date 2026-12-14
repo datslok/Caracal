@@ -441,3 +441,64 @@ print(a, b, log)
 [1] [2] [[9], []]
 )");
 }
+
+// `log.append(batch)` then `batch = []`: the caller's list moves away, and the caller has a new one on every way out.
+TEST(aFunctionMovesTheListOutAndRefillsIt) {
+    CHECK_EQUAL(outputAtEveryLimit("listMutMoveOut", R"(flush(batch: mut List[i64], log: mut List[List[i64]]) :=
+    log.append(batch)
+    batch = []
+
+early(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
+    if n == 0:
+        return len(batch)
+    taken := batch
+    if n == 1:
+        batch = [n]
+        return len(taken)
+    for i in 1 .. n:
+        batch = taken
+        batch.append(i)
+        taken = batch
+    batch = [len(taken)]
+    log.append(taken)
+    return n
+
+rotate(a: mut List[i64], b: mut List[i64], c: mut List[i64]) :=
+    a, b, c = b, c, a
+
+longer(a: mut List[i64], b: mut List[i64], log: mut List[List[i64]]) :=
+    log.append(if len(a) > len(b) then a else b)
+    a = [0]
+    b = [0, 0]
+
+batch := [1, 2]
+log := []
+flush(batch, log)
+batch.append(3)
+flush(batch, log)
+flush(batch, log)
+print(batch, log)
+xs := [5]
+print(early(xs, log, 0), xs)
+print(early(xs, log, 1), xs)
+print(early(xs, log, 3), xs, log)
+grid := [[1], [2, 2], [3]]
+flush(grid[1], log)
+print(grid, log[last])
+a := [1]
+b := [2, 2]
+c := [3, 3, 3]
+rotate(a, b, c)
+print(a, b, c)
+longer(a, c, log)
+print(a, c, log[last])
+)"),
+                R"([] [[1, 2], [3], []]
+1 [5]
+1 [1]
+3 [4] [[1, 2], [3], [], [1, 1, 2, 3]]
+[[1], [], [3]] [2, 2]
+[2, 2] [3, 3, 3] [1]
+[0] [0, 0] [2, 2]
+)");
+}
