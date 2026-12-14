@@ -257,6 +257,6 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Split in two on reading the code: a function's parameter needs only `T` worked out, while a struct's field also brings `Stack()`, whose `T` nothing says, and trees through a blank, `Stack[Node]` inside `Node`.
 - A list still waiting for its type is asked about as if it were written in the call, so one set of rules serves both.
 - An empty list is the first argument that says nothing of its `T`; until now every given one did. Trying `fill([])` showed it refused what the rule on defaults allows, a left-out default saying what `T` is; fixed, with a test.
-- Found on the way: `xs: List[(f64, f64)]` refused `[(n, 0.5), (0.5, 1)]` with `n` whole, though the same list alone is fine.
+- Found on the way, in `main` before this: `print([(n, 0.5), (0.5, 1)])` with `n` whole crashed the compiler. A written list was asked whether each element fits the list's own type, `(n, 0.5)` doesn't fit `(f64, f64)` as it is, and the whole list was then converted like a number. A list now always fits its own type.
 - 300 random programs alike, their `addAll` now one for any `T`. Planted bugs caught: 11 of 12; the twelfth, an empty list's `T` left unknown, crashed the test program instead.
-- Tests 9 more, and a message file.
+- Tests 10 more, and a message file.
