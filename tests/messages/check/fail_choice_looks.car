@@ -82,6 +82,5 @@ s := if many then mut -xs[0] else mut xs[1]
 # message at 23: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (31)
 t := if many then mut (if many then xs[0] else xs[1]) else mut xs[1]
 
-# message at 10: not-built-yet: returning a list isn't built yet (25)
 one() := if true then [1] else [2]
 one()

@@ -50,11 +50,11 @@ put(xs: List[f64]) :=
     grid.append(xs)
     print(grid)
 
-# message at 28: not-built-yet: returning a list isn't built yet (2)
+# message at 28: not-built-yet: `xs` is the caller's, and giving it back isn't built yet (2)
+# help: copy it: `xs.copy()`
+# fix maybe: 30 (0) ".copy()"
 giveBack(xs: List[f64]) := xs
 
-# message at 18: not-built-yet: a function giving a list isn't built yet (9)
-# message at 31: not-built-yet: returning a list isn't built yet (5)
 makes(n: i64) -> List[f64] := [1.0]
 
 blank[T](xs: List[T]) := len(xs)

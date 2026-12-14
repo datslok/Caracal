@@ -1338,6 +1338,9 @@ ErrorCause BodyChecker::unknownReturnCause() {
 }
 
 void BodyChecker::finish() {
+    if (info != nullptr && !checking && !filling) {
+        finishReturns();
+    }
     settleWaitingLists();
     settleWaitingStructs();
     if (checking) {
@@ -1351,25 +1354,11 @@ void BodyChecker::finish() {
         filler.returnType = filledReturn.value_or(Type::nothing);
         filler.parameterCount = static_cast<std::uint32_t>(context.copies[*copy].parameterTypes.size());
     } else if (info != nullptr) {
-        takeSettledReturnType();
-        const bool oneLine = context.node(info->bodyBegin).kind != parse::NodeKind::blockStart;
-        if (oneLine) {
-            const Operand value = pop();
-            if (value.kind == OperandKind::nothing && !info->returnWritten) {
-                returnType = Type::nothing;
-            } else {
-                returnValue(value);
-            }
-        }
-        if (!info->returnWritten && !returnType) {
-            if (pendingReturns.empty() && !brokenReturn) {
-                returnType = Type::nothing;
-            } else if (pendingReturns.empty()) {
-                // Its only returns were mistakes, already reported: its type stays unknown, so calls stay silent.
-            } else {
-                returnTypeLine = context.lineOf(pendingReturns.front().constant.span.start);
-                settleReturnType(pendingGuess());
-            }
+        takeSettledStructs();
+        if (returnType && standInOf(*returnType)) {
+            // Told already, at the struct.
+            breakReturn(reportUnknownStruct(*returnType, info->nameSpan));
+            returnType = std::nullopt;
         }
         const std::optional<Type> returns = info->returnWritten ? writtenReturn() : returnType;
         if (returns && *returns != Type::nothing && !blocks.front().returns) {
@@ -1387,6 +1376,33 @@ void BodyChecker::finish() {
     checkLooks();
     warnOfChangesSinceMade();
     context.scopes.close();
+}
+
+// A one-line body's value is its return, and returns still waiting for a type take the one they share.
+void BodyChecker::finishReturns() {
+    takeSettledReturnType();
+    const bool oneLine = context.node(info->bodyBegin).kind != parse::NodeKind::blockStart;
+    if (oneLine) {
+        const Operand value = pop();
+        if (value.kind == OperandKind::nothing && !info->returnWritten) {
+            returnType = Type::nothing;
+        } else {
+            returnValue(value);
+        }
+    }
+    if (info->returnWritten || returnType) {
+        return;
+    }
+    // Where its only returns were mistakes, already reported, its type stays unknown, so calls stay silent.
+    if (pendingReturns.empty() && !brokenReturn) {
+        returnType = Type::nothing;
+    } else if (!pendingReturns.empty()) {
+        if (const std::optional<Type> guess = pendingGuess()) {
+            settleReturnType(*guess, pendingReturns.front().constant.span);
+        } else {
+            reportUntypedReturns();
+        }
+    }
 }
 
 program::Function& BodyChecker::body() {

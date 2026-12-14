@@ -22,6 +22,15 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 4: Ownership and structs
 
+### `returned-lists` (Dec 14 2026)
+
+- Decided first, in one evening's questions: an input may be given back as a look, and a written return type says so, `-> look List[f64]`. Six languages compared ([research](research/RETURNED_LISTS.md)). Built so far: a new list given back.
+- Little was needed for the handing over itself: a struct's filler, which builds one from given lists, had already taught freeing and lowering that a call may make a list.
+- Most of the work was `return []`. Its type waits for another `return`, so it became a nameless variable waiting as `xs := []` does, and all that settles a waiting list settles it too.
+- Found by trying odd shapes, not by the random programs: `return s.items` of a `Stack()` settled two lines later kept the type it had at the `return`.
+- The random programs' own function now gives back one of its lists, at its end and wherever it leaves early: 600 of 600 print what Python prints.
+- Planted bugs: 10 of 10, each by a failing test, under the new rule that a crash is no catch.
+
 ### `two-looks` (Dec 14 2026)
 
 - Two names may be one element, field or row; only calls will be checked. The plan was the rule of Dec 11, stopping the program when two looks meet; the user asked why that had to be illegal, and for two names in one body no reason but a likely typo was left. What an error is for is now a rule of theirs (errors.md).

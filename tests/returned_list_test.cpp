@@ -115,7 +115,10 @@ for n in [2, 20, 19, 50, 60, 70, 80, 90]: print(pick(n))
 
 // `[]` and written whole numbers take the type another `return` gives, before it or after.
 TEST(aReturnedListTakesItsTypeFromTheOtherReturns) {
-    CHECK_EQUAL(outputAtEveryLimit("returnedListWaits", R"(halves(n) :=
+    CHECK_EQUAL(outputAtEveryLimit("returnedListWaits", R"(Stack[T] := struct
+    items: List[T] = []
+
+halves(n) :=
     if n == 0: return []
     if n == 1: return [1]
     if n == 2:
@@ -139,6 +142,14 @@ grid(n) :=
     if n == 0: return []
     if n == 1: return [[]]
     return [[1], [0.5]]
+nested(n) :=
+    if n == 0: return []
+    return [[1]]
+fromStack(n) :=
+    s := Stack()
+    if n == 0: return s.items
+    s.items.append(1.5)
+    return s.items
 later(n) :=
     row := []
     if n == 0: return row
@@ -148,6 +159,7 @@ later(n) :=
 for n in 0 .. 6: print(halves(n))
 print(whole(0), whole(1), written(0), written(1), counts())
 print(grid(0), grid(1), grid(2), later(0), later(1))
+print(nested(0), nested(1), fromStack(0), fromStack(1))
 xs := halves(0)
 xs.append(1)
 print(xs)
@@ -161,7 +173,39 @@ print(xs)
 [5.0, 6.0]
 [] [1, 2] [] [1.0, 2.0] [0, 0]
 [] [[]] [[1.0], [0.5]] [] [0.5]
+[] [[1]] [] [1.5]
 [1.0]
+)");
+}
+
+// Where a type is written: an interface's method, a function given as a value, defaults; and a list of structs.
+TEST(aReturnedListGoesWhereItsTypeIsWritten) {
+    CHECK_EQUAL(outputAtEveryLimit("returnedListTypes", R"(HasRow := interface
+    row(self) -> List[i64]
+Ship := struct
+    id: i64
+    points: List[i64] = []
+    row(self) -> List[i64] := [self.id, self.id]
+made(n: i64) -> List[i64] := [n]
+Box := struct
+    xs: List[i64] = made(4)
+show(x: HasRow) := print(x.row(), x.row()[0])
+twice(rule: i64 -> List[i64], n: i64) := len(rule(n)) + rule(n)[0]
+size(xs: List[i64] = made(3)) := len(xs)
+fleet(n: i64) -> List[Ship] :=
+    ships := []
+    for i in 1 .. n: ships.append(Ship(i, [i]))
+    return ships
+
+show(Ship(3))
+print(twice(made, 2), twice(n => [n, 1], 5), size(), Box(), Box([1]))
+ships := fleet(2)
+ships[0].points.append(7)
+print(ships, len(fleet(3)))
+)"),
+                R"([3, 3] 3
+3 7 1 Box(xs = [4]) Box(xs = [1])
+[Ship(id = 1, points = [1, 7]), Ship(id = 2, points = [2])] 3
 )");
 }
 
@@ -176,8 +220,8 @@ TEST(methodsOperatorsAndBlanksGiveBackLists) {
         for p in self.points: found.append(2 * p)
         return found
     taken(self: mut) -> List[i64] :=
-        old := self.points
-        self.points = [0]
+        old := [0]
+        old, self.points = self.points, old
         return old
 
 Vec := struct

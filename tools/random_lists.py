@@ -115,6 +115,25 @@ class Maker:
             with self.block("for row in mut rows:"):
                 self.put("row.append(len(rows))")
 
+    # Functions that give back a new list, left early from a loop over it, calling itself, and a list of such.
+    def put_giving_functions(self):
+        with self.block("made(n: i64) :=", "def made(n):"):
+            with self.block("if n <= 0:"):
+                self.put("return []")
+            self.put("xs := [n, n + 1]")
+            with self.block("for x in xs:"):
+                with self.block("if x == 4:"):
+                    self.put("return xs")
+                with self.block("if x == 6:"):
+                    self.put("return [x]")
+            self.put("rest := made(n - 2)")
+            self.put("rest.append(n)")
+            self.put("return rest", kept=True)
+        with self.block("madeRows(n: i64) -> List[List[i64]] :=", "def madeRows(n):"):
+            self.put("rows := [made(n)]")
+            self.put("rows.append(made(n + 1))")
+            self.put("return rows", kept=True)
+
     def new_name(self, start):
         self.names += 1
         return f"{start}{self.names}"
@@ -197,7 +216,7 @@ class Maker:
         else:
             x = self.new_name("x")
             with self.block(f"for {x} in {caracal}:", f"for {x} in ({python}):"):
-                self.put(f"if {x} == {self.digit()}: {self.random.choice(['break', 'continue', 'return'])}")
+                self.put(f"if {x} == {self.digit()}: {self.random.choice(['break', 'continue', self.give()])}")
                 self.put(f"print({x})")
 
     # Given to what `keeps` it, a line's start and end, a choice moves the list picked; `lists` are then made anew.
@@ -237,11 +256,19 @@ class Maker:
 
     def leave_on(self, measured):
         with self.block(f"if len({measured}) == {self.digit() % 4}:"):
-            self.put(self.random.choice(["break", "continue", "return"]) if self.loops else "return")
+            self.put(self.random.choice(["break", "continue", self.give()]) if self.loops else self.give())
+
+    # What the program's function gives back, here or at its end: one of its lists, emptied where it was, or a new one.
+    def give(self):
+        return f"return {self.random.choice([*self.GIVEN, *self.GIVEN, '[]', f'{self.GIVEN[0]}.copy()'])}"
+
+    def put_end(self):
+        self.put(f"return {self.random.choice(self.GIVEN)}", kept=True)
 
 
 # Three lists of whole numbers.
 class ListMaker(Maker):
+    GIVEN = ["a", "b", "c"]
     KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "picked",
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "branch", "branch",
              "count_up", "repeat", "leave"]
@@ -249,12 +276,14 @@ class ListMaker(Maker):
     def make(self):
         self.put_looking_functions()
         self.put_changing_functions()
+        self.put_giving_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
             self.put("c := [4, 5, 6]")
             self.statements(9)
-        self.put("f(1)")
+            self.put_end()
+        self.put("print(f(1))", kept=True)
         return self.lines
 
     def any_list(self):
@@ -273,7 +302,7 @@ class ListMaker(Maker):
 
     def new(self):
         n = self.digit()
-        self.put(f"{self.any_list()} = [{n}, {n + 1}]")
+        self.put(f"{self.any_list()} = {self.random.choice([f'[{n}, {n + 1}]', f'made({n + 1})'])}")
 
     def copy(self):
         x, y = self.two_lists()
@@ -307,6 +336,7 @@ class ListMaker(Maker):
         self.put(self.random.choice([
             f"print(total({x}), {x})",
             f"print(total({x}.copy(), {n}), total([{n}, 1]))",
+            f"print(total(made({n})), made({n}), len(madeRows({n})))",
             f"print(totals([{x}.copy(), {y}.copy()]), total({y}, total({x})))",
             f"{y} = [total({x}), total({x}, {n})]",
         ]))
@@ -352,6 +382,7 @@ class ListMaker(Maker):
 
 # Two lists of lists, g and h, and two lists moved in and out of them, a and b.
 class GridMaker(Maker):
+    GIVEN = ["g", "h"]
     KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "trade_cells", "look_at_row",
              "change_row", "two_rows", "rows_apart", "each_two_rows", "pick_row", "pick_row", "change_picked_row", "append_to_row",
              "long_row", "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
@@ -363,6 +394,7 @@ class GridMaker(Maker):
     def make(self):
         self.put_looking_functions()
         self.put_changing_functions()
+        self.put_giving_functions()
         self.put("trade(a: mut i64, b: mut i64) := a, b = b, a", "pass")
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("g := [[n, 2], [3]]")
@@ -370,7 +402,8 @@ class GridMaker(Maker):
             self.put("a := [4, 5, 6]")
             self.put("b := [7]")
             self.statements(10)
-        self.put("f(1)")
+            self.put_end()
+        self.put("print(f(1))", kept=True)
         return self.lines
 
     def grid(self):
@@ -514,7 +547,7 @@ class GridMaker(Maker):
         if self.chance(0.5):
             x = self.new_name("x")
             with self.block(f"for {x} in {row}:"):
-                self.put(f"if {x} == {self.digit()}: {self.random.choice(['break', 'continue', 'return'])}")
+                self.put(f"if {x} == {self.digit()}: {self.random.choice(['break', 'continue', self.give()])}")
                 self.put(f"print({x})")
             self.put(f"print({row})")
 
@@ -627,7 +660,7 @@ class GridMaker(Maker):
         with self.block(f"for {row} in {self.grid()}:"):
             self.put(f"print(len({row}))")
             with self.block(f"for {x} in {row}:"):
-                self.put(f"if {x} == {self.digit()}: {self.random.choice(['break', 'continue', 'return'])}")
+                self.put(f"if {x} == {self.digit()}: {self.random.choice(['break', 'continue', self.give()])}")
                 self.put(f"print({x})")
 
     def change_each_row(self):
@@ -689,7 +722,7 @@ class GridMaker(Maker):
 
     def new(self):
         n = self.digit()
-        self.put(f"{self.grid()} = {self.random.choice([f'[[{n}], [{n}, 2], []]', '[]'])}")
+        self.put(f"{self.grid()} = {self.random.choice([f'[[{n}], [{n}, 2], []]', '[]', f'madeRows({n})'])}")
 
     def show(self):
         g, a = self.grid(), self.row()
@@ -772,6 +805,7 @@ class GridMaker(Maker):
 # Structs holding lists: two ships, s and u, large ones; a list of them, fleet; a tuple holding a list, p; and two lists
 # moved in and out of them, a and b. In Python a Ship is the prologue's class (random_programs.py).
 class HolderMaker(Maker):
+    GIVEN = ["a", "b", "s.points", "u.points"]
     KINDS = ["change_points", "change_points", "change_rows", "set_field", "set_field", "take_field", "take_field",
              "take_row_list", "look_at_field", "change_by_look", "pick_points", "change_picked_points", "pick_ship",
              "each_point", "new", "copy", "move", "swap", "swap_in_fleet", "swap_in_fleet", "show", "show",
@@ -799,6 +833,7 @@ class HolderMaker(Maker):
                 self.put("added += total(ship.points) + totals(ship.rows)")
             self.put("return added")
         self.put_changing_functions()
+        self.put_giving_functions()
         with self.block("crew(ships: mut List[Ship], n: i64) :=", "def crew(ships, n):"):
             with self.block("if n == 5:"):
                 self.put("ships.clear()")
@@ -821,7 +856,8 @@ class HolderMaker(Maker):
             self.put("k: Stack[i64] = Stack()", "k = Stack()")
             self.put("stacks := [Stack([n]), Stack([1, 2])]")
             self.statements(11)
-        self.put("f(1)")
+            self.put_end()
+        self.put("print(f(1))", kept=True)
         return self.lines
 
     # Functions given a whole ship, or the tuple: looked at, changed, replaced, traded, its lists and itself moved out.
@@ -1000,6 +1036,7 @@ class HolderMaker(Maker):
     def set_field(self):
         s, a, n = self.ship(), self.row(), self.digit()
         self.put(self.random.choice([f"{s}.points = {a}.copy()", f"{s}.points = [{n}]", f"{s}.points = []",
+                                     f"{s}.points = made({n})", f"{s}.rows = madeRows({n})",
                                      f"{s}.points = {s}.points.copy()", f"{s}.rows = [{a}.copy(), []]"]))
         if self.chance(0.5):
             self.put(f"{s}.points = {a}")
@@ -1095,7 +1132,7 @@ class HolderMaker(Maker):
     def each_point(self):
         point = self.new_name("point")
         with self.block(f"for {point} in {self.ship()}.points:"):
-            self.put(f"if {point} == {self.digit()}: {self.random.choice(['break', 'continue', 'return'])}")
+            self.put(f"if {point} == {self.digit()}: {self.random.choice(['break', 'continue', self.give()])}")
             self.put(f"print({point})")
 
     def new(self):
@@ -1199,7 +1236,7 @@ class HolderMaker(Maker):
         each = self.new_name("each")
         if self.chance(0.5):
             with self.block(f"for {each} in fleet:"):
-                self.put(f"if {each}.id == {self.digit()}: {self.random.choice(['break', 'continue', 'return'])}")
+                self.put(f"if {each}.id == {self.digit()}: {self.random.choice(['break', 'continue', self.give()])}")
                 self.put(f"print({each}.points, len({each}.rows))")
             return
         with self.block(f"for {each} in mut fleet:"):

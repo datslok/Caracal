@@ -29,6 +29,7 @@ add_library(check STATIC
     print.cpp
     recursion.cpp
     returns.cpp
+    returned_lists.cpp
     scopes.cpp
     suggest.cpp
     tree_shape.cpp

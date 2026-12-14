@@ -92,13 +92,16 @@ withDefault[T](xs: List[T] = [1]) := len(xs)
 # Not built yet.
 Stack[T] := struct
     items: List[T]
-# message at 25: not-built-yet: a function giving a list isn't built yet (7)
-# message at 36: not-built-yet: returning a list isn't built yet (2)
+# message at 36: not-built-yet: `xs` is the caller's, and giving it back isn't built yet (2)
+# help: copy it: `xs.copy()`
+# fix maybe: 38 (0) ".copy()"
 give[T](xs: List[T]) -> List[T] := xs
 # message at 6: not-built-yet: a list of intervals isn't built yet (2)
 with([], 1 .. 2)
-# message at 26: not-built-yet: returning a list isn't built yet (5)
+# message at 26: moved-out-of-list: `xs[0]` belongs to the list it is in, so it can't be moved out (5)
 # note at 64:1: xs is a List[List[i64]] in this copy, made by the call (17)
+# help: copy it: `xs[0].copy()`
+# fix maybe: 31 (0) ".copy()"
 first[T](xs: List[T]) := xs[0]
 first([[1], [2]])
 
