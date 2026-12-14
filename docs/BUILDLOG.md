@@ -15,131 +15,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 | [buildlog/phase-4-part-3.md](buildlog/phase-4-part-3.md) | 4, ownership and structs: `decide-struct-blank` to `tests-after-failed-build`, Dec 9 |
 | [buildlog/phase-4-part-4.md](buildlog/phase-4-part-4.md) | 4, ownership and structs: `error-receipts` to `close-structs`, Dec 9 to 11 |
 | [buildlog/phase-4-part-5.md](buildlog/phase-4-part-5.md) | 4, ownership and structs: `research-lists` to `plant-words`, Dec 11 to 12 |
+| [buildlog/phase-4-part-6.md](buildlog/phase-4-part-6.md) | 4, ownership and structs: `print-list` to `list-moves`, Dec 12 |
 
 ---
 
 ## Phase 4: Ownership and structs
-
-### `print-list` (Dec 12 2026)
-
-- The user chose the summary's length in groups of three, `(1,000,000 elements)`, as the leak report and the call stack write counts.
-- Every print so far is one Windows write a piece, so a 1000-element list would take about 2000; the runtime lays the list out in a 4 KB buffer and writes it a chunk at a time, so a list costs a few writes.
-- One runtime printer per kind of element (signed, unsigned, bool, f64, f32, fixed decimals) over one template, so a program carries only the formatting its lists use; the runtime's object count test rose to 14.
-- Planted bugs caught: 14 of 14, among them a full buffer dropped unwritten, the last three one short, and an i8 read unsigned.
-
-### `for-in-list` (Dec 12 2026)
-
-- The user chose a list that can't change size inside a loop over it, refused while compiling (Rust's way), over looping over it as it was (Go, Swift: a hidden copy here) and visiting new elements (Python, Julia: the length read every round) ([research](research/LIST_LOOPS.md)).
-- The loop reads where the elements are and how many once, and each round loads the element at a hidden counter with no index check: nothing inside can change the length. Whether LLVM vectorises it waits for the benchmark, as nothing prints LLVM's code yet.
-- `append`, `reserve`, `clear` and `shrinkToFit` are refused, `reserve` and `shrinkToFit` too because they can move the elements; replacing a list variable was already `not-built-yet`. Changing an element stays allowed, read when the loop gets to it.
-- Planted bugs caught: 5 of 5, among them the counter never stepping (caught by the test's 10 s limit), one element too many, and a waiting list left unsettled.
-
-### `split-cheat-sheet` (Dec 12 2026)
-
-- The cheat sheet reached 8,187 of its 8,192 bytes, with the list loop's row still to add. The user chose splitting it over a bigger budget: `.claude/rules/caracal.md` is now an index, loaded whenever Caracal is written, of five topic sheets in `.claude/cheatsheets/`, each read when its topic comes up.
-- The sheets live outside `.claude/rules/`, because a rule file there loads on its own. So the docs check names any sheet the index doesn't link, which would otherwise never be read.
-- Each sheet is budgeted at 4 KB and read as a rule (long prose lines, paths checked). The 8 KB special case is gone. Every row and paragraph moved whole by a script, checked by comparing the old rows with the new.
-- The repeat check caught the same preamble in all five sheets; the index says it once now.
-
-### `list-example` (Dec 12 2026)
-
-- `examples/bounce.car`: a ball's bounce heights appended until below 1 cm, printed, then looped over to add up its path, 45.512 m against the endless series' 45.556 m.
-- Its list leaked, as freeing after last use is the next step, and the examples test failed on the leak report. The user chose freeing it by hand (`clear`, `shrinkToFit`) for now; taking that out is under the freeing step.
-- A constant named `keep` was refused with "expected the const's name": `keep` is a keyword, and the message doesn't say so.
-
-### `plan-review-gaps` (Dec 12 2026)
-
-- An outside review of the roadmap found five gaps, all real when checked against the docs; the user chose a line for each, every one researched before it is decided.
-- Threads come before `shared`, not before phase 6 as the review said: whether a `shared` count must be safe between threads changes how it is built. Reading files waits for text and `try`, so it opens phase 8.
-- The review held that a fast, reordered `sum` can't repeat exactly; lanes in a fixed order can, so that is a third choice to research.
-- A type's own cleanup left the freeing step for phase 5: how it is written isn't decided, and no type needs it yet.
-
-### `free-after-last-use` (Dec 12 2026)
-
-- A list's last use is found on the checked program, in `src/program/`, not in lowering: moves will ask the same question of the checker.
-- One walk back is enough, loops included: a list made before a loop and used in it is needed by every round, and the walk forward has already noted which those are. Once a list variable can be given a new list inside a loop, that note needs another look.
-- Freed on every path: the branch that never uses a list frees it at its start, and an `if` without `else` or a skipped right side gets a block of its own to do it in.
-- No program leaks any more, so the leak report's tests build with the new setting `freeLists` off. The list tests run with it on, so a checked heap now tries the freeing in each of them.
-- Measured: one function with 2,000 lists, each in its own loop and `if`, lowers in 25.0 ms against 20.9 with `freeLists` off, and LLVM at `-O0` takes 305 ms against 255, for the code the frees add; 200 lists in loops 40 deep lower in 36 ms against 33.
-- Planted bugs caught: 14 of 14, after one was missed (a loop body that always returns, now tested) and one that crashed the compiler was planted again more gently.
-
-### `plan-change-skill` (Dec 12 2026)
-
-- The user asked for their Witcher4Lore skill `plan-change` here, used every time the plan changes or a new feature is planned: the ask restated, decisions looked up, contradictions and everything touched listed, then presented, nothing built until they agree.
-- Changed for Caracal: it looks through `docs/design/` and the roadmap, and adds the research (rule 2), what the cost grows with (rule 8), one decision at a time (rule 1), and going back to the plan when building shows it wrong.
-
-### `keyword-as-name` (Dec 12 2026)
-
-- The first plan through the `plan-change` skill. Trying 16 lines first showed the gap was wider than `const keep`: none of them said the word is a keyword, and `last := 3` talked of list positions.
-- The help depends on the token after the word. Without that, a feature not built yet, `import math` or `mut xs[1]`, would be told its keyword can't be a name.
-- A try of odd lines found what the tests hadn't: `const := 4` blamed `const`, though the name was missing, and an interface's field got no help. Both fixed and tested.
-- Planted bugs caught: 9 of 9, one only after its test line was made stricter.
-
-### `plan-looks` (Dec 12 2026)
-
-- Planned with the `plan-change` skill before any code. The roadmap had the order wrong in two places: lists hold only numbers and bools, so there was nothing to look into, and the path rule came a step after looks, so `ps.append(...)` could have moved the list under one.
-- The user decided that a loop's variable can't change without `mut`; asked what the other choice did, the example that settled it was a `print` inside the loop showing the changed copy while the list stayed the same.
-- Bools in memory moved up: structs holding one are about to be copied in and out of lists.
-- Passing a list to a function had no line of its own, though the particle box will want it.
-
-### `bool-byte` (Dec 12 2026)
-
-- One place turns a bool into its byte and back (`store`, `load`), with intervals' and ranges' flags, which lie in memory as bools do.
-- The test walks the LLVM code of one program using bools everywhere and counts what is stored as a bare bit: 48 before, 0 after. A second test runs it, as the values must stay the same.
-- Planted bugs caught: 5 of 5, one (a range's direction) by a loop that never ended.
-
-### `struct-lists` (Dec 12 2026)
-
-- Changing `ps[i].x` makes the element a hidden local whose slot is its place in the list, so writing a part, `mut` methods and a struct's checks needed no second version. `p := mut ps[i]` is to be the same local with a name.
-- A large struct read from a list is an address into its block, which brought two dangers numbers never had: the list freed before its element is used, and `ps.append(ps[0])` reading the block that growing has just freed. Both are tested on the checked heap with every struct by address.
-- Found by a test of where the free goes, not by running programs: `bs[0].grow()` as the list's last use freed it just before the call.
-- The list of every instruction's operands was kept twice, for frees and for large values; now once, in `operands.h`.
-- Planted bugs: 6 of 8 caught at first. The two missed were gaps in the tests (elements written while the list moved were never read; every nested part changed was the first), now closed.
-
-### `docs-only-suite` (Dec 12 2026)
-
-- The user asked whether a docs change needs the whole suite. It doesn't: `docs/learn/` is the only docs folder a C++ test opens or the build embeds, found by grepping the tests and CMake files.
-- The script decides, not Claude, and from the whole branch: the last commit alone would miss code committed before it.
-- On `main` everything runs: a doc being edited there would otherwise hide code nobody tested.
-- The user's rule with it: a mistake a compiler refuses counts as fixed, so two lines at 3 moved to the fixed file, taken names and error values without a message.
-- Planted bugs caught: 8 of 8.
-
-### `decide-struct-list-print` (Dec 12 2026)
-
-- Planned with the `plan-change` skill. The roadmap line held two questions nobody had asked: the layout, and that the cut past 1000 elements, decided for numbers, would let a list of structs flood the terminal.
-- Trying the printed form as code showed that Caracal refuses a comma after the last element, `[1, 2,]`, so the printed form ends without one. No decision says why it is refused.
-
-### `print-struct-lists` (Dec 12 2026)
-
-- The runtime lays the list out and the compiler's function per type only gathers text, so the 80, the 50 and the writing are in one place for every type.
-- One line is tried in the buffer itself and kept if it fits, so a short list is gathered once; a long one gives up after a line's worth, whatever its length.
-- Which runtime function prints a value (signed, unsigned, bool, f32, f64, fixed digits) was decided in two places and would have been in three; now `printedKind` alone. The minus sign's code, in two files, is `writeSigned`.
-- Measured (release, built and run by `caracal run`): a million structs of two decimals with `all = true`, 47 MB, in 0.24 s.
-- Planted bugs caught: 12 of 12, one only after a test was added: a try that overflowed the buffer, forgotten, shows only if the text ends just after the buffer was emptied.
-
-### `looks-that-change` (Dec 12 2026)
-
-- One question was open, when a struct's `check` runs for a change through a look. The first explanation was too long; a shorter one, then an example of a wrong value spreading before the last use, settled it.
-- A field's look is no address but the place itself, as if `ball.velocity` were written out. So the checks of every struct holding the part, the overlap rule and the kept-variable warning worked through it with no code of their own.
-- The path rule and the lost-change warning are one question, "is it used after this?", so one walk answers both. Its branches and loops came out of `changed_since.cpp` into `follow.h`, shared; a list's frees keep their own walk, which goes backwards and needs a place on every path.
-- The rule "nothing on its path is replaced" refuses `ball = Ball(...)` while a field of it has a look, even where the struct is small and it would do no harm: one rule for big and small.
-- `fail_keyword_as_name.car` lost a message: its `z := mut xs[1]` is Caracal now.
-- Tests 914 to 925 and four message files. Planted bugs caught: 13 of 14; the one missed, looks out of reach kept open, costs only time.
-
-### `suite-before-merge` (Dec 12 2026)
-
-- The user asked whether every change needs every test. The whole suite took about 70 s (925 C++ tests, some 55 s), mostly repeating tests a commit could not affect; `main` is as safe with one full run before merging.
-- The price: a surprise break shows only at the branch's end, and its commit must then be found.
-- Left out: a script picking the tests from the changed files. Nearly every test goes through the whole compiler, so it would pick almost all of them or miss the surprising breaks.
-
-### `list-moves` (Dec 12 2026)
-
-- Planned as lists of lists; the plan found that `grid.append(row)` is a move, so a grid can't be filled in a loop without them. The user chose moves first.
-- Rust keeps a hidden flag where only some paths move a value. Here the move leaves an empty list behind, and a free already skips a list without room, so the room is the flag, and the walk that places the frees needed no new rule.
-- Use after a move is the looks' question, "is it used after this?", so it became one more kind of event in their walk.
-- Found by trying odd programs, not by the tests: `a, b := xs, xs` left `b` empty without a word, as both names are read before the first move. The move now counts as a use itself.
-- `noteTarget` took an instruction's number for a local's when an element was the target; harmless until lists' names were noted, fixed on the way.
-- Tests 925 to 934 and two message files. Planted bugs caught: 13 of 13, one planted again as it had not compiled.
 
 ### `list-replace` (Dec 13 2026)
 
@@ -278,3 +158,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found on the way: the old comparison took an element's value number for a variable's, so two unrelated arguments could have counted as one.
 - `checkFailed` and the new message share `textError`.
 - Planted bugs: 7 of 7, after one was missed and got its test: two looks made with the same `i`, changed in between.
+
+### `clean-merge-hook` (Dec 14 2026)
+
+- A hook refuses `git merge` and `git push` while any file is uncommitted, new files too: a mistake at 3, the user's go. A commit joined by `&&` before them passes, as a failed one stops the line; so do `merge --abort` and deleting a branch on GitHub.
+- It can't see a commit sent beside an edit another hook refused: the files are then clean, only less changed than meant. That part stays in MISTAKES.md, to be remembered.
+- Planted bugs caught: 6 of 6.
