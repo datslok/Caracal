@@ -115,6 +115,10 @@ std::optional<ErrorCause> BodyChecker::mayOwn(Operand& value, const std::string&
     if (!holdsList(value)) {
         return std::nullopt;
     }
+    // `(xs, grow(xs))` would keep the changed list, not the one the line read (the user's rule, parameters.md).
+    if (const std::optional<ErrorCause> told = refuseChangedUnread(value)) {
+        return told;
+    }
     if (isListVariable(value) || isListPart(value)) {
         return mayMove(value, target, wanted);
     }

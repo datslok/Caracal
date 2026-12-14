@@ -47,6 +47,8 @@ show(xs.copy(), grow(xs))    # or for the old one
 
 A small value is copied first, as above. `show(grow(xs), xs)` is fine, the change coming first; so is `change(xs, grow(xs))` where `change` takes `xs` as `mut`: it gets the caller's own list as it is when the call starts. **Why:** a line reads left to right, so `show` should get the old list, but that would be a hidden copy of a big value. Weighed: `show` gets the changed list, as in Python, with nothing more to write, but the same line would give a struct of numbers as it was and a list as it became. Rust refuses it too *(inferred)* ([research](../research/LIST_PARAMETERS.md)).
 
+**The same where the line puts the list in something (the user's choice, Dec 14 2026):** `pair := (xs, grow(xs))`, `[xs, [grow(xs)]]`, `Mesh(xs, grow(xs))` and `a, n = xs, grow(xs)` are errors too. **Why:** one rule for every line. Weighed: leaving it, shorter and as Python does, but `xs` would then be the changed list in a tuple and an error in a call.
+
 **Rule (the user's, Dec 14 2026): a list may be taken out of a `mut` parameter, if it gets a new one before the function ends:**
 
 ```
