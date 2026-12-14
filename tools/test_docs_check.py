@@ -142,6 +142,67 @@ class CheatSheets(RepoTest):
                               ".claude/cheatsheets/lists.md")
 
 
+# Small stand-ins for the compiler's own lists, written as those are.
+TAKEN_NAME_SOURCES = {
+    "src/lex/keywords.cpp": """
+    Keyword{.text = "if", .kind = TokenKind::ifKeyword},
+    Keyword{.text = "by", .kind = TokenKind::byKeyword},
+""",
+    "src/check/context.cpp": """
+    reportHelp({.text = "take out", .fix = {}});
+        {.text = "len", .kind = BindingKind::length},
+        {.text = "\\U000003C0", .kind = BindingKind::pi},
+    words.push_back(
+        {.text = "List", .kind = BindingKind::box, .id = 1});
+""",
+    "src/check/maths.cpp": """
+    MathsName{.text = "round", .function = MathsFunction::round},
+""",
+    "src/program/types.h": """
+    constexpr std::string_view numberNames[] = {"i8", "f64"};
+    if (type == Type::boolean) {
+        return "bool";
+    }
+""",
+}
+
+KEYWORDS_LINE = "**Keywords:** `if by`, all reserved.\n"
+BUILT_IN_LINE = "**Built in:** `len \u03c0 List round i8 f64 bool`, never a name.\n"
+
+
+class TakenNames(RepoTest):
+    def problems(self, sheet, **changed):
+        sources = {**TAKEN_NAME_SOURCES, **changed.get("sources", {})}
+        return docs_check.check_taken_names(self.repo({**sources, ".claude/cheatsheets/syntax.md": sheet}))
+
+    def test_the_compilers_names_all_on_the_sheet_pass(self):
+        self.assertEqual(self.problems(KEYWORDS_LINE + "\n" + BUILT_IN_LINE), [])
+
+    def test_a_keyword_the_sheet_leaves_out_is_named(self):
+        self.assertOneProblem(self.problems("**Keywords:** `if`\n" + BUILT_IN_LINE),
+                              ".claude/cheatsheets/syntax.md", "Keywords", "leaves out `by`")
+
+    def test_each_built_in_name_the_sheet_leaves_out_is_named(self):
+        problems = self.problems(KEYWORDS_LINE + "**Built in:** `len`\n")
+        self.assertEqual([problem.split("leaves out ")[1].split(",")[0] for problem in problems],
+                         ["`\u03c0`", "`List`", "`round`", "`i8`", "`f64`", "`bool`"])
+
+    def test_a_name_the_compiler_no_longer_takes_is_named(self):
+        self.assertOneProblem(self.problems("**Keywords:** `if by until`\n" + BUILT_IN_LINE), "`until`", "no longer")
+
+    def test_a_sheet_without_the_line_is_told(self):
+        self.assertOneProblem(self.problems(BUILT_IN_LINE), ".claude/cheatsheets/syntax.md", "no line", "Keywords")
+
+    # A list written another way would be read as empty, and the check would pass on nothing.
+    def test_a_source_giving_no_names_is_told(self):
+        problems = self.problems(KEYWORDS_LINE + "**Built in:** `len \u03c0 List i8 f64 bool`\n",
+                                 sources={"src/check/maths.cpp": "constexpr int maths = 0;\n"})
+        self.assertOneProblem(problems, "src/check/maths.cpp", "no names found")
+
+    def test_a_repo_without_the_compiler_passes(self):
+        self.assertEqual(docs_check.check_taken_names(self.repo({"README.md": "# A\n"})), [])
+
+
 class LessonLinks(RepoTest):
     def test_each_lesson_ending_on_a_link_to_the_next_passes(self):
         root = self.repo({"docs/learn/01-a.md": "# A\n\nText.\n\n**Next:** [B](02-b.md)\n",
