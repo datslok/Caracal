@@ -37,20 +37,44 @@ shift(v: mut Vec2, x: mut f64) :=
 fleet := [shipAt(0), shipAt(5), shipAt(9)]
 )";
 
-// The script stops at its last line, after printing nothing, with this message.
-void callStops(const std::string& name, const std::string& script, const std::string& message) {
-    const ProgramRun run = buildAndRun(name, ships + script);
+// The program stops at its last line, after printing nothing, with this message.
+void programStops(const std::string& name, const std::string& source, const std::string& message) {
+    const ProgramRun run = buildAndRun(name, source);
     CHECK_EQUAL(run.output, "");
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
     const std::string first = run.errors.substr(0, run.errors.find('\n'));
     CHECK_EQUAL(first, "error at run time: " + message);
-    const auto lines = std::ranges::count(ships + script, '\n');
+    const auto lines = std::ranges::count(source, '\n');
     CHECK(run.errors.contains("program.car:" + std::to_string(lines) + ":"));
 }
 
+void callStops(const std::string& name, const std::string& script, const std::string& message) {
+    programStops(name, ships + script, message);
+}
+
+// Lists given beside a part of another, or of the same one.
+const std::string rows = R"(addAll(xs: mut List[i64], ys: List[i64]) :=
+    for y in ys: xs.append(y)
+join(xs: mut List[i64], ys: mut List[i64]) :=
+    for y in ys: xs.append(y)
+    ys.clear()
+take(xs: mut List[i64], n: mut i64) :=
+    xs.append(n)
+    n = 0
+count(n: mut i64, xs: List[i64]) := n += len(xs)
+countAll(n: mut i64, square: List[List[i64]]) := n += len(square)
+grid := [[1, 2], [3], [4, 5, 6]]
+cubes := [[[1], [2]], [[3], [4]]]
+other := [[7], [8]]
+)";
+
+void rowsStop(const std::string& name, const std::string& script, const std::string& message) {
+    programStops(name, rows + script, message);
+}
+
 // How many calls of the script check two places while running.
-long checksIn(const std::string& script) {
-    const auto front = runFrontEnd(ships + script);
+long checksIn(const std::string& script, const std::string& before = ships) {
+    const auto front = runFrontEnd(before + script);
     CHECK(front->collector.empty());
     return std::ranges::count_if(programText(front->program, front->names, "script"),
                                  [](const std::string& line) { return line.contains("checkApart"); });
@@ -172,8 +196,8 @@ TEST(onlyACallThatMayMeetIsChecked) {
 }
 
 // Whether the built program holds the message of a check, which goes with the check when LLVM sees it never fails.
-bool keepsItsCheck(const std::string& name, const std::string& script) {
-    const Built built = build(name, ships + script);
+bool keepsItsCheck(const std::string& name, const std::string& script, const std::string& before = ships) {
+    const Built built = build(name, before + script);
     CHECK(built.succeeded);
     std::ifstream file(built.executable, std::ios::binary);
     const std::string bytes{std::istreambuf_iterator<char>(file), {}};
@@ -200,4 +224,125 @@ print(fleet[0].fuel)
         refuel(fleet[i], fleet[j])
 print(fleet[0].fuel)
 )"));
+}
+
+TEST(aCallGetsAListAndAPartOfAnother) {
+    const std::string source = rows + R"(i, j := 0, 1
+addAll(grid[i], grid[j])
+take(grid[i], grid[j][0])
+count(grid[j][0], grid[i])
+print(grid)
+join(grid[i], grid[j + 1])
+print(grid)
+row := mut grid[i]
+cell := mut grid[j][0]
+take(row, cell)
+for x in mut grid[j]: count(x, grid[i])
+print(grid)
+take(cubes[i][1], cubes[j][1][0])
+countAll(cubes[i][0][0], cubes[j])
+for square in mut cubes[j]:
+    for x in mut square: countAll(x, cubes[i])
+print(cubes)
+)";
+    CHECK_EQUAL(outputAtEveryLimit("rowsApart", source), R"([[1, 2, 3, 3], [4], [4, 5, 6]]
+[[1, 2, 3, 3, 4, 5, 6], [4], []]
+[[1, 2, 3, 3, 4, 5, 6, 4], [8], []]
+[[[3], [2, 4]], [[5], [2]]]
+)");
+}
+
+// Two empty lists have no elements to compare, so it is where the lists themselves lie that counts.
+TEST(aCallGettingAListAndAPartOfItStops) {
+    rowsStop("rowsSame", "i := 1\naddAll(grid[1], grid[i])\n",
+             "`addAll` changes `xs` and looks at `ys`, but here both are `grid[1]`");
+    rowsStop("rowsEmpty", "i := 1\ngrid[1].clear()\naddAll(grid[1], grid[i])\n",
+             "`addAll` changes `xs` and looks at `ys`, but here both are `grid[1]`");
+    rowsStop("rowsJoined", "i := 2\njoin(grid[i], grid[last])\n",
+             "`join` changes both `xs` and `ys`, but here both are `grid[2]`");
+    rowsStop("rowsPart", "i := 1\ntake(grid[i], grid[1][0])\n",
+             "`take` changes both `xs` and `n`, but here `grid[1][0]` is part of `grid[i]`");
+    rowsStop("rowsLooked", "i := 1\ncount(grid[i][0], grid[1])\n",
+             "`count` changes `n` and looks at `xs`, but here `grid[i][0]` is part of `grid[1]`");
+    rowsStop("rowsLook", "i := 1\ncell := mut grid[1][0]\ntake(grid[i], cell)\n",
+             "`take` changes both `xs` and `n`, but here `cell` is part of `grid[i]`");
+    rowsStop("rowsLoop", "i := 2\nfor x in mut grid[2]: count(x, grid[i])\n",
+             "`count` changes `n` and looks at `xs`, but here `x` is part of `grid[i]`");
+}
+
+// The part lies two lists deep in the other, so its own address says nothing of it.
+TEST(aPartOfARowInsideTheListStops) {
+    rowsStop("deepPart", "i := 1\ncountAll(cubes[1][0][0], cubes[i])\n",
+             "`countAll` changes `n` and looks at `square`, but here `cubes[1][0][0]` is part of `cubes[i]`");
+    rowsStop("deepLook", "i := 1\nsquare := mut cubes[1]\ncell := mut square[0][0]\ncountAll(cell, cubes[i])\n",
+             "`countAll` changes `n` and looks at `square`, but here `cell` is part of `cubes[i]`");
+    rowsStop("deepLoop", R"(i := 0
+for square in mut cubes:
+    for row in mut square:
+        for x in mut row: countAll(x, cubes[i])
+)",
+             "`countAll` changes `n` and looks at `square`, but here `x` is part of `cubes[i]`");
+}
+
+// Which list or which part an `if` picked is compared, not all it might have.
+TEST(aPickedListOrPartIsCompared) {
+    const std::string pickedRow = "row := if len(grid) > 2 then mut grid[0] else mut grid[1]\n";
+    const std::string pickedCell = "cell := if len(grid) > 2 then mut cubes[0][1][0] else mut cubes[1][0][0]\n";
+    const std::string source = rows + pickedRow + pickedCell + R"(take(row, grid[1][0])
+addAll(row, grid[1])
+countAll(cell, cubes[1])
+if len(grid) > 5:
+    square := mut cubes[0]
+else:
+    square := mut cubes[1]
+inside := mut square[1][0]
+countAll(inside, cubes[0])
+addAll(grid[2], if len(grid) > 5 then grid[2] else other[0])
+print(grid, cubes)
+)";
+    CHECK_EQUAL(outputAtEveryLimit("rowsPicked", source),
+                "[[1, 2, 3, 0], [0], [4, 5, 6, 7]] [[[1], [4]], [[3], [6]]]\n");
+    rowsStop("pickedRow", pickedRow + "take(row, grid[0][1])\n",
+             "`take` changes both `xs` and `n`, but here `grid[0][1]` is part of `row`");
+    rowsStop("pickedSame", pickedRow + "addAll(row, grid[0])\n",
+             "`addAll` changes `xs` and looks at `ys`, but here `row` and `grid[0]` are the same place");
+    rowsStop("pickedCell", pickedCell + "countAll(cell, cubes[0])\n",
+             "`countAll` changes `n` and looks at `square`, but here `cell` is part of `cubes[0]`");
+    rowsStop("pickedWhole", R"(cell := if len(grid) > 2 then mut cubes[0][1][0] else mut other[0][0]
+take(cubes[0][1], cell)
+)",
+             "`take` changes both `xs` and `n`, but here `cell` is part of `cubes[0][1]`");
+    rowsStop("pickedBefore", R"(if len(grid) > 2:
+    square := mut cubes[0]
+else:
+    square := mut cubes[1]
+cell := mut square[1][0]
+countAll(cell, cubes[0])
+)",
+             "`countAll` changes `n` and looks at `square`, but here `cell` is part of `cubes[0]`");
+}
+
+TEST(onlyAListThatMayHoldThePartIsChecked) {
+    CHECK_EQUAL(checksIn("i, j := 0, 1\ntake(grid[i], grid[j][0])\n", rows), 1);
+    CHECK_EQUAL(checksIn("i, j := 0, 1\naddAll(grid[i], grid[j])\n", rows), 1);
+    CHECK_EQUAL(checksIn("take(grid[0], grid[1][0])\n", rows), 0);
+    CHECK_EQUAL(checksIn("i := 0\ntake(grid[i], other[i][0])\n", rows), 0);
+    CHECK_EQUAL(checksIn("cell := mut grid[1][0]\ntake(grid[0], cell)\n", rows), 0);
+}
+
+TEST(aLoopOverPairsOfRowsDropsItsCheck) {
+    const std::string grow = "for n in 0 ..< 50: grid.append([n])\n";
+    CHECK(!keepsItsCheck("rowLoop", grow + R"(for i in 0 ..< len(grid):
+    for j in 0 ..< len(grid):
+        if i != j:
+            take(grid[i], grid[j][0])
+print(grid[0][0])
+)",
+                         rows));
+    CHECK(keepsItsCheck("everyRowLoop", grow + R"(for i in 0 ..< len(grid):
+    for j in 0 ..< len(grid):
+        take(grid[i], grid[j][0])
+print(grid[0][0])
+)",
+                        rows));
 }

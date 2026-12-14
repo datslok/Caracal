@@ -120,8 +120,10 @@ fleets := [[Ship(1)], [Ship(2)]]
 # fix maybe: 31 (0) ".copy()"
 refuel(fleets[0][0], fleets[0])
 i := 1
-# message at 22: not-built-yet: whether `fleets[i][0]` is part of `fleets[0]` is known only when the program runs, and checking that isn't built yet (9)
-sumRow(fleets[i][0], fleets[0])
+# message at 22: mut-overlap: `sumRow` changes `ship` and looks at `row`, but here `fleets[i][0]` is part of `fleets[i]` (9)
+# help: to look at it as it is before the call, copy it: `fleets[i].copy()`
+# fix maybe: 31 (0) ".copy()"
+sumRow(fleets[i][0], fleets[i])
 whole := [1, 2]
 print(whole[0])
 # message at 5: wrong-argument-type: `sum` takes a List[f64] here, but this is a List[i64] (5)

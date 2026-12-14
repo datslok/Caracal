@@ -519,6 +519,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Moved out and refilled, `log.append(batch)` then `batch = []`: `mut-move-out`
                 - [x] Tests: the runs, on the checked heap; the messages; the random programs
             - [ ] The overlap check where only the run tells, `f(grid[i], grid[j][0])`
+                - [x] Tests: the runs, by position, look, loop and `if`; the messages; the random programs
         - [ ] Structs and tuples holding lists, passed and with methods
         - [ ] A list of a blank's type, `mean[T](xs: List[T])`
         - [x] Decided: `f(a, grow(a))` is an error for a big `a`, as `f` reads it first (parameters.md): `list-parameters`
