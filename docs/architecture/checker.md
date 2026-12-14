@@ -32,6 +32,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `tuples.cpp` | Tuples made, a part read or changed |
 | `lists.cpp` | Lists made from their elements, read by position, `last` and `len`; what waits says so |
 | `waiting_lists.cpp` | `results := []` and `v := [0, 0]`, its type settled by its first typed use, what was emitted meanwhile retyped |
+| `waiting_structs.cpp` | `s := Stack()`, its `T` said by a later line ([struct-blanks.md](struct-blanks.md)) |
 | `list_arguments.cpp` | Lists given to a call: what may be given, and nothing in one changed meanwhile |
 | `moves.cpp` | `b := a` handing a list over, and what uses `a` after it ([lists.md](lists.md)) |
 | `unpacking.cpp` | `a, (b, _) := t`: each name a variable holding its part |

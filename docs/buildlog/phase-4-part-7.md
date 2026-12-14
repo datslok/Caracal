@@ -1,0 +1,124 @@
+# Build log: phase 4, ownership and structs, part 7
+
+Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, what was measured, and what was tried and dropped. Phase 4's entries from `list-replace` to `looks-on-one-line`, Dec 13 2026.
+
+### `list-replace` (Dec 13 2026)
+
+- The last session's idea was to free the old list at the `=`. Planning dropped it: a big list would then be held past its last use, against the user's rule. With the last-use walk knowing that `=` starts a new list, the old one is always gone by then, and lowering needed nothing.
+- The walk kept a list used in a loop for the whole loop. It now asks what a round needs from before it, by a second walk back, so `row = ...` at a round's start no longer holds the last round's list.
+- Found by the tests before any code: several variables on one line skipped the "isn't built yet" check, so `a, b = b, a` on lists compiled and freed a block twice. And `moved, first := zs, zs[0]` with a large struct could read freed memory: a move now counts as a change of its list, so the struct is copied first.
+- A use is noted as moved where it is taken, not where it is stored, or `a, b = xs, xs` would leave `b` empty in silence, as `:=` once did.
+- Checked with 2000 random programs of moves, swaps, loops and early exits on the checked heap, their output compared with Python's: all alike.
+- Tests 934 to 941, and two message files. Planted bugs caught: 11 of 11; a twelfth, freeing what only exists inside a loop, crashed the test program instead.
+
+### `lists-of-lists` (Dec 13 2026)
+
+- The user chose A, the rule lists of structs have, over numpy's always a row a line. The maths grid `d[i, j]`, a type of its own, may still print as a table.
+- A row read is a look where it lies, never the three numbers copied: a copied label would go stale when the row grows. That one choice made `for row in mut grid`, `grid[0].append(5)` and `r = [1]` work with the code looks had.
+- Which list a look or a loop is in is now a variable and a depth, without positions, so two rows of one grid count as the same. The overlap rule's step, which compares positions while running, can loosen it.
+- A list put in a list needed no new kind of move: the walk that places frees only had to learn that such a list is the outer one's.
+- Found by the related tests, not the new ones: asking where a loop's list lies read a written list's empty number; the library's bounds check caught it.
+- Checked with 800 random programs on grids against Python: all alike, nothing leaked.
+- Tests 941 to 951, and two message files. Planted bugs caught: 14 of 14, one planted again as it had not compiled.
+
+### `random-programs` (Dec 13 2026)
+
+- The last two branches each had a throwaway script making random programs; this is both as one tool. Python is the other side, as there is only one Caracal compiler to compare with.
+- The user chose that the suite decides when it runs, not Claude. Of the last 40 merges 18 would have run it, and one changed the compiler without needing it, so choosing by hand would have saved almost nothing.
+- Eight at once make 43 programs a second against 8 one at a time; 1000 take about 24 s, the same with a debug compiler.
+- Cutting a failing program down first stopped early: "3 blocks" never freed became "1 block", which counted as another failure. What the heap tells is now compared up to its first number, and a leak in 30 lines came down to 5.
+- 2000 programs alike on today's compiler. Three bugs planted in the compiler: a list not freed where an `if` is skipped failed 276 of 1000 programs, one freed too early in a loop 405, a grid's first row left behind 500.
+- Ten bugs planted in the tool: 9 caught, the tenth after a test was added (cutting could slide into another failure).
+
+### `aligned-grids` (Dec 13 2026)
+
+- Lined up was recommended as the default; the user chose plain, as a print is mostly a quick look, with lining up asked for.
+- Gathering twice with the same functions needed no new code per type: a first pass that writes nothing measures.
+- The widths of a very wide row can't come from the program's heap: a block made and freed behind the checked heap's back would lose its poison, and later look written after it was freed. So they take pages straight from the system, and only past 1000 columns.
+- The random programs print aligned grids too, against a layout written in Python.
+- Found on the way: `[[]]` with its type written out is refused (ROADMAP.md).
+- Tests 951 to 958. Planted bugs caught: 10 of 10, one planted again as it had crashed the checker; an eleventh, hidden rows measured too, did not compile and would only have cost memory.
+
+### `grid-corners` (Dec 13 2026)
+
+- The user chose corners: any list inside another is cut past 50, the limit its rows had. The flag saying what a row holds went, as the limit no longer depends on it.
+- Found by writing the test's expected text: a cut row's last numbers, counted as columns 4 to 6, pushed whole rows below apart for nothing. They have columns of their own now.
+- The random programs got a statement of its own for long rows: added to another, none of 500 programs printed one; now 166 do. A new statement is worth counting in what is printed, not only in what is made.
+- Planted bugs caught: 4 of 4; a fifth crashed the test program instead.
+
+### `cache-cleaning-race` (Dec 13 2026)
+
+- Found by the random programs, 3 of 1000 in one run: eight `caracal`s start at once on an empty cache, one cleans it, and a file it has listed is renamed before its time is read, which stopped it with "the cache can't be used". Anyone starting two programs at once could meet it.
+- A test with a thread busy in each of the cache's folders failed every time before the fix, 6 of 6. After it the test hung, taken at first for too many rounds; a debugger showed its threads in `std::filesystem::remove_all`, which in libstdc++ 16 never ends when another thread deletes the same folder meanwhile (a 50-line program hung 3 of 3, within 12 rounds).
+- The cache used it too, so two `caracal`s cleaning at once could hang for good. Its own `deleteAll` goes through a folder once. Tests 958 to 960. Planted bugs caught: 2 of 2, the hang only after a test of its own, with both cleaners starting at the same instant.
+
+### `waiting-rows` (Dec 13 2026)
+
+- `grid.append([0, 0])` then `[1.5, 2]`, and the same for tuples, rows inside rows and replaced ones; the user's choice the session before.
+- A tuple's parts have types of their own, so "waiting or settled" wasn't enough: a list now knows its elements part by part, and `(0, y)` settles only the second. Settling on the first tuple with a typed part was dropped: `path.append((0, y))` is how a path starts, and its next `(0.5, y)` would have been an error.
+- `[[]]` was refused before its written type was looked at; it now waits for one as `[]` does.
+- Found: `[(0, 1.5), (1.5, 0)]` in one literal is refused, as a literal takes one of its elements' types; on the roadmap.
+- The design's `lists.md` was full, so printing moved to `list-printing.md`.
+- Planted bugs caught: 9 of 9, after one that changed a type was replaced; 200 random programs, now with waiting grids, print what Python prints.
+
+### `waiting-row-changes` (Dec 13 2026)
+
+- `grid[0][1] = 2.5`, `points[0].x = 1.5` and `rows[last].append(x)` leave the list waiting, at any depth: the user's choice, so a grid of zeros can be filled in.
+- What is known of a list now covers the list itself, not only its elements, so a place in it is one path from the variable. The list, its rows and its tuples had three ways of being retyped; they have one.
+- Changing a row makes a nameless look at it, whose type is settled with the list's.
+- `[(0, 1.5), (1.5, 0)]` in one literal: written tuples and rows share their types part by part when no element's own type fits all.
+- Planted bugs caught: 11 of 11, one only after a test was added: every part of the written tuples had ended up a decimal, so parts mixed up looked the same.
+- 1000 random programs, now changing numbers inside waiting grids, print what Python prints. The first run had failed 135 on an old release build (MISTAKES.md).
+
+### `random-programs-build` (Dec 13 2026)
+
+- The random programs tool builds `caracal.exe` before it runs, the user's choice at a mistake's third time; a failed build stops it. Programs tried by hand still rest on building first.
+- Planted bugs caught: 4 of 4.
+
+### `struct-list-fields` (Dec 13 2026)
+
+- Structs and tuples hold lists, at any depth, and lists hold such structs. The user chose that a list can be taken out of a field not used afterwards, Rust's way, over always asking for `.copy()`.
+- A move, a look and a last use now name a place, a variable and the path to one of its parts, instead of a whole variable: `ship.points` moved leaves `ship.name` usable, and a look into one field leaves the others free to change.
+- Found: `print(xs, [xs])` printed `[]` on `main` too, as `xs` was read after the list had taken it; now an error.
+- Planted bugs caught: 19 of 19, 14 at first. Two plants were badly written; three showed gaps in the tests: a look outliving its struct's last mention, a look into a field's replaced list, and a nameless struct's place in the frame ending before its lists are freed.
+- That last one can't be seen by running a small program: LLVM keeps its structs out of the frame, and the program came out the same with the bug and without. The user chose a test that reads the code before LLVM's optimiser over a program too big for it to simplify, which a newer LLVM could quietly make useless.
+
+### `if-looks` (Dec 13 2026)
+
+- `row := grid[0]` in one branch and `row := grid[1]` in the other: `row` lives on after the `if`, as a look at the one picked. The user chose that it only reads where one branch has a list of its own, over an error asking for `.copy()`.
+- Each place it may lie in is protected, and after a change only the checks of the struct picked run, so the program keeps which branch ran where a check needs it.
+- Found, all in `main` before: a list named in every branch of nested `if`s was freed twice, `[p][0] if c else q` crashed the compiler, and a name wrong in one branch was told again after the `if`.
+- Left open: `w := []` in a branch, its type known only from another branch or after the `if`.
+- The random programs make such looks. Bugs planted in the last step: 6 of 7 caught by 300 of them, the seventh, about a value read before a change, by two ordinary tests.
+
+### `lists-in-branches` (Dec 13 2026)
+
+- `w := []` in one branch takes its type from another branch or a line after the `if`: the user's choice, so the rule for waiting lists is the same with and without an `if`, over the `if` settling it at its end.
+- Found while trying programs for that decision: `[0]` and `[1, 2]` in two branches, then `append(2.5)`, printed `[5e-324, 1e-323, 2.5]`, and with a `u8` corrupted the heap; in `main` since `[]` first waited.
+- The branches' lists become one, settled together. Where that would change numbers written in a branch, it waits until the name is used after the `if`, so `[1, 300]` and `[0.5]` only named alike print as before.
+- Planted bugs caught: 12 of 12, three only after a test settling on a `u8`, as f64 and i64 are equally wide.
+- The random programs make such lists, settled by a decimal, an i64 or a `u8`.
+
+### `question-first` (Dec 13 2026)
+
+- A value chosen on one line is `if c then a else b`, no longer Python's `a if c else b`. Found while explaining `p := mut xs[0] if c else mut xs[1]`: the user couldn't make sense of the order, and nobody had asked them about it on Dec 8, when it was taken from Python along with its brackets.
+- The checker no longer jumps around in the tree: the parts are written in the order they run.
+- A line starting with `if` is a choice when a `then` comes before any `:`, so a function's one value may start with it.
+- `then` is a keyword now; one test had a function named so.
+- The rule that a sum in the first value needs brackets stays, though with `then` and `else` round it, it reads only one way; dropped right after (`bare-first-value`).
+- Planted bugs: 9 of 12 caught. Two of the others changed nothing a program or a message can show; the third crashed the compiler instead of failing a test.
+
+### `bare-first-value` (Dec 13 2026)
+
+- `if won then 10 + 5 else 0` needs no brackets: between `then` and `else` it can't mean two things, the user's reason, though they find it slightly less readable. The parser lost a check and its message.
+
+### `decide-mut-on-each-side` (Dec 13 2026)
+
+- Where `mut` goes when a look is chosen on one line: on each side, as in the long `if`. Nothing built yet.
+
+### `looks-on-one-line` (Dec 13 2026)
+
+- Lists, rows and `mut` looks chosen on one line. A choice given to a name runs the long `if`'s own code, a definition on each side and the join after it, so only the parser and checker changed: no new instruction, nothing in lowering or freeing.
+- With no name the choice is a nameless look at both sides; moving it empties whichever place was picked, so the other list is still freed by its own variable.
+- Found by the new tests, there since `if-looks`: in a loop, a side with a value of its own didn't end the last round's look, so a fine second look into the list was refused. A branch's definition now starts its name afresh.
+- A struct field's default, `points: List[f64] = if c then [1, 2] else []`, needed the written type passed on in both places defaults are checked.

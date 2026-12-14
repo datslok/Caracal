@@ -779,7 +779,8 @@ class HolderMaker(Maker):
              "each_two_ships", "copy_fleet",
              "pass_on", "pass_on", "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
              "keep_choice", "give_to_change", "give_to_change", "give_ship", "give_ship", "give_two_ships", "branch",
-             "count_up", "repeat", "leave", "use_stack", "use_stack", "use_stacks"]
+             "count_up", "repeat", "leave", "use_stack", "use_stack", "use_stacks",
+             "waiting_stack", "waiting_stack"]
 
     def make(self):
         with self.block("Stack[T] := struct", "if True:"):
@@ -901,6 +902,52 @@ class HolderMaker(Maker):
         else:
             self.put(f"k.push({n})")
             self.put(f"{self.ship()}.points = k.items.copy()")
+
+    # One made before anything says what it holds, used while it waits, then settled in some way.
+    def waiting_stack(self):
+        n = self.digit()
+        w = self.new_name("w")
+        if self.chance(0.3):
+            with self.block(f"if {n} > {self.digit()}:"):
+                self.put(f"{w} := Stack()")
+                self.use_waiting(w)
+            with self.block("else:"):
+                self.put(f"{w} := " + self.random.choice(["Stack()", "Stack([])", f"Stack([{n}])"]))
+        elif self.chance(0.3):
+            empty = self.new_name("e")
+            self.put(f"{empty} := []")
+            self.put(f"{w} := Stack({empty})")
+            self.put(f"{empty} = [{n}]")
+            self.put(f"print({empty})")
+        else:
+            self.put(f"{w} := " + self.random.choice(["Stack()", "Stack([])"]))
+        self.use_waiting(w)
+        settling = self.random.choice([
+            f"{w}.push({n})",
+            f"{w}.items.append({n})",
+            f"{w}.items = [{n}, 1]",
+            f"{w} = Stack([{n}])",
+            f"pour({w}, k)",
+            f"pour(k, {w})",
+            f"print(stack({w}, {n}, {self.digit()}))",
+            f"k = {w}.copy()",
+        ])
+        if self.chance(0.4):
+            with self.block(f"while {w}.size() < {self.digit() % 4}:"):
+                self.put(f"{w}.push({n})")
+        self.put(settling)
+        self.put(f"print({w}, {w}.size())")
+        if self.chance(0.3):
+            self.put(f"stacks[0] = {w}" if self.chance(0.5) else f"k = {w}")
+
+    def use_waiting(self, w):
+        use = self.random.randrange(5)
+        if use == 0:
+            self.put(f"print({w}.size(), len({w}.items), {w})")
+        elif use == 1:
+            self.put(f"{w}.items.reserve({self.digit()})", "pass")
+        elif use == 2:
+            self.put(f"{w}.items.clear()")
 
     # Stacks held by a list: added, changed, traded, and looped over.
     def use_stacks(self):

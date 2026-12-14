@@ -504,7 +504,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] The random programs make both; planted bugs, each caught by the tests
     - [x] The names already taken, keywords and built-in ones, on the syntax sheet and checked: `taken-names`
         - [x] The docs check reads them from the compiler's source, and tells one left out or no longer taken
-    - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
+    - [x] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
         - [x] Looked at, `mean(xs: List[f64])` and `mean(xs)`, also handed on: `list-parameters`
             - [x] Tests: the runs, on the checked heap; the messages
             - [x] The checker reads the type in a first line and hands the list over without moving it
@@ -523,16 +523,21 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Structs and tuples holding lists, passed and with methods: `structs-with-lists-passed`
             - [x] Tests: the runs, on the checked heap; the messages; the random programs
             - [x] Looked at and changed, by functions and methods; beside a part of itself; its fields still there after
-        - [ ] A list of a blank's type, `mean[T](xs: List[T])`
+        - [x] A list of a blank's type, `mean[T](xs: List[T])`
             - [x] In a function's, a method's and an operator's parameter, alone or inside another type: `blank-lists`
                 - [x] Tests: the runs, on the checked heap; the messages; the random programs
                 - [x] Fix: `print([(n, 0.5), (0.5, 1)])` with `n` whole crashed the compiler
-            - [ ] In a struct's field, `Stack[T]` holding `items: List[T]`
+            - [x] In a struct's field, `Stack[T]` holding `items: List[T]`
                 - [x] Decided: `Stack()` waits for its type, as `[]` does (lists.md)
                 - [x] Where its type is said, `Stack([1, 2])` or `Stack[f64]()`: `list-in-blank-struct`
                     - [x] Tests: the runs, on the checked heap; the messages; the random programs
                     - [x] Holding its own kind through a blank, `Stack[Node]` in `Node`: told as not built yet
-                - [ ] `Stack()` and `Stack([])` alone, waiting for the first use that says it; `Stack(xs)` too, `xs` waiting
+                - [x] `Stack()` and `Stack([])` alone, waiting for the first use that says it: `waiting-structs`
+                    - [x] Decided: a use needing no type, `s.size()`, works before it is known (lists.md)
+                    - [x] Tests: the runs, on the checked heap; the mistakes to tell
+                    - [x] Settled by a method, a call, a field's list, `=`; made with its defaults and checks
+                    - [x] A method called before the type is known; `Stack(xs)` with `xs` waiting; in branches
+                    - [x] The random programs make them
         - [x] Decided: `f(a, grow(a))` is an error for a big `a`, as `f` reads it first (parameters.md): `list-parameters`
         - [x] Decided: a list may be moved out of a `mut` parameter that gets a new one (parameters.md): `list-parameters`
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)

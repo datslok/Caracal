@@ -22,8 +22,6 @@ Pair[A, B] := struct
 # message at 27: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
 typed := Pair(Stack([1]), Stack())
 nothing := []
-# message at 26: list-type-unknown: `nothing` is given nothing before this, so its type is unknown here (7)
-# help: write its type, as in `nothing: List[f64] = []`
 late: Stack[f64] = Stack(nothing)
 # message at 25: not-built-yet: returning a struct holding a list isn't built yet (7)
 make() -> Stack[f64] := Stack()

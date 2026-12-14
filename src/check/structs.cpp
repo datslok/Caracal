@@ -132,19 +132,34 @@ std::optional<std::uint32_t> BodyChecker::checksOf(Type type, base::Span at) {
     return context.makeCheckCopy(kind->second, context.program.types.shape(type).parts, at, copy);
 }
 
+// Whether changing or building one runs checks; for a struct whose type waits, once it is known.
+bool BodyChecker::hasChecks(Type type, base::Span at) {
+    if (!standInOf(type)) {
+        return checksOf(type, at).has_value();
+    }
+    return !scratch && !uncalledBody && context.program.types.isStruct(type) && !context.isPlaceholder(type) &&
+           !structInfo(type).checks.empty() && !structInfo(type).brokenSignature;
+}
+
 // The checks called with each field's value, `at` the place a failure's call stack shows.
-void BodyChecker::callChecks(std::uint32_t checks, const std::vector<program::InstructionId>& fields,
-                             base::Position at) {
+void BodyChecker::callChecks(Type type, const std::vector<program::InstructionId>& fields, base::Span at) {
+    const std::optional<std::uint32_t> checks = standInOf(type) ? std::nullopt : checksOf(type, at);
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), fields.begin(), fields.end());
-    emit({.op = Op::call, .first = context.copies[checks].function.value, .second = firstArgument, .at = at});
+    const program::InstructionId made = emit({.op = Op::call,
+                                              .first = checks ? context.copies[*checks].function.value : 0,
+                                              .second = firstArgument,
+                                              .at = at.start});
+    if (!checks) {
+        waitingCalls.push_back({.use = WaitingCall::Use::checks, .made = made, .key = {type}, .span = at});
+    }
 }
 
 // Every field given, each fitting its type: the struct's value, its checks run on it, `at` its name in the call.
 Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<Operand>& fields, base::Span at) {
     const Type type = *called.builds;
     const program::InstructionId made = makeTuple(fields, type);
-    if (const std::optional<std::uint32_t> checks = checksOf(type, at)) {
+    if (hasChecks(type, at)) {
         const std::vector<Type>& fieldTypes = context.program.types.shape(type).parts;
         std::vector<program::InstructionId> values;
         for (std::size_t field = 0; field < fieldTypes.size(); ++field) {
@@ -153,7 +168,7 @@ Operand BodyChecker::buildStruct(const FunctionInfo& called, const std::vector<O
                                    .first = made.value,
                                    .second = static_cast<std::uint32_t>(field)}));
         }
-        callChecks(*checks, values, at.start);
+        callChecks(type, values, at);
     }
     return valueOperand(made, type, {});
 }
@@ -174,8 +189,7 @@ void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint3
         held.push_back(context.program.types.shape(held.back()).parts[part]);
     }
     for (std::size_t depth = whole ? path.size() + 1 : path.size(); depth-- > 0;) {
-        const std::optional<std::uint32_t> checks = checksOf(held[depth], at);
-        if (!checks) {
+        if (!hasChecks(held[depth], at)) {
             continue;
         }
         std::vector<std::uint32_t> fieldPath(path.begin(), path.begin() + static_cast<long>(depth));
@@ -192,7 +206,7 @@ void BodyChecker::checkChanged(std::uint32_t local, const std::vector<std::uint3
             values.push_back(
                 emit({.op = Op::readPlace, .type = fieldTypes[field], .first = local, .second = addPath(fieldPath)}));
         }
-        callChecks(*checks, values, at.start);
+        callChecks(held[depth], values, at);
     }
     if (const auto holder = lookHolders.find(local); holder != lookHolders.end()) {
         checkHolder(Operand(holder->second), at);

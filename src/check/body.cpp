@@ -294,6 +294,10 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
     if (!arguments) {
         return std::nullopt;
     }
+    settleArguments(called, *arguments);
+    if (unknownWithoutBlank(called, *arguments)) {
+        return std::nullopt;
+    }
     arguments = waitingAsWritten(called, std::move(*arguments));
     bool leavesDefaultOut = false;
     bool leavesBrokenOut = false;
@@ -312,6 +316,13 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
     // A broken default's calls stay silent, so no filler is made for them (callFunction).
     if (!key || leavesBrokenOut || (leavesDefaultOut && uncalledBody)) {
         return std::nullopt;
+    }
+    if (waitsForTypes(*key)) {
+        if (called.returnWritten || !givesOneTypeForAny(called)) {
+            return std::nullopt;
+        }
+        const std::uint32_t written = context.copyWhereWritten(callee.id);
+        return context.copies[written].state == BodyState::unchecked ? std::optional(written) : std::nullopt;
     }
     // A copy too deep isn't made: the call reports it.
     const std::optional<std::uint32_t> needed =
@@ -809,7 +820,8 @@ TypeRead BodyChecker::loopElement(Operand& over) {
         if (const std::optional<ErrorCause> told = settleWhole(over)) {
             return std::unexpected(*told);
         }
-        return context.program.types.shape(over.type).element;
+        const Type element = context.program.types.shape(over.type).element;
+        return isOfUnknownType(element) ? TypeRead(std::unexpected(reportUnknownStruct(element, over.span))) : element;
     }
     if (!type || !program::isBuilt(*type) || context.program.types.hasParts(*type)) {
         return std::unexpected(
@@ -947,6 +959,11 @@ void BodyChecker::define(const Operand& binding, Operand value, std::optional<Ty
         makeWaitingList(name, binding.span, value);
         return;
     }
+    if (!declared && value.kind == OperandKind::writtenTuple && hasNoType(value)) {
+        value = makeWaitingStruct(value, binding.span);
+    } else if (declared) {
+        settleMeeting(*declared, value, value.span);
+    }
     // `[]` or `Stack()` is a value where its type is expected; any other type tells it apart below.
     const bool emptyForDeclared = declared && hasNoType(value);
     if (const std::expected<void, ErrorCause> isOne =
@@ -1051,6 +1068,7 @@ program::LocalId BodyChecker::newLocal(base::NameId name, Type type, base::Posit
 program::LocalId BodyChecker::addLocal(base::NameId name, Type type, LocalRole role) {
     const auto id = program::LocalId{.value = static_cast<std::uint32_t>(body().locals.size())};
     body().locals.push({.name = name, .type = type, .storage = id});
+    noteStandIns(type, std::nullopt, id.value);
     if (role == LocalRole::broken && !brokenLocals.contains(id.value)) {
         throw std::logic_error("a broken local with no cause");
     }
@@ -1321,6 +1339,7 @@ ErrorCause BodyChecker::unknownReturnCause() {
 
 void BodyChecker::finish() {
     settleWaitingLists();
+    settleWaitingStructs();
     if (checking) {
         body().returnType = Type::nothing;
         body().parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());

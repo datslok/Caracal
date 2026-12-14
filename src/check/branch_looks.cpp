@@ -191,7 +191,7 @@ bool BodyChecker::liesInChecked(const Place& place, base::Span at) {
             const Type whole = type;
             const program::BuiltType& shape = context.program.types.shape(whole);
             type = step == ListPlace::anElement ? shape.element : shape.parts[step];
-            return checksOf(whole, at).has_value();
+            return hasChecks(whole, at);
         });
     });
 }

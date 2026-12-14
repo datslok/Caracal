@@ -1,0 +1,125 @@
+# A struct waiting for what its blank is, `s := Stack()` (docs/design/lists.md): what nothing says, and what comes too early.
+Stack[T] := struct
+    items: List[T] = []
+
+    push(self: mut, x: T) := self.items.append(x)
+    size(self) := len(self.items)
+    top(self) := self.items[last]
+
+Table[K, V] := struct
+    keys: List[K] = []
+    values: List[V] = []
+
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Sum[T: Adds] := struct
+    items: List[T] = []
+
+each[T](s: Stack[T], f: T -> f64) := print(s.size())
+sized[T: Adds](s: Stack[T]) -> i64 := s.size()
+merge[T](a: mut Stack[T], b: Stack[T]) := a.push(b.top())
+show(x) := print(x)
+
+# message at 1: list-type-unknown: `never` is never given anything, so its type is unknown (5)
+# help: write its type, as in `never: Stack[f64] = Stack()`
+never := Stack()
+print(never.size())
+
+early := Stack()
+# message at 7: list-type-unknown: `early` is given nothing before this, so its type is unknown here (11)
+# help: write its type, as in `early: Stack[f64] = Stack()`
+print(early.top())
+early.push(1)
+
+first := Stack()
+# message at 7: list-type-unknown: `first` is given nothing before this, so its type is unknown here (14)
+# help: write its type, as in `first: Stack[f64] = Stack()`
+print(first.items[0])
+
+looped := Stack()
+# message at 10: list-type-unknown: `looped` is given nothing before this, so its type is unknown here (12)
+# help: write its type, as in `looped: Stack[f64] = Stack()`
+for x in looped.items:
+    print(x)
+
+settled := Stack()
+settled.push(0)
+# message at 14: mismatched-types: `T` in `settled` became an i64 on line 39, but this is a decimal (3)
+# help: write its type, as in `settled: Stack[f64] = Stack()`
+settled.push(2.5)
+
+listed := Stack()
+listed.items.append(1)
+# message at 21: mismatched-types: an element of `listed.items` is an i64, but this is a bool (4)
+listed.items.append(true)
+
+# message at 1: list-type-unknown: nothing says what `V` is in `halfSaid` (8)
+# help: write its type, as in `halfSaid: Table[f64, f64] = Table()`
+halfSaid := Table()
+halfSaid.keys.append(1)
+
+# message at 1: list-type-unknown: `one` is never given anything, so its type is unknown (3)
+# help: write its type, as in `one: Stack[f64] = Stack()`
+one := Stack()
+other := Stack()
+merge(one, other)
+
+shown := Stack()
+# message at 6: list-type-unknown: `shown` is given nothing before this, so its type is unknown here (5)
+# help: write its type, as in `shown: Stack[f64] = Stack()`
+show(shown)
+
+# message at 1: list-type-unknown: `nothing` is never given anything, so its type is unknown (7)
+# help: write its type, as in `nothing: List[f64] = []`
+nothing := []
+print(Stack(nothing))
+
+unused() :=
+    # message at 5: list-type-unknown: `inside` is never given anything, so its type is unknown (6)
+    # help: write its type, as in `inside: Stack[f64] = Stack()`
+    inside := Stack()
+    print(inside.size())
+
+fine() :=
+    s := Stack()
+    s.push(1)
+    print(s.top())
+
+# What `T` must fit is asked once it is known.
+flags := Sum()
+# message at 20: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (4)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+flags.items.append(true)
+mayNotAdd := Stack()
+# message at 13: list-type-unknown: `mayNotAdd` is given nothing before this, so its type is unknown here (9)
+# help: write its type, as in `mayNotAdd: Stack[f64] = Stack()`
+print(sized(mayNotAdd))
+
+# Where nothing else in the line says it.
+itself := Stack()
+# message at 1: list-type-unknown: `itself` is given nothing before this, so its type is unknown here (6)
+# help: write its type, as in `itself: Stack[f64] = Stack()`
+itself.push(itself)
+called := Stack()
+# message at 1: list-type-unknown: `called` is given nothing before this, so its type is unknown here (22)
+# help: write its type, as in `called: Stack[f64] = Stack()`
+each(called, x => 2.0)
+added := Stack()
+# message at 7: list-type-unknown: `added` is given nothing before this, so its type is unknown here (5)
+# help: write its type, as in `added: Stack[f64] = Stack()`
+print(added + 1)
+# message at 1: list-type-unknown: `number` is never given anything, so its type is unknown (6)
+# help: write its type, as in `number: Stack[f64] = Stack()`
+number := Stack()
+# message at 10: mismatched-types: `number` is a Stack[T], but this is a whole number (1)
+number = 5
+
+if true:
+    apart := Stack()
+    apart.push(1)
+else:
+    apart := Stack()
+    apart.push(true)
+# message at 7: defined-in-some-branches: `apart` has a different type in each branch of the `if` on line 84, so it doesn't live on after it (5)
+print(apart)

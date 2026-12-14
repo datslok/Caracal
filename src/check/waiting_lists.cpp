@@ -350,6 +350,11 @@ void BodyChecker::settleBlankLists(const FunctionInfo& called, OrderedArguments&
             continue;
         }
         // A struct's field may leave its `T` unsaid, `Stack(xs)`.
+        if (called.builds && listsAroundNothing(waitingLists.at(value.id).kind) &&
+            context.holdsBlank(called, context.replaced(*pattern, Context::placeholdersOf(called), *blanks))) {
+            waitWithStruct(called, value, *pattern);
+            continue;
+        }
         const Type settled = context.replaced(*pattern, Context::placeholdersOf(called), *blanks);
         if (!context.holdsBlank(called, settled)) {
             settleAs(value.id, settled, value.span);
@@ -554,10 +559,14 @@ void BodyChecker::settleList(std::uint32_t local, Type list, base::Span at) {
     const program::TypeTable& types = context.program.types;
     setWaitingType(local, waiting, list);
     for (const WaitingList::Typed& typed : waiting.typed) {
-        body().instructions[typed.made].type = typeAt(types, list, typed.path);
+        const Type type = typeAt(types, list, typed.path);
+        body().instructions[typed.made].type = type;
+        noteStandIns(type, typed.made, std::nullopt);
     }
     for (const WaitingList::Look& look : waiting.looks) {
-        body().locals[look.look].type = typeAt(types, list, look.path);
+        const Type type = typeAt(types, list, look.path);
+        body().locals[look.look].type = type;
+        noteStandIns(type, std::nullopt, look.look.value);
     }
     for (const WaitingList::Written& written : waiting.written) {
         retypeWritten(written.made, written.number, typeAt(types, list, written.path), local);
@@ -616,14 +625,23 @@ void BodyChecker::settleWaitingLists() {
 
 void BodyChecker::setWaitingType(std::uint32_t local, const WaitingList& waiting, Type type) {
     body().locals[program::LocalId{.value = local}].type = type;
+    noteStandIns(type, std::nullopt, local);
     for (const std::uint32_t other : waiting.inOtherBranches) {
         body().locals[program::LocalId{.value = other}].type = type;
+        noteStandIns(type, std::nullopt, other);
     }
 }
 
 // What a name is after an `if`, each branch's value, a list or any other, taken as one; none if their types differ.
 std::optional<BodyChecker::BranchesKind> BodyChecker::kindOfBranches(const std::vector<Binding>& branches) {
     program::TypeTable& types = context.program.types;
+    // Structs waiting in some of them are of one type after the `if`.
+    for (const Binding& branch : branches) {
+        if (!waitingLists.contains(branch.id) && !waitingLists.contains(branches.front().id)) {
+            const base::Span at = {.start = branch.definedAt, .length = 0};
+            settleTogether(typeOfLocal(branches.front().id), typeOfLocal(branch.id), at);
+        }
+    }
     std::optional<BranchesKind> together;
     for (const Binding& branch : branches) {
         const auto waiting = waitingLists.find(branch.id);

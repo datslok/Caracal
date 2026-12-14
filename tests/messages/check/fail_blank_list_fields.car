@@ -25,9 +25,11 @@ size(s: Stack) := len(s.items)
 show(x) := print(x)
 
 # Nothing says what `T` is.
-# message at 10: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+# message at 1: list-type-unknown: `empty` is never given anything, so its type is unknown (5)
+# help: write its type, as in `empty: Stack[f64] = Stack()`
 empty := Stack()
-# message at 14: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (9)
+# message at 1: list-type-unknown: `alsoEmpty` is never given anything, so its type is unknown (9)
+# help: write its type, as in `alsoEmpty: Stack[f64] = Stack([])`
 alsoEmpty := Stack([])
 # message at 7: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
 print(Stack())
@@ -37,9 +39,11 @@ show(Stack())
 size(Stack())
 # message at 1: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
 Stack().push(1)
-# message at 10: list-type-unknown: nothing says what `V` is in this `Table`; write it, as in `Table[f64, f64](...)` (10)
+# message at 1: list-type-unknown: nothing says what `V` is in `table` (5)
+# help: write its type, as in `table: Table[f64, f64] = Table([1])`
 table := Table([1])
-# message at 12: list-type-unknown: nothing says what `K` is in this `Table`; write it, as in `Table[f64, f64](...)` (14)
+# message at 1: list-type-unknown: nothing says what `K` is in `keyless` (7)
+# help: write its type, as in `keyless: Table[f64, f64] = Table([], [1])`
 keyless := Table([], [1])
 # message at 7: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
 print(Stack() == Stack())
