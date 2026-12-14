@@ -65,6 +65,29 @@ class Maker:
                 self.put("added += total(row) + total(row, len(rows))")
             self.put("return added")
 
+    # Functions that change the caller's list, in size too, one handing a row on.
+    def put_changing_functions(self):
+        with self.block("grow(xs: mut List[i64], n: i64) -> i64 :=", "def grow(xs, n):"):
+            with self.block("if n == 5:"):
+                self.put("xs.clear()")
+            self.put("xs.append(n)")
+            with self.block("if len(xs) > 1:"):
+                self.put("xs[0] += xs[1]")
+            with self.block("if n == 4:"):
+                self.put("return grow(xs, n + 2)")
+            self.put("return len(xs)")
+        with self.block("widen(rows: mut List[List[i64]], n: i64) :=", "def widen(rows, n):"):
+            with self.block("if n == 5:"):
+                self.put("rows.clear()")
+            with self.block(f"if len(rows) < {MOST_ROWS}:"):
+                self.put("rows.append([n, 1])")
+            self.put("grow(rows[last], n)", "grow(rows[-1], n)")
+            with self.block("if n % 2 == 0:"):
+                self.put("rows[0] = [n]")
+            self.put("rows[0], rows[last] = rows[last], rows[0]", "rows[0], rows[-1] = rows[-1], rows[0]")
+            with self.block("for row in mut rows:"):
+                self.put("row.append(len(rows))")
+
     def new_name(self, start):
         self.names += 1
         return f"{start}{self.names}"
@@ -193,10 +216,12 @@ class Maker:
 # Three lists of whole numbers.
 class ListMaker(Maker):
     KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "picked",
-             "choose", "keep_choice", "pass_on", "pass_on", "branch", "branch", "count_up", "repeat", "leave"]
+             "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "branch", "branch",
+             "count_up", "repeat", "leave"]
 
     def make(self):
         self.put_looking_functions()
+        self.put_changing_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -207,6 +232,14 @@ class ListMaker(Maker):
 
     def any_list(self):
         return self.random.choice("abc")
+
+    def give_to_change(self):
+        x, y = self.two_lists()
+        self.put(self.random.choice([
+            f"grow({x}, {self.digit()})",
+            f"print({x}[0] + grow({x}, {self.digit()}), {x})",
+            f"{x}.append(grow({x}, {self.digit()}) + grow({y}, 1))",
+        ]))
 
     def two_lists(self):
         return self.random.sample("abc", 2)
@@ -297,10 +330,12 @@ class GridMaker(Maker):
              "long_row", "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
              "move", "swap", "swap_rows", "swap_rows", "clear", "new", "show", "show", "show_aligned", "change_list",
              "cell", "row_in_literal", "read_literal",
-             "choose", "keep_choice", "pass_on", "pass_on", "branch", "count_up", "repeat", "leave"]
+             "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "branch", "count_up",
+             "repeat", "leave"]
 
     def make(self):
         self.put_looking_functions()
+        self.put_changing_functions()
         self.put("trade(a: mut i64, b: mut i64) := a, b = b, a", "pass")
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("g := [[n, 2], [3]]")
@@ -651,6 +686,21 @@ class GridMaker(Maker):
                 f"{a} = [total({t}), {i}]",
             ]))
 
+    # Given to a function that changes it: a grid, a row, and a row's look.
+    def give_to_change(self):
+        g, a, i, n, t = self.grid(), self.row(), self.digit() % 3, self.digit(), self.new_name("t")
+        with self.with_row(g, i):
+            self.put(f"{t} := mut {g}[{i}]")
+            self.put(self.random.choice([
+                f"grow({t}, {n})",
+                f"{t}.append(grow({a}, {n}))",
+                f"print(grow({g}[{i}], {n}) + grow({a}, {i}), {t}[0])",
+                f"{a}.append(grow({t}, {n}))",
+            ]))
+            self.put(f"print({t}, {g})")
+            self.put(f"widen({g}, {n})")
+            self.put(f"print({g}[0], len({g}))")
+
     def read_literal(self):
         a, b = self.random.sample("ab", 2)
         self.put(f"print(len([{a}.copy(), {b}.copy()][1]), [[{self.digit()}], {a}.copy()][0])")
@@ -685,7 +735,7 @@ class HolderMaker(Maker):
              "read", "launch", "launch", "change_fleet", "replace_in_fleet", "look_at_fleet", "two_ships", "each_ship",
              "each_two_ships", "copy_fleet",
              "pass_on", "pass_on", "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
-             "keep_choice", "branch", "count_up", "repeat",
+             "keep_choice", "give_to_change", "give_to_change", "branch", "count_up", "repeat",
              "leave"]
 
     def make(self):
@@ -698,6 +748,17 @@ class HolderMaker(Maker):
             with self.block("for ship in ships:"):
                 self.put("added += total(ship.points) + totals(ship.rows)")
             self.put("return added")
+        self.put_changing_functions()
+        with self.block("crew(ships: mut List[Ship], n: i64) :=", "def crew(ships, n):"):
+            with self.block("if n == 5:"):
+                self.put("ships.clear()")
+            with self.block(f"if len(ships) < {MOST_ROWS}:"):
+                self.put("ships.append(Ship(n, [n]))")
+            self.put("grow(ships[0].points, n)")
+            self.put("widen(ships[last].rows, n)", "widen(ships[-1].rows, n)")
+            self.put("ships[0], ships[last] = ships[last], ships[0]", "ships[0], ships[-1] = ships[-1], ships[0]")
+            with self.block("for ship in mut ships:"):
+                self.put("ship.points.append(ship.id)")
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -962,6 +1023,19 @@ class HolderMaker(Maker):
             f"print(allPoints([Ship({n}, {a}.copy())]), total(Ship({n}, [{n}, 1]).points))",
             f"{a} = [total({s}.points), {n}]",
         ]))
+
+    # Given to a function that changes it: the fleet, a field's list, a tuple's, and one in a ship of the fleet.
+    def give_to_change(self):
+        n, s = self.digit(), self.ship()
+        self.put(self.random.choice([
+            f"crew(fleet, {n})",
+            f"print(grow({s}.points, {n}), {s}.points)",
+            f"widen({s}.rows, {n})",
+            f"p[0].append(grow({s}.points, {n}) + grow(p[0], 2))",
+        ]))
+        if self.chance(0.4):
+            with self.in_fleet(0):
+                self.put(f"print(grow(fleet[0].points, {n}), len(fleet))")
 
     def clear_fleet(self):
         self.put(self.random.choice(["fleet.clear()", "fleet = []"]))

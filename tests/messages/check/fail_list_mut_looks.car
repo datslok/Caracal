@@ -1,0 +1,38 @@
+# A look into a list given to a function that changes it (docs/design/parameters.md, docs/design/memory.md): the list may
+# grow or be replaced there, so the look may not be used after.
+grow(xs: mut List[i64]) := xs.append(1)
+
+widen(rows: mut List[List[i64]]) := rows.append([1])
+
+grid := [[1], [2, 3]]
+xs := [1, 2]
+first := mut xs[0]
+# message at 6: looked-into: `first` still looks into `xs`, and `grow` may change the size of it here; `first` is used on line 11 (2)
+# help: do this after the last use of `first`
+grow(xs)
+first = 3
+row := grid[0]
+# message at 7: looked-into: `row` still looks into `grid`, and `widen` may change the size of it here; `row` is used on line 14 (4)
+# help: do this after the last use of `row`
+widen(grid)
+print(row)
+cell := mut grid[0][0]
+# message at 6: looked-into: `cell` still looks into a list inside `grid`, and `grow` may change the size of one here; `cell` is used on line 17 (7)
+# help: do this after the last use of `cell`
+grow(grid[1])
+cell = 4
+for turn in 1 .. 2:
+    top := mut xs[1]
+    # message at 10: looked-into: `top` still looks into `xs`, and `grow` may change the size of it here; `top` is used on line 21 (2)
+    # help: do this after the last use of `top`
+    grow(xs)
+    top = 5
+kept := grid[0]
+grow(grid[1])
+print(kept)
+# A row itself stays where it is, and what is looked at anew is fine.
+last2 := mut grid[last]
+grow(last2)
+last2[0] = 6
+again := grid[0]
+print(again, last2)

@@ -65,7 +65,12 @@ Every way out must have refilled it: an early `return`, and an error travelling 
   - A list still waiting for its type takes the parameter's; with no type written it is settled as by any read. `mean([])` works where the type is written.
   - Beside an element the call changes: "`refuel` changes `ship` and looks at `others`, but here `ships[0]` is part of `ships`", so `ship.avoid(ships)` in `for ship in mut ships` is an error too. The help offers `ships.copy()`.
   - Changed by a later argument, `show(ships, bump(ships[0]))`: "this changes `ships[0]` after `ships` was read, earlier on the same line". `print` is a call like any other here.
-  - Not built yet, and said so: changing a list, a struct or tuple holding one, `List[T]`, and `refuel(fleets[i][0], fleets[0])`, where only the run tells whether they meet.
+  - Not built yet, and said so: a struct or tuple holding one, `List[T]`, and `refuel(fleets[i][0], fleets[0])`, where only the run tells whether they meet.
+- **A list changed** (Dec 14 2026, told to the user, not reviewed): `step(ps: mut List[Particle], dt)` changes the elements and the size of the caller's own list, a row (`grow(grid[1])`) or a field (`grow(ship.points)`) too.
+  - **Only the first line counts:** any `mut` list may have grown or been replaced, whatever the function does inside, as with `keep`. In `for p in ps`, `step(ps, dt)` is an error: "`step` may change the size of `ps`, but the loop on line 3 runs over it". So is a look used after the call: "`row` still looks into `grid`, and `widen` may change the size of it here; `row` is used on line 14".
+  - **Looked up, then moved:** `xs[0] = grow(xs)`, `xs[grow(xs)]` and `grid[0].append(widen(grid))` are errors, as the elements may lie elsewhere after the call: "this may change the size of `xs` after `xs[0]` was looked up, earlier on this line". A number read before the call is fine, `xs[0] + grow(xs)`, and so is the list itself, `xs.append(grow(xs))`.
+  - **Beside a part of itself:** `addRow(grid, grid[0])` is an error, its help `grid[0].copy()`; `repeat(wides, wides[0])` copies the one element, which is small.
+  - Not built yet, and said so: giving the caller a new list (`ps = next`), moving its list out, and `addAll(grid[i], grid[0])`, where only the run tells.
 - **A line reads left to right, as in Python:** with `bump(x)` adding 1 to `x` and giving it back, and `x` 1, `x + bump(x)` is 1 + 2, and `x += bump(x)` is the same as `x = x + bump(x)`.
 
 ## `keep` on parameters

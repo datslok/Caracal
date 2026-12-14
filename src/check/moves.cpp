@@ -45,6 +45,13 @@ std::optional<ErrorCause> BodyChecker::mayMove(Operand& list, const std::string&
     if (roles[local] == LocalRole::parameter) {
         return reportParameterMoved(list);
     }
+    if (body().locals[program::LocalId{.value = local}].byAddress) {
+        const std::string_view name = context.textOf(list.span);
+        return context.reportError(
+            diagnostics::Kind::notBuiltYet, list.span,
+            std::format("`{}` is the caller's, and moving it out of a `mut` parameter isn't built yet", name),
+            {copyInstead(std::format("copy it: `{}.copy()`", name), list.span)});
+    }
     if (isWaiting(list) && declared && context.program.types.isList(*declared)) {
         settleAs(list.id, *declared, list.span);
     }
@@ -214,6 +221,11 @@ void BodyChecker::noteStillRead(const ListPlace& moved) {
 std::optional<BodyChecker::GivenList> BodyChecker::givenList(const Place& place, const Operand& target, Operand value) {
     const std::string_view name = context.textOf(target.span);
     const std::uint32_t local = place.local;
+    if (place.path.empty() && body().locals[program::LocalId{.value = local}].byAddress) {
+        context.report(diagnostics::Kind::notBuiltYet, target.span,
+                       std::format("`{}` is the caller's, and giving it a new list isn't built yet", name));
+        return std::nullopt;
+    }
     if (refuseIfReplacedInLoop(placeOfPart(place), target.span)) {
         return std::nullopt;
     }

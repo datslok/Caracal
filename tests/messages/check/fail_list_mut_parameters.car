@@ -1,0 +1,215 @@
+# Lists a function changes (docs/design/parameters.md): what may not happen to one meanwhile, and what isn't built yet.
+Ship := struct
+    fuel: i64
+
+    refuel(self: mut, n: i64) := self.fuel += n
+
+grow(xs: mut List[i64]) -> i64 :=
+    xs.append(1)
+    return len(xs)
+
+grid := [[1], [2, 3]]
+xs := [1, 2]
+
+# The caller's list in a loop; looked at: fail_list_mut_looks.car.
+for x in xs:
+    # message at 10: resized-in-loop: `grow` may change the size of `xs`, but the loop on line 15 runs over it (2)
+    # help: call `grow` after the loop
+    grow(xs)
+for x in grid[0]:
+    # message at 10: resized-in-loop: `grow` may change the size of a list inside `grid`, but the loop on line 17 runs over one (7)
+    # help: call `grow` after the loop
+    grow(grid[1])
+for x in mut xs:
+    while x > 5:
+        # message at 14: resized-in-loop: `grow` may change the size of `xs`, but the loop on line 19 runs over it (2)
+        # help: call `grow` after the loop
+        grow(xs)
+
+widen(rows: mut List[List[i64]]) -> i64 :=
+    rows.append([1])
+    return len(rows)
+
+for row in grid:
+    # message at 11: resized-in-loop: `widen` may change the size of `grid`, but the loop on line 27 runs over it (4)
+    # help: call `widen` after the loop
+    widen(grid)
+for x in grid[0]:
+    # message at 11: resized-in-loop: `widen` may change the size of `grid`, but the loop on line 29 runs over a list inside it (4)
+    # help: call `widen` after the loop
+    widen(grid)
+row := grid[0]
+
+# One call, two names for one list.
+both(a: mut List[i64], b: mut List[i64]) := a.append(b[0])
+
+addAll(a: mut List[i64], b: List[i64]) := a.append(b[0])
+
+addRow(rows: mut List[List[i64]], row: List[i64]) := rows.append(row.copy())
+
+setRow(row: mut List[i64], rows: List[List[i64]]) := row.append(len(rows))
+
+changeRow(rows: mut List[List[i64]], row: mut List[i64]) := row.append(len(rows))
+
+setOne(row: mut List[i64], n: mut i64) := n = len(row)
+
+# message at 10: mut-overlap: `both` changes both `a` and `b`, but here both are `xs` (2)
+both(xs, xs)
+# message at 15: mut-overlap: `both` changes both `a` and `b`, but here both are `grid[0]` (7)
+both(grid[0], grid[0])
+# message at 12: mut-overlap: `addAll` changes `a` and looks at `b`, but here both are `xs` (2)
+# help: to look at it as it is before the call, copy it: `xs.copy()`
+# fix maybe: 14 (0) ".copy()"
+addAll(xs, xs)
+# message at 14: mut-overlap: `addRow` changes `rows` and looks at `row`, but here `grid[0]` is part of `grid` (7)
+# help: to look at it as it is before the call, copy it: `grid[0].copy()`
+# fix maybe: 21 (0) ".copy()"
+addRow(grid, grid[0])
+# message at 17: mut-overlap: `setRow` changes `row` and looks at `rows`, but here `grid[0]` is part of `grid` (4)
+# help: to look at it as it is before the call, copy it: `grid.copy()`
+# fix maybe: 21 (0) ".copy()"
+setRow(grid[0], grid)
+# message at 17: mut-overlap: `changeRow` changes both `rows` and `row`, but here `grid[1]` is part of `grid` (7)
+changeRow(grid, grid[1])
+# message at 12: mut-overlap: `setOne` changes both `row` and `n`, but here `xs[0]` is part of `xs` (5)
+setOne(xs, xs[0])
+# message at 17: mut-overlap: `setOne` changes both `row` and `n`, but here `grid[0][0]` is part of `grid[0]` (10)
+setOne(grid[0], grid[0][0])
+i := 1
+# message at 17: not-built-yet: whether `grid[0][0]` is part of `grid[i]` is known only when the program runs, and checking that isn't built yet (10)
+setOne(grid[i], grid[0][0])
+# message at 17: not-built-yet: whether `grid[i]` is part of `grid[0]` is known only when the program runs, and checking that isn't built yet (7)
+addAll(grid[i], grid[0])
+
+# Read earlier on the line, and then changed.
+show(a: List[i64], n: i64) := print(a, n)
+
+addTo(n: mut i64, m: i64) := n += m
+
+# message at 15: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 8 (0) ".copy()"
+show(xs, grow(xs))
+# message at 16: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 9 (0) ".copy()"
+print(xs, grow(xs))
+# message at 21: mut-overlap: this changes `grid` after `grid[0]` was read, earlier on the same line (4)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `grid[0].copy()`
+# fix maybe: 13 (0) ".copy()"
+show(grid[0], widen(grid))
+# message at 15: mut-overlap: this may change the size of `xs` after it was looked up, earlier on this line (2)
+# help: make the change on a line of its own first
+print(xs[grow(xs)])
+# message at 14: mut-overlap: this may change the size of `xs` after `xs[0]` was looked up, earlier on this line (2)
+# help: make the change on a line of its own first
+xs[0] = grow(xs)
+# message at 15: mut-overlap: this may change the size of `xs` after `xs[0]` was looked up, earlier on this line (2)
+# help: make the change on a line of its own first
+xs[0] += grow(xs)
+# message at 19: mut-overlap: this may change the size of `xs` after `xs[0]` was looked up, earlier on this line (2)
+# help: make the change on a line of its own first
+addTo(xs[0], grow(xs))
+# message at 22: mut-overlap: this may change the size of `grid` after `grid[0]` was looked up, earlier on this line (4)
+# help: make the change on a line of its own first
+grid[0].append(widen(grid))
+# message at 20: mut-overlap: this may change the size of `grid` after `grid[0][0]` was looked up, earlier on this line (4)
+# help: make the change on a line of its own first
+grid[0][0] = widen(grid)
+# message at 17: mut-overlap: this may change the size of `xs` after `xs[0]` was looked up, earlier on this line (2)
+# help: make the change on a line of its own first
+xs[0], i = grow(xs), 2
+look := mut grid[0]
+# message at 19: mut-overlap: this may change the size of `grid` after `look` was looked up, earlier on this line (4)
+# help: make the change on a line of its own first
+look.append(widen(grid))
+ships := [Ship(1)]
+launch(all: mut List[Ship]) -> i64 :=
+    all.append(Ship(2))
+    return len(all)
+
+# message at 24: mut-overlap: this may change the size of `ships` after `ships[0]` was looked up, earlier on this line (5)
+# help: make the change on a line of its own first
+ships[0].refuel(launch(ships))
+# message at 24: mut-overlap: this may change the size of `ships` after `ships[0].fuel` was looked up, earlier on this line (5)
+# help: make the change on a line of its own first
+ships[0].fuel = launch(ships)
+ship := mut ships[0]
+# message at 20: mut-overlap: this may change the size of `ships` after `ship.fuel` was looked up, earlier on this line (5)
+# help: make the change on a line of its own first
+ship.fuel = launch(ships)
+both(xs, grid[grow(xs)])
+
+# What can't be changed.
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (3)
+grow([1])
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (9)
+grow(xs.copy())
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (2)
+grow([])
+# message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (29)
+grow(if i > 1 then xs else grid[0])
+# message at 6: look-cant-change: `grow` changes `row`, which only looks at `grid[0]` (3)
+# help: to change `grid[0]` itself, write `row := mut grid[0]`
+# fix maybe: 31:8 (0) "mut "
+# help: for a list of your own, copy it: `row := grid[0].copy()`
+grow(row)
+decimals := [1.5]
+# message at 6: wrong-argument-type: `grow` takes a List[i64] here, but this is a List[f64] (8)
+grow(decimals)
+for line in grid:
+    # message at 10: loop-variable-cant-change: `grow` changes `line`, which can't change here: the loop only looks at `grid` (4)
+    # help: to change the list, write `for line in mut grid`
+    # fix maybe: 94:13 (0) "mut "
+    grow(line)
+
+# message at 28: parameter-cant-change: `grow` changes `a`, a parameter, which can't change (1)
+# help: copy it into a variable first, such as `remaining := a.copy()`
+# help: to change the caller's own, write `a: mut List[i64]`
+# fix maybe: 9 (0) "mut "
+only(a: List[i64]) := grow(a)
+
+apply(f: List[i64] -> i64, a: List[i64]) := f(a)
+
+# message at 7: wrong-argument-type: `f` is a function List[i64] -> i64, but `grow` changes `xs`, which a function given here can't (4)
+apply(grow, xs)
+
+# Not yet: a new list for the caller, its list moved out or given back.
+replace(a: mut List[i64]) :=
+    # message at 5: not-built-yet: `a` is the caller's, and giving it a new list isn't built yet (1)
+    a = [1]
+
+empty(a: mut List[i64]) :=
+    # message at 5: not-built-yet: `a` is the caller's, and giving it a new list isn't built yet (1)
+    a = []
+
+trade(a: mut List[i64], b: mut List[i64]) :=
+    # message at 5: not-built-yet: `a` is the caller's, and giving it a new list isn't built yet (1)
+    # message at 8: not-built-yet: `b` is the caller's, and giving it a new list isn't built yet (1)
+    a, b = b, a
+
+flush(a: mut List[i64], log: mut List[List[i64]]) :=
+    # message at 16: not-built-yet: `a` is the caller's, and moving it out of a `mut` parameter isn't built yet (1)
+    # help: copy it: `a.copy()`
+    # fix maybe: 17 (0) ".copy()"
+    log.append(a)
+
+take(a: mut List[i64]) :=
+    # message at 10: not-built-yet: `a` is the caller's, and moving it out of a `mut` parameter isn't built yet (1)
+    # help: copy it: `a.copy()`
+    # fix maybe: 11 (0) ".copy()"
+    b := a
+    print(b)
+
+pick(a: mut List[i64], b: List[i64]) :=
+    # message at 29: not-built-yet: `a` is the caller's, and moving it out of a `mut` parameter isn't built yet (1)
+    # help: copy it: `a.copy()`
+    # fix maybe: 30 (0) ".copy()"
+    c := if len(b) > 1 then a else [1]
+    print(c)
+
+# message at 31: not-built-yet: returning a list isn't built yet (1)
+giveBack(a: mut List[i64]) := a

@@ -1544,6 +1544,9 @@ Operand BodyChecker::index(base::Span closeSpan, ElementUse use) {
         return Operand::broken(causeOf(base), span);
     }
     if (typeOf(base) && context.program.types.isList(base.type)) {
+        if (base.resizedBy) {
+            return Operand::broken(reportResized(base), span);
+        }
         const std::optional<ErrorCause> told = use == ElementUse::read            ? readWaiting(base, span)
                                                : use == ElementUse::changedInside ? changeInside(base, span)
                                                                                   : std::nullopt;
@@ -1883,6 +1886,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                 if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(argument, false, name);
                     !changed) {
                     note(changed.error());
+                } else if (const std::optional<ErrorCause> told =
+                               holdsList(argument) ? refuseGivenInLoop(argument, name) : std::nullopt) {
+                    note(*told);
                 }
             }
         }
@@ -1987,6 +1993,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const Operand& argument = passed[index];
         if (muts[index]) {
             const std::uint32_t changed = argument.placeLocal.value_or(argument.id);
+            if (holdsList(argument)) {
+                cutLooksInto(placeOfList(argument).value(), FlowEvent::By::given, argument.span, name);
+            }
             checkChanged(changed, argument.placePath, true, callee.span);
             // A change that gives something back, `counted.next()`, was of use.
             if (returns == Type::nothing) {

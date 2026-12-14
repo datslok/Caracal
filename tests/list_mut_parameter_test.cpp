@@ -241,22 +241,32 @@ show(wides[0], grow(wides, 20))
 look := mut wides[1]
 show(look, grow(wides, 50))
 print(xs[0], grow(xs, 1))
+xs.append(grow(xs, 1))
+twice(xs: mut List[i64], n: i64) := xs.append(n)
+
+twice(xs, grow(xs, 1))
+print(len(xs), xs[last])
+grid := [[1, 2]]
+grid[0].append(grow(grid[0], 1))
+print(grid)
 )"),
-                R"(25 21 True
+                R"(25 21 true
 7 5 21
 7 5 71
 4 23
+27 26
+[[1, 2, 1, 3]]
 )");
 }
 
 // A default left out beside a changed list, methods taking one, and one of two lists.
 TEST(methodsAndDefaultsChangeLists) {
     CHECK_EQUAL(outputAtEveryLimit("listMutMethods", R"(Adder := struct
-    by: i64
+    amount: i64
 
     put(self: mut, xs: mut List[i64]) :=
-        xs.append(self.by)
-        self.by += 1
+        xs.append(self.amount)
+        self.amount += 1
 
 pad(xs: mut List[i64], n: i64 = 2, with: i64 = len(xs)) :=
     for _ in 1 .. n:
@@ -276,7 +286,7 @@ for i in 0 .. 1:
     pad(picked, 1)
 print(grid)
 )"),
-                R"([1, 5, 6, 3, 3, 5, 0, 0] Adder(by = 7)
+                R"([1, 5, 6, 3, 3, 5, 0, 0] Adder(amount = 7)
 [[1, 1], [2, 1]]
 )");
 }

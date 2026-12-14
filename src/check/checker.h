@@ -486,6 +486,10 @@ struct Operand {
     std::optional<std::uint32_t> readAs = std::nullopt;
     // A list a call has changed something in since the line named it: where (BodyChecker::noteListsChangedUnread).
     std::optional<base::Span> changedBy = std::nullopt;
+    // A list that a call may have moved elsewhere since the line looked this up in it, or this list itself: where. One
+    // inside the list, `xs[0]`, is then no place to change any more (`placeLost`).
+    std::optional<base::Span> resizedBy = std::nullopt;
+    bool placeLost = false;
     // A callee called through a value with a written type: what the call must give.
     std::optional<program::Type> gives = std::nullopt;
     // An error's cause: the receipt of the message that made it, or unknown, so it can't be silent without one
@@ -614,8 +618,8 @@ enum class MovedInto : std::uint8_t {
 struct FlowEvent {
     enum class Kind : std::uint8_t { starts, uses, changes };
     // What changes: a copy itself; its list's size; what holds a look's field, replaced; its list, moved to another
-    // variable; or a variable's own list, or one in a part of it, is moved.
-    enum class By : std::uint8_t { copy, resized, replaced, holderMoved, moved };
+    // variable; a variable's own list, or one in a part of it, is moved; or its list is given to a `mut` parameter.
+    enum class By : std::uint8_t { copy, resized, replaced, holderMoved, moved, given };
     std::uint32_t at;
     Kind kind;
     // The look's, copy's or list's local.
@@ -626,6 +630,8 @@ struct FlowEvent {
     std::string name = "";
     // The list changed lies inside the list `name`, at any depth.
     bool inside = false;
+    // The function the list is given to.
+    std::string function = "";
     MovedInto into = MovedInto::definition;
     // Named before the move on its line, and read after it.
     bool sameLine = false;
@@ -1075,6 +1081,7 @@ private:
     const Frame* loopOver(const ListPlace& list);
     std::string loopedText(const ListPlace& changed, const ListPlace& looped);
     std::expected<void, ErrorCause> refuseIfLooped(const ListPlace& list, base::Span span);
+    std::optional<ErrorCause> refuseGivenInLoop(const Operand& list, std::string_view function);
     bool refuseIfReplacedInLoop(const ListPlace& list, base::Span span);
     void endLoop();
     void define(const Operand& binding, Operand value, std::optional<program::Type> declared);
@@ -1282,7 +1289,11 @@ private:
     void noteListsChangedUnread(const OrderedArguments& arguments, const FunctionInfo& called);
     std::optional<ErrorCause> mayLook(Operand& argument, std::optional<program::Type> wanted, bool isReceiver,
                                       bool changes);
+    void noteChangedUnread(Operand& waiting, const Operand& changed);
     std::optional<ErrorCause> refuseChangedUnread(const Operand& list);
+    diagnostics::Reported reportResized(const Operand& lookedUp);
+    std::optional<ErrorCause> listAndPartApart(const std::string& start, const Operand& whole, const Operand& part,
+                                               std::vector<diagnostics::Help> help);
     // moves.cpp (docs/design/memory.md): `b := a` hands a list over, and `b = a` to a variable already holding one.
     bool isListVariable(const Operand& value) const;
     bool isListPart(const Operand& value) const;
@@ -1612,7 +1623,7 @@ private:
     void noteTarget(const Operand& target);
     void noteChangedCopy(std::uint32_t local, base::Span span);
     void noteResized(std::uint32_t list, base::Span span);
-    void cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Span span);
+    void cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Span span, std::string_view function = "");
     void noteReplaced(const Place& replaced, base::Span span);
     void noteCopy(std::uint32_t local, const Operand& value);
     void checkLooks();
