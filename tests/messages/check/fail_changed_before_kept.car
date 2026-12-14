@@ -1,0 +1,69 @@
+# A list put in something and then changed, later on the same line: an error, as beside a call that looks at it
+# (docs/design/parameters.md).
+Ship := struct
+    fuel: i64
+
+Mesh := struct
+    points: List[i64]
+    count: i64
+
+grow(xs: mut List[i64]) -> i64 :=
+    xs.append(1)
+    return len(xs)
+
+bump(ship: mut Ship) -> i64 :=
+    ship.fuel += 1
+    return ship.fuel
+
+pack(xs: List[i64], n: i64) := len(xs) + n
+
+xs := [1]
+ships := [Ship(1)]
+# message at 19: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 12 (0) ".copy()"
+pair := (xs, grow(xs))
+# message at 23: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 16 (0) ".copy()"
+mesh := Mesh(xs, grow(xs))
+# message at 20: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 12 (0) ".copy()"
+grid := [xs, [grow(xs)]]
+ys := [2]
+n := 1
+# message at 18: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 11 (0) ".copy()"
+ys, n = xs, grow(xs)
+# message at 22: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 15 (0) ".copy()"
+other, m := xs, grow(xs)
+# message at 23: mut-overlap: this changes `ships[0]` after `ships` was read, earlier on the same line (8)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `ships.copy()`
+# fix maybe: 16 (0) ".copy()"
+fleet := (ships, bump(ships[0]))
+made := Mesh([1], 2)
+# message at 29: mut-overlap: this changes `made.points` after it was read, earlier on the same line (11)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `made.points.copy()`
+# fix maybe: 22 (0) ".copy()"
+whole := (made.points, grow(made.points))
+# message at 43: mut-overlap: this changes `xs` after `if n > 1 then xs else ys` was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `(if n > 1 then xs else ys).copy()`
+# fix maybe: 12 (0) "(", 36 (0) ").copy()"
+picked := (if n > 1 then xs else ys, grow(xs))
+# The change first, or a copy, is fine.
+after := (grow(xs), xs.copy())
+before := (xs.copy(), grow(xs))
+beside := (xs, grow(ys), pack(ys, 1))
+print(after, before, beside)
