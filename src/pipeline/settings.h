@@ -15,6 +15,8 @@ namespace pipeline {
 // layers arrive (docs/LAYOUT.md).
 // Where caracal run and build keep what they build (docs/design/building.md, the user's choices).
 struct CacheSettings {
+    // Off, a program is always built again, so timing or debugging the compiler never meets one built before.
+    bool use = true;
     // Empty for the per-user folder, %LOCALAPPDATA%\caracal; tests give their own.
     std::string folder;
     // Programs unused this many days are deleted, Go's 5 by default.

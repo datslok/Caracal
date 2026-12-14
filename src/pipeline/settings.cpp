@@ -21,6 +21,7 @@ void visit(Settings& settings, base::SettingsVisitor& visitor) {
                   settings.output, base::TextLimits{.maxBytes = maxPathBytes});
     visitor.field("timeReport", "Prints how long each stage of compiling took, on standard error", settings.timeReport);
     visitor.group("cache", [&] {
+        visitor.field("use", "Runs the program found in the cache; off, it is always built again", settings.cache.use);
         visitor.field("folder", "Where built programs are kept; empty for the folder per user, %LOCALAPPDATA%\\caracal",
                       settings.cache.folder, base::TextLimits{.maxBytes = maxPathBytes});
         visitor.field("keepDays", "Programs unused this many days are deleted from the cache", settings.cache.keepDays,

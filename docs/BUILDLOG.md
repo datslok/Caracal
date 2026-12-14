@@ -186,3 +186,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The checked heap found the one real bug: the walk for last uses took an argument's list for the call's own new one.
 - Planted bugs caught: 15 of 15, after two that were missed got a test each, a call of itself adding an input and a copied early call, and one that crashed the compiler was replaced.
 - Tests 8 more, and two message files.
+
+### `cache-use` (Dec 14 2026)
+
+- `--set cache.use=false` builds again whatever the cache holds, after a run it answered misled timing or debugging a third time. It only skips the looking: what is built is stored as any, so the next run finds it.

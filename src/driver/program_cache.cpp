@@ -277,7 +277,7 @@ struct CacheEntry::State {
 ProgramCache::ProgramCache(std::filesystem::path folder, const base::Clock& clock)
     : folder(std::move(folder)), clock(clock) {}
 
-CacheEntry ProgramCache::open(const CacheKey& key) {
+CacheEntry ProgramCache::open(const CacheKey& key, bool mayFind) {
     std::filesystem::create_directories(folder / "h");
     std::filesystem::create_directories(folder / "tmp");
     auto state = std::make_unique<CacheEntry::State>();
@@ -286,7 +286,7 @@ CacheEntry ProgramCache::open(const CacheKey& key) {
     state->lock = takeLock(folder / "h" / (keyName(key) + ".lock"));
     CacheEntry entry(std::move(state));
     CacheEntry::State& found = *entry.state;
-    if (const std::optional<std::vector<SourceLine>> recorded = readLines(found.listPath())) {
+    if (const std::optional<std::vector<SourceLine>> recorded = mayFind ? readLines(found.listPath()) : std::nullopt) {
         // The fingerprint is worked out from the sources as they are now, so a source changed back to a version
         // built before finds that program again.
         std::vector<SourceLine> current;

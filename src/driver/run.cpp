@@ -98,7 +98,8 @@ Built buildCached(const std::filesystem::path& source, const pipeline::Settings&
         cache.cleanIfDue(settings.cache.keepDays);
         return cache.open({.shaping = shapingOf(settings, source.generic_string()),
                            .source = std::filesystem::absolute(source),
-                           .programName = programName.string()});
+                           .programName = programName.string()},
+                          settings.cache.use);
     }();
     source::SourceFiles files;
     diagnostics::Collector collector;

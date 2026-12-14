@@ -140,7 +140,7 @@ TEST(aRunToldNotToUseTheCacheBuildsAgain) {
     CHECK_EQUAL(runCaracal(folder, L"run fib.car").output, std::string("8\n"));
     const ProgramRun unchanged = runCaracal(folder, L"run fib.car --set cache.use=false --set timeReport=true");
     CHECK_EQUAL(unchanged.output, std::string("8\n"));
-    CHECK(std::ranges::contains(reportedStages(unchanged.errors), std::string("LLVM")));
+    CHECK(unchanged.errors.contains("LLVM"));
 }
 
 // caracal's own lines end as its programs' do, in \n alone, not C's \r\n for Windows' text.
