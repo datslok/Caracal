@@ -13,7 +13,7 @@
 | [design/tuples.md](design/tuples.md) | Tuples: parts named or not, read, changed, compared, unpacked |
 | [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped parameters |
 | [design/parameters.md](design/parameters.md) | Parameters: look, `mut`, `keep`, and the overlap rule |
-| [design/returned-lists.md](design/returned-lists.md) | Lists given back by functions: a look at one it was given |
+| [design/returned-lists.md](design/returned-lists.md) | Lists given back by functions: a look at one it was given, or a part of it |
 | [design/names.md](design/names.md) | Names and maths symbols |
 | [design/numbers.md](design/numbers.md) | Numbers and units of measure |
 | [design/powers.md](design/powers.md) | Powers, `^`: whole and decimal, correctly rounded, the exponent's types |
@@ -135,7 +135,7 @@
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
 | [architecture/looks.md](architecture/looks.md) | Looks that change: an element's or a field's name, and what may not happen while it is used later |
 | [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |
-| [architecture/returned-lists.md](architecture/returned-lists.md) | Lists given back by functions: new ones handed over, a `return []` waiting for its type, and an input as a look |
+| [architecture/returned-lists.md](architecture/returned-lists.md) | Lists given back by functions: new ones handed over, a `return []` waiting for its type, and an input, or a part of one, as a look |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/allocator.md](architecture/allocator.md) | The allocator: quarter-step sizes, chunks and their free lists, three kinds, spares, the test build's checks, Windows' pages |

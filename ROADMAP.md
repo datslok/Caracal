@@ -560,7 +560,9 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Fix: a list from a call made before any `return` gave an input back was freed while used
                 - [x] Fix: a list taken out of a struct a look still showed is an error, unless given a new one first
                 - [x] The checker, and the code: where the struct lies is given back, or a new one the caller keeps
-            - [ ] A part of an input, `ship.points` or `grid[0]`
+            - [x] A part of an input, `ship.points` or `grid[0]`: `returned-parts`
+                - [x] Tests: fields, elements, loops, recursion, beside a part of the function's own; the messages
+                - [x] The checker, and the code: only that part is held by the caller
             - [ ] The random programs make them
         - [ ] `-> look List[f64]` written, in interfaces too; `look` a keyword (names.md, the syntax sheet)
         - [ ] `keep` on a parameter, stored or given back (parameters.md)
@@ -575,6 +577,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths
         - [ ] Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)
     - [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first
+        - [ ] A function walking down a tree gives back a part at any depth: what its calls hold must not grow without end
     - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
         - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)

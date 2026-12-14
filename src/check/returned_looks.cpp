@@ -103,11 +103,14 @@ Operand BodyChecker::resultOf(std::uint32_t called, program::InstructionId resul
             body().locals[program::LocalId{.value = *local}].isLook = true;
             emit({.op = Op::lookAtResult, .first = *local, .second = result.value});
         }
-        GivenLook look;
+        GivenLook look = {.mayBeNew = mayGrow || context.copies[called].givesNew};
         for (const ListPlace& place : given) {
             const Operand& argument = passed[place.variable];
             look.places.push_back(partOf(placeOfList(argument).value(), place.path));
-            look.arguments.push_back(argument.span);
+            std::string said = sayGiven(argument, place.path);
+            if (!std::ranges::contains(look.arguments, said)) {
+                look.arguments.push_back(std::move(said));
+            }
         }
         givenLooks.emplace(*local, std::move(look));
         looks[*local] = {.local = *local};
@@ -142,16 +145,20 @@ void BodyChecker::nameGivenLook(const Operand& binding, const Operand& value, st
     startLook(value.id, {.local = value.id}, binding.span);
 }
 
-// "`monday` or `tuesday`", each argument as written, once.
+// The part of the argument a call may have given back: "`a.points`", or "inside `grid`", as which row isn't known.
+std::string BodyChecker::sayGiven(const Operand& argument, std::span<const std::uint32_t> path) {
+    const bool isChoice = argument.kind == OperandKind::local && pickedLooks.contains(argument.id) &&
+                          unnamedChoices.contains(argument.id);
+    const std::string_view written = context.textOf(argument.span);
+    const std::string parts = nameOfParts(argument.type, path);
+    const bool isInside = std::ranges::contains(path, ListPlace::anElement);
+    return std::format("{}`{}{}`", isInside ? "inside " : "",
+                       isChoice && !parts.empty() ? std::format("({})", written) : written, parts);
+}
+
+// "`monday` or `tuesday`", each once.
 std::string BodyChecker::describeGiven(const GivenLook& look) const {
-    std::vector<std::string> arguments;
-    for (const base::Span argument : look.arguments) {
-        std::string text(context.textOf(argument));
-        if (!std::ranges::contains(arguments, text)) {
-            arguments.push_back(std::move(text));
-        }
-    }
-    return eitherOf(arguments);
+    return listedOr(look.arguments);
 }
 
 // `best.append(5.0)`: `changer` is the function given it, if any.
@@ -176,31 +183,37 @@ diagnostics::Reported BodyChecker::reportGivenMoved(const Operand& value) {
         {copyInstead(std::format("copy it: `{}.copy()`", name), value.span)});
 }
 
-// What a list about to be returned may be: an input, or a part of one, which the caller looks at; or a list of the
-// function's own, handed over. False if it may lie inside a list of its own, which can't give it up.
+// What a list about to be returned may be: an input, or a part of one, which the caller looks at; or the function's
+// own, or a part of it, handed over. False if it may lie inside a list of its own, which can't give it up; all it may
+// be is found then too.
 bool BodyChecker::gatherHanded(const ListPlace& place, HandedOver& found) {
     const std::uint32_t variable = place.variable;
     if (const auto given = givenLooks.find(variable); given != givenLooks.end()) {
-        if (!place.path.empty()) {
-            return false;
+        bool mayGo = true;
+        if (given->second.mayBeNew) {
+            mayGo = !place.inList();
+            found.own.push_back(place);
         }
-        found.own.push_back(variable);
-        return std::ranges::all_of(given->second.places,
-                                   [&](const ListPlace& argument) { return gatherHanded(argument, found); });
+        for (const ListPlace& argument : given->second.places) {
+            mayGo = gatherHanded(partOf(argument, place.path), found) && mayGo;
+        }
+        return mayGo;
     }
     if (pickedLooks.contains(variable)) {
-        return std::ranges::all_of(pickedFrom(variable), [&](std::uint32_t branch) {
+        bool mayGo = true;
+        for (const std::uint32_t branch : pickedFrom(variable)) {
             const auto look = looks.find(branch);
             const ListPlace lies = look == looks.end() ? ListPlace{.variable = branch} : placeOfPart(look->second);
-            return gatherHanded(partOf(lies, place.path), found);
-        });
+            mayGo = gatherHanded(partOf(lies, place.path), found) && mayGo;
+        }
+        return mayGo;
     }
     if (variable < parameterCount()) {
         found.looked.push_back(place);
         return true;
     }
-    found.own.push_back(variable);
-    return place.path.empty() && roles[variable] != LocalRole::kept && roles[variable] != LocalRole::loopVariable;
+    found.own.push_back(place);
+    return !place.inList() && roles[variable] != LocalRole::kept && roles[variable] != LocalRole::loopVariable;
 }
 
 // A copy's inputs are its first locals; a filler's only those its call gave.
@@ -213,7 +226,8 @@ std::optional<ErrorCause> BodyChecker::mayGiveInputBack(const Operand& value) {
     HandedOver found;
     const std::string_view name = context.textOf(value.span);
     const std::vector<diagnostics::Help> help = {copyInstead(std::format("copy it: `{}.copy()`", name), value.span)};
-    if (!gatherHanded(placeOfList(value).value(), found)) {
+    const ListPlace place = placeOfList(value).value();
+    if (!gatherHanded(place, found)) {
         return context.reportError(diagnostics::Kind::movedOutOfList, value.span,
                                    std::format("`{}` may lie in a list that ends with `{}`, so it can't be given back",
                                                name, context.nameOf(*info)),
@@ -222,7 +236,7 @@ std::optional<ErrorCause> BodyChecker::mayGiveInputBack(const Operand& value) {
     if (!info->returnWritten || found.looked.empty()) {
         return std::nullopt;
     }
-    const bool isInput = value.id < parameterCount();
+    const bool isInput = place.variable < parameterCount();
     return context.reportError(
         diagnostics::Kind::movedOutOfList, value.span,
         std::format("`{}` {} the caller's, but `-> {}` says `{}` gives {} of the caller's own to change", name,
@@ -238,25 +252,32 @@ std::optional<ErrorCause> BodyChecker::mayGiveInputBack(const Operand& value) {
 // is given by where it lies, one of the function's own moved to the caller's place.
 program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOver found) {
     program::InstructionId result;
-    if (value.kind == OperandKind::local) {
-        noteNamed(value.id, value.span);
+    const bool isPlace = placeOfList(value).has_value();
+    if (isPlace) {
         result = context.program.types.isList(value.type)
                      ? emit({.op = Op::giveLook, .type = value.type, .first = materialize(value, value.type).value})
-                     : addressOf(value);
+                     : addressOf(whereItLies(value));
     } else {
         result = {.value = value.id};
+        noteGivesNew();
     }
     for (EarlyCall& call : earlyCalls) {
-        const bool isResult = value.kind == OperandKind::local
-                                  ? call.isLocal && std::ranges::contains(found.own, call.result)
+        // Of a part of what it gives, only what it was known to give is taken: checked once its body is.
+        const bool isResult = isPlace
+                                  ? call.isLocal && std::ranges::contains(found.own, ListPlace{.variable = call.result})
                                   : !call.isLocal && call.result == value.id;
         if (isResult && isNameless(call)) {
             call.givenBack = true;
             handOverArguments(call, value.type, found);
         }
     }
-    for (const std::uint32_t own : found.own) {
-        result = emit({.op = Op::handOver, .type = value.type, .first = result.value, .second = own});
+    for (const ListPlace& own : found.own) {
+        result = emit({.op = Op::handOver,
+                       .type = value.type,
+                       .first = result.value,
+                       .second = own.variable,
+                       .third = addPath(own.path)});
+        noteGivesNew();
     }
     for (const ListPlace& place : found.looked) {
         noteLooksInto(place);
@@ -264,21 +285,46 @@ program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOv
     return result;
 }
 
-// What the call gives back may turn out to be any of its arguments, so each list of the function's own among them is
-// handed over if it is that one.
+// What the call gives back may turn out to be any of its arguments, or a part of one, so each of the function's own
+// among them is handed over if it is that one. Costs one comparison for each of its parts of that type.
 void BodyChecker::handOverArguments(const EarlyCall& call, Type type, HandedOver& found) {
     for (const Operand& argument : call.passed) {
-        const std::optional<ListPlace> place = argument.type == type ? placeOfList(argument) : std::nullopt;
-        HandedOver lists;
-        if (!place || !gatherHanded(*place, lists)) {
+        const std::optional<ListPlace> place = placeOfList(argument);
+        if (!place) {
             continue;
         }
-        for (const std::uint32_t own : lists.own) {
-            if (!std::ranges::contains(found.own, own)) {
-                found.own.push_back(own);
+        for (const std::vector<std::uint32_t>& path : partsLike(argument.type, type)) {
+            HandedOver lists;
+            if (!gatherHanded(partOf(*place, path), lists)) {
+                continue;
+            }
+            for (const ListPlace& own : lists.own) {
+                if (!std::ranges::contains(found.own, own)) {
+                    found.own.push_back(own);
+                }
             }
         }
     }
+}
+
+// Where values of the wanted type lie in one of the type `whole`, itself too, but not inside its lists.
+std::vector<std::vector<std::uint32_t>> BodyChecker::partsLike(Type whole, Type wanted) const {
+    const program::TypeTable& types = context.program.types;
+    if (whole == wanted) {
+        return {{}};
+    }
+    if (types.isList(whole) || !types.holdsList(whole)) {
+        return {};
+    }
+    std::vector<std::vector<std::uint32_t>> found;
+    const std::vector<Type>& parts = types.shape(whole).parts;
+    for (std::uint32_t part = 0; part < parts.size(); ++part) {
+        for (std::vector<std::uint32_t>& path : partsLike(parts[part], wanted)) {
+            path.insert(path.begin(), part);
+            found.push_back(std::move(path));
+        }
+    }
+    return found;
 }
 
 bool BodyChecker::isNameless(const EarlyCall& call) const {
@@ -288,6 +334,12 @@ bool BodyChecker::isNameless(const EarlyCall& call) const {
 void BodyChecker::noteLooksInto(const ListPlace& place) {
     if (copy) {
         addPlace(context.copies[*copy].looksInto, place);
+    }
+}
+
+void BodyChecker::noteGivesNew() {
+    if (copy) {
+        context.copies[*copy].givesNew = true;
     }
 }
 
@@ -382,9 +434,11 @@ void BodyChecker::reportKnownTooLate(std::uint32_t called, base::Span span, cons
         }
     }
     context.reportError(diagnostics::Kind::recursionNeedsReturnType, span,
-                        std::format("`{}` may give back its `{}`, which no `return` had said yet at this call",
+                        std::format("`{}` may give back {}its `{}{}`, which no `return` had said yet at this call",
                                     context.nameOf(definition),
-                                    context.names.text(definition.parameterNames[parameter])),
+                                    std::ranges::contains(place.path, ListPlace::anElement) ? "a part of " : "",
+                                    context.names.text(definition.parameterNames[parameter]),
+                                    nameOfParts(gives.parameterTypes[place.variable], place.path)),
                         {copyInstead(std::format("copy what it gives: `{}.copy()`", context.textOf(span)), span)});
 }
 

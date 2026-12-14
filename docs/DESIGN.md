@@ -42,7 +42,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters |
 | [Functions as values](design/function-values.md) | Unnamed functions, `x => x^2`, and the variables they use |
 | [Parameters](design/parameters.md) | What a function may do with what it is given: look, `mut`, `keep`, and the overlap rule |
-| [Lists given back](design/returned-lists.md) | What a function gives back when it is a list: a look at one it was given |
+| [Lists given back](design/returned-lists.md) | What a function gives back when it is a list: a look at one it was given, or a part of it |
 | [Names and maths symbols](design/names.md) | How names are written (Greek, subscripts, primes), maths symbols and superscripts |
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Powers](design/powers.md) | `^`: whole and decimal powers, correctly rounded, the exponent's types |

@@ -1,0 +1,90 @@
+# The part given back is held while it is used, and no other (docs/design/returned-lists.md).
+Ship := struct
+    fuel: i64
+    points: List[i64]
+    trail: List[i64]
+Fleet := struct
+    lead: Ship
+    ships: List[Ship]
+track(ship) := ship.points
+first(grid) := grid[0]
+pick(fleet, i) := fleet[i]
+leader(fleet: Fleet) := fleet.lead
+grow(ship: mut Ship) := ship.points.append(1)
+
+a := Ship(1, [1], [2])
+points := track(a)
+a.fuel = 2
+a.points[0] = 2
+a.trail.append(1)
+a.trail = []
+# message at 1: looked-into: `points` still looks into `a.points`, so `a.points` can't change size here; `points` is used on line 25 (18)
+# help: do this after the last use of `points`
+a.points.append(1)
+# message at 1: looked-into: `points` still looks into `a.points`, so `a.points` can't be replaced here; `points` is used on line 25 (8)
+# help: do this after the last use of `points`
+a.points = [3]
+# message at 1: looked-into: `points` still looks into `a`, so `a` can't be replaced here; `points` is used on line 25 (1)
+# help: do this after the last use of `points`
+a = Ship(2, [], [])
+# message at 6: looked-into: `points` still looks into `a`, and `grow` may change the lists in it here; `points` is used on line 25 (1)
+# help: do this after the last use of `points`
+grow(a)
+print(points)
+
+grid := [[1], [2]]
+row := first(grid)
+grid[1][0] = 3
+# message at 1: looked-into: `row` still looks into a list inside `grid`, so no list there can change size here; `row` is used on line 33 (17)
+# help: do this after the last use of `row`
+grid[1].append(1)
+# message at 1: looked-into: `row` still looks into a list inside `grid`, so no list there can be replaced here; `row` is used on line 33 (7)
+# help: do this after the last use of `row`
+grid[0] = [4]
+# message at 1: looked-into: `row` still looks into `grid`, so `grid` can't change size here; `row` is used on line 33 (16)
+# help: do this after the last use of `row`
+grid.append([5])
+print(row)
+
+fleet := Fleet(a, [Ship(1, [1], []), Ship(2, [2], [])])
+s := pick(fleet.ships, 1)
+fleet.ships[0] = Ship(3, [], [])
+fleet.ships[1].points.append(1)
+grow(fleet.ships[1])
+grow(fleet.lead)
+# message at 1: looked-into: `s` still looks into `fleet.ships`, so `fleet.ships` can't change size here; `s` is used on line 43 (35)
+# help: do this after the last use of `s`
+fleet.ships.append(Ship(4, [], []))
+# message at 10: looked-into: `s` still looks into `fleet`, so `fleet` can't be moved here; `s` is used on line 43 (5)
+# help: do this after the last use of `s`
+moved := fleet
+print(s)
+fleet = Fleet(Ship(1, [], []), [])
+lead := leader(fleet)
+fleet.ships.append(Ship(4, [], []))
+fleet.lead.points.append(1)
+# message at 10: looked-into: `lead` still looks into `fleet.lead.points`, so `fleet.lead.points` can't be moved here; `lead` is used on line 49 (17)
+# help: do this after the last use of `lead`
+kept := [fleet.lead.points]
+print(lead)
+for i in 1 .. 2:
+    each := track(moved.lead)
+    print(each)
+    # message at 5: looked-into: `each` still looks into `moved.lead.points`, so `moved.lead.points` can't change size here; `each` is used on line 54 (27)
+    # help: do this after the last use of `each`
+    moved.lead.points.append(i)
+    print(each)
+
+# In a function too, up to its `return`.
+front(fleet: mut List[Ship]) :=
+    s := pick(fleet, 0)
+    # message at 5: looked-into: `s` still looks into `fleet`, so `fleet` can't change size here; `s` is used on line 60 (29)
+    # help: do this after the last use of `s`
+    fleet.append(Ship(1, [], []))
+    return s
+frontTrail(fleet: mut List[Ship]) :=
+    s := fleet[0]
+    # message at 5: looked-into: `s` still looks into `fleet`, so `fleet` can't change size here; `s` is used on line 64 (13)
+    # help: do this after the last use of `s`
+    fleet.clear()
+    return s.trail

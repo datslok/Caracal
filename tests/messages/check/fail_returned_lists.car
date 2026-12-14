@@ -2,11 +2,8 @@
 Ship := struct
     points: List[f64]
 
-    # message at 19: not-built-yet: `self.points` is the caller's, and giving it back isn't built yet (11)
-    # help: copy it: `self.points.copy()`
-    # fix maybe: 30 (0) ".copy()"
     give(self) := self.points
-    # message at 33: not-built-yet: `self.points` is the caller's, and giving it back isn't built yet (11)
+    # message at 33: moved-out-of-list: `self.points` is already the caller's, but `-> List[f64]` says `whole` gives a list of the caller's own to change (11)
     # help: copy it: `self.points.copy()`
     # fix maybe: 44 (0) ".copy()"
     whole(self) -> List[f64] := self.points
@@ -21,9 +18,6 @@ longest(a: List[f64], b: List[f64]) := if len(a) > len(b) then a else b
 orNew(a: List[f64]) := if len(a) > 1 then a else [1.0]
 blank[T](x: T) := x
 blank([1, 2])
-# message at 33: moved-out-of-list: `grid[0]` belongs to the list it is in, so it can't be moved out (7)
-# help: copy it: `grid[0].copy()`
-# fix maybe: 40 (0) ".copy()"
 first(grid: List[List[f64]]) := grid[0]
 
 rowOf(n: i64) :=

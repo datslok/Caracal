@@ -22,9 +22,6 @@ around(ship: Ship) := (ship, 1)
 # help: copy it: `points.copy()`
 # fix maybe: 43 (0) ".copy()"
 built(points: List[i64]) := Ship(1, points)
-# message at 30: moved-out-of-list: `ships[0]` belongs to the list it is in, so it can't be moved out (8)
-# help: copy it: `ships[0].copy()`
-# fix maybe: 38 (0) ".copy()"
 shipIn(ships: List[Ship]) := ships[0]
 
 fromFleet(n: i64) :=

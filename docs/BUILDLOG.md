@@ -205,3 +205,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `cache-use` (Dec 14 2026)
 
 - `--set cache.use=false` builds again whatever the cache holds, after a run it answered misled timing or debugging a third time. It only skips the looking: what is built is stored as any, so the next run finds it.
+
+### `returned-parts` (Dec 14 2026)
+
+- Most of it was there: which input a call may give back was noted as a place from the start, parameter and steps, and `longest(grid[0], grid[1])` was already held right. Missing were the `return` itself, the messages, and a part of the function's own.
+- `if n > 2 then mine.points else ship.points` needs `mine.points` handed over and the rest of `mine` freed, so handing over takes a path too.
+- A call of itself before any `return` gives a part says nothing of which part, so each part of the right type in its arguments is compared as the program runs.
+- Planning missed one case: `first(rowsOf(world))` was refused, as any call was taken to give a new list too, whose row would end with the function. Noting whether a function may give a new one at all lets such short functions build on each other.
+- `points := ship.points`, `ship.points = []`, `return points` was expected to be an error. It isn't: the name looks at the field, and gives what it holds now.
+- Planted bugs caught: 15 of 15, after three missed got tests, one that crashed the compiler was replaced, and two that changed nothing showed code to take out: a name in a `return` was already noted as used.
+- Tests 5 more, and two message files.
