@@ -564,7 +564,12 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: fields, elements, loops, recursion, beside a part of the function's own; the messages
                 - [x] The checker, and the code: only that part is held by the caller
             - [x] The random programs make them, and parts of them: `random-returned-looks`
-        - [ ] `-> look List[f64]` written, in interfaces too; `look` a keyword (names.md, the syntax sheet)
+        - [ ] `-> look List[f64]` written; `look` a keyword (names.md, the syntax sheet)
+            - [x] Decided: what is held is what the first line allows, not what the body gives (returned-lists.md)
+            - [ ] On functions, methods and operators: `written-looks`
+            - [ ] In an interface; one asking for `-> List[f64]` refuses a method giving a look, which it takes today
+            - [ ] In a function's type, `f: List[f64] -> look List[f64]`
+            - [ ] The random programs write it
         - [ ] `keep` on a parameter, stored or given back (parameters.md)
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements
