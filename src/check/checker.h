@@ -212,6 +212,8 @@ struct Misfit {
     const FunctionInfo* asked;
     std::string why;
     std::string hint = "";
+    // Only this kind lacks it, `Pair[List[i64]]` where a `Pair[f64]` fits, so it isn't told at an `implements` line.
+    bool isOfKind = false;
 };
 
 // Whether a type fits an interface.
@@ -229,7 +231,7 @@ struct Fit {
 
 // Where a list, or a value holding some, lies: the variable it is in, and the steps leading there, a part's number or
 // `anElement` of a list. Which element isn't kept, as it is known only when the program runs, so `grid[1]` and
-// `grid[2]` are one place.
+// `grid[2]` are one place. In a `T`, or a value known only by its interface, it is the step to somewhere inside.
 struct ListPlace {
     static constexpr std::uint32_t anElement = std::numeric_limits<std::uint32_t>::max();
 
@@ -964,7 +966,10 @@ struct Context {
     std::optional<NamesClash> namesClash(program::Type left, program::Type right) const;
     // `base` with the names `from` has where `base` has none, nested tuples too; `from` fits it except for names.
     program::Type joinNames(program::Type base, program::Type from);
+    bool mayHoldLists(program::Type type) const;
     std::vector<std::vector<std::uint32_t>> placesLike(program::Type whole, program::Type wanted, bool insideLists);
+    std::vector<ListPlace> placesInGiven(const ListPlace& place, program::Type from, program::Type given,
+                                         program::Type wanted);
     std::vector<ListPlace> looksAllowed(const std::vector<program::Type>& given, program::Type returned);
     std::string clashMessage(const NamesClash& clash, base::Span left, base::Span right) const;
 };
@@ -1231,10 +1236,15 @@ private:
     const GivenLook* givenLook(const Operand& value) const;
     bool comesFromGiven(const ListPlace& place);
     std::vector<ListPlace> looksGivenBy(std::uint32_t called) const;
-    void keepForResult(std::uint32_t called, program::Type returns, const std::vector<program::Type>& types,
+    std::vector<ListPlace> looksGivenBy(std::uint32_t called, const std::vector<program::Type>& given,
+                                        program::Type returns);
+    Operand callAsked(const FunctionInfo& called, std::vector<Operand> passed, base::Span span);
+    Operand lookAtGiven(const std::vector<ListPlace>& given, bool mayBeNew, program::InstructionId result,
+                        program::Type type, const std::vector<Operand>& passed, base::Span span);
+    void keepForResult(const std::vector<ListPlace>& given, bool isOpen, const std::vector<program::Type>& types,
                        std::vector<Operand>& passed);
-    Operand resultOf(std::uint32_t called, program::InstructionId result, program::Type type,
-                     const std::vector<Operand>& passed, base::Span span);
+    Operand resultOf(std::uint32_t called, const std::vector<ListPlace>& given, program::InstructionId result,
+                     program::Type type, const std::vector<Operand>& passed, base::Span span);
     void nameGivenLook(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
     std::string describeGiven(const GivenLook& look) const;
     diagnostics::Reported reportGivenLook(std::uint32_t local, base::Span span, std::string_view changer);
@@ -1632,12 +1642,16 @@ private:
         std::optional<ErrorCause> unknown = std::nullopt;
         // The copy it needs would be past maxCopyDepth: a misfit saying so, as for a function value.
         bool tooDeep = false;
+        // Whether it may be an input, or a part of one, so only to look at; and whether its first line says so.
+        bool isLook = false;
+        bool saysLook = false;
     };
     Given givenBy(std::uint32_t definition, const std::vector<program::Type>& types, base::Span at);
     bool comparesEqual(program::Type left, program::Type right);
     std::optional<program::Type> builtInResult(lex::TokenKind symbol, const std::vector<Operand>& sides);
     void checkGiven(const Given& given, const FunctionInfo& asked, program::Type actual, const std::string& what,
                     Fit& fit);
+    bool looksOnlyForKind(const FunctionInfo& asked, program::Type actual);
     void checkFieldAsked(const FunctionInfo& asked, program::Type actual, Fit& fit);
     void checkOperatorAsked(const FunctionInfo& asked, program::Type actual, base::Span at, Fit& fit);
     void checkMethodAsked(const FunctionInfo& asked, program::Type actual, base::Span at, FitsAsked& open, Fit& fit);

@@ -10,14 +10,23 @@ Adds := interface
 
 # Told once, at the line that says it: worked out, written, and a part picked on one path.
 Worked := struct
+    # message at 16: doesnt-implement: `Worked` implements `Gives`, but its `track` gives a List[i64] only to look at, not the caller's own (5)
+    # help: if looking is enough, ask for `-> look List[i64]`
+    # help: `Gives` asks for `track(self) -> List[i64]`
     implements Gives
     points: List[i64]
     track(self) := self.points
 Written := struct
+    # message at 16: doesnt-implement: `Written` implements `Gives`, but its `track` gives a List[i64] only to look at, not the caller's own (5)
+    # help: if looking is enough, ask for `-> look List[i64]`
+    # help: `Gives` asks for `track(self) -> List[i64]`
     implements Gives
     points: List[i64]
     track(self) -> look List[i64] := [1]
 Sometimes := struct
+    # message at 16: doesnt-implement: `Sometimes` implements `Gives`, but its `track` gives a List[i64] only to look at, not the caller's own (5)
+    # help: if looking is enough, ask for `-> look List[i64]`
+    # help: `Gives` asks for `track(self) -> List[i64]`
     implements Gives, Looks
     points: List[i64]
     track(self) := if len(self.points) > 0 then self.points else [1]
@@ -26,6 +35,9 @@ New := struct
     points: List[i64]
     track(self) := self.points.copy()
 Same := struct
+    # message at 16: doesnt-implement: `Same` implements `Twin`, but its `twin` gives a Same only to look at, not the caller's own (4)
+    # help: if looking is enough, ask for `-> look ThisType`
+    # help: `Twin` asks for `twin(self) -> ThisType`
     implements Twin
     points: List[i64]
     twin(self) := self
@@ -34,10 +46,15 @@ Small := struct
     x: i64
     twin(self) := self
 Sum := struct
+    # message at 16: doesnt-implement: `Sum` implements `Adds`, but `+` gives a Sum only to look at, not the caller's own (4)
+    # help: if looking is enough, ask for `-> look ThisType`
+    # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
     implements Adds
     items: List[i64]
 (a: Sum) + (b: Sum) := if len(a.items) > 0 then a else b
 Decimals := struct
+    # message at 16: doesnt-implement: `Decimals` implements `Looks`, but its `track` gives a List[f64], not a List[i64] (5)
+    # help: `Looks` asks for `track(self) -> look List[i64]`
     implements Looks
     points: List[f64]
     track(self) := self.points
@@ -47,6 +64,9 @@ Silent := struct
     points: List[i64]
     track(self) := self.points
 gives(t: Gives) := t.track()
+# message at 7: doesnt-implement: a Silent doesn't implement `Gives`: its `track` gives a List[i64] only to look at, not the caller's own (11)
+# help: if looking is enough, ask for `-> look List[i64]`
+# help: `Gives` asks for `track(self) -> List[i64]`
 gives(Silent([1]))
 # A pair of numbers is copied, one of lists only looked at.
 Pair[T] := struct
@@ -55,18 +75,73 @@ Pair[T] := struct
     twin(self) := self
 twin(t: Twin) := t.twin()
 print(twin(Pair(1)))
+# message at 6: doesnt-implement: a Pair[List[i64]] doesn't implement `Twin`: its `twin` gives a Pair[List[i64]] only to look at, not the caller's own (9)
+# help: if looking is enough, ask for `-> look ThisType`
+# help: `Twin` asks for `twin(self) -> ThisType`
 twin(Pair([1]))
 
 # In a function taking one: only to read, not to keep, nor given back as its own.
 changes(t: Looks) :=
     p := t.track()
+    # message at 5: look-cant-change: `p` can't change here: it may be inside `t` (1)
+    # help: for a list of your own, copy it: `p := t.track().copy()`
+    # fix maybe: 62:19 (0) ".copy()"
     p.append(1)
+# message at 21: moved-out-of-list: `t.track()` may be inside `t`, so it can't be moved (9)
+# help: copy it: `t.track().copy()`
+# fix maybe: 30 (0) ".copy()"
 keeps(t: Looks) := [t.track()]
+# message at 31: moved-out-of-list: `t.track()` may already be the caller's, but `-> List[i64]` says `own` gives a list of the caller's own to change (9)
+# help: copy it: `t.track().copy()`
+# fix maybe: 40 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 18 (0) "look "
 own(t: Looks) -> List[i64] := t.track()
 fine(t: Looks) -> look List[i64] := t.track()
 mine(t: Gives) -> List[i64] := t.track()
+# message at 28: doesnt-implement: a Looks doesn't implement `Gives`: its `track` gives a List[i64] only to look at, not the caller's own (1)
+# help: if looking is enough, ask for `-> look List[i64]`
+# help: `Gives` asks for `track(self) -> List[i64]`
 handsOn(t: Looks) := gives(t)
 
 # Nothing to look at.
 Halves := interface
+    # message at 24: misplaced-look: there is nothing to look at: `f64` is small, so it is copied (3)
+    # help: write `-> f64`
     half(self) -> look f64
+
+# Into a new one of the function's own: fine for a `Dock`, whose `track` gives a new list, so told at the call.
+Twins := interface
+    track(self) -> look List[i64]
+    twin(self) -> ThisType
+Dock := struct
+    n: i64
+    track(self) := [self.n]
+    twin(self) := Dock(self.n + 1)
+Rows := struct
+    rows: List[List[i64]]
+    track(self) := self.rows[0]
+    twin(self) := Rows([[2]])
+kept(t: Twins) :=
+    u := t.twin()
+    # message at 16: moved-out-of-list: `u.track()` may be inside `u`, so it can't be moved (9)
+    # help: copy it: `u.track().copy()`
+    # fix maybe: 25 (0) ".copy()"
+    return (1, u.track())
+ofNew(t: Twins) :=
+    u := t.twin()
+    # message at 12: moved-out-of-list: `u.track()` may lie in a list that ends with `ofNew`, so it can't be given back (9)
+    # note at 96:7: t is a Rows in this copy, made by the call (18)
+    # help: copy it: `u.track().copy()`
+    # fix maybe: 21 (0) ".copy()"
+    return u.track()
+late(t: Twins, n: i64) -> look List[i64] :=
+    if n == 0: return t.track()
+    # message at 12: moved-out-of-list: `late(t.twin(), n - 1)` may lie in a list that ends with `late`, so it can't be given back (21)
+    # note at 97:7: t is a Rows in this copy, made by the call (20)
+    # help: copy it: `late(t.twin(), n - 1).copy()`
+    # fix maybe: 33 (0) ".copy()"
+    return late(t.twin(), n - 1)
+print(ofNew(Dock(1)), late(Dock(1), 1))
+print(ofNew(Rows([[1]])))
+print(late(Rows([[1]]), 1))

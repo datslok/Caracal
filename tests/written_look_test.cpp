@@ -317,3 +317,44 @@ Load(items = [2, 3]) Load(items = [2, 3])
 [7] [8, 2]
 )");
 }
+
+// Into a new one of the function's own: what lies there is handed to the caller, found by a call of itself too.
+TEST(anInterfacesLookIntoANewOneIsHandedOver) {
+    CHECK_EQUAL(outputAtEveryLimit("interfaceLookNew", R"(Twins := interface
+    track(self) -> look List[i64]
+    twin(self) -> ThisType
+Dock := struct
+    n: i64
+    track(self) := [self.n]
+    twin(self) := Dock(self.n + 1)
+Ship := struct
+    fuel: i64
+    points: List[i64]
+    track(self) := self.points
+    twin(self) := Ship(0, [len(self.points), 2])
+HasPoints := interface
+    points: List[i64]
+ofNew(t: Twins) :=
+    u := t.twin()
+    return u.track()
+late(t: Twins, n: i64) :=
+    if n == 0: return t.track()
+    return late(t.twin(), n - 1)
+lookLate(t: Twins, n: i64) -> look List[i64] :=
+    if n == 0: return t.track()
+    return lookLate(t.twin(), n - 1)
+pointsOf(t: HasPoints) := t.points
+pointsOfNew[T: Twins](t: T) :=
+    ship := Ship(5, [6])
+    return (len(pointsOf(ship)), t.track().copy())
+
+ship := Ship(1, [7])
+print(ofNew(Dock(1)), late(Dock(1), 2), lookLate(Dock(1), 0))
+print(ofNew(ship), late(ship, 2), lookLate(ship, 1), lookLate(ship, 0))
+print(pointsOf(ship), pointsOfNew(ship), pointsOfNew(Dock(3)))
+)"),
+                R"([2] [3] [1]
+[1, 2] [2, 2] [1, 2] [7]
+[7] (1, [7]) (1, [3])
+)");
+}

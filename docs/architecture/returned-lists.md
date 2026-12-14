@@ -31,6 +31,8 @@ How a function hands a new list, or one it was given, to its caller ([the rules]
 - **A list straight from such a call,** given back while the function's own may be it too, goes on to the caller: `handOver` keeps its first value (`eachKept` in `last_uses.cpp`), or it would be freed first.
 - **A filler** hands on what its function gives: an input its own call gave is a look, a default it made is handed over.
 
+- **Asked for by an interface,** where no body is read: [interface-check.md](interface-check.md).
+
 ## A struct or tuple it was given
 
 Three numbers without room won't do, as a field changed later must show. So the function gives back where it lies (`program::givesPlace`: what it gives holds lists, isn't one, and may be an input).

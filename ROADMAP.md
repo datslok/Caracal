@@ -569,9 +569,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] On functions, methods and operators: `written-looks`
                 - [x] Tests: the runs, on the checked heap, and the messages
                 - [x] The keyword, the first line read, and every input it allows held by the caller
-            - [ ] In an interface; `-> List[f64]` there refuses a method giving a look: `interface-looks`
-                - [ ] Tests: the runs, on the checked heap, and the messages
-                - [ ] The checker: what fits, and what is held in a function taking the interface
+            - [x] In an interface; `-> List[f64]` there refuses a method giving a look: `interface-looks`
+                - [x] Tests: the runs, on the checked heap, and the messages
+                - [x] The checker: what fits, and what is held in a function taking the interface
             - [ ] In a function's type, `f: List[f64] -> look List[f64]`
             - [ ] The random programs write it
         - [ ] `keep` on a parameter, stored or given back (parameters.md)

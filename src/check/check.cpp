@@ -701,7 +701,8 @@ void giveStructBlanks(Context& context, FunctionInfo& info) {
     info.methodOf = context.kindOf(structure, std::move(placeholders));
 }
 
-// `-> look f64`, or a look where no input holds one. With a blank, or a type left out, a call decides it.
+// `-> look f64`, or a look where no input holds one. With a blank, or a type left out, a call decides it; in an
+// interface's line, what fits it, as a `ThisType` may hold anything.
 void checkWrittenLook(Context& context, FunctionInfo& info) {
     const bool isKnown = info.blanks.empty() && std::ranges::all_of(info.parameterTypes, [](const auto& type) {
                              return type.has_value() && !isBroken(*type);
@@ -717,6 +718,10 @@ void checkWrittenLook(Context& context, FunctionInfo& info) {
         given.push_back(*parameter);
     }
     const bool isSmall = !context.program.types.holdsList(returned);
+    const bool isOfThisType = context.withThisType(returned, Type::boolean) != returned;
+    if (info.isAsked && (!isSmall || isOfThisType)) {
+        return;
+    }
     if (!isSmall && !context.looksAllowed(given, returned).empty()) {
         return;
     }

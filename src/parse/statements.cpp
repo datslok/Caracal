@@ -671,10 +671,6 @@ bool Parser::parseReturnType() {
     const lex::TokenIndex arrow = here();
     ++current;
     const bool isLook = kind() == lex::TokenKind::lookKeyword;
-    if (isLook && inside(Opened::interfaceBlock)) {
-        fail(diagnostics::Kind::notBuiltYet, "an interface asking for a look isn't built yet");
-        return false;
-    }
     if (isLook) {
         ++current;
     }

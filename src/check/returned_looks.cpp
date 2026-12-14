@@ -39,6 +39,13 @@ const BodyChecker::GivenLook* BodyChecker::givenLook(const Operand& value) const
     return found == givenLooks.end() ? nullptr : &found->second;
 }
 
+// Whether a value of it holds lists, or may: a `T`, or what is known only by its interface, can be any type.
+bool Context::mayHoldLists(Type type) const {
+    return program.types.holdsList(type) || isPlaceholder(type) ||
+           (program.types.hasParts(type) &&
+            std::ranges::any_of(program.types.shape(type).parts, [&](Type part) { return mayHoldLists(part); }));
+}
+
 // Where values of the wanted type lie in one of the type `whole`, itself too; `insideLists`, also those its lists hold.
 // Parts' names don't matter: `(xs: List[i64], n: i64)` may be given back as a `(List[i64], i64)`.
 std::vector<std::vector<std::uint32_t>> Context::placesLike(Type whole, Type wanted, bool insideLists) {
@@ -46,13 +53,17 @@ std::vector<std::vector<std::uint32_t>> Context::placesLike(Type whole, Type wan
         return {{}};
     }
     const bool isList = program.types.isList(whole);
-    if ((isList && !insideLists) || !program.types.holdsList(whole)) {
+    if ((isList && !insideLists) || !mayHoldLists(whole)) {
         return {};
     }
     // A copy: joining names may move the shapes.
     const std::vector<Type> parts =
         isList ? std::vector{program.types.shape(whole).element} : program.types.shape(whole).parts;
     std::vector<std::vector<std::uint32_t>> found;
+    // Somewhere in what isn't known: anything but what is built from itself, as no `T` holds a `List[T]`.
+    if (insideLists && isPlaceholder(whole) && replaced(wanted, {whole}, {Type::boolean}) == wanted) {
+        found.push_back({ListPlace::anElement});
+    }
     for (std::uint32_t part = 0; part < parts.size(); ++part) {
         for (std::vector<std::uint32_t>& path : placesLike(parts[part], wanted, insideLists)) {
             path.insert(path.begin(), isList ? ListPlace::anElement : part);
@@ -75,6 +86,36 @@ std::vector<ListPlace> Context::looksAllowed(const std::vector<Type>& given, Typ
         }
     }
     return places;
+}
+
+// A place in a parameter of the type `from`, in the argument given for it. They differ where a function is known only
+// as it is written: a field its interface asks for is found by its name, and what lies somewhere inside may be anywhere
+// a value of the wanted type is.
+std::vector<ListPlace> Context::placesInGiven(const ListPlace& place, Type from, Type given, Type wanted) {
+    ListPlace found = {.variable = place.variable};
+    for (auto step = place.path.begin(); step != place.path.end() && from != given; ++step) {
+        const bool isElement = *step == ListPlace::anElement;
+        std::uint32_t part = *step;
+        if (isPlaceholder(from)) {
+            const std::vector<base::NameId>& names = program.types.shape(given).names;
+            const auto named =
+                isElement ? names.end() : std::ranges::find(names, program.types.shape(from).names[*step]);
+            if (named == names.end()) {
+                std::vector<ListPlace> places;
+                for (const std::vector<std::uint32_t>& path : placesLike(given, wanted, true)) {
+                    addPlace(places, partOf(found, path));
+                }
+                return places;
+            }
+            part = static_cast<std::uint32_t>(named - names.begin());
+        }
+        found.path.push_back(part);
+        from = isElement ? program.types.shape(from).element : program.types.shape(from).parts[*step];
+        given = isElement ? program.types.shape(given).element : program.types.shape(given).parts[part];
+    }
+    found.path.insert(found.path.end(), place.path.begin() + static_cast<std::ptrdiff_t>(found.path.size()),
+                      place.path.end());
+    return {found};
 }
 
 // Whether what lies there may be an argument a call gave back, or lie in one.
@@ -104,18 +145,27 @@ std::vector<ListPlace> BodyChecker::looksGivenBy(std::uint32_t called) const {
     return given;
 }
 
-// A new list given to a function that may give it back gets a variable, as it must last as long as the result.
-void BodyChecker::keepForResult(std::uint32_t called, Type returns, const std::vector<Type>& types,
-                                std::vector<Operand>& passed) {
-    if (!context.program.types.holdsList(returns)) {
-        return;
+// The same in the arguments of a call, of the types `given`, which gives a value of the type `returns`.
+std::vector<ListPlace> BodyChecker::looksGivenBy(std::uint32_t called, const std::vector<Type>& given, Type returns) {
+    // A copy: finding places may add copies.
+    const std::vector<Type> types = context.copies[called].parameterTypes;
+    std::vector<ListPlace> places;
+    for (const ListPlace& place : looksGivenBy(called)) {
+        for (const ListPlace& one :
+             context.placesInGiven(place, types[place.variable], given[place.variable], returns)) {
+            addPlace(places, one);
+        }
     }
-    const bool isOpen = context.copies[called].state == BodyState::open;
-    const std::vector<ListPlace> given = looksGivenBy(called);
+    return places;
+}
+
+// A new list given to a function that may give it back gets a variable, as it must last as long as the result.
+void BodyChecker::keepForResult(const std::vector<ListPlace>& given, bool isOpen, const std::vector<Type>& types,
+                                std::vector<Operand>& passed) {
     for (std::uint32_t index = 0; index < passed.size(); ++index) {
         Operand& argument = passed[index];
         const bool mayBe = isOpen || std::ranges::contains(given, index, &ListPlace::variable);
-        if (!mayBe || !context.program.types.holdsList(types[index]) || placeOfList(argument)) {
+        if (!mayBe || !context.mayHoldLists(types[index]) || placeOfList(argument)) {
             continue;
         }
         const program::InstructionId made = own(argument, types[index], MovedInto::definition);
@@ -127,44 +177,79 @@ void BodyChecker::keepForResult(std::uint32_t called, Type returns, const std::v
 
 // The call's result: if a list, or a value holding some, a look at the arguments it may be, or a new list as any other
 // call's.
-Operand BodyChecker::resultOf(std::uint32_t called, program::InstructionId result, Type type,
-                              const std::vector<Operand>& passed, base::Span span) {
-    const std::vector<ListPlace> given = looksGivenBy(called);
+Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>& given, program::InstructionId result,
+                              Type type, const std::vector<Operand>& passed, base::Span span) {
     const bool mayGrow = context.program.types.holdsList(type) && context.copies[called].state != BodyState::done;
-    std::optional<std::uint32_t> local;
-    if (!given.empty()) {
-        local = addLocal({}, type, LocalRole::look).value;
-        if (context.program.types.isList(type)) {
-            emit({.op = Op::writeLocal, .first = *local, .second = result.value});
-        } else {
-            // Where it lies, so what changes there shows.
-            body().locals[program::LocalId{.value = *local}].isLook = true;
-            emit({.op = Op::lookAtResult, .first = *local, .second = result.value});
-        }
-        GivenLook look = {.mayBeNew = mayGrow || context.copies[called].givesNew};
-        for (const ListPlace& place : given) {
-            const Operand& argument = passed[place.variable];
-            look.places.push_back(partOf(placeOfList(argument).value(), place.path));
-            std::string said = sayGiven(argument, place.path);
-            if (!std::ranges::contains(look.arguments, said)) {
-                look.arguments.push_back(std::move(said));
-            }
-        }
-        givenLooks.emplace(*local, std::move(look));
-        looks[*local] = {.local = *local};
-        lookedParts.emplace(*local, CopiedPart{.value = span, .holder = std::nullopt});
-        unnamedChoices[*local] = {.span = span, .places = {}};
-    }
+    const Operand value =
+        given.empty() ? valueOperand(result, type, span)
+                      : lookAtGiven(given, mayGrow || context.copies[called].givesNew, result, type, passed, span);
     if (mayGrow) {
         earlyCalls.push_back({.called = called,
                               .span = span,
-                              .known = given,
-                              .result = local ? *local : result.value,
-                              .isLocal = local.has_value(),
+                              .known = looksGivenBy(called),
+                              .result = value.id,
+                              .isLocal = !given.empty(),
                               .passed = passed});
     }
-    return local ? Operand{.kind = OperandKind::local, .span = span, .type = type, .id = *local}
-                 : valueOperand(result, type, span);
+    return value;
+}
+
+// The call's result as a look at these places in its arguments.
+Operand BodyChecker::lookAtGiven(const std::vector<ListPlace>& given, bool mayBeNew, program::InstructionId result,
+                                 Type type, const std::vector<Operand>& passed, base::Span span) {
+    const std::uint32_t local = addLocal({}, type, LocalRole::look).value;
+    if (context.program.types.isList(type)) {
+        emit({.op = Op::writeLocal, .first = local, .second = result.value});
+    } else {
+        // Where it lies, so what changes there shows.
+        body().locals[program::LocalId{.value = local}].isLook = true;
+        emit({.op = Op::lookAtResult, .first = local, .second = result.value});
+    }
+    GivenLook look = {.mayBeNew = mayBeNew};
+    for (const ListPlace& place : given) {
+        const Operand& argument = passed[place.variable];
+        look.places.push_back(partOf(placeOfList(argument).value(), place.path));
+        std::string said = sayGiven(argument, place.path);
+        if (!std::ranges::contains(look.arguments, said)) {
+            look.arguments.push_back(std::move(said));
+        }
+    }
+    givenLooks.emplace(local, std::move(look));
+    looks[local] = {.local = local};
+    lookedParts.emplace(local, CopiedPart{.value = span, .holder = std::nullopt});
+    unnamedChoices[local] = {.span = span, .places = {}};
+    return {.kind = OperandKind::local, .span = span, .type = type, .id = local};
+}
+
+// A call of what an interface asks for, or of a function given as a value, in a body that joins no program: its type
+// matters, and what of its arguments its first line says it looks at or changes.
+Operand BodyChecker::callAsked(const FunctionInfo& called, std::vector<Operand> passed, base::Span span) {
+    // Copies: looking up places may add functions.
+    const Type returns = *called.writtenReturnType;
+    const std::vector<bool> muts = called.parameterMuts;
+    const std::string name(context.nameOf(called));
+    std::vector<ListPlace> given;
+    if (called.returnsLook) {
+        std::vector<Type> types;
+        for (const std::optional<Type>& parameter : called.parameterTypes) {
+            types.push_back(*parameter);
+        }
+        given = context.looksAllowed(types, returns);
+        keepForResult(given, false, types, passed);
+    }
+    const program::InstructionId result = emit({.op = Op::call, .type = returns});
+    for (std::size_t index = 0; index < passed.size(); ++index) {
+        const Operand& argument = passed[index];
+        const std::optional<ListPlace> changed = muts[index] ? placeOfList(argument) : std::nullopt;
+        if (changed && context.mayHoldLists(argument.type)) {
+            cutLooksInto(*changed, FlowEvent::By::given, argument.span, name,
+                         context.program.types.isList(argument.type));
+        }
+    }
+    if (returns == Type::nothing) {
+        return {.kind = OperandKind::nothing};
+    }
+    return given.empty() ? valueOperand(result, returns, {}) : lookAtGiven(given, true, result, returns, passed, span);
 }
 
 // `best := longest(monday, tuesday)`: the result's variable gets the name.
@@ -248,6 +333,10 @@ bool BodyChecker::gatherHanded(const ListPlace& place, HandedOver& found) {
     }
     if (variable < parameterCount()) {
         found.looked.push_back(place);
+        return true;
+    }
+    // In a `T` that may be a number: what it holds, and so where it lies, is known at the calls, which are told.
+    if (place.inList() && !context.program.types.holdsList(typeOfLocal(variable))) {
         return true;
     }
     found.own.push_back(place);
@@ -391,10 +480,15 @@ void BodyChecker::settleLooksInto() {
             }
             HandedOver found;
             for (const ListPlace& place : std::vector<ListPlace>(looksInto)) {
-                const std::optional<ListPlace> argument = placeOfList(call.passed[place.variable]);
-                if (!gatherHanded(partOf(argument.value(), place.path), found)) {
-                    reportKnownTooLate(*copy, call.span, place);
-                    return;
+                const Operand& passed = call.passed[place.variable];
+                const ListPlace argument = placeOfList(passed).value();
+                const Type from = context.copies[*copy].parameterTypes[place.variable];
+                for (const ListPlace& one :
+                     context.placesInGiven(place, from, passed.type, *context.copies[*copy].returnType)) {
+                    if (!gatherHanded(partOf(argument, one.path), found)) {
+                        reportKnownTooLate(*copy, call.span, place);
+                        return;
+                    }
                 }
             }
             for (const ListPlace& place : found.looked) {
