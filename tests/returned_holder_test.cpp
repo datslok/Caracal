@@ -165,14 +165,21 @@ again(n: i64) :=
     xs, count := again(n - 1)
     xs.append(n)
     return (xs, count + 1)
+narrow(n: i64) :=
+    if n == 0: return ([1, 2, 3], [[4, 5]])
+    bytes: List[u8] = [200]
+    nested: List[List[u8]] = [[7]]
+    return (bytes, nested)
 
 for n in 0 .. 2: print(numbers(n), rows(n))
 print(points(0), points(1), named(0), named(1), typed(0), typed(1), again(2))
+print(narrow(0), narrow(1))
 )"),
                 R"(([1.0, 2.0], 3.0) (1, [[1.0], [2.0, 3.0]])
 ([0.5], 1.0) (2, [[0.5], []])
 ([7.0], 2.5) (3, [[4.0]])
 ([(1.0, 2)], 0) ([(0.5, 1)], 1) ([1.0], 2) ([0.5], 1) ([1.0, 2.0], 3) ([0.5], 1) ([1, 1, 2], 4)
+([1, 2, 3], [[4, 5]]) ([200], [[7]])
 )");
 }
 
@@ -231,6 +238,11 @@ second(n: i64) :=
     rest := first(n - 1)
     rest.items.append(n)
     return rest
+narrow(n: i64) :=
+    if n == 0: return Stack()
+    byte: u8 = 200
+    if n == 1: return Stack([byte, 7])
+    return Stack([byte])
 
 for n in 0 .. 3: print(stack(n))
 print(late(0), late(3), asked(0), asked(1), asked(2))
@@ -239,6 +251,9 @@ s.items.append(2)
 print(s, both(0), both(1))
 print(down(0), down(3), inTuple(0), inTuple(1))
 print(laterInTuple(0), laterInTuple(1), typedAfter(0), typedAfter(5), first(0), first(3))
+bytes := narrow(0)
+bytes.items.append(250)
+print(bytes, narrow(1), narrow(2))
 )"),
                 R"(Stack(items = [])
 Stack(items = [])
@@ -248,6 +263,7 @@ Stack(items = []) Stack(items = [3]) Stack(items = []) Stack(items = []) Stack(i
 Stack(items = [2.0]) Pair(a = [1.0], b = [2.0]) Pair(a = [0.5], b = [3.0])
 Stack(items = []) Stack(items = [1, 2, 3]) (Stack(items = []), 1.0) (Stack(items = [1.5]), 2.5)
 (Stack(items = []), 1) (Stack(items = [0.5]), 2) (Stack(items = []), 1) (Stack(items = [5]), 5) Stack(items = []) Stack(items = [9, 2])
+Stack(items = [250]) Stack(items = [200, 7]) Stack(items = [200])
 )");
 }
 
