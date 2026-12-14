@@ -177,22 +177,19 @@ apply(f: List[i64] -> i64, a: List[i64]) := f(a)
 # message at 7: wrong-argument-type: `f` is a function List[i64] -> i64, but `grow` changes `xs`, which a function given here can't (4)
 apply(grow, xs)
 
-# A new list for the caller, `a = [1]`, is fine, but not while a loop or a look still reads the old one.
+# A new list for the caller, `a = [1]`, is fine, but not while a loop runs over the old one.
 replace(a: mut List[i64]) :=
     for x in a:
+        # message at 9: looked-into: `a` can't be replaced while the loop on line 105 runs over it (1)
+        # help: keep the new list in a variable of its own, and replace it after the loop
         a = [x]
 
-replaceRow(a: mut List[List[i64]], b: mut List[List[i64]]) :=
-    row := a[0]
-    a = []
-    print(row)
-    cell := b[0][0]
-    a, b = b, a
-    print(cell)
-
 misfit(a: mut List[i64]) :=
+    # message at 9: mismatched-types: `a` is a List[i64], but this is a list of decimals (5)
     a = [0.5]
+    # message at 9: mismatched-types: `a` is a List[i64], but this is a whole number (1)
     a = 3
+    # message at 5: not-built-yet: changing a list as a whole with arithmetic isn't built yet (1)
     a += [1]
 
 # Not yet: the caller's list moved out or given back.

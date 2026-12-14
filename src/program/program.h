@@ -282,6 +282,12 @@ struct Local {
     // Named in one branch of an `if`, a look in another at least: the look the name is after the `if`, which lies where
     // this one does if its branch ran (docs/architecture/looks.md). On the local whose storage it is.
     std::optional<LocalId> pickedAs = std::nullopt;
+
+    // Whether what it holds is another's, the caller's or the list's it lies in: a list there is freed where a new one
+    // takes its place, not after its last use here.
+    bool holdsAnothers() const {
+        return byAddress || isLook;
+    }
 };
 
 struct Function {

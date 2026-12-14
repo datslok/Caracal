@@ -65,7 +65,7 @@ class Maker:
                 self.put("added += total(row) + total(row, len(rows))")
             self.put("return added")
 
-    # Functions that change the caller's list, in size too, one handing a row on.
+    # Functions that change the caller's list, in size too, give it a new one or trade it, one handing a row on.
     def put_changing_functions(self):
         with self.block("grow(xs: mut List[i64], n: i64) -> i64 :=", "def grow(xs, n):"):
             with self.block("if n == 5:"):
@@ -73,6 +73,12 @@ class Maker:
             self.put("xs.append(n)")
             with self.block("if len(xs) > 1:"):
                 self.put("xs[0] += xs[1]")
+            with self.block("if n == 3:"):
+                self.put("xs = [n, xs[0]]", "xs[:] = [n, xs[0]]")
+            with self.block("if n % 4 == 2:"):
+                self.put("own := [n]")
+                self.put("own, xs = xs, own", "own[:], xs[:] = xs[:], own[:]")
+                self.put("xs.append(len(own))")
             with self.block("if n == 4:"):
                 self.put("return grow(xs, n + 2)")
             self.put("return len(xs)")
@@ -82,6 +88,11 @@ class Maker:
             with self.block(f"if len(rows) < {MOST_ROWS}:"):
                 self.put("rows.append([n, 1])")
             self.put("grow(rows[last], n)", "grow(rows[-1], n)")
+            with self.block("if n % 3 == 1:"):
+                self.put("kept: List[List[i64]] = []", "kept = []")
+                with self.block("for row in rows:"):
+                    self.put("kept.append([len(row), n])")
+                self.put("rows = kept", "rows[:] = kept")
             with self.block("if n % 2 == 0:"):
                 self.put("rows[0] = [n]")
             self.put("rows[0], rows[last] = rows[last], rows[0]", "rows[0], rows[-1] = rows[-1], rows[0]")

@@ -225,11 +225,6 @@ void BodyChecker::noteStillRead(const ListPlace& moved) {
 std::optional<BodyChecker::GivenList> BodyChecker::givenList(const Place& place, const Operand& target, Operand value) {
     const std::string_view name = context.textOf(target.span);
     const std::uint32_t local = place.local;
-    if (place.path.empty() && body().locals[program::LocalId{.value = local}].byAddress) {
-        context.report(diagnostics::Kind::notBuiltYet, target.span,
-                       std::format("`{}` is the caller's, and giving it a new list isn't built yet", name));
-        return std::nullopt;
-    }
     if (refuseIfReplacedInLoop(placeOfPart(place), target.span)) {
         return std::nullopt;
     }

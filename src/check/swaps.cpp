@@ -51,7 +51,8 @@ bool BodyChecker::leavesItsPlace(const Operand& list) {
         return false;
     }
     const std::uint32_t local = list.placeLocal.value_or(list.id);
-    return !body().locals[program::LocalId{.value = local}].isLook && roles[local] != LocalRole::parameter;
+    const program::Local& variable = body().locals[program::LocalId{.value = local}];
+    return !variable.isLook && !variable.byAddress && roles[local] != LocalRole::parameter;
 }
 
 // Whether the target may take what `value` holds; why not, told.
