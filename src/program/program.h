@@ -87,6 +87,12 @@ enum class Op : std::uint8_t {
     takeLocal,
     // The same out of a part of the local `first`, `second` the part's place in Program::paths.
     takePlace,
+    // The list `first` without its room, as a function gives back one it was given: where it goes it frees nothing
+    // (docs/architecture/returned-lists.md).
+    giveLook,
+    // The list `first`, which a return gives; if it is the one in the local `second`, that one is left without room,
+    // and it is the caller's.
+    handOver,
     // `first` is the local, `second` the value; gives nothing.
     writeLocal,
     // A part of a local's tuple or struct, read and written where it lies, so its cost grows with the part: `first` is
@@ -313,6 +319,8 @@ struct Function {
     bool fillsDefaults = false;
     // A struct's filler: the lists it is given go into what it builds.
     bool keepsGiven = false;
+    // The parameters whose lists its result may be, or lie in: those last as long as the result is used.
+    std::vector<std::uint32_t> looksInto = {};
     // Its parameters are its first locals, in order.
     std::uint32_t parameterCount = 0;
     // Its own, numbered from 0, so bodies may be checked in any order, one paused while another is checked

@@ -204,19 +204,29 @@ grow(xs: List[i64], n: i64) :=
     more := xs.copy()
     more.append(n)
     return grow(more, n)
-padded(xs: List[i64], n: i64) := if n == 0 then xs else padded([n, n], n - 1)
+padded(xs: List[i64], n: i64) :=
+    if n == 0: return xs
+    return padded([n, n], n - 1)
+late(a: List[i64], b: List[i64], n: i64) :=
+    if n == 0: return a
+    rest := late(b, a, n - 1).copy()
+    rest.append(n)
+    if len(rest) > 2: return rest
+    return b
 
 a, b := [1], [2, 2]
 one := swapped(a, b, 3)
 print(one, swapped(a, b, 2))
 print(grow([0], 3), grow(b, 1), grow(b, 4))
 print(padded(a, 0), padded(a, 2))
+print(swapped([1], [2, 2], 3), late(a, b, 1), late(b, a, 1))
 b.append(3)
 print(a, b)
 )"),
                 R"([2, 2] [1]
 [0, 3, 3] [2, 2] [2, 2, 4, 4]
 [1] [1, 1]
+[2, 2] [2, 2, 1] [1]
 [1] [2, 2, 3]
 )");
 }
@@ -235,5 +245,71 @@ print(grid)
 )"),
                 R"([[1, 2], [3]] [[1, 2], [3]] [[1]] [[4], [5]]
 [[1, 2], [3, 4], [6]]
+)");
+}
+
+// Parts of structs and rows as inputs, a struct still waiting for its type, defaults left out by the function itself,
+// and returns inside loops.
+TEST(aReturnedLookMeetsWhatElseHoldsLists) {
+    CHECK_EQUAL(outputAtEveryLimit("returnedLookMeets", R"(longest(a, b) := if len(a) > len(b) then a else b
+Ship := struct
+    id: i64
+    points: List[i64]
+Stack[T] := struct
+    items: List[T] = []
+second[T](s: Stack[T], xs: List[i64]) := xs
+orElse(xs: List[i64], other: List[i64] = [9, 9], n: i64 = 2) :=
+    if n == 0: return xs
+    if n == 1: return other
+    return orElse(other, n = n - 1)
+pickRow(grid: List[List[i64]], b: List[i64]) := longest(grid[0], b)
+isEven(a: List[i64], b: List[i64], n: i64) :=
+    if n == 0: return a
+    return isOdd(a, b, n - 1).copy()
+isOdd(a: List[i64], b: List[i64], n: i64) :=
+    if n == 0: return b
+    return isEven(a, b, n - 1)
+loops(a: List[i64], b: List[i64]) :=
+    for i in 0 .. 3:
+        both := longest(a, b)
+        if len(both) > 2: return both
+        for x in both:
+            if x == 7: return [x, i]
+    return longest([0], longest(a, [0, 0, 0]))
+
+ship := Ship(1, [1, 2, 3])
+best := longest(ship.points, [5])
+ship.id = 4
+print(best, ship)
+ship.points.append(4)
+print(if len(ship.points) > 0 then len(longest([1], [2, 3])) else 0, ship.id > 0 and len(longest([1], [2, 3])) > 1)
+s := Stack()
+t := second(s, ship.points)
+print(t)
+s.items.append(2.5)
+print(s)
+print(orElse([1]), orElse([1], n = 0), orElse([1], [7], 1), orElse([1], [7]))
+grid := [[1, 2], [3]]
+r := pickRow(grid, [4])
+print(r)
+grid[0].append(5)
+print(pickRow(grid, [6, 6, 6, 6]), grid)
+print(isEven([1], [2], 0), isEven([1], [2], 1), isEven([1], [2], 2))
+print(loops([1, 2, 3], [1]), loops([1], [7]), loops([1], [2]))
+one, n := longest(grid[0], grid[1]), 2
+for x in one: print(x * n)
+)"),
+                R"([1, 2, 3] Ship(id = 4, points = [1, 2, 3])
+2 true
+[1, 2, 3, 4]
+Stack(items = [2.5])
+[9, 9] [1] [7] [9, 9]
+[1, 2]
+[6, 6, 6, 6] [[1, 2, 5], [3]]
+[1] [2] [1]
+[1, 2, 3] [7, 0] [0, 0, 0]
+2
+4
+10
 )");
 }

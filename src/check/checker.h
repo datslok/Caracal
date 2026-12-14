@@ -223,6 +223,45 @@ struct Fit {
     }
 };
 
+// Where a list, or a value holding some, lies: the variable it is in, and the steps leading there, a part's number or
+// `anElement` of a list. Which element isn't kept, as it is known only when the program runs, so `grid[1]` and
+// `grid[2]` are one place.
+struct ListPlace {
+    static constexpr std::uint32_t anElement = std::numeric_limits<std::uint32_t>::max();
+
+    std::uint32_t variable;
+    std::vector<std::uint32_t> path = {};
+
+    bool operator==(const ListPlace&) const = default;
+
+    // Whether it lies inside a list.
+    bool inList() const {
+        return std::ranges::contains(path, anElement);
+    }
+
+    // Whether it is the other place, or the other lies inside it.
+    bool holds(const ListPlace& other) const {
+        return variable == other.variable && startsWith(other.path, path);
+    }
+
+    // The same, with no list in between: the other lies among this one's own numbers, not in a block of a list's.
+    bool holdsByItself(const ListPlace& other) const {
+        return holds(other) && std::ranges::find(other.path.begin() + static_cast<std::ptrdiff_t>(path.size()),
+                                                 other.path.end(), anElement) == other.path.end();
+    }
+
+    // Whether `path` begins with all of `start`.
+    static bool startsWith(std::span<const std::uint32_t> path, std::span<const std::uint32_t> start) {
+        return start.size() <= path.size() && std::ranges::equal(start, path.first(start.size()));
+    }
+};
+
+// A call that took its copy to give back only the inputs known then (returned_looks.cpp).
+struct EarlyLook {
+    base::Span span;
+    std::vector<ListPlace> known;
+};
+
 /*
  * A function made for one set of parameter types: a definition with every type written has one, made at once; one
  * with a type left out gets one per argument types its calls give (docs/design/functions.md).
@@ -264,6 +303,9 @@ struct CopyInfo {
     std::vector<bool> given = {};
     // A filler's: the copy it calls, once found.
     std::optional<std::uint32_t> fills = std::nullopt;
+    // The inputs it may give back, or parts of them, by their number, in order: all of them once its body is checked
+    // (docs/architecture/returned-lists.md).
+    std::vector<ListPlace> looksInto = {};
 };
 
 // A mistake inside copies a call made, held until every body is checked, so copies failing alike give one message
@@ -510,6 +552,8 @@ struct Operand {
 
 // The help that writes `.copy()` after the list at `list` (moves.cpp).
 diagnostics::Help copyInstead(std::string text, base::Span list);
+// embedding.cpp: "`a`, `b` or `c`"
+std::string eitherOf(const std::vector<std::string>& choices);
 
 // The cause an error operand holds, to pass on to what is made from it; asking a value for one is a compiler bug.
 inline ErrorCause causeOf(const Operand& error) {
@@ -549,39 +593,6 @@ struct Place {
     std::vector<std::uint32_t> path = {};
 
     bool operator==(const Place&) const = default;
-};
-
-// Where a list, or a value holding some, lies: the variable it is in, and the steps leading there, a part's number or
-// `anElement` of a list. Which element isn't kept, as it is known only when the program runs, so `grid[1]` and
-// `grid[2]` are one place.
-struct ListPlace {
-    static constexpr std::uint32_t anElement = std::numeric_limits<std::uint32_t>::max();
-
-    std::uint32_t variable;
-    std::vector<std::uint32_t> path = {};
-
-    bool operator==(const ListPlace&) const = default;
-
-    // Whether it lies inside a list.
-    bool inList() const {
-        return std::ranges::contains(path, anElement);
-    }
-
-    // Whether it is the other place, or the other lies inside it.
-    bool holds(const ListPlace& other) const {
-        return variable == other.variable && startsWith(other.path, path);
-    }
-
-    // The same, with no list in between: the other lies among this one's own numbers, not in a block of a list's.
-    bool holdsByItself(const ListPlace& other) const {
-        return holds(other) && std::ranges::find(other.path.begin() + static_cast<std::ptrdiff_t>(path.size()),
-                                                 other.path.end(), anElement) == other.path.end();
-    }
-
-    // Whether `path` begins with all of `start`.
-    static bool startsWith(std::span<const std::uint32_t> path, std::span<const std::uint32_t> start) {
-        return start.size() <= path.size() && std::ranges::equal(start, path.first(start.size()));
-    }
 };
 
 // How an element read in `xs[i]` is used: as a value; given a new one, `xs[i] = v`; or changed inside, as `grid[0]` in
@@ -744,6 +755,8 @@ struct Context {
     std::map<std::tuple<lex::TokenKind, std::size_t, program::Type>, std::vector<std::uint32_t>> operators = {};
     std::vector<std::pair<lex::TokenKind, ErrorCause>> brokenOperators = {};
     std::optional<ErrorCause> unreadOperator = std::nullopt;
+    // By a copy not checked yet: the calls that took it to give back only what was known then (returned_looks.cpp).
+    std::map<std::uint32_t, std::vector<EarlyLook>> earlyLooks = {};
     // Every copy, in the order made; each found from its definition's list.
     std::vector<CopyInfo> copies;
     // The copies whose bodies are open, the one being checked last, each paused at a call of the next.
@@ -1090,6 +1103,29 @@ private:
         std::vector<Operand> places;
     };
 
+    // What a call gave back, by its local: the arguments it may be, or parts of them, and each as written.
+    struct GivenLook {
+        std::vector<ListPlace> places = {};
+        std::vector<base::Span> arguments = {};
+    };
+    // What a list about to be returned may be: an input, by its local, and a list of the function's own.
+    struct HandedOver {
+        std::vector<ListPlace> looked = {};
+        std::vector<std::uint32_t> own = {};
+    };
+    // A call giving a list while not all of the function's returns are known, as of itself: the inputs known then, and
+    // its value, or its local if it was a look already.
+    struct EarlyCall {
+        std::uint32_t called;
+        base::Span span;
+        std::vector<ListPlace> known;
+        std::uint32_t result;
+        bool isLocal;
+        std::vector<Operand> passed;
+        bool givenBack = false;
+        bool isCopied = false;
+    };
+
     // body.cpp: the walk, blocks and statements.
     void defineParameters(const std::vector<program::Type>& types);
     void startRange(parse::NodeRange range);
@@ -1176,8 +1212,33 @@ private:
     std::optional<Operand> joinedTuples(const Operand& left, const Operand& right);
     Operand joinedIntervals(const Operand& left, const Operand& right);
     std::optional<Operand> joinedLists(const Operand& left, const Operand& right);
+    // returned_looks.cpp: lists given back by the function they were given to.
+    const GivenLook* givenLook(const Operand& value) const;
+    bool comesFromGiven(const ListPlace& place);
+    std::vector<ListPlace> looksGivenBy(std::uint32_t called) const;
+    void keepForResult(std::uint32_t called, program::Type returns, const std::vector<program::Type>& types,
+                       std::vector<Operand>& passed);
+    Operand resultOf(std::uint32_t called, program::InstructionId result, program::Type type,
+                     const std::vector<Operand>& passed, base::Span span);
+    void nameGivenLook(const Operand& binding, const Operand& value, std::optional<program::Type> declared);
+    std::string describeGiven(const GivenLook& look) const;
+    diagnostics::Reported reportGivenLook(std::uint32_t local, base::Span span, std::string_view changer);
+    diagnostics::Reported reportGivenMoved(const Operand& value);
+    bool gatherHanded(const ListPlace& place, HandedOver& found);
+    std::size_t parameterCount() const;
+    std::optional<ErrorCause> mayGiveInputBack(const Operand& value);
+    program::InstructionId giveInputBack(const Operand& value, HandedOver found);
+    void handOverArguments(const EarlyCall& call, program::Type type, HandedOver& found);
+    bool isNameless(const EarlyCall& call) const;
+    void noteLooksInto(const ListPlace& place);
+    void noteResultCopied(const Operand& value);
+    void settleLooksInto();
+    void checkKnown(std::uint32_t called, const EarlyLook& early);
+    void expectLooks(std::uint32_t called, EarlyLook early);
+    void reportKnownTooLate(std::uint32_t called, base::Span span, const ListPlace& place);
     // returned_lists.cpp: new lists given back.
     std::optional<ErrorCause> mayGiveBack(Operand& value, std::optional<program::Type> wanted);
+    bool mayBeInput(const Operand& value);
     program::InstructionId giveBack(const Operand& value, program::Type type);
     void returnWaiting(const Operand& value);
     std::optional<program::Type> pendingListGuess();
@@ -1961,6 +2022,8 @@ private:
         std::vector<program::Type> key;
         base::Span span;
         std::vector<bool> given = {};
+        // The inputs it gives back where it is written.
+        std::vector<ListPlace> looksInto = {};
     };
     std::vector<WaitingCall> waitingCalls = {};
     void makeWaitingCall(const WaitingCall& call);
@@ -1984,6 +2047,8 @@ private:
     std::map<std::uint32_t, CopiedPart> lookedParts = {};
     std::map<std::uint32_t, PickedLook> pickedLooks = {};
     std::map<std::uint32_t, UnnamedChoice> unnamedChoices = {};
+    std::map<std::uint32_t, GivenLook> givenLooks = {};
+    std::vector<EarlyCall> earlyCalls = {};
     std::map<std::uint32_t, CopiedPart> copies = {};
     // What happens to the looks and copies, in order.
     std::vector<FlowEvent> flowEvents = {};

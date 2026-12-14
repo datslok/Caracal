@@ -38,6 +38,9 @@ std::optional<ErrorCause> BodyChecker::mayMove(Operand& list, const std::string&
     if (const UnnamedChoice* choice = lookedChoice(list)) {
         return maySidesMove(*choice, declared);
     }
+    if (givenLook(list)) {
+        return reportGivenMoved(list);
+    }
     const std::uint32_t local = list.placeLocal.value_or(list.id);
     if (list.byLook || body().locals[program::LocalId{.value = local}].isLook) {
         return reportMovedOut(list);

@@ -48,7 +48,14 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   - **Returns that clash** name both lines: "`differs` returns a List[f64] on line 25 but a List[bool] on line 26".
   - **`return xs` inside `for x in xs`** is fine, as the loop ends there. So is a local struct's field, `return ship.points`.
   - **A row of a grid** made in the function is "`grid[1]` belongs to the list it is in, so it can't be moved out", with the fix `grid[1].copy()`.
-  - Not built yet, and said so: an input given back, "`xs` is the caller's, and giving it back isn't built yet".
+- **A list it was given, given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions, whole lists so far. Not built yet, and said so: a struct or tuple holding lists, and a part, `ship.points` or `grid[0]`.
+  - **The look only reads:** "`best` can't change here: it may be `monday` or `tuesday`", with the fix `best := longest(monday, tuesday).copy()`. It can't be moved or kept either, `[longest(monday, tuesday)]`.
+  - **While `best` is used later,** neither list may change size, be replaced or be moved: "`best` still looks into `monday`, so `monday` can't change size here; `best` is used on line 11". An element may change, `monday[0] = 3.0`, and `best` shows it.
+  - **A call changing one and looking at the other,** `addAll(monday, longest(monday, tuesday))`, is an error where the line shows they may be one list.
+  - **A list made for the call,** `best := longest(evens(3), [1])`, lasts as long as `best`.
+  - **The function's own list, picked by another function,** `return longest(mine, xs)`, is handed over if it is the one, nothing copied. A row of its own grid can't be: "may lie in a list that ends with `f`", with `.copy()`.
+  - **A written `-> List[f64]`** refuses an input: "`a` is already the caller's, but `-> List[f64]` says `doubled` gives a list of the caller's own to change".
+  - **A function calling itself** may give back more than its earlier `return`s said. A call given straight back, `return swapped(b, a, n - 1)`, or copied is fine; one given a name is told: "`late` may give back its `b`, which no `return` had said yet at this call".
 - **A new struct or tuple holding lists given back, as built (Dec 14 2026, told to the user, not reviewed):** as a list is, handed over whole and the caller's to change.
 
   ```

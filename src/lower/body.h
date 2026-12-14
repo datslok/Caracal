@@ -165,6 +165,7 @@ private:
     llvm::Constant* listNote(program::Type listType, base::Position at);
     void reserveList(const program::Instruction& instruction);
     void clearList(const program::Instruction& instruction);
+    llvm::Value* handOver(const program::Instruction& instruction);
     // Frees the lists among `uses` whose last use is the current instruction, or the one given.
     void freeLists(const std::vector<program::LastUse>& uses, std::uint32_t at);
     void freeList(const program::ListOwner& owner);

@@ -1695,7 +1695,7 @@ Operand BodyChecker::call(std::uint32_t node) {
     if (callee.gives && result.kind == OperandKind::nothing && context.program.types.isNothing(*callee.gives)) {
         // A function giving nothing, called as a `T` that is nothing (docs/design/function-values.md): held.
         result = valueOperand(makeTuple({}, *callee.gives), *callee.gives, span);
-    } else if (callee.gives && result.kind != OperandKind::error) {
+    } else if (callee.gives && result.kind != OperandKind::error && !givenLook(result)) {
         // The function was checked against its written type where it was given.
         const Type gives = *callee.gives;
         if (!meets(result, gives)) {
@@ -2025,6 +2025,12 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             passed[index] = lookedAt(passed[index]);
         }
     }
+    // What its result may be: known from its copy, or while that waits for a type, from where it is written.
+    const bool writtenOnly = called.builds || called.returnWritten;
+    const std::uint32_t gives = made ? *made : writtenOnly ? 0 : context.copyWhereWritten(callee.id);
+    if (!writtenOnly) {
+        keepForResult(gives, *given, key, passed);
+    }
     std::vector<program::InstructionId> values;
     for (std::size_t index = 0; index < passed.size(); ++index) {
         const Operand& argument = passed[index];
@@ -2053,7 +2059,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
                             .definition = callee.id,
                             .key = key,
                             .span = callSpan,
-                            .given = filled};
+                            .given = filled,
+                            .looksInto = writtenOnly ? std::vector<ListPlace>{} : looksGivenBy(gives)};
         if (called.builds) {
             call.key.insert(call.key.begin(), *called.builds);
         }
@@ -2078,7 +2085,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     if (returns == Type::nothing) {
         return {.kind = OperandKind::nothing};
     }
-    return valueOperand(result, returns, {});
+    return writtenOnly ? valueOperand(result, returns, {}) : resultOf(gives, result, returns, passed, callSpan);
 }
 
 } // namespace check

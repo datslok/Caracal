@@ -43,6 +43,10 @@ const char* opName(Op op) {
         return "takeLocal";
     case Op::takePlace:
         return "takePlace";
+    case Op::giveLook:
+        return "giveLook";
+    case Op::handOver:
+        return "handOver";
     case Op::writeLocal:
         return "writeLocal";
     case Op::readPlace:

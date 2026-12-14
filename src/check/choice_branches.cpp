@@ -242,7 +242,7 @@ void BodyChecker::lookAtChosen(OpenChoice& open, Operand& value) {
     open.sides.push_back(lookAtSide(value));
     // A new list is nobody else's, so moving the choice takes it from no one.
     const bool isPlace = value.kind != OperandKind::local || value.id != open.sides.back().id;
-    if (isPlace || lookedChoice(value)) {
+    if (isPlace || lookedChoice(value) || givenLook(value)) {
         open.places.push_back(value);
     }
 }

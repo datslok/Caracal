@@ -142,8 +142,18 @@ std::expected<bool, ErrorCause> BodyChecker::listAndPartMayMeet(const std::strin
     switch (holdsList(whole) ? lyingInList(part, whole) : Meeting::never) {
     case Meeting::never:
         return false;
-    case Meeting::maybe:
-        return true;
+    case Meeting::maybe: {
+        // What a call gave back may be a list it was given, and has no place of its own to compare as the program runs.
+        const bool isGiven = comesFromGiven(placeOfList(whole).value()) || comesFromGiven(placeOfList(part).value());
+        if (!isGiven) {
+            return true;
+        }
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::mutOverlap, later,
+            start + (whole.type == part.type ? std::format("`{}` may be `{}`", wholeName, partName)
+                                             : std::format("`{}` may be part of `{}`", partName, wholeName)),
+            std::move(help)));
+    }
     case Meeting::always:
         break;
     }

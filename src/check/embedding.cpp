@@ -20,6 +20,8 @@ std::string lentBy(std::string_view name, const std::vector<std::string_view>& p
     return std::format("`{}` is lent by {}{}", name, parts.size() == 2 ? "both " : "", listed(parts));
 }
 
+} // namespace
+
 // "`a`, `b` or `c`"
 std::string eitherOf(const std::vector<std::string>& choices) {
     std::string text;
@@ -29,8 +31,6 @@ std::string eitherOf(const std::vector<std::string>& choices) {
     }
     return text;
 }
-
-} // namespace
 
 // The struct's `use` fields that reach the name, in file order: more than one, and it is reached only through each.
 std::vector<std::uint32_t> BodyChecker::partsLending(Type type, base::NameId name) const {

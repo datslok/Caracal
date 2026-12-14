@@ -654,6 +654,7 @@ Operand BodyChecker::callCopy(const Operand& callee, const std::vector<Operand>&
     if (const std::optional<ErrorCause> told = settleWhole(list)) {
         return Operand::broken(*told, span);
     }
+    noteResultCopied(list);
     const program::InstructionId copied = materialize(list, list.type);
     return valueOperand(emit({.op = Op::copyList, .type = list.type, .first = copied.value, .at = span.start}),
                         list.type, span);

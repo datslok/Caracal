@@ -71,7 +71,6 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 ### Phase 4: lists, slices and functions as values
 
 - **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), with these holes found in the decided rules (Dec 8 2026):
-  - *Lists returned:* a function giving back an input on one path and a new list on another ([returned lists](design/returned-lists.md))
   - *Slices, functions as values, `shared`:* the `mut` overlap rule covers one call's arguments only: not a window beside its list, what a function value captured, or two `shared` names of one object; with LLVM's `noalias` each would be a wrong program
   - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice

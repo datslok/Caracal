@@ -8,35 +8,117 @@ Ship := struct
 monday := [1.0]
 tuesday := [2.0]
 best := longest(monday, tuesday)
+# message at 1: look-cant-change: `best` can't change here: it may be `monday` or `tuesday` (4)
+# help: for a list of your own, copy it: `best := longest(monday, tuesday).copy()`
+# fix maybe: 10:33 (0) ".copy()"
 best.append(5.0)
+# message at 1: look-cant-change: `best` can't change here: it may be `monday` or `tuesday` (7)
+# help: for a list of your own, copy it: `best := longest(monday, tuesday).copy()`
+# fix maybe: 10:33 (0) ".copy()"
 best[0] = 1.0
+# message at 1: look-cant-change: `best` can't change here: it may be `monday` or `tuesday` (4)
+# help: for a list of your own, copy it: `best := longest(monday, tuesday).copy()`
+# fix maybe: 10:33 (0) ".copy()"
 best = [1.0]
+# message at 6: look-cant-change: `grow` changes `best`, which may be `monday` or `tuesday` (4)
+# help: for a list of your own, copy it: `best := longest(monday, tuesday).copy()`
+# fix maybe: 10:33 (0) ".copy()"
 grow(best)
+# message at 9: moved-out-of-list: `best` may be `monday` or `tuesday`, so it can't be moved (4)
+# help: copy it: `best.copy()`
+# fix maybe: 13 (0) ".copy()"
 mine := best
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (14)
 orZero(monday).append(1.0)
 
 # It can't be kept, only copied.
+# message at 14: moved-out-of-list: `longest(monday, tuesday)` may be `monday` or `tuesday`, so it can't be moved (24)
+# help: copy it: `longest(monday, tuesday).copy()`
+# fix maybe: 38 (0) ".copy()"
 ship := Ship(longest(monday, tuesday))
+# message at 10: moved-out-of-list: `orZero(monday)` may be `monday`, so it can't be moved (14)
+# help: copy it: `orZero(monday).copy()`
+# fix maybe: 24 (0) ".copy()"
 grid := [orZero(monday)]
+# message at 11: moved-out-of-list: `longest(monday, tuesday)` may be `monday` or `tuesday`, so it can't be moved (24)
+# help: copy it: `longest(monday, tuesday).copy()`
+# fix maybe: 35 (0) ".copy()"
 tuesday = longest(monday, tuesday)
-both := (best, 1)
+# message at 10: moved-out-of-list: `best` may be `monday` or `tuesday`, so it can't be moved (4)
+# help: copy it: `best.copy()`
+# fix maybe: 14 (0) ".copy()"
+pair := (best, 1)
+# message at 35: moved-out-of-list: `best` may be `monday` or `tuesday`, so it can't be moved (4)
+# help: copy it: `best.copy()`
+# fix maybe: 39 (0) ".copy()"
 picked := if len(monday) > 1 then best else monday
-grid.append(if len(monday) > 1 then orZero(tuesday) else [1.0])
+rows := [[1.0]]
+# message at 37: moved-out-of-list: `orZero(tuesday)` may be `tuesday`, so it can't be moved (15)
+# help: copy it: `orZero(tuesday).copy()`
+# fix maybe: 52 (0) ".copy()"
+rows.append(if len(monday) > 1 then orZero(tuesday) else [1.0])
 
 # Changed and looked at by one call.
 addAll(xs: mut List[f64], more: List[f64]) :=
     for x in more: xs.append(x)
+# message at 16: mut-overlap: `addAll` changes `xs` and looks at `more`, but here `longest(monday, tuesday)` may be `monday` (24)
+# help: to look at it as it is before the call, copy it: `longest(monday, tuesday).copy()`
+# fix maybe: 40 (0) ".copy()"
 addAll(monday, longest(monday, tuesday))
+# message at 17: mut-overlap: `addAll` changes `xs` and looks at `more`, but here `orZero(tuesday)` may be `tuesday` (15)
+# help: to look at it as it is before the call, copy it: `orZero(tuesday).copy()`
+# fix maybe: 32 (0) ".copy()"
 addAll(tuesday, orZero(tuesday))
+# message at 36: resized-in-loop: `monday` can't change size while the loop on line 32 runs over `longest(monday, tuesday)` (16)
+# help: add the new elements to another list, and append them after the loop
 for x in longest(monday, tuesday): monday.append(x)
 
 # A written type gives a list of the caller's own.
+# message at 39: moved-out-of-list: `a` is already the caller's, but `-> List[f64]` says `doubled` gives a list of the caller's own to change (1)
+# help: copy it: `a.copy()`
+# fix maybe: 40 (0) ".copy()"
 doubled(a: List[f64]) -> List[f64] := a
+# message at 53: moved-out-of-list: `longest(a, b)` may already be the caller's, but `-> List[f64]` says `tripled` gives a list of the caller's own to change (13)
+# help: copy it: `longest(a, b).copy()`
+# fix maybe: 66 (0) ".copy()"
 tripled(a: List[f64], b: List[f64]) -> List[f64] := longest(a, b)
 
 # Called before the function says which it gives back.
 late(a: List[f64], b: List[f64], n: i64) :=
     if n == 0: return a
+    # message at 13: recursion-needs-return-type: `late` may give back its `b`, which no `return` had said yet at this call (17)
+    # help: copy what it gives: `late(b, a, n - 1).copy()`
+    # fix maybe: 30 (0) ".copy()"
     rest := late(b, a, n - 1)
     print(rest)
     return b
+# Through another function too.
+isEven(a: List[f64], b: List[f64], n: i64) :=
+    if n == 0: return a
+    return isOdd(a, b, n - 1)
+isOdd(a: List[f64], b: List[f64], n: i64) :=
+    if n == 0: return b
+    # message at 12: recursion-needs-return-type: `isEven` may give back its `b`, which no `return` had said yet at this call (19)
+    # help: copy what it gives: `isEven(a, b, n - 1).copy()`
+    # fix maybe: 31 (0) ".copy()"
+    return isEven(a, b, n - 1)
+print(isEven(monday, tuesday, 1))
+
+# What it gives lies in a list that ends with the function.
+ofMine(b: List[f64]) :=
+    mine := [[1.0], [2.0]]
+    # message at 12: moved-out-of-list: `longest(mine[0], b)` may lie in a list that ends with `ofMine`, so it can't be given back (19)
+    # help: copy it: `longest(mine[0], b).copy()`
+    # fix maybe: 31 (0) ".copy()"
+    return longest(mine[0], b)
+
+# Read before a later call on the line changes it.
+both(a: List[f64], n: i64) := len(a) + n
+count(xs: mut List[f64]) :=
+    xs.append(0.0)
+    return len(xs)
+# message at 44: mut-overlap: this changes `monday` after `longest(monday, tuesday)` was read, earlier on the same line (6)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `longest(monday, tuesday).copy()`
+# fix maybe: 36 (0) ".copy()"
+print(both(longest(monday, tuesday), count(monday)))

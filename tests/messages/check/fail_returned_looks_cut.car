@@ -6,23 +6,35 @@ monday := [1.0]
 tuesday := [2.0]
 best := longest(monday, tuesday)
 monday[0] = 3.0
+# message at 1: looked-into: `best` still looks into `monday`, so `monday` can't change size here; `best` is used on line 11 (18)
+# help: do this after the last use of `best`
 monday.append(5.0)
+# message at 1: looked-into: `best` still looks into `tuesday`, so `tuesday` can't be replaced here; `best` is used on line 11 (7)
+# help: do this after the last use of `best`
 tuesday = [1.0]
 print(best)
 
 second := longest(monday, longest(tuesday, [1.0]))
+# message at 6: looked-into: `second` still looks into `tuesday`, and `grow` may change the size of it here; `second` is used on line 15 (7)
+# help: do this after the last use of `second`
 grow(tuesday)
 print(second)
 
 third := longest(monday, tuesday)
+# message at 10: looked-into: `third` still looks into `monday`, so `monday` can't be moved here; `third` is used on line 19 (6)
+# help: do this after the last use of `third`
 moved := monday
 print(third)
 
 grid := [[1.0], [2.0]]
 row := longest(grid[0], tuesday)
+# message at 1: looked-into: `row` still looks into a list inside `grid`, so no list there can change size here; `row` is used on line 24 (19)
+# help: do this after the last use of `row`
 grid[1].append(1.0)
 print(row)
 row2 := if len(grid) > 1 then longest(grid[0], tuesday) else [1.0]
+# message at 1: looked-into: `row2` still looks into `grid`, so `grid` can't change size here; `row2` is used on line 27 (18)
+# help: do this after the last use of `row2`
 grid.append([1.0])
 print(row2)
 
@@ -35,5 +47,51 @@ rounds(a: mut List[f64], b: List[f64]) :=
     best := longest(a, b)
     for i in 1 .. 2:
         print(best)
+        # message at 9: looked-into: `best` still looks into `a`, so `a` can't change size here; `best` is used again on line 37, in the loop's next round (13)
+        # help: do this after the last use of `best`
         a.append(1.0)
 rounds(tuesday, [1.0])
+
+Ship := struct
+    points: List[f64]
+ship := Ship([1.0])
+one := longest(ship.points, [2.0])
+# message at 1: looked-into: `one` still looks into `ship`, so `ship` can't be replaced here; `one` is used on line 46 (4)
+# help: do this after the last use of `one`
+ship = Ship([2.0])
+print(one)
+two := longest(ship.points, [2.0])
+# message at 1: looked-into: `two` still looks into `ship.points`, so `ship.points` can't change size here; `two` is used on line 49 (19)
+# help: do this after the last use of `two`
+ship.points.clear()
+print(two)
+first, n := longest(tuesday, [2.0]), 1
+# message at 1: looked-into: `first` still looks into `tuesday`, so `tuesday` can't change size here; `first` is used on line 52 (18)
+# help: do this after the last use of `first`
+tuesday.reserve(9)
+print(first, n)
+rows := longest(grid, [[1.0]])
+inside := rows[0]
+# message at 1: looked-into: `inside` still looks into `grid`, so `grid` can't change size here; `inside` is used on line 56 (18)
+# help: do this after the last use of `inside`
+grid.append([1.0])
+print(inside)
+xs, ys := [1.0], [2.0]
+traded := longest(xs, ys)
+# message at 10: looked-into: `traded` still looks into `ys`, so `ys` can't be moved here; `traded` is used on line 60 (2)
+# help: do this after the last use of `traded`
+# message at 14: looked-into: `traded` still looks into `xs`, so `xs` can't be moved here; `traded` is used on line 60 (2)
+# help: do this after the last use of `traded`
+xs, ys = ys, xs
+print(traded)
+
+# A call of itself adds an input to those it may give back.
+turned(a: List[f64], b: List[f64], c: List[f64], n: i64) :=
+    if n == 0: return a
+    return turned(b, c, a, n - 1)
+second2 := [2.0]
+either := turned([1.0], [1.5], second2, 2)
+# message at 1: looked-into: `either` still looks into `second2`, so `second2` can't change size here; `either` is used on line 69 (19)
+# help: do this after the last use of `either`
+second2.append(3.0)
+print(either)

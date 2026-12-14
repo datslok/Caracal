@@ -980,6 +980,10 @@ void BodyChecker::define(const Operand& binding, Operand value, std::optional<Ty
         defineRow(binding, value, declared);
         return;
     }
+    if (givenLook(value) && unnamedChoices.contains(value.id)) {
+        nameGivenLook(binding, value, declared);
+        return;
+    }
     if (const std::optional<ErrorCause> told =
             mayOwn(value, std::format("{} :=", context.names.text(name)), declared)) {
         newBrokenLocal(name, Type::nothing, at, *told);
@@ -1343,6 +1347,7 @@ void BodyChecker::finish() {
     }
     settleWaitingLists();
     settleWaitingStructs();
+    settleLooksInto();
     if (checking) {
         body().returnType = Type::nothing;
         body().parameterCount = static_cast<std::uint32_t>(info->parameterNames.size());

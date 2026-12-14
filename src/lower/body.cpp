@@ -320,6 +320,10 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return taken(instruction.type, slotOf(instruction.first));
     case Op::takePlace:
         return taken(instruction.type, placeOf(instruction.first, instruction.second));
+    case Op::giveLook:
+        return builder.CreateInsertValue(valueOf(instruction.first), builder.getInt64(0), 2);
+    case Op::handOver:
+        return handOver(instruction);
     case Op::listLength:
         return builder.CreateExtractValue(valueOf(instruction.first), 1);
     case Op::listElement:
@@ -1223,6 +1227,22 @@ void BodyLowerer::reserveList(const program::Instruction& instruction) {
         enter(fine);
     }
     parts.runtime.reserveList(builder, slotOf(instruction.first), count, listNote(instruction));
+}
+
+// Two lists share a block only where one is a look at the other, which has no room. So if the result lies in the
+// local's block, the room it takes is the local's.
+llvm::Value* BodyLowerer::handOver(const program::Instruction& instruction) {
+    llvm::Type* listType = parts.types.of(instruction.type);
+    llvm::Value* result = valueOf(instruction.first);
+    llvm::Value* place = slotOf(instruction.second);
+    llvm::Value* roomPlace = builder.CreateStructGEP(listType, place, 2);
+    llvm::Value* own = builder.CreateLoad(listType, place);
+    llvm::Value* room = builder.CreateExtractValue(own, 2);
+    llvm::Value* isOwn =
+        builder.CreateICmpEQ(builder.CreateExtractValue(result, 0), builder.CreateExtractValue(own, 0));
+    builder.CreateStore(builder.CreateSelect(isOwn, builder.getInt64(0), room), roomPlace);
+    llvm::Value* taken = builder.CreateSelect(isOwn, room, builder.getInt64(0));
+    return builder.CreateInsertValue(result, builder.CreateOr(builder.CreateExtractValue(result, 2), taken), 2);
 }
 
 // `xs.clear()`: the length is 0, the room kept, and the lists inside a list of lists freed.

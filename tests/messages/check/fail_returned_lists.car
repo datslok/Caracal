@@ -11,30 +11,14 @@ Ship := struct
     # fix maybe: 44 (0) ".copy()"
     whole(self) -> List[f64] := self.points
 
-# message at 24: not-built-yet: `xs` is the caller's, and giving it back isn't built yet (2)
-# help: copy it: `xs.copy()`
-# fix maybe: 26 (0) ".copy()"
 same(xs: List[f64]) := xs
-# message at 40: not-built-yet: `xs` is the caller's, and giving it back isn't built yet (2)
+# message at 40: moved-out-of-list: `xs` is already the caller's, but `-> List[f64]` says `written` gives a list of the caller's own to change (2)
 # help: copy it: `xs.copy()`
 # fix maybe: 42 (0) ".copy()"
 written(xs: List[f64]) -> List[f64] := xs
-# message at 31: not-built-yet: `xs` is the caller's, and giving it back isn't built yet (2)
-# help: copy it: `xs.copy()`
-# fix maybe: 33 (0) ".copy()"
 changed(xs: mut List[f64]) := xs
-# message at 64: not-built-yet: `a` is the caller's, and giving it back isn't built yet (1)
-# help: copy it: `a.copy()`
-# fix maybe: 65 (0) ".copy()"
 longest(a: List[f64], b: List[f64]) := if len(a) > len(b) then a else b
-# message at 43: not-built-yet: `a` is the caller's, and giving it back isn't built yet (1)
-# help: copy it: `a.copy()`
-# fix maybe: 44 (0) ".copy()"
 orNew(a: List[f64]) := if len(a) > 1 then a else [1.0]
-# message at 19: not-built-yet: `x` is the caller's, and giving it back isn't built yet (1)
-# note at 14:1: x is a List[i64] in this copy, made by the call (13)
-# help: copy it: `x.copy()`
-# fix maybe: 20 (0) ".copy()"
 blank[T](x: T) := x
 blank([1, 2])
 # message at 33: moved-out-of-list: `grid[0]` belongs to the list it is in, so it can't be moved out (7)
