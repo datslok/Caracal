@@ -22,6 +22,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 ## Phase 4: Ownership and structs
 
+### `plan-plotting` (Dec 14 2026)
+
+- The user asked whether plots open their window by our own code or a library. The decisions already said our own; looking them up showed phase 8 had no line for the window, the drawing or the text, and that calling Windows' functions from Caracal was planned two phases after it was needed. Both are on the roadmap now, with three questions to decide there.
+
+### `try-rules-together` (Dec 14 2026)
+
+- A new rule never tried beside the ones it meets reached its third time, so the `add-test` skill lists what each is tried with (the user's choice). Weighed: leaving it to the random programs, which make only correct programs and so never miss an error.
+
 ### `returned-holder-looks` (Dec 14 2026)
 
 - A list is given back as three numbers; a struct can't be, as `a.fuel = 5` must show through the look. So its address is given back, and a new one goes in a place the caller gives. Weighed: giving back which input it was, by number, which keeps small structs in registers but can't name an element, `fleet[i]`, that the next step needs.
