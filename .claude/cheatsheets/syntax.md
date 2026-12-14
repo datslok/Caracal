@@ -10,7 +10,9 @@
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls":` | tests.md |
 
-**Keywords:** Python's spellings (but `true false`) plus `const mut struct interface private use raises test shared weak where last by keep implements ThisType check`, all reserved now (names.md).
+**Keywords:** `if then elif else for in while break continue return and or not true false const mut struct interface private use import from try except raises test shared weak where last by keep implements ThisType check`, all reserved now (names.md).
+
+**Built in:** `print wrap len inf nan pi π Interval Range List Ordered sqrt sin cos floor round trunc clamp fastPower i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 bool`, so none can name a variable, a parameter or a function of yours.
 
 **Same as Python:** indentation (spaces only; tabs are errors; no `\` at a line's end), `#` comments, `//` floor division, `%` remainder, `/` real division (also on integers), `if`/`for`/`while`, `try:`/`except`, tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
 

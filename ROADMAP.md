@@ -503,6 +503,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A test of list fields swapped between variables, `a.points, b.points = b.points, a.points`
         - [x] The random programs make both; planted bugs, each caught by the tests
     - [x] The names already taken, keywords and built-in ones, on the syntax sheet and checked: `taken-names`
+        - [x] The docs check reads them from the compiler's source, and tells one left out or no longer taken
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
         - [x] Looked at, `mean(xs: List[f64])` and `mean(xs)`, also handed on: `list-parameters`
             - [x] Tests: the runs, on the checked heap; the messages

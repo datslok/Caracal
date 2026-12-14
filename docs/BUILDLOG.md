@@ -200,3 +200,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Two of the overlap rules meant for `mut` lists were already needed: an element is small enough to change today, so `refuel(ships[0], ships)` and `show(ships, bump(ships[0]))` came within reach the moment lists could be passed.
 - `print(ships, bump(ships[0]))` compiled before and printed the changed list. It is an error now, as `print` is a call that looks.
 - Two rows picked by position, `fleets[i][0]` beside `fleets[0]`, need a check while running; left to the step where a list may be changed, which needs the same one.
+
+### `taken-names` (Dec 14 2026)
+
+- The syntax sheet had the keywords Python lacks and said "Python's spellings" for the rest; the built-in names were nowhere. Both stand there in full now.
+- Compared by reading the compiler's source, not by a test calling the compiler: the docs check runs at every commit and needs no build. Its weakness, a list one day written another way, is why a source giving no names fails.
