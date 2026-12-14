@@ -174,3 +174,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `assignElement` and `replaceListElement` ended in the same lines twice; both and the new code now share `writeElement` and `checkElement`.
 - Known, older than this branch: a line that can't be read makes its names count as broken in the whole script, so other mistakes with them are told only once it is fixed.
 - The user asked why "Ownership's open questions" was still open with every line ticked: what was left stood only in DESIGN.md. Listed there first, then, as the user pointed out, moved each to the step that needs it: a step's place says when it is due.
+
+### `place-open-questions` (Dec 14 2026)
+
+- Every question in DESIGN.md's "Still open" now has a "Decide" line at the roadmap step needing it, and the list there is grouped by those steps. Until now they were found only by whoever read DESIGN.md, and five of ownership's had been missed so.
+- Reading them against the roadmap found decided things with no step at all: slices, and comparing, searching and sorting lists. Both got one.
+- Open questions kept only in other files joined the list: hashing a struct, a list of mixed types, a field's type from its default, building a struct with a private field, the maths grid's name, warnings of a cached program.
+- Questions no step needs (five) share one step before `caracal check`; those about how code is written wait for the formatter, which has to write them one way.
+- Two remarks called open what was decided on Dec 11 and 12: a calculated field (embedding.md), changing a loop's variable (checker.md). Both corrected.

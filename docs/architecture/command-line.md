@@ -30,7 +30,7 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 
 - **The source's printed name** (`run.cpp`, `shownSource`): the typed path made relative to the folder `caracal` runs in, lexically, or as typed on another drive (`docs/design/errors.md`); messages and the program's call stack use it.
 - **A build** (`run.cpp`, `buildCached`): the cache is cleaned if due, then looked in by a key whose shaping is Caracal's and LLVM's versions, the running compiler's size and time (so a rebuilt caracal never reuses an older one's programs), the settings of `lex/`, `check/`, `lower/` and `codegen/` as their own `visit`s list them (a new setting joins by itself), and the source's printed name. On a miss the program is built into the entry's work folder and stored with the sources' texts as the compiler read them.
-- **Messages:** printed with `printMessages`, coloured when `standardErrorGetsColor` says so. With a program they are warnings, written out before it starts, so they come before its output. A program found in the cache gives none (an open question, `docs/research/TO_CHECK.md`).
+- **Messages:** printed with `printMessages`, coloured when `standardErrorGetsColor` says so. With a program they are warnings, written out before it starts, so they come before its output. A program found in the cache gives none (an open question, `docs/DESIGN.md`).
 - **The cache's lock** is let go before the program starts, so a second run of it isn't kept waiting.
 
 ## One description, many visitors
