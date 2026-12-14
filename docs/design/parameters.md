@@ -36,6 +36,17 @@ The copy is made only when the two overlap. **Why:** the line is common in games
 
 **Rule (the user's, Dec 8 2026): the call writes nothing for `mut`:** `normalize(v)`, not `normalize(mut v)`; methods neither, `ball.moveBy(d)`. **Why:** what a function changes should be clear from its name and logic (the user's reason), and its use shows most of the rest: a call alone on a line must change something, `w := normalize(v)` gives something back. Calls stay short as in Python, and `mut` and `keep` follow one rule, written once, where the function is. The mark (Swift's `&`, Rust, C#) was weighed: it shows the change where one call both changes and gives back, `x := nextRandom(seed)`, or takes several things, `multiply(a, b, c)`, but a method or a good name usually does too. An editor may show it later. Adding the mark later would break programs ([research](../research/OWNERSHIP.md)).
 
+**Rule (the user's, Dec 14 2026): a big value looked at by a call can't be changed by a later argument of that call:**
+
+```
+show(xs, grow(xs))           # error: grow changes xs after it was read on this line
+n := grow(xs)                # instead, for the changed list:
+show(xs, n)
+show(xs.copy(), grow(xs))    # or for the old one
+```
+
+A small value is copied first, as above. `show(grow(xs), xs)` is fine, the change coming first; so is `change(xs, grow(xs))` where `change` takes `xs` as `mut`: it gets the caller's own list as it is when the call starts. **Why:** a line reads left to right, so `show` should get the old list, but that would be a hidden copy of a big value. Weighed: `show` gets the changed list, as in Python, with nothing more to write, but the same line would give a struct of numbers as it was and a list as it became. Rust refuses it too *(inferred)* ([research](../research/LIST_PARAMETERS.md)).
+
 **Rule (the user's, Dec 14 2026): a list may be taken out of a `mut` parameter, if it gets a new one before the function ends:**
 
 ```
