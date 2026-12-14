@@ -75,6 +75,7 @@
 | [research/UNFINISHED_LINES.md](research/UNFINISHED_LINES.md) | A long line going on to the next without brackets: the operator last or first, a forgotten indent |
 | [research/FUNCTION_VALUES.md](research/FUNCTION_VALUES.md) | Functions as values, `x => x^2`: what a captured variable means, kept or only called, cost, syntax |
 | [research/OWNERSHIP.md](research/OWNERSHIP.md) | Ownership in detail: keeping an argument, when values are freed, moves, passing, the `mut` overlap rule, structs in LLVM |
+| [research/LIST_PARAMETERS.md](research/LIST_PARAMETERS.md) | Lists passed to functions: moved out of a `mut` parameter, looked at and changed inside one call |
 | [research/CONSTANTS.md](research/CONSTANTS.md) | The type a `const` has: Go's, Odin's and Zig's untyped constants |
 | [research/POWERS.md](research/POWERS.md) | Powers: LLVM libc's correctly rounded `pow`, a decimal to a whole power, mixed types, overflow, special cases |
 | [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |
