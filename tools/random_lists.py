@@ -271,7 +271,7 @@ class GridMaker(Maker):
     KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "trade_cells", "look_at_row",
              "change_row", "two_rows", "each_two_rows", "pick_row", "pick_row", "change_picked_row", "append_to_row",
              "long_row", "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
-             "move", "swap", "clear", "new", "show", "show", "show_aligned", "change_list",
+             "move", "swap", "swap_rows", "swap_rows", "clear", "new", "show", "show", "show_aligned", "change_list",
              "cell", "row_in_literal", "read_literal",
              "choose", "keep_choice", "branch", "count_up", "repeat", "leave"]
 
@@ -547,6 +547,40 @@ class GridMaker(Maker):
     def swap(self):
         self.put("g, h = h, g")
 
+    # Rows of one grid or two, the same one when i is j, and a variable's list, traded where they lie.
+    def swap_rows(self):
+        g, h, a, n = self.grid(), self.grid(), self.row(), self.digit()
+        i, j = self.digit() % 3, self.digit() % 3
+        with self.with_row(g, i):
+            kind = self.random.choice(["rows", "rows", "variable", "look", "beside", "replaced"])
+            if kind == "variable":
+                self.put(self.random.choice([f"{g}[{i}], {a} = {a}, {g}[{i}]", f"{a}, {g}[{i}] = {g}[{i}], {a}"]))
+                self.put(f"{a}.append({n})")
+                return
+            with self.with_row(h, j + 1):
+                if kind == "look" and (g, i) != (h, j):
+                    row = self.new_name("row")
+                    self.put(f"{row} := mut {g}[{i}]", "pass")
+                    self.put(f"{row}, {h}[{j}] = {h}[{j}], {row}", f"{g}[{i}], {h}[{j}] = {h}[{j}], {g}[{i}]")
+                elif kind == "beside":
+                    k = self.new_name("k")
+                    self.put(f"{k} := {j}")
+                    # Python would take the new k on the left.
+                    self.put(f"{k}, {h}[{k}], {a}, {h}[{k} + 1] = len({a}), {h}[{k} + 1], [{n}], {h}[{k}]",
+                             f"{k}, {h}[{j}], {a}, {h}[{j + 1}] = len({a}), {h}[{j + 1}], [{n}], {h}[{j}]")
+                    self.put(f"print({k})")
+                elif kind == "replaced" and (g, i) != (h, j):
+                    self.put(f"{g}[{i}], {h}[{j}] = [{n}, {n}], {a}")
+                    self.put(f"{a} = [{n}]")
+                elif (g, i) != (h, j):
+                    self.put(f"{g}[{i}], {h}[{j}] = {h}[{j}], {g}[{i}]")
+                else:
+                    # Written alike it is told; a position only the running program knows is fine.
+                    k = self.new_name("k")
+                    self.put(f"{k} := {j}")
+                    self.put(f"{g}[{i}], {h}[{k}] = {h}[{k}], {g}[{i}]")
+                self.put(f"print({g})")
+
     def clear(self):
         self.put(f"{self.grid()}.clear()")
 
@@ -610,7 +644,7 @@ class GridMaker(Maker):
 class HolderMaker(Maker):
     KINDS = ["change_points", "change_points", "change_rows", "set_field", "set_field", "take_field", "take_field",
              "take_row_list", "look_at_field", "change_by_look", "pick_points", "change_picked_points", "pick_ship",
-             "each_point", "new", "copy", "move", "swap", "show", "show",
+             "each_point", "new", "copy", "move", "swap", "swap_in_fleet", "swap_in_fleet", "show", "show",
              "read", "launch", "launch", "change_fleet", "replace_in_fleet", "look_at_fleet", "two_ships", "each_ship",
              "each_two_ships", "copy_fleet",
              "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
@@ -776,6 +810,20 @@ class HolderMaker(Maker):
 
     def swap(self):
         self.put("s, u = u, s")
+
+    # Ships, and their fields, traded with one another, a variable's and a list.
+    def swap_in_fleet(self):
+        s, a, i, j = self.ship(), self.row(), self.digit() % 3, self.digit() % 2
+        with self.in_fleet(i + j):
+            trade = self.random.choice([(f"fleet[{i}]", s), (f"fleet[{i}].points", a),
+                                        (f"fleet[{i}].points", f"{s}.points"), (f"fleet[{i}].rows", f"{s}.rows"),
+                                        (f"{s}.points", a)])
+            if j == 1 and self.chance(0.5):
+                trade = self.random.choice([(f"fleet[{i}]", f"fleet[{i + 1}]"),
+                                            (f"fleet[{i}].points", f"fleet[{i + 1}].points")])
+            one, other = self.random.sample(trade, 2)
+            self.put(f"{one}, {other} = {other}, {one}")
+            self.put(f"print(fleet, {s}, {a})")
 
     def show(self):
         self.put(f"print({self.random.choice(['s', 'u', 'fleet', 'p', 's, u', 'a, b', 's.points', 'u.rows'])})")

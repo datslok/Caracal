@@ -381,6 +381,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::checkApart:
         checkApart(instruction);
         return nullptr;
+    case Op::swapPlaces:
+        swapPlaces(instruction);
+        return nullptr;
     case Op::inRange:
         return inRange(instruction);
     case Op::forStart:
@@ -517,6 +520,23 @@ void BodyLowerer::checkApart(const program::Instruction& instruction) {
         parts.runtime.samePlace(builder, check.before, place(instruction.at));
     }
     enter(fine);
+}
+
+// Both are read before either is written, so one place given twice keeps what it holds.
+void BodyLowerer::swapPlaces(const program::Instruction& instruction) {
+    const Type type = typeOfValue(instruction.first);
+    llvm::Value* one = valueOf(instruction.first);
+    llvm::Value* other = valueOf(instruction.second);
+    if (parts.types.isLarge(type)) {
+        llvm::Value* kept = newPlace(type);
+        store(one, type, kept);
+        store(other, type, one);
+        store(kept, type, other);
+        return;
+    }
+    llvm::Value* kept = load(type, one);
+    store(load(type, other), type, one);
+    store(kept, type, other);
 }
 
 llvm::BasicBlock* BodyLowerer::startFailure(llvm::Value* failed) {

@@ -1,0 +1,89 @@
+# Places holding lists, changed by one `=` (docs/design/memory.md): two trade what they hold; nothing else leaves a list.
+rows := [[1], [2], [3]]
+other := [4]
+b := 0
+choose(n: i64) := n
+# What only looks like a swap.
+# message at 20: moved-out-of-list: `rows[1]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `rows[1].copy()`
+# fix maybe: 27 (0) ".copy()"
+rows[0], rows[1] = rows[1], other
+# message at 29: moved-out-of-list: `rows[1]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `rows[1].copy()`
+# fix maybe: 36 (0) ".copy()"
+# message at 38: moved-out-of-list: `rows[2]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `rows[2].copy()`
+# fix maybe: 45 (0) ".copy()"
+# message at 47: moved-out-of-list: `rows[0]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `rows[0].copy()`
+# fix maybe: 54 (0) ".copy()"
+rows[0], rows[1], rows[2] = rows[1], rows[2], rows[0]
+# message at 28: moved-out-of-list: `rows[1]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `rows[1].copy()`
+# fix maybe: 35 (0) ".copy()"
+# message at 37: moved-out-of-list: `rows[choose(0)]` belongs to the list it is in, so it can't be moved out (15)
+# help: copy it: `rows[choose(0)].copy()`
+# fix maybe: 52 (0) ".copy()"
+rows[choose(0)], rows[1] = rows[1], rows[choose(0)]
+# message at 14: moved-out-of-list: `rows[1]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `rows[1].copy()`
+# fix maybe: 21 (0) ".copy()"
+rows[0], b = rows[1], 1
+# message at 24: moved-out-of-list: `rows[b + 2]` belongs to the list it is in, so it can't be moved out (11)
+# help: copy it: `rows[b + 2].copy()`
+# fix maybe: 35 (0) ".copy()"
+# message at 37: moved-out-of-list: `rows[b]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `rows[b].copy()`
+# fix maybe: 44 (0) ".copy()"
+rows[b], rows[b + 1] = rows[b + 2], rows[b]
+# One place twice.
+# message at 10: changed-twice: `rows[0]` changes twice on this line (7)
+rows[0], rows[0] = rows[0], rows[0]
+# message at 14: changed-twice: `rows[b + 1]` changes twice on this line (11)
+rows[b + 1], rows[b + 1] = [1], [2]
+words := [0.5]
+# message at 18: mismatched-types: `rows[0]` is a List[i64], but this is a List[f64] (5)
+# message at 25: mismatched-types: `words` is a List[f64], but this is a List[i64] (7)
+rows[0], words = words, rows[0]
+# The row given away or freed holds the other place.
+# message at 10: changed-twice: `rows[b]` gets another list on this line, so `rows[0][0]` can't change on it too (10)
+rows[b], rows[0][0] = [3], 4
+# message at 19: changed-twice: `rows[0]` gets another list on this line, so `rows[b][0]` can't change on it too (10)
+rows[0], rows[1], rows[b][0] = rows[1], rows[0], 4
+waiting := [[1], [2]]
+# message at 13: changed-twice: `waiting[b]` gets another list on this line, so `waiting[0][0]` can't change on it too (13)
+waiting[b], waiting[0][0] = [3], 4
+# Moved and traded on one line.
+taken := [5]
+third := [6]
+# message at 10: used-after-move: `third` is moved on this line, so `third` can't change on it too (5)
+# help: to keep both, write `third.copy()`
+rows[0], third, taken = third, rows[0], third
+whole := [[7]]
+kept := [[8]]
+# message at 7: used-after-move: `whole` is moved on this line, so `whole[0]` can't change on it too (8)
+# help: to keep both, write `whole.copy()`
+kept, whole[0], other = whole, other, whole[0]
+# A list looped over stays.
+for x in rows[0]:
+    # message at 5: looked-into: a list inside `rows` can't be replaced while the loop on line 30 runs over one (7)
+    # help: keep the new list in a variable of its own, and replace it after the loop
+    # message at 14: looked-into: a list inside `rows` can't be replaced while the loop on line 30 runs over one (7)
+    # help: keep the new list in a variable of its own, and replace it after the loop
+    rows[0], rows[1] = rows[1], rows[0]
+for x in other:
+    # message at 14: looked-into: `other` can't be replaced while the loop on line 32 runs over it (5)
+    # help: keep the new list in a variable of its own, and replace it after the loop
+    rows[0], other = other, rows[0]
+# What can't change can't be traded.
+only := rows[0]
+# message at 1: look-cant-change: `only` can't change here: it only looks at `rows[0]` (4)
+# help: to change `rows[0]` itself, write `only := mut rows[0]`
+# fix maybe: 35:9 (0) "mut "
+# help: for a list of your own, copy it: `only := rows[0].copy()`
+only, rows[1] = rows[1], only
+print(only)
+const fixed := 1
+# message at 10: const-cant-change: `fixed` is a const, which can't change (5)
+# message at 18: mismatched-types: `rows[0]` is a List[i64], but this is a whole number (5)
+rows[0], fixed = fixed, rows[0]

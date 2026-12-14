@@ -95,13 +95,15 @@ enum class Op : std::uint8_t {
     // `first` is the local, `second` the value, `third` the part's place in Program::paths; gives nothing. The lists
     // lying there before are freed.
     writePlace,
-    // Where a local or a part of it is, as readPlace names it, for a `mut` parameter: only ever a call's argument, and
-    // what
-    // checkApart compares. The instruction's type is what lies there.
+    // Where a local or a part of it is, as readPlace names it, for a `mut` parameter: only ever a call's argument, what
+    // checkApart compares and what swapPlaces exchanges. The instruction's type is what lies there.
     addressOf,
     // Stops the program at `at` if the two places `first` and `second`, each an addressOf of one call, are the same or
     // one lies in the other; `third` is the message in Program::apartChecks. Gives nothing.
     checkApart,
+    // The places `first` and `second`, each an addressOf of one type, exchange what they hold: no list is copied or
+    // freed, and one place named twice stays as it is. Gives nothing.
+    swapPlaces,
     // Arithmetic on two values of the instruction's type, `first` and `second`. On whole numbers, a result that doesn't
     // fit and a whole zero divisor stop the program, at `at` (docs/design/numbers.md).
     add,

@@ -1,0 +1,8 @@
+Ship := struct
+    fuel: i64
+collide(a: mut Ship, b: mut Ship) := a.fuel = b.fuel
+ships := [Ship(1), Ship(2)]
+j := 0
+# A sum read twice is one position.
+# message at 23: mut-overlap: `collide` changes both `a` and `b`, but here both are `ships[j + 1]` (12)
+collide(ships[j + 1], ships[j + 1])

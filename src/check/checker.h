@@ -1004,9 +1004,13 @@ private:
         std::optional<ElementPlace> element;
         Place place;
         program::InstructionId value;
-        // A variable's or part's holding lists, and the variable its new value was moved out of, if any.
+        // Its new value is a list or holds some, and the variable that was moved out of, if any.
         bool givesList = false;
         std::optional<std::uint32_t> movedFrom = std::nullopt;
+        // Trades what it holds with the one other change of the same number, `value` then empty (swaps.cpp).
+        std::optional<std::size_t> swap = std::nullopt;
+        // Once written, where in an element the part changed lies.
+        std::optional<Place> writtenPart = std::nullopt;
     };
 
     // Where a choice's three parts begin, and how far the walk is through one (choices.cpp).
@@ -1100,6 +1104,7 @@ private:
     std::span<const std::uint32_t> pathAt(std::uint32_t start) const;
     std::expected<std::uint32_t, ErrorCause> listToChange(const Operand& list, base::Span call);
     void replaceListElement(std::uint32_t node, const Operand& target, const ElementPlace& place, Operand value);
+    std::optional<program::InstructionId> listForElement(const Operand& target, Operand value);
     std::expected<std::optional<program::InstructionId>, ErrorCause> givenToWaiting(Operand& element,
                                                                                     const Operand& value);
     std::optional<Place> writeElement(const Operand& target, const ElementPlace& place, program::InstructionId stored);
@@ -1617,11 +1622,22 @@ private:
     void changeSeveral(std::uint32_t node);
     void changeInto(const std::vector<std::uint32_t>& targets, program::InstructionId whole, program::Type type,
                     const std::string& written, std::vector<Change>& changes);
-    void changeTo(std::uint32_t target, const Operand& value, const std::string& written, std::vector<Change>& changes);
+    void changeTo(std::uint32_t target, const Operand& value, const std::string& written, std::vector<Change>& changes,
+                  std::optional<std::size_t> swap = std::nullopt);
     void changePlace(const Operand& target, bool namesConst, const Operand& value, const std::string& written,
-                     std::vector<Change>& changes);
+                     std::vector<Change>& changes, std::optional<std::size_t> swap);
     bool changedAlready(const Operand& target, const std::vector<Change>& changes);
+    bool holdsInside(const ListPlace& outer, const ListPlace& inner);
     bool movedOnLine(const std::vector<Change>& changes);
+    void writeChange(Change& change, std::vector<Change>& changes);
+    void checkChange(const Change& change);
+    // swaps.cpp: `grid[i], grid[j] = grid[j], grid[i]` of lists.
+    std::vector<std::optional<std::size_t>> findSwaps(const UnpackedLine& line);
+    bool namesSamePlace(std::uint32_t target, const Operand& value);
+    bool leavesItsPlace(const Operand& list);
+    bool maySwap(Operand& target, Operand value);
+    std::optional<ErrorCause> settleForSwap(Operand& side, std::optional<program::Type> wanted);
+    void swapPlaces(Change& one, Change& other);
     std::string_view targetsWord(const std::vector<std::uint32_t>& targets) const;
     std::vector<std::uint32_t> subtreeRoots(std::uint32_t first, std::uint32_t end) const;
     base::Span spanOfTargets(const std::vector<std::uint32_t>& targets) const;

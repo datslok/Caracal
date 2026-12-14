@@ -491,13 +491,17 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Tests: calls changing two elements, by position, look, loop and `if`; those that stop; the messages
         - [x] `collide(ships[i], ships[j])` stops if `i == j`, an error for `ships[0]` twice: `calls-changing-two`
         - [x] The random programs make them; planted bugs, each caught by the tests
-    - [ ] The swap line, `ps[i], ps[j] = ps[j], ps[i]` (tuples.md, memory.md)
+    - [x] The swap line, `ps[i], ps[j] = ps[j], ps[i]` (tuples.md, memory.md)
         - [x] Decided: in `i, xs[i] = 1, 99` the old `i` picks the element (tuples.md): `change-places`
         - [x] Tests: elements, fields and tuple parts changed on one line; the messages
         - [x] The parser and checker take them on the left, small values so far: `change-places`
-        - [ ] Swapped when big: two elements or fields, or a variable and one; what only looks like a swap refused
-        - [ ] A test of list fields swapped between variables, `a.points, b.points = b.points, a.points`: works already
-        - [ ] The random programs make both
+        - [x] Swapped when big: two elements or fields, or a variable and one; what only looks like a swap refused
+            - [x] Tests: rows, structs and fields traded, by position, look and variable; the messages
+            - [x] The checker finds the pairs, `rows[j + 1]` too; one exchange, nothing copied or freed: `swap-big-elements`
+            - [x] Several rows given new lists on one line, `grid[0], n = row, 5`
+            - [x] Fix: `rows[i], rows[0][0] = [3], 4` wrote the 4 in a freed row where `i` is 0
+        - [x] A test of list fields swapped between variables, `a.points, b.points = b.points, a.points`
+        - [x] The random programs make both; planted bugs, each caught by the tests
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
         - [ ] The overlap check for a list beside what lies in it, `f(ps, ps[0])`
         - [ ] Decide first: the overlap check inside one call's arguments, `f(a, grow(a))`

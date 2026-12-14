@@ -182,3 +182,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Open questions kept only in other files joined the list: hashing a struct, a list of mixed types, a field's type from its default, building a struct with a private field, the maths grid's name, warnings of a cached program.
 - Questions no step needs (five) share one step before `caracal check`; those about how code is written wait for the formatter, which has to write them one way.
 - Two remarks called open what was decided on Dec 11 and 12: a calculated field (embedding.md), changing a loop's variable (checker.md). Both corrected.
+
+### `swap-big-elements` (Dec 14 2026)
+
+- One new instruction, `swapPlaces`, takes two addresses. Reading both before writing either makes `i == j` harmless without a test for it, and nothing is ever freed or left empty.
+- The hard part was seeing that both sides name the same places: `rows[j], rows[j + 1] = rows[j + 1], rows[j]` is what every sort writes, so sums of the same names now count as one position. Calls changing two elements gained from it: `collide(ships[j + 1], ships[j + 1])` is told while compiling.
+- Pairs are found anywhere on the line, not only on a line of two, as solving equations trades two rows of a matrix and two answers at once.
+- Found while planning: `rows[i], rows[0][0] = [3], 4` on a list still waiting for its type compiled, and wrote the 4 in the row it had just freed where `i` was 0. Now an error, as for other lists.
+- To refuse what only looks like a swap, a list given to an element beside other changes had to be checked, and then it could as well be built: `grid[0], n = row, 5`.
+- The random programs write the trade with fixed positions for Python where the line also changes the position, as Python uses the new one.
+- 5000 random programs alike. Planted bugs caught: 15 of 15, two after a test was added (two sums sharing one side; a large struct read from inside what is traded).

@@ -23,37 +23,57 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
             changeInto(line.targets, *whole, value.type, std::string(context.textOf(value.span)), changes);
         }
     } else if (sameCount(line)) {
+        const std::vector<std::optional<std::size_t>> swaps = findSwaps(line);
         for (std::size_t index = 0; index < line.targets.size(); ++index) {
-            changeTo(line.targets[index], line.values[index], "", changes);
+            changeTo(line.targets[index], line.values[index], "", changes, swaps[index]);
         }
     }
     if (movedOnLine(changes)) {
         return;
     }
-    std::vector<std::optional<Place>> elementParts;
-    for (const Change& change : changes) {
-        const base::Span span = change.target.span;
-        elementParts.push_back(change.element ? writeElement(change.target, *change.element, change.value)
-                                              : std::nullopt);
-        if (change.element) {
-            continue;
-        }
-        noteReplaced(change.place, span);
-        writeTo(change.place, change.value);
-        noteChangedCopy(change.place.local, span);
-        if (change.givesList) {
-            const bool movedAway =
-                std::ranges::contains(changes, std::optional(change.place.local), &Change::movedFrom);
-            noteListGiven(change.place, span, movedAway);
-        }
+    for (Change& change : changes) {
+        writeChange(change, changes);
     }
-    for (std::size_t index = 0; index < changes.size(); ++index) {
-        const Change& change = changes[index];
-        if (change.element) {
-            checkElement(change.target, *change.element, elementParts[index]);
-        } else {
-            checkChanged(change.place.local, change.place.path, false, change.target.span);
+    for (const Change& change : changes) {
+        checkChange(change);
+    }
+}
+
+// A swap is written at the first of its two places.
+void BodyChecker::writeChange(Change& change, std::vector<Change>& changes) {
+    const base::Span span = change.target.span;
+    if (change.swap) {
+        const auto pair = std::ranges::find(changes, change.swap, &Change::swap);
+        const auto other = std::find_if(std::next(pair), changes.end(),
+                                        [&](const Change& later) { return later.swap == change.swap; });
+        // Without the other, a mistake told.
+        if (&*pair == &change && other != changes.end()) {
+            swapPlaces(change, *other);
         }
+        return;
+    }
+    if (change.element) {
+        if (change.givesList) {
+            cutLooksInto(placeOfList(change.target).value(), FlowEvent::By::replaced, span);
+        }
+        change.writtenPart = writeElement(change.target, *change.element, change.value);
+        return;
+    }
+    noteReplaced(change.place, span);
+    writeTo(change.place, change.value);
+    noteChangedCopy(change.place.local, span);
+    if (change.givesList) {
+        const bool movedAway = std::ranges::contains(changes, std::optional(change.place.local), &Change::movedFrom);
+        noteListGiven(change.place, span, movedAway);
+    }
+}
+
+// The structs a changed place lies in are checked, every change of the line done.
+void BodyChecker::checkChange(const Change& change) {
+    if (change.element) {
+        checkElement(change.target, *change.element, change.writtenPart);
+    } else {
+        checkChanged(change.place.local, change.place.path, false, change.target.span);
     }
 }
 
@@ -78,7 +98,7 @@ void BodyChecker::changeInto(const std::vector<std::uint32_t>& targets, program:
 // One target takes its value: `written` is the tuple part it comes from, `pair[1]`, or empty for a value written
 // on the line.
 void BodyChecker::changeTo(std::uint32_t target, const Operand& value, const std::string& written,
-                           std::vector<Change>& changes) {
+                           std::vector<Change>& changes, std::optional<std::size_t> swap) {
     const parse::NodeKind kind = context.node(target).kind;
     if (kind == parse::NodeKind::ignoredPart) {
         return;
@@ -86,11 +106,11 @@ void BodyChecker::changeTo(std::uint32_t target, const Operand& value, const std
     if (kind == parse::NodeKind::targetName) {
         const base::NameId name = context.nameAt(target);
         const bool namesConst = context.scopes.find(name).kind == BindingKind::constant;
-        changePlace(resolve(name, context.nodeSpan(target)), namesConst, value, written, changes);
+        changePlace(resolve(name, context.nodeSpan(target)), namesConst, value, written, changes, swap);
         return;
     }
     if (kind == parse::NodeKind::targetPlace) {
-        changePlace(targetPlaces.at(target), false, value, written, changes);
+        changePlace(targetPlaces.at(target), false, value, written, changes, swap);
         return;
     }
     if (value.kind == OperandKind::error || !isValue(value)) {
@@ -114,7 +134,7 @@ void BodyChecker::changeTo(std::uint32_t target, const Operand& value, const std
 
 // A variable's, element's or part's new value, checked as `x = value` is, its type the place's.
 void BodyChecker::changePlace(const Operand& named, bool namesConst, const Operand& value, const std::string& written,
-                              std::vector<Change>& changes) {
+                              std::vector<Change>& changes, std::optional<std::size_t> swap) {
     if (named.kind == OperandKind::error) {
         return;
     }
@@ -126,6 +146,13 @@ void BodyChecker::changePlace(const Operand& named, bool namesConst, const Opera
         return;
     }
     const Place place = {.local = *local, .path = target.placePath};
+    if (swap) {
+        if (maySwap(target, value)) {
+            changes.push_back(
+                {.target = target, .element = element, .place = place, .value = {}, .givesList = true, .swap = swap});
+        }
+        return;
+    }
     if (element) {
         // A value on the line may have settled its list since the position was read.
         target.type = body().instructions[program::InstructionId{.value = target.id}].type;
@@ -134,10 +161,18 @@ void BodyChecker::changePlace(const Operand& named, bool namesConst, const Opera
             return;
         }
         if (*given) {
-            changes.push_back({.target = target, .element = element, .place = place, .value = **given});
+            changes.push_back({.target = target,
+                               .element = element,
+                               .place = place,
+                               .value = **given,
+                               .givesList = holdsList(target)});
             return;
         }
-        if (listNotBuiltYet(target, "changing ", " inside a list beside others on one line")) {
+        if (holdsList(target)) {
+            if (const std::optional<program::InstructionId> stored = listForElement(target, value)) {
+                changes.push_back(
+                    {.target = target, .element = element, .place = place, .value = *stored, .givesList = true});
+            }
             return;
         }
     } else if (isListVariable(target) || isListPart(target)) {
@@ -168,8 +203,8 @@ void BodyChecker::changePlace(const Operand& named, bool namesConst, const Opera
 }
 
 // Whether the line changes it already, reported, as the line would hide which value it keeps. Two positions that only
-// the running program knows to be one element keep the last value. A list replaced may hold no other change: the old
-// one is freed before that is written.
+// the running program knows to be one element keep the last value. A list replaced or traded may hold no other change:
+// the old one is freed, or another's, before that is written.
 bool BodyChecker::changedAlready(const Operand& target, const std::vector<Change>& changes) {
     const std::string_view name = context.textOf(target.span);
     for (const Change& earlier : changes) {
@@ -182,8 +217,8 @@ bool BodyChecker::changedAlready(const Operand& target, const std::vector<Change
         }
         const ListPlace before = placeOfList(earlier.target).value();
         const ListPlace now = placeOfList(target).value();
-        const bool holdsIt = earlier.givesList && mayHold(before, now);
-        const bool heldByIt = holdsList(target) && mayHold(now, before);
+        const bool holdsIt = earlier.givesList && holdsInside(before, now);
+        const bool heldByIt = holdsList(target) && holdsInside(now, before);
         if (holdsIt || heldByIt) {
             const std::string_view other = context.textOf(earlier.target.span);
             context.report(diagnostics::Kind::changedTwice, target.span,
@@ -195,11 +230,20 @@ bool BodyChecker::changedAlready(const Operand& target, const std::vector<Change
     return false;
 }
 
+// Whether the inner place may lie inside the outer, not be it.
+bool BodyChecker::holdsInside(const ListPlace& outer, const ListPlace& inner) {
+    return std::ranges::any_of(everyPlace(outer), [&](const ListPlace& whole) {
+        return std::ranges::any_of(everyPlace(inner),
+                                   [&](const ListPlace& part) { return whole.holds(part) && whole != part; });
+    });
+}
+
 // Whether a value on the line moves away the list that a place it changes lies in, reported: the change would land in
 // another variable's list.
 bool BodyChecker::movedOnLine(const std::vector<Change>& changes) {
     for (const Change& change : changes) {
-        if (change.givesList) {
+        // A variable's own list may go as the line gives it another.
+        if (change.givesList && !change.element && !change.swap) {
             continue;
         }
         const ListPlace place = placeOfList(change.target).value();

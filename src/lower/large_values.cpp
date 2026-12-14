@@ -136,6 +136,10 @@ private:
         } else if (instruction.op == Op::appendToList) {
             // A full list moves before the new element is written, so one read from it must be a copy by then.
             noteChange(instruction.first, {}, index, true);
+        } else if (instruction.op == Op::swapPlaces) {
+            for (const std::uint32_t place : {instruction.first, instruction.second}) {
+                noteChange(at(place).first, path(at(place).second), index, false);
+            }
         } else if (instruction.op == Op::call) {
             for (std::uint32_t argument = 0; argument < called(instruction).parameterCount; ++argument) {
                 const Instruction& given = at(program.arguments[instruction.second + argument].value);

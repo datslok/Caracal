@@ -25,6 +25,8 @@ const char* opName(Op op) {
         return "lookAtElement";
     case Op::lookAtPart:
         return "lookAtPart";
+    case Op::swapPlaces:
+        return "swapPlaces";
     case Op::appendToList:
         return "appendToList";
     case Op::reserveList:
