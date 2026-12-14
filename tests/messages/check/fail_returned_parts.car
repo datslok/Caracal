@@ -1,0 +1,84 @@
+# What a function gives back may be a part of what it was given, only to read (docs/design/returned-lists.md).
+Ship := struct
+    fuel: i64
+    points: List[i64]
+    trail: List[i64]
+track(ship) := ship.points
+first(grid) := grid[0]
+pick(fleet, i) := fleet[i]
+longer(ship, row) := if len(row) > 1 then row else ship.trail
+refuel(ship: mut Ship, other: Ship) := ship.fuel += other.fuel
+addAll(xs: mut List[i64], more: List[i64]) :=
+    for x in more: xs.append(x)
+
+a := Ship(1, [1], [2])
+grid := [[1], [2]]
+fleet := [a.copy(), a.copy()]
+points := track(a)
+# message at 1: look-cant-change: `points` can't change here: it may be `a.points`
+points.append(1)
+row := first(grid)
+# message at 1: look-cant-change: `row` can't change here: it may be inside `grid`
+row[0] = 1
+s := pick(fleet, 1)
+# message at 1: look-cant-change: `s` can't change here: it may be inside `fleet`
+s.fuel = 1
+either := longer(a, grid[1])
+# message at 1: look-cant-change: `either` can't change here: it may be `a.trail` or `grid[1]`
+either.append(1)
+# message at 9: moved-out-of-list: `row` may be inside `grid`, so it can't be moved
+mine := row
+# message at 10: moved-out-of-list: `track(a)` may be `a.points`, so it can't be moved
+kept := [track(a)]
+# message at 10: moved-out-of-list: `s.points` is part of `s`, which may be inside `fleet`, so it can't be moved
+also := [s.points]
+# message at 18: mut-overlap: `addAll` changes `xs` and looks at `more`, but here `track(a)` may be `a.points`
+addAll(a.points, track(a))
+addAll(a.trail, track(a))
+# message at 18: mut-overlap: `refuel` changes `ship` and looks at `other`, but here `pick(fleet, 1)` may be `fleet[0]`
+refuel(fleet[0], pick(fleet, 1))
+for x in track(a):
+    a.trail.append(x)
+    # message at 5: resized-in-loop: `a.points` can't change size while the loop on line 38 runs over `track(a)`
+    a.points.append(x)
+
+# A written type gives one of the caller's own.
+# message at 37: moved-out-of-list: `ship.points` is already the caller's, but `-> List[i64]` says `own` gives a list of the caller's own to change
+own(ship: Ship) -> List[i64] := ship.points
+# message at 47: moved-out-of-list: `grid[0]` is already the caller's, but `-> List[i64]` says `ownRow` gives a list of the caller's own to change
+ownRow(grid: List[List[i64]]) -> List[i64] := grid[0]
+ownFound(fleet: List[Ship]) -> Ship :=
+    for ship in fleet:
+        # message at 34: moved-out-of-list: `ship` is already the caller's, but `-> Ship` says `ownFound` gives one of the caller's own to change
+        if ship.fuel > 1: return ship
+    return Ship(1, [], [])
+
+# Called before the function says which part it gives back.
+late(ship: Ship, n: i64) :=
+    if n == 0: return ship.points
+    # message at 13: recursion-needs-return-type: `late` may give back its `ship.trail`, which no `return` had said yet at this call
+    rest := late(ship, n - 1)
+    print(rest)
+    return ship.trail
+lateRow(grid: List[List[i64]], n: i64) :=
+    if n == 0: return [0]
+    # message at 13: recursion-needs-return-type: `lateRow` may give back a part of its `grid`, which no `return` had said yet at this call
+    rest := lateRow(grid, n - 1)
+    print(rest)
+    return grid[0]
+lateOwn(grid: List[List[i64]], n: i64) :=
+    if n == 0: return [0]
+    if n == 1: return grid[0]
+    mine := [[1]]
+    # message at 12: recursion-needs-return-type: `lateOwn` may give back a part of its `grid`, which no `return` had said yet at this call
+    return lateOwn(mine, n - 1)
+
+# What it gives lies in a list that ends with the function.
+ofMine(n: i64) :=
+    mine := [[n]]
+    # message at 12: moved-out-of-list: `first(mine)` may lie in a list that ends with `ofMine`, so it can't be given back
+    return first(mine)
+pickedMine(ship: Ship, n: i64) :=
+    mine := [[n]]
+    # message at 12: moved-out-of-list: `longer(ship, mine[0])` may lie in a list that ends with `pickedMine`, so it can't be given back
+    return longer(ship, mine[0])
