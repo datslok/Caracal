@@ -260,3 +260,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found on the way, in `main` before this: `print([(n, 0.5), (0.5, 1)])` with `n` whole crashed the compiler. A written list was asked whether each element fits the list's own type, `(n, 0.5)` doesn't fit `(f64, f64)` as it is, and the whole list was then converted like a number. A list now always fits its own type.
 - 300 random programs alike, their `addAll` now one for any `T`. Planted bugs caught: 11 of 12; the twelfth, an empty list's `T` left unknown, crashed the test program instead.
 - Tests 10 more, and a message file.
+
+### `list-in-blank-struct` (Dec 14 2026)
+
+- Split on the user's choice that `Stack()` waits: first the field where the type is said, then the waiting.
+- `Stack()` needed a type before anything said its `T`. Reusing the struct's own placeholder would have mixed it up with the `T` inside its defaults, so nothing said yet is a placeholder of its own.
+- Once that existed, an empty struct could be treated as an empty list is, at the same places, and the rest (moves, frees, copies, printing) worked unchanged.
+- `Node` holding a `Stack[Node]` was told as "without end", as until now a blank was always held beside the other fields.
+- The message tests found the first version asking whether a list can hold its elements 2^128 times, for a `Pair` of a `Pair` 128 deep; the answer is now kept per type.
+- Trying odd programs found two crashes, `Pair(Stack([1]), Stack())` and a default giving `Stack()` to a function of any `T`: an empty struct was let in where any type goes.
+- Planted bugs caught: 11 of 12; the twelfth, `[Stack()]` taken for a waiting list, crashed the test program instead.
+- Tests 5 more, and three message files; the random programs have a `Stack[T]` of their own.

@@ -15,6 +15,7 @@ add_executable(tests
     blank_default_test.cpp
     blank_inside_test.cpp
     blank_list_test.cpp
+    blank_list_field_test.cpp
     blank_implements_test.cpp
     blank_method_test.cpp
     blank_operator_test.cpp

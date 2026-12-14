@@ -1,0 +1,52 @@
+# A struct's field that is a list of its blank's type, `items: List[T]` (docs/design/lists.md): what nothing says, and what a `T` can't do.
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Stack[T] := struct
+    items: List[T] = []
+
+    push(self: mut, x: T) := self.items.append(x)
+    total(self) -> T where T: Adds := self.items[0] + self.items[last]
+    # message at 32: not-asked-for: `T` can be any type, so it may have no `+` (1)
+    # help: give `T` a condition before the `:=`, as in `where T: Asks`, with an interface `Asks` holding `(a: ThisType) + (b: ThisType) -> ThisType`
+    sum(self) := self.items[0] + self.items[last]
+    # message at 42: mismatched-types: an element of `self.items` is a T, but this is a whole number (1)
+    zero(self: mut) := self.items.append(0)
+
+Table[K, V] := struct
+    keys: List[K]
+    values: List[V] = []
+
+Filled[T] := struct
+    # message at 22: mismatched-types: `items` is a List[T], but this is a list of whole numbers (3)
+    items: List[T] = [1]
+
+size(s: Stack) := len(s.items)
+show(x) := print(x)
+
+# Nothing says what `T` is.
+# message at 10: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+empty := Stack()
+# message at 14: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (9)
+alsoEmpty := Stack([])
+# message at 7: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+print(Stack())
+# message at 6: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+show(Stack())
+# message at 6: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+size(Stack())
+# message at 1: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+Stack().push(1)
+# message at 10: list-type-unknown: nothing says what `V` is in this `Table`; write it, as in `Table[f64, f64](...)` (10)
+table := Table([1])
+# message at 12: list-type-unknown: nothing says what `K` is in this `Table`; write it, as in `Table[f64, f64](...)` (14)
+keyless := Table([], [1])
+# message at 7: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+print(Stack() == Stack())
+# message at 10: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+many := [Stack()]
+# message at 10: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+pair := (Stack(), 1)
+# message at 22: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+# message at 35: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+pick := if true then Stack() else Stack()

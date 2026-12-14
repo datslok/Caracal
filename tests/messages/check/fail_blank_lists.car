@@ -91,7 +91,6 @@ withDefault[T](xs: List[T] = [1]) := len(xs)
 
 # Not built yet.
 Stack[T] := struct
-    # message at 12: not-built-yet: a struct holding a list of a blank's type isn't built yet (7)
     items: List[T]
 # message at 25: not-built-yet: a function giving a list isn't built yet (7)
 # message at 36: not-built-yet: returning a list isn't built yet (2)

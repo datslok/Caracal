@@ -222,7 +222,7 @@ std::optional<BodyChecker::GivenList> BodyChecker::givenList(const Place& place,
     if (refuseIfReplacedInLoop(placeOfPart(place), target.span)) {
         return std::nullopt;
     }
-    if (isWaiting(target) && value.kind == OperandKind::writtenList) {
+    if (isWaiting(target) && value.kind == OperandKind::writtenList && !holdsEmptyStruct(value)) {
         const std::expected<bool, ErrorCause> waits = waitsAfter({.local = local}, writtenKind(value), value);
         if (!waits) {
             return std::nullopt;
@@ -231,7 +231,7 @@ std::optional<BodyChecker::GivenList> BodyChecker::givenList(const Place& place,
             return GivenList{.value = emitGiven({.local = local}, value)};
         }
     }
-    if (!isEmptyList(value) && !isValue(value)) {
+    if ((isWaiting(target) || !mayBecome(value, target.type)) && !isValue(value)) {
         return std::nullopt;
     }
     const auto typeNow = [&] { return place.path.empty() ? typeOfLocal(local) : target.type; };

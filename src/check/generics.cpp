@@ -103,20 +103,27 @@ bool Context::listsBlank(const FunctionInfo& info, Type type) const {
 }
 
 // Why a list in this type, its blanks now types, can't hold its elements yet; none when each can.
-std::optional<std::string> Context::whyUnlisted(Type type) const {
+std::optional<std::string> Context::whyUnlisted(Type type) {
     if (program.types.isList(type)) {
         const Type element = program.types.shape(type).element;
         const std::optional<std::string> why = notListedYet(program.types, element);
         return why ? why : whyUnlisted(element);
     }
-    if (program.types.isTuple(type)) {
-        for (const Type part : program.types.shape(type).parts) {
-            if (std::optional<std::string> why = whyUnlisted(part)) {
-                return why;
-            }
-        }
+    // A struct without blanks was asked where its fields are written.
+    const bool isKind = program.types.isStruct(type) && !program.types.shape(type).blankTypes.empty();
+    if (!program.types.isTuple(type) && !isKind) {
+        return std::nullopt;
     }
-    return std::nullopt;
+    // Asked once each, as a `Pair[Pair[Pair[f64]]]` doubles its parts at every level.
+    if (const auto known = unlisted.find(type); known != unlisted.end()) {
+        return known->second;
+    }
+    std::optional<std::string> why;
+    const std::vector<Type> parts = program.types.shape(type).parts;
+    for (std::size_t part = 0; part < parts.size() && !why; ++part) {
+        why = whyUnlisted(parts[part]);
+    }
+    return unlisted.emplace(type, std::move(why)).first->second;
 }
 
 // What each blank is in a copy with these parameter types; `given` as a filler's, else empty. A struct's are its
@@ -277,7 +284,7 @@ bool BodyChecker::addListArgument(const FunctionInfo& called, Type list, const B
 bool BodyChecker::addElements(const FunctionInfo& called, Type pattern, const BlankArgument& elements,
                               BlankArguments& found) const {
     const program::TypeTable& types = context.program.types;
-    const auto first = std::ranges::find_if(elements.elements, [](const Operand* one) { return !isEmptyList(*one); });
+    const auto first = std::ranges::find_if(elements.elements, [&](const Operand* one) { return !hasNoType(*one); });
     if (first == elements.elements.end()) {
         return true;
     }
@@ -379,7 +386,12 @@ BodyChecker::untakenAs(const FunctionInfo& called, const OrderedArguments& argum
         if (!pattern || Context::blankOf(called, *pattern)) {
             continue;
         }
-        if (!takes(called, index, value, context.replaced(*pattern, Context::placeholdersOf(called), types))) {
+        const Type asked = context.replaced(*pattern, Context::placeholdersOf(called), types);
+        // `[[]]` for a `List[T]`: nothing says the `T` it may be.
+        if (hasNoType(value) && context.holdsBlank(called, asked)) {
+            continue;
+        }
+        if (!takes(called, index, value, asked)) {
             return UntakenArgument{.parameter = index, .value = &value};
         }
     }
@@ -493,6 +505,18 @@ void BodyChecker::settledByDefaults(const FunctionInfo& called, const OrderedArg
 std::optional<BodyChecker::UnlistedArgument> BodyChecker::unlistedArgument(const FunctionInfo& called,
                                                                            const OrderedArguments& arguments,
                                                                            const std::vector<Type>& types) {
+    if (called.builds) {
+        // A field left out may be the list, `Queue(1 .. 2)` with `rest: List[T] = []`: told at the first one given.
+        for (const std::optional<Type>& pattern : called.parameterPatterns) {
+            std::optional<std::string> why =
+                pattern ? context.whyUnlisted(context.replaced(*pattern, Context::placeholdersOf(called), types))
+                        : std::nullopt;
+            if (why) {
+                return UnlistedArgument{.value = &arguments.values.front(), .why = std::move(*why)};
+            }
+        }
+        return std::nullopt;
+    }
     std::size_t next = 0;
     for (std::size_t index = 0; index < arguments.given.size(); ++index) {
         if (!arguments.given[index]) {
@@ -525,8 +549,14 @@ std::optional<std::vector<Type>> BodyChecker::solvedBlanks(const FunctionInfo& c
     if (!types || untakenAs(called, arguments, *types) || !settledByFunctions(called, arguments, *types).fits()) {
         return std::nullopt;
     }
-    settledByDefaults(called, arguments, *types, found);
-    if (unsaidBlank(called, arguments, *types, found) || unlistedArgument(called, arguments, *types)) {
+    // What a struct's fields leave unsaid waits for the type it meets (buildKind).
+    if (!called.builds) {
+        settledByDefaults(called, arguments, *types, found);
+        if (unsaidBlank(called, arguments, *types, found)) {
+            return std::nullopt;
+        }
+    }
+    if (unlistedArgument(called, arguments, *types)) {
         return std::nullopt;
     }
     return types;
@@ -753,8 +783,15 @@ std::expected<void, ErrorCause> BodyChecker::blanksFine(const FunctionInfo& call
     if (settled.needs) {
         throw std::logic_error("a function given waiting on a body where none may wait");
     }
-    settledByDefaults(called, arguments, types, found, &settledAt);
-    if (const std::optional<UnsaidBlank> unsaid = unsaidBlank(called, arguments, types, found)) {
+    if (!called.builds) {
+        settledByDefaults(called, arguments, types, found, &settledAt);
+    }
+    const std::optional<UnsaidBlank> unsaid =
+        called.builds ? std::nullopt : unsaidBlank(called, arguments, types, found);
+    if (unsaid && unsaid->value->kind == OperandKind::writtenTuple) {
+        return std::unexpected(reportUnsaidStruct(*unsaid->value));
+    }
+    if (unsaid) {
         return std::unexpected(
             context.reportError(diagnostics::Kind::listTypeUnknown, unsaid->value->span,
                                 std::format("this list is empty, and nothing else in the call says what `{}` is",

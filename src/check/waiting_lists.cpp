@@ -245,7 +245,9 @@ Operand asWritten(program::TypeTable& types, const WaitingKind& kind, base::Span
 
 // Whether a written list says too little to have a type, so a variable it is given to waits.
 bool BodyChecker::leavesWaiting(const Operand& value) {
-    return value.kind == OperandKind::writtenList && writtenKind(value).known != Known::type;
+    // An empty struct in it, `[Stack()]`, waits for no later line yet.
+    return value.kind == OperandKind::writtenList && !holdsEmptyStruct(value) &&
+           writtenKind(value).known != Known::type;
 }
 
 WaitingKind BodyChecker::writtenKind(const Operand& value) {
@@ -344,8 +346,13 @@ void BodyChecker::settleBlankLists(const FunctionInfo& called, OrderedArguments&
         }
         Operand& value = arguments.values[next++];
         const std::optional<Type> pattern = called.parameterPatterns[index];
-        if (pattern && context.program.types.isList(*pattern) && isWaiting(value)) {
-            settleAs(value.id, context.replaced(*pattern, Context::placeholdersOf(called), *blanks), value.span);
+        if (!pattern || !context.program.types.isList(*pattern) || !isWaiting(value)) {
+            continue;
+        }
+        // A struct's field may leave its `T` unsaid, `Stack(xs)`.
+        const Type settled = context.replaced(*pattern, Context::placeholdersOf(called), *blanks);
+        if (!context.holdsBlank(called, settled)) {
+            settleAs(value.id, settled, value.span);
             value.type = typeOfLocal(value.id);
         }
     }
@@ -505,7 +512,7 @@ std::expected<bool, ErrorCause> BodyChecker::waitsAfter(const WaitingPlace& plac
 // gives its instruction, with the type it has for now; anything else settles it, giving none.
 std::expected<std::optional<program::InstructionId>, ErrorCause> BodyChecker::giveWaiting(const WaitingPlace& place,
                                                                                           const Operand& value) {
-    if (!isEmptyList(value)) {
+    if (!isEmptyList(value) || holdsEmptyStruct(value)) {
         if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
             return std::unexpected(isOne.error());
         }

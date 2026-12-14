@@ -830,7 +830,8 @@ struct Context {
     static std::vector<program::Type> placeholdersOf(const FunctionInfo& info);
     bool holdsBlank(const FunctionInfo& info, program::Type type) const;
     bool listsBlank(const FunctionInfo& info, program::Type type) const;
-    std::optional<std::string> whyUnlisted(program::Type type) const;
+    std::optional<std::string> whyUnlisted(program::Type type);
+    std::map<program::Type, std::optional<std::string>> unlisted = {};
     bool isBareStruct(const FunctionInfo& info, program::Type pattern) const;
     void matchBlanks(const FunctionInfo& info, program::Type pattern, program::Type type,
                      std::vector<program::Type>& found) const;
@@ -852,6 +853,14 @@ struct Context {
     program::Type kindOf(std::uint32_t definition, std::vector<program::Type> blankTypes);
     void giveFields(program::Type kind);
     void giveWaitingFields();
+    // What nothing says yet, the `T` of an empty `Stack()`: a type no value has (struct_blanks.cpp).
+    std::optional<program::Type> unsaid = std::nullopt;
+    program::Type unsaidType(base::NameId name);
+    bool holdsUnsaid(program::Type type) const;
+    // The kinds written before every struct's fields are read, each with where: whether their lists can be built yet
+    // is asked once they are.
+    std::vector<std::pair<program::Type, base::Span>> kindsWrittenEarly = {};
+    std::optional<diagnostics::Reported> tellIfUnlisted(program::Type kind, base::Span span);
     std::string exampleKind(std::uint32_t definition) const;
     TypeRead writtenKind(std::uint32_t definition, base::Span nameSpan, const std::vector<LabelPart>& parts);
     ErrorCause reportBareStruct(std::uint32_t definition, base::Span span);
@@ -1181,6 +1190,7 @@ private:
     std::string describe(program::Type type) const;
     std::string describeOperand(const Operand& operand) const;
     std::string writtenTupleName(const Operand& tuple, std::size_t depth) const;
+    diagnostics::Reported reportUnsaidStruct(const Operand& made);
     Operand callWrap(const Operand& callee, const std::vector<Operand>& arguments);
     Operand goneRound(const Operand& operand, program::Type type) const;
     program::InstructionId materialize(const Operand& operand, program::Type type);
@@ -1419,6 +1429,9 @@ private:
                                                   std::vector<program::Type> blanks, base::Span callSpan);
     bool mayBeOtherKind(const Operand& field) const;
     std::optional<std::vector<program::Type>> partTypesAs(const Operand& written, program::Type type) const;
+    bool hasNoType(const Operand& operand) const;
+    bool holdsEmptyStruct(const Operand& operand) const;
+    bool mayBecome(const Operand& operand, program::Type type) const;
     program::InstructionId buildWritten(const Operand& written, program::Type type);
     std::optional<Operand> joinedStructs(const Operand& left, const Operand& right);
     Operand metBy(const Operand& side, const Operand& other);

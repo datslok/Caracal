@@ -1,0 +1,29 @@
+# An empty struct, `Stack()` with `items: List[T] = []` (docs/design/lists.md), where no type says what it holds.
+Stack[T] := struct
+    items: List[T] = []
+
+size(s: Stack) := len(s.items)
+
+# Given to a list that waits itself.
+# message at 1: list-type-unknown: `waits` is never given anything, so its type is unknown (5)
+# help: write its type, as in `waits: List[f64] = []`
+waits := []
+# message at 10: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+waits = [Stack()]
+# message at 14: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+waits.append(Stack())
+
+# Given where any type goes, or a list that waits itself.
+Pair[A, B] := struct
+    a: A
+    b: B
+    # message at 19: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+    n: i64 = size(Stack())
+# message at 27: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
+typed := Pair(Stack([1]), Stack())
+nothing := []
+# message at 26: list-type-unknown: `nothing` is given nothing before this, so its type is unknown here (7)
+# help: write its type, as in `nothing: List[f64] = []`
+late: Stack[f64] = Stack(nothing)
+# message at 25: not-built-yet: returning a struct holding a list isn't built yet (7)
+make() -> Stack[f64] := Stack()

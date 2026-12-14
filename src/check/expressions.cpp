@@ -408,15 +408,22 @@ std::expected<void, ErrorCause> BodyChecker::isValue(const Operand& operand) {
     case OperandKind::local:
     case OperandKind::wholeNumber:
     case OperandKind::decimalNumber:
-    case OperandKind::writtenTuple:
     case OperandKind::writtenInterval:
     case OperandKind::writtenChoice:
+        return {};
+    case OperandKind::writtenTuple:
+        if (hasNoType(operand)) {
+            return std::unexpected(reportUnsaidStruct(operand));
+        }
         return {};
     case OperandKind::writtenList:
         if (isEmptyList(operand)) {
             const Operand* empty = &operand;
-            while (!empty->writtenParts.empty()) {
+            while (isEmptyList(*empty) && !empty->writtenParts.empty()) {
                 empty = &empty->writtenParts.front();
+            }
+            if (!isEmptyList(*empty)) {
+                return isValue(*empty);
             }
             return std::unexpected(
                 context.reportError(diagnostics::Kind::listTypeUnknown, empty->span,
@@ -454,6 +461,22 @@ std::expected<void, ErrorCause> BodyChecker::isValue(const Operand& operand) {
     }
 }
 
+// `s := Stack()`: no field given, or only empty lists, so nothing says what it holds; or which of its blanks, the `V`
+// of a `Table([1])`.
+diagnostics::Reported BodyChecker::reportUnsaidStruct(const Operand& made) {
+    const program::BuiltType shape = context.program.types.shape(made.type);
+    const FunctionInfo& info = context.functions[shape.definition];
+    const auto unsaid = std::ranges::find(shape.blankTypes, context.unsaid.value());
+    const std::size_t index = static_cast<std::size_t>(unsaid - shape.blankTypes.begin());
+    const std::string_view name = context.names.text(info.name);
+    const std::string what = info.blanks.size() == 1 ? std::format("this `{}` holds", name)
+                                                     : std::format("`{}` is in this `{}`",
+                                                                   context.names.text(info.blanks[index].name), name);
+    return context.reportError(
+        diagnostics::Kind::listTypeUnknown, made.span,
+        std::format("nothing says what {}; write it, as in `{}(...)`", what, context.exampleKind(shape.definition)));
+}
+
 // Each a value, checked in order until one isn't: then its cause, the later ones unchecked.
 std::expected<void, ErrorCause> BodyChecker::areValues(std::initializer_list<const Operand*> operands) {
     for (const Operand* operand : operands) {
@@ -468,12 +491,12 @@ std::optional<Type> BodyChecker::typeOf(const Operand& operand) const {
     switch (operand.kind) {
     case OperandKind::value:
     case OperandKind::local:
-    case OperandKind::writtenTuple:
     case OperandKind::writtenInterval:
     case OperandKind::writtenChoice:
         return operand.type;
+    case OperandKind::writtenTuple:
     case OperandKind::writtenList:
-        return isEmptyList(operand) ? std::nullopt : std::optional(operand.type);
+        return hasNoType(operand) ? std::nullopt : std::optional(operand.type);
     default:
         return std::nullopt;
     }
@@ -537,7 +560,9 @@ std::string BodyChecker::describeOperand(const Operand& operand) const {
         return describeOperand(decidingNumber(operand));
     case OperandKind::writtenTuple:
         if (context.program.types.isStruct(operand.type)) {
-            return describe(operand.type);
+            return hasNoType(operand)
+                       ? std::format("a `{}`", context.names.text(context.program.types.shape(operand.type).structName))
+                       : describe(operand.type);
         }
         return "a tuple " + writtenTupleName(operand, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
     case OperandKind::writtenList:
@@ -1702,7 +1727,7 @@ std::expected<void, ErrorCause> BodyChecker::unnamedArguments(std::string_view n
         }
     }
     for (const Operand& argument : arguments) {
-        if (mayBeEmptyList && isEmptyList(argument)) {
+        if (mayBeEmptyList && hasNoType(argument)) {
             continue;
         }
         if (const std::expected<void, ErrorCause> value = isValue(argument); !value) {
@@ -1861,7 +1886,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         Operand& argument = arguments.values[next++];
         const std::optional<Type> parameterType = called.parameterTypes[index];
         const std::optional<Type> written = parameterType ? parameterType : called.parameterPatterns[index];
-        const bool isEmpty = isEmptyList(argument) && written && context.program.types.isList(*written);
+        const bool isEmpty = written && mayBecome(argument, *written);
         // A field keeps what it is given; a filler hands on what its call gave it.
         const bool keeps = called.builds && !filledCalled;
         if (const std::expected<void, ErrorCause> value =

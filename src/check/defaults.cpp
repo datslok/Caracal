@@ -37,7 +37,7 @@ void BodyChecker::checkDefaults() {
             checkNodes(*info->defaults[index]);
             defaultOf.reset();
             Operand value = asValue(pop());
-            const bool isEmpty = isEmptyList(value) && context.program.types.isList(asked);
+            const bool isEmpty = mayBecome(value, asked);
             // Asked once, as asking tells what isn't a value, or can't be kept.
             const bool usable =
                 isEmpty || (value.kind != OperandKind::error && isValue(value) && !mayOwn(value, "", asked));
@@ -231,7 +231,7 @@ void BodyChecker::takeDefault(std::size_t parameter) {
     const auto fail = [&](ErrorCause cause) { defaultFailed = defaultFailed.value_or(cause); };
     std::optional<Type> declared = info->parameterTypes[parameter];
     const std::optional<Type> written = declared ? declared : info->parameterPatterns[parameter];
-    const bool isEmpty = isEmptyList(value) && written && context.program.types.isList(*written);
+    const bool isEmpty = written && mayBecome(value, *written);
     if (const std::expected<void, ErrorCause> isOne = isEmpty ? std::expected<void, ErrorCause>{} : isValue(value);
         !isOne) {
         fail(isOne.error());

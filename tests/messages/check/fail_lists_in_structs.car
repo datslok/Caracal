@@ -12,7 +12,6 @@ Right := struct
     # message at 5: not-built-yet: a `Left` holding a list of its own kind, through `Right`, isn't built yet (4)
     left: Left
 Stack[T] := struct
-    # message at 12: not-built-yet: a struct holding a list of a blank's type isn't built yet (7)
     items: List[T]
 Doubled := struct
     low: List[f64]

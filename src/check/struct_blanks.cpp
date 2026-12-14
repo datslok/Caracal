@@ -73,6 +73,20 @@ void Context::giveFields(Type kind) {
     program.types.setFields(kind, std::move(fields), origin.parameterNames);
 }
 
+Type Context::unsaidType(base::NameId name) {
+    if (!unsaid) {
+        unsaid = newPlaceholder(name);
+    }
+    return *unsaid;
+}
+
+// A struct one of whose blanks nothing says yet; such a one goes in no tuple and is no other's blank, as it is no
+// value.
+bool Context::holdsUnsaid(Type type) const {
+    return unsaid && program.types.isStruct(type) &&
+           std::ranges::contains(program.types.shape(type).blankTypes, *unsaid);
+}
+
 // Once every struct's fields are read and none holds itself.
 void Context::giveWaitingFields() {
     fieldsRead = true;
@@ -80,6 +94,16 @@ void Context::giveWaitingFields() {
         giveFields(kind);
     }
     waitingKinds.clear();
+    for (const auto& [kind, span] : kindsWrittenEarly) {
+        tellIfUnlisted(kind, span);
+    }
+    kindsWrittenEarly.clear();
+}
+
+// `Stack[Interval[i64]]`, whose list can't hold its elements yet.
+std::optional<diagnostics::Reported> Context::tellIfUnlisted(Type kind, base::Span span) {
+    const std::optional<std::string> why = whyUnlisted(kind);
+    return why ? std::optional(reportError(diagnostics::Kind::notBuiltYet, span, *why)) : std::nullopt;
 }
 
 // `Pair[f64]`, or `Entry[f64, f64]`: a kind as an example.
@@ -120,7 +144,15 @@ TypeRead Context::writtenKind(std::uint32_t definition, base::Span nameSpan, con
                                                WrittenCondition{.type = types[blank], .span = span});
         }
     }
-    return kindOf(definition, std::move(types));
+    const Type kind = kindOf(definition, std::move(types));
+    if (!fieldsRead) {
+        kindsWrittenEarly.emplace_back(kind, parts.front().span);
+        return kind;
+    }
+    if (const std::optional<diagnostics::Reported> told = tellIfUnlisted(kind, parts.front().span)) {
+        return std::unexpected(*told);
+    }
+    return kind;
 }
 
 // `Pair` where only a whole type goes; a struct whose first line was told broken is passed on in silence.
@@ -201,8 +233,10 @@ Operand BodyChecker::buildKind(const Operand& callee, const OrderedArguments& ar
     // A `T` only defaults hold is theirs as if written here, so it waits for the kind it meets, as `Pair(1, 2)` does.
     waits = waits || blanks != given;
     const Type kind = context.kindOf(callee.id, blanks);
+    // `Stack()` holds nothing to say its `T`, so it can only wait.
+    const bool isUnsaid = context.holdsUnsaid(kind);
     const bool leavesDefaultOut = std::ranges::contains(arguments.given, false);
-    if (!waits || scriptConst || (leavesDefaultOut && uncalledBody)) {
+    if (!isUnsaid && (!waits || scriptConst || (leavesDefaultOut && uncalledBody))) {
         return callFunction({.kind = OperandKind::function, .span = callee.span, .id = context.structDefinition(kind)},
                             written, callSpan);
     }
@@ -219,7 +253,7 @@ Operand BodyChecker::buildKind(const Operand& callee, const OrderedArguments& ar
 
 /*
  * Each blank no given field holds, `Lone()`'s `T`, made what the left-out defaults' own types share: `x: T = 1` an i64
- * (docs/design/functions.md). Every default works for every `T`, so one holding none is a written value, which says.
+ * (docs/design/functions.md). One that only empty lists hold, `Stack()`'s, nothing says yet (`Context::unsaid`).
  */
 std::vector<Type> BodyChecker::blanksFromDefaults(const FunctionInfo& origin, const OrderedArguments& arguments,
                                                   std::vector<Type> blanks, base::Span callSpan) {
@@ -240,7 +274,11 @@ std::vector<Type> BodyChecker::blanksFromDefaults(const FunctionInfo& origin, co
         if (!fromGiven[index].empty()) {
             continue;
         }
-        const std::optional<Type> shared = found[index].empty() ? std::nullopt : sharedType(found[index]);
+        if (found[index].empty()) {
+            blanks[index] = context.unsaidType(origin.blanks[index].name);
+            continue;
+        }
+        const std::optional<Type> shared = sharedType(found[index]);
         if (!shared) {
             // A broken default's calls stop before here (callFunction).
             throw std::logic_error("a struct's blank held only by left-out defaults has no type");
@@ -254,6 +292,28 @@ std::vector<Type> BodyChecker::blanksFromDefaults(const FunctionInfo& origin, co
 // a decimal, also in a tuple.
 bool BodyChecker::mayBeOtherKind(const Operand& field) const {
     return isWritten(field) || program::isWhole(field.type) || context.program.types.isTuple(field.type);
+}
+
+// An empty list, or an empty struct such as `Stack()`: a value only where a type is expected, which it then takes.
+bool BodyChecker::hasNoType(const Operand& operand) const {
+    return isEmptyList(operand) || (operand.kind == OperandKind::writtenTuple && context.holdsUnsaid(operand.type));
+}
+
+// `Stack()`, or a list holding one.
+bool BodyChecker::holdsEmptyStruct(const Operand& operand) const {
+    if (operand.kind == OperandKind::writtenTuple) {
+        return hasNoType(operand);
+    }
+    return operand.kind == OperandKind::writtenList &&
+           std::ranges::any_of(operand.writtenParts, [&](const Operand& part) { return holdsEmptyStruct(part); });
+}
+
+// Whether it has no type alone, and may take this one: a list's for `[]`, a struct's for `Stack()`. Not a `T`, which
+// takes its type from what it is given.
+bool BodyChecker::mayBecome(const Operand& operand, Type type) const {
+    const program::TypeTable& types = context.program.types;
+    return hasNoType(operand) &&
+           (isEmptyList(operand) ? types.isList(type) : types.isStruct(type) && !context.isPlaceholder(type));
 }
 
 // The types a written tuple's or struct's parts take once it is made `type`; none if it can't be that.
