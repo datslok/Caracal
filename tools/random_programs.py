@@ -68,6 +68,9 @@ class Ship:
     def load(self, n):
         return refit(self, n)
 
+    def track(self):
+        return self.points
+
     # What a Caracal function's `ship = other` does to its caller's, and `own := ship`.
     def become(self, other):
         self.id, self.points, self.rows = other.id, other.points, other.rows
