@@ -18,6 +18,21 @@ RULE_FILE_KILOBYTES = 4
 CHEAT_SHEET_INDEX = ".claude/rules/caracal.md"
 CHEAT_SHEETS_FOLDER = ".claude/cheatsheets"
 README_KILOBYTES = 20
+
+# The sheet listing the names a program can't use (the user's choice, Dec 14 2026), each list the first code span of its
+# line, and where the compiler keeps its own: a file, and what finds names in it.
+TAKEN_NAMES_SHEET = f"{CHEAT_SHEETS_FOLDER}/syntax.md"
+TAKEN_NAMES = {
+    "**Keywords:**": [("src/lex/keywords.cpp", re.compile(r'Keyword\{\.text = "([^"]+)"'))],
+    "**Built in:**": [
+        ("src/check/context.cpp", re.compile(r'\{\.text = "([^"]+)",\s*\.kind = BindingKind::')),
+        ("src/check/maths.cpp", re.compile(r'MathsName\{\.text = "([^"]+)"')),
+        ("src/program/types.h", re.compile(r'numberNames\[\] = \{([^}]*)\}')),
+        ("src/program/types.h", re.compile(r'Type::boolean\) \{\s*return "([^"]+)"')),
+    ],
+}
+# A letter outside ASCII as C++ writes it, `\U000003C0`.
+ESCAPED_LETTER = re.compile(r"\\U([0-9A-F]{8})")
 REFERENCE_FILE_KILOBYTES = 20
 LOG_PART_KILOBYTES = 30
 
@@ -231,6 +246,41 @@ def check_cheat_sheets(root):
     sheets = sorted((root / CHEAT_SHEETS_FOLDER).glob("*.md"))
     return [f"{CHEAT_SHEET_INDEX}: no link to the cheat sheet {relative(root, sheet)}" for sheet in sheets
             if f"](../cheatsheets/{sheet.name})" not in text]
+
+
+# What one of the compiler's lists holds, in its order; a list inside one match is split at its commas.
+def names_in_source(text, pattern):
+    names = [name.strip().strip('"') for found in pattern.findall(text) for name in found.split(",")]
+    return [ESCAPED_LETTER.sub(lambda letter: chr(int(letter.group(1), 16)), name) for name in names]
+
+
+# The names already taken, as the syntax sheet lists them and as the compiler has them, read from its source, so the
+# check needs no build. A source giving none is told, as its list is then written in a way the pattern misses.
+def check_taken_names(root):
+    sheet = root / TAKEN_NAMES_SHEET
+    lines = sheet.read_text(encoding="utf-8").splitlines() if sheet.is_file() else []
+    problems = []
+    for start, sources in TAKEN_NAMES.items():
+        if not all((root / path).is_file() for path, _ in sources):
+            continue
+        taken = []
+        for path, pattern in sources:
+            names = names_in_source((root / path).read_text(encoding="utf-8"), pattern)
+            if not names:
+                problems.append(f"{path}: no names found for the {start.strip('*:')} line of {TAKEN_NAMES_SHEET}; "
+                                f"is the list written another way? (TAKEN_NAMES in tools/docs_check.py)")
+            taken += names
+        found = [(number, line) for number, line in enumerate(lines, start=1) if line.startswith(start)]
+        if not found:
+            problems.append(f"{TAKEN_NAMES_SHEET}: no line starting {start}")
+            continue
+        number, line = found[0]
+        listed = next(iter(backticked(line)), "").split()
+        where = f"{TAKEN_NAMES_SHEET}:{number}: {start.strip('*:')}"
+        problems += [f"{where} leaves out `{name}`, which the compiler takes" for name in taken if name not in listed]
+        problems += [f"{where} has `{name}`, which the compiler no longer takes" for name in listed
+                     if name not in taken]
+    return problems
 
 
 # ---- Paths named in docs ----
@@ -467,7 +517,8 @@ def check_repeats(root):
 
 def all_problems(root):
     return (check_budgets(root) + check_rule_lines(root) + check_roadmap_steps(root) + check_lesson_links(root)
-            + check_readme_lessons(root) + check_cheat_sheets(root) + check_paths(root)
+            + check_readme_lessons(root) + check_cheat_sheets(root) + check_taken_names(root)
+            + check_paths(root)
             + check_index(root) + check_coverage(root) + check_layers(root) + check_os_clock(root)
             + check_error_values(root) + check_repeats(root))
 

@@ -22,6 +22,7 @@ Every limit is a named constant at the top of the script.
 | Lesson links | A lesson in `docs/learn/` other than the last does not end on a link to the next one, by file order (design/lessons.md) |
 | README's lessons | `README.md` does not link a lesson in `docs/learn/` |
 | Cheat sheets | A sheet in `.claude/cheatsheets/` has no link in its index, `.claude/rules/caracal.md`: nothing else loads it |
+| Taken names | The syntax sheet's **Keywords** or **Built in** line leaves out a name the compiler takes, or has one it doesn't; read from the compiler's source (`TAKEN_NAMES`), so no build is needed, and a source where none is found is a problem too |
 | Paths | A path in backticks in a current doc does not exist (below) |
 | Index | A doc under `docs/` has no link in `docs/INDEX.md`, its target written from there (design/syntax.md) |
 | Coverage | A code file in `src/`, `tests/` or `tools/` is on no architecture file's `Covers:` line |
