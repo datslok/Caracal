@@ -1,6 +1,6 @@
 # Lists given back, in the checker
 
-Covers: `src/check/returned_lists.cpp`, `src/check/returned_looks.cpp`, `tests/returned_list_test.cpp`, `tests/returned_holder_test.cpp`, `tests/returned_look_test.cpp`, `tests/returned_holder_look_test.cpp`, `tests/returned_part_test.cpp`
+Covers: `src/check/returned_lists.cpp`, `src/check/returned_looks.cpp`, `tests/returned_list_test.cpp`, `tests/returned_holder_test.cpp`, `tests/returned_look_test.cpp`, `tests/returned_holder_look_test.cpp`, `tests/returned_part_test.cpp`, `tests/written_look_test.cpp`
 
 How a function hands a new list, or one it was given, to its caller ([the rules](../design/returned-lists.md)). The rest of a function's returns is `returns.cpp` ([checker.md](checker.md)).
 
@@ -22,7 +22,8 @@ How a function hands a new list, or one it was given, to its caller ([the rules]
 - **One of the function's own,** where the returned list may be either, is handed over as the program runs (`Op::handOver`): if the result lies in its block, the result takes its room and it is left without. One comparison for each own list it may be, worked out by `gatherHanded`.
 - **Which inputs a copy may give back** (`CopyInfo::looksInto`) is noted at each `return`, as a place: the parameter, and the steps into it (`ListPlace`). Last uses and lowering get the parameters' numbers (`Function::looksInto`).
 - **A part** is told by where it lies (`placeOfList`), however it was reached: written out, a loop's name, a look, or what another call gave. An element is one step, `anElement`, whatever its position.
-- **The function's own, or a part of it in no list,** is handed over by its path (`handOver`'s `third`). Where a call of itself may turn out to give a part, each part of that type in its arguments is compared (`partsLike`).
+- **The function's own, or a part of it in no list,** is handed over by its path (`handOver`'s `third`). Where a call of itself may turn out to give a part, each part of that type in its arguments is compared (`placesLike`).
+- **A written look,** `-> look List[f64]` (`FunctionInfo::returnsLook`), has both notes from the moment its copy is made, by the types alone (`looksAllowed`): each place in an input, also inside its lists, where a value of the written type lies (`placesLike`), and that it may be new. So no call of it comes too early. Its cost is a walk of each input's type, once a copy; in the program, an input held and never given back costs nothing but a comparison where the function gives on one of its own.
 - **Whether it may give a new one** (`CopyInfo::givesNew`) is noted too. If not, what it gives is one of its arguments and nothing else (`GivenLook::mayBeNew`), so `first(rowsOf(world))` may be given back further: its row lies in no list that ends here.
 - **At a call** (`resultOf`) the result gets a nameless local of its own, which remembers the arguments it may be (`GivenLook`); `best := ...` gives that local its name. `everyPlace` gives those arguments' places, so all that protects a look an `if` picked protects this one ([looks.md](looks.md)). It differs in one way: it goes straight to the elements, so its list's own change cuts it too, not only a change around it (`cutLooksInto`). For the same reason the running program can't tell whether it lies in a changed argument, so a call that may do both is refused (`listAndPartMayMeet`).
 - **A new list among the arguments** gets a local first (`keepForResult`), and the result uses each such argument's list, so they are freed after its last use ([last-uses.md](last-uses.md)).

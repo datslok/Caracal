@@ -34,6 +34,25 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   ```
 
   So `doubled` giving back `a` itself is an error inside `doubled`. `look` becomes a keyword. **Why:** the first line says the whole promise, as with [`keep`](parameters.md): a change inside a function can't break its callers in silence, and an interface has no body to read. Weighed: `-> List[f64]` for both, nothing new to learn, but the first line doesn't say whether the list is yours, and the mistake then shows in another file. Asking for the word on every function would stop the one-liner above.
+- **With `look` written, what is held is what the first line allows (the user's choice, Dec 15 2026),** not what the body gives: every input, or part of one, that could be the result.
+
+  ```
+  track(ship: Ship) -> look List[i64] := ship.points     # a Ship has points and trail, both List[i64]
+
+  p := track(a)
+  a.trail.append(4)      # error: the first line only says "some List[i64] of a's"
+  print(p)
+  ```
+
+  **Why:** `track` may later give `ship.trail`, and no program using it breaks, as with `mut`, where only the first line counts too. With no type written, `track(ship) := ship.points`, the body decides as before, and the line is fine. Weighed: the body deciding there too, so writing the type never costs anything, but a change inside `track` then breaks a caller who changed nothing.
+
+  As built on functions, methods and own operators (Dec 15 2026, told to the user, not reviewed):
+  - **A new list may be given too,** and is as any look to the caller, only to read. So a row of what such a function gives, `return first(rowsOf(w))`, can't be given on: `rowsOf` may come to give a new grid, which ends there.
+  - **A function calling itself** is known from its first line, so `rest := late(b, a, n - 1)` is fine, where with no type written it is an error.
+  - **`-> look T`** looks at a big `T` and copies a small one. Parts' names don't matter: a `(List[i64], i64)` may be given back as `(xs: List[i64], n: i64)`.
+  - **Nothing to look at is an error:** "`f64` is small, so it is copied", and "`upTo` is given no `List[i64]`, so it gives a new one".
+  - **An input under `-> List[f64]`** gets a second help, "or say that it is only to look at: `-> look`". `look` on a parameter is "a function only looks at what it is given unless it says `mut`", taken out by a sure fix.
+  - **Not yet:** in an interface or a function's type (`ROADMAP.md`).
 - **A new list given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions; it is handed over, no number copied, and is the caller's to change.
 
   ```

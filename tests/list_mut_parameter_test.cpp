@@ -238,8 +238,8 @@ xs := [4]
 print(xs[0] + grow(xs, 20), len(xs), len(xs) < grow(xs, 1))
 wides := [Wide(7)]
 show(wides[0], grow(wides, 20))
-look := mut wides[1]
-show(look, grow(wides, 50))
+seen := mut wides[1]
+show(seen, grow(wides, 50))
 print(xs[0], grow(xs, 1))
 xs.append(grow(xs, 1))
 twice(xs: mut List[i64], n: i64) := xs.append(n)

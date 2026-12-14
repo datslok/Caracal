@@ -43,11 +43,11 @@ v := balls[0]
 w := mut balls[1]
 print(v)
 w.append(Ball(1))
-look := balls[0]
-# message at 9: looked-into: `look` still looks into `balls`, so `balls` can't be moved here; `look` is used on line 36 (5)
-# help: do this after the last use of `look`
+seen := balls[0]
+# message at 9: looked-into: `seen` still looks into `balls`, so `balls` can't be moved here; `seen` is used on line 36 (5)
+# help: do this after the last use of `seen`
 gone := balls
-print(look, gone)
+print(seen, gone)
 a := [1]
 # message at 13: used-after-move: `a` was moved into a list on line 38, so it can't be used any more (1)
 # help: to keep both, copy it on line 38: `a.copy()`

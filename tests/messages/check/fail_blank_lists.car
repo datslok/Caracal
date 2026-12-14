@@ -95,6 +95,8 @@ Stack[T] := struct
 # message at 36: moved-out-of-list: `xs` is already the caller's, but `-> List[T]` says `give` gives a list of the caller's own to change (2)
 # help: copy it: `xs.copy()`
 # fix maybe: 38 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 25 (0) "look "
 give[T](xs: List[T]) -> List[T] := xs
 # message at 6: not-built-yet: a list of intervals isn't built yet (2)
 with([], 1 .. 2)

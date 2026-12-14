@@ -222,3 +222,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - No bug found: 6000 programs print what Python prints, and 12,000 of an earlier version.
 - Planted bugs caught: 10 of 10, by 300 programs each. One got through at first: handing over a struct went wrong in 3 of 4000 programs, as most statements about ships waited for a fleet that was empty. Half now do without it, and 5 of 300 catch it.
 - A plant in what the checker notes about a call's arguments changed no correct program, only which errors are told, so it was replaced by two in the freeing itself.
+
+### `written-looks` (Dec 15 2026)
+
+- Planning found a question the rule left open: with `look` written, is what the body gives held, or all the first line allows? The user chose the first line, so a change inside a function never breaks its callers.
+- Little was new: each call already took a list of places it may give back, so a written look only fills that list before the body is read instead of after. That also took away the error for a function calling itself before its `return`s said enough.
+- Found while planning, not fixed here: an interface asking for `-> List[i64]` takes a method that gives a look. It has its line on the roadmap.
+- Our tests had used `look` as a name in six files, now `seen` or `peek`.
+- Planted bugs: 7 of 7, two of them by tests added after trying odd programs: parts' names that differ, and a row given on through two functions.

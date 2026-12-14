@@ -701,6 +701,33 @@ void giveStructBlanks(Context& context, FunctionInfo& info) {
     info.methodOf = context.kindOf(structure, std::move(placeholders));
 }
 
+// `-> look f64`, or a look where no input holds one. With a blank, or a type left out, a call decides it.
+void checkWrittenLook(Context& context, FunctionInfo& info) {
+    const bool isKnown = info.blanks.empty() && std::ranges::all_of(info.parameterTypes, [](const auto& type) {
+                             return type.has_value() && !isBroken(*type);
+                         });
+    if (!isKnown || info.brokenSignature || isBroken(*info.writtenReturnType)) {
+        return;
+    }
+    const Type returned = *info.writtenReturnType;
+    const std::string type = context.program.types.name(returned, context.names,
+                                                        static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+    std::vector<Type> given;
+    for (const std::optional<Type>& parameter : info.parameterTypes) {
+        given.push_back(*parameter);
+    }
+    const bool isSmall = !context.program.types.holdsList(returned);
+    if (!isSmall && !context.looksAllowed(given, returned).empty()) {
+        return;
+    }
+    info.returnsLook = false;
+    context.report(diagnostics::Kind::misplacedLook, info.returnTypeSpan,
+                   isSmall ? std::format("there is nothing to look at: `{}` is small, so it is copied", type)
+                           : std::format("there is nothing to look at: `{}` is given no `{}`, so it gives a new one",
+                                         context.nameOf(info), type),
+                   {{.text = std::format("write `-> {}`", type)}});
+}
+
 void readSignature(Context& context, FunctionInfo& info) {
     const TreeShape shape(context.tree, info.nodes);
     const auto functionNode = static_cast<std::uint32_t>(info.nodes.end - 1);
@@ -714,8 +741,10 @@ void readSignature(Context& context, FunctionInfo& info) {
     if (context.node(last).kind == parse::NodeKind::whereConditions) {
         last = shape.subtreeBegin(last) - 1;
     }
-    if (context.node(last).kind == parse::NodeKind::returnType) {
+    info.returnsLook = context.node(last).kind == parse::NodeKind::lookReturnType;
+    if (info.returnsLook || context.node(last).kind == parse::NodeKind::returnType) {
         info.returnWritten = true;
+        info.returnTypeSpan = context.nodeSpan(shape.subtreeBegin(last - 1));
         const TypeRead read = typeAt(context, shape, last - 1);
         info.writtenReturnType = read ? *read : context.brokenTypes.make(read.error());
     }
@@ -731,6 +760,9 @@ void readSignature(Context& context, FunctionInfo& info) {
         readSelf(context, info);
     }
     reportUnusedBlanks(context, info);
+    if (info.returnsLook) {
+        checkWrittenLook(context, info);
+    }
 }
 
 // A name a struct's line gives a field or a method.

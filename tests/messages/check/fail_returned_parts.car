@@ -65,16 +65,22 @@ for x in track(a):
 # message at 33: moved-out-of-list: `ship.points` is already the caller's, but `-> List[i64]` says `own` gives a list of the caller's own to change (11)
 # help: copy it: `ship.points.copy()`
 # fix maybe: 44 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 20 (0) "look "
 own(ship: Ship) -> List[i64] := ship.points
 # message at 47: moved-out-of-list: `grid[0]` is already the caller's, but `-> List[i64]` says `ownRow` gives a list of the caller's own to change (7)
 # help: copy it: `grid[0].copy()`
 # fix maybe: 54 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 34 (0) "look "
 ownRow(grid: List[List[i64]]) -> List[i64] := grid[0]
 ownFound(fleet: List[Ship]) -> Ship :=
     for ship in fleet:
         # message at 34: moved-out-of-list: `ship` is already the caller's, but `-> Ship` says `ownFound` gives one of the caller's own to change (4)
         # help: copy it: `ship.copy()`
         # fix maybe: 38 (0) ".copy()"
+        # help: or say that it is only to look at: `-> look`
+        # fix maybe: 38:32 (0) "look "
         if ship.fuel > 1: return ship
     return Ship(1, [], [])
 

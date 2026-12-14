@@ -1,0 +1,33 @@
+# `look` goes right after the `->` of a function (docs/design/returned-lists.md).
+# message at 1: expected-name: expected a name before `:=` (4)
+# help: `look` is a keyword, so it can't be a name
+look := 3
+# message at 3: expected-name: expected a parameter's name, as in `x` or `x: f64` (4)
+# help: `look` is a keyword, so it can't be a name
+f(look) := 2
+# message at 6: misplaced-look: a function only looks at what it is given unless it says `mut`, so a parameter needs no `look` (4)
+# help: take out the `look`
+# fix sure: 6 (5) ""
+a(x: look List[f64]) := x
+# message at 4: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+b: look List[f64] = [1.0]
+# message at 25: expected-expression: expected an expression, such as a name or a number (2)
+c(x: List[f64]) -> look := x
+# message at 25: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+d(x: List[f64]) -> look look List[f64] := x
+# message at 19: not-built-yet: a function's type giving a look isn't built yet (4)
+e(f: List[f64] -> look List[f64]) := 1
+# message at 7: expected-expression: expected an expression, such as a name or a number (4)
+# help: `look` is a keyword, so it can't be a name
+print(look)
+# message at 6: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+g := look xs[0]
+HasTrack := interface
+    # message at 20: not-built-yet: an interface asking for a look isn't built yet (4)
+    track(self) -> look List[f64]
+Ship := struct
+    # message at 13: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+    points: look List[f64]
+# message at 25: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+i(x: List[f64]) -> List[look f64] := x
+fine(x: List[f64]) -> look List[f64] := x

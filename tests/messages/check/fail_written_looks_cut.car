@@ -1,0 +1,80 @@
+# `-> look List[f64]`: the first line says what is held, whatever the body gives (docs/design/returned-lists.md).
+Ship := struct
+    fuel: i64
+    points: List[i64]
+    trail: List[i64]
+track(ship: Ship) -> look List[i64] := ship.points
+first(a: List[i64], b: List[i64]) -> look List[i64] := a
+new(grid: List[List[i64]]) -> look List[i64] := [1]
+second(fleet: List[Ship], i: i64) -> look Ship := fleet[i]
+head[T](xs: List[T]) -> look T := xs[0]
+either(ship: Ship, grid: List[List[i64]], n: i64 = 1) -> look List[i64] :=
+    if n == 0: return grid[0]
+    return ship.points
+Fleet := struct
+    name: i64
+    lead: Ship
+    ships: List[Ship]
+deep(fleet: Fleet) -> look List[i64] := fleet.lead.points
+worked(ship: Ship) := track(ship)
+
+# The other list is held too, as the body may change.
+a := Ship(1, [1], [2])
+p := track(a)
+a.fuel = 2
+a.trail[0] = 3
+# message at 1: looked-into: `p` still looks into `a.trail`, so `a.trail` can't change size here; `p` is used on line 27 (17)
+# help: do this after the last use of `p`
+a.trail.append(4)
+print(p)
+b := [1]
+q := first([2], b)
+# message at 1: looked-into: `q` still looks into `b`, so `b` can't change size here; `q` is used on line 31 (11)
+# help: do this after the last use of `q`
+b.append(2)
+print(q)
+grid := [[1], [2]]
+r := new(grid)
+# message at 1: looked-into: `r` still looks into a list inside `grid`, so no list there can change size here; `r` is used on line 35 (17)
+# help: do this after the last use of `r`
+grid[1].append(3)
+print(r)
+fleet := [a.copy()]
+s := second(fleet, 0)
+fleet[0].fuel = 3
+# message at 1: looked-into: `s` still looks into `fleet`, so `fleet` can't change size here; `s` is used on line 40 (22)
+# help: do this after the last use of `s`
+fleet.append(a.copy())
+print(s)
+h := head(grid)
+# message at 1: looked-into: `h` still looks into `grid`, so `grid` can't change size here; `h` is used on line 43 (16)
+# help: do this after the last use of `h`
+grid.append([1])
+print(h)
+
+# Every input that may hold one, however deep, also through another function and with a default left out.
+e := either(a, grid)
+# message at 1: looked-into: `e` still looks into `grid`, so `grid` can't change size here; `e` is used on line 50 (16)
+# help: do this after the last use of `e`
+grid.append([4])
+# message at 1: looked-into: `e` still looks into `a.trail`, so `a.trail` can't be replaced here; `e` is used on line 50 (7)
+# help: do this after the last use of `e`
+a.trail = []
+a.fuel = 4
+print(e)
+f := Fleet(1, a.copy(), [a.copy()])
+g := deep(f)
+f.name = 2
+f.lead.fuel = 5
+# message at 1: looked-into: `g` still looks into a list inside `f.ships`, so no list there can change size here; `g` is used on line 57 (26)
+# help: do this after the last use of `g`
+f.ships[0].trail.append(1)
+# message at 1: looked-into: `g` still looks into `f.lead.trail`, so `f.lead.trail` can't change size here; `g` is used on line 57 (22)
+# help: do this after the last use of `g`
+f.lead.trail.append(1)
+print(g)
+w := worked(a)
+# message at 1: looked-into: `w` still looks into `a.trail`, so `a.trail` can't change size here; `w` is used on line 60 (17)
+# help: do this after the last use of `w`
+a.trail.append(1)
+print(w)
