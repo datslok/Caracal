@@ -219,6 +219,9 @@ void BodyChecker::startRange(parse::NodeRange range) {
             changesItsList(context.names.text(context.nameAt(node)))) {
             noteChangedElements(node - 1, ElementUse::changedInside);
         }
+        if (context.node(node).kind == parse::NodeKind::targetPlace) {
+            noteChangedElements(node - 1, ElementUse::replaced);
+        }
         noteRangeInterval(node);
         noteChoice(node);
         const parse::NodeKind kind = context.node(node).kind;
@@ -492,6 +495,11 @@ void BodyChecker::visit(std::uint32_t node) {
         return;
     case parse::NodeKind::unpackStart:
         operands.push_back({.kind = OperandKind::unpackStart, .span = span});
+        targetPlaces.clear();
+        lineEvents = flowEvents.size();
+        return;
+    case parse::NodeKind::targetPlace:
+        targetPlaces.emplace(node, pop());
         return;
     case parse::NodeKind::valuesStart:
         operands.push_back({.kind = OperandKind::valuesStart, .span = span});

@@ -296,10 +296,10 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] The cheat sheet split by topic, `caracal.md` their index; each sheet budgeted and linked (docs-check.md): `split-cheat-sheet`
 - [x] A mistake at 3: a hook refuses a merge or push while files are uncommitted (hooks.md): `clean-merge-hook`
 - [ ] Lists, windows and `last`
-    - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")
+    - [x] Ownership's open questions that lists needed; each other one stands at the step needing it (OWNERSHIP.md)
         - [x] Decided: memory freed after its last use, visible cleanup at the block's end (memory.md): `decide-cleanup-time`
         - [x] Decided: a named element or field is a look, `row := mut grid[1]` to change it (memory.md): `decide-element-names`
-        - [x] Decided: `a := mut ps[i]` beside `b := ps[j]` stops if `i == j`, as calls do (memory.md): `decide-two-elements`
+        - [x] Decided: `a := mut ps[i]` beside `b := ps[j]` stops if `i == j`: `decide-two-elements`; since replaced, `two-looks`
         - [x] Decided: `ps[i], ps[j] = ps[j], ps[i]` swaps big elements too, `i == j` doing nothing (memory.md): `decide-big-swaps`
         - [x] Decided: while a window or look is used, nothing on its path is replaced or resized (memory.md): `decide-path-rule`
     - [x] How others build lists ([LISTS.md](docs/research/LISTS.md)): `research-lists`
@@ -491,19 +491,27 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Tests: calls changing two elements, by position, look, loop and `if`; those that stop; the messages
         - [x] `collide(ships[i], ships[j])` stops if `i == j`, an error for `ships[0]` twice: `calls-changing-two`
         - [x] The random programs make them; planted bugs, each caught by the tests
-    - [ ] The swap line on big elements, `ps[i], ps[j] = ps[j], ps[i]` (memory.md)
+    - [ ] The swap line, `ps[i], ps[j] = ps[j], ps[i]` (tuples.md, memory.md)
+        - [x] Decided: in `i, xs[i] = 1, 99` the old `i` picks the element (tuples.md): `change-places`
+        - [x] Tests: elements, fields and tuple parts changed on one line; the messages
+        - [x] The parser and checker take them on the left, small values so far: `change-places`
+        - [ ] Swapped when big: two elements or fields, or a variable and one; what only looks like a swap refused
+        - [ ] The random programs make both
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
         - [ ] The overlap check for a list beside what lies in it, `f(ps, ps[0])`
+        - [ ] Decide first: may a list be moved out of a `mut` parameter, if it gets a new one before the end
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)
+        - [ ] Decide first: a function giving back one of its inputs when it is big, `biggest(a, b)`
     - [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first
-    - [ ] Tuple parts changed together, `r.low, r.high = r.high, r.low`, with `i, x[i] = 1, 2`'s decision
     - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
         - [ ] A maths built-in as a value taking a struct by its method, `apply(sqrt, d)` (maths.md)
+        - [ ] Decide: may a function change a variable it captured, and how the overlap rule sees it
 - [ ] Random numbers: the generator, its seed, fixing it in a test; researched, then decided (the user's choice, Dec 12 2026)
 - [ ] The milestone: the particle box in `examples/`, the leak report empty (heap.md)
 - [ ] Benchmark: the particle box in Caracal and in C++, both timed, so the speed gap is measured, not guessed
     - [ ] What overflow and index checks cost, whether they block vectorising, and which ones LLVM removes
+    - [ ] Decide, with sizes and times: a struct's fields in memory as written, or sorted to be smaller
     - [ ] Borrows marked `noalias` for LLVM, as Rust does, wherever the overlap rule promises no overlap
     - [ ] Our own `memcpy`, `memset` and maths functions timed against the C library's, tuned where they lag
     - [ ] Our allocator timed against mimalloc, in the benchmark only (building.md), and against Windows' `malloc`
@@ -511,6 +519,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Whether tiny lists' blocks show in the time; a `SmallList[T, 8]` only if they do (lists.md)
 - [ ] Threads and parallel loops, before `shared`, whose count they shape; researched first (the user's choice, Dec 12 2026)
 - [ ] `shared` and `weak`; arenas (memory.md)
+    - [ ] Decide first: what `shared` may change while two names hold one object
 - [ ] Text, all of it together (the user's choice, Dec 4 2026): written and built, printed beside numbers; researched first
 - [ ] Complex numbers and quaternions, small vectors and matrices for games; researched, then decided (DESIGN.md "Still open")
     - [ ] Defining `@`, with matrices
@@ -523,6 +532,7 @@ The top open step is the next one; a change of order is made here first (the use
 Milestone: a project of several files whose tests pass with `caracal test`.
 
 - [ ] A type's own cleanup at its block's end (memory.md), with the first type needing it (the user's choice, Dec 12 2026)
+    - [ ] Decide first: files and GPU handles, never copied; how cleanup is written; a `close()` that can fail
 - [ ] `try` and `raises`, `import`, `test` blocks, scripts against projects
 - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (interfaces.md)
 - [ ] `assert`, stopping with the call stack (errors.md, tests.md)
@@ -547,6 +557,7 @@ Milestone: the README's pendulum and the heat equation run, their speed measured
 Milestone: a running simulation picks up an edited function.
 
 - [ ] One JIT, the compiler's own (Mojo nearly lost its REPL to two); libraries cached compiled (Julia's lesson)
+- [ ] Decide first: a later cell using `a` after an earlier one's `b := a` moved it (DESIGN.md)
 
 ## Phase 8: Plotting
 

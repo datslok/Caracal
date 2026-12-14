@@ -1,0 +1,79 @@
+# Several places changed by one `=` (docs/design/tuples.md): each must be one that can change, once a line.
+Ball := struct
+    x: f64
+    v: f64
+xs: List[i64] = [1, 2]
+ball := Ball(1, 2)
+b := 0
+# message at 4: not-assignable: only a variable, or a part of one, can be changed (10)
+b, ball.x + 1 = 1, 2
+# message at 15: mismatched-types: `xs[0]` is an i64, but this is a decimal (3)
+b, xs[0] = 1, 2.5
+pair := (1, 2.5)
+# message at 4: mismatched-types: `xs[0]` is an i64, but `pair[1]` is an f64 (5)
+b, xs[0] = pair
+# message at 9: no-such-field: `Ball` has no field `size`; it has `x` and `v` (4)
+b, ball.size = 1, 2
+# message at 1: wrong-part-count: there are 2 places but 3 values (8)
+b, xs[1] = 1, 2, 3
+# message at 1: wrong-part-count: `pair` has 2 parts, so it unpacks into 2 places, not 3 (11)
+b, xs[1], _ = pair
+# message at 8: changed-twice: `xs[0]` changes twice on this line (5)
+xs[0], xs[0] = 1, 2
+# message at 8: changed-twice: `xs[b]` changes twice on this line (5)
+xs[b], xs[b] = 1, 2
+# message at 7: changed-twice: `ball.x` changes twice on this line: `ball.x` is part of `ball` (6)
+ball, ball.x = Ball(3, 4), 5
+# message at 9: changed-twice: `ball.x` changes twice on this line (6)
+ball.x, ball.x = 1, 2
+# message at 5: changed-twice: `xs` gets another list on this line, so `xs[0]` can't change on it too (5)
+xs, xs[0] = [3], 4
+ys := [5]
+# message at 5: used-after-move: `xs` is moved on this line, so `xs[0]` can't change on it too (5)
+# help: to keep both, write `xs.copy()`
+ys, xs[0] = xs, 1
+print(ys)
+for x in [1, 2]:
+    # message at 8: loop-variable-cant-change: `x` can't change here: the loop only looks at `[1, 2]` (1)
+    # help: copy it into a variable first, such as `changed := x`
+    b, x = 1, 2
+move(p: Ball) :=
+    # message at 5: parameter-cant-change: `p` is a parameter, which can't change (3)
+    # help: copy it into a variable first, such as `remaining := p`
+    # help: to change the caller's own, write `p: mut Ball`
+    # fix maybe: 25:9 (0) "mut "
+    # message at 10: parameter-cant-change: `p` is a parameter, which can't change (3)
+    # help: copy it into a variable first, such as `remaining := p`
+    # help: to change the caller's own, write `p: mut Ball`
+    # fix maybe: 25:9 (0) "mut "
+    p.x, p.v = p.v, p.x
+move(ball)
+rows := [[1], [2]]
+# message at 1: not-built-yet: changing a list inside a list beside others on one line isn't built yet (7)
+# message at 10: not-built-yet: changing a list inside a list beside others on one line isn't built yet (7)
+rows[0], rows[1] = rows[1], rows[0]
+# message at 4: not-built-yet: changing a list inside a list beside others on one line isn't built yet (7)
+b, rows[0] = 1, [3]
+balls := [ball]
+# message at 11: changed-twice: `balls[0].x` changes twice on this line: `balls[0].x` is part of `balls[0]` (10)
+balls[0], balls[0].x = ball, 3
+Ship := struct
+    points: List[i64]
+    fuel: f64
+ship := Ship([1], 3)
+other := Ship([2, 3], 4)
+# message at 8: used-after-move: `ship` is moved on this line, so `ship.fuel` can't change on it too (9)
+# help: to keep both, write `ship.copy()`
+other, ship.fuel = ship, 9
+const k := 1
+# message at 11: const-cant-change: `k` is a const, which can't change (1)
+b, xs[0], k = 1, 2, 3
+# message at 4: no-value: this call gives no value (8)
+b, print(1).x = 1, 2
+# Only `=` changes several, and only what exists.
+# message at 10: expected-equal: several variables change at once only with `=`, as in `a, b = b, a` (2)
+xs[0], b += 1, 2
+# message at 1: expected-name: `:=` defines new names, and this isn't one; `=` changes what already exists (2)
+xs[0], q := 1, 2
+# message at 9: expected-name: expected a name, `_` or brackets of them, as in `a, (b, _) := pair` (1)
+unread, 3 = 1, 2

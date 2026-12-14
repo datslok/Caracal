@@ -164,3 +164,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A hook refuses `git merge` and `git push` while any file is uncommitted, new files too: a mistake at 3, the user's go. A commit joined by `&&` before them passes, as a failed one stops the line; so do `merge --abort` and deleting a branch on GitHub.
 - It can't see a commit sent beside an edit another hook refused: the files are then clean, only less changed than meant. That part stays in MISTAKES.md, to be remembered.
 - Planted bugs caught: 6 of 6.
+
+### `change-places` (Dec 14 2026)
+
+- Planning the swap of big elements showed that no element or field could stand on the left of such a line at all, numbers included; so small values came first, and the roadmap's later line on tuple parts with them.
+- The user chose the old `i` in `i, xs[i] = 1, 99`, as Go, over Python's new one. It cost nothing to build: a position is worked out as the line is read, before any write.
+- Planted bugs caught: 8 of 8, after one was missed and got its test: the first value settling the list as decimals, the second then written as a whole number.
+- What could break a program is an element whose list the same line frees or moves away; both are refused. Two positions that meet only as it runs keep the last value.
+- `assignElement` and `replaceListElement` ended in the same lines twice; both and the new code now share `writeElement` and `checkElement`.
+- Known, older than this branch: a line that can't be read makes its names count as broken in the whole script, so other mistakes with them are told only once it is fixed.
+- The user asked why "Ownership's open questions" was still open with every line ticked: what was left stood only in DESIGN.md. Listed there first, then, as the user pointed out, moved each to the step that needs it: a step's place says when it is due.

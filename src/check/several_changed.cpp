@@ -9,9 +9,9 @@ using program::Op;
 using program::Type;
 
 /*
- * `a, b = b, a`: every value is worked out before any variable changes, so a swap swaps and `x, v = x + v, v - x`
- * takes both from the old values (the user's rule, docs/design/tuples.md). A written number takes its variable's
- * type, as in `h = 0.5`; brackets on the left take a tuple's parts, `_` none.
+ * `a, b = b, a` and `xs[i], xs[j] = xs[j], xs[i]`: every position and value is worked out before anything changes, so a
+ * swap swaps and `x, v = x + v, v - x` takes both from the old values (the user's rules, docs/design/tuples.md). A
+ * written number takes its variable's type, as in `h = 0.5`; brackets on the left take a tuple's parts, `_` none.
  */
 void BodyChecker::changeSeveral(std::uint32_t node) {
     statementReturns(false);
@@ -27,18 +27,33 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
             changeTo(line.targets[index], line.values[index], "", changes);
         }
     }
+    if (movedOnLine(changes)) {
+        return;
+    }
+    std::vector<std::optional<Place>> elementParts;
     for (const Change& change : changes) {
-        noteReplaced(change.place, change.span);
+        const base::Span span = change.target.span;
+        elementParts.push_back(change.element ? writeElement(change.target, *change.element, change.value)
+                                              : std::nullopt);
+        if (change.element) {
+            continue;
+        }
+        noteReplaced(change.place, span);
         writeTo(change.place, change.value);
-        noteChangedCopy(change.place.local, change.span);
+        noteChangedCopy(change.place.local, span);
         if (change.givesList) {
             const bool movedAway =
                 std::ranges::contains(changes, std::optional(change.place.local), &Change::movedFrom);
-            noteListGiven(change.place, change.span, movedAway);
+            noteListGiven(change.place, span, movedAway);
         }
     }
-    for (const Change& change : changes) {
-        checkChanged(change.place.local, change.place.path, false, change.span);
+    for (std::size_t index = 0; index < changes.size(); ++index) {
+        const Change& change = changes[index];
+        if (change.element) {
+            checkElement(change.target, *change.element, elementParts[index]);
+        } else {
+            checkChanged(change.place.local, change.place.path, false, change.target.span);
+        }
     }
 }
 
@@ -69,7 +84,13 @@ void BodyChecker::changeTo(std::uint32_t target, const Operand& value, const std
         return;
     }
     if (kind == parse::NodeKind::targetName) {
-        changeVariable(target, value, written, changes);
+        const base::NameId name = context.nameAt(target);
+        const bool namesConst = context.scopes.find(name).kind == BindingKind::constant;
+        changePlace(resolve(name, context.nodeSpan(target)), namesConst, value, written, changes);
+        return;
+    }
+    if (kind == parse::NodeKind::targetPlace) {
+        changePlace(targetPlaces.at(target), false, value, written, changes);
         return;
     }
     if (value.kind == OperandKind::error || !isValue(value)) {
@@ -91,31 +112,39 @@ void BodyChecker::changeTo(std::uint32_t target, const Operand& value, const std
     }
 }
 
-// A variable's new value, checked as `x = value` is, its type the variable's; a variable changed twice on one line is
-// reported, as the line would hide which value it keeps.
-void BodyChecker::changeVariable(std::uint32_t target, const Operand& value, const std::string& written,
-                                 std::vector<Change>& changes) {
-    const base::NameId name = context.nameAt(target);
-    const Operand variable = resolve(name, context.nodeSpan(target));
-    if (variable.kind == OperandKind::error) {
+// A variable's, element's or part's new value, checked as `x = value` is, its type the place's.
+void BodyChecker::changePlace(const Operand& named, bool namesConst, const Operand& value, const std::string& written,
+                              std::vector<Change>& changes) {
+    if (named.kind == OperandKind::error) {
         return;
     }
-    noteTarget(variable);
-    const std::expected<std::uint32_t, ErrorCause> local =
-        changeableLocal(variable, context.scopes.find(name).kind == BindingKind::constant);
-    if (!local || value.kind == OperandKind::error) {
+    Operand target = named;
+    noteTarget(target);
+    const std::optional<ElementPlace> element = elementPlace(target);
+    const std::expected<std::uint32_t, ErrorCause> local = changeableLocal(target, namesConst);
+    if (!local || value.kind == OperandKind::error || changedAlready(target, changes)) {
         return;
     }
-    const Place place = {.local = *local, .path = variable.placePath};
-    if (std::ranges::any_of(changes, [&](const Change& change) { return change.place == place; })) {
-        context.report(diagnostics::Kind::changedTwice, variable.span,
-                       std::format("`{}` changes twice on this line", context.names.text(name)));
-        return;
-    }
-    if (isListVariable(variable) || isListPart(variable)) {
-        if (const std::optional<GivenList> given = givenList(place, variable, value)) {
-            changes.push_back({.place = place,
-                               .span = variable.span,
+    const Place place = {.local = *local, .path = target.placePath};
+    if (element) {
+        // A value on the line may have settled its list since the position was read.
+        target.type = body().instructions[program::InstructionId{.value = target.id}].type;
+        const auto given = givenToWaiting(target, value);
+        if (!given) {
+            return;
+        }
+        if (*given) {
+            changes.push_back({.target = target, .element = element, .place = place, .value = **given});
+            return;
+        }
+        if (listNotBuiltYet(target, "changing ", " inside a list beside others on one line")) {
+            return;
+        }
+    } else if (isListVariable(target) || isListPart(target)) {
+        if (const std::optional<GivenList> given = givenList(place, target, value)) {
+            changes.push_back({.target = target,
+                               .element = std::nullopt,
+                               .place = place,
                                .value = given->value,
                                .givesList = true,
                                .movedFrom = given->movedFrom});
@@ -125,16 +154,71 @@ void BodyChecker::changeVariable(std::uint32_t target, const Operand& value, con
     if (!isValue(value)) {
         return;
     }
-    if (!meets(value, variable.type)) {
-        const std::string_view text = context.names.text(name);
+    if (!meets(value, target.type)) {
+        const std::string_view text = context.textOf(target.span);
         context.report(diagnostics::Kind::mismatchedTypes, value.span,
-                       written.empty() ? std::format("`{}` is {}, but this is {}", text, describe(variable.type),
+                       written.empty() ? std::format("`{}` is {}, but this is {}", text, describe(target.type),
                                                      describeOperand(value))
-                                       : std::format("`{}` is {}, but `{}` is {}", text, describe(variable.type),
-                                                     written, describe(value.type)));
+                                       : std::format("`{}` is {}, but `{}` is {}", text, describe(target.type), written,
+                                                     describe(value.type)));
         return;
     }
-    changes.push_back({.place = place, .span = variable.span, .value = widened(value, variable.type, value.span)});
+    changes.push_back(
+        {.target = target, .element = element, .place = place, .value = widened(value, target.type, value.span)});
+}
+
+// Whether the line changes it already, reported, as the line would hide which value it keeps. Two positions that only
+// the running program knows to be one element keep the last value. A list replaced may hold no other change: the old
+// one is freed before that is written.
+bool BodyChecker::changedAlready(const Operand& target, const std::vector<Change>& changes) {
+    const std::string_view name = context.textOf(target.span);
+    for (const Change& earlier : changes) {
+        if (meeting(earlier.target, target) == Meeting::always) {
+            const bool same = context.textOf(earlier.target.span) == name;
+            context.report(diagnostics::Kind::changedTwice, target.span,
+                           std::format("`{}` changes twice on this line{}", name,
+                                       same ? "" : ": " + sayMeeting(earlier.target, target)));
+            return true;
+        }
+        const ListPlace before = placeOfList(earlier.target).value();
+        const ListPlace now = placeOfList(target).value();
+        const bool holdsIt = earlier.givesList && mayHold(before, now);
+        const bool heldByIt = holdsList(target) && mayHold(now, before);
+        if (holdsIt || heldByIt) {
+            const std::string_view other = context.textOf(earlier.target.span);
+            context.report(diagnostics::Kind::changedTwice, target.span,
+                           std::format("`{}` gets another list on this line, so `{}` can't change on it too",
+                                       holdsIt ? other : name, holdsIt ? name : other));
+            return true;
+        }
+    }
+    return false;
+}
+
+// Whether a value on the line moves away the list that a place it changes lies in, reported: the change would land in
+// another variable's list.
+bool BodyChecker::movedOnLine(const std::vector<Change>& changes) {
+    for (const Change& change : changes) {
+        if (change.givesList) {
+            continue;
+        }
+        const ListPlace place = placeOfList(change.target).value();
+        const auto moved =
+            std::find_if(flowEvents.begin() + static_cast<std::ptrdiff_t>(std::min(lineEvents, flowEvents.size())),
+                         flowEvents.end(), [&](const FlowEvent& event) {
+                             return event.kind == FlowEvent::Kind::changes && event.by == FlowEvent::By::moved &&
+                                    mayHold(placeOfPart({.local = event.item, .path = event.path}), place);
+                         });
+        if (moved != flowEvents.end()) {
+            const std::string_view list = context.textOf(moved->span);
+            context.report(diagnostics::Kind::usedAfterMove, change.target.span,
+                           std::format("`{}` is moved on this line, so `{}` can't change on it too", list,
+                                       context.textOf(change.target.span)),
+                           {{.text = std::format("to keep both, write `{}.copy()`", list)}});
+            return true;
+        }
+    }
+    return false;
 }
 
 } // namespace check

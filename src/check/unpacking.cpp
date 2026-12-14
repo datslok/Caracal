@@ -43,14 +43,21 @@ BodyChecker::UnpackedLine BodyChecker::takeUnpackedLine(std::uint32_t node) {
     return line;
 }
 
+// What a message calls what the line gives values to.
+std::string_view BodyChecker::targetsWord(const std::vector<std::uint32_t>& targets) const {
+    const bool anyPlace = std::ranges::any_of(
+        targets, [this](std::uint32_t target) { return context.node(target).kind == parse::NodeKind::targetPlace; });
+    return anyPlace ? "places" : "names";
+}
+
 // Values without brackets: one for each name, else reported.
 std::expected<void, diagnostics::Reported> BodyChecker::sameCount(const UnpackedLine& line) {
     if (line.values.size() == line.targets.size()) {
         return {};
     }
-    return std::unexpected(
-        context.reportError(diagnostics::Kind::wrongPartCount, spanOfTargets(line.targets),
-                            std::format("there are {} names but {} values", line.targets.size(), line.values.size())));
+    return std::unexpected(context.reportError(diagnostics::Kind::wrongPartCount, spanOfTargets(line.targets),
+                                               std::format("there are {} {} but {} values", line.targets.size(),
+                                                           targetsWord(line.targets), line.values.size())));
 }
 
 // A tuple's parts, one for each name, else reported; `written` is how the tuple is written: `pair[1]`.
@@ -60,9 +67,10 @@ std::expected<void, diagnostics::Reported> BodyChecker::partsFit(const std::vect
     if (count == targets.size()) {
         return {};
     }
-    return std::unexpected(context.reportError(
-        diagnostics::Kind::wrongPartCount, spanOfTargets(targets),
-        std::format("`{}` has {} parts, so it unpacks into {} names, not {}", written, count, count, targets.size())));
+    return std::unexpected(
+        context.reportError(diagnostics::Kind::wrongPartCount, spanOfTargets(targets),
+                            std::format("`{}` has {} parts, so it unpacks into {} {}, not {}", written, count, count,
+                                        targetsWord(targets), targets.size())));
 }
 
 // The value as a tuple to take parts from; anything else is reported, unless already.

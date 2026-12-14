@@ -67,7 +67,7 @@ It has three jobs, and every decision is weighed against all three:
 
 To decide, roughly in this order:
 
-- **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), in phase 4, with these holes found in the decided rules (Dec 8 2026):
+- **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), each on the roadmap at the step that needs it, with these holes found in the decided rules (Dec 8 2026):
   - "Big" is defined by lists, dictionaries, sets and text, so a struct holding only a file handle would be copied silently and closed twice; `shared` fields, functions that own what they captured, tuples holding lists and large fixed-size arrays aren't placed
   - `biggest(a, b) := if a > b then a else b` gives back a borrow when `a` and `b` are text
   - The `mut` overlap rule covers one call's parameters only: not what a function value captured, two `shared` names of one object, a window beside its list, or `f(a, grow(a))`; with LLVM's `noalias` each would be a wrong program
@@ -89,7 +89,7 @@ To decide, roughly in this order:
 - Complex numbers and quaternions (the user's ask, Dec 4 2026): their notation (`3 + 4i` clashes with `i` the loop variable; Julia writes `im`, Python `4j`), types, `f32` forms for games, their maths and powers; small vectors and matrices (`vec3`, `mat4`) beside them. A real `^` stays real: `(-8.0)^(1/3)` is `nan`, a complex base asks for a complex root (Julia's way); phase 4, researched first
 - Formatting a printed number: asking for an exponent ([numbers](design/numbers.md)), numbers inside text, with text in phase 4; "easy" (the user's ask, Dec 2 2026)
 - `->` between true or false and numbers (`(a < b) -> i64`, `n -> bool`): C and Python allow it, Rust only bool to number *(from memory)*; until decided it is `cant-convert`
-- `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); and which `i` picks the slot in `i, x[i] = 1, 2`; phase 4, with sorting, lists and arrays
+- `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); phase 4, with sorting, lists and arrays
 - Whether an empty slice still checks its ends lie inside the array (`u[7 .. 6]` on five elements): Python never checks a slice's ends, Julia lets any empty one through *(from memory)*; phase 4, with lists ([intervals](design/intervals.md))
 - A warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out; phase 5, with projects
 - Smaller ones kept in their topic files: a "nothing" value ([names](design/names.md)); the GPU call's spelling ([building](design/building.md))

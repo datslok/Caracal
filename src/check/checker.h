@@ -999,8 +999,10 @@ private:
     };
     // What an `=` of several changes and its new value, written once every value is worked out.
     struct Change {
+        Operand target;
+        // A list's element, or a part of one; else the place of a variable or its part.
+        std::optional<ElementPlace> element;
         Place place;
-        base::Span span;
         program::InstructionId value;
         // A variable's or part's holding lists, and the variable its new value was moved out of, if any.
         bool givesList = false;
@@ -1098,6 +1100,10 @@ private:
     std::span<const std::uint32_t> pathAt(std::uint32_t start) const;
     std::expected<std::uint32_t, ErrorCause> listToChange(const Operand& list, base::Span call);
     void replaceListElement(std::uint32_t node, const Operand& target, const ElementPlace& place, Operand value);
+    std::expected<std::optional<program::InstructionId>, ErrorCause> givenToWaiting(Operand& element,
+                                                                                    const Operand& value);
+    std::optional<Place> writeElement(const Operand& target, const ElementPlace& place, program::InstructionId stored);
+    void checkElement(const Operand& target, const ElementPlace& place, const std::optional<Place>& part);
     void assignElement(std::uint32_t node, const Operand& target, const ElementPlace& place, const Operand& value);
     // `changer` is the function a call gives the target to, as a `mut` argument; empty for a line changing it itself.
     std::expected<std::uint32_t, ErrorCause> changeableLocal(const Operand& target, bool namesConst,
@@ -1612,8 +1618,11 @@ private:
     void changeInto(const std::vector<std::uint32_t>& targets, program::InstructionId whole, program::Type type,
                     const std::string& written, std::vector<Change>& changes);
     void changeTo(std::uint32_t target, const Operand& value, const std::string& written, std::vector<Change>& changes);
-    void changeVariable(std::uint32_t target, const Operand& value, const std::string& written,
-                        std::vector<Change>& changes);
+    void changePlace(const Operand& target, bool namesConst, const Operand& value, const std::string& written,
+                     std::vector<Change>& changes);
+    bool changedAlready(const Operand& target, const std::vector<Change>& changes);
+    bool movedOnLine(const std::vector<Change>& changes);
+    std::string_view targetsWord(const std::vector<std::uint32_t>& targets) const;
     std::vector<std::uint32_t> subtreeRoots(std::uint32_t first, std::uint32_t end) const;
     base::Span spanOfTargets(const std::vector<std::uint32_t>& targets) const;
     // Why a value of this type can't be printed yet, or nothing if it can.
@@ -1791,6 +1800,9 @@ private:
     std::map<std::uint32_t, Operand> loopedOver = {};
     // The range's `[ ]` read to change what they give, by node, sorted.
     std::vector<std::pair<std::uint32_t, ElementUse>> changedElements;
+    // The places the line's `=` changes among several, by their `targetPlace`; and the flow events before the line.
+    std::map<std::uint32_t, Operand> targetPlaces;
+    std::size_t lineEvents = 0;
     std::uint32_t loopDepth = 0;
     // A function whose return type is left out: what its returns have shown so far.
     std::optional<program::Type> returnType;
