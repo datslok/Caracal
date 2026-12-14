@@ -542,7 +542,13 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: a list may be moved out of a `mut` parameter that gets a new one (parameters.md): `list-parameters`
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)
         - [x] Decided: a function may give back a big input, as a look (returned-lists.md): `returned-lists`
-        - [ ] Decide: whether its first line must say that it gives back a look
+        - [x] Decided: a written return type says when it is a look, `-> look List[f64]` (returned-lists.md)
+        - [ ] A new list given back, `makeRow(n)`, by functions, methods and operators; freed by the caller
+        - [ ] A struct or tuple holding lists given back
+        - [ ] An input given back as a look, worked out; its inputs held until the look's last use
+            - [ ] Decide first: an input given back on one path, a new list on another
+        - [ ] `-> look List[f64]` written, in interfaces too; `look` a keyword (names.md, the syntax sheet)
+        - [ ] `keep` on a parameter, stored or given back (parameters.md)
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements
         - [ ] Decide first: the overlap rule for a window beside its list
