@@ -213,3 +213,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A large struct read before such a call was copied already: a change through a list's address counts as one anywhere in the list.
 - The caller trusts only the function's first line, as for `keep`. A loop calling a function that never grows the list is refused too; its message says "may change".
 - A list and a part of it are told by their types, which always differ; two of one type are compared as any two places.
+
+### `changed-before-kept` (Dec 14 2026)
+
+- `pair := (xs, grow(xs))` gave the changed list in silence, while `show(xs, grow(xs))` was an error. One check in `mayOwn`, which every way of putting a list in something goes through, made them one rule.
