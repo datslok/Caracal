@@ -530,8 +530,11 @@ The top open step is the next one; a change of order is made here first (the use
         - [ ] Decide first: the overlap rule for a window beside its list
         - [ ] Decide: a function giving back a window into its input, `row(grid, i)`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
+        - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
         - [ ] Decide: the function comparing two tuples whatever their names, its name, nested ones (tuples.md)
+    - [ ] Two lists joined, and a list of n equal values: Python's `xs + ys` and `[0] * n`, as `+` and `*` are maths
+        - [ ] Decide first: how each is written, such as numpy's `concatenate` and `zeros` (arrays.md)
     - [ ] Trees, a `Node` holding a `List[Node]`; freeing a very deep one researched first
     - [ ] Intervals and ranges, each decided when first needed: length, equality, printing, indexing, decimal steps
     - [ ] Functions as values, the rest of the open questions (FUNCTION_VALUES.md); another function in a variable
@@ -603,6 +606,7 @@ Milestone: the README's pendulum and the heat equation run, their speed measured
 - [ ] The order `sum` adds in: strict, fixed lanes or free; researched, then decided (the user's choice, Dec 12 2026)
 - [ ] Whole-array maths, broadcasting, fusion and its three rules, `@`
     - [ ] Decide first: the grid `d[i, j]`, its type's name and how it prints (lists.md, list-printing.md)
+    - [ ] Decide first: a list given to a blank, `double[T: Numeric](x: T)`: per element, or whole as `T` (arrays.md)
     - [ ] Decide first: large arrays of a fixed size, whether there are any, and if so moved or copied (memory.md)
     - [ ] Decide: a decimal range by its number of points, numpy's `linspace` (arrays.md)
     - [ ] Decide: a pipe, `data |> clip(0, 1) |> smooth(3)`, once real chains show the need
