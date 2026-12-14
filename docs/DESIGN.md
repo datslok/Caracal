@@ -122,6 +122,9 @@ Those marked † come from an outside review of the roadmap, each researched at 
 - *Arrays:* † the order `sum` adds an array in: left to right, in lanes of a fixed order (repeats exactly, but its last digits may differ from left to right's), or free
 - *Arrays:* † where linear algebra, FFT and ODE solvers come from: our own, calling C (LAPACK), or the Python bridge
 - *Plotting:* † reading CSV and perhaps `.npy` files before it
+- *Plotting:* how a function of the system, such as Windows' for opening a window, is declared and called from Caracal, and what the compiler can check
+- *Plotting:* whether the processor or the graphics card works out the pixels, for millions of points live ([plotting](design/plotting.md))
+- *Plotting:* text on the axes: letters drawn by us from a font, or by Windows
 - *Standard library:* calling C: how Caracal calls a C library such as NVIDIA's Vulkan driver, which ClowderOS's apps and compositor need, while its own library stays free of C; by phase 10
 - *Dictionaries:* whether every struct hashes by itself, as it compares and prints ([research](research/STRUCTS.md))
 - *Units of measure:* new units, units in parameter types, angles ([numbers](design/numbers.md))

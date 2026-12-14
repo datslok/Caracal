@@ -664,6 +664,14 @@ Milestone: a running simulation picks up an edited function.
 Milestone: the pendulum plotted live while it swings.
 
 - [ ] First, reading CSV and perhaps `.npy` files, so plots show real data; researched first (the user's choice, Dec 12 2026)
+- [ ] Calling the system's own functions from Caracal, Windows' first (moved from phase 10, Dec 14 2026)
+    - [ ] Decide first, researched: how such a function is declared and called, and what the compiler can check
+- [ ] A window of our own, asked of Windows directly: opened, drawn to, its mouse and keys read; researched first
+- [ ] Drawing in Caracal: smooth lines, points, filled shapes, colours; saved as images
+    - [ ] Decide first, researched: every pixel by the processor, or by the graphics card, for millions of points live
+- [ ] Text on the axes
+    - [ ] Decide first, researched: letters drawn by us from a font, or by Windows
+- [ ] The plots: lines, scatter, histograms, heatmaps, redrawn while a simulation runs (plotting.md)
 - [ ] After it: maths animations inspired by 3Blue1Brown's and by Jupyter notebooks; researched, then decided (plotting.md)
 
 ## Phase 9: Learn website
@@ -676,7 +684,7 @@ Milestone: the lessons as web pages, w3schools-style, with "Try it yourself" run
 
 Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 
-- [ ] Calling C researched and decided first: Vulkan through NVIDIA's driver, for ClowderOS's apps and compositor
+- [ ] Calling C libraries, researched and decided first: Vulkan (NVIDIA's driver), for ClowderOS's apps and compositor
 - [ ] The rest of files; dictionaries, sets (syntax.md); Linux system calls; ClowderOS
     - [ ] Decide first: hashing a struct by itself, for dictionary keys (STRUCTS.md)
 - [ ] The call stack's walker on Linux and ClowderOS: `.eh_frame` read by us, or frame pointers; researched first
