@@ -552,7 +552,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Handed over whole; written numbers and `Stack()` waiting for what another `return` says
             - [x] The random programs make them
         - [ ] An input given back as a look, worked out; its inputs held until the look's last use
-            - [ ] Decide first: an input given back on one path, a new list on another
+            - [x] Decided: an input on one path, a new list on another, is a look too (returned-lists.md)
         - [ ] `-> look List[f64]` written, in interfaces too; `look` a keyword (names.md, the syntax sheet)
         - [ ] `keep` on a parameter, stored or given back (parameters.md)
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step

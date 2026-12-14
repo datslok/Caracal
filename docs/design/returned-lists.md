@@ -14,6 +14,17 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   ```
 
   Both lists can't change size until `best`'s last use, as the compiler can't know which was picked. A list of your own is `longest(monday, tuesday).copy()`. **Why:** it is what `row := grid[0]` does, reading being the common case and costing nothing, and the same `if` written without a function. It loosens "a borrow never outlives the function it's made in" for what the caller gave. Weighed: an error until the function says `.copy()`, so a list from a function is always yours to change, but a copy paid even to read (Swift's way); a silent copy was out, as big values are [never copied so](memory.md).
+- **An input on one path and a new list on another is a look too (the user's choice, Dec 14 2026):**
+
+  ```
+  orZero(xs) := if len(xs) > 0 then xs else [0.0]
+
+  best := orZero(speeds)      # speeds itself, or a new [0.0]
+  print(best)                 # fine
+  best.append(5.0)            # error: best may be speeds
+  ```
+
+  To change it, `best := orZero(speeds).copy()`. **Why:** reading is the common case and copies nothing, and it is what a long `if` does outside a function, "this row, or a default" ([memory](memory.md)). Weighed: an error inside `orZero` until it says `xs.copy()`, the result then always yours to change, but the whole list copied even to read it.
 - **Rule (the user's, Dec 14 2026): a written return type says when the result is a look,** `-> look List[f64]`; with no type written, the compiler works it out:
 
   ```
