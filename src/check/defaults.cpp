@@ -230,7 +230,8 @@ void BodyChecker::takeDefault(std::size_t parameter) {
     const base::NameId name = info->parameterNames[parameter];
     const auto fail = [&](ErrorCause cause) { defaultFailed = defaultFailed.value_or(cause); };
     std::optional<Type> declared = info->parameterTypes[parameter];
-    const bool isEmpty = isEmptyList(value) && declared && context.program.types.isList(*declared);
+    const std::optional<Type> written = declared ? declared : info->parameterPatterns[parameter];
+    const bool isEmpty = isEmptyList(value) && written && context.program.types.isList(*written);
     if (const std::expected<void, ErrorCause> isOne = isEmpty ? std::expected<void, ErrorCause>{} : isValue(value);
         !isOne) {
         fail(isOne.error());

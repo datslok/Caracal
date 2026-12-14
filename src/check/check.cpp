@@ -593,6 +593,14 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
             }
             type = read ? *read : context.brokenTypes.make(read.error());
         }
+        if (info.builds && context.listsBlank(info, *type)) {
+            const std::uint32_t begin = shape.subtreeBegin(annotation - 1);
+            const diagnostics::Reported told = context.reportError(
+                diagnostics::Kind::notBuiltYet, joined(context.nodeSpan(begin), context.nodeSpan(annotation - 1)),
+                "a struct holding a list of a blank's type isn't built yet");
+            info.breakSignature(told);
+            type = context.brokenTypes.make(told);
+        }
         pattern = context.holdsBlank(info, *type) ? type : std::nullopt;
         type = pattern ? std::nullopt : type;
     }

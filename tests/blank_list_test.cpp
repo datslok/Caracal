@@ -214,3 +214,61 @@ print(pair + xs, Pair(0.5, 1) + [2.5, 1], Pair(2.0, 1) * [3, 1])
 Pair(first = 5, second = 10) Pair(first = 3.0, second = 2.0) 6.0
 )");
 }
+
+// A default given or left out, beside a list: left out, it says what `T` is where the list is empty, as if written.
+TEST(blankListBesideADefault) {
+    CHECK_EQUAL(outputAtEveryLimit("blankListDefault", R"(Whole := interface
+    writtenWhole -> ThisType
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+fill[T: Whole](xs: mut List[T], value: T = 0) := xs.append(value)
+sumFrom[T: Whole](xs: List[T], start: T = 1) -> T :=
+    added := start
+    for x in xs:
+        added += x
+    return added
+
+bytes: List[u8] = [1, 2]
+fill(bytes)
+print(bytes, sumFrom(bytes), sumFrom([0.5]), sumFrom([], 4), sumFrom([]), sumFrom([], 2.5))
+waits := []
+fill(waits)
+fill(waits)
+print(waits)
+)"),
+                R"([1, 2, 0] 4 1.5 4 1 2.5
+[0, 0]
+)");
+}
+
+// What a call may do with any list: trade two, change each element, take what an `if` picks.
+TEST(blankListTradedPickedAndLoopedOver) {
+    CHECK_EQUAL(outputAtEveryLimit("blankListTraded", R"(trade[T](a: mut List[T], b: mut List[T]) :=
+    a, b = b, a
+each[T](xs: mut List[T], f: T -> T) :=
+    for x in mut xs:
+        x = f(x)
+show[T](xs: List[T], x: T) := print(xs, x)
+
+n := 3
+one := [1]
+other := []
+trade(one, other)
+print(one, other)
+grid := [[1], [2, 3]]
+at := n - 2
+trade(grid[0], grid[at])
+show(grid, [5])
+show(if n > 2 then grid[0] else [7], 4)
+waits := [1, 2]
+each(waits, x => x * 2)
+print(waits)
+show([(n, 0.5), (0.5, 1)], (1, 2))
+)"),
+                R"([] [1]
+[[2, 3], [1]] [5]
+[2, 3] 4
+[2, 4]
+[(3.0, 0.5), (0.5, 1.0)] (1.0, 2.0)
+)");
+}

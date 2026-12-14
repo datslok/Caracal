@@ -87,7 +87,7 @@ class Maker:
             with self.block("if n == 4:"):
                 self.put("return grow(xs, n + 2)")
             self.put("return len(xs)")
-        with self.block("addAll(xs: mut List[i64], ys: List[i64]) :=", "def addAll(xs, ys):"):
+        with self.block("addAll[T](xs: mut List[T], ys: List[T]) :=", "def addAll(xs, ys):"):
             with self.block("for y in ys:"):
                 self.put("xs.append(y)")
         # Python can't change a caller's number, so what this one does is written out at its calls.

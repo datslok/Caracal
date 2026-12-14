@@ -528,10 +528,6 @@ TypeRead Context::boxType(program::BuiltKind kind, base::Span labelSpan, const s
                         std::format("a {}'s label is a type, {}", isList ? "list" : "box", example)));
     }
     if (isList) {
-        if (isPlaceholder(*part.type)) {
-            return std::unexpected(
-                reportError(diagnostics::Kind::notBuiltYet, part.span, "a list of a blank's type isn't built yet"));
-        }
         if (const std::optional<std::string> why = notListedYet(program.types, *part.type)) {
             return std::unexpected(reportError(diagnostics::Kind::notBuiltYet, part.span, *why));
         }

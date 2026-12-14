@@ -251,3 +251,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The random programs found one line unlike Python, `s.points.append(s.load(5))` where `load` replaces the ship: Python adds to the list that is gone. The twin was rewritten, the rule kept.
 - 1000 random programs alike, with whole ships and tuples given to functions and methods. Planted bugs caught: 11 of 11.
 - Tests 11 more, and two message files.
+
+### `blank-lists` (Dec 14 2026)
+
+- Split in two on reading the code: a function's parameter needs only `T` worked out, while a struct's field also brings `Stack()`, whose `T` nothing says, and trees through a blank, `Stack[Node]` inside `Node`.
+- A list still waiting for its type is asked about as if it were written in the call, so one set of rules serves both.
+- An empty list is the first argument that says nothing of its `T`; until now every given one did. Trying `fill([])` showed it refused what the rule on defaults allows, a left-out default saying what `T` is; fixed, with a test.
+- Found on the way: `xs: List[(f64, f64)]` refused `[(n, 0.5), (0.5, 1)]` with `n` whole, though the same list alone is fine.
+- 300 random programs alike, their `addAll` now one for any `T`. Planted bugs caught: 11 of 12; the twelfth, an empty list's `T` left unknown, crashed the test program instead.
+- Tests 9 more, and a message file.

@@ -514,7 +514,9 @@ bool BodyChecker::fits(const Operand& operand, Type type) const {
             return false;
         }
         const Type element = context.program.types.shape(type).element;
-        return std::ranges::all_of(operand.writtenParts, [&](const Operand& part) { return fits(part, element); });
+        // Alone it may hold what a given type doesn't take, `(n, 0.5)` beside `(0.5, 1)`.
+        return operand.type == type ||
+               std::ranges::all_of(operand.writtenParts, [&](const Operand& part) { return fits(part, element); });
     }
     default:
         return context.fitsExceptNames(operand.type, type);
@@ -1841,6 +1843,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return Operand::broken(failed != arguments.values.end() ? causeOf(*failed)
                                                                 : reportCallInConst(callSpan, callee.span));
     }
+    if (!called.brokenSignature) {
+        settleBlankLists(called, arguments);
+    }
     // The first mistake's cause; every argument's mistake is told.
     std::optional<ErrorCause> broken = called.brokenSignature;
     const auto note = [&](ErrorCause cause) { broken = broken.value_or(cause); };
@@ -1855,7 +1860,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         }
         Operand& argument = arguments.values[next++];
         const std::optional<Type> parameterType = called.parameterTypes[index];
-        const bool isEmpty = isEmptyList(argument) && parameterType && context.program.types.isList(*parameterType);
+        const std::optional<Type> written = parameterType ? parameterType : called.parameterPatterns[index];
+        const bool isEmpty = isEmptyList(argument) && written && context.program.types.isList(*written);
         // A field keeps what it is given; a filler hands on what its call gave it.
         const bool keeps = called.builds && !filledCalled;
         if (const std::expected<void, ErrorCause> value =
