@@ -527,7 +527,12 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] In a function's, a method's and an operator's parameter, alone or inside another type: `blank-lists`
                 - [x] Tests: the runs, on the checked heap; the messages; the random programs
                 - [x] Fix: `print([(n, 0.5), (0.5, 1)])` with `n` whole crashed the compiler
-            - [ ] In a struct's field, `Stack[T]` holding `items: List[T]`; `Stack()`, trees through a blank
+            - [ ] In a struct's field, `Stack[T]` holding `items: List[T]`
+                - [x] Decided: `Stack()` waits for its type, as `[]` does (structs.md)
+                - [ ] Where its type is said, `Stack([1, 2])` or `Stack[f64]()`: `list-in-blank-struct`
+                    - [ ] Tests: the runs, on the checked heap; the messages; the random programs
+                    - [ ] Holding its own kind through a blank, `Stack[Node]` in `Node`: told as not built yet
+                - [ ] `Stack()` and `Stack([])` alone, waiting for the first use that says it, `s.push(1.5)`
         - [x] Decided: `f(a, grow(a))` is an error for a big `a`, as `f` reads it first (parameters.md): `list-parameters`
         - [x] Decided: a list may be moved out of a `mut` parameter that gets a new one (parameters.md): `list-parameters`
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)

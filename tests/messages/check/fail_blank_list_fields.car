@@ -1,0 +1,53 @@
+# A struct's field that is a list of its blank's type, `items: List[T]` (docs/design/structs.md): what nothing says, and what a `T` can't do.
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Stack[T] := struct
+    items: List[T] = []
+
+    push(self: mut, x: T) := self.items.append(x)
+    total(self) -> T where T: Adds := self.items[0] + self.items[last]
+    sum(self) := self.items[0] + self.items[last]
+    zero(self: mut) := self.items.append(0)
+
+Table[K, V] := struct
+    keys: List[K]
+    values: List[V] = []
+
+Filled[T] := struct
+    items: List[T] = [1]
+
+size(s: Stack) := len(s.items)
+show(x) := print(x)
+
+# Nothing says what `T` is.
+empty := Stack()
+alsoEmpty := Stack([])
+print(Stack())
+show(Stack())
+size(Stack())
+Stack().push(1)
+table := Table([1])
+keyless := Table([], [1])
+print(Stack() == Stack())
+many := [Stack()]
+pair := (Stack(), 1)
+pick := if true then Stack() else Stack()
+
+# One type for each `T`, and a list that never changes its own.
+wholes := [1, 2]
+halves: Stack[f64] = Stack(wholes)
+mixed := Stack([1, true])
+single := Stack(3)
+s := Stack([1])
+s.push(2.5)
+s = Stack([2.5])
+flags := Stack([true])
+flags.total()
+
+# Holding its own kind, through a blank.
+Node := struct
+    kids: Stack[Node]
+Growing[T] := struct
+    items: List[T]
+    more: List[Growing[(T, T)]]
