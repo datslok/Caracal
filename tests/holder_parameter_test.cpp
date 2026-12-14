@@ -94,6 +94,10 @@ storePoints(ship: mut Ship, log: mut List[List[i64]]) :=
     log.append(ship.points)
     ship.points = [ship.id]
 
+remake(ship: mut Ship) -> i64 :=
+    ship = Ship(8, [8])
+    return 5
+
 a, b := Ship(1, [1]), Ship(2, [2, 2])
 swapPoints(a, b)
 print(a, b)
@@ -113,6 +117,8 @@ swapShips(fleet[0], fleet[1])
 store(fleet[1], log)
 renew(fleet[0])
 print(fleet, len(log))
+b.points.append(remake(b))
+print(b)
 )"),
                 R"(Ship(id = 1, points = [2, 2]) Ship(id = 2, points = [1])
 Ship(id = 2, points = [1]) Ship(id = 1, points = [2, 2])
@@ -120,6 +126,7 @@ Ship(id = 0, points = []) Ship(id = 1, points = [1]) [[0], [2, 2]]
 [Ship(id = 5, points = []), Ship(id = 2, points = [1])]
 Ship(id = 9, points = [9, 9]) Ship(id = 1, points = [])
 [Ship(id = 9, points = [9, 9]), Ship(id = 0, points = [])] 3
+Ship(id = 8, points = [8, 5])
 )");
 }
 

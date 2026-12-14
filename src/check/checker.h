@@ -490,6 +490,8 @@ struct Operand {
     // inside the list, `xs[0]`, is then no place to change any more (`placeLost`).
     std::optional<base::Span> resizedBy = std::nullopt;
     bool placeLost = false;
+    // What was resized is a list, not a struct or tuple holding some.
+    bool resizedIsList = true;
     // A callee called through a value with a written type: what the call must give.
     std::optional<program::Type> gives = std::nullopt;
     // An error's cause: the receipt of the message that made it, or unknown, so it can't be silent without one
@@ -568,6 +570,12 @@ struct ListPlace {
         return variable == other.variable && startsWith(other.path, path);
     }
 
+    // The same, with no list in between: the other lies among this one's own numbers, not in a block of a list's.
+    bool holdsByItself(const ListPlace& other) const {
+        return holds(other) && std::ranges::find(other.path.begin() + static_cast<std::ptrdiff_t>(path.size()),
+                                                 other.path.end(), anElement) == other.path.end();
+    }
+
     // Whether `path` begins with all of `start`.
     static bool startsWith(std::span<const std::uint32_t> path, std::span<const std::uint32_t> start) {
         return start.size() <= path.size() && std::ranges::equal(start, path.first(start.size()));
@@ -632,6 +640,8 @@ struct FlowEvent {
     bool inside = false;
     // The function the list is given to.
     std::string function = "";
+    // What is given or moved is a list, not a struct or tuple holding some.
+    bool isList = true;
     MovedInto into = MovedInto::definition;
     // Named before the move on its line, and read after it.
     bool sameLine = false;
@@ -1284,15 +1294,13 @@ private:
                                               std::string_view after = "");
     bool holdsList(const Operand& value) const;
     // list_arguments.cpp: lists a call only looks at, and what it may not change meanwhile.
-    std::optional<ErrorCause> listArgumentNotBuiltYet(const Operand& argument, bool isReceiver, bool changes);
     std::optional<ErrorCause> settleArgument(Operand& argument, std::optional<program::Type> wanted);
     diagnostics::Help copyOfLookedAt(std::string_view why, const Operand& list);
     Meeting lyingInList(const Operand& changed, const Operand& list);
     std::expected<std::vector<ApartPair>, ErrorCause> listsLookedAtApart(const FunctionInfo& called,
                                                                          const OrderedArguments& arguments);
     void noteListsChangedUnread(const OrderedArguments& arguments, const FunctionInfo& called);
-    std::optional<ErrorCause> mayLook(Operand& argument, std::optional<program::Type> wanted, bool isReceiver,
-                                      bool changes);
+    std::optional<ErrorCause> mayLook(Operand& argument, std::optional<program::Type> wanted, bool changes);
     void noteChangedUnread(Operand& waiting, const Operand& changed);
     std::optional<ErrorCause> refuseChangedUnread(const Operand& list);
     diagnostics::Reported reportResized(const Operand& lookedUp);
@@ -1300,7 +1308,7 @@ private:
                                                        const Operand& part, std::vector<diagnostics::Help> help);
     Operand named(const Operand& value);
     Operand whereItLies(const Operand& value);
-    bool mayBe(const ListPlace& one, const ListPlace& other);
+    bool liesByItself(const ListPlace& whole, const ListPlace& part);
     std::optional<Operand> listAround(const Operand& part);
     Operand outTo(const ListPlace& whole, const Operand& part);
     void checkPartApart(const ApartPair& pair, const std::vector<Operand>& passed,
@@ -1638,7 +1646,8 @@ private:
     void noteTarget(const Operand& target);
     void noteChangedCopy(std::uint32_t local, base::Span span);
     void noteResized(std::uint32_t list, base::Span span);
-    void cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Span span, std::string_view function = "");
+    void cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Span span, std::string_view function = "",
+                      bool isList = true);
     void noteReplaced(const Place& replaced, base::Span span);
     void noteCopy(std::uint32_t local, const Operand& value);
     void checkLooks();

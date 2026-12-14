@@ -241,3 +241,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - LLVM drops the check in a loop over rows that skips `i == j`, as it did for two elements; a test looks for its message in the built program.
 - 1000 random programs alike, with two new calls among them. Planted bugs caught: 9 of 9; a tenth, giving the check a list's numbers for its address, crashed the test program instead.
 - Tests 8 more, and two message files.
+
+### `structs-with-lists-passed` (Dec 14 2026)
+
+- Most of it was already there: lowering, freeing and the checks ask "does it hold a list?", not "is it a list?", so taking the refusal out made the first program run.
+- What was missing is one distinction: a struct's own fields stay where they are when its lists grow, the lists' elements don't. Without it `ship.id = ship.grow()` was refused, and a name for `ship.at` cut off by any call.
+- Two ships compared while running needed the walk outwards to stop at a field, `fleet[j].points`, not only at a list as deep. Where an `if` picked the part, every place it may be must lie so, or each branch is followed by itself: a field in one branch and an element in the other.
+- Found by reading the messages: a whole struct moved out was told to take `ship = []`.
+- The random programs found one line unlike Python, `s.points.append(s.load(5))` where `load` replaces the ship: Python adds to the list that is gone. The twin was rewritten, the rule kept.
+- 1000 random programs alike, with whole ships and tuples given to functions and methods. Planted bugs caught: 11 of 11.
+- Tests 11 more, and two message files.

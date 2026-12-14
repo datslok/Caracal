@@ -196,12 +196,16 @@ void BodyChecker::noteResized(std::uint32_t list, base::Span span) {
 // The list, or the value holding some, changes size, is replaced or moved: no look at what lies inside it may be used
 // after, nor, once moved, at itself. One inside another list of the same kind neither, as which of them it is isn't
 // known.
-void BodyChecker::cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Span span, std::string_view function) {
+void BodyChecker::cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Span span, std::string_view function,
+                               bool isList) {
     for (const std::uint32_t look : openLooks) {
         const ListPlace lies = placeOfPart(looks.at(look));
         const bool cuts = std::ranges::any_of(everyPlace(list), [&](const ListPlace& changed) {
             return std::ranges::any_of(everyPlace(lies), [&](const ListPlace& one) {
-                return changed.holds(one) && (by == FlowEvent::By::holderMoved || one != changed);
+                // A function changes what it is given where it lies, so only a look into a list's block is lost.
+                return by == FlowEvent::By::given
+                           ? changed.holds(one) && !changed.holdsByItself(one)
+                           : changed.holds(one) && (by == FlowEvent::By::holderMoved || one != changed);
             });
         });
         if (cuts) {
@@ -212,7 +216,8 @@ void BodyChecker::cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Sp
                                   .by = by,
                                   .name = nameOfPlace(list),
                                   .inside = list.inList(),
-                                  .function = std::string(function)});
+                                  .function = std::string(function),
+                                  .isList = isList});
         }
     }
 }
@@ -405,6 +410,13 @@ void BodyChecker::reportLookedInto(const FlowEvent& change, const FlowEvent& use
     const std::string used = use.start.value < change.span.start.value
                                  ? std::format("`{}` is used again on line {}, in the loop's next round", look, line)
                                  : std::format("`{}` is used on line {}", look, line);
+    if (change.by == FlowEvent::By::given && !change.isList) {
+        context.report(diagnostics::Kind::lookedInto, change.span,
+                       std::format("`{}` still looks into `{}`, and `{}` may change the lists in it here; {}", look,
+                                   change.name, change.function, used),
+                       {{.text = std::format("do this after the last use of `{}`", look)}});
+        return;
+    }
     if (change.by == FlowEvent::By::given) {
         context.report(diagnostics::Kind::lookedInto, change.span,
                        std::format("`{}` still looks into {}`{}`, and `{}` may change the size of {} here; {}", look,

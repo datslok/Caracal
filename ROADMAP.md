@@ -520,9 +520,9 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: the runs, on the checked heap; the messages; the random programs
             - [x] The overlap check where only the run tells, `f(grid[i], grid[j][0])`: `rows-apart-while-running`
                 - [x] Tests: the runs, by position, look, loop and `if`; the messages; the random programs
-        - [ ] Structs and tuples holding lists, passed and with methods: `structs-with-lists-passed`
+        - [x] Structs and tuples holding lists, passed and with methods: `structs-with-lists-passed`
             - [x] Tests: the runs, on the checked heap; the messages; the random programs
-            - [ ] Looked at and changed, by functions and methods; beside a part of itself; its fields still there after
+            - [x] Looked at and changed, by functions and methods; beside a part of itself; its fields still there after
         - [ ] A list of a blank's type, `mean[T](xs: List[T])`
         - [x] Decided: `f(a, grow(a))` is an error for a big `a`, as `f` reads it first (parameters.md): `list-parameters`
         - [x] Decided: a list may be moved out of a `mut` parameter that gets a new one (parameters.md): `list-parameters`

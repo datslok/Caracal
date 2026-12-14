@@ -778,13 +778,15 @@ class HolderMaker(Maker):
              "read", "launch", "launch", "change_fleet", "replace_in_fleet", "look_at_fleet", "two_ships", "each_ship",
              "each_two_ships", "copy_fleet",
              "pass_on", "pass_on", "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
-             "keep_choice", "give_to_change", "give_to_change", "branch", "count_up", "repeat",
-             "leave"]
+             "keep_choice", "give_to_change", "give_to_change", "give_ship", "give_ship", "give_two_ships", "branch",
+             "count_up", "repeat", "leave"]
 
     def make(self):
         with self.block("Ship := struct", "if True:"):
             for field_line in ["id: i64", "points: List[i64]", "rows: List[List[i64]] = []", "check len(rows) < 99"]:
                 self.put(field_line, "pass")
+            self.put("weight(self) -> i64 := weigh(self)", "pass")
+            self.put("load(self: mut, n: i64) -> i64 := refit(self, n)", "pass")
         self.put_looking_functions()
         with self.block("allPoints(ships: List[Ship]) -> i64 :=", "def allPoints(ships):"):
             self.put("added := 0")
@@ -802,6 +804,7 @@ class HolderMaker(Maker):
             self.put("ships[0], ships[last] = ships[last], ships[0]", "ships[0], ships[-1] = ships[-1], ships[0]")
             with self.block("for ship in mut ships:"):
                 self.put("ship.points.append(ship.id)")
+        self.put_ship_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -812,6 +815,42 @@ class HolderMaker(Maker):
             self.statements(11)
         self.put("f(1)")
         return self.lines
+
+    # Functions given a whole ship, or the tuple: looked at, changed, replaced, traded, its lists and itself moved out.
+    def put_ship_functions(self):
+        with self.block("weigh(ship: Ship) -> i64 :=", "def weigh(ship):"):
+            self.put("return ship.id + total(ship.points) + totals(ship.rows)")
+        with self.block("refit(ship: mut Ship, n: i64) -> i64 :=", "def refit(ship, n):"):
+            self.put("ship.points.append(n)")
+            with self.block("if n == 5:"):
+                self.put("ship = Ship(n, [n])", "ship.become(Ship(n, [n]))")
+            with self.block("if n == 3:"):
+                self.put("own := ship", "own = ship.taken()")
+                self.put("ship = Ship(len(own.points), [n], [own.points.copy()])",
+                         "ship.become(Ship(len(own.points), [n], [own.points.copy()]))")
+            with self.block("if n == 7:"):
+                self.put("ship.rows = [ship.points, [n]]")
+                self.put("ship.points = []")
+            with self.block("if n == 4:"):
+                self.put("return refit(ship, n + 3)")
+            self.put("ship.id += grow(ship.points, n)")
+            self.put("return len(ship.points)")
+        with self.block("trade(one: mut Ship, two: mut Ship, n: i64) :=", "def trade(one, two, n):"):
+            with self.block("if n % 2 == 0:"):
+                self.put("one, two = two, one", "kept = one.taken(); one.become(two); two.become(kept)")
+            self.put("one.points, two.points = two.points, one.points")
+            self.put("refit(one, n)")
+        with self.block("unload(to: mut Ship, ship: Ship) :=", "def unload(to, ship):"):
+            with self.block("for point in ship.points:"):
+                self.put("to.points.append(point + ship.id)")
+        with self.block("push(pair: mut (List[i64], i64), n: i64) -> i64 :=", "def push(pair, n):"):
+            with self.block("if n == 5:"):
+                self.put("pair = ([n], n)", "pair[:] = [[n], n]")
+            self.put("pair[0].append(pair[1])")
+            self.put("pair[1] = n")
+            self.put("return grow(pair[0], n)")
+        with self.block("sumOf(pair: (List[i64], i64)) -> i64 :=", "def sumOf(pair):"):
+            self.put("return total(pair[0], pair[1])")
 
     def ship(self):
         return self.random.choice("su")
@@ -1079,6 +1118,40 @@ class HolderMaker(Maker):
         if self.chance(0.4):
             with self.in_fleet(0):
                 self.put(f"print(grow(fleet[0].points, {n}), len(fleet))")
+
+    # A whole ship given to a function or one of its methods: a variable's, one in the fleet, one with no name.
+    def give_ship(self):
+        n, s, i, a = self.digit(), self.ship(), self.digit() % 3, self.row()
+        self.put(self.random.choice([
+            f"print(weigh({s}), {s}.weight())",
+            f"print({s}.load({n}), {s})",
+            f"refit({s}, {n})",
+            f"print(Ship({n}, {a}.copy()).weight(), weigh(Ship({n}, [1], [[{n}]])))",
+            f"{s}.id = refit({s}, {n})",
+            f"trade(s, u, {n})",
+            "unload(s, u)",
+            f"print(push(p, {n}), sumOf(p), sumOf(([{n}], 1)))",
+        ]))
+        # Python would append to the list the ship had before the call, Caracal to the one it has.
+        if self.chance(0.2):
+            self.put(f"{s}.points.append({s}.load({n}))",
+                     f"loaded = {s}.load({n}); {s}.points.append(loaded)")
+        with self.in_fleet(i):
+            self.put(self.random.choice([
+                f"print(fleet[{i}].load({n}), weigh(fleet[0]))",
+                f"unload({s}, fleet[{i}])",
+                f"trade(fleet[{i}], {s}, {n})",
+                f"refit(fleet[{i}], {n})",
+            ]))
+
+    # Two of the fleet in one call, and each of it in turn.
+    def give_two_ships(self):
+        i, j = self.random.sample(range(3), 2)
+        n, each = self.digit(), self.new_name("each")
+        with self.in_fleet(max(i, j)):
+            self.put(self.random.choice([f"trade(fleet[{i}], fleet[{j}], {n})", f"unload(fleet[{i}], fleet[{j}])"]))
+        with self.block(f"for {each} in mut fleet:"):
+            self.put(self.random.choice([f"{each}.load({n})", f"unload({each}, s)", f"print(weigh({each}))"]))
 
     def clear_fleet(self):
         self.put(self.random.choice(["fleet.clear()", "fleet = []"]))

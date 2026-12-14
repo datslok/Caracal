@@ -902,10 +902,13 @@ std::optional<ErrorCause> BodyChecker::refuseGivenInLoop(const Operand& list, st
         return std::nullopt;
     }
     const std::string name = nameOfPlace(place);
+    const std::string_view changed = !context.program.types.isList(list.type) ? "the lists in "
+                                     : place.inList()                         ? "the size of a list inside "
+                                                                              : "the size of ";
     return context.reportError(diagnostics::Kind::resizedInLoop, list.span,
-                               std::format("`{}` may change the size of {}`{}`, but the loop on line {} runs over {}",
-                                           function, place.inList() ? "a list inside " : "", name,
-                                           context.lineOf(loop->at), loopedText(place, *loop->loopedList)),
+                               std::format("`{}` may change {}`{}`, but the loop on line {} runs over {}", function,
+                                           changed, name, context.lineOf(loop->at),
+                                           loopedText(place, *loop->loopedList)),
                                {{.text = std::format("call `{}` after the loop", function)}});
 }
 
