@@ -87,6 +87,13 @@ class Maker:
             with self.block("if n == 4:"):
                 self.put("return grow(xs, n + 2)")
             self.put("return len(xs)")
+        with self.block("addAll(xs: mut List[i64], ys: List[i64]) :=", "def addAll(xs, ys):"):
+            with self.block("for y in ys:"):
+                self.put("xs.append(y)")
+        # Python can't change a caller's number, so what this one does is written out at its calls.
+        with self.block("take(xs: mut List[i64], n: mut i64) :=", "def take(xs, n):"):
+            self.put("xs.append(n)", "pass")
+            self.put("n = 0")
         with self.block("widen(rows: mut List[List[i64]], n: i64) :=", "def widen(rows, n):"):
             with self.block("if n == 5:"):
                 self.put("rows.clear()")
@@ -346,7 +353,7 @@ class ListMaker(Maker):
 # Two lists of lists, g and h, and two lists moved in and out of them, a and b.
 class GridMaker(Maker):
     KINDS = ["move_row_in", "move_row_in", "append_literal", "set_row", "set_row", "copy_row", "trade_cells", "look_at_row",
-             "change_row", "two_rows", "each_two_rows", "pick_row", "pick_row", "change_picked_row", "append_to_row",
+             "change_row", "two_rows", "rows_apart", "each_two_rows", "pick_row", "pick_row", "change_picked_row", "append_to_row",
              "long_row", "waiting_grid", "waiting_branches", "waiting_branches", "each_row", "change_each_row", "copy",
              "move", "swap", "swap_rows", "swap_rows", "clear", "new", "show", "show", "show_aligned", "change_list",
              "cell", "row_in_literal", "read_literal",
@@ -443,6 +450,22 @@ class GridMaker(Maker):
             if self.chance(0.4):
                 self.put(f"{one} = [{n}]", f"{one}[:] = [{n}]")
             self.put(f"print({other}, {one})")
+
+    # One call given two rows, or one and a number in the other: which they are only the run tells.
+    def rows_apart(self):
+        g, at = self.grid(), self.new_name("at")
+        i, j = self.random.sample(range(3), 2)
+        with self.with_row(g, max(i, j)):
+            self.put(f"{at} := {i}", f"{at} = {i}")
+            one = f"{g}[{at}]"
+            if self.chance(0.4):
+                row = self.new_name("row")
+                self.put(f"{row} := mut {one}", f"{row} = {one}")
+                one = row
+            self.put(f"addAll({one}, {g}[{j}])")
+            with self.block(f"if len({g}[{j}]) > 0:"):
+                self.put(f"take({one}, {g}[{j}][0])", f"{one}.append({g}[{j}][0]); {g}[{j}][0] = 0")
+            self.put(f"print({g}[{i}], {g}[{j}])")
 
     def each_two_rows(self):
         g, one, other = self.grid(), self.new_name("row"), self.new_name("row")

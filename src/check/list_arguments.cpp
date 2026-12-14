@@ -4,7 +4,9 @@
 
 #include "check/checker.h"
 
+#include <algorithm>
 #include <format>
+#include <stdexcept>
 
 namespace check {
 
@@ -79,47 +81,143 @@ Meeting BodyChecker::lyingInList(const Operand& changed, const Operand& list) {
     if (!outer->inList()) {
         return Meeting::always;
     }
-    if (!element || list.kind != OperandKind::value) {
-        return Meeting::maybe;
-    }
-    // Both rows as written, `fleets[0]` and the one `fleets[i][0]` lies in: the step as deep as the list is compared.
-    Operand around = {.kind = OperandKind::value, .id = element->read.value};
-    while (placeOfList(around)->path.size() > outer->path.size()) {
-        around.id = body().instructions[program::InstructionId{.value = around.id}].first;
-    }
-    return sameRead({.value = around.id}, {.value = list.id});
+    // Both rows, `fleets[0]` and the one `fleets[i][0]` lies in.
+    return meeting(outTo(*outer, changed), list);
 }
 
-// Told after `start` if the part lies in the list, or may, which only the running program knows.
-std::optional<ErrorCause> BodyChecker::listAndPartApart(const std::string& start, const Operand& whole,
-                                                        const Operand& part, std::vector<diagnostics::Help> help) {
+// A value read from a variable or a part of one, as that place.
+Operand BodyChecker::named(const Operand& value) {
+    if (value.kind != OperandKind::value || value.placeLocal) {
+        return value;
+    }
+    const program::Instruction& read = body().instructions[program::InstructionId{.value = value.id}];
+    if (read.op == Op::readLocal) {
+        return {.kind = OperandKind::local, .span = value.span, .type = read.type, .id = read.first};
+    }
+    Operand place = value;
+    if (read.op == Op::readPlace) {
+        const std::span<const std::uint32_t> path = pathAt(read.second);
+        place.placeLocal = read.first;
+        place.placePath = {path.begin(), path.end()};
+    }
+    return place;
+}
+
+// The same, and an element as a look at it: what addressOf takes.
+Operand BodyChecker::whereItLies(const Operand& value) {
+    return elementPlace(value) ? lookedAt(value) : named(value);
+}
+
+// Whether the two are one place, or may be, as an `if` picked one of them or both are elements of one list.
+bool BodyChecker::mayBe(const ListPlace& one, const ListPlace& other) {
+    return std::ranges::any_of(everyPlace(one),
+                               [&](const ListPlace& place) { return std::ranges::contains(everyPlace(other), place); });
+}
+
+// The list a place lies in, or the part of a look's place its name stands for; none around a variable's own value, or
+// around what an `if` picked.
+std::optional<Operand> BodyChecker::listAround(const Operand& part) {
+    if (const std::optional<ElementPlace> element = elementPlace(part)) {
+        const program::InstructionId list = {.value = body().instructions[element->read].first};
+        return named(
+            {.kind = OperandKind::value, .span = part.span, .type = body().instructions[list].type, .id = list.value});
+    }
+    const auto holder = lookHolders.find(part.placeLocal.value_or(part.id));
+    return holder == lookHolders.end() ? std::nullopt : std::optional(named(holder->second));
+}
+
+// From a part that may lie in `whole`, list by list outwards, to the one that may be `whole` itself; or to the look an
+// `if` picked on the way. Costs a step for each list around the part, whatever they hold.
+Operand BodyChecker::outTo(const ListPlace& whole, const Operand& part) {
+    Operand reached = named(part);
+    while (!mayBe(whole, placeOfList(reached).value())) {
+        const std::optional<Operand> around = listAround(reached);
+        if (!around) {
+            break;
+        }
+        reached = *around;
+    }
+    return reached;
+}
+
+// Whether only the running program knows if the part lies in the list; told after `start` if the line shows it does.
+std::expected<bool, ErrorCause> BodyChecker::listAndPartMayMeet(const std::string& start, const Operand& whole,
+                                                                const Operand& part,
+                                                                std::vector<diagnostics::Help> help) {
     const std::string_view wholeName = context.textOf(whole.span);
     const std::string_view partName = context.textOf(part.span);
     const base::Span later = whole.span.start.value < part.span.start.value ? part.span : whole.span;
     switch (holdsList(whole) ? lyingInList(part, whole) : Meeting::never) {
     case Meeting::never:
-        return std::nullopt;
+        return false;
     case Meeting::maybe:
-        return context.reportError(
-            diagnostics::Kind::notBuiltYet, later,
-            std::format("whether `{}` is part of `{}` is known only when the program runs, and {}", partName, wholeName,
-                        "checking that isn't built yet"));
+        return true;
     case Meeting::always:
         break;
     }
     const bool isSame = whole.type == part.type;
-    return context.reportError(
+    return std::unexpected(context.reportError(
         diagnostics::Kind::mutOverlap, later,
         start + (isSame ? sayMeeting(whole, part) : std::format("`{}` is part of `{}`", partName, wholeName)),
-        std::move(help));
+        std::move(help)));
+}
+
+// Stops the program before the call if the part lies in the list. The part's own address says nothing, as its list's
+// elements lie in a block of their own, so the lists around it are gone out through to the one as deep as the whole.
+void BodyChecker::checkPartApart(const ApartPair& pair, const std::vector<Operand>& passed,
+                                 const std::vector<program::InstructionId>& addresses) {
+    const Operand& whole = passed[pair.first];
+    const Operand& part = passed[pair.second];
+    context.program.apartChecks.push_back(
+        {.before =
+             std::format("{}`{}` is part of `{}`", pair.start, context.textOf(part.span), context.textOf(whole.span))});
+    const program::Instruction check = {
+        .op = Op::checkApart,
+        .first = addresses[pair.first].value,
+        .third = static_cast<std::uint32_t>(context.program.apartChecks.size() - 1),
+        .at = std::max(whole.span.start, part.span.start,
+                       [](base::Position one, base::Position other) { return one.value < other.value; })};
+    checkOutwards(placeOfList(whole).value(), check, part);
+}
+
+// Past a look an `if` picked, the place its branch looked at goes on, for each branch that ran.
+void BodyChecker::checkOutwards(const ListPlace& whole, program::Instruction check, const Operand& part) {
+    const Operand reached = outTo(whole, part);
+    if (mayBe(whole, placeOfList(reached).value())) {
+        check.second = addressOf(whereItLies(reached)).value;
+        emit(check);
+        return;
+    }
+    const std::uint32_t picked = reached.placeLocal.value_or(reached.id);
+    if (!pickedLooks.contains(picked)) {
+        throw std::logic_error("a place in a list has no list around it");
+    }
+    for (const std::uint32_t branch : pickedFrom(picked)) {
+        const auto look = looks.find(branch);
+        // A branch's own value lies in no list.
+        if (look == looks.end() || !mayHold(whole, placeOfPart(look->second))) {
+            continue;
+        }
+        const program::InstructionId ran =
+            emit({.op = Op::isPicked, .type = Type::boolean, .first = picked, .second = branch});
+        emit({.op = Op::ifStart, .first = ran.value});
+        checkOutwards(whole, check,
+                      {.kind = OperandKind::value,
+                       .span = part.span,
+                       .type = typeOfLocal(branch),
+                       .placeLocal = look->second.local,
+                       .placePath = look->second.path});
+        emit({.op = Op::ifEnd});
+    }
 }
 
 // `refuel(ships[0], ships)`: an element changed beside the list it lies in, which the call only looks at. A list
 // changed beside a row of it, `addRow(grid, grid[0])`, likewise.
-std::optional<ErrorCause> BodyChecker::listsLookedAtApart(const FunctionInfo& called,
-                                                          const OrderedArguments& arguments) {
+std::expected<std::vector<ApartPair>, ErrorCause> BodyChecker::listsLookedAtApart(const FunctionInfo& called,
+                                                                                  const OrderedArguments& arguments) {
     struct Given {
         std::size_t parameter;
+        std::size_t at;
         const Operand* argument;
     };
     std::vector<Given> changed;
@@ -129,13 +227,15 @@ std::optional<ErrorCause> BodyChecker::listsLookedAtApart(const FunctionInfo& ca
         if (!arguments.given[index]) {
             continue;
         }
-        const Operand& argument = arguments.values[next++];
+        const std::size_t at = next++;
+        const Operand& argument = arguments.values[at];
         if (called.parameterMuts[index]) {
-            changed.push_back({.parameter = index, .argument = &argument});
+            changed.push_back({.parameter = index, .at = at, .argument = &argument});
         } else if (holdsList(argument)) {
-            lists.push_back({.parameter = index, .argument = &argument});
+            lists.push_back({.parameter = index, .at = at, .argument = &argument});
         }
     }
+    std::vector<ApartPair> mayMeet;
     for (const Given& change : changed) {
         for (const Given& list : lists) {
             const std::string start =
@@ -144,16 +244,24 @@ std::optional<ErrorCause> BodyChecker::listsLookedAtApart(const FunctionInfo& ca
                             context.names.text(called.parameterNames[list.parameter]));
             const std::vector<diagnostics::Help> help = {
                 copyOfLookedAt("to look at it as it is before the call, copy it", *list.argument)};
-            std::optional<ErrorCause> told = listAndPartApart(start, *list.argument, *change.argument, help);
-            if (!told && change.argument->type != list.argument->type) {
-                told = listAndPartApart(start, *change.argument, *list.argument, help);
+            const bool isSame = change.argument->type == list.argument->type;
+            const auto isIn = listAndPartMayMeet(start, *list.argument, *change.argument, help);
+            const auto holds =
+                isIn && !isSame ? listAndPartMayMeet(start, *change.argument, *list.argument, help) : isIn;
+            if (!holds) {
+                return std::unexpected(holds.error());
             }
-            if (told) {
-                return told;
+            if (*isIn && isSame) {
+                const auto [first, second] = std::minmax(list.at, change.at);
+                mayMeet.push_back({.first = first, .second = second, .start = start});
+            } else if (*isIn) {
+                mayMeet.push_back({.first = list.at, .second = change.at, .start = start, .isPart = true});
+            } else if (*holds) {
+                mayMeet.push_back({.first = change.at, .second = list.at, .start = start, .isPart = true});
             }
         }
     }
-    return std::nullopt;
+    return mayMeet;
 }
 
 // A call changes these places while what the line has named before still waits to be used: what that may not be used

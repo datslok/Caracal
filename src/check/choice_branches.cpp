@@ -207,6 +207,7 @@ Binding BodyChecker::lookAtSide(Operand& value) {
         local = addLocal({}, value.type, LocalRole::look);
         body().locals[local].isLook = true;
         lookPlaces.emplace(local.value, placeOfVariable(value.id));
+        lookHolders.emplace(local.value, value);
         emit({.op = Op::lookAtPart, .first = local.value, .second = value.id, .third = addPath({})});
     } else {
         local = {.value = lookAt(value)};

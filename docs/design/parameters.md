@@ -67,7 +67,7 @@ Every way out must have refilled it: an early `return`, and an error travelling 
   - A list still waiting for its type takes the parameter's; with no type written it is settled as by any read. `mean([])` works where the type is written.
   - Beside an element the call changes: "`refuel` changes `ship` and looks at `others`, but here `ships[0]` is part of `ships`", so `ship.avoid(ships)` in `for ship in mut ships` is an error too. The help offers `ships.copy()`.
   - Changed by a later argument, `show(ships, bump(ships[0]))`: "this changes `ships[0]` after `ships` was read, earlier on the same line". `print` is a call like any other here.
-  - Not built yet, and said so: a struct or tuple holding one, `List[T]`, and `refuel(fleets[i][0], fleets[0])`, where only the run tells whether they meet.
+  - Not built yet, and said so: a struct or tuple holding one, and `List[T]`.
 - **A list changed** (Dec 14 2026, told to the user, not reviewed): `step(ps: mut List[Particle], dt)` changes the elements and the size of the caller's own list, a row (`grow(grid[1])`) or a field (`grow(ship.points)`) too.
   - **Only the first line counts:** any `mut` list may have grown or been replaced, whatever the function does inside, as with `keep`. In `for p in ps`, `step(ps, dt)` is an error: "`step` may change the size of `ps`, but the loop on line 3 runs over it". So is a look used after the call: "`row` still looks into `grid`, and `widen` may change the size of it here; `row` is used on line 14".
   - **Looked up, then moved:** `xs[0] = grow(xs)`, `xs[grow(xs)]` and `grid[0].append(widen(grid))` are errors, as the elements may lie elsewhere after the call: "this may change the size of `xs` after `xs[0]` was looked up, earlier on this line". A number read before the call is fine, `xs[0] + grow(xs)`, and so is the list itself, `xs.append(grow(xs))`.
@@ -75,7 +75,10 @@ Every way out must have refilled it: an early `return`, and an error travelling 
   - **Given a new list:** `ps = next`, `ps = []` or `ps = [p]` gives the caller that list, whatever it was passed, a variable, a row or a field. `next` is moved, and the old list is freed right there at the `=`, not after its last use, as it is the caller's until then. Refused while a loop runs over `ps`, or a look into it is used later, with a variable's messages.
   - **Traded:** `a, b = b, a`, also with a list of the function's own, `full, batch = batch, full`: the two exchange, nothing copied or freed.
   - **Moved out and refilled:** told at the move, with the first place the function may end without a new list, a `return` or its end: "`batch` is the caller's, so once moved it needs a new list before the `return` on line 12". The help gives `batch = []` or a copy. Used before its new one, it is told as a variable is, "`batch` was moved into `log` on line 3, so it can't be used any more". Three may rotate, `a, b, c = b, c, a`.
-  - Not built yet, and said so: `addAll(grid[i], grid[0])`, where only the run tells.
+- **A list and a part of another, where only the run tells** (Dec 14 2026, told to the user, not reviewed): `take(grid[i], grid[j][0])`, `addAll(grid[i], grid[j])` and `refuel(fleets[i][0], fleets[0])` run, and stop only if they meet: "`take` changes both `xs` and `n`, but here `grid[1][0]` is part of `grid[i]`", or "both are `grid[1]`".
+  - Looks, loops and a place an `if` picked too, however deep the part lies. An error while compiling where the lines show it, also through a look: `cell := mut grid[0][0]`, then `take(grid[0], cell)`.
+  - It costs one comparison, however long the lists are, and nothing in a loop that skips `i == j`.
+  - Changed by a later argument, `show(grid[i], grow(grid[j]))` stays an error, whatever `i` and `j` are.
 - **A line reads left to right, as in Python:** with `bump(x)` adding 1 to `x` and giving it back, and `x` 1, `x + bump(x)` is 1 + 2, and `x += bump(x)` is the same as `x = x + bump(x)`.
 
 ## `keep` on parameters

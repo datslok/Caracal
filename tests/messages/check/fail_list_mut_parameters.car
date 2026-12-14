@@ -1,4 +1,4 @@
-# Lists a function changes (docs/design/parameters.md): what may not happen to one meanwhile, and what isn't built yet.
+# Lists a function changes (docs/design/parameters.md): what may not happen to one meanwhile, and what one call can't take.
 Ship := struct
     fuel: i64
 
@@ -76,10 +76,15 @@ setOne(xs, xs[0])
 # message at 17: mut-overlap: `setOne` changes both `row` and `n`, but here `grid[0][0]` is part of `grid[0]` (10)
 setOne(grid[0], grid[0][0])
 i := 1
-# message at 17: not-built-yet: whether `grid[0][0]` is part of `grid[i]` is known only when the program runs, and checking that isn't built yet (10)
-setOne(grid[i], grid[0][0])
-# message at 17: not-built-yet: whether `grid[i]` is part of `grid[0]` is known only when the program runs, and checking that isn't built yet (7)
-addAll(grid[i], grid[0])
+# message at 17: mut-overlap: `setOne` changes both `row` and `n`, but here `grid[i][0]` is part of `grid[i]` (10)
+setOne(grid[i], grid[i][0])
+cell := mut grid[0][0]
+# message at 17: mut-overlap: `setOne` changes both `row` and `n`, but here `cell` is part of `grid[0]` (4)
+setOne(grid[0], cell)
+# message at 17: mut-overlap: `addAll` changes `a` and looks at `b`, but here both are `grid[i]` (7)
+# help: to look at it as it is before the call, copy it: `grid[i].copy()`
+# fix maybe: 24 (0) ".copy()"
+addAll(grid[i], grid[i])
 
 # Read earlier on the line, and then changed.
 show(a: List[i64], n: i64) := print(a, n)
@@ -163,7 +168,7 @@ grow(decimals)
 for line in grid:
     # message at 10: loop-variable-cant-change: `grow` changes `line`, which can't change here: the loop only looks at `grid` (4)
     # help: to change the list, write `for line in mut grid`
-    # fix maybe: 94:13 (0) "mut "
+    # fix maybe: 96:13 (0) "mut "
     grow(line)
 
 # message at 28: parameter-cant-change: `grow` changes `a`, a parameter, which can't change (1)
@@ -180,7 +185,7 @@ apply(grow, xs)
 # A new list for the caller, `a = [1]`, is fine, but not while a loop runs over the old one.
 replace(a: mut List[i64]) :=
     for x in a:
-        # message at 9: looked-into: `a` can't be replaced while the loop on line 105 runs over it (1)
+        # message at 9: looked-into: `a` can't be replaced while the loop on line 107 runs over it (1)
         # help: keep the new list in a variable of its own, and replace it after the loop
         a = [x]
 

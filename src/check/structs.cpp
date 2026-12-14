@@ -206,25 +206,9 @@ void BodyChecker::checkHolder(const Operand& list, base::Span at) {
     if (!context.checksLists) {
         return;
     }
-    if (list.kind == OperandKind::local) {
-        checkChanged(list.id, {}, false, at);
-        return;
-    }
-    if (elementPlace(list)) {
-        const Operand look = lookedAt(list);
-        checkChanged(*look.placeLocal, look.placePath, false, at);
-        return;
-    }
-    if (list.placeLocal) {
-        checkChanged(*list.placeLocal, list.placePath, false, at);
-        return;
-    }
-    const program::Instruction read = body().instructions[program::InstructionId{.value = list.id}];
-    if (read.op == Op::readLocal) {
-        checkChanged(read.first, {}, false, at);
-    } else if (read.op == Op::readPlace) {
-        const std::span<const std::uint32_t> path = pathAt(read.second);
-        checkChanged(read.first, {path.begin(), path.end()}, false, at);
+    const Operand place = whereItLies(list);
+    if (place.kind == OperandKind::local || place.placeLocal) {
+        checkChanged(place.placeLocal.value_or(place.id), place.placePath, false, at);
     }
 }
 
