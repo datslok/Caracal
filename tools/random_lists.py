@@ -814,7 +814,7 @@ class HolderMaker(Maker):
              "pass_on", "pass_on", "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
              "keep_choice", "give_to_change", "give_to_change", "give_ship", "give_ship", "give_two_ships", "branch",
              "count_up", "repeat", "leave", "use_stack", "use_stack", "use_stacks",
-             "waiting_stack", "waiting_stack"]
+             "waiting_stack", "waiting_stack", "given_back", "given_back", "given_back"]
 
     def make(self):
         with self.block("Stack[T] := struct", "if True:"):
@@ -846,6 +846,7 @@ class HolderMaker(Maker):
                 self.put("ship.points.append(ship.id)")
         self.put_ship_functions()
         self.put_stack_functions()
+        self.put_holder_giving_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -910,6 +911,55 @@ class HolderMaker(Maker):
                          "to.become(Stack([x]))")
             self.put("to.push(x)")
             self.put("return to.size()")
+
+    # Functions giving back a ship, a tuple holding a list, a stack its other `return` types, and a fleet.
+    def put_holder_giving_functions(self):
+        with self.block("madeShip(n: i64) :=", "def madeShip(n):"):
+            self.put("ship := Ship(n, made(n))")
+            self.put("other := Ship(0, [n], [made(2)])")
+            with self.block("for x in ship.points:"):
+                with self.block("if x == 4:"):
+                    self.put("return ship")
+                with self.block("if x == 6:"):
+                    self.put("return Ship(x, [x], [[n]])")
+            with self.block("if n == 7:"):
+                self.put("return other")
+            self.put("ship.rows.append(other.points)")
+            self.put("return ship", kept=True)
+        with self.block("madePair(n: i64) :=", "def madePair(n):"):
+            with self.block("if n == 3:"):
+                self.put("return ([1, 2], n)", "return Pair([[1, 2], n])")
+            self.put("xs := made(n)")
+            self.put("return (xs, n)", "return Pair([xs, n])", kept=True)
+        with self.block("madeStack(n: i64) :=", "def madeStack(n):"):
+            with self.block("if n <= 0:"):
+                self.put("return Stack()")
+            self.put("pile := madeStack(n - 2)")
+            self.put("pile.items.append(n)", kept=True)
+            self.put("return pile", kept=True)
+        with self.block("madeFleet(n: i64) -> List[Ship] :=", "def madeFleet(n):"):
+            self.put("return [madeShip(n), madeShip(n + 1)]", kept=True)
+
+    def given_back(self):
+        n, s, a, name = self.digit(), self.ship(), self.row(), self.new_name("given")
+        self.put(self.random.choice([
+            f"{s} = madeShip({n})",
+            f"{s}.points = madeShip({n}).points",
+            f"print(madeShip({n}), madeShip({n}).points, len(madeShip({n}).rows))",
+            f"{a} = madePair({n})[0]",
+            f"{a}, _ = madePair({n})",
+            f"p = madePair({n})",
+            f"fleet.append(madeShip({n}))",
+            f"fleet = madeFleet({n})",
+            f"k = madeStack({n})",
+            f"stacks.append(madeStack({n}))",
+            f"print(madeStack({n}).size(), madeStack({n}), madePair({n}))",
+            f"{a} = madeStack({n}).items",
+        ]))
+        if self.chance(0.3):
+            self.put(f"{name} := madeShip({n})")
+            self.put(f"{name}.points.append({n})")
+            self.put(f"print({name})")
 
     def use_stack(self):
         n, a = self.digit(), self.row()

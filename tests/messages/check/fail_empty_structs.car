@@ -23,5 +23,4 @@ Pair[A, B] := struct
 typed := Pair(Stack([1]), Stack())
 nothing := []
 late: Stack[f64] = Stack(nothing)
-# message at 25: not-built-yet: returning a struct holding a list isn't built yet (7)
 make() -> Stack[f64] := Stack()

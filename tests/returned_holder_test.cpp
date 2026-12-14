@@ -202,12 +202,43 @@ asked(n: i64) -> Stack[f64] :=
 both(n: i64) :=
     if n == 0: return Pair([1], [2])
     return Pair([0.5], [3])
+down(n: i64) :=
+    if n == 0: return Stack()
+    rest := down(n - 1)
+    rest.items.append(n)
+    return rest
+inTuple(n: i64) :=
+    s := Stack()
+    if n == 0: return (s, 1)
+    return (Stack([1.5]), 2.5)
+laterInTuple(n: i64) :=
+    s := Stack()
+    if n == 0: return (s, 1)
+    s.items.append(0.5)
+    return (s, 2)
+typedAfter(n: i64) :=
+    s := Stack()
+    if n == 0: return (s, 1)
+    pair := (Stack([n]), n)
+    return pair
+first(n: i64) :=
+    s := Stack()
+    if n == 0: return s
+    s.items.append(n)
+    return second(n - 1)
+second(n: i64) :=
+    if n < 1: return Stack([9])
+    rest := first(n - 1)
+    rest.items.append(n)
+    return rest
 
 for n in 0 .. 3: print(stack(n))
 print(late(0), late(3), asked(0), asked(1), asked(2))
 s := stack(0)
 s.items.append(2)
 print(s, both(0), both(1))
+print(down(0), down(3), inTuple(0), inTuple(1))
+print(laterInTuple(0), laterInTuple(1), typedAfter(0), typedAfter(5), first(0), first(3))
 )"),
                 R"(Stack(items = [])
 Stack(items = [])
@@ -215,6 +246,8 @@ Stack(items = [])
 Stack(items = [1.5])
 Stack(items = []) Stack(items = [3]) Stack(items = []) Stack(items = []) Stack(items = [1.0, 2.0])
 Stack(items = [2.0]) Pair(a = [1.0], b = [2.0]) Pair(a = [0.5], b = [3.0])
+Stack(items = []) Stack(items = [1, 2, 3]) (Stack(items = []), 1.0) (Stack(items = [1.5]), 2.5)
+(Stack(items = []), 1) (Stack(items = [0.5]), 2) (Stack(items = []), 1) (Stack(items = [5]), 5) Stack(items = []) Stack(items = [9, 2])
 )");
 }
 

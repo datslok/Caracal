@@ -1,0 +1,24 @@
+# A struct given back after one of its lists was moved out (docs/design/returned-lists.md).
+Ship := struct
+    id: i64
+    points: List[i64]
+
+incomplete() :=
+    ship := Ship(1, [1])
+    kept := [ship.points]
+    print(kept)
+    # message at 12: used-after-move: `ship` is incomplete: `ship.points` was moved into a list on line 8 (4)
+    # help: to keep both, copy it on line 8: `ship.points.copy()`
+    # fix maybe: 8:25 (0) ".copy()"
+    # help: or give it a new one first: `ship.points = ...`
+    return ship
+gone(n: i64) :=
+    ship := Ship(1, [1])
+    ships := [ship]
+    print(ships)
+    # message at 24: used-after-move: `ship` was moved into a list on line 13, so it can't be used any more (4)
+    # help: to keep both, copy it on line 13: `ship.copy()`
+    # fix maybe: 13:19 (0) ".copy()"
+    if n == 0: return (ship, 1)
+    return (Ship(2, []), 1)
+print(incomplete(), gone(1))

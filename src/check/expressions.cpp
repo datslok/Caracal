@@ -1780,6 +1780,15 @@ std::optional<std::vector<Type>> BodyChecker::copyKey(const FunctionInfo& called
 // still open gives what the copy it calls gives, so that copy is the one settled.
 TypeRead BodyChecker::returnTypeOf(std::uint32_t called) {
     CopyInfo& copied = context.copies[called];
+    const std::uint32_t whole = copied.fills.value_or(called);
+    if (copied.state == BodyState::open && context.copies[whole].returnWaits) {
+        if (whole != copy) {
+            return std::unexpected(holdRecursion(called));
+        }
+        // Its own call: not kept, as a later line may settle it.
+        const CopyInfo& own = context.copies[whole];
+        return asSettled(own.returnType ? *own.returnType : own.returnGuess.value());
+    }
     if (copied.state == BodyState::open && !context.functions[copied.definition].returnWritten && !copied.returnType) {
         CopyInfo& settled = context.copies[copied.fills.value_or(called)];
         if (!settled.returnType) {

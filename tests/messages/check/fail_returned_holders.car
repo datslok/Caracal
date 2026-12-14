@@ -2,58 +2,119 @@
 Ship := struct
     id: i64
     points: List[i64]
+    # message at 21: not-built-yet: `self` is the caller's, and giving it back isn't built yet (4)
+    # help: copy it: `self.copy()`
+    # fix maybe: 25 (0) ".copy()"
     itself(self) := self
+    # message at 33: not-built-yet: `self` is the caller's, and giving it back isn't built yet (4)
+    # help: copy it: `self.copy()`
+    # fix maybe: 37 (0) ".copy()"
     whole(self: mut) -> Ship := self
 
+# message at 21: not-built-yet: `ship` is the caller's, and giving it back isn't built yet (4)
+# help: copy it: `ship.copy()`
+# fix maybe: 25 (0) ".copy()"
 same(ship: Ship) := ship
+# message at 55: not-built-yet: `pair` is the caller's, and giving it back isn't built yet (4)
+# help: copy it: `pair.copy()`
+# fix maybe: 59 (0) ".copy()"
 tupled(pair: (List[i64], i64)) -> (List[i64], i64) := pair
+# message at 42: not-built-yet: `ship` is the caller's, and giving it back isn't built yet (4)
+# help: copy it: `ship.copy()`
+# fix maybe: 46 (0) ".copy()"
 orNew(ship: Ship) := if ship.id > 1 then ship else Ship(1, [])
+# message at 24: not-built-yet: `ship` is the caller's, and keeping it, with `keep`, isn't built yet (4)
+# help: copy it: `ship.copy()`
+# fix maybe: 28 (0) ".copy()"
 around(ship: Ship) := (ship, 1)
+# message at 37: not-built-yet: `points` is the caller's, and keeping it, with `keep`, isn't built yet (6)
+# help: copy it: `points.copy()`
+# fix maybe: 43 (0) ".copy()"
 built(points: List[i64]) := Ship(1, points)
+# message at 30: moved-out-of-list: `ships[0]` belongs to the list it is in, so it can't be moved out (8)
+# help: copy it: `ships[0].copy()`
+# fix maybe: 38 (0) ".copy()"
 shipIn(ships: List[Ship]) := ships[0]
 
 fromFleet(n: i64) :=
     fleet := [Ship(1, [1]), Ship(2, [2])]
     ship := fleet[n]
+    # message at 23: moved-out-of-list: `ship` belongs to the list it is in, so it can't be moved out (4)
+    # help: copy it: `ship.copy()`
+    # fix maybe: 27 (0) ".copy()"
     if n == 0: return ship
+    # message at 12: moved-out-of-list: `fleet[1]` belongs to the list it is in, so it can't be moved out (8)
+    # help: copy it: `fleet[1].copy()`
+    # fix maybe: 20 (0) ".copy()"
     return fleet[1]
-incomplete() :=
-    ship := Ship(1, [1])
-    points := ship.points
-    print(points)
-    return ship
 
 # Types that differ, the line that settled it named.
 differs(n: i64) :=
     if n == 0: return Ship(1, [1])
+    # message at 12: return-types-differ: `differs` returns a Ship on line 23 but a tuple (List[i64], whole number) on line 24 (8)
     return ([1], 1)
 differsInside(n: i64) :=
     if n == 0: return ([1], 1)
+    # message at 12: return-types-differ: `differsInside` returns a tuple (List[i64], i64) on line 26 but a tuple (List[bool], whole number) on line 27 (11)
     return ([true], 1)
+# message at 32: mismatched-types: `wrong` returns a tuple (List[i64], i64), but this is a tuple (List[f64], whole number) (10)
 wrong() -> (List[i64], i64) := ([0.5], 1)
+
+# The first two agree on decimals, so the third is the one that differs.
+third(n: i64) :=
+    small: List[u8] = []
+    if n == 0: return ([1], 1)
+    if n == 1: return ([0.5], 1)
+    # message at 12: return-types-differ: `third` returns a tuple (List[f64], i64) on line 33 but a tuple (List[u8], whole number) on line 35 (10)
+    return (small, 1)
 
 # Nothing says what they hold.
 Stack[T] := struct
     items: List[T] = []
+# message at 12: list-type-unknown: nothing says what the struct `empty` gives back holds, so its type is unknown (7)
+# help: write what it gives after `->`, as in `-> Stack[f64]`
 empty() := Stack()
 empties(n: i64) :=
+    # message at 23: list-type-unknown: nothing says what the struct `empties` gives back holds, so its type is unknown (7)
+    # help: write what it gives after `->`, as in `-> Stack[f64]`
     if n == 0: return Stack()
     return Stack()
 named() :=
+    # message at 5: list-type-unknown: `s` is never given anything, so its type is unknown (1)
+    # help: write its type, as in `s: Stack[f64] = Stack()`
     s := Stack()
     return s
 clash(n: i64) :=
     if n == 0: return Stack()
+    # message at 12: return-types-differ: `clash` returns a Stack[T] on line 48 but a whole number on line 49 (1)
     return 5
 clashLater(n: i64) :=
+    # message at 23: return-types-differ: `clashLater` returns a Stack[T] on line 52 but a whole number on line 51 (1)
     if n == 0: return 5
     return Stack()
 emptyPart(n: i64) :=
+    # message at 24: list-type-unknown: this empty list's type is unknown; write it, as in `xs: List[f64] = []` (2)
     if n == 0: return ([], 1)
     return ([1], 1)
 
+# Another function may not read what only `even`'s own body will know.
+# message at 1: recursion-needs-return-type: `even` calls itself through `odd` before any `return` says what it gives, so write its return type after `->` (4)
+# help: write what it gives after `->`: even(n: i64) -> ... :=
+# help: or move the base case, with its `return` on line 59, above the call
+even(n: i64) :=
+    if n == 0: return Stack()
+    return odd(n - 1)
+odd(n: i64) :=
+    s := even(n - 1)
+    s.items.append(n)
+    return s
+# A call of one whose type is unknown says nothing more.
+s := empty()
+s.items.append(1)
+
 # A number too large for what another `return` says.
 large(n: i64) :=
+    # message at 25: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
     if n == 0: return ([300], 1)
     small: List[u8] = []
     return (small, 1)

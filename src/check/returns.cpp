@@ -12,19 +12,15 @@ void BodyChecker::returnValue(const Operand& returned) {
     statementReturns(true);
     Operand value = asValue(returned);
     const std::optional<Type> declared = info->returnWritten ? writtenReturn() : std::nullopt;
+    // `Stack()` waits for a return that says what it holds, as one given to a name waits for a later line.
+    if (!info->returnWritten && value.kind == OperandKind::writtenTuple && hasNoType(value)) {
+        value = returnedWaitingStruct(value);
+    }
     const bool takesType =
         leavesWaiting(value) ? declared || !info->returnWritten : declared && mayBecome(value, *declared);
     if (const std::expected<void, ErrorCause> isOne = takesType ? std::expected<void, ErrorCause>{} : isValue(value);
         !isOne) {
         breakReturn(isOne.error());
-        return;
-    }
-    // `Stack()` is asked as the struct it becomes.
-    const Operand made = declared && hasNoType(value)
-                             ? Operand{.kind = OperandKind::value, .span = value.span, .type = *declared}
-                             : value;
-    if (holdsList(made) && !context.program.types.isList(made.type)) {
-        breakReturn(*listNotBuiltYet(made, "returning "));
         return;
     }
     takeSettledReturnType();
@@ -59,30 +55,32 @@ void BodyChecker::returnValue(const Operand& returned) {
     if (!returnType && isWritten(value) && value.kind != OperandKind::writtenList) {
         // Its type waits for a return that decides one: a written number takes the type it meets, as do a written
         // tuple's numbers.
+        for (const PendingReturn& pending : pendingReturns) {
+            settleMeeting(defaultType(pending.constant), value, value.span);
+        }
         const Type guess = defaultType(value);
         const program::InstructionId placeholder = materialize(value, guess);
         const program::InstructionId returned =
             emit({.op = Op::returnValue, .type = guess, .first = placeholder.value});
         pendingReturns.push_back({.constant = value, .value = placeholder, .returnInstruction = returned});
-        if (copy) {
-            context.copies[*copy].returnGuess = pendingGuess();
-        }
+        noteReturnGuess();
         return;
     }
     if (!returnType) {
         settleReturnType(value.type, value.span);
     }
     if (!fits(value, *returnType)) {
-        context.report(diagnostics::Kind::returnTypesDiffer, value.span,
-                       std::format("`{}` returns {} on line {} but {} on line {}", name, describe(*returnType),
-                                   returnTypeLine, describeOperand(value), line));
+        const diagnostics::Reported told =
+            context.reportError(diagnostics::Kind::returnTypesDiffer, value.span,
+                                std::format("`{}` returns {} on line {} but {} on line {}", name, describe(*returnType),
+                                            returnTypeLine, describeOperand(value), line));
+        silenceWaitingStruct(*returnType, told);
+        silenceWaitingStruct(defaultType(value), told);
         return;
     }
     // A tuple's names join those of the returns before (the user's choice, docs/design/tuples.md).
     returnType = context.joinNames(*returnType, value.type);
-    if (copy) {
-        context.copies[*copy].returnType = returnType;
-    }
+    noteReturnType();
     const program::InstructionId result = giveBack(value, *returnType);
     emit({.op = Op::returnValue, .type = *returnType, .first = result.value});
 }
@@ -128,9 +126,7 @@ void BodyChecker::returnNothing(base::Span span) {
     if (!returnType) {
         returnType = Type::nothing;
         returnTypeLine = line;
-        if (copy) {
-            context.copies[*copy].returnType = Type::nothing;
-        }
+        noteReturnType();
     }
     if (*returnType != Type::nothing) {
         context.report(diagnostics::Kind::returnTypesDiffer, span,
@@ -164,22 +160,27 @@ void BodyChecker::noteBaseCase(base::Span returnSpan) {
 // names joining it, and calls of itself below it.
 void BodyChecker::settleReturnType(Type type, base::Span at) {
     returnTypeLine = context.lineOf(at.start);
+    for (PendingReturn& pending : pendingReturns) {
+        // A `(Stack(), 1)` returned before.
+        settleMeeting(type, pending.constant, at);
+        type = asSettled(type);
+    }
     for (const PendingReturn& pending : pendingReturns) {
         if (!pending.waitingList && fits(pending.constant, type)) {
             type = context.joinNames(type, pending.constant.type);
         }
     }
     returnType = type;
-    if (copy) {
-        context.copies[*copy].returnType = type;
-    }
+    noteReturnType();
     for (const PendingReturn& pending : pendingReturns) {
         if (pending.waitingList) {
             settlePendingList(pending, type, at);
             continue;
         }
         if (!fits(pending.constant, type)) {
-            reportPendingDiffers(pending, type);
+            const diagnostics::Reported told = reportPendingDiffers(pending, type);
+            silenceWaitingStruct(type, told);
+            silenceWaitingStruct(defaultType(pending.constant), told);
             continue;
         }
         redoPending(pending.constant, pending.value, type);
@@ -205,8 +206,9 @@ std::string BodyChecker::describePending(const PendingReturn& pending) {
                                         : describe(typeOfLocal(local));
 }
 
-// A written number made again in the type it met, in the place of the one made before; a written tuple's numbers each
-// so, and its tuples given their types; a written interval's ends alike. Its parts already typed stay as they are.
+// A written number made again in the type it met, in the place of the one made before; a written tuple's or list's
+// numbers each so, and its tuples and lists given their types; a written interval's ends alike. Its parts already typed
+// stay as they are.
 void BodyChecker::redoPending(const Operand& written, program::InstructionId at, Type type) {
     if (isConstant(written)) {
         const std::size_t end = body().instructions.size();
@@ -225,6 +227,15 @@ void BodyChecker::redoPending(const Operand& written, program::InstructionId at,
         const program::Instruction made = body().instructions[at];
         redoPending(written.writtenParts[0], program::InstructionId{.value = made.first}, element);
         redoPending(written.writtenParts[1], program::InstructionId{.value = made.second}, element);
+        return;
+    }
+    if (written.kind == OperandKind::writtenList) {
+        body().instructions[at].type = type;
+        const Type element = context.program.types.shape(type).element;
+        const std::uint32_t firstElement = body().instructions[at].first;
+        for (std::size_t index = 0; index < written.writtenParts.size(); ++index) {
+            redoPending(written.writtenParts[index], context.program.arguments[firstElement + index], element);
+        }
         return;
     }
     if (written.kind != OperandKind::writtenTuple) {
@@ -251,6 +262,9 @@ void BodyChecker::redoPending(const Operand& written, program::InstructionId at,
 std::optional<Type> BodyChecker::pendingGuess() {
     if (pendingReturns.front().waitingList) {
         return pendingListGuess();
+    }
+    for (PendingReturn& pending : pendingReturns) {
+        takeSettledTypes(pending.constant);
     }
     Operand joined = pendingReturns.front().constant;
     for (const PendingReturn& pending : pendingReturns) {
@@ -285,6 +299,9 @@ std::optional<Operand> BodyChecker::joinedReturns(const Operand& leftReturn, con
     if (left.kind == OperandKind::writtenInterval && right.kind == OperandKind::writtenInterval) {
         return joinedIntervals(left, right);
     }
+    if (left.kind == OperandKind::writtenList && right.kind == OperandKind::writtenList) {
+        return joinedLists(left, right);
+    }
     for (const auto& [typed, other] : {std::pair(&left, &right), std::pair(&right, &left)}) {
         if (!isWritten(*typed) && typeOf(*typed) && fits(*other, typed->type)) {
             Operand joined = *typed;
@@ -313,6 +330,18 @@ std::optional<Operand> BodyChecker::joinedTuples(const Operand& left, const Oper
     return joined;
 }
 
+// Two written lists, each a part of a returned tuple, as one holding the elements of both.
+std::optional<Operand> BodyChecker::joinedLists(const Operand& left, const Operand& right) {
+    const std::optional<Type> type = sharedElement({&left, &right});
+    if (!type) {
+        return std::nullopt;
+    }
+    Operand joined = left;
+    joined.type = *type;
+    joined.writtenParts.append_range(right.writtenParts);
+    return joined;
+}
+
 // Two written intervals' ends as one element type: an f64 if any end is a decimal.
 Operand BodyChecker::joinedIntervals(const Operand& left, const Operand& right) {
     Operand joined = left;
@@ -334,8 +363,24 @@ void BodyChecker::takeSettledStructs() {
         return;
     }
     returnType = asSettled(*returnType);
+    noteReturnType();
+}
+
+// What the returns so far give, for calls of the function.
+void BodyChecker::noteReturnType() {
     if (copy) {
-        context.copies[*copy].returnType = returnType;
+        CopyInfo& made = context.copies[*copy];
+        made.returnType = returnType;
+        made.returnWaits = standInOf(*returnType).has_value();
+    }
+}
+
+// The same while none has settled its type.
+void BodyChecker::noteReturnGuess() {
+    if (copy) {
+        CopyInfo& made = context.copies[*copy];
+        made.returnGuess = pendingGuess();
+        made.returnWaits = made.returnGuess && standInOf(*made.returnGuess);
     }
 }
 

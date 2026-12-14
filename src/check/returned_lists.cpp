@@ -82,9 +82,7 @@ void BodyChecker::returnWaiting(const Operand& value) {
     noteWaitingRead(list.id, returned);
     pendingReturns.push_back(
         {.constant = value, .value = taken, .returnInstruction = returned, .waitingList = list.id});
-    if (copy) {
-        context.copies[*copy].returnGuess = pendingGuess();
-    }
+    noteReturnGuess();
 }
 
 // The type the lists returned so far take together, none while nothing says what they hold or if they clash.
