@@ -33,6 +33,7 @@ add_library(check STATIC
     suggest.cpp
     tree_shape.cpp
     waiting_lists.cpp
+    list_arguments.cpp
     struct_blanks.cpp
     structs.cpp
     embedding.cpp

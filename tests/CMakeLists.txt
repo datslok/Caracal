@@ -94,6 +94,7 @@ add_executable(tests
     leak_stacks_test.cpp
     list_growth_test.cpp
     list_move_test.cpp
+    list_parameter_test.cpp
     list_replace_test.cpp
     change_places_test.cpp
     swap_test.cpp

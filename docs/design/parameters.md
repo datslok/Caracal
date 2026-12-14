@@ -36,10 +36,36 @@ The copy is made only when the two overlap. **Why:** the line is common in games
 
 **Rule (the user's, Dec 8 2026): the call writes nothing for `mut`:** `normalize(v)`, not `normalize(mut v)`; methods neither, `ball.moveBy(d)`. **Why:** what a function changes should be clear from its name and logic (the user's reason), and its use shows most of the rest: a call alone on a line must change something, `w := normalize(v)` gives something back. Calls stay short as in Python, and `mut` and `keep` follow one rule, written once, where the function is. The mark (Swift's `&`, Rust, C#) was weighed: it shows the change where one call both changes and gives back, `x := nextRandom(seed)`, or takes several things, `multiply(a, b, c)`, but a method or a good name usually does too. An editor may show it later. Adding the mark later would break programs ([research](../research/OWNERSHIP.md)).
 
+**Rule (the user's, Dec 14 2026): a big value looked at by a call can't be changed by a later argument of that call:**
+
+```
+show(xs, grow(xs))           # error: grow changes xs after it was read on this line
+n := grow(xs)                # instead, for the changed list:
+show(xs, n)
+show(xs.copy(), grow(xs))    # or for the old one
+```
+
+A small value is copied first, as above. `show(grow(xs), xs)` is fine, the change coming first; so is `change(xs, grow(xs))` where `change` takes `xs` as `mut`: it gets the caller's own list as it is when the call starts. **Why:** a line reads left to right, so `show` should get the old list, but that would be a hidden copy of a big value. Weighed: `show` gets the changed list, as in Python, with nothing more to write, but the same line would give a struct of numbers as it was and a list as it became. Rust refuses it too *(inferred)* ([research](../research/LIST_PARAMETERS.md)).
+
+**Rule (the user's, Dec 14 2026): a list may be taken out of a `mut` parameter, if it gets a new one before the function ends:**
+
+```
+flush(batch: mut List[f64], log: mut List[List[f64]]) :=
+    log.append(batch)    # the list moves into log
+    batch = []           # a new one for the caller; without this line: an error
+```
+
+Every way out must have refilled it: an early `return`, and an error travelling up to the caller ([errors](errors.md)). **Why:** it is the more intuitive one (the user's reason), and the rule variables and a [struct's fields](memory.md) already follow. Weighed: never, trading it for an empty list first, `full, batch = batch, full`; the caller's list is then never missing, but it takes two more lines and a trick to know. Swift and Hylo allow it, Rust doesn't ([research](../research/LIST_PARAMETERS.md)).
+
 **As built** (told to the user, Dec 8 2026):
 
 - **A `mut` parameter needs a variable, or a part of one:** `grow(2.0)` and `Circle(2).grow(1)` are errors, as the change would be lost. So it can't have a default either.
 - **Two elements of one list** (Dec 14 2026, told to the user, not reviewed): `collide(ps[i], ps[j])`, `ps[i].hit(ps[j])` and two names alike. An error where the line shows one element, `ps[0]` or `ps[i]` written twice; nothing checked for `ps[0]` and `ps[1]`, or for two different fields. A loop's name, or one an `if` picked, is told by name: "here `m` and `n` are the same place". So a name an `if` picked may now be passed beside a place it might be, and the program stops only when it is.
+- **A list only looked at** (Dec 14 2026, told to the user, not reviewed): `mean(xs: List[f64])` and `mean(xs)` get the caller's own list, nothing copied; a function handed as a value may take one too, `f: List[f64] -> f64`.
+  - A list still waiting for its type takes the parameter's; with no type written it is settled as by any read. `mean([])` works where the type is written.
+  - Beside an element the call changes: "`refuel` changes `ship` and looks at `others`, but here `ships[0]` is part of `ships`", so `ship.avoid(ships)` in `for ship in mut ships` is an error too. The help offers `ships.copy()`.
+  - Changed by a later argument, `show(ships, bump(ships[0]))`: "this changes `ships[0]` after `ships` was read, earlier on the same line". `print` is a call like any other here.
+  - Not built yet, and said so: changing a list, a struct or tuple holding one, `List[T]`, and `refuel(fleets[i][0], fleets[0])`, where only the run tells whether they meet.
 - **A line reads left to right, as in Python:** with `bump(x)` adding 1 to `x` and giving it back, and `x` 1, `x + bump(x)` is 1 + 2, and `x += bump(x)` is the same as `x = x + bump(x)`.
 
 ## `keep` on parameters

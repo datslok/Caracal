@@ -1,0 +1,145 @@
+# Lists given to functions (docs/design/parameters.md): what one that only looks may not do, and a list looked at
+# beside an element of it that changes.
+Ship := struct
+    fuel: i64
+
+    avoid(self: mut, others: List[Ship]) :=
+        self.fuel += len(others)
+
+grow(xs: List[f64]) :=
+    # message at 5: parameter-cant-change: `xs` is a parameter, which can't change (2)
+    # help: copy it into a variable first, such as `remaining := xs.copy()`
+    # help: to change the caller's own, write `xs: mut List[f64]`
+    # fix maybe: 9:10 (0) "mut "
+    xs.append(1)
+
+replace(xs: List[f64]) :=
+    # message at 5: parameter-cant-change: `xs` is a parameter, which can't change (2)
+    # help: copy it into a variable first, such as `remaining := xs.copy()`
+    # help: to change the caller's own, write `xs: mut List[f64]`
+    # fix maybe: 12:13 (0) "mut "
+    xs = [1]
+
+changeOne(xs: List[f64]) :=
+    # message at 5: parameter-cant-change: `xs` is a parameter, which can't change (5)
+    # help: copy it into a variable first, such as `remaining := xs.copy()`
+    # help: to change the caller's own, write `xs: mut List[f64]`
+    # fix maybe: 15:15 (0) "mut "
+    xs[0] = 1
+
+changeEach(xs: List[f64]) :=
+    # message at 18: parameter-cant-change: `xs` is a parameter, which can't change (2)
+    # help: copy it into a variable first, such as `remaining := xs.copy()`
+    # help: to change the caller's own, write `xs: mut List[f64]`
+    # fix maybe: 18:16 (0) "mut "
+    for x in mut xs:
+        x += 1
+
+take(xs: List[f64]) :=
+    # message at 11: not-built-yet: `xs` is the caller's, and keeping it, with `keep`, isn't built yet (2)
+    # help: copy it: `xs.copy()`
+    # fix maybe: 13 (0) ".copy()"
+    ys := xs
+    print(ys)
+
+put(xs: List[f64]) :=
+    grid := [[0.5]]
+    # message at 17: not-built-yet: `xs` is the caller's, and keeping it, with `keep`, isn't built yet (2)
+    # help: copy it: `xs.copy()`
+    # fix maybe: 19 (0) ".copy()"
+    grid.append(xs)
+    print(grid)
+
+# message at 28: not-built-yet: returning a list isn't built yet (2)
+giveBack(xs: List[f64]) := xs
+
+# message at 17: not-built-yet: a function changing a list isn't built yet (9)
+changes(xs: mut List[f64]) := xs.append(1)
+
+changesAny(xs: mut) := print(xs)
+
+# message at 18: not-built-yet: a function giving a list isn't built yet (9)
+# message at 31: not-built-yet: returning a list isn't built yet (5)
+makes(n: i64) -> List[f64] := [1.0]
+
+# message at 19: not-built-yet: a list of a blank's type isn't built yet (1)
+blank[T](xs: List[T]) := len(xs)
+
+refuel(ship: mut Ship, others: List[Ship]) :=
+    ship.fuel += len(others)
+
+bump(ship: mut Ship) -> i64 :=
+    ship.fuel += 1
+    return ship.fuel
+
+show(ships: List[Ship], n: i64) := print(ships, n)
+
+sum(xs: List[f64]) := xs[0]
+
+sumRow(ship: mut Ship, row: List[Ship]) :=
+    ship.fuel += len(row)
+
+ships := [Ship(1), Ship(2)]
+# message at 18: mut-overlap: `refuel` changes `ship` and looks at `others`, but here `ships[0]` is part of `ships` (5)
+# help: to look at it as it is before the call, copy it: `ships.copy()`
+# fix maybe: 23 (0) ".copy()"
+refuel(ships[0], ships)
+# message at 16: mut-overlap: `avoid` changes `self` and looks at `others`, but here `ships[1]` is part of `ships` (5)
+# help: to look at it as it is before the call, copy it: `ships.copy()`
+# fix maybe: 21 (0) ".copy()"
+ships[1].avoid(ships)
+for ship in mut ships:
+    # message at 16: mut-overlap: `avoid` changes `self` and looks at `others`, but here `ship` is part of `ships` (5)
+    # help: to look at it as it is before the call, copy it: `ships.copy()`
+    # fix maybe: 21 (0) ".copy()"
+    ship.avoid(ships)
+picked := mut ships[0]
+# message at 16: mut-overlap: `refuel` changes `ship` and looks at `others`, but here `picked` is part of `ships` (5)
+# help: to look at it as it is before the call, copy it: `ships.copy()`
+# fix maybe: 21 (0) ".copy()"
+refuel(picked, ships)
+# message at 18: mut-overlap: this changes `ships[0]` after `ships` was read, earlier on the same line (8)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `ships.copy()`
+# fix maybe: 11 (0) ".copy()"
+show(ships, bump(ships[0]))
+# message at 22: mut-overlap: this changes `picked` after `ships` was read, earlier on the same line (6)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `ships.copy()`
+# fix maybe: 11 (0) ".copy()"
+show(ships, 2 * bump(picked))
+# message at 19: mut-overlap: this changes `ships[0]` after `ships` was read, earlier on the same line (8)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `ships.copy()`
+# fix maybe: 12 (0) ".copy()"
+print(ships, bump(ships[0]))
+others := [Ship(3)]
+# message at 53: mut-overlap: this changes `others[0]` after `if len(ships) > 5 then ships else others` was read, earlier on the same line (9)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `(if len(ships) > 5 then ships else others).copy()`
+# fix maybe: 6 (0) "(", 46 (0) ").copy()"
+show(if len(ships) > 5 then ships else others, bump(others[0]))
+fleets := [[Ship(1)], [Ship(2)]]
+# message at 22: mut-overlap: `refuel` changes `ship` and looks at `others`, but here `fleets[0][0]` is part of `fleets[0]` (9)
+# help: to look at it as it is before the call, copy it: `fleets[0].copy()`
+# fix maybe: 31 (0) ".copy()"
+refuel(fleets[0][0], fleets[0])
+i := 1
+# message at 22: not-built-yet: whether `fleets[i][0]` is part of `fleets[0]` is known only when the program runs, and checking that isn't built yet (9)
+sumRow(fleets[i][0], fleets[0])
+whole := [1, 2]
+print(whole[0])
+# message at 5: wrong-argument-type: `sum` takes a List[f64] here, but this is a List[i64] (5)
+sum(whole)
+# message at 5: wrong-argument-type: `sum` takes a List[f64] here, but this is a decimal (3)
+sum(3.5)
+# message at 5: wrong-argument-type: `sum` takes a List[f64] here, but this is a List[bool] (6)
+sum([true])
+sum([])
+decimals := [1.5]
+print(sum(decimals), [decimals])
+# message at 12: not-built-yet: giving a list to a `mut` parameter isn't built yet (15)
+changesAny(decimals.copy())
+more := [2.5]
+# message at 12: not-built-yet: giving a list to a `mut` parameter isn't built yet (4)
+changesAny(more)

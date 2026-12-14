@@ -261,10 +261,10 @@ TypeRead labelledTypeAt(Context& context, const TreeShape& shape, std::uint32_t 
     }
     const bool isList =
         label.kind == BindingKind::box && static_cast<program::BuiltKind>(label.id) == program::BuiltKind::list;
-    if (isList && !context.readingFields) {
-        return std::unexpected(context.reportError(diagnostics::Kind::notBuiltYet,
-                                                   joined(labelSpan, context.nodeSpan(indexRoot)),
-                                                   "a function taking or giving a list isn't built yet"));
+    if (isList && !context.listNotHere.empty()) {
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notBuiltYet, joined(labelSpan, context.nodeSpan(indexRoot)),
+                                std::format("a function {} a list isn't built yet", context.listNotHere)));
     }
     std::vector<std::uint32_t> roots;
     // The parts' roots, last first: each subtree ends just before the next.
@@ -379,6 +379,7 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
     roots.push_back(typeRoot - 1);
     std::optional<ErrorCause> broken;
     for (const std::uint32_t root : roots) {
+        context.listNotHere = root == typeRoot - 1 ? "giving" : "";
         const base::Span span = joined(context.nodeSpan(shape.subtreeBegin(root)), context.nodeSpan(root));
         if (context.node(root).kind == parse::NodeKind::typedPart) {
             const diagnostics::Reported told = context.reportError(diagnostics::Kind::notBuiltYet, span,
@@ -393,6 +394,7 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
             built.parts.push_back(*type);
         }
     }
+    context.listNotHere = {};
     if (broken) {
         return std::unexpected(*broken);
     }
@@ -564,6 +566,10 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
         return false;
     }
     const std::uint32_t nameNode = shape.subtreeBegin(node);
+    const lex::TokenIndex token = context.node(nameNode).token;
+    // `x: mut` or `x: mut f64`: the word after the name's colon.
+    const bool isMut = context.tokens.tokens[{.value = token.value + 1}].kind() == lex::TokenKind::colon &&
+                       context.tokens.tokens[{.value = token.value + 2}].kind() == lex::TokenKind::mutKeyword;
     // The type annotation's node comes just before the default's subtree, if there is one.
     const std::uint32_t annotation = defaulted ? shape.subtreeBegin(node - 1) - 1 : node - 1;
     const std::optional<std::uint32_t> interface = typed ? interfaceAt(context, info, annotation - 1) : std::nullopt;
@@ -581,7 +587,9 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     } else if (typed && !interface) {
         type = bareStructAt(context, info, annotation - 1);
         if (!type) {
+            context.listNotHere = isMut ? "changing" : "";
             const TypeRead read = typeAt(context, shape, annotation - 1);
+            context.listNotHere = {};
             if (!read) {
                 info.breakSignature(read.error());
             }
@@ -594,10 +602,6 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     if (defaulted) {
         defaultNodes = parse::NodeRange{.begin = shape.subtreeBegin(node - 1), .end = node};
     }
-    const lex::TokenIndex token = context.node(nameNode).token;
-    // `x: mut` or `x: mut f64`: the word after the name's colon.
-    const bool isMut = context.tokens.tokens[{.value = token.value + 1}].kind() == lex::TokenKind::colon &&
-                       context.tokens.tokens[{.value = token.value + 2}].kind() == lex::TokenKind::mutKeyword;
     context.anyMut = context.anyMut || isMut;
     if (info.builds && context.tokens.tokens[{.value = token.value - 1}].kind() == lex::TokenKind::useKeyword) {
         readLender(context, info, type ? type : pattern, context.nodeSpan(nameNode));
@@ -721,7 +725,9 @@ void readSignature(Context& context, FunctionInfo& info) {
     }
     if (context.node(last).kind == parse::NodeKind::returnType) {
         info.returnWritten = true;
+        context.listNotHere = "giving";
         const TypeRead read = typeAt(context, shape, last - 1);
+        context.listNotHere = {};
         info.writtenReturnType = read ? *read : context.brokenTypes.make(read.error());
     }
     for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
@@ -942,7 +948,6 @@ Type fieldType(const FunctionInfo& info, std::size_t field) {
 void readFields(Context& context, FunctionInfo& info) {
     const TreeShape shape(context.tree, info.nodes);
     std::vector<Member> members;
-    context.readingFields = true;
     context.scopes.open();
     for (const Blank& blank : info.blanks) {
         context.scopes.define(blank.name, {.kind = BindingKind::type,
@@ -973,7 +978,6 @@ void readFields(Context& context, FunctionInfo& info) {
                                             context.names.text(info.name))));
     }
     context.scopes.close();
-    context.readingFields = false;
     reportUnusedBlanks(context, info);
     std::vector<Type> fields;
     for (std::size_t field = 0; field < info.parameterTypes.size(); ++field) {

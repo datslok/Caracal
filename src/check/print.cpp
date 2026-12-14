@@ -47,6 +47,8 @@ Operand BodyChecker::callPrint(const Operand& callee, const std::vector<Operand>
         if (const std::expected<void, diagnostics::Reported> fine = printable(value, sorted->width.has_value());
             !fine) {
             broken = broken.value_or(fine.error());
+        } else if (const std::optional<ErrorCause> told = refuseChangedUnread(value)) {
+            broken = broken.value_or(*told);
         }
     }
     for (const std::optional<Operand>& option : {sorted->decimals, sorted->width}) {
