@@ -109,7 +109,7 @@ Those marked † come from an outside review of the roadmap, each researched at 
 - *Projects:* a warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out
 - *`private`:* whether a struct with a private field can be built from another file, and whether printing shows it ([research](research/STRUCTS.md))
 - *The formatter,* which writes these:
-  - A comma after the last argument (`f(a, b,)`, Python allows it, handy when a call spans lines); until decided an error
+  - A comma after the last argument or element (`f(a, b,)`, `[1, 2,]`; Python allows it, handy when a call spans lines); until decided an error
   - Whether `:=` of a variable, `=` or a comma may end a line that goes on without brackets ([lines](design/lines.md)); until decided an error
   - `√x` without brackets: today only `√(x)` works, `√` being exactly `sqrt` ([names](design/names.md))
   - What "needs brackets" offers: the user's own code, `(i + 1) % n`, as [syntax](design/syntax.md) quotes, or letters, `(a + b) % c`, as built
