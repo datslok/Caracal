@@ -1,0 +1,72 @@
+# A struct's field that is a list of its blank's type, `items: List[T]` (docs/design/lists.md): what each kind may hold.
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Stack[T] := struct
+    items: List[T] = []
+
+    push(self: mut, x: T) := self.items.append(x)
+    total(self) -> T where T: Adds := self.items[0] + self.items[last]
+
+Queue[T] := struct
+    first: T
+    rest: List[T] = []
+
+join[T](a: Stack[T], b: Stack[T]) := len(a.items) + len(b.items)
+
+# One type for each `T`, and a list that never changes its own.
+wholes := [1, 2]
+# message at 22: mismatched-types: `halves` is a Stack[f64], but this is a Stack[i64] (13)
+halves: Stack[f64] = Stack(wholes)
+# message at 20: mismatched-types: a list's elements share one type, but this is a bool and the first a whole number (4)
+mixed := Stack([1, true])
+# message at 17: wrong-argument-type: `items` is a List[T], but this is a whole number (1)
+single := Stack(3)
+s := Stack([1])
+# message at 8: mismatched-types: `T` is one type, but it is an i64 in `self` and a decimal in `x` (3)
+s.push(2.5)
+# message at 5: mismatched-types: `s` is a Stack[i64], but this is a Stack[f64] (12)
+s = Stack([2.5])
+flags := Stack([true])
+# message at 1: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (5)
+# help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
+flags.total()
+
+# Holding its own kind, through a blank.
+Node := struct
+    # message at 5: not-built-yet: a `Node` holding a list of its own kind isn't built yet (4)
+    kids: Stack[Node]
+Growing[T] := struct
+    items: List[T]
+    # message at 5: not-built-yet: a `Growing` holding a list of its own kind isn't built yet (4)
+    more: List[Growing[(T, T)]]
+Direct[T] := struct
+    held: T
+Loop := struct
+    # message at 5: struct-holds-itself: `Loop` would hold itself, without end (6)
+    itself: Direct[Loop]
+Outer[T] := struct
+    inner: Stack[T]
+Twice := struct
+    # message at 5: not-built-yet: a `Twice` holding a list of its own kind isn't built yet (5)
+    outer: Outer[Twice]
+
+# What a list can't hold yet, through the struct.
+# message at 14: not-built-yet: a list of intervals isn't built yet (13)
+spans: Stack[Interval[i64]] = Stack()
+# message at 16: not-built-yet: a list of intervals isn't built yet (13)
+early := Stack[Interval[i64]]()
+# message at 16: not-built-yet: a list of intervals isn't built yet (6)
+queue := Queue(1 .. 2)
+Holder := struct
+    # message at 18: not-built-yet: a list of intervals isn't built yet (13)
+    spans: Stack[Interval[f64]]
+
+# message at 27: mismatched-types: `T` is one type, but it is an i64 in `a` and a decimal in `b` (5)
+join(Stack(wholes), Stack([2.5]))
+# message at 15: mismatched-types: `number` is an i64, but this is a `Stack` (7)
+number: i64 = Stack()
+# message at 22: mismatched-types: `numbers` is a List[f64], but this is a `Stack` (7)
+numbers: List[f64] = Stack()
+# message at 21: mismatched-types: `whole` is a Stack[f64], but this is an empty list (2)
+whole: Stack[f64] = []

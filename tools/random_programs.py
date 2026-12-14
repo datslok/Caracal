@@ -53,7 +53,7 @@ def row_text(cells, length):
 def grid_text(rows, between):
     return "[" + between + ("," + (between or " ")).join(rows) + ("\n" if between else "") + "]"
 
-# What random_lists.py calls a Ship and a tuple.
+# What random_lists.py calls a Ship, a Stack and a tuple.
 class Ship:
     def __init__(self, id, points, rows=None):
         self.id, self.points, self.rows = id, points, [] if rows is None else rows
@@ -75,6 +75,25 @@ class Ship:
     def taken(self):
         return Ship(self.id, self.points, self.rows)
 
+class Stack:
+    def __init__(self, items=None):
+        self.items = [] if items is None else items
+
+    def copy(self):
+        return Stack(self.items.copy())
+
+    def push(self, x):
+        self.items.append(x)
+
+    def size(self):
+        return len(self.items)
+
+    def become(self, other):
+        self.items = other.items
+
+    def taken(self):
+        return Stack(self.items)
+
 class Pair(list):
     def copy(self):
         return Pair([self[0].copy(), self[1]])
@@ -82,14 +101,16 @@ class Pair(list):
 def inside(value):
     if isinstance(value, Ship):
         return f"Ship(id = {value.id}, points = {inside(value.points)}, rows = {inside(value.rows)})"
+    if isinstance(value, Stack):
+        return f"Stack(items = {inside(value.items)})"
     if isinstance(value, Pair):
         return f"({inside(value[0])}, {value[1]})"
     return row_text([inside(x) for x in value], len(value)) if isinstance(value, list) else str(value)
 
 def shown(value):
-    if isinstance(value, (Ship, Pair)):
+    if isinstance(value, (Ship, Stack, Pair)):
         return inside(value)
-    if isinstance(value, list) and value and isinstance(value[0], (list, Ship)):
+    if isinstance(value, list) and value and isinstance(value[0], (list, Ship, Stack)):
         rows = [inside(row) for row in value]
         text = grid_text(rows, "")
         return text if len(text) <= 80 else grid_text(rows, "\n    ")

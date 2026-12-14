@@ -11,7 +11,10 @@ using program::Type;
 void BodyChecker::returnValue(const Operand& returned) {
     statementReturns(true);
     const Operand value = asValue(returned);
-    if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
+    const std::optional<Type> declared = info->returnWritten ? writtenReturn() : std::nullopt;
+    if (const std::expected<void, ErrorCause> isOne =
+            declared && mayBecome(value, *declared) ? std::expected<void, ErrorCause>{} : isValue(value);
+        !isOne) {
         brokenReturn = brokenReturn.value_or(isOne.error());
         // A call of itself below meets this mistake, not a missing type: no second message.
         if (copy && !context.copies[*copy].returnGuess) {
@@ -19,7 +22,10 @@ void BodyChecker::returnValue(const Operand& returned) {
         }
         return;
     }
-    if (const std::optional<ErrorCause> told = listNotBuiltYet(value, "returning ")) {
+    // `Stack()` is asked as the struct it becomes.
+    const Operand made =
+        hasNoType(value) ? Operand{.kind = OperandKind::value, .span = value.span, .type = *declared} : value;
+    if (const std::optional<ErrorCause> told = listNotBuiltYet(made, "returning ")) {
         brokenReturn = brokenReturn.value_or(*told);
         return;
     }

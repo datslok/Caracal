@@ -593,14 +593,6 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
             }
             type = read ? *read : context.brokenTypes.make(read.error());
         }
-        if (info.builds && context.listsBlank(info, *type)) {
-            const std::uint32_t begin = shape.subtreeBegin(annotation - 1);
-            const diagnostics::Reported told = context.reportError(
-                diagnostics::Kind::notBuiltYet, joined(context.nodeSpan(begin), context.nodeSpan(annotation - 1)),
-                "a struct holding a list of a blank's type isn't built yet");
-            info.breakSignature(told);
-            type = context.brokenTypes.make(told);
-        }
         pattern = context.holdsBlank(info, *type) ? type : std::nullopt;
         type = pattern ? std::nullopt : type;
     }
@@ -992,17 +984,63 @@ void readFields(Context& context, FunctionInfo& info) {
     context.program.types.setFields(*info.builds, std::move(fields), info.parameterNames);
 }
 
-// The definitions of the structs a value of this type holds side by side: a struct's own, and those in
-// its blanks, as some field holds each blank; or those in a tuple's parts; with `throughLists`, also those its lists
-// do.
+bool holdsItsBlank(const Context& context, std::uint32_t definition, std::size_t blank,
+                   std::vector<std::pair<std::uint32_t, std::size_t>>& asked);
+
+/*
+ * Whether a value of this type holds one of the blank's itself, not only in a list: `Pair[T]` does, `Stack[T]` with its
+ * `items: List[T]` doesn't. `asked` holds the structs on the way here, as one may hold itself, told later.
+ */
+bool holdsBeside(const Context& context, Type type, Type blank,
+                 std::vector<std::pair<std::uint32_t, std::size_t>>& asked) {
+    if (type == blank) {
+        return true;
+    }
+    const program::TypeTable& types = context.program.types;
+    if (types.isTuple(type)) {
+        return std::ranges::any_of(types.shape(type).parts,
+                                   [&](Type part) { return holdsBeside(context, part, blank, asked); });
+    }
+    if (!types.isStruct(type) || context.isPlaceholder(type)) {
+        return false;
+    }
+    const program::BuiltType& shape = types.shape(type);
+    for (std::size_t index = 0; index < shape.blankTypes.size(); ++index) {
+        if (holdsBeside(context, shape.blankTypes[index], blank, asked) &&
+            holdsItsBlank(context, shape.definition, index, asked)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool holdsItsBlank(const Context& context, std::uint32_t definition, std::size_t blank,
+                   std::vector<std::pair<std::uint32_t, std::size_t>>& asked) {
+    if (std::ranges::contains(asked, std::pair(definition, blank))) {
+        return false;
+    }
+    asked.emplace_back(definition, blank);
+    const FunctionInfo& info = context.functions[definition];
+    return std::ranges::any_of(context.program.types.shape(*info.builds).parts, [&](Type field) {
+        return holdsBeside(context, field, info.blanks[blank].placeholder, asked);
+    });
+}
+
+// The definitions of the structs a value of this type holds side by side: a struct's own, and those in its blanks,
+// where a field holds that blank beside the others; or those in a tuple's parts; with `throughLists`, also those its
+// lists do.
 void addStructsHeld(const Context& context, Type type, bool throughLists, std::vector<std::uint32_t>& held) {
     if (context.isPlaceholder(type)) {
         return;
     }
     if (context.program.types.isStruct(type)) {
-        held.push_back(context.program.types.shape(type).definition);
-        for (const Type blankType : context.program.types.shape(type).blankTypes) {
-            addStructsHeld(context, blankType, throughLists, held);
+        const program::BuiltType& shape = context.program.types.shape(type);
+        held.push_back(shape.definition);
+        for (std::size_t blank = 0; blank < shape.blankTypes.size(); ++blank) {
+            std::vector<std::pair<std::uint32_t, std::size_t>> asked;
+            if (throughLists || holdsItsBlank(context, shape.definition, blank, asked)) {
+                addStructsHeld(context, shape.blankTypes[blank], throughLists, held);
+            }
         }
     } else if (context.program.types.isTuple(type)) {
         for (const Type part : context.program.types.shape(type).parts) {

@@ -947,8 +947,8 @@ void BodyChecker::define(const Operand& binding, Operand value, std::optional<Ty
         makeWaitingList(name, binding.span, value);
         return;
     }
-    // `[]` is a value where a list type is expected; any other type tells it apart below.
-    const bool emptyForDeclared = declared && isEmptyList(value);
+    // `[]` or `Stack()` is a value where its type is expected; any other type tells it apart below.
+    const bool emptyForDeclared = declared && hasNoType(value);
     if (const std::expected<void, ErrorCause> isOne =
             emptyForDeclared ? std::expected<void, ErrorCause>{} : isValue(value);
         !isOne) {

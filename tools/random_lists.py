@@ -779,9 +779,13 @@ class HolderMaker(Maker):
              "each_two_ships", "copy_fleet",
              "pass_on", "pass_on", "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
              "keep_choice", "give_to_change", "give_to_change", "give_ship", "give_ship", "give_two_ships", "branch",
-             "count_up", "repeat", "leave"]
+             "count_up", "repeat", "leave", "use_stack", "use_stack", "use_stacks"]
 
     def make(self):
+        with self.block("Stack[T] := struct", "if True:"):
+            self.put("items: List[T] = []", "pass")
+            self.put("push(self: mut, x: T) := self.items.append(x)", "pass")
+            self.put("size(self) := len(self.items)", "pass")
         with self.block("Ship := struct", "if True:"):
             for field_line in ["id: i64", "points: List[i64]", "rows: List[List[i64]] = []", "check len(rows) < 99"]:
                 self.put(field_line, "pass")
@@ -805,6 +809,7 @@ class HolderMaker(Maker):
             with self.block("for ship in mut ships:"):
                 self.put("ship.points.append(ship.id)")
         self.put_ship_functions()
+        self.put_stack_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -812,6 +817,8 @@ class HolderMaker(Maker):
             self.put("u := Ship(2, [], [[6], []])")
             self.put("fleet: List[Ship] = []", "fleet = []")
             self.put("p := ([7], n)", "p = Pair([[7], n])")
+            self.put("k: Stack[i64] = Stack()", "k = Stack()")
+            self.put("stacks := [Stack([n]), Stack([1, 2])]")
             self.statements(11)
         self.put("f(1)")
         return self.lines
@@ -851,6 +858,69 @@ class HolderMaker(Maker):
             self.put("return grow(pair[0], n)")
         with self.block("sumOf(pair: (List[i64], i64)) -> i64 :=", "def sumOf(pair):"):
             self.put("return total(pair[0], pair[1])")
+
+    # A struct with a blank, looked at, changed, emptied and traded, for any type.
+    def put_stack_functions(self):
+        with self.block("pour[T](to: mut Stack[T], source: Stack[T]) :=", "def pour(to, source):"):
+            with self.block("for x in source.items:"):
+                self.put("to.push(x)")
+        with self.block("stack[T](to: mut Stack[T], x: T, n: i64) -> i64 :=", "def stack(to, x, n):"):
+            with self.block("if n == 3:"):
+                self.put("to = Stack()", "to.become(Stack())")
+            with self.block("if n == 5:"):
+                self.put("own := to", "own = to.taken()")
+                self.put("to = Stack([x])",
+                         "to.become(Stack([x]))")
+            self.put("to.push(x)")
+            self.put("return to.size()")
+
+    def use_stack(self):
+        n, a = self.digit(), self.row()
+        choice = self.random.randrange(8)
+        if choice == 0:
+            self.put(f"k = Stack({a})")
+            self.put(f"{a} = [{n}]")
+        elif choice == 1:
+            self.put(f"{a} = k.items")
+            self.put(f"k.items = [{n}]" if self.chance(0.5) else "k = Stack()")
+        elif choice == 2:
+            t = self.new_name("t")
+            self.put(f"{t} := k.copy()")
+            self.put(f"{t}.push({n})")
+            self.put(f"print({t}, k.size())")
+        elif choice == 3:
+            self.put(f"print(stack(k, {n}, {self.digit()}), k)")
+        elif choice == 4:
+            self.put(f"pour(k, Stack([{n}, 1]))" if self.chance(0.5) else f"pour(k, Stack({a}.copy()))")
+            self.put("k.items.shrinkToFit()", "pass")
+        elif choice == 5:
+            self.put(f"print(Stack({a}.copy()).size(), Stack([{n}]).items, k)")
+        elif choice == 6:
+            with self.block(f"if len(k.items) > {self.digit()}:"):
+                self.put("k = Stack([])" if self.chance(0.5) else f"k = Stack([{n}])")
+        else:
+            self.put(f"k.push({n})")
+            self.put(f"{self.ship()}.points = k.items.copy()")
+
+    # Stacks held by a list: added, changed, traded, and looped over.
+    def use_stacks(self):
+        n, i = self.digit(), self.digit() % 3
+        with self.block(f"if len(stacks) < {MOST_ROWS}:"):
+            self.put(self.random.choice(["stacks.append(k.copy())", "stacks.append(Stack())", f"stacks.append(Stack([{n}]))"]))
+        with self.block(f"if len(stacks) > {i}:"):
+            self.put(self.random.choice([
+                f"stacks[{i}].push({n})",
+                f"stacks[{i}] = Stack()",
+                f"print(stack(stacks[{i}], {n}, {self.digit()}))",
+                f"pour(k, stacks[{i}])",
+                f"k = stacks[{i}].copy()",
+                f"stacks[0], stacks[1] = stacks[1], stacks[0]",
+            ]))
+        if self.chance(0.3):
+            with self.block("for one in mut stacks:"):
+                self.put(f"one.push({n})")
+        if self.chance(0.4):
+            self.put("print(stacks)")
 
     def ship(self):
         return self.random.choice("su")

@@ -52,8 +52,8 @@ Operand BodyChecker::list(base::Span closeSpan) {
     // Each element is checked, so each mistake is told; the first one's cause is the list's.
     std::optional<ErrorCause> broken;
     for (Operand& element : elements) {
-        // An empty list takes the others' type.
-        if (isEmptyList(element)) {
+        // An empty list, or a `Stack()`, takes the others' type.
+        if (hasNoType(element)) {
             continue;
         }
         if (element.kind == OperandKind::error) {
@@ -71,7 +71,7 @@ Operand BodyChecker::list(base::Span closeSpan) {
         return Operand::broken(*broken, span);
     }
     // `[[]]` has no type alone either, and takes the one it meets.
-    if (std::ranges::all_of(elements, isEmptyList)) {
+    if (std::ranges::all_of(elements, [&](const Operand& element) { return hasNoType(element); })) {
         return {
             .kind = OperandKind::writtenList, .span = span, .type = Type::nothing, .writtenParts = std::move(elements)};
     }
@@ -103,7 +103,7 @@ std::optional<Type> BodyChecker::sharedElement(const std::vector<const Operand*>
     std::vector<BlankArgument> typedFirst;
     for (const bool empty : {false, true}) {
         for (const Operand* value : values) {
-            if (isEmptyList(*value) == empty) {
+            if (hasNoType(*value) == empty) {
                 typedFirst.push_back({.parameter = 0,
                                       .value = value,
                                       .type = defaultType(*value),
@@ -181,7 +181,8 @@ program::InstructionId BodyChecker::makeListOf(const std::vector<program::Instru
 
 // Told at the first element that can't share the first one's type, nor give it its own.
 diagnostics::Reported BodyChecker::reportElementClash(const std::vector<Operand>& elements) {
-    const Operand& first = *std::ranges::find_if_not(elements, isEmptyList);
+    const Operand& first =
+        *std::ranges::find_if_not(elements, [&](const Operand& element) { return hasNoType(element); });
     const Operand* clashing = &elements.back();
     for (const Operand& element : elements) {
         if (!sharedElement({&first, &element})) {
@@ -467,7 +468,7 @@ void BodyChecker::replaceListElement(std::uint32_t node, const Operand& target, 
 std::optional<program::InstructionId> BodyChecker::listForElement(const Operand& target, Operand value) {
     const std::string_view name = context.textOf(target.span);
     const ListPlace list = placeOfList(target).value();
-    if (refuseIfReplacedInLoop(list, target.span) || (!isEmptyList(value) && !isValue(value)) ||
+    if (refuseIfReplacedInLoop(list, target.span) || (!mayBecome(value, target.type) && !isValue(value)) ||
         mayOwn(value, std::format("{} =", name), target.type)) {
         return std::nullopt;
     }

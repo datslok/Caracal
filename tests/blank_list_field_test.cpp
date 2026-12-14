@@ -2,7 +2,7 @@
 
 #include "build_helpers.h"
 
-// A struct's field that is a list of its blank's type, `items: List[T]` in `Stack[T]` (docs/design/structs.md). Every
+// A struct's field that is a list of its blank's type, `items: List[T]` in `Stack[T]` (docs/design/lists.md). Every
 // program runs on a checked heap, which finds a list never freed, freed twice, or read after it was freed. Messages:
 // tests/messages/check/fail_blank_list_fields.car.
 
@@ -116,8 +116,8 @@ Queue[T] := struct
 
 Deep[T] := struct
     rows: List[List[T]]
+    counted: (List[T], i64)
     pairs: List[Pair[T]] = []
-    counted: (List[T], i64) = ([], 0)
 
 t: Table[i64, f64] = Table([])
 t.add(1, 0.5)
@@ -127,17 +127,17 @@ print(Table([1], [true]), Table([0.5], [(1, 2)]))
 q := Queue(2.5)
 q.rest.append(1)
 print(q, Queue(1, [0.5]), Queue(1))
-d := Deep([[1, 2], []])
+d := Deep([[1, 2], []], ([4], 0))
 d.pairs.append(Pair(3, 4))
 d.counted[0].append(5)
 print(d.rows, d.pairs, d.counted)
-print(Deep([[]], [Pair(0.5, 1)]).rows)
+print(Deep([[]], ([1], 2), [Pair(0.5, 1)]).rows, Deep([[]], ([0.5], 1)).counted)
 )"),
                 R"(Table(keys = [1, 2], values = [0.5, 4.0])
 Table(keys = [1], values = [true]) Table(keys = [0.5], values = [(1, 2)])
 Queue(first = 2.5, rest = [1.0]) Queue(first = 1.0, rest = [0.5]) Queue(first = 1, rest = [])
-[[1, 2], []] [Pair(first = 3, second = 4)] ([5], 0)
-[[]]
+[[1, 2], []] [Pair(first = 3, second = 4)] ([4, 5], 0)
+[[]] ([0.5], 1)
 )");
 }
 
@@ -177,7 +177,12 @@ print(s)
 )"),
                 R"(Stack(items = [1, 2, 7, 7, 1, 2]) Stack(items = [1, 2]) 6 8 6 1
 Stack(items = [1, 2, 5]) 6 3.0
-[Stack(items = [1, 0]), Stack(items = [2, 3, 0]), Stack(items = [8, 0]), Stack(items = [1, 2, 5, 0])]
+[
+    Stack(items = [1, 0]),
+    Stack(items = [2, 3, 0]),
+    Stack(items = [8, 0]),
+    Stack(items = [1, 2, 5, 0])
+]
 [1, 0] 3
 Stack(items = [4])
 )");

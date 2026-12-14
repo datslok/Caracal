@@ -29,10 +29,21 @@ What a struct with a blank promises when it says it fits an interface (searched 
 - **C++** *(from memory)*: no promise is written; each kind is checked where it is used, as templates are.
 - **So:** the three languages with written promises all let one carry a condition on the blank. Caracal's methods already have `where` (structs.md), so the same word would fit here.
 
+## `Stack()`, its `T` said by nothing
+
+For `items: List[T] = []` in `Stack[T]` (searched Dec 14 2026).
+
+- **Rust** waits: `Vec::new()` takes its type from a later use of the variable, and is an error (E0282) only when none says it ([E0282][e0282]). A struct of one's own, `Stack::new()`, the same *(from memory)*.
+- **Python's mypy** takes a plain `a = []` from a later `append` ([common issues][mypy-common]). For a class of one's own its docs write `Stack[int]()`, or let the surroundings say it, `process(Stack())` ([generics][mypy-generics]); whether a later `push` may was not found.
+- **Swift and C++** want it written, `Stack<Int>()` *(from memory)*.
+
 [e0072]: https://doc.rust-lang.org/error_codes/E0072.html
+[e0282]: https://doc.rust-lang.org/nightly/error_codes/E0282.html
 [e0392]: https://doc.rust-lang.org/error_codes/E0392.html
 [go-spec]: https://go.dev/ref/spec
 [mojo-struct]: https://mojolang.org/docs/reference/struct-declarations/
+[mypy-common]: https://mypy.readthedocs.io/en/stable/common_issues.html
+[mypy-generics]: https://mypy.readthedocs.io/en/latest/generics.html
 [rs-impl]: https://doc.rust-lang.org/reference/items/implementations.html
 [se-0143]: https://github.com/apple/swift-evolution/blob/master/proposals/0143-conditional-conformances.md
 [rs-args]: https://rustc-dev-guide.rust-lang.org/ty-module/generic-arguments.html

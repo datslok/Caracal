@@ -138,7 +138,7 @@ Each is checked at the struct, used or not, `T` standing for any type that meets
 
 **As built** (told to the user, Dec 9 2026):
 
-- **Every blank is in some field's type,** `first: T` or `sides: (T, T)`, or `Pair(1, 2)` couldn't say what it is; a struct can't hold its own kind, `Pair[Pair[T]]` inside `Pair[T]`.
+- **Every blank is in some field's type,** `first: T` or `sides: (T, T)`, or `Pair(1, 2)` couldn't say what it is; a struct can't hold its own kind, `Pair[Pair[T]]` inside `Pair[T]`. Lists of a `T`: [lists](lists.md).
 - **A variable's pair stays what it is:** with `join[T](p: Pair[T], x: T)`, `join(wholes, 2.5)` is an error for a `Pair[i64]` variable, while `join(Pair(1, 2), 2.5)` makes both decimals.
 - **`Pair` alone is a whole parameter's type only,** not inside another, `(Pair, i64)`; `p: Pair, q: Pair` may be two kinds. With a condition on the struct, `Sum[T: Adds]`, a `s: Sum` may add.
 - **A method's `T` is its struct's,** with the struct's conditions; `self: Pair[T]` may be written, `self: Pair[f64]` is an error, and `[T]` after a method's name is already defined. A method may have blanks of its own, `withOther[U](self, x: U)`. In a method, the help for a `T` asked too little says `where T: Asks` (told to the user, Dec 9 2026).
