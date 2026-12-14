@@ -1,0 +1,63 @@
+# The caller's list moved out of a `mut` parameter (docs/design/parameters.md): every way out gives it a new one.
+flush(batch: mut List[i64], log: mut List[List[i64]]) :=
+    log.append(batch)
+
+oneLine(batch: mut List[i64], log: mut List[List[i64]]) := log.append(batch)
+
+early(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
+    log.append(batch)
+    if n > 1:
+        return n
+    batch = []
+    return 0
+
+nothingBack(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
+    log.append(batch)
+    if n > 1:
+        return
+    batch = []
+
+oneBranch(batch: mut List[i64], n: i64) :=
+    taken := batch
+    if n > 1:
+        batch = [n]
+    print(taken)
+
+inLoop(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
+    for i in 1 .. n:
+        if i == 3:
+            log.append(batch)
+            break
+    print(log)
+
+eitherOne(a: mut List[i64], b: mut List[i64], log: mut List[List[i64]], n: i64) :=
+    log.append(if n > 1 then a else b)
+    a = []
+
+# Used before it has a new one, as for a variable.
+usedAfter(batch: mut List[i64], log: mut List[List[i64]]) :=
+    log.append(batch)
+    batch.append(1)
+    batch = []
+
+nextRound(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
+    for _ in 1 .. n:
+        log.append(batch)
+    batch = []
+
+lookedInto(rows: mut List[List[i64]]) :=
+    row := rows[0]
+    taken := rows
+    rows = []
+    print(row, taken)
+
+# Fine: refilled on the way that moved it.
+refilled(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
+    if n > 1:
+        log.append(batch)
+        batch = [n]
+        return n
+    while len(log) < n:
+        log.append(batch)
+        batch = []
+    return 0

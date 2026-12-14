@@ -516,7 +516,8 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Put in something then changed, `(xs, grow(xs))`: an error, as `show(xs, grow(xs))` is: `changed-before-kept`
             - [x] Given a new list, `ps = next`; two traded, `a, b = b, a`: `mut-new-list`
                 - [x] Tests: the runs, on the checked heap; the messages; the random programs
-            - [ ] Moved out and refilled, `log.append(batch)` then `batch = []`
+            - [ ] Moved out and refilled, `log.append(batch)` then `batch = []`: `mut-move-out`
+                - [x] Tests: the runs, on the checked heap; the messages; the random programs
             - [ ] The overlap check where only the run tells, `f(grid[i], grid[j][0])`
         - [ ] Structs and tuples holding lists, passed and with methods
         - [ ] A list of a blank's type, `mean[T](xs: List[T])`

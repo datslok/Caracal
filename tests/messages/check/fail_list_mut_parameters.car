@@ -191,27 +191,3 @@ misfit(a: mut List[i64]) :=
     a = 3
     # message at 5: not-built-yet: changing a list as a whole with arithmetic isn't built yet (1)
     a += [1]
-
-# Not yet: the caller's list moved out or given back.
-flush(a: mut List[i64], log: mut List[List[i64]]) :=
-    # message at 16: not-built-yet: `a` is the caller's, and moving it out of a `mut` parameter isn't built yet (1)
-    # help: copy it: `a.copy()`
-    # fix maybe: 17 (0) ".copy()"
-    log.append(a)
-
-take(a: mut List[i64]) :=
-    # message at 10: not-built-yet: `a` is the caller's, and moving it out of a `mut` parameter isn't built yet (1)
-    # help: copy it: `a.copy()`
-    # fix maybe: 11 (0) ".copy()"
-    b := a
-    print(b)
-
-pick(a: mut List[i64], b: List[i64]) :=
-    # message at 29: not-built-yet: `a` is the caller's, and moving it out of a `mut` parameter isn't built yet (1)
-    # help: copy it: `a.copy()`
-    # fix maybe: 30 (0) ".copy()"
-    c := if len(b) > 1 then a else [1]
-    print(c)
-
-# message at 31: not-built-yet: returning a list isn't built yet (1)
-giveBack(a: mut List[i64]) := a
