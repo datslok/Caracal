@@ -532,7 +532,11 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Where its type is said, `Stack([1, 2])` or `Stack[f64]()`: `list-in-blank-struct`
                     - [x] Tests: the runs, on the checked heap; the messages; the random programs
                     - [x] Holding its own kind through a blank, `Stack[Node]` in `Node`: told as not built yet
-                - [ ] `Stack()` and `Stack([])` alone, waiting for the first use that says it; `Stack(xs)` too, `xs` waiting
+                - [ ] `Stack()` and `Stack([])` alone, waiting for the first use that says it: `waiting-structs`
+                    - [x] Decided: a use needing no type, `s.size()`, works before it is known (lists.md)
+                    - [ ] Tests: the runs, on the checked heap; the messages; the random programs
+                    - [ ] Settled by a method, a call, a field's list, `=`; made with its defaults and checks
+                    - [ ] A method called before the type is known; `Stack(xs)` with `xs` waiting; in branches
         - [x] Decided: `f(a, grow(a))` is an error for a big `a`, as `f` reads it first (parameters.md): `list-parameters`
         - [x] Decided: a list may be moved out of a `mut` parameter that gets a new one (parameters.md): `list-parameters`
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)

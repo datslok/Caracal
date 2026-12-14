@@ -24,6 +24,8 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
   **An empty struct waits too (the user's choice, Dec 14 2026):** with `items: List[T] = []` in `Stack[T]`, `s := Stack()` waits, and the first use that says what `T` is settles it, `s.push(1.5)` making it a `Stack[f64]`; `Stack[f64]()` may still be written. **Why:** one rule for everything empty, and it reads like Python; Rust does the same ([research](../research/STRUCT_BLANKS.md)). Weighed: the type always written, `Stack[f64]()`, known on its own line, but then `[]` waits where `Stack()` doesn't. Against it: stricter than a list, as `push` has to run with one type: after `s.push(0)` it is a `Stack[i64]`, and `s.push(2.5)` an error, its help `Stack[f64]()`. Not built yet, see "As built".
 
+  **A use that needs no type works before it is known (the user's choice, Dec 14 2026):** `while s.size() < 3:` runs on a new `s := Stack()`, its size 0, and `s.push(1.5)` inside settles it later. **Why:** the same loop with `xs := []` and `len(xs)` works, so stacks and lists behave alike. Weighed: an error at `s.size()` asking for `Stack[f64]()`, one short rule, the first method called says the type, but a stack then stricter than a list. A method giving back a `T`, `s.top()`, is still an error there.
+
   **Named in every branch of an `if`, it waits on after it (the user's choice, Dec 13 2026):** the branches' lists are one list to whatever follows, so any branch, or a line after the `if`, settles its type:
 
   ```
