@@ -1,0 +1,37 @@
+# What was given may change while what a function gave back is used, but not go away (docs/design/returned-lists.md).
+Ship := struct
+    fuel: i64
+    points: List[i64]
+slower(x, y) := if x.fuel < y.fuel then x else y
+
+a := Ship(10, [1])
+b := Ship(20, [2])
+s := slower(a, b)
+a.fuel = 3
+a.points.append(1)
+a.points = [4]
+a = Ship(1, [])
+print(s)
+t := slower(a, b)
+moved := b
+print(t)
+b = Ship(2, [])
+u := slower(a, b)
+points := u.points
+a.points.append(1)
+print(points)
+row := u.points
+first := mut a.points[0]
+print(row, first)
+
+ships := [Ship(1, [1]), Ship(2, [2])]
+v := slower(ships[0], a)
+ships[0].points.append(5)
+ships[0] = Ship(3, [])
+ships.append(Ship(4, []))
+print(v)
+for i in 1 .. 2:
+    w := slower(a, b)
+    print(w)
+    a = Ship(i, [])
+    print(w.fuel)

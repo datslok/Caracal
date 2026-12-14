@@ -1,0 +1,43 @@
+# What a function gives back may be a struct or tuple it was given, only to read (docs/design/returned-lists.md).
+Ship := struct
+    fuel: i64
+    points: List[i64]
+slower(x, y) := if x.fuel < y.fuel then x else y
+orNew(ship: Ship) := if ship.fuel > 1 then ship else Ship(1, [])
+burn(ship: mut Ship) := ship.fuel -= 1
+longer(p, q) := if len(p[0]) > len(q[0]) then p else q
+
+a := Ship(10, [1])
+b := Ship(20, [2])
+s := slower(a, b)
+s.fuel = 3
+s.points.append(1)
+s = Ship(1, [])
+burn(s)
+mine := s
+points := [s.points]
+kept := [slower(a, b)]
+a = orNew(b)
+pair := ([1], 2)
+longest := longer(pair, ([2], 3))
+longest[1] = 4
+
+# Changed and looked at by one call.
+both(x: mut Ship, y: Ship) := x.fuel += y.fuel
+both(a, slower(a, b))
+
+# A written type gives one of the caller's own.
+same(ship: Ship) -> Ship := ship
+either(x: Ship, y: Ship) -> Ship := slower(x, y)
+
+# Called before the function says which it gives back.
+late(x: Ship, y: Ship, n: i64) :=
+    if n == 0: return x
+    rest := late(y, x, n - 1)
+    print(rest)
+    return y
+
+# What it gives lies in a list that ends with the function.
+ofMine(y: Ship) :=
+    ships := [Ship(1, []), Ship(2, [])]
+    return slower(ships[0], y)
