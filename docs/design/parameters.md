@@ -67,7 +67,6 @@ Every way out must have refilled it: an early `return`, and an error travelling 
   - A list still waiting for its type takes the parameter's; with no type written it is settled as by any read. `mean([])` works where the type is written.
   - Beside an element the call changes: "`refuel` changes `ship` and looks at `others`, but here `ships[0]` is part of `ships`", so `ship.avoid(ships)` in `for ship in mut ships` is an error too. The help offers `ships.copy()`.
   - Changed by a later argument, `show(ships, bump(ships[0]))`: "this changes `ships[0]` after `ships` was read, earlier on the same line". `print` is a call like any other here.
-  - Not built yet, and said so: `List[T]`.
 - **A list changed** (Dec 14 2026, told to the user, not reviewed): `step(ps: mut List[Particle], dt)` changes the elements and the size of the caller's own list, a row (`grow(grid[1])`) or a field (`grow(ship.points)`) too.
   - **Only the first line counts:** any `mut` list may have grown or been replaced, whatever the function does inside, as with `keep`. In `for p in ps`, `step(ps, dt)` is an error: "`step` may change the size of `ps`, but the loop on line 3 runs over it". So is a look used after the call: "`row` still looks into `grid`, and `widen` may change the size of it here; `row` is used on line 14".
   - **Looked up, then moved:** `xs[0] = grow(xs)`, `xs[grow(xs)]` and `grid[0].append(widen(grid))` are errors, as the elements may lie elsewhere after the call: "this may change the size of `xs` after `xs[0]` was looked up, earlier on this line". A number read before the call is fine, `xs[0] + grow(xs)`, and so is the list itself, `xs.append(grow(xs))`.
@@ -85,6 +84,12 @@ Every way out must have refilled it: an early `return`, and an error travelling 
   - **Its own fields stay where they are:** `at := mut ship.at` and `points := ship.points` may be used after `ship.grow()`, and `ship.id = ship.grow()` works; `ship.points.append(ship.load(5))` adds to the list `ship` has after the call, even if `load` gave it a new one (Python adds to the old); a look at an element, `p := mut ship.points[0]`, may not be used after.
   - **Beside a part of another,** `take(fleet[i], fleet[j].points[0])` or `take(fleet[i], fleet[j].id)`: as for lists, the program stops only if they meet.
   - **Replaced or moved out whole,** `log.append(ship)` then `ship = Ship(0)`: "`ship` is the caller's, so once moved it needs a new value before …".
+- **A list of a blank's type** (Dec 14 2026, told to the user, not reviewed): `mean[T: Averages](xs: List[T])` takes a list of anything its interface allows, looked at or `mut`, in a function, a method or an operator; also `List[List[T]]`, `List[Pair[T]]`, `List[(T, f64)]` and `(List[T], i64)`.
+  - **One `T` for the whole call,** as between two numbers. A list written there joins in: with `with[T](xs: List[T], x: T)`, `with([1, 2], 2.5)` makes `T` an `f64`. A variable's list never changes: with `wholes` a `List[i64]`, `with(wholes, 2.5)` is an error, "`T` is one type, but it is an i64 in `xs` and a decimal in `x`".
+  - **A list still waiting for its type takes the call's `T`:** after `results := []`, `add(results, 1.5)` makes it a `List[f64]`.
+  - **An empty list says nothing of `T`,** so something else must: another argument, a function given, or a default left out (`fill([])` with `value: T = 0` makes `T` an `i64`). Else: "this list is empty, and nothing else in the call says what `T` is".
+  - **A `T` that is a list itself** follows the rules of lists, told at the call: `first[T](xs: List[T]) := xs[0]` takes `[1, 2]`, but not yet `[[1], [2]]`, as returning a list isn't built.
+  - Not built yet, and said so: in a struct's field, `items: List[T]`.
 - **A line reads left to right, as in Python:** with `bump(x)` adding 1 to `x` and giving it back, and `x` 1, `x + bump(x)` is 1 + 2, and `x += bump(x)` is the same as `x = x + bump(x)`.
 
 ## `keep` on parameters

@@ -62,6 +62,10 @@ void Context::matchBlanks(const FunctionInfo& info, Type pattern, Type type, std
     const bool isTuple = program.types.isTuple(pattern);
     const program::BuiltType& inPattern = program.types.shape(pattern);
     const program::BuiltType& inType = program.types.shape(type);
+    if (program.types.isList(pattern)) {
+        matchBlanks(info, inPattern.element, inType.element, found);
+        return;
+    }
     const std::vector<Type>& patterns = isTuple ? inPattern.parts : inPattern.blankTypes;
     const std::vector<Type>& types = isTuple ? inType.parts : inType.blankTypes;
     for (std::size_t part = 0; part < std::min(patterns.size(), types.size()); ++part) {
@@ -78,12 +82,41 @@ bool Context::holdsBlank(const FunctionInfo& info, Type type) const {
         return holdsBlank(info, signature.element) ||
                std::ranges::any_of(signature.parts, [&](Type input) { return holdsBlank(info, input); });
     }
+    if (program.types.isList(type)) {
+        return holdsBlank(info, program.types.shape(type).element);
+    }
     if (!program.types.isTuple(type) && !program.types.isStruct(type)) {
         return false;
     }
     const program::BuiltType& shape = program.types.shape(type);
     return std::ranges::any_of(shape.kind == program::BuiltKind::tuple ? shape.parts : shape.blankTypes,
                                [&](Type part) { return holdsBlank(info, part); });
+}
+
+// Whether a `List[T]` is the type, or a part of it.
+bool Context::listsBlank(const FunctionInfo& info, Type type) const {
+    if (program.types.isList(type)) {
+        return holdsBlank(info, type);
+    }
+    return program.types.isTuple(type) &&
+           std::ranges::any_of(program.types.shape(type).parts, [&](Type part) { return listsBlank(info, part); });
+}
+
+// Why a list in this type, its blanks now types, can't hold its elements yet; none when each can.
+std::optional<std::string> Context::whyUnlisted(Type type) const {
+    if (program.types.isList(type)) {
+        const Type element = program.types.shape(type).element;
+        const std::optional<std::string> why = notListedYet(program.types, element);
+        return why ? why : whyUnlisted(element);
+    }
+    if (program.types.isTuple(type)) {
+        for (const Type part : program.types.shape(type).parts) {
+            if (std::optional<std::string> why = whyUnlisted(part)) {
+                return why;
+            }
+        }
+    }
+    return std::nullopt;
 }
 
 // What each blank is in a copy with these parameter types; `given` as a filler's, else empty. A struct's are its
@@ -174,6 +207,9 @@ bool BodyChecker::addBlankArguments(const FunctionInfo& called, Type pattern, co
     if (!context.holdsBlank(called, pattern)) {
         return true;
     }
+    if (context.program.types.isList(pattern)) {
+        return addListArgument(called, pattern, argument, found);
+    }
     BlankArgument part = argument;
     part.whole = false;
     if (argument.value && argument.value->kind == OperandKind::writtenTuple) {
@@ -206,6 +242,69 @@ bool BodyChecker::addBlankArguments(const FunctionInfo& called, Type pattern, co
     for (std::size_t index = 0; index < patterns.size(); ++index) {
         part.type = partTypes[index];
         if (!addBlankArguments(called, patterns[index], part, found)) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// An argument for a `List[T]`: a list with a type says what its elements are, and never changes it; one written in
+// place takes the type its elements meet.
+bool BodyChecker::addListArgument(const FunctionInfo& called, Type list, const BlankArgument& argument,
+                                  BlankArguments& found) const {
+    const program::TypeTable& types = context.program.types;
+    const Type pattern = types.shape(list).element;
+    BlankArgument inside = argument;
+    inside.whole = false;
+    if (argument.value && argument.value->kind == OperandKind::writtenList) {
+        for (const Operand& element : argument.value->writtenParts) {
+            inside.elements.push_back(&element);
+        }
+        inside.type = isEmptyList(*argument.value) ? Type::nothing : types.shape(argument.value->type).element;
+        return addElements(called, pattern, inside, found);
+    }
+    if ((argument.value && !typeOf(*argument.value)) || !types.isList(argument.type)) {
+        return false;
+    }
+    inside.value = nullptr;
+    inside.type = types.shape(argument.type).element;
+    inside.rule = BlankRule::same;
+    return addBlankArguments(called, pattern, inside, found);
+}
+
+// Written elements for a `T` are one argument, as they share one type: `(0, 1.5)` and `(1.5, 0)` two pairs of decimals.
+// Those of rows are the elements of them all; empty lists say nothing.
+bool BodyChecker::addElements(const FunctionInfo& called, Type pattern, const BlankArgument& elements,
+                              BlankArguments& found) const {
+    const program::TypeTable& types = context.program.types;
+    const auto first = std::ranges::find_if(elements.elements, [](const Operand* one) { return !isEmptyList(*one); });
+    if (first == elements.elements.end()) {
+        return true;
+    }
+    BlankArgument inside = elements;
+    inside.value = *first;
+    if (const std::optional<std::size_t> blank = Context::blankOf(called, pattern)) {
+        found[*blank].push_back(inside);
+        return true;
+    }
+    const bool areRows = std::ranges::all_of(elements.elements,
+                                             [](const Operand* one) { return one->kind == OperandKind::writtenList; });
+    inside.elements.clear();
+    if (areRows && types.isList(pattern)) {
+        for (const Operand* row : elements.elements) {
+            for (const Operand& element : row->writtenParts) {
+                inside.elements.push_back(&element);
+            }
+        }
+        inside.type = types.shape(elements.type).element;
+        return addElements(called, types.shape(pattern).element, inside, found);
+    }
+    inside.rule = BlankRule::fits;
+    for (const Operand* element : elements.elements) {
+        inside.value = element;
+        inside.type = defaultType(*element);
+        inside.span = element->span;
+        if (!addBlankArguments(called, pattern, inside, found)) {
             return false;
         }
     }
@@ -288,6 +387,10 @@ BodyChecker::untakenAs(const FunctionInfo& called, const OrderedArguments& argum
 }
 
 bool BodyChecker::takesBlank(const BlankArgument& argument, Type type) const {
+    if (!argument.elements.empty()) {
+        return argument.type == type ||
+               std::ranges::all_of(argument.elements, [&](const Operand* element) { return fits(*element, type); });
+    }
     if (argument.rule == BlankRule::same) {
         return argument.type == type;
     }
@@ -330,6 +433,84 @@ std::optional<std::vector<Type>> BodyChecker::sharedTypes(const BlankArguments& 
     return types;
 }
 
+std::optional<BodyChecker::UnsaidBlank> BodyChecker::unsaidBlank(const FunctionInfo& called,
+                                                                 const OrderedArguments& arguments,
+                                                                 const std::vector<Type>& types,
+                                                                 const BlankArguments& found) {
+    for (std::size_t blank = 0; blank < types.size(); ++blank) {
+        const Type placeholder = called.blanks[blank].placeholder;
+        if (!found[blank].empty() || types[blank] != placeholder) {
+            continue;
+        }
+        std::size_t next = 0;
+        for (std::size_t index = 0; index < arguments.given.size(); ++index) {
+            if (!arguments.given[index]) {
+                continue;
+            }
+            const Operand& value = arguments.values[next++];
+            const std::optional<Type> pattern = called.parameterPatterns[index];
+            if (pattern && context.replaced(*pattern, {placeholder}, {Type::boolean}) != *pattern) {
+                return UnsaidBlank{.blank = blank, .value = &value};
+            }
+        }
+    }
+    return std::nullopt;
+}
+
+// A blank only an empty list stands for, `fill([])`, takes what the defaults left out say, as if the caller had written
+// them (the user's rule, docs/design/functions.md).
+void BodyChecker::settledByDefaults(const FunctionInfo& called, const OrderedArguments& arguments,
+                                    std::vector<Type>& types, const BlankArguments& found,
+                                    std::vector<base::Span>* settledAt) {
+    const std::optional<UnsaidBlank> unsaid = unsaidBlank(called, arguments, types, found);
+    if (!unsaid || called.defaultsAlone.empty()) {
+        return;
+    }
+    // Reserved, as each blank argument points at its value.
+    std::vector<Operand> defaults;
+    defaults.reserve(arguments.given.size());
+    BlankArguments said(called.blanks.size());
+    for (std::size_t index = 0; index < arguments.given.size(); ++index) {
+        if (!arguments.given[index] && called.defaultsAlone[index]) {
+            defaults.push_back(
+                {.kind = OperandKind::value, .span = unsaid->value->span, .type = *called.defaultsAlone[index]});
+            addBlankArguments(called, index, defaults.back(), said);
+        }
+    }
+    for (std::size_t blank = 0; blank < types.size(); ++blank) {
+        if (types[blank] != called.blanks[blank].placeholder || !found[blank].empty() || said[blank].empty()) {
+            continue;
+        }
+        if (const std::optional<Type> shared = sharedType(said[blank])) {
+            types[blank] = *shared;
+            if (settledAt) {
+                (*settledAt)[blank] = unsaid->value->span;
+            }
+        }
+    }
+}
+
+std::optional<BodyChecker::UnlistedArgument> BodyChecker::unlistedArgument(const FunctionInfo& called,
+                                                                           const OrderedArguments& arguments,
+                                                                           const std::vector<Type>& types) {
+    std::size_t next = 0;
+    for (std::size_t index = 0; index < arguments.given.size(); ++index) {
+        if (!arguments.given[index]) {
+            continue;
+        }
+        const Operand& value = arguments.values[next++];
+        const std::optional<Type> pattern = called.parameterPatterns[index];
+        if (!pattern || !context.listsBlank(called, *pattern)) {
+            continue;
+        }
+        if (std::optional<std::string> why =
+                context.whyUnlisted(context.replaced(*pattern, Context::placeholdersOf(called), types))) {
+            return UnlistedArgument{.value = &value, .why = std::move(*why)};
+        }
+    }
+    return std::nullopt;
+}
+
 // What each blank is in this call; none if the arguments can't say, left to blanksFine to tell.
 std::optional<std::vector<Type>> BodyChecker::solvedBlanks(const FunctionInfo& called,
                                                            const OrderedArguments& arguments) {
@@ -342,6 +523,10 @@ std::optional<std::vector<Type>> BodyChecker::solvedBlanks(const FunctionInfo& c
     }
     std::optional<std::vector<Type>> types = sharedTypes(found, &called);
     if (!types || untakenAs(called, arguments, *types) || !settledByFunctions(called, arguments, *types).fits()) {
+        return std::nullopt;
+    }
+    settledByDefaults(called, arguments, *types, found);
+    if (unsaidBlank(called, arguments, *types, found) || unlistedArgument(called, arguments, *types)) {
         return std::nullopt;
     }
     return types;
@@ -471,6 +656,11 @@ std::expected<void, ErrorCause> BodyChecker::functionsFine(const FunctionInfo& c
 }
 
 std::string BodyChecker::describeBlankArgument(const BlankArgument& argument) const {
+    if (!argument.elements.empty()) {
+        const bool areNumbers =
+            std::ranges::all_of(argument.elements, [](const Operand* element) { return isConstant(*element); });
+        return !areNumbers ? describe(argument.type) : program::isWhole(argument.type) ? "a whole number" : "a decimal";
+    }
     return argument.value ? describeOperand(*argument.value) : describe(argument.type);
 }
 
@@ -563,6 +753,18 @@ std::expected<void, ErrorCause> BodyChecker::blanksFine(const FunctionInfo& call
     if (settled.needs) {
         throw std::logic_error("a function given waiting on a body where none may wait");
     }
+    settledByDefaults(called, arguments, types, found, &settledAt);
+    if (const std::optional<UnsaidBlank> unsaid = unsaidBlank(called, arguments, types, found)) {
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::listTypeUnknown, unsaid->value->span,
+                                std::format("this list is empty, and nothing else in the call says what `{}` is",
+                                            context.names.text(called.blanks[unsaid->blank].name)),
+                                {{.text = "give the list a name and a type first, as in `xs: List[f64] = []`"}}));
+    }
+    if (const std::optional<UnlistedArgument> unlisted = unlistedArgument(called, arguments, types)) {
+        return std::unexpected(
+            context.reportError(diagnostics::Kind::notBuiltYet, unlisted->value->span, unlisted->why));
+    }
     // A blank only a function settled meets its conditions where that function is given.
     for (std::size_t index = 0; index < called.blanks.size(); ++index) {
         if (!found[index].empty() || types[index] == called.blanks[index].placeholder) {
@@ -606,6 +808,10 @@ Fit BodyChecker::blanksFit(const FunctionInfo& called, const OrderedArguments& a
     std::vector<base::Span> settledAt(types->size());
     if (Fit fit = settledByFunctions(called, arguments, *types, &settledAt); !fit.fits()) {
         return fit;
+    }
+    settledByDefaults(called, arguments, *types, found, &settledAt);
+    if (unsaidBlank(called, arguments, *types, found) || unlistedArgument(called, arguments, *types)) {
+        return {.misfits = {{.asked = nullptr, .why = "its blanks can't be worked out from these"}}};
     }
     std::size_t next = 0;
     for (std::size_t index = 0; index < arguments.given.size(); ++index) {

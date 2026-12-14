@@ -289,11 +289,12 @@ std::optional<std::uint32_t> BodyChecker::bodyNeededAt(std::uint32_t node) {
     if (called.isAsked) {
         return std::nullopt;
     }
-    const std::optional<OrderedArguments> arguments =
+    std::optional<OrderedArguments> arguments =
         argumentsInOrder(called, withReceiver(callee, std::vector<Operand>(start.base(), operands.end())));
     if (!arguments) {
         return std::nullopt;
     }
+    arguments = waitingAsWritten(called, std::move(*arguments));
     bool leavesDefaultOut = false;
     bool leavesBrokenOut = false;
     for (std::size_t index = 0; index < arguments->given.size(); ++index) {

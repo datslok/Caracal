@@ -829,6 +829,8 @@ struct Context {
     static std::optional<std::size_t> blankOf(const FunctionInfo& info, program::Type type);
     static std::vector<program::Type> placeholdersOf(const FunctionInfo& info);
     bool holdsBlank(const FunctionInfo& info, program::Type type) const;
+    bool listsBlank(const FunctionInfo& info, program::Type type) const;
+    std::optional<std::string> whyUnlisted(program::Type type) const;
     bool isBareStruct(const FunctionInfo& info, program::Type pattern) const;
     void matchBlanks(const FunctionInfo& info, program::Type pattern, program::Type type,
                      std::vector<program::Type>& found) const;
@@ -1348,6 +1350,8 @@ private:
                                        std::vector<std::uint32_t>& path);
     program::InstructionId emitWritten(const Operand& number);
     bool isWaiting(const Operand& list) const;
+    OrderedArguments waitingAsWritten(const FunctionInfo& called, OrderedArguments arguments);
+    void settleBlankLists(const FunctionInfo& called, OrderedArguments& arguments);
     void noteWaitingRead(std::uint32_t local, program::InstructionId read);
     std::optional<WaitingPlace> waitingPlace(const Operand& value);
     void noteChangedElement(const Operand& element);
@@ -1523,6 +1527,9 @@ private:
         BlankRule rule;
         // The argument itself, not a part of it.
         bool whole = false;
+        // For elements written in a list, all of them, as they share one type: `value` is the first that isn't an empty
+        // list, `type` what they take alone.
+        std::vector<const Operand*> elements = {};
     };
     // For each blank, in the order written.
     using BlankArguments = std::vector<std::vector<BlankArgument>>;
@@ -1536,6 +1543,27 @@ private:
                            BlankArguments& found) const;
     bool addBlankArguments(const FunctionInfo& called, std::size_t parameter, const Operand& value,
                            BlankArguments& found) const;
+    bool addListArgument(const FunctionInfo& called, program::Type list, const BlankArgument& argument,
+                         BlankArguments& found) const;
+    bool addElements(const FunctionInfo& called, program::Type pattern, const BlankArgument& elements,
+                     BlankArguments& found) const;
+    // A blank that only an empty list in the call stands for, so nothing says what it is.
+    struct UnsaidBlank {
+        std::size_t blank;
+        const Operand* value;
+    };
+    std::optional<UnsaidBlank> unsaidBlank(const FunctionInfo& called, const OrderedArguments& arguments,
+                                           const std::vector<program::Type>& types, const BlankArguments& found);
+    void settledByDefaults(const FunctionInfo& called, const OrderedArguments& arguments,
+                           std::vector<program::Type>& types, const BlankArguments& found,
+                           std::vector<base::Span>* settledAt = nullptr);
+    // A given list whose elements, each blank settled, no list holds yet, and why.
+    struct UnlistedArgument {
+        const Operand* value;
+        std::string why;
+    };
+    std::optional<UnlistedArgument> unlistedArgument(const FunctionInfo& called, const OrderedArguments& arguments,
+                                                     const std::vector<program::Type>& types);
     std::optional<UntakenArgument> matchPatterns(const FunctionInfo& called, const OrderedArguments& arguments,
                                                  BlankArguments& found) const;
     std::optional<UntakenArgument> untakenAs(const FunctionInfo& called, const OrderedArguments& arguments,

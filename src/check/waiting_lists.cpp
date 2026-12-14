@@ -221,6 +221,26 @@ WaitingKind& kindAt(const program::TypeTable& types, WaitingKind& list, const st
     return *kind;
 }
 
+// What is known of a list still waiting, as a list written in place that says as much.
+Operand asWritten(program::TypeTable& types, const WaitingKind& kind, base::Span span) {
+    if (kind.known == Known::whole) {
+        return {.kind = OperandKind::wholeNumber, .span = span};
+    }
+    const bool isList = kind.known == Known::list;
+    if (!isList && kind.known != Known::tuple) {
+        return {.kind = OperandKind::value, .span = span, .type = typeAlone(types, kind)};
+    }
+    Operand written = {.kind = isList ? OperandKind::writtenList : OperandKind::writtenTuple,
+                       .span = span,
+                       .type = listsAroundNothing(kind) ? Type::nothing : typeAlone(types, kind)};
+    for (const WaitingKind& part : kind.parts) {
+        if (part.known != Known::nothing) {
+            written.writtenParts.push_back(asWritten(types, part, span));
+        }
+    }
+    return written;
+}
+
 } // namespace
 
 // Whether a written list says too little to have a type, so a variable it is given to waits.
@@ -284,6 +304,51 @@ program::InstructionId BodyChecker::emitWritten(const Operand& number) {
 
 bool BodyChecker::isWaiting(const Operand& list) const {
     return list.kind == OperandKind::local && waitingLists.contains(list.id);
+}
+
+// The arguments, each list still waiting that is given as a `List[T]` made one written in place: both take the type `T`
+// becomes.
+OrderedArguments BodyChecker::waitingAsWritten(const FunctionInfo& called, OrderedArguments arguments) {
+    std::size_t next = 0;
+    for (std::size_t index = 0; index < arguments.given.size(); ++index) {
+        if (!arguments.given[index]) {
+            continue;
+        }
+        Operand& value = arguments.values[next++];
+        const std::optional<Type> pattern = called.parameterPatterns[index];
+        if (pattern && context.program.types.isList(*pattern) && isWaiting(value)) {
+            Operand written = asWritten(context.program.types, waitingLists.at(value.id).kind, value.span);
+            written.argumentName = value.argumentName;
+            written.argumentNameSpan = value.argumentNameSpan;
+            value = std::move(written);
+        }
+    }
+    return arguments;
+}
+
+// Each list still waiting that is given as a `List[T]` takes the type the whole call says. Where it says none, the list
+// is left to be read as any is.
+void BodyChecker::settleBlankLists(const FunctionInfo& called, OrderedArguments& arguments) {
+    if (called.blanks.empty() ||
+        std::ranges::none_of(arguments.values, [&](const Operand& value) { return isWaiting(value); })) {
+        return;
+    }
+    const std::optional<std::vector<Type>> blanks = solvedBlanks(called, waitingAsWritten(called, arguments));
+    if (!blanks) {
+        return;
+    }
+    std::size_t next = 0;
+    for (std::size_t index = 0; index < arguments.given.size(); ++index) {
+        if (!arguments.given[index]) {
+            continue;
+        }
+        Operand& value = arguments.values[next++];
+        const std::optional<Type> pattern = called.parameterPatterns[index];
+        if (pattern && context.program.types.isList(*pattern) && isWaiting(value)) {
+            settleAs(value.id, context.replaced(*pattern, Context::placeholdersOf(called), *blanks), value.span);
+            value.type = typeOfLocal(value.id);
+        }
+    }
 }
 
 void BodyChecker::noteWaitingRead(std::uint32_t local, program::InstructionId read) {

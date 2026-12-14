@@ -72,3 +72,15 @@ print(xs)
     CHECK_EQUAL(run.output, wholeList(1'000'000, 1'004'999) +
                                 "\n[1000000, 1000001, 1000002, ..., 1004997, 1004998, 1004999] (5,000 elements)\n");
 }
+
+// A whole variable among written decimals: the tuples share a type neither has alone, which once crashed the compiler.
+TEST(tuplesOfAListWidenAWholeVariable) {
+    CHECK_EQUAL(outputAtEveryLimit("listTuplesWiden", R"(n := 3
+show(xs: List[(f64, f64)]) := print(xs)
+print([(n, 0.5), (0.5, 1)])
+show([(n, 0.5), (0.5, 1)])
+)"),
+                R"([(3.0, 0.5), (0.5, 1.0)]
+[(3.0, 0.5), (0.5, 1.0)]
+)");
+}

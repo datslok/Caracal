@@ -1,6 +1,6 @@
 # Generics, in the compiler
 
-Covers: `src/check/generics.cpp`, `tests/generic_test.cpp`, `tests/blank_inside_test.cpp`
+Covers: `src/check/generics.cpp`, `tests/generic_test.cpp`, `tests/blank_inside_test.cpp`, `tests/blank_list_test.cpp`
 
 How `sum[T: Adds](a: T, b: T)` is read, and how a call knows what `T` is. Decided in docs/design/functions.md; what its body may do: [interface-check.md](interface-check.md).
 
@@ -8,6 +8,8 @@ How `sum[T: Adds](a: T, b: T)` is read, and how a call knows what `T` is. Decide
 - **A blank** (`FunctionInfo::blanks`) has a placeholder, a type no value has, made as `ThisType`'s is (`newPlaceholder`), which its name means while the first line is read (`readBlanks`). Every blank must be in some parameter's type, or a call couldn't say what it is.
 - **A parameter with a `T` in its type is one with its type left out** (`parameterPatterns`, the type as written with placeholders: `T`, `Pair[T]`, `(T, T)`): a copy per type ([calls.md](calls.md)), nothing looked up as the program runs.
 - **The argument is laid beside the written type** (`addBlankArguments`): each part standing where a `T` does is one of that blank's arguments. A pair written in place gives its fields, as it isn't any kind yet; a variable's `Pair[i64]` gives the i64, which nothing may change (`BlankRule::same`).
+- **For a `List[T]`** (`addListArgument`), a list with a type says `T` for good (`BlankRule::same`). The elements of one written in place are one argument together (`BlankArgument::elements`, `addElements`), those of all its rows for a `List[List[T]]`, as `[(0, 1.5), (1.5, 0)]` shares a type neither pair has alone. A list variable still waiting is asked about as a written list saying as much (`waitingAsWritten`), also where a call pauses for its copy, then settled as what `T` became (`settleBlankLists`).
+- **An empty list says nothing,** the one way a given argument leaves its blank open: a function given may settle it, then the defaults left out (`settledByDefaults`); else `unsaidBlank` finds it and `blanksFine` tells. `unlistedArgument` finds a `T` no list holds yet, an interval's. A struct's field can't be a `List[T]` yet (`listsBlank`).
 - **`p: Pair`** (`bareStructAt`) is `Pair[T]` with a blank the function can't name (`Blank::unnamedOf`), asking what the struct's own does; each such parameter has its own.
 - **What `T` is at a call** (`sharedType`): the first argument's type that every other one meets, so numbers join as in a sum; a `mut` argument keeps its own. The types written beside a `T`, as in `(T, f64)`, are then checked (`untakenAs`). `copyKey` puts each `T` in, and the call widens each argument to that. `blanksFine` tells a clash or a condition not met; `blanksFit` is the same question asked in silence, before a copy is made, and may say which blank missed which condition. A blank only a function given says, `T` in `f: () -> T`, is settled after the others (`settledByFunctions`, [function-values.md](function-values.md)).
 - **In a copy** `T` is a name for its type (`defineBlanks`), and a written return type has it put in (`writtenReturn`). Where the function is written, and in defaults, it is the placeholder ([interface-check.md](interface-check.md)).

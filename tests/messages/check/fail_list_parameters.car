@@ -57,7 +57,6 @@ giveBack(xs: List[f64]) := xs
 # message at 31: not-built-yet: returning a list isn't built yet (5)
 makes(n: i64) -> List[f64] := [1.0]
 
-# message at 19: not-built-yet: a list of a blank's type isn't built yet (1)
 blank[T](xs: List[T]) := len(xs)
 
 refuel(ship: mut Ship, others: List[Ship]) :=
