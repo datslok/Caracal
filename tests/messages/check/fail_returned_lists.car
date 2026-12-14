@@ -1,0 +1,138 @@
+# New lists given back by functions (docs/design/returned-lists.md); giving back one it was given waits.
+Ship := struct
+    points: List[f64]
+
+    # message at 19: not-built-yet: `self.points` is the caller's, and giving it back isn't built yet (11)
+    # help: copy it: `self.points.copy()`
+    # fix maybe: 30 (0) ".copy()"
+    give(self) := self.points
+    # message at 33: not-built-yet: `self.points` is the caller's, and giving it back isn't built yet (11)
+    # help: copy it: `self.points.copy()`
+    # fix maybe: 44 (0) ".copy()"
+    whole(self) -> List[f64] := self.points
+
+# message at 24: not-built-yet: `xs` is the caller's, and giving it back isn't built yet (2)
+# help: copy it: `xs.copy()`
+# fix maybe: 26 (0) ".copy()"
+same(xs: List[f64]) := xs
+# message at 40: not-built-yet: `xs` is the caller's, and giving it back isn't built yet (2)
+# help: copy it: `xs.copy()`
+# fix maybe: 42 (0) ".copy()"
+written(xs: List[f64]) -> List[f64] := xs
+# message at 31: not-built-yet: `xs` is the caller's, and giving it back isn't built yet (2)
+# help: copy it: `xs.copy()`
+# fix maybe: 33 (0) ".copy()"
+changed(xs: mut List[f64]) := xs
+# message at 64: not-built-yet: `a` is the caller's, and giving it back isn't built yet (1)
+# help: copy it: `a.copy()`
+# fix maybe: 65 (0) ".copy()"
+longest(a: List[f64], b: List[f64]) := if len(a) > len(b) then a else b
+# message at 43: not-built-yet: `a` is the caller's, and giving it back isn't built yet (1)
+# help: copy it: `a.copy()`
+# fix maybe: 44 (0) ".copy()"
+orNew(a: List[f64]) := if len(a) > 1 then a else [1.0]
+# message at 19: not-built-yet: `x` is the caller's, and giving it back isn't built yet (1)
+# note at 14:1: x is a List[i64] in this copy, made by the call (13)
+# help: copy it: `x.copy()`
+# fix maybe: 20 (0) ".copy()"
+blank[T](x: T) := x
+blank([1, 2])
+# message at 33: moved-out-of-list: `grid[0]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `grid[0].copy()`
+# fix maybe: 40 (0) ".copy()"
+first(grid: List[List[f64]]) := grid[0]
+
+rowOf(n: i64) :=
+    grid := [[1, 2], [3, 4]]
+    row := grid[n]
+    # message at 23: moved-out-of-list: `row` belongs to the list it is in, so it can't be moved out (3)
+    # help: copy it: `row.copy()`
+    # fix maybe: 26 (0) ".copy()"
+    if n == 0: return row
+    # message at 12: moved-out-of-list: `grid[1]` belongs to the list it is in, so it can't be moved out (7)
+    # help: copy it: `grid[1].copy()`
+    # fix maybe: 19 (0) ".copy()"
+    return grid[1]
+
+# Types that differ, the line that settled it named.
+differs(n: i64) :=
+    if n == 0: return [0.5]
+    # message at 12: return-types-differ: `differs` returns a List[f64] on line 25 but a List[bool] on line 26 (6)
+    return [true]
+notAList(n: i64) :=
+    # message at 23: return-types-differ: `notAList` returns an i64 on line 29 but an empty list on line 28 (2)
+    if n == 0: return []
+    return 5
+numberFirst(n: i64) :=
+    if n == 0: return 5
+    # message at 12: return-types-differ: `numberFirst` returns an i64 on line 31 but an empty list on line 32 (2)
+    return []
+numbersAndBools(n: i64) :=
+    # message at 23: return-types-differ: `numbersAndBools` returns a List[bool] on line 35 but a list of whole numbers on line 34 (3)
+    if n == 0: return [1]
+    return [true]
+# message at 31: mismatched-types: `wrong` returns a List[i64], but this is a list of decimals (5)
+wrong(n: i64) -> List[i64] := [0.5]
+wrongRow() -> List[i64] :=
+    row := [1]
+    row.append(0.5)
+    # message at 12: mismatched-types: `wrongRow` returns a List[i64], but this is a List[f64] (3)
+    return row
+# message at 24: mismatched-types: `notWritten` returns an f64, but this is an empty list (2)
+notWritten() -> f64 := []
+nothingToo(n: i64) :=
+    if n == 0: return []
+    # message at 5: return-types-differ: `nothingToo` returns an empty list on line 43 but nothing on line 44 (6)
+    return
+
+# Nothing says what they hold.
+# message at 12: list-type-unknown: nothing says what the list `empty` gives back holds, so its type is unknown (2)
+# help: write what it gives after `->`, as in `-> List[f64]`
+empty() := []
+emptyRow() :=
+    row := []
+    # message at 12: list-type-unknown: nothing says what the list `emptyRow` gives back holds, so its type is unknown (3)
+    # help: write what it gives after `->`, as in `-> List[f64]`
+    return row
+empties(n: i64) :=
+    # message at 23: list-type-unknown: nothing says what the list `empties` gives back holds, so its type is unknown (2)
+    # help: write what it gives after `->`, as in `-> List[f64]`
+    if n == 0: return []
+    return []
+# message at 19: list-type-unknown: nothing says what the list `choice` gives back holds, so its type is unknown (25)
+# help: write what it gives after `->`, as in `-> List[f64]`
+choice(n: i64) := if n == 0 then [] else []
+# message at 1: recursion-needs-return-type: `itself` calls itself before any `return` says what it gives, so write its return type after `->` (6)
+# help: write what it gives after `->`: itself(n: i64) -> ... :=
+# help: or move the base case, with its `return` on line 56, above the call
+itself(n: i64) :=
+    if n == 0: return []
+    rest := itself(n - 1)
+    rest.append(n)
+    return rest
+
+Stack[T] := struct
+    items: List[T] = []
+unsaid(n: i64) :=
+    # message at 5: list-type-unknown: `s` is never given anything, so its type is unknown (1)
+    # help: write its type, as in `s: Stack[f64] = Stack()`
+    s := Stack()
+    return s.items
+unsaid(1).append(2)
+
+# A number too large for what another `return` says.
+large(n: i64) :=
+    # message at 24: number-doesnt-fit: `300` is too large for a u8; the largest is 255 (3)
+    # help: line 72 makes this a List[u8]
+    if n == 0: return [300]
+    small: List[u8] = []
+    return small
+
+# A new list is the caller's, but one with no name can't be changed.
+makeRow() := [1, 2]
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (9)
+makeRow().append(3)
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (12)
+makeRow()[0] = 3
+# message at 13: mismatched-types: `text` is an f64, but this is a List[i64] (9)
+text: f64 = makeRow()

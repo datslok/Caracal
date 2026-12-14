@@ -13,6 +13,7 @@
 | [design/tuples.md](design/tuples.md) | Tuples: parts named or not, read, changed, compared, unpacked |
 | [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped parameters |
 | [design/parameters.md](design/parameters.md) | Parameters: look, `mut`, `keep`, and the overlap rule |
+| [design/returned-lists.md](design/returned-lists.md) | Lists given back by functions: a look at one it was given |
 | [design/names.md](design/names.md) | Names and maths symbols |
 | [design/numbers.md](design/numbers.md) | Numbers and units of measure |
 | [design/powers.md](design/powers.md) | Powers, `^`: whole and decimal, correctly rounded, the exponent's types |
@@ -76,6 +77,7 @@
 | [research/FUNCTION_VALUES.md](research/FUNCTION_VALUES.md) | Functions as values, `x => x^2`: what a captured variable means, kept or only called, cost, syntax |
 | [research/OWNERSHIP.md](research/OWNERSHIP.md) | Ownership in detail: keeping an argument, when values are freed, moves, passing, the `mut` overlap rule, structs in LLVM |
 | [research/LIST_PARAMETERS.md](research/LIST_PARAMETERS.md) | Lists passed to functions: moved out of a `mut` parameter, looked at and changed inside one call |
+| [research/RETURNED_LISTS.md](research/RETURNED_LISTS.md) | A function giving back one of its big inputs, `biggest(a, b)`, in six languages: a look, a copy or an error |
 | [research/CONSTANTS.md](research/CONSTANTS.md) | The type a `const` has: Go's, Odin's and Zig's untyped constants |
 | [research/POWERS.md](research/POWERS.md) | Powers: LLVM libc's correctly rounded `pow`, a decimal to a whole power, mixed types, overflow, special cases |
 | [research/RANGES.md](research/RANGES.md) | Ranges as values: what Rust, Swift, Kotlin, Julia, Python, Nim, Groovy and Raku store; `in`, length, equality, printing |
@@ -133,6 +135,7 @@
 | [architecture/large-structs.md](architecture/large-structs.md) | Large structs: passed by address, when a read is a copy, where results go, the measured limits |
 | [architecture/looks.md](architecture/looks.md) | Looks that change: an element's or a field's name, and what may not happen while it is used later |
 | [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |
+| [architecture/returned-lists.md](architecture/returned-lists.md) | New lists given back by functions: handed over, and a `return []` waiting for its type |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/allocator.md](architecture/allocator.md) | The allocator: quarter-step sizes, chunks and their free lists, three kinds, spares, the test build's checks, Windows' pages |

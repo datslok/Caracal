@@ -261,11 +261,6 @@ TypeRead labelledTypeAt(Context& context, const TreeShape& shape, std::uint32_t 
     }
     const bool isList =
         label.kind == BindingKind::box && static_cast<program::BuiltKind>(label.id) == program::BuiltKind::list;
-    if (isList && !context.listNotHere.empty()) {
-        return std::unexpected(
-            context.reportError(diagnostics::Kind::notBuiltYet, joined(labelSpan, context.nodeSpan(indexRoot)),
-                                std::format("a function {} a list isn't built yet", context.listNotHere)));
-    }
     std::vector<std::uint32_t> roots;
     // The parts' roots, last first: each subtree ends just before the next.
     for (std::uint32_t node = indexRoot - 1; node > begin + 1; node = shape.subtreeBegin(node) - 1) {
@@ -379,7 +374,6 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
     roots.push_back(typeRoot - 1);
     std::optional<ErrorCause> broken;
     for (const std::uint32_t root : roots) {
-        context.listNotHere = root == typeRoot - 1 ? "giving" : "";
         const base::Span span = joined(context.nodeSpan(shape.subtreeBegin(root)), context.nodeSpan(root));
         if (context.node(root).kind == parse::NodeKind::typedPart) {
             const diagnostics::Reported told = context.reportError(diagnostics::Kind::notBuiltYet, span,
@@ -394,7 +388,6 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
             built.parts.push_back(*type);
         }
     }
-    context.listNotHere = {};
     if (broken) {
         return std::unexpected(*broken);
     }
@@ -723,9 +716,7 @@ void readSignature(Context& context, FunctionInfo& info) {
     }
     if (context.node(last).kind == parse::NodeKind::returnType) {
         info.returnWritten = true;
-        context.listNotHere = "giving";
         const TypeRead read = typeAt(context, shape, last - 1);
-        context.listNotHere = {};
         info.writtenReturnType = read ? *read : context.brokenTypes.make(read.error());
     }
     for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {

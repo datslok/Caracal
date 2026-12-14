@@ -1,0 +1,40 @@
+# Lists given back by functions
+
+Part of [Caracal's design](../DESIGN.md). What a function gives back when it is big, a list or a value holding one; what "big", a move and a look are: [memory](memory.md). Research: [RETURNED_LISTS.md](../research/RETURNED_LISTS.md).
+
+- **Rule (the user's, Dec 14 2026): a function may give back one of the big values it was given, as a look.** Nothing is copied:
+
+  ```
+  longest(a, b) := if len(a) > len(b) then a else b
+
+  best := longest(monday, tuesday)     # looks at one of them
+  print(best)                          # fine
+  best.append(5.0)                     # error: best only looks at monday or tuesday
+  monday.append(5.0)                   # error if best is used further down
+  ```
+
+  Both lists can't change size until `best`'s last use, as the compiler can't know which was picked. A list of your own is `longest(monday, tuesday).copy()`. **Why:** it is what `row := grid[0]` does, reading being the common case and costing nothing, and the same `if` written without a function. It loosens "a borrow never outlives the function it's made in" for what the caller gave. Weighed: an error until the function says `.copy()`, so a list from a function is always yours to change, but a copy paid even to read (Swift's way); a silent copy was out, as big values are [never copied so](memory.md).
+- **Rule (the user's, Dec 14 2026): a written return type says when the result is a look,** `-> look List[f64]`; with no type written, the compiler works it out:
+
+  ```
+  longest(a, b) := if len(a) > len(b) then a else b                                      # worked out
+  longest(a: List[f64], b: List[f64]) -> look List[f64] := if len(a) > len(b) then a else b
+  doubled(a: List[f64]) -> List[f64] := ...                # always a list of the caller's own
+  ```
+
+  So `doubled` giving back `a` itself is an error inside `doubled`. `look` becomes a keyword. **Why:** the first line says the whole promise, as with [`keep`](parameters.md): a change inside a function can't break its callers in silence, and an interface has no body to read. Weighed: `-> List[f64]` for both, nothing new to learn, but the first line doesn't say whether the list is yours, and the mistake then shows in another file. Asking for the word on every function would stop the one-liner above.
+- **A new list given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions; it is handed over, no number copied, and is the caller's to change.
+
+  ```
+  evens(n) :=
+      if n == 0: return []           # a List[i64], as the other return says
+      found := []
+      for i in 1 .. n: found.append(2 * i)
+      return found
+  ```
+
+  - **`return []` and written whole numbers** take the type another `return` gives, before it or after, as [written numbers do](functions.md): `return [1]` beside `return [0.5]` is `[1.0]`. When none says: "nothing says what the list `empty` gives back holds, so its type is unknown", help "write what it gives after `->`, as in `-> List[f64]`".
+  - **Returns that clash** name both lines: "`differs` returns a List[f64] on line 25 but a List[bool] on line 26".
+  - **`return xs` inside `for x in xs`** is fine, as the loop ends there. So is a local struct's field, `return ship.points`.
+  - **A row of a grid** made in the function is "`grid[1]` belongs to the list it is in, so it can't be moved out", with the fix `grid[1].copy()`.
+  - Not built yet, and said so: an input given back, "`xs` is the caller's, and giving it back isn't built yet"; a struct or tuple holding lists.

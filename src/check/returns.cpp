@@ -10,25 +10,30 @@ using program::Type;
 
 void BodyChecker::returnValue(const Operand& returned) {
     statementReturns(true);
-    const Operand value = asValue(returned);
+    Operand value = asValue(returned);
     const std::optional<Type> declared = info->returnWritten ? writtenReturn() : std::nullopt;
-    if (const std::expected<void, ErrorCause> isOne =
-            declared && mayBecome(value, *declared) ? std::expected<void, ErrorCause>{} : isValue(value);
+    const bool takesType =
+        leavesWaiting(value) ? declared || !info->returnWritten : declared && mayBecome(value, *declared);
+    if (const std::expected<void, ErrorCause> isOne = takesType ? std::expected<void, ErrorCause>{} : isValue(value);
         !isOne) {
-        brokenReturn = brokenReturn.value_or(isOne.error());
-        // A call of itself below meets this mistake, not a missing type: no second message.
-        if (copy && !context.copies[*copy].returnGuess) {
-            context.copies[*copy].returnGuess = context.brokenTypes.make(isOne.error());
-        }
+        breakReturn(isOne.error());
         return;
     }
     // `Stack()` is asked as the struct it becomes.
-    const Operand made =
-        hasNoType(value) ? Operand{.kind = OperandKind::value, .span = value.span, .type = *declared} : value;
-    if (const std::optional<ErrorCause> told = listNotBuiltYet(made, "returning ")) {
-        brokenReturn = brokenReturn.value_or(*told);
+    const Operand made = declared && hasNoType(value)
+                             ? Operand{.kind = OperandKind::value, .span = value.span, .type = *declared}
+                             : value;
+    if (holdsList(made) && !context.program.types.isList(made.type)) {
+        breakReturn(*listNotBuiltYet(made, "returning "));
         return;
     }
+    takeSettledReturnType();
+    takeSettledStructs();
+    if (const std::optional<ErrorCause> told = mayGiveBack(value, info->returnWritten ? declared : returnType)) {
+        breakReturn(*told);
+        return;
+    }
+    takeSettledStructs();
     noteBaseCase(value.span);
     const std::string_view name = context.nameOf(*info);
     if (info->returnWritten) {
@@ -42,13 +47,16 @@ void BodyChecker::returnValue(const Operand& returned) {
                 std::format("`{}` returns {}, but this is {}", name, describe(*written), describeOperand(value)));
             return;
         }
-        const program::InstructionId result = widened(value, *written, value.span);
+        const program::InstructionId result = giveBack(value, *written);
         emit({.op = Op::returnValue, .type = *written, .first = result.value});
         return;
     }
-    takeSettledReturnType();
     const std::uint32_t line = context.lineOf(value.span.start);
-    if (!returnType && isWritten(value)) {
+    if (!returnType && (isWaiting(value) || leavesWaiting(value))) {
+        returnWaiting(value);
+        return;
+    }
+    if (!returnType && isWritten(value) && value.kind != OperandKind::writtenList) {
         // Its type waits for a return that decides one: a written number takes the type it meets, as do a written
         // tuple's numbers.
         const Type guess = defaultType(value);
@@ -62,8 +70,7 @@ void BodyChecker::returnValue(const Operand& returned) {
         return;
     }
     if (!returnType) {
-        returnTypeLine = line;
-        settleReturnType(value.type);
+        settleReturnType(value.type, value.span);
     }
     if (!fits(value, *returnType)) {
         context.report(diagnostics::Kind::returnTypesDiffer, value.span,
@@ -76,8 +83,17 @@ void BodyChecker::returnValue(const Operand& returned) {
     if (copy) {
         context.copies[*copy].returnType = returnType;
     }
-    const program::InstructionId result = materialize(value, *returnType);
+    const program::InstructionId result = giveBack(value, *returnType);
     emit({.op = Op::returnValue, .type = *returnType, .first = result.value});
+}
+
+// A return whose value is a mistake, told: calls of the function, one of itself below too, meet that, not a missing
+// type, and tell nothing more.
+void BodyChecker::breakReturn(const ErrorCause& told) {
+    brokenReturn = brokenReturn.value_or(told);
+    if (copy && !context.copies[*copy].returnGuess) {
+        context.copies[*copy].returnGuess = context.brokenTypes.make(told);
+    }
 }
 
 void BodyChecker::returnNothing(base::Span span) {
@@ -98,10 +114,15 @@ void BodyChecker::returnNothing(base::Span span) {
         return;
     }
     if (!returnType && !pendingReturns.empty()) {
-        const Operand& first = pendingReturns.front().constant;
-        context.report(diagnostics::Kind::returnTypesDiffer, span,
-                       std::format("`{}` returns {} on line {} but nothing on line {}", name, describeOperand(first),
-                                   context.lineOf(first.span.start), line));
+        const PendingReturn& first = pendingReturns.front();
+        const diagnostics::Reported told =
+            context.reportError(diagnostics::Kind::returnTypesDiffer, span,
+                                std::format("`{}` returns {} on line {} but nothing on line {}", name,
+                                            describePending(first), context.lineOf(first.constant.span.start), line));
+        // Whether the list would get a type isn't asked any more.
+        if (first.waitingList) {
+            breakReturn(told);
+        }
         return;
     }
     if (!returnType) {
@@ -139,11 +160,12 @@ void BodyChecker::noteBaseCase(base::Span returnSpan) {
     }
 }
 
-// The return type is decided: the written numbers and tuples returned before now take it, their names joining it,
-// and calls of itself below it.
-void BodyChecker::settleReturnType(Type type) {
+// The return type is decided `at` a return: the written numbers, tuples and lists returned before now take it, their
+// names joining it, and calls of itself below it.
+void BodyChecker::settleReturnType(Type type, base::Span at) {
+    returnTypeLine = context.lineOf(at.start);
     for (const PendingReturn& pending : pendingReturns) {
-        if (fits(pending.constant, type)) {
+        if (!pending.waitingList && fits(pending.constant, type)) {
             type = context.joinNames(type, pending.constant.type);
         }
     }
@@ -152,17 +174,35 @@ void BodyChecker::settleReturnType(Type type) {
         context.copies[*copy].returnType = type;
     }
     for (const PendingReturn& pending : pendingReturns) {
+        if (pending.waitingList) {
+            settlePendingList(pending, type, at);
+            continue;
+        }
         if (!fits(pending.constant, type)) {
-            context.report(diagnostics::Kind::returnTypesDiffer, pending.constant.span,
-                           std::format("`{}` returns {} on line {} but {} on line {}", context.nameOf(*info),
-                                       describe(type), returnTypeLine, describeOperand(pending.constant),
-                                       context.lineOf(pending.constant.span.start)));
+            reportPendingDiffers(pending, type);
             continue;
         }
         redoPending(pending.constant, pending.value, type);
         body().instructions[pending.returnInstruction].type = type;
     }
     pendingReturns.clear();
+}
+
+diagnostics::Reported BodyChecker::reportPendingDiffers(const PendingReturn& pending, Type type) {
+    return context.reportError(diagnostics::Kind::returnTypesDiffer, pending.constant.span,
+                               std::format("`{}` returns {} on line {} but {} on line {}", context.nameOf(*info),
+                                           describe(type), returnTypeLine, describePending(pending),
+                                           context.lineOf(pending.constant.span.start)));
+}
+
+// What a list returned before its type was known is by now; a written number as written.
+std::string BodyChecker::describePending(const PendingReturn& pending) {
+    if (!pending.waitingList) {
+        return describeOperand(pending.constant);
+    }
+    const std::uint32_t local = *pending.waitingList;
+    return waitingLists.contains(local) ? describeOperand(writtenSoFar(local, pending.constant.span))
+                                        : describe(typeOfLocal(local));
 }
 
 // A written number made again in the type it met, in the place of the one made before; a written tuple's numbers each
@@ -206,8 +246,12 @@ void BodyChecker::redoPending(const Operand& written, program::InstructionId at,
 }
 
 // The type the written returns so far take together: a decimal among them makes them all f64s, part by part in
-// tuples, and their names join. One that doesn't join leaves it as it was, for the settling to report.
-Type BodyChecker::pendingGuess() {
+// tuples, and their names join. One that doesn't join leaves it as it was, for the settling to report. None for lists
+// while nothing says what they hold.
+std::optional<Type> BodyChecker::pendingGuess() {
+    if (pendingReturns.front().waitingList) {
+        return pendingListGuess();
+    }
     Operand joined = pendingReturns.front().constant;
     for (const PendingReturn& pending : pendingReturns) {
         if (std::optional<Operand> both = joinedReturns(joined, pending.constant)) {
@@ -284,14 +328,24 @@ Operand BodyChecker::joinedIntervals(const Operand& left, const Operand& right) 
     return joined;
 }
 
+// A list returned from a struct still waiting, `return s.items`, has the type the struct was settled as since.
+void BodyChecker::takeSettledStructs() {
+    if (!returnType || standIns.empty()) {
+        return;
+    }
+    returnType = asSettled(*returnType);
+    if (copy) {
+        context.copies[*copy].returnType = returnType;
+    }
+}
+
 void BodyChecker::takeSettledReturnType() {
     // A written return type is the copy's from the start, with nothing pending.
     const std::optional<Type> settled = copy ? context.copies[*copy].returnType : std::nullopt;
     if (!copy || returnType || pendingReturns.empty() || !settled || isBroken(*settled)) {
         return;
     }
-    returnTypeLine = context.lineOf(pendingReturns.front().constant.span.start);
-    settleReturnType(*context.copies[*copy].returnType);
+    settleReturnType(*context.copies[*copy].returnType, pendingReturns.front().constant.span);
 }
 
 } // namespace check

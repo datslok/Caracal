@@ -19,7 +19,6 @@ print(xs[1.5])
 print(xs[1, 2])
 first(v) := v[0]
 print(first(xs))
-# message at 11: not-built-yet: returning a list isn't built yet (5)
 made() := [1.0]
 # message at 9: not-built-yet: comparing lists isn't built yet (8)
 same := xs == xs

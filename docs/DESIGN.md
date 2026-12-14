@@ -42,6 +42,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Functions](design/functions.md) | Defining with `:=`, any order, return types, untyped parameters |
 | [Functions as values](design/function-values.md) | Unnamed functions, `x => x^2`, and the variables they use |
 | [Parameters](design/parameters.md) | What a function may do with what it is given: look, `mut`, `keep`, and the overlap rule |
+| [Lists given back](design/returned-lists.md) | What a function gives back when it is a list: a look at one it was given |
 | [Names and maths symbols](design/names.md) | How names are written (Greek, subscripts, primes), maths symbols and superscripts |
 | [Numbers and units](design/numbers.md) | How a written number gets its type, units of measure |
 | [Powers](design/powers.md) | `^`: whole and decimal powers, correctly rounded, the exponent's types |
@@ -70,7 +71,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 ### Phase 4: lists, slices and functions as values
 
 - **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), with these holes found in the decided rules (Dec 8 2026):
-  - *Lists returned:* `biggest(a, b) := if a > b then a else b` gives back a borrow when `a` and `b` are big, text or lists
+  - *Lists returned:* a function giving back an input on one path and a new list on another ([returned lists](design/returned-lists.md))
   - *Slices, functions as values, `shared`:* the `mut` overlap rule covers one call's arguments only: not a window beside its list, what a function value captured, or two `shared` names of one object; with LLVM's `noalias` each would be a wrong program
   - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice

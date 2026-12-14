@@ -255,6 +255,16 @@ WaitingKind BodyChecker::writtenKind(const Operand& value) {
     return settled(types, kindOf(types, {&value}, defaultType(value)));
 }
 
+// A list still waiting as one written at `span` that says as much.
+Operand BodyChecker::writtenSoFar(std::uint32_t local, base::Span span) {
+    return asWritten(context.program.types, waitingLists.at(local).kind, span);
+}
+
+// The type a list has if nothing more is given; none while nothing says what it holds.
+std::optional<Type> BodyChecker::knownAlone(const WaitingKind& kind) {
+    return listsAroundNothing(kind) ? std::nullopt : std::optional(typeAlone(context.program.types, kind));
+}
+
 void BodyChecker::makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list) {
     const program::LocalId local = addWaitingList(name, nameSpan, list);
     context.scopes.define(name, {.kind = BindingKind::local, .id = local.value, .definedAt = nameSpan.start});
@@ -581,8 +591,11 @@ void BodyChecker::retypeWritten(program::InstructionId id, const Operand& number
     }
     program::Instruction& instruction = body().instructions[id];
     if (isWhole(type)) {
-        const std::string help = std::format("line {} makes `{}` {}", context.lineOf(settledLists.at(local).start),
-                                             nameOfLocal(local), describe(typeOfLocal(local)));
+        // One returned as written has no name.
+        const bool hasName = body().locals[program::LocalId{.value = local}].name != base::NameId{};
+        const std::string help =
+            std::format("line {} makes {} {}", context.lineOf(settledLists.at(local).start),
+                        hasName ? std::format("`{}`", nameOfLocal(local)) : "this", describe(typeOfLocal(local)));
         reportIfOutside(number, type, {{.text = help}});
         instruction.type = type;
         return;

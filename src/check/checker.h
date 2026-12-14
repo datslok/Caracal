@@ -925,8 +925,6 @@ struct Context {
     diagnostics::Reported reportUnknown(base::NameId name, base::Span span);
 
     // The type a box's label names, `Interval[f64]`, from what its `[ ]` holds; reported when it names none.
-    // Where a list's type can't be written yet, a first line's `mut` parameter or what it gives: what that does.
-    std::string_view listNotHere = {};
     // Some struct with a `check` holds a list, so a change in a list may need one run (docs/design/checks.md).
     bool checksLists = false;
     TypeRead boxType(program::BuiltKind kind, base::Span labelSpan, const std::vector<LabelPart>& parts);
@@ -980,6 +978,7 @@ public:
     void showNames();
     // Ends the body: its returns worked out and checked, its ranges in the program filled in.
     void finish();
+    void finishReturns();
     ErrorCause unknownReturnCause();
     // Works out one of the script's consts, from its statement; for a checker with no body of its own.
     void workOutScriptConst(std::uint32_t id);
@@ -1026,6 +1025,8 @@ private:
         Operand constant;
         program::InstructionId value;
         program::InstructionId returnInstruction;
+        // A list whose type nothing said yet: the variable it was moved out of.
+        std::optional<std::uint32_t> waitingList = std::nullopt;
     };
     // A line of several names, its operands popped: the names, and the value or the values without brackets.
     struct UnpackedLine {
@@ -1163,14 +1164,25 @@ private:
     void returnNothing(base::Span span);
     void noteReturnWord(base::Span span);
     void noteBaseCase(base::Span returnSpan);
-    void settleReturnType(program::Type type);
+    void breakReturn(const ErrorCause& told);
+    void settleReturnType(program::Type type, base::Span at);
+    diagnostics::Reported reportPendingDiffers(const PendingReturn& pending, program::Type type);
+    std::string describePending(const PendingReturn& pending);
     void redoPending(const Operand& written, program::InstructionId at, program::Type type);
-    program::Type pendingGuess();
+    std::optional<program::Type> pendingGuess();
     std::optional<Operand> joinedReturns(const Operand& left, const Operand& right);
     std::optional<Operand> joinedTuples(const Operand& left, const Operand& right);
     Operand joinedIntervals(const Operand& left, const Operand& right);
+    // returned_lists.cpp: new lists given back.
+    std::optional<ErrorCause> mayGiveBack(Operand& value, std::optional<program::Type> wanted);
+    program::InstructionId giveBack(const Operand& value, program::Type type);
+    void returnWaiting(const Operand& value);
+    std::optional<program::Type> pendingListGuess();
+    void settlePendingList(const PendingReturn& pending, program::Type type, base::Span at);
+    void reportUntypedReturns();
     // A call of itself, made since the last return, settled its type from the written numbers returned so far.
     void takeSettledReturnType();
+    void takeSettledStructs();
     void checkValueUsed(std::uint32_t statement, const Operand& alone);
     void statementReturns(bool returns);
     void loopJump(std::uint32_t node);
@@ -1354,6 +1366,8 @@ private:
     // waiting_lists.cpp (docs/design/lists.md): `results := []` or `v := [0, 0]`, its type settled by what it is
     // given first.
     bool leavesWaiting(const Operand& value);
+    Operand writtenSoFar(std::uint32_t local, base::Span span);
+    std::optional<program::Type> knownAlone(const WaitingKind& kind);
     WaitingKind writtenKind(const Operand& value);
     void makeWaitingList(base::NameId name, base::Span nameSpan, const Operand& list);
     program::LocalId addWaitingList(base::NameId name, base::Span nameSpan, const Operand& list);

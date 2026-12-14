@@ -12,6 +12,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `checker.h` | The parts the files share: the context, the operands, the body checker |
 | `body.cpp` | The walk over a body's nodes: blocks, definitions, changes |
 | `returns.cpp` | Returns, and a return type worked out from them |
+| `returned_lists.cpp` | New lists given back ([returned-lists.md](returned-lists.md)) |
 | `expressions.cpp` | Operands, written numbers, operators, comparisons, calls |
 | `arguments.cpp` | A call's arguments matched to its parameters |
 | `defaults.cpp` | Defaults checked at the definition, and the fillers of left-out ones |
