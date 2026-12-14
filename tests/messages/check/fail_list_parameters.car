@@ -53,11 +53,6 @@ put(xs: List[f64]) :=
 # message at 28: not-built-yet: returning a list isn't built yet (2)
 giveBack(xs: List[f64]) := xs
 
-# message at 17: not-built-yet: a function changing a list isn't built yet (9)
-changes(xs: mut List[f64]) := xs.append(1)
-
-changesAny(xs: mut) := print(xs)
-
 # message at 18: not-built-yet: a function giving a list isn't built yet (9)
 # message at 31: not-built-yet: returning a list isn't built yet (5)
 makes(n: i64) -> List[f64] := [1.0]
@@ -138,8 +133,3 @@ sum([true])
 sum([])
 decimals := [1.5]
 print(sum(decimals), [decimals])
-# message at 12: not-built-yet: giving a list to a `mut` parameter isn't built yet (15)
-changesAny(decimals.copy())
-more := [2.5]
-# message at 12: not-built-yet: giving a list to a `mut` parameter isn't built yet (4)
-changesAny(more)

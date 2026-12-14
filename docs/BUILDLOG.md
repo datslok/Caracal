@@ -205,3 +205,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The syntax sheet had the keywords Python lacks and said "Python's spellings" for the rest; the built-in names were nowhere. Both stand there in full now.
 - Compared by reading the compiler's source, not by a test calling the compiler: the docs check runs at every commit and needs no build. Its weakness, a list one day written another way, is why a source giving no names fails.
+
+### `mut-lists` (Dec 14 2026)
+
+- Passing the list needed almost no code: a `mut` parameter is already an address, and `append` writes through it. The work was in what else the line or the function still holds of the old list.
+- Until now nothing inside a line could resize a list, so a position was looked up once and used after the rest of the line had run. `xs[0] = grow(xs)` would have written to a freed block. Looking it up again was weighed: Python does, but which `xs[last]` is meant then depends on an order nobody sees, so it is an error, as `show(xs, grow(xs))` is.
+- A large struct read before such a call was copied already: a change through a list's address counts as one anywhere in the list.
+- The caller trusts only the function's first line, as for `keep`. A loop calling a function that never grows the list is refused too; its message says "may change".
+- A list and a part of it are told by their types, which always differ; two of one type are compared as any two places.

@@ -119,13 +119,22 @@ std::expected<std::vector<ApartPair>, ErrorCause> BodyChecker::mutArgumentsApart
         const Operand& argument = arguments.values[at];
         for (const Changed& earlier : changed) {
             const Operand& other = arguments.values[earlier.argument];
-            const Meeting meet = meeting(other, argument);
-            if (meet == Meeting::never) {
+            const bool oneIsPart = other.type != argument.type && (holdsList(other) || holdsList(argument));
+            const Meeting meet = oneIsPart ? Meeting::never : meeting(other, argument);
+            if (meet == Meeting::never && !oneIsPart) {
                 continue;
             }
             std::string start = std::format("`{}` changes both `{}` and `{}`, but here ", context.nameOf(called),
                                             context.names.text(called.parameterNames[earlier.parameter]),
                                             context.names.text(called.parameterNames[index]));
+            if (oneIsPart) {
+                std::optional<ErrorCause> told = listAndPartApart(start, other, argument, {});
+                told = told ? told : listAndPartApart(start, argument, other, {});
+                if (told) {
+                    return std::unexpected(*told);
+                }
+                continue;
+            }
             if (meet == Meeting::always) {
                 return std::unexpected(context.reportError(diagnostics::Kind::mutOverlap, argument.span,
                                                            start + sayMeeting(other, argument)));

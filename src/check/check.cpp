@@ -587,9 +587,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     } else if (typed && !interface) {
         type = bareStructAt(context, info, annotation - 1);
         if (!type) {
-            context.listNotHere = isMut ? "changing" : "";
             const TypeRead read = typeAt(context, shape, annotation - 1);
-            context.listNotHere = {};
             if (!read) {
                 info.breakSignature(read.error());
             }

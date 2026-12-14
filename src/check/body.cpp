@@ -892,6 +892,22 @@ std::expected<void, ErrorCause> BodyChecker::refuseIfLooped(const ListPlace& lis
                             std::move(help)));
 }
 
+// A function given the list as `mut` may change its size or replace it, whatever it does today: only its first line is
+// its promise (docs/design/parameters.md).
+std::optional<ErrorCause> BodyChecker::refuseGivenInLoop(const Operand& list, std::string_view function) {
+    const ListPlace place = placeOfList(list).value();
+    const Frame* loop = loopOver(place);
+    if (!loop) {
+        return std::nullopt;
+    }
+    const std::string name = nameOfPlace(place);
+    return context.reportError(diagnostics::Kind::resizedInLoop, list.span,
+                               std::format("`{}` may change the size of {}`{}`, but the loop on line {} runs over {}",
+                                           function, place.inList() ? "a list inside " : "", name,
+                                           context.lineOf(loop->at), loopedText(place, *loop->loopedList)),
+                               {{.text = std::format("call `{}` after the loop", function)}});
+}
+
 // Replaced, the list the loop runs over would be freed under it. True if told.
 bool BodyChecker::refuseIfReplacedInLoop(const ListPlace& list, base::Span span) {
     const Frame* loop = loopOver(list);
@@ -1154,6 +1170,9 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
         return std::unexpected(
             context.reportError(diagnostics::Kind::constCantChange, target.span,
                                 std::format("`{}` is a const, which can't change", context.textOf(target.span))));
+    }
+    if (target.placeLost) {
+        return std::unexpected(reportResized(target));
     }
     // An element changes as its list does.
     if (const std::optional<ElementPlace> element = elementPlace(target)) {

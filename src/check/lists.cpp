@@ -391,8 +391,7 @@ Operand BodyChecker::lookedAt(const Operand& value) {
 // `xs[i] = v`, `xs[i] += v` or `ps[i].x = v`: the read stands for it in `+=`; the list is a variable that may change.
 void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const ElementPlace& place,
                                 const Operand& value) {
-    const Operand holder = holderOf(place, target.span);
-    if (!changeableLocal(holder, false)) {
+    if (!changeableLocal(target, false)) {
         return;
     }
     Operand element = target;
