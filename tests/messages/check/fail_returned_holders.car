@@ -1,0 +1,59 @@
+# New structs and tuples holding lists given back (docs/design/returned-lists.md); giving back one it was given waits.
+Ship := struct
+    id: i64
+    points: List[i64]
+    itself(self) := self
+    whole(self: mut) -> Ship := self
+
+same(ship: Ship) := ship
+tupled(pair: (List[i64], i64)) -> (List[i64], i64) := pair
+orNew(ship: Ship) := if ship.id > 1 then ship else Ship(1, [])
+around(ship: Ship) := (ship, 1)
+built(points: List[i64]) := Ship(1, points)
+shipIn(ships: List[Ship]) := ships[0]
+
+fromFleet(n: i64) :=
+    fleet := [Ship(1, [1]), Ship(2, [2])]
+    ship := fleet[n]
+    if n == 0: return ship
+    return fleet[1]
+incomplete() :=
+    ship := Ship(1, [1])
+    points := ship.points
+    print(points)
+    return ship
+
+# Types that differ, the line that settled it named.
+differs(n: i64) :=
+    if n == 0: return Ship(1, [1])
+    return ([1], 1)
+differsInside(n: i64) :=
+    if n == 0: return ([1], 1)
+    return ([true], 1)
+wrong() -> (List[i64], i64) := ([0.5], 1)
+
+# Nothing says what they hold.
+Stack[T] := struct
+    items: List[T] = []
+empty() := Stack()
+empties(n: i64) :=
+    if n == 0: return Stack()
+    return Stack()
+named() :=
+    s := Stack()
+    return s
+clash(n: i64) :=
+    if n == 0: return Stack()
+    return 5
+clashLater(n: i64) :=
+    if n == 0: return 5
+    return Stack()
+emptyPart(n: i64) :=
+    if n == 0: return ([], 1)
+    return ([1], 1)
+
+# A number too large for what another `return` says.
+large(n: i64) :=
+    if n == 0: return ([300], 1)
+    small: List[u8] = []
+    return (small, 1)
