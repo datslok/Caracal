@@ -22,7 +22,7 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 
 | Check | Event | Does |
 |---|---|---|
-| `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, a heredoc with a backslash, a copy or write into /tmp or above the repo, the suite piped on, a test program after a build not joined by `&&`, a command throwing work away (`git checkout --`, `restore`, `stash`, `reset --hard`, `clean`) in a chain with others, breaks of the branch flow, a commit on a feature branch changing code but not `ROADMAP.md`, and one bringing code before the branch committed tests; asks before slow runs; reminds of the docs before a commit |
+| `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, a heredoc with a backslash, a copy or write into /tmp or above the repo, the suite piped on, a test program after a build not joined by `&&`, a command throwing work away (`git checkout --`, `restore`, `stash`, `reset --hard`, `clean`) in a chain with others, breaks of the branch flow, a merge or push while files are uncommitted, a commit on a feature branch changing code but not `ROADMAP.md`, and one bringing code before the branch committed tests; asks before slow runs; reminds of the docs before a commit |
 | `build-files` | PreToolUse, Edit and Write | Blocks a forbidden flag written into a build file |
 | `format` | PostToolUse, Edit and Write | Formats the C++ file just written with `.clang-format` |
 | `changed-format` | PostToolUse, Bash and PowerShell | Formats the C++ files git sees changed or new, as a script's edit skips `format` |
@@ -36,6 +36,8 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 **Forbidden flags** (rule 3): `-DNDEBUG` removes the asserts, `-ffast-math` changes floating-point results, `-Ofast` turns `-ffast-math` on. A command is blocked only when it builds (its program is CMake, Ninja, Make or a compiler) or sets a `FLAGS` variable, so searching for or writing about the flags passes. Build files are `CMakeLists.txt`, `CMakePresets.json` and `.cmake` files; a flag in a CMake comment passes.
 
 **The branch flow** (rule 6): on `main`, every commit is blocked except the one finishing a merge (`MERGE_HEAD` exists), docs-only ones too. A merge into `main` needs `--no-ff`; `--abort`, `--continue` and `--quit` pass. The branch is read before the command runs, so a branch made in the same command (`git checkout -b`, `git switch -c`, their capital and long forms) counts for the commands after it only through a chain of `&&`: after `;`, a line break or `||`, the commit runs even when making the branch failed, so it counts as on `main`. The refusal says so.
+
+**Uncommitted files** (`docs/MISTAKES.md`; the user approved, Dec 14 2026): `git merge` and `git push` are blocked while any file is changed or new (`changed_paths`), naming the files, as a commit before them failed or was forgotten; once `main` on GitHub held tests without their code for it. A commit earlier in the line counts only through a chain of `&&`, which stops if it fails. `merge --abort`, `--continue` and `--quit` pass, and so does `push --delete` (`-d`), which publishes nothing. It can't see a commit that held less than meant because an edit beside it was refused: the files are clean then.
 
 **Heredocs** (`docs/MISTAKES_FIXED.md`): a heredoc whose body holds a backslash is blocked. The Bash tool turned an escaped line break in one into a real one three times; the refusal says to write the script with Write, or change the file with Edit.
 
@@ -66,7 +68,7 @@ A check sees each program a line runs, never text that only names one. Heredoc b
 
 ## Cost
 
-One Python start per shell command or file edit, a fraction of a second, growing with the command's length. Only a commit does more: a few git calls and one read of every doc, since a fact may have moved to any of them.
+One Python start per shell command or file edit, a fraction of a second, growing with the command's length. A merge or push adds two git calls listing the changed files; a commit a few, and one read of every doc, since a fact may have moved to any of them.
 
 ## Tests
 

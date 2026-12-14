@@ -294,6 +294,7 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] The format hooks show a word split across string literals, as the format check does (hooks.md): `split-word-hook`
 - [x] A mistake at 10: the plant tool refuses a test the branch added that no word runs (testing.md): `plant-words`
 - [x] The cheat sheet split by topic, `caracal.md` their index; each sheet budgeted and linked (docs-check.md): `split-cheat-sheet`
+- [x] A mistake at 3: a hook refuses a merge or push while files are uncommitted (hooks.md): `clean-merge-hook`
 - [ ] Lists, windows and `last`
     - [ ] Ownership's open questions, each decided before the part that needs it (OWNERSHIP.md, DESIGN.md "Still open")
         - [x] Decided: memory freed after its last use, visible cleanup at the block's end (memory.md): `decide-cleanup-time`

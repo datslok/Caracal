@@ -152,4 +152,5 @@
 | [buildlog/phase-4-part-3.md](buildlog/phase-4-part-3.md) | The build log's third part for phase 4: `decide-struct-blank` to `tests-after-failed-build` |
 | [buildlog/phase-4-part-4.md](buildlog/phase-4-part-4.md) | The build log's fourth part for phase 4: `error-receipts` to `close-structs` |
 | [buildlog/phase-4-part-5.md](buildlog/phase-4-part-5.md) | The build log's fifth part for phase 4: `research-lists` to `plant-words` |
+| [buildlog/phase-4-part-6.md](buildlog/phase-4-part-6.md) | The build log's sixth part for phase 4: `print-list` to `list-moves` |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

@@ -405,6 +405,32 @@ def commit_branch(command_line, branch):
     return branch
 
 
+# Whether a merge's words stop or finish one already begun, rather than begin one.
+def ends_a_merge(words):
+    return any(word in ("--abort", "--continue", "--quit") for word in words)
+
+
+# Why a line must not merge or push, or None: files are uncommitted, so a commit before it failed or was forgotten,
+# and its work would be left out; main on GitHub once held tests without their code (docs/MISTAKES.md). A commit
+# earlier in the line counts only through a chain of &&, which stops if it fails.
+def uncommitted_problem(command_line, changed):
+    if not changed:
+        return None
+    committed = False
+    for command in commands_run(command_line):
+        if not command.after_success:
+            committed = False
+        name, words = git_subcommand(command) or (None, [])
+        if name == "commit":
+            committed = True
+        merges = name == "merge" and not ends_a_merge(words)
+        pushes = name == "push" and not any(word in ("--delete", "-d") for word in words)
+        if (merges or pushes) and not committed:
+            return (f"'{command.text}' while files are uncommitted ({', '.join(changed[:MOST_NAMED])}): did a commit "
+                    f"fail? Commit them first, see it succeed, then {name}.")
+    return None
+
+
 # Why git commands break the branch flow (CLAUDE.md rule 6), or None. On main, the only commit is the one finishing
 # a merge (after resolving conflicts); merges keep the branch in the history with --no-ff.
 def main_branch_problem(command_line, branch, merging):
@@ -414,8 +440,7 @@ def main_branch_problem(command_line, branch, merging):
         if name == "commit" and not merging:
             return ("Committing straight onto main: make a feature branch, commit there, merge with --no-ff (rule 6). "
                     "In one command, join them with && (git switch -c x && git commit), so the hook sees the branch.")
-        stops_a_merge = any(word in ("--abort", "--continue", "--quit") for word in words)
-        if name == "merge" and "--no-ff" not in words and not stops_a_merge:
+        if name == "merge" and "--no-ff" not in words and not ends_a_merge(words):
             return "Merges into main use --no-ff, so the branch stays visible in the history (CLAUDE.md rule 6)."
     return None
 
@@ -619,8 +644,8 @@ def commit_reminders():
     return " ".join(reminders) if reminders else None
 
 
-# The commands check (PreToolUse, Bash and PowerShell): blocks forbidden flags and breaks of the branch flow, asks
-# before slow runs, reminds of the docs before a commit.
+# The commands check (PreToolUse, Bash and PowerShell): blocks forbidden flags, breaks of the branch flow and
+# a merge or push over uncommitted files, asks before slow runs, reminds of the docs before a commit.
 def check_commands(event):
     command_line = event.get("tool_input", {}).get("command", "")
     problem = (forbidden_flags(command_line) or untagged_run(command_line) or heredoc_backslash(command_line) or
@@ -636,6 +661,8 @@ def check_commands(event):
             problem = (roadmap_problem(changed_paths(), committing_on, merging,
                                        roadmap_edited_before_commit(command_line))
                        or tests_first_problem(changed_paths(), committing_on, merging, branch_changes(), command_line))
+    if problem is None and ("merge" in subcommands or "push" in subcommands):
+        problem = uncommitted_problem(command_line, changed_paths())
     if problem is not None:
         block(problem)
     question = slow_run(command_line)
