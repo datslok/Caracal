@@ -39,6 +39,44 @@ const BodyChecker::GivenLook* BodyChecker::givenLook(const Operand& value) const
     return found == givenLooks.end() ? nullptr : &found->second;
 }
 
+// Where values of the wanted type lie in one of the type `whole`, itself too; `insideLists`, also those its lists hold.
+// Parts' names don't matter: `(xs: List[i64], n: i64)` may be given back as a `(List[i64], i64)`.
+std::vector<std::vector<std::uint32_t>> Context::placesLike(Type whole, Type wanted, bool insideLists) {
+    if (whole == wanted || (program.types.isTuple(whole) && joinNames(whole, wanted) == joinNames(wanted, whole))) {
+        return {{}};
+    }
+    const bool isList = program.types.isList(whole);
+    if ((isList && !insideLists) || !program.types.holdsList(whole)) {
+        return {};
+    }
+    // A copy: joining names may move the shapes.
+    const std::vector<Type> parts =
+        isList ? std::vector{program.types.shape(whole).element} : program.types.shape(whole).parts;
+    std::vector<std::vector<std::uint32_t>> found;
+    for (std::uint32_t part = 0; part < parts.size(); ++part) {
+        for (std::vector<std::uint32_t>& path : placesLike(parts[part], wanted, insideLists)) {
+            path.insert(path.begin(), isList ? ListPlace::anElement : part);
+            found.push_back(std::move(path));
+        }
+    }
+    return found;
+}
+
+// What `-> look List[f64]` may give back, going by the types alone, whatever the body gives (the user's choice,
+// docs/design/returned-lists.md). Costs one look at each part of each input's type, once a copy.
+std::vector<ListPlace> Context::looksAllowed(const std::vector<Type>& given, Type returned) {
+    std::vector<ListPlace> places;
+    if (!program.types.holdsList(returned)) {
+        return places;
+    }
+    for (std::uint32_t index = 0; index < given.size(); ++index) {
+        for (std::vector<std::uint32_t>& path : placesLike(given[index], returned, true)) {
+            addPlace(places, {.variable = index, .path = std::move(path)});
+        }
+    }
+    return places;
+}
+
 // Whether what lies there may be an argument a call gave back, or lie in one.
 bool BodyChecker::comesFromGiven(const ListPlace& place) {
     return givenLooks.contains(place.variable) ||
@@ -233,7 +271,7 @@ std::optional<ErrorCause> BodyChecker::mayGiveInputBack(const Operand& value) {
                                                name, context.nameOf(*info)),
                                    help);
     }
-    if (!info->returnWritten || found.looked.empty()) {
+    if (!info->returnWritten || info->returnsLook || found.looked.empty()) {
         return std::nullopt;
     }
     const bool isInput = place.variable < parameterCount();
@@ -244,7 +282,10 @@ std::optional<ErrorCause> BodyChecker::mayGiveInputBack(const Operand& value) {
                     context.program.types.name(value.type, context.names,
                                                static_cast<std::size_t>(context.checkOptions.maxTypeDepth)),
                     context.nameOf(*info), context.program.types.isList(value.type) ? "a list" : "one"),
-        help);
+        {help.front(),
+         {.text = "or say that it is only to look at: `-> look`",
+          .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::maybe,
+                                  .edits = {{.span = {.start = info->returnTypeSpan.start}, .text = "look "}}}}});
 }
 
 // The list as the caller gets it: one that is an input has no room there, so the caller frees nothing; one of the
@@ -293,7 +334,7 @@ void BodyChecker::handOverArguments(const EarlyCall& call, Type type, HandedOver
         if (!place) {
             continue;
         }
-        for (const std::vector<std::uint32_t>& path : partsLike(argument.type, type)) {
+        for (const std::vector<std::uint32_t>& path : context.placesLike(argument.type, type, false)) {
             HandedOver lists;
             if (!gatherHanded(partOf(*place, path), lists)) {
                 continue;
@@ -305,26 +346,6 @@ void BodyChecker::handOverArguments(const EarlyCall& call, Type type, HandedOver
             }
         }
     }
-}
-
-// Where values of the wanted type lie in one of the type `whole`, itself too, but not inside its lists.
-std::vector<std::vector<std::uint32_t>> BodyChecker::partsLike(Type whole, Type wanted) const {
-    const program::TypeTable& types = context.program.types;
-    if (whole == wanted) {
-        return {{}};
-    }
-    if (types.isList(whole) || !types.holdsList(whole)) {
-        return {};
-    }
-    std::vector<std::vector<std::uint32_t>> found;
-    const std::vector<Type>& parts = types.shape(whole).parts;
-    for (std::uint32_t part = 0; part < parts.size(); ++part) {
-        for (std::vector<std::uint32_t>& path : partsLike(parts[part], wanted)) {
-            path.insert(path.begin(), part);
-            found.push_back(std::move(path));
-        }
-    }
-    return found;
 }
 
 bool BodyChecker::isNameless(const EarlyCall& call) const {

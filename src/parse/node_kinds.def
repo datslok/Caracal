@@ -148,8 +148,9 @@ CARACAL_NODE(parameters, untilStart, parametersStart)
 // At the `]`: the blanks and their conditions; and at a `where`'s last token.
 CARACAL_NODE(blanks, untilStart, blanksStart)
 CARACAL_NODE(whereConditions, untilStart, whereStart)
-// At the `->`: the type.
+// At the `->`: the type; the second for `-> look List[f64]`.
 CARACAL_NODE(returnType, 1, returnType)
+CARACAL_NODE(lookReturnType, 1, lookReturnType)
 // At the `:=`: the blanks if any, the parameters, a return type and whereConditions if written, then the body: one
 // expression or a block.
 CARACAL_NODE(function, untilStart, functionStart)

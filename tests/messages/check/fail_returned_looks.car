@@ -77,10 +77,14 @@ for x in longest(monday, tuesday): monday.append(x)
 # message at 39: moved-out-of-list: `a` is already the caller's, but `-> List[f64]` says `doubled` gives a list of the caller's own to change (1)
 # help: copy it: `a.copy()`
 # fix maybe: 40 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 26 (0) "look "
 doubled(a: List[f64]) -> List[f64] := a
 # message at 53: moved-out-of-list: `longest(a, b)` may already be the caller's, but `-> List[f64]` says `tripled` gives a list of the caller's own to change (13)
 # help: copy it: `longest(a, b).copy()`
 # fix maybe: 66 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 40 (0) "look "
 tripled(a: List[f64], b: List[f64]) -> List[f64] := longest(a, b)
 
 # Called before the function says which it gives back.

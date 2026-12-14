@@ -151,6 +151,7 @@ private:
     bool failUndefinable(lex::TokenIndex symbol, bool isPrefix);
     bool parseParameter(std::optional<lex::TokenIndex>& firstDefault);
     void skipMisplacedMut(const char* message);
+    void skipMisplaced(diagnostics::Kind problem, const char* message);
     bool parseStruct();
     bool parseInterface();
     bool openMembers(NodeKind start, Opened block, const std::string& lines, const std::string& has);

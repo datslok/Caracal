@@ -116,6 +116,10 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
                       .madeIn = held ? caller : std::nullopt,
                       .depth = depth,
                       .given = given});
+    if (info.returnsLook) {
+        copies[id].looksInto = looksAllowed(parameterTypes, *copies[id].returnType);
+        copies[id].givesNew = true;
+    }
     (filler ? info.fillers : info.copies).push_back(id);
     return id;
 }

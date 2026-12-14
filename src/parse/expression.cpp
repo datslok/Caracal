@@ -163,6 +163,14 @@ bool Parser::parseOperand(bool& callJustOpened) {
             fail(diagnostics::Kind::misplacedMut,
                  "`mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps`");
             return false;
+        case lex::TokenKind::lookKeyword:
+            // Not `look := 3` or `print(look)`, a name that can't be one (failure's keyword help).
+            if (kindAt(current + 1) != lex::TokenKind::name) {
+                break;
+            }
+            fail(diagnostics::Kind::misplacedLook,
+                 "`look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]`");
+            return false;
         case lex::TokenKind::underscore:
             fail(diagnostics::Kind::underscoreHoldsNothing, "`_` means 'don't care', so it holds nothing");
             return false;
@@ -266,6 +274,10 @@ bool Parser::parseBinary(Group group) {
     ++current;
     // A function's type may give a tuple, `f64 -> (f64, f64)`.
     const bool givesTuple = readingType && kind() == lex::TokenKind::leftParen;
+    if (group == Group::convert && readingType && kind() == lex::TokenKind::lookKeyword) {
+        fail(diagnostics::Kind::notBuiltYet, "a function's type giving a look isn't built yet");
+        return false;
+    }
     if (group == Group::convert && kind() != lex::TokenKind::name && !givesTuple) {
         fail(diagnostics::Kind::expectedName, "expected a type after `->`, as in `x -> f64`");
         return false;

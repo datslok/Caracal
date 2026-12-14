@@ -60,10 +60,14 @@ both(a, slower(a, b))
 # message at 29: moved-out-of-list: `ship` is already the caller's, but `-> Ship` says `same` gives one of the caller's own to change (4)
 # help: copy it: `ship.copy()`
 # fix maybe: 33 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 21 (0) "look "
 same(ship: Ship) -> Ship := ship
 # message at 37: moved-out-of-list: `slower(x, y)` may already be the caller's, but `-> Ship` says `either` gives one of the caller's own to change (12)
 # help: copy it: `slower(x, y).copy()`
 # fix maybe: 49 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 29 (0) "look "
 either(x: Ship, y: Ship) -> Ship := slower(x, y)
 
 # Called before the function says which it gives back.

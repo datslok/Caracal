@@ -9,33 +9,18 @@ new(grid: List[List[i64]]) -> look List[i64] := [1]
 second(fleet: List[Ship], i: i64) -> look Ship := fleet[i]
 head[T](xs: List[T]) -> look T := xs[0]
 
-# The other list is held too, as the body may change.
 a := Ship(1, [1], [2])
-p := track(a)
-a.fuel = 2
-a.trail[0] = 3
-a.trail.append(4)
-print(p)
-b := [1]
-q := first([2], b)
-b.append(2)
-print(q)
 grid := [[1], [2]]
-r := new(grid)
-grid[1].append(3)
-print(r)
-fleet := [a.copy()]
-s := second(fleet, 0)
-fleet[0].fuel = 3
-fleet.append(a.copy())
-print(s)
-h := head(grid)
-grid.append([1])
-print(h)
 
 # Only to read, not to keep.
 p2 := track(a)
+# message at 1: look-cant-change: `p2` can't change here: it may be `a.points` or `a.trail` (2)
+# help: for a list of your own, copy it: `p2 := track(a).copy()`
+# fix maybe: 16:15 (0) ".copy()"
 p2.append(1)
+# message at 10: moved-out-of-list: `new(grid)` may be inside `grid`, so it can't be moved (9)
+# help: copy it: `new(grid).copy()`
+# fix maybe: 19 (0) ".copy()"
 kept := [new(grid)]
 small := head([1, 2])
 small += 1
@@ -43,14 +28,44 @@ small += 1
 # What it gives may lie in a list that ends with the function, by the first line alone.
 ofMine(n: i64) :=
     mine := [[n]]
+    # message at 12: moved-out-of-list: `new(mine)` may lie in a list that ends with `ofMine`, so it can't be given back (9)
+    # help: copy it: `new(mine).copy()`
+    # fix maybe: 21 (0) ".copy()"
     return new(mine)
+# message at 33: moved-out-of-list: `track(ship)` may already be the caller's, but `-> List[i64]` says `own` gives a list of the caller's own to change (11)
+# help: copy it: `track(ship).copy()`
+# fix maybe: 44 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 20 (0) "look "
 own(ship: Ship) -> List[i64] := track(ship)
+# message at 40: moved-out-of-list: `a` is already the caller's, but `-> List[i64]` says `ownInput` gives a list of the caller's own to change (1)
+# help: copy it: `a.copy()`
+# fix maybe: 41 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 27 (0) "look "
 ownInput(a: List[i64]) -> List[i64] := a
 
 # Nothing to look at, or a mistake of another kind.
+# message at 22: misplaced-look: there is nothing to look at: `f64` is small, so it is copied (3)
+# help: write `-> f64`
 half(x: f64) -> look f64 := x / 2
+# message at 22: misplaced-look: there is nothing to look at: `(f64, f64)` is small, so it is copied (1)
+# help: write `-> (f64, f64)`
 both(x: f64) -> look (f64, f64) := (x, x)
+# message at 22: misplaced-look: there is nothing to look at: `upTo` is given no `List[i64]`, so it gives a new one (4)
+# help: write `-> List[i64]`
 upTo(n: i64) -> look List[i64] := [n]
+# message at 38: misplaced-look: there is nothing to look at: `other` is given no `List[i64]`, so it gives a new one (4)
+# help: write `-> List[i64]`
 other(xs: List[f64], n: i64) -> look List[i64] := [n]
+# message at 43: mismatched-types: `wrong` returns a List[f64], but this is an f64 (5)
 wrong(xs: List[f64]) -> look List[f64] := xs[0]
+# message at 32: not-a-type: expected a type, such as i64 or f64 (3)
 missing(xs: List[f64]) -> look Lst[f64] := xs
+
+# Through two functions: `rowsOf` may come to give a new grid, and a row of it would end here.
+rowsOf(grid: List[List[i64]]) -> look List[List[i64]] := grid
+# message at 32: moved-out-of-list: `new(rowsOf(grid))` may lie in a list that ends with `cell`, so it can't be given back (17)
+# help: copy it: `new(rowsOf(grid)).copy()`
+# fix maybe: 49 (0) ".copy()"
+cell(grid: List[List[i64]]) := new(rowsOf(grid))

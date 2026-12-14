@@ -2026,7 +2026,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         }
     }
     // What its result may be: known from its copy, or while that waits for a type, from where it is written.
-    const bool writtenOnly = called.builds || called.returnWritten;
+    const bool writtenOnly = called.builds || (called.returnWritten && !called.returnsLook);
     const std::uint32_t gives = made ? *made : writtenOnly ? 0 : context.copyWhereWritten(callee.id);
     if (!writtenOnly) {
         keepForResult(gives, *given, key, passed);

@@ -158,6 +158,10 @@ struct FunctionInfo {
     // A parameter had a wrong type, or a struct's field couldn't be read: its calls are accepted in silence.
     std::optional<ErrorCause> brokenSignature = std::nullopt;
     bool returnWritten = false;
+    // Written `-> look List[f64]`: its calls hold every input the first line allows (docs/design/returned-lists.md).
+    bool returnsLook = false;
+    // Where the written type begins.
+    base::Span returnTypeSpan = {};
     // A broken type when written wrong, holding the cause of the message told.
     std::optional<program::Type> writtenReturnType = std::nullopt;
     // The bindings its name got: false for a second definition of a name.
@@ -960,6 +964,8 @@ struct Context {
     std::optional<NamesClash> namesClash(program::Type left, program::Type right) const;
     // `base` with the names `from` has where `base` has none, nested tuples too; `from` fits it except for names.
     program::Type joinNames(program::Type base, program::Type from);
+    std::vector<std::vector<std::uint32_t>> placesLike(program::Type whole, program::Type wanted, bool insideLists);
+    std::vector<ListPlace> looksAllowed(const std::vector<program::Type>& given, program::Type returned);
     std::string clashMessage(const NamesClash& clash, base::Span left, base::Span right) const;
 };
 
@@ -1237,7 +1243,6 @@ private:
     std::size_t parameterCount() const;
     std::string sayGiven(const Operand& argument, std::span<const std::uint32_t> path);
     std::optional<ErrorCause> mayGiveInputBack(const Operand& value);
-    std::vector<std::vector<std::uint32_t>> partsLike(program::Type whole, program::Type wanted) const;
     program::InstructionId giveInputBack(const Operand& value, HandedOver found);
     void handOverArguments(const EarlyCall& call, program::Type type, HandedOver& found);
     bool isNameless(const EarlyCall& call) const;

@@ -6,12 +6,16 @@ Ship := struct
     # message at 33: moved-out-of-list: `self.points` is already the caller's, but `-> List[f64]` says `whole` gives a list of the caller's own to change (11)
     # help: copy it: `self.points.copy()`
     # fix maybe: 44 (0) ".copy()"
+    # help: or say that it is only to look at: `-> look`
+    # fix maybe: 20 (0) "look "
     whole(self) -> List[f64] := self.points
 
 same(xs: List[f64]) := xs
 # message at 40: moved-out-of-list: `xs` is already the caller's, but `-> List[f64]` says `written` gives a list of the caller's own to change (2)
 # help: copy it: `xs.copy()`
 # fix maybe: 42 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 27 (0) "look "
 written(xs: List[f64]) -> List[f64] := xs
 changed(xs: mut List[f64]) := xs
 longest(a: List[f64], b: List[f64]) := if len(a) > len(b) then a else b

@@ -45,6 +45,14 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   ```
 
   **Why:** `track` may later give `ship.trail`, and no program using it breaks, as with `mut`, where only the first line counts too. With no type written, `track(ship) := ship.points`, the body decides as before, and the line is fine. Weighed: the body deciding there too, so writing the type never costs anything, but a change inside `track` then breaks a caller who changed nothing.
+
+  As built on functions, methods and own operators (Dec 15 2026, told to the user, not reviewed):
+  - **A new list may be given too,** and is as any look to the caller, only to read. So a row of what such a function gives, `return first(rowsOf(w))`, can't be given on: `rowsOf` may come to give a new grid, which ends there.
+  - **A function calling itself** is known from its first line, so `rest := late(b, a, n - 1)` is fine, where with no type written it is an error.
+  - **`-> look T`** looks at a big `T` and copies a small one. Parts' names don't matter: a `(List[i64], i64)` may be given back as `(xs: List[i64], n: i64)`.
+  - **Nothing to look at is an error:** "`f64` is small, so it is copied", and "`upTo` is given no `List[i64]`, so it gives a new one".
+  - **An input under `-> List[f64]`** gets a second help, "or say that it is only to look at: `-> look`". `look` on a parameter is "a function only looks at what it is given unless it says `mut`", taken out by a sure fix.
+  - **Not yet:** in an interface or a function's type (`ROADMAP.md`).
 - **A new list given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions; it is handed over, no number copied, and is the caller's to change.
 
   ```

@@ -166,3 +166,59 @@ orElse(numbers)
 [3, 4, 1] [3, 4]
 )");
 }
+
+// A struct still waiting for its type, parts' names that differ, functions given to functions, and a search.
+TEST(aWrittenLookMeetsWaitingStructsNamesAndFunctionsGiven) {
+    CHECK_EQUAL(outputAtEveryLimit("writtenLookMore", R"(Stack[T] := struct
+    items: List[T] = []
+
+    all(self) -> look List[T] := self.items
+    top(self, other: List[T]) -> look List[T] := if len(self.items) > 1 then self.items else other
+Ship := struct
+    points: List[i64]
+    trail: List[i64]
+named(p: (List[i64], i64)) -> look (xs: List[i64], n: i64) := p
+unnamed(p: (xs: List[i64], n: i64)) -> look (List[i64], i64) := p
+apply(f, x) := len(f(x))
+typed(f: List[i64] -> i64, x: List[i64]) -> i64 := f(x)
+track(s: Ship) -> look List[i64] := s.points
+count(xs: List[i64]) -> i64 := len(xs)
+changes(s: mut Ship) -> look List[i64] :=
+    s.points.append(5)
+    s.trail = []
+    return s.points
+find(rows: List[List[i64]], n: i64) -> look List[i64] :=
+    for row in rows:
+        if len(row) == n: return row
+    return []
+
+w := Stack()
+print(len(w.all()))
+w.items.append(2)
+print(w.all(), w.top([7, 7]))
+pair := ([1], 2)
+part := named(pair)
+pair[1] = 5
+pair[0].append(3)
+print(part.xs, part.n, unnamed(named(pair).copy())[0])
+s := Ship([1], [2])
+print(apply(track, s), typed(count, track(s)), apply(x => track(x), s))
+print(changes(s))
+c := changes(s)
+print(c, count(c), s)
+rows := [[1, 2], [3]]
+for n in 1 .. 3:
+    r := find(rows, n)
+    if n == 2: continue
+    print(r)
+)"),
+                R"(0
+[2] [7, 7]
+[1, 3] 5 [1, 3]
+1 1 1
+[1, 5]
+[1, 5, 5] 3 Ship(points = [1, 5, 5], trail = [])
+[3]
+[]
+)");
+}

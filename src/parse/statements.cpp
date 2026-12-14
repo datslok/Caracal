@@ -666,14 +666,22 @@ bool Parser::parseWhere() {
     return true;
 }
 
-// `-> Type`, at its arrow.
+// `-> Type` or `-> look Type`, at its arrow.
 bool Parser::parseReturnType() {
     const lex::TokenIndex arrow = here();
     ++current;
+    const bool isLook = kind() == lex::TokenKind::lookKeyword;
+    if (isLook && inside(Opened::interfaceBlock)) {
+        fail(diagnostics::Kind::notBuiltYet, "an interface asking for a look isn't built yet");
+        return false;
+    }
+    if (isLook) {
+        ++current;
+    }
     if (!parseType()) {
         return false;
     }
-    add(NodeKind::returnType, arrow);
+    add(isLook ? NodeKind::lookReturnType : NodeKind::returnType, arrow);
     return true;
 }
 
@@ -710,16 +718,19 @@ bool Parser::parseFunctionBody() {
     return endLine();
 }
 
-// A `mut` where none goes: told, then read as if it weren't there, so the fix is sure.
 void Parser::skipMisplacedMut(const char* message) {
-    if (kind() != lex::TokenKind::mutKeyword) {
-        return;
+    if (kind() == lex::TokenKind::mutKeyword) {
+        skipMisplaced(diagnostics::Kind::misplacedMut, message);
     }
+}
+
+// A keyword where none goes: told, then read as if it weren't there, so the fix is sure.
+void Parser::skipMisplaced(diagnostics::Kind problem, const char* message) {
     const base::Span word = tokenSpan(here());
     const base::Span next = tokenSpan({.value = current + 1});
     const base::Span upToNext = {.start = word.start, .length = next.start.value - word.start.value};
-    report(diagnostics::Kind::misplacedMut, here(), message,
-           {{.text = "take out the `mut`",
+    report(problem, here(), message,
+           {{.text = std::format("take out the `{}`", lex::spelling(kind())),
              .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
                                      .edits = {{.span = upToNext, .text = ""}}}}});
     ++current;
@@ -910,6 +921,12 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
         if (kind() == lex::TokenKind::keepKeyword) {
             fail(diagnostics::Kind::notBuiltYet, "`keep` isn't built yet");
             return false;
+        }
+        if (kind() == lex::TokenKind::lookKeyword && kindAt(current + 1) == lex::TokenKind::name &&
+            !inside(Opened::structBlock)) {
+            skipMisplaced(
+                diagnostics::Kind::misplacedLook,
+                "a function only looks at what it is given unless it says `mut`, so a parameter needs no " "`look`");
         }
         isMut = kind() == lex::TokenKind::mutKeyword;
         if (isMut) {
