@@ -1,0 +1,68 @@
+# Lists of a blank's type, `xs: List[T]` (docs/design/parameters.md): what a call can't settle, and what a `T` can't do.
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+Pair[T] := struct
+    first: T
+    second: T
+
+size[T](xs: List[T]) := len(xs)
+with[T](xs: List[T], x: T) := len(xs)
+both[T](xs: List[T], ys: List[T]) := len(xs) + len(ys)
+rows[T](grid: List[List[T]]) := len(grid)
+pairs[T](ps: List[Pair[T]]) := len(ps)
+keyed[T](ps: List[(T, f64)]) := len(ps)
+total[T: Adds](xs: List[T]) -> T := xs[0] + xs[last]
+add[T](xs: mut List[T], x: T) := xs.append(x)
+wholes := [1, 2]
+print(wholes[0])
+halves: List[f64] = [0.5]
+small: List[u8] = [1]
+
+# Another shape.
+size(5)
+size((1, 2))
+rows(wholes)
+rows([1, 2])
+pairs([1])
+keyed([(1, true)])
+
+# One type for every `T`; a variable's list never changes its type.
+with(wholes, 2.5)
+with(wholes, true)
+with([1, 2], true)
+with(halves, true)
+both(wholes, halves)
+both(wholes, [2.5])
+both(small, [300])
+add(wholes, 0.5)
+
+# Nothing says what `T` is.
+size([])
+rows([[]])
+both([], [])
+nothing := []
+size(nothing)
+
+# The condition, told once.
+total([true, false])
+
+# What a `T` can't do, told where it is written.
+sum[T](xs: List[T]) := xs[0] + xs[1]
+field[T](xs: List[T]) := xs[0].x
+put[T](xs: mut List[T]) := xs.append(1)
+change[T](xs: List[T], x: T) :=
+    xs.append(x)
+withDefault[T](xs: List[T] = [1]) := len(xs)
+
+# Not built yet.
+Stack[T] := struct
+    items: List[T]
+give[T](xs: List[T]) -> List[T] := xs
+with([], 1 .. 2)
+first[T](xs: List[T]) := xs[0]
+first([[1], [2]])
+
+# What holds for any list changed by a call.
+for x in wholes:
+    add(wholes, x)
