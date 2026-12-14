@@ -72,7 +72,9 @@ Every way out must have refilled it: an early `return`, and an error travelling 
   - **Only the first line counts:** any `mut` list may have grown or been replaced, whatever the function does inside, as with `keep`. In `for p in ps`, `step(ps, dt)` is an error: "`step` may change the size of `ps`, but the loop on line 3 runs over it". So is a look used after the call: "`row` still looks into `grid`, and `widen` may change the size of it here; `row` is used on line 14".
   - **Looked up, then moved:** `xs[0] = grow(xs)`, `xs[grow(xs)]` and `grid[0].append(widen(grid))` are errors, as the elements may lie elsewhere after the call: "this may change the size of `xs` after `xs[0]` was looked up, earlier on this line". A number read before the call is fine, `xs[0] + grow(xs)`, and so is the list itself, `xs.append(grow(xs))`.
   - **Beside a part of itself:** `addRow(grid, grid[0])` is an error, its help `grid[0].copy()`; `repeat(wides, wides[0])` copies the one element, which is small.
-  - Not built yet, and said so: giving the caller a new list (`ps = next`), moving its list out, and `addAll(grid[i], grid[0])`, where only the run tells.
+  - **Given a new list:** `ps = next`, `ps = []` or `ps = [p]` gives the caller that list, whatever it was passed, a variable, a row or a field. `next` is moved, and the old list is freed right there at the `=`, not after its last use, as it is the caller's until then. Refused while a loop runs over `ps`, or a look into it is used later, with a variable's messages.
+  - **Traded:** `a, b = b, a`, also with a list of the function's own, `full, batch = batch, full`: the two exchange, nothing copied or freed.
+  - Not built yet, and said so: moving the caller's list out, and `addAll(grid[i], grid[0])`, where only the run tells.
 - **A line reads left to right, as in Python:** with `bump(x)` adding 1 to `x` and giving it back, and `x` 1, `x + bump(x)` is 1 + 2, and `x += bump(x)` is the same as `x = x + bump(x)`.
 
 ## `keep` on parameters

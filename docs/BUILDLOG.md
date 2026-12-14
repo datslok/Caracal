@@ -217,3 +217,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `changed-before-kept` (Dec 14 2026)
 
 - `pair := (xs, grow(xs))` gave the changed list in silence, while `show(xs, grow(xs))` was an error. One check in `mayOwn`, which every way of putting a list in something goes through, made them one rule.
+
+### `mut-new-list` (Dec 14 2026)
+
+- A variable's old list goes after its last use, often before the `=`. A `mut` parameter's can't: the caller owns it, so it lives until the `=`, and is freed there, as a row replaced through a look already was. One question, `holdsAnothers`, now covers both.
+- `a, b = b, a` would have needed moving a list out of the caller's variable, the next step. The exchange made for two rows does it without, so it came along.

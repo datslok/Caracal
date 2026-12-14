@@ -36,3 +36,20 @@ grow(last2)
 last2[0] = 6
 again := grid[0]
 print(again, last2)
+
+# Inside the function, its `=` frees the caller's old list, and a trade gives it away.
+replace(rows: mut List[List[i64]]) :=
+    old := rows[0]
+    # message at 5: looked-into: `old` still looks into `rows`, so `rows` can't be replaced here; `old` is used on line 36 (4)
+    # help: do this after the last use of `old`
+    rows = [[1]]
+    print(old)
+    new := rows[0]
+    print(new)
+
+trade(a: mut List[i64], b: mut List[i64]) :=
+    first := mut a[0]
+    # message at 5: looked-into: `first` still looks into `a`, so `a` can't be replaced here; `first` is used on line 43 (1)
+    # help: do this after the last use of `first`
+    a, b = b, a
+    first = 2

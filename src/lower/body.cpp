@@ -246,8 +246,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::readLocal:
         return read(instruction.type, slotOf(instruction.first));
     case Op::writeLocal:
-        // A variable's old list is freed after its own last use (last_uses.h); one inside another value, here.
-        if (function.locals[program::LocalId{.value = instruction.first}].isLook) {
+        // A variable's old list is freed after its own last use (last_uses.h); the caller's or one inside another
+        // value, here.
+        if (function.locals[program::LocalId{.value = instruction.first}].holdsAnothers()) {
             storeKept(instruction.second, slotOf(instruction.first));
         } else {
             store(valueOf(instruction.second), typeOfValue(instruction.second), slotOf(instruction.first));

@@ -290,3 +290,154 @@ print(grid)
 [[1, 1], [2, 1]]
 )");
 }
+
+// `ps = next`: the caller's list is the new one, its old one freed at the `=`, however often and on whichever way.
+TEST(aFunctionGivesANewList) {
+    CHECK_EQUAL(outputAtEveryLimit("listMutReplace", R"(Wide := struct
+    a: i64
+    b: i64 = 2
+    c: i64 = 3
+    d: i64 = 4
+    e: i64 = 5
+
+keepBig(xs: mut List[i64], least: i64) :=
+    next := []
+    for x in xs:
+        if x >= least:
+            next.append(x)
+    xs = next
+
+cool(temps: mut List[f64], steps: i64) :=
+    for _ in 1 .. steps:
+        next := []
+        for t in temps:
+            next.append(t / 2)
+        temps = next
+
+reset(xs: mut List[i64], n: i64) -> i64 :=
+    if n == 0:
+        return len(xs)
+    if n > 1:
+        xs = []
+    else:
+        xs = [n, xs[0]]
+        xs.append(n)
+    return len(xs)
+
+copied(xs: mut, ys) :=
+    xs = xs.copy()
+    xs = ys.copy()
+
+first(wides: mut List[Wide]) -> i64 :=
+    wide := Wide(0)
+    wide, wides = wides[last], [wides[0]]
+    wides = [wide, wides[0]]
+    return len(wides)
+
+xs := [5, 1, 7, 3]
+keepBig(xs, 4)
+print(xs)
+temps := [8.0, 4.0]
+cool(temps, 2)
+print(temps)
+print(reset(xs, 0), xs)
+print(reset(xs, 1), xs)
+print(reset(xs, 2), xs)
+copied(xs, [4])
+xs.append(6)
+print(xs)
+wides := [Wide(7), Wide(8), Wide(9)]
+print(first(wides), wides[0].a, wides[1].a, wides[1].e)
+never := [1]
+keepBig(never, 2)
+)"),
+                R"([5, 7]
+[2.0, 1.0]
+2 [5, 7]
+3 [1, 5, 1]
+0 []
+[4, 6]
+2 9 7 5
+)");
+}
+
+// A row, a field whose `check` runs after the call, a grid with its rows, and one handed on.
+TEST(aFunctionGivesANewListToAPart) {
+    CHECK_EQUAL(outputAtEveryLimit("listMutReplacePart", R"(Ship := struct
+    id: i64
+    points: List[i64]
+    check len(points) < 9
+
+fill(xs: mut List[i64], n: i64) :=
+    xs = [n, n]
+
+fillOn(xs: mut List[i64], n: i64) :=
+    fill(xs, n)
+    xs.append(n)
+
+turn(grid: mut List[List[i64]]) :=
+    turned := []
+    for i in 0 .. 1:
+        row := []
+        for old in grid:
+            row.append(old[i])
+        turned.append(row)
+    grid = turned
+    grid[0] = [0]
+
+grid := [[1, 2], [3, 4], [5, 6]]
+fill(grid[1], 7)
+print(grid)
+for row in mut grid:
+    fillOn(row, len(row))
+turn(grid)
+print(grid)
+ship := Ship(1, [3])
+fillOn(ship.points, 4)
+ships := [Ship(2, []), Ship(3, [1])]
+fill(ships[last].points, 5)
+print(ship, ships)
+)"),
+                R"([[1, 2], [7, 7], [5, 6]]
+[[0], [2, 2, 2]]
+Ship(id = 1, points = [4, 4, 4]) [Ship(id = 2, points = []), Ship(id = 3, points = [5, 5])]
+)");
+}
+
+// `a, b = b, a`, also with a list of the function's own: the two exchange, nothing copied or freed.
+TEST(aFunctionTradesLists) {
+    CHECK_EQUAL(outputAtEveryLimit("listMutTrade", R"(trade(a: mut List[i64], b: mut List[i64]) :=
+    a, b = b, a
+
+flush(batch: mut List[i64], log: mut List[List[i64]]) :=
+    full: List[i64] = []
+    full, batch = batch, full
+    log.append(full)
+
+rowFor(batch: mut List[i64], log: mut List[List[i64]]) :=
+    batch, log[0] = log[0], batch
+
+both(a: mut List[i64], b: mut List[i64]) :=
+    a, b = [len(b)], [len(a)]
+
+a := [1]
+b := [2, 3]
+trade(a, b)
+print(a, b)
+log := []
+flush(a, log)
+a.append(9)
+flush(a, log)
+print(a, log)
+rowFor(a, log)
+print(a, log)
+trade(log[0], log[1])
+both(a, b)
+print(a, b, log)
+)"),
+                R"([2, 3] [1]
+[] [[2, 3], [9]]
+[2, 3] [[], [9]]
+[1] [2] [[9], []]
+)");
+}

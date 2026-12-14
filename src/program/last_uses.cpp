@@ -138,9 +138,10 @@ private:
         return function.locals[LocalId{.value = local}].isLook;
     }
 
-    // `xs := ...` or `xs = ...` of a list; through a look, the list changed is one inside another, which owns it.
+    // `xs := ...` or `xs = ...` of a list; one changed through a look or a `mut` parameter has its owner elsewhere.
     bool givesVariableList(const Instruction& instruction) const {
-        return instruction.op == Op::writeLocal && holdsList(at(instruction.second).type) && !isLook(instruction.first);
+        return instruction.op == Op::writeLocal && holdsList(at(instruction.second).type) &&
+               !function.locals[LocalId{.value = instruction.first}].holdsAnothers();
     }
 
     // Calls `visit` with each value an instruction keeps or gives away, a list among them then belonging to a variable,
