@@ -177,20 +177,25 @@ apply(f: List[i64] -> i64, a: List[i64]) := f(a)
 # message at 7: wrong-argument-type: `f` is a function List[i64] -> i64, but `grow` changes `xs`, which a function given here can't (4)
 apply(grow, xs)
 
-# Not yet: a new list for the caller, its list moved out or given back.
+# A new list for the caller, `a = [1]`, is fine, but not while a loop or a look still reads the old one.
 replace(a: mut List[i64]) :=
-    # message at 5: not-built-yet: `a` is the caller's, and giving it a new list isn't built yet (1)
-    a = [1]
+    for x in a:
+        a = [x]
 
-empty(a: mut List[i64]) :=
-    # message at 5: not-built-yet: `a` is the caller's, and giving it a new list isn't built yet (1)
+replaceRow(a: mut List[List[i64]], b: mut List[List[i64]]) :=
+    row := a[0]
     a = []
-
-trade(a: mut List[i64], b: mut List[i64]) :=
-    # message at 5: not-built-yet: `a` is the caller's, and giving it a new list isn't built yet (1)
-    # message at 8: not-built-yet: `b` is the caller's, and giving it a new list isn't built yet (1)
+    print(row)
+    cell := b[0][0]
     a, b = b, a
+    print(cell)
 
+misfit(a: mut List[i64]) :=
+    a = [0.5]
+    a = 3
+    a += [1]
+
+# Not yet: the caller's list moved out or given back.
 flush(a: mut List[i64], log: mut List[List[i64]]) :=
     # message at 16: not-built-yet: `a` is the caller's, and moving it out of a `mut` parameter isn't built yet (1)
     # help: copy it: `a.copy()`
