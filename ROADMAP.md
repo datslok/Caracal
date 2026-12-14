@@ -570,7 +570,7 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 - [ ] A project's layers, checked by the compiler (modules.md)
 - [ ] Looping over a struct's fields while compiling, `fieldsOf` (structs.md)
 - [ ] The formatter (syntax.md, names.md)
-    - [ ] Decide first: a comma after the last argument, `f(a, b,)`
+    - [ ] Decide first: a comma after the last argument or element, `f(a, b,)`, `[1, 2,]`
     - [ ] Decide first: whether `:=`, `=` or a comma may end a line that goes on (lines.md)
     - [ ] Decide first: `√x` without brackets (names.md)
     - [ ] Decide first: whether "needs brackets" shows the user's own code or letters (syntax.md)
