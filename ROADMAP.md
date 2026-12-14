@@ -505,7 +505,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)
         - [ ] The overlap check for a list beside what lies in it, `f(ps, ps[0])`
         - [ ] Decide first: the overlap check inside one call's arguments, `f(a, grow(a))`
-        - [ ] Decide first: may a list be moved out of a `mut` parameter, if it gets a new one before the end
+        - [x] Decided: a list may be moved out of a `mut` parameter that gets a new one (parameters.md): `list-parameters`
     - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)
         - [ ] Decide first: a function giving back one of its inputs when it is big, `biggest(a, b)`
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step

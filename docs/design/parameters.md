@@ -36,6 +36,16 @@ The copy is made only when the two overlap. **Why:** the line is common in games
 
 **Rule (the user's, Dec 8 2026): the call writes nothing for `mut`:** `normalize(v)`, not `normalize(mut v)`; methods neither, `ball.moveBy(d)`. **Why:** what a function changes should be clear from its name and logic (the user's reason), and its use shows most of the rest: a call alone on a line must change something, `w := normalize(v)` gives something back. Calls stay short as in Python, and `mut` and `keep` follow one rule, written once, where the function is. The mark (Swift's `&`, Rust, C#) was weighed: it shows the change where one call both changes and gives back, `x := nextRandom(seed)`, or takes several things, `multiply(a, b, c)`, but a method or a good name usually does too. An editor may show it later. Adding the mark later would break programs ([research](../research/OWNERSHIP.md)).
 
+**Rule (the user's, Dec 14 2026): a list may be taken out of a `mut` parameter, if it gets a new one before the function ends:**
+
+```
+flush(batch: mut List[f64], log: mut List[List[f64]]) :=
+    log.append(batch)    # the list moves into log
+    batch = []           # a new one for the caller; without this line: an error
+```
+
+Every way out must have refilled it: an early `return`, and an error travelling up to the caller ([errors](errors.md)). **Why:** it is the more intuitive one (the user's reason), and the rule variables and a [struct's fields](memory.md) already follow. Weighed: never, trading it for an empty list first, `full, batch = batch, full`; the caller's list is then never missing, but it takes two more lines and a trick to know. Swift and Hylo allow it, Rust doesn't ([research](../research/LIST_PARAMETERS.md)).
+
 **As built** (told to the user, Dec 8 2026):
 
 - **A `mut` parameter needs a variable, or a part of one:** `grow(2.0)` and `Circle(2).grow(1)` are errors, as the change would be lost. So it can't have a default either.
