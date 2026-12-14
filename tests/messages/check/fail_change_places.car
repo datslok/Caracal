@@ -1,0 +1,31 @@
+# Several places changed by one `=` (docs/design/tuples.md): each must be one that can change, once a line.
+Ball := struct
+    x: f64
+    v: f64
+xs := [1, 2]
+ball := Ball(1, 2)
+b := 0
+b, 3 = 1, 2
+b, ball.x + 1 = 1, 2
+b, xs[0] = 1, 2.5
+pair := (1, 2.5)
+b, xs[0] = pair
+b, ball.size = 1, 2
+xs[0], xs[0] = 1, 2
+xs[b], xs[b] = 1, 2
+ball, ball.x = Ball(3, 4), 5
+ball.x, ball.x = 1, 2
+xs, xs[0] = [3], 4
+ys := [5]
+ys, xs[0] = xs, 1
+print(ys)
+for x in [1, 2]:
+    b, x = 1, 2
+move(p: Ball) :=
+    p.x, p.v = p.v, p.x
+move(ball)
+rows := [[1], [2]]
+rows[0], rows[1] = rows[1], rows[0]
+b, rows[0] = 1, [3]
+balls := [ball]
+balls[0], balls[0].x = ball, 3
