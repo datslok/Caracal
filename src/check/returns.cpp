@@ -111,7 +111,19 @@ void BodyChecker::returnNothing(base::Span span) {
                                    returnTypeLine, line));
         return;
     }
-    emit({.op = Op::returnValue});
+    emit({.op = Op::returnValue, .at = span.start});
+}
+
+// The value's return, if it had no mistake, was just made.
+void BodyChecker::noteReturnWord(base::Span span) {
+    auto& instructions = body().instructions;
+    if (instructions.size() == 0) {
+        return;
+    }
+    program::Instruction& made = instructions[program::InstructionId{.value = nextInstruction() - 1}];
+    if (made.op == Op::returnValue) {
+        made.at = span.start;
+    }
 }
 
 void BodyChecker::noteBaseCase(base::Span returnSpan) {

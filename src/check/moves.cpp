@@ -45,13 +45,6 @@ std::optional<ErrorCause> BodyChecker::mayMove(Operand& list, const std::string&
     if (roles[local] == LocalRole::parameter) {
         return reportParameterMoved(list);
     }
-    if (body().locals[program::LocalId{.value = local}].byAddress) {
-        const std::string_view name = context.textOf(list.span);
-        return context.reportError(
-            diagnostics::Kind::notBuiltYet, list.span,
-            std::format("`{}` is the caller's, and moving it out of a `mut` parameter isn't built yet", name),
-            {copyInstead(std::format("copy it: `{}.copy()`", name), list.span)});
-    }
     if (isWaiting(list) && declared && context.program.types.isList(*declared)) {
         settleAs(list.id, *declared, list.span);
     }
@@ -277,6 +270,23 @@ void BodyChecker::noteListGiven(const Place& place, base::Span span, bool movedA
     if (!body().locals[program::LocalId{.value = place.local}].isLook) {
         noteListMade(place, span);
     }
+}
+
+// The caller's list was moved out of a `mut` parameter, and the function may end at `leftAt`, a `return` or the body's
+// end, without giving it a new one (the user's rule, docs/design/parameters.md).
+void BodyChecker::reportNotRefilled(const FlowEvent& move, std::uint32_t leftAt) {
+    const std::string_view name = context.textOf(move.span);
+    std::string end = std::format("`{}` ends", context.nameOf(*info));
+    if (leftAt < body().instructions.size()) {
+        const base::Position word = body().instructions[program::InstructionId{.value = leftAt}].at;
+        if (word != base::Position{}) {
+            end = std::format("the `return` on line {}", context.lineOf(word));
+        }
+    }
+    context.report(diagnostics::Kind::notRefilled, move.span,
+                   std::format("`{}` is the caller's, so once moved it needs a new list before {}", name, end),
+                   {{.text = std::format("give it one, such as an empty one: `{} = []`", name)},
+                    copyInstead(std::format("or keep it, and move a copy: `{}.copy()`", name), move.span)});
 }
 
 void BodyChecker::reportUsedAfterMove(const FlowEvent& move, const FlowEvent& use) {

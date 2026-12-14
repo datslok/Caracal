@@ -74,7 +74,8 @@ Every way out must have refilled it: an early `return`, and an error travelling 
   - **Beside a part of itself:** `addRow(grid, grid[0])` is an error, its help `grid[0].copy()`; `repeat(wides, wides[0])` copies the one element, which is small.
   - **Given a new list:** `ps = next`, `ps = []` or `ps = [p]` gives the caller that list, whatever it was passed, a variable, a row or a field. `next` is moved, and the old list is freed right there at the `=`, not after its last use, as it is the caller's until then. Refused while a loop runs over `ps`, or a look into it is used later, with a variable's messages.
   - **Traded:** `a, b = b, a`, also with a list of the function's own, `full, batch = batch, full`: the two exchange, nothing copied or freed.
-  - Not built yet, and said so: moving the caller's list out, and `addAll(grid[i], grid[0])`, where only the run tells.
+  - **Moved out and refilled:** told at the move, with the first place the function may end without a new list, a `return` or its end: "`batch` is the caller's, so once moved it needs a new list before the `return` on line 12". The help gives `batch = []` or a copy. Used before its new one, it is told as a variable is, "`batch` was moved into `log` on line 3, so it can't be used any more". Three may rotate, `a, b, c = b, c, a`.
+  - Not built yet, and said so: `addAll(grid[i], grid[0])`, where only the run tells.
 - **A line reads left to right, as in Python:** with `bump(x)` adding 1 to `x` and giving it back, and `x` 1, `x + bump(x)` is 1 + 2, and `x += bump(x)` is the same as `x = x + bump(x)`.
 
 ## `keep` on parameters

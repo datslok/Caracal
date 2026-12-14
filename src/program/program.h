@@ -263,7 +263,8 @@ struct Instruction {
     std::uint32_t second = 0;
     std::uint32_t third = 0;
     // Where a run-time error points, on arithmetic that can fail: its operator. On a call, the called name, where a
-    // run-time error's call stack points (docs/design/errors.md).
+    // run-time error's call stack points (docs/design/errors.md). On a return, the word, for the checker's messages;
+    // left out for a one-line body's, which has none.
     base::Position at = {};
 };
 
