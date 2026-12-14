@@ -1,0 +1,56 @@
+# `-> look List[f64]`: the first line says what is held, whatever the body gives (docs/design/returned-lists.md).
+Ship := struct
+    fuel: i64
+    points: List[i64]
+    trail: List[i64]
+track(ship: Ship) -> look List[i64] := ship.points
+first(a: List[i64], b: List[i64]) -> look List[i64] := a
+new(grid: List[List[i64]]) -> look List[i64] := [1]
+second(fleet: List[Ship], i: i64) -> look Ship := fleet[i]
+head[T](xs: List[T]) -> look T := xs[0]
+
+# The other list is held too, as the body may change.
+a := Ship(1, [1], [2])
+p := track(a)
+a.fuel = 2
+a.trail[0] = 3
+a.trail.append(4)
+print(p)
+b := [1]
+q := first([2], b)
+b.append(2)
+print(q)
+grid := [[1], [2]]
+r := new(grid)
+grid[1].append(3)
+print(r)
+fleet := [a.copy()]
+s := second(fleet, 0)
+fleet[0].fuel = 3
+fleet.append(a.copy())
+print(s)
+h := head(grid)
+grid.append([1])
+print(h)
+
+# Only to read, not to keep.
+p2 := track(a)
+p2.append(1)
+kept := [new(grid)]
+small := head([1, 2])
+small += 1
+
+# What it gives may lie in a list that ends with the function, by the first line alone.
+ofMine(n: i64) :=
+    mine := [[n]]
+    return new(mine)
+own(ship: Ship) -> List[i64] := track(ship)
+ownInput(a: List[i64]) -> List[i64] := a
+
+# Nothing to look at, or a mistake of another kind.
+half(x: f64) -> look f64 := x / 2
+both(x: f64) -> look (f64, f64) := (x, x)
+upTo(n: i64) -> look List[i64] := [n]
+other(xs: List[f64], n: i64) -> look List[i64] := [n]
+wrong(xs: List[f64]) -> look List[f64] := xs[0]
+missing(xs: List[f64]) -> look Lst[f64] := xs

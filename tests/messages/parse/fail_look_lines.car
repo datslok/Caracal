@@ -1,0 +1,16 @@
+# `look` goes right after the `->` of a function (docs/design/returned-lists.md).
+look := 3
+f(look) := 2
+a(x: look List[f64]) := x
+b: look List[f64] = [1.0]
+c(x: List[f64]) -> look := x
+d(x: List[f64]) -> look look List[f64] := x
+e(f: List[f64] -> look List[f64]) := 1
+print(look)
+g := look xs[0]
+HasTrack := interface
+    track(self) -> look List[f64]
+Ship := struct
+    points: look List[f64]
+i(x: List[f64]) -> List[look f64] := x
+fine(x: List[f64]) -> look List[f64] := x

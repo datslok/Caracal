@@ -162,12 +162,12 @@ Ship(1).grow()
 grow(Ship(1))
 # message at 10: mut-needs-variable: `growPair` changes this, so it needs a variable, or a part of one (8)
 growPair(([1], 2))
-look := ships[0]
-# message at 1: look-cant-change: `grow` changes `look`, which only looks at `ships[0]` (4)
-# help: to change `ships[0]` itself, write `look := mut ships[0]`
+seen := ships[0]
+# message at 1: look-cant-change: `grow` changes `seen`, which only looks at `ships[0]` (4)
+# help: to change `ships[0]` itself, write `seen := mut ships[0]`
 # fix maybe: 85:9 (0) "mut "
-# help: for one of your own, copy it: `look := ships[0].copy()`
-look.grow()
+# help: for one of your own, copy it: `seen := ships[0].copy()`
+seen.grow()
 # message at 6: wrong-argument-type: `show` takes a Ship here, but this is a whole number (1)
 show(3, 1)
 # message at 6: wrong-argument-type: `show` takes a Ship here, but this is a List[Ship] (5)

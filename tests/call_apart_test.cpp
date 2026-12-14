@@ -85,7 +85,7 @@ Ship := struct
 take(ship: mut Ship, n: mut i64) :=
     ship.points.append(n)
     n = 0
-look(ship: Ship, n: mut i64) := n += len(ship.points)
+peek(ship: Ship, n: mut i64) := n += len(ship.points)
 lookRow(ship: Ship, row: mut List[i64]) := row.append(ship.id)
 feed(ship: mut Ship, row: List[i64]) := ship.id += len(row)
 nudge(ship: mut Ship, p: mut Point) := p.x += ship.id
@@ -431,8 +431,8 @@ print(grid[0][0])
 TEST(aCallGetsAStructHoldingListsAndAPartOfAnother) {
     CHECK_EQUAL(outputAtEveryLimit("holdersApart", holders + R"(i, j := 0, 1
 take(fleet[i], fleet[j].points[0])
-look(fleet[i], fleet[j].points[0])
-look(fleet[i], fleet[j].id)
+peek(fleet[i], fleet[j].points[0])
+peek(fleet[i], fleet[j].id)
 lookRow(fleet[i], fleet[j].points)
 lookRow(fleet[i], fleet[j].groups[0].rows[0][1])
 feed(fleet[i], fleet[j].points)

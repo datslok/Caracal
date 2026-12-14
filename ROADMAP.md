@@ -567,6 +567,8 @@ The top open step is the next one; a change of order is made here first (the use
         - [ ] `-> look List[f64]` written; `look` a keyword (names.md, the syntax sheet)
             - [x] Decided: what is held is what the first line allows, not what the body gives (returned-lists.md)
             - [ ] On functions, methods and operators: `written-looks`
+                - [x] Tests: the runs, on the checked heap, and the messages
+                - [ ] The keyword, the first line read, and every input it allows held by the caller
             - [ ] In an interface; one asking for `-> List[f64]` refuses a method giving a look, which it takes today
             - [ ] In a function's type, `f: List[f64] -> look List[f64]`
             - [ ] The random programs write it

@@ -127,10 +127,10 @@ grid[0][0] = widen(grid)
 # message at 17: mut-overlap: this may change the size of `xs` after `xs[0]` was looked up, earlier on this line (2)
 # help: make the change on a line of its own first
 xs[0], i = grow(xs), 2
-look := mut grid[0]
-# message at 19: mut-overlap: this may change the size of `grid` after `look` was looked up, earlier on this line (4)
+seen := mut grid[0]
+# message at 19: mut-overlap: this may change the size of `grid` after `seen` was looked up, earlier on this line (4)
 # help: make the change on a line of its own first
-look.append(widen(grid))
+seen.append(widen(grid))
 ships := [Ship(1)]
 launch(all: mut List[Ship]) -> i64 :=
     all.append(Ship(2))

@@ -103,9 +103,9 @@ print(grid, spare)
 picked, grid[0] = grid[0], picked
 print(grid)
 waiting := [[1], [2]]
-look := mut waiting[0]
+seen := mut waiting[0]
 mine := [5]
-look, mine = mine, look
+seen, mine = mine, seen
 print(waiting, mine)
 )");
     CHECK_EQUAL(run.errors, "");
