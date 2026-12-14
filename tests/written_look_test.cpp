@@ -222,3 +222,98 @@ for n in 1 .. 3:
 []
 )");
 }
+
+// Asked for by an interface: methods and operators giving a look, saying so or not, or a new list; a small `ThisType`
+// copied; handed on from function to function, called on something new, and by a function calling itself.
+TEST(anInterfaceAsksForALook) {
+    CHECK_EQUAL(outputAtEveryLimit("interfaceLook", R"(HasTrack := interface
+    track(self) -> look List[i64]
+Ship := struct
+    implements HasTrack
+    points: List[i64]
+    trail: List[i64]
+    track(self) := self.trail
+Dock := struct
+    implements HasTrack
+    n: i64
+    track(self) -> List[i64] := [self.n, self.n]
+Said := struct
+    implements HasTrack
+    points: List[i64]
+    track(self) -> look List[i64] := if len(self.points) > 1 then self.points else [0]
+Best := interface
+    (a: ThisType) * (b: ThisType) -> look ThisType
+    same(self) -> look ThisType
+Mass := struct
+    kg: i64
+    same(self) := self
+(a: Mass) * (b: Mass) := if a.kg > b.kg then a else b
+Load := struct
+    items: List[i64]
+    same(self) := self
+(a: Load) * (b: Load) := if len(a.items) > len(b.items) then a else b
+Picks := interface
+    pick(self, other: ThisType, xs: List[i64], n: i64) -> look List[i64]
+Picker := struct
+    own: List[i64]
+    pick(self, other: Picker, xs: List[i64], n: i64) :=
+        if n == 0: return self.own
+        if n == 1: return other.own
+        return xs
+
+show(t: HasTrack) :=
+    p := t.track()
+    print(p, len(t.track()))
+    mine := t.track().copy()
+    mine.append(9)
+    for x in t.track(): mine.append(x)
+    print(mine)
+given(t: HasTrack) := t.track()
+written(t: HasTrack) -> look List[i64] := given(t)
+longest[T: HasTrack](ts: List[T]) -> look List[i64] :=
+    best := ts[0].track()
+    for t in ts:
+        if len(t.track()) > len(best): return t.track()
+    return best
+second[T: HasTrack](ts: List[T]) :=
+    t := ts[1]
+    return t.track()
+better[T: Best](a: T, b: T) := a * b
+twice[T: Best](a: T, b: T) := print((a * b).same(), (a.same() * b).same())
+late(t: HasTrack, n: i64) -> look List[i64] := if n == 0 then t.track() else late(t, n - 1)
+picks[T: Picks](a: T, b: T, n: i64) :=
+    xs := [7]
+    print(a.pick(b, xs, n), a.pick(b, [8, n], n))
+
+ship := Ship([1], [2, 3])
+show(ship)
+show(Dock(4))
+show(Said([5]))
+show(Said([5, 6]))
+t := written(ship)
+ship.trail[0] = 8
+print(t, given(Ship([1], [6])), given(Dock(2)), late(ship, 3), late(Said([1]), 2))
+print(longest([Ship([], [1]), Ship([], [1, 2])]), longest([Dock(3)]), second([Ship([], [1]), Ship([], [4])]))
+print(better(Mass(2), Mass(3)), better(Load([1]), Load([])))
+twice(Mass(2), Mass(3))
+twice(Load([1]), Load([2, 3]))
+for n in 0 .. 2: picks(Picker([1]), Picker([2]), n)
+)"),
+                R"([2, 3] 2
+[2, 3, 9, 2, 3]
+[4, 4] 2
+[4, 4, 9, 4, 4]
+[0] 1
+[0, 9, 0]
+[5, 6] 2
+[5, 6, 9, 5, 6]
+[8, 3] [6] [2, 2] [8, 3] [0]
+[1, 2] [3, 3] [4]
+Mass(kg = 3) Load(items = [1])
+Mass(kg = 3) Mass(kg = 3)
+Load(items = [2, 3]) Load(items = [2, 3])
+[1] [1]
+[2] [2]
+[7] [8, 2]
+)");
+}

@@ -1,0 +1,68 @@
+# What an interface's `-> look List[i64]` holds: all of what it is asked of, as it may lie anywhere in it
+# (docs/design/returned-lists.md).
+Looks := interface
+    fuel: i64
+    trail: List[i64]
+    names: List[f64]
+    track(self) -> look List[i64]
+    pick(self, other: ThisType, xs: List[i64]) -> look List[i64]
+    grow(self: mut)
+    twin(self) -> ThisType
+OnlyLooks := interface
+    track(self) -> look List[i64]
+    grow(self: mut)
+
+# What else is asked for may change, unless the look may be it.
+fields(t: mut Looks) :=
+    p := t.track()
+    t.fuel = 2
+    t.names.append(1.0)
+    t.trail[0] = 1
+    t.trail.append(4)
+    print(p)
+grows(t: mut Looks) :=
+    p := t.track()
+    t.grow()
+    print(p)
+growsOnly(t: mut OnlyLooks) :=
+    p := t.track()
+    t.grow()
+    print(p)
+before(t: mut OnlyLooks) :=
+    p := t.track()
+    print(p)
+    t.grow()
+others(t: Looks, u: mut Looks) :=
+    xs := [1]
+    p := t.pick(t, xs)
+    u.grow()
+    xs.append(2)
+    print(p)
+replaced(t: Looks) :=
+    u := t.twin()
+    p := u.track()
+    u = t.twin()
+    print(p)
+
+# Through another function, saying what it gives or not.
+given(t: OnlyLooks) := t.track()
+written(t: OnlyLooks) -> look List[i64] := t.track()
+through(t: mut OnlyLooks) :=
+    p := given(t)
+    t.grow()
+    print(p)
+throughWritten(t: mut OnlyLooks) :=
+    p := written(t)
+    t.grow()
+    print(p)
+Ship := struct
+    fuel: i64
+    points: List[i64]
+    track(self) := self.points
+    grow(self: mut) := self.points.append(1)
+known[T: OnlyLooks](t: T) :=
+    ship := Ship(1, [1])
+    p := given(ship)
+    ship.fuel = 3
+    ship.points.append(4)
+    print(p, t.track())

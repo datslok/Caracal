@@ -1,0 +1,72 @@
+# A look asked for by an interface, and a list of the caller's own (docs/design/returned-lists.md).
+Gives := interface
+    track(self) -> List[i64]
+Looks := interface
+    track(self) -> look List[i64]
+Twin := interface
+    twin(self) -> ThisType
+Adds := interface
+    (a: ThisType) + (b: ThisType) -> ThisType
+
+# Told once, at the line that says it: worked out, written, and a part picked on one path.
+Worked := struct
+    implements Gives
+    points: List[i64]
+    track(self) := self.points
+Written := struct
+    implements Gives
+    points: List[i64]
+    track(self) -> look List[i64] := [1]
+Sometimes := struct
+    implements Gives, Looks
+    points: List[i64]
+    track(self) := if len(self.points) > 0 then self.points else [1]
+New := struct
+    implements Gives, Looks
+    points: List[i64]
+    track(self) := self.points.copy()
+Same := struct
+    implements Twin
+    points: List[i64]
+    twin(self) := self
+Small := struct
+    implements Twin
+    x: i64
+    twin(self) := self
+Sum := struct
+    implements Adds
+    items: List[i64]
+(a: Sum) + (b: Sum) := if len(a.items) > 0 then a else b
+Decimals := struct
+    implements Looks
+    points: List[f64]
+    track(self) := self.points
+
+# At the call, where no struct says it.
+Silent := struct
+    points: List[i64]
+    track(self) := self.points
+gives(t: Gives) := t.track()
+gives(Silent([1]))
+# A pair of numbers is copied, one of lists only looked at.
+Pair[T] := struct
+    implements Twin
+    a: T
+    twin(self) := self
+twin(t: Twin) := t.twin()
+print(twin(Pair(1)))
+twin(Pair([1]))
+
+# In a function taking one: only to read, not to keep, nor given back as its own.
+changes(t: Looks) :=
+    p := t.track()
+    p.append(1)
+keeps(t: Looks) := [t.track()]
+own(t: Looks) -> List[i64] := t.track()
+fine(t: Looks) -> look List[i64] := t.track()
+mine(t: Gives) -> List[i64] := t.track()
+handsOn(t: Looks) := gives(t)
+
+# Nothing to look at.
+Halves := interface
+    half(self) -> look f64
