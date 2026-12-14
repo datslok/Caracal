@@ -496,6 +496,10 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Tests: elements, fields and tuple parts changed on one line; the messages
         - [x] The parser and checker take them on the left, small values so far: `change-places`
         - [ ] Swapped when big: two elements or fields, or a variable and one; what only looks like a swap refused
+            - [x] Tests: rows, structs and fields traded, by position, look and variable; the messages
+            - [ ] The checker finds the pairs, `rows[j + 1]` too; one exchange, nothing copied or freed: `swap-big-elements`
+            - [ ] Several rows given new lists on one line, `grid[0], n = row, 5`
+            - [ ] Fix: `rows[i], rows[0][0] = [3], 4` wrote the 4 in a freed row where `i` is 0
         - [ ] A test of list fields swapped between variables, `a.points, b.points = b.points, a.points`: works already
         - [ ] The random programs make both
     - [ ] A list passed to a function to look at or change, `step(ps: mut List[Particle], dt)` (parameters.md)

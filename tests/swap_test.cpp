@@ -1,0 +1,257 @@
+#include "test.h"
+
+#include "build_helpers.h"
+
+#include <string>
+
+// `grid[i], grid[j] = grid[j], grid[i]` on what holds lists: the two places exchange what they hold, nothing copied or
+// freed, whatever they are, elements, fields and variables (docs/design/memory.md). Every program runs on the checked
+// heap, so a list freed twice or never fails it. Messages: tests/messages/check/fail_swap.car.
+
+TEST(swapExchangesRows) {
+    const ProgramRun run = buildAndRun("swapRows", R"(grid := [[1, 2, 3], [9], []]
+grid[0], grid[1] = grid[1], grid[0]
+print(grid)
+i, j := 1, 1
+grid[i], grid[j] = grid[j], grid[i]
+print(grid)
+j = 0
+grid[j], grid[j + 1] = grid[j + 1], grid[j]
+print(grid)
+grid[0], grid[last] = grid[last], grid[0]
+grid[last].append(4)
+print(grid)
+deep := [[[1], [2]], [[3]]]
+deep[0][1], deep[1][0] = deep[1][0], deep[0][1]
+print(deep)
+grid[0], deep[0][0] = deep[0][0], grid[0]
+print(grid, deep)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, R"([[9], [1, 2, 3], []]
+[[9], [1, 2, 3], []]
+[[1, 2, 3], [9], []]
+[[], [9], [1, 2, 3, 4]]
+[[[1], [3]], [[2]]]
+[[1], [9], [1, 2, 3, 4]] [[[], [3]], [[2]]]
+)");
+}
+
+// What a program sorting rows writes, each position a sum.
+TEST(swapSortsRowsByLength) {
+    const ProgramRun run = buildAndRun("swapSorts", R"(rows := [[1, 1, 1], [2, 2], [], [4]]
+for turn in 1 .. len(rows):
+    for j in 0 ..< len(rows) - 1:
+        if len(rows[j]) > len(rows[j + 1]):
+            rows[j], rows[j + 1] = rows[j + 1], rows[j]
+print(rows)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "[[], [4], [2, 2], [1, 1, 1]]\n");
+}
+
+// The variable keeps a list of its own, freed after its last use, whichever it then holds.
+TEST(swapExchangesAVariableAndARow) {
+    const ProgramRun run = buildAndRun("swapVariable", R"(grid := [[1, 2], [3]]
+row := [7, 8, 9]
+grid[0], row = row, grid[0]
+print(grid, row)
+row, grid[1] = grid[1], row
+row.append(5)
+print(grid, row)
+for step in 0 ..< 3:
+    row, grid[step % 2] = grid[step % 2], row
+    if step == 1:
+        row = [step]
+print(grid, row)
+unread := [6]
+unread, grid[0] = grid[0], unread
+print(grid)
+waiting := []
+waiting, grid[0] = grid[0], waiting
+print(grid, waiting)
+halves := [[0.5]]
+numbers := [1, 2]
+halves[0], numbers = numbers, halves[0]
+print(halves, numbers)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, R"([[7, 8, 9], [3]] [1, 2]
+[[7, 8, 9], [1, 2]] [3, 5]
+[[1], [7, 8, 9]] [3, 5]
+[[6], [7, 8, 9]]
+[[], [7, 8, 9]] [6]
+[[1.0, 2.0]] [0.5]
+)");
+}
+
+TEST(swapExchangesThroughLooks) {
+    const ProgramRun run = buildAndRun("swapLooks", R"(grid := [[1], [2], [3]]
+first := mut grid[0]
+second := mut grid[1]
+first, second = second, first
+print(first, second, grid)
+first, grid[2] = grid[2], first
+print(grid)
+spare := [0]
+for row in mut grid:
+    row, spare = spare, row
+print(grid, spare)
+picked := if len(grid) > 2 then mut grid[0] else mut grid[1]
+picked, spare = spare, picked
+print(grid, spare)
+picked, grid[0] = grid[0], picked
+print(grid)
+waiting := [[1], [2]]
+look := mut waiting[0]
+mine := [5]
+look, mine = mine, look
+print(waiting, mine)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, R"([2] [1] [[2], [1], [3]]
+[[3], [1], [2]]
+[[0], [3], [1]] [2]
+[[2], [3], [1]] [0]
+[[2], [3], [1]]
+[[5], [2]] [1]
+)");
+}
+
+TEST(swapExchangesStructsAndFields) {
+    const std::string output = outputAtEveryLimit("swapStructs", R"(Ship := struct
+    id: i64
+    points: List[i64]
+    rows: List[List[i64]] = []
+ships := [Ship(1, [1]), Ship(2, [2, 2], [[5]]), Ship(3, [])]
+ships[0], ships[1] = ships[1], ships[0]
+for ship in ships:
+    print(ship)
+ships[0].points, ships[2].points = ships[2].points, ships[0].points
+for ship in ships:
+    print(ship)
+own := Ship(4, [4])
+own, ships[0] = ships[0], own
+print(own, ships[0])
+own.points, ships[1].points = ships[1].points, own.points
+own.points.append(6)
+print(own, ships[1])
+pairs := [(1, [1]), (2, [2, 2])]
+pairs[0], pairs[1] = pairs[1], pairs[0]
+pairs[0][1], own.points = own.points, pairs[0][1]
+print(pairs, own.points)
+)");
+    CHECK_EQUAL(output, R"(Ship(id = 2, points = [2, 2], rows = [[5]])
+Ship(id = 1, points = [1], rows = [])
+Ship(id = 3, points = [], rows = [])
+Ship(id = 2, points = [], rows = [[5]])
+Ship(id = 1, points = [1], rows = [])
+Ship(id = 3, points = [2, 2], rows = [])
+Ship(id = 2, points = [], rows = [[5]]) Ship(id = 4, points = [4], rows = [])
+Ship(id = 2, points = [1, 6], rows = [[5]]) Ship(id = 1, points = [], rows = [])
+[(2, [1, 6]), (1, [1])] [2, 2]
+)");
+}
+
+// Fields of two variables move as two lists do, nothing new.
+TEST(swapExchangesFieldsOfVariables) {
+    const std::string output = outputAtEveryLimit("swapFields", R"(Ship := struct
+    id: i64
+    points: List[i64]
+    spare: List[i64] = []
+a := Ship(1, [1])
+b := Ship(2, [2, 2])
+a.points, b.points = b.points, a.points
+print(a, b)
+a.points, a.spare = a.spare, a.points
+print(a)
+)");
+    CHECK_EQUAL(output, R"(Ship(id = 1, points = [2, 2], spare = []) Ship(id = 2, points = [1], spare = [])
+Ship(id = 1, points = [], spare = [2, 2])
+)");
+}
+
+// Solving equations trades two rows of a matrix and two of its answers on one line.
+TEST(swapStandsBesideOtherChanges) {
+    const ProgramRun run = buildAndRun("swapBeside", R"(a := [[1, 2], [3, 4], [5, 6]]
+b := [10, 20, 30]
+i, j := 0, 2
+a[i], a[j], b[i], b[j] = a[j], a[i], b[j], b[i]
+print(a, b)
+n := 0
+a[0], n, a[1] = a[1], len(a[0]) + a[0][0], a[0]
+print(a, n)
+i, a[i], a[j] = 1, a[j], a[i]
+print(a, i)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, R"([[5, 6], [3, 4], [1, 2]] [30, 20, 10]
+[[3, 4], [5, 6], [1, 2]] 7
+[[1, 2], [5, 6], [3, 4]] 1
+)");
+}
+
+// The old rows are freed, also where two positions meet.
+TEST(severalRowsAreReplacedOnOneLine) {
+    const ProgramRun run = buildAndRun("swapReplaced", R"(grid := [[1], [2], [3]]
+row := [7]
+i, j := 1, 1
+n := 0
+grid[0], n = row, 5
+grid[i], grid[j] = [4], [5, 5]
+print(grid, n)
+settled: List[List[f64]] = [[1], [2]]
+settled[1], settled[0] = [0.5], []
+print(settled)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, "[[7], [5, 5], [3]] 5\n[[], [0.5]]\n");
+}
+
+// A large struct read on the line lies in a row the line then trades or frees.
+TEST(swapKeepsWhatTheLineRead) {
+    const std::string output = outputAtEveryLimit("swapReads", R"(Cell := struct
+    a: i64
+    b: i64
+    c: i64
+    d: i64
+grid := [[Cell(1, 1, 1, 1)], [Cell(2, 2, 2, 2)]]
+other := [Cell(3, 3, 3, 3)]
+kept := Cell(0, 0, 0, 0)
+grid[0], other, kept = other, grid[0], grid[0][0]
+print(grid[0][0].d, other[0].d, kept.d)
+grid[1], kept = [Cell(4, 4, 4, 4)], grid[1][0]
+print(grid[1][0].d, kept.d)
+)");
+    CHECK_EQUAL(output, "3 1 1\n4 2\n");
+}
+
+// The structs around the two places are checked once both have changed.
+TEST(swapChecksTheStructsAround) {
+    const std::string start = R"(Crew := struct
+    names: List[i64]
+    check len(names) < 3
+crews := [Crew([1]), Crew([2, 2])]
+)";
+    const ProgramRun fine = buildAndRun("swapChecked", start + R"(extra := [3]
+crews[0].names, extra = extra, crews[0].names
+crews[0].names, crews[1].names = crews[1].names, crews[0].names
+print(crews, extra)
+)");
+    CHECK_EQUAL(fine.errors, "");
+    CHECK_EQUAL(fine.output, "[Crew(names = [2, 2]), Crew(names = [3])] [1]\n");
+    const ProgramRun broken = buildAndRun("swapCheckFails", start + R"(extra := [3, 3, 3]
+crews[0].names, extra = extra, crews[0].names
+)");
+    CHECK_EQUAL(broken.exitCode, runtimeErrorExitCode);
+    CHECK(broken.errors.contains("check"));
+}
+
+TEST(swapOutOfRangeStopsTheProgram) {
+    const ProgramRun run = buildAndRun("swapRange", R"(grid := [[1], [2]]
+i := 2
+grid[0], grid[i] = grid[i], grid[0]
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with(runtimeError("index 2 is out of range for a list of length 2", 3, 14)));
+}

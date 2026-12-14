@@ -1,0 +1,26 @@
+# Two places trading what they hold (docs/design/memory.md), refused for what comes before or after the line.
+rows := [[1], [2], [3]]
+other := [4]
+# A variable moved away has nothing to trade.
+moved := [5]
+taken := moved
+# message at 18: used-after-move: `moved` was moved to `taken` on line 6, so it can't be used any more (5)
+# help: to keep both, copy it on line 6: `taken := moved.copy()`
+# fix maybe: 6:15 (0) ".copy()"
+rows[0], moved = moved, rows[0]
+print(taken)
+# What still looks into a list traded.
+inRow := mut rows[0][0]
+# message at 1: looked-into: `inRow` still looks into a list inside `rows`, so no list there can be replaced here; `inRow` is used on line 12 (7)
+# help: do this after the last use of `inRow`
+rows[0], rows[1] = rows[1], rows[0]
+inRow += 1
+inOther := mut other[0]
+# message at 10: looked-into: `inOther` still looks into `other`, so `other` can't be replaced here; `inOther` is used on line 15 (5)
+# help: do this after the last use of `inOther`
+rows[0], other = other, rows[0]
+inOther += 1
+# What looks at a place sees what it holds now.
+row := rows[0]
+rows[0], rows[1] = rows[1], rows[0]
+print(row)
