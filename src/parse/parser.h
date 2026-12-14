@@ -173,6 +173,8 @@ private:
     bool namesInBrackets() const;
     bool parseUnpackParts(bool inBrackets);
     bool parseUnpackPart();
+    bool startsPlace() const;
+    bool parsePlace();
     bool startsUnpacking() const;
     std::uint32_t afterBlanks() const;
     bool startsStructWithBlanks() const;
@@ -267,6 +269,8 @@ private:
     std::optional<diagnostics::Reported> failure = std::nullopt;
     // The names the line defines, so a failure leaves an invalid definition at each rather than an error statement.
     std::vector<lex::TokenIndex> definedNames;
+    // The first element, field or part among the names a line unpacks into, which only `=` may change.
+    std::optional<lex::TokenIndex> firstPlace = std::nullopt;
     // The value of an `x := ...` is being read, where each side of a choice may take a `mut`.
     bool sidesTakeMut = false;
     // An `if` line failed: its `elif` and `else` lines are skipped in silence, with their blocks.

@@ -25,8 +25,11 @@ grid := [[1.5, 2.5], [3.5, 4.5]]
 grid[0][1], grid[1][0] = grid[1][0], grid[0][1]
 print(grid)
 waiting := [1, 2]
-waiting[0], waiting[1] = waiting[1] + 0.5, 4
+waiting[0], waiting[1] = 4, 2.5
 print(waiting)
+settled := [1, 2]
+settled[0], settled[1] = 2.5, 4
+print(settled)
 )");
     CHECK_EQUAL(run.errors, "");
     CHECK_EQUAL(run.output, R"([30, 20, 10]
@@ -34,6 +37,7 @@ print(waiting)
 [20, 10, 30]
 30 [20, 10, 5]
 [[1.5, 3.5], [2.5, 4.5]]
+[4.0, 2.5]
 [2.5, 4.0]
 )");
 }

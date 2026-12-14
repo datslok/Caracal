@@ -34,7 +34,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `waiting_lists.cpp` | `results := []` and `v := [0, 0]`, its type settled by its first typed use, what was emitted meanwhile retyped |
 | `moves.cpp` | `b := a` handing a list over, and what uses `a` after it ([lists.md](lists.md)) |
 | `unpacking.cpp` | `a, (b, _) := t`: each name a variable holding its part |
-| `several_changed.cpp` | `a, b = b, a`: every value worked out, then every variable written |
+| `several_changed.cpp` | `a, xs[i] = xs[i], a`: every position and value worked out, then every place written |
 | `constants.cpp` | `const`: a formula's number, taken back out of the program |
 | `looks.cpp`, `follow.h` | Looks that change, changed copies never read, and the walk over a finished body's branches and loops ([looks.md](looks.md)) |
 | `function_values.cpp`, `changed_since.cpp` | Functions as values, and the warning for a variable changed since ([function-values.md](function-values.md)) |

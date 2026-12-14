@@ -391,21 +391,16 @@ Operand BodyChecker::lookedAt(const Operand& value) {
 // `xs[i] = v`, `xs[i] += v` or `ps[i].x = v`: the read stands for it in `+=`; the list is a variable that may change.
 void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const ElementPlace& place,
                                 const Operand& value) {
-    const program::Instruction read = body().instructions[place.read];
     const Operand holder = holderOf(place, target.span);
     if (!changeableLocal(holder, false)) {
         return;
     }
     Operand element = target;
-    std::optional<program::InstructionId> stored;
-    if (const std::optional<WaitingPlace> waiting = waitingPlace(target)) {
-        const auto given = giveWaiting(*waiting, value);
-        if (!given) {
-            return;
-        }
-        stored = *given;
-        element.type = body().instructions[program::InstructionId{.value = target.id}].type;
+    const auto given = givenToWaiting(element, value);
+    if (!given) {
+        return;
     }
+    std::optional<program::InstructionId> stored = *given;
     if (!stored && context.program.types.holdsList(element.type)) {
         replaceListElement(node, element, place, value);
         return;
@@ -416,18 +411,42 @@ void BodyChecker::assignElement(std::uint32_t node, const Operand& target, const
     if (!stored) {
         return;
     }
-    if (place.path.empty()) {
-        emit({.op = Op::setListElement,
-              .first = read.first,
-              .second = read.second,
-              .third = stored->value,
-              .at = read.at});
-        checkHolder({.kind = OperandKind::value, .span = target.span, .id = read.first}, target.span);
+    checkElement(element, place, writeElement(element, place, *stored));
+}
+
+// The value given to an element of a waiting list, whose type may then be known; none where nothing waits.
+std::expected<std::optional<program::InstructionId>, ErrorCause> BodyChecker::givenToWaiting(Operand& element,
+                                                                                             const Operand& value) {
+    const std::optional<WaitingPlace> waiting = waitingPlace(element);
+    if (!waiting) {
+        return std::nullopt;
+    }
+    auto given = giveWaiting(*waiting, value);
+    element.type = body().instructions[program::InstructionId{.value = element.id}].type;
+    return given;
+}
+
+// Writes an element, or the part of it given back, at the position already read.
+std::optional<Place> BodyChecker::writeElement(const Operand& target, const ElementPlace& place,
+                                               program::InstructionId stored) {
+    if (!place.path.empty()) {
+        const Place part = {.local = *lookedAt(target).placeLocal, .path = place.path};
+        writeTo(part, stored);
+        return part;
+    }
+    const program::Instruction read = body().instructions[place.read];
+    emit({.op = Op::setListElement, .first = read.first, .second = read.second, .third = stored.value, .at = read.at});
+    return std::nullopt;
+}
+
+// The structs an element written by writeElement lies in are checked.
+void BodyChecker::checkElement(const Operand& target, const ElementPlace& place, const std::optional<Place>& part) {
+    if (part) {
+        checkChanged(part->local, part->path, false, target.span);
         return;
     }
-    const std::uint32_t look = *lookedAt(element).placeLocal;
-    writeTo({.local = look, .path = place.path}, *stored);
-    checkChanged(look, place.path, false, target.span);
+    const std::uint32_t list = body().instructions[place.read].first;
+    checkHolder({.kind = OperandKind::value, .span = target.span, .id = list}, target.span);
 }
 
 // `grid[1] = row`, or `ships[1].points = row`: the list there is freed and the new one moved in (the user's rule,
@@ -450,16 +469,8 @@ void BodyChecker::replaceListElement(std::uint32_t node, const Operand& target, 
         return;
     }
     const program::InstructionId stored = own(value, target.type, MovedInto::namedList, nameOfPlace(list));
-    const program::Instruction read = body().instructions[place.read];
     cutLooksInto(list, FlowEvent::By::replaced, target.span);
-    if (!place.path.empty()) {
-        const std::uint32_t look = *lookedAt(target).placeLocal;
-        writeTo({.local = look, .path = place.path}, stored);
-        checkChanged(look, place.path, false, target.span);
-        return;
-    }
-    emit({.op = Op::setListElement, .first = read.first, .second = read.second, .third = stored.value, .at = read.at});
-    checkHolder({.kind = OperandKind::value, .span = target.span, .id = read.first}, target.span);
+    checkElement(target, place, writeElement(target, place, stored));
 }
 
 namespace {

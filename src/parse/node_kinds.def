@@ -116,10 +116,12 @@ CARACAL_NODE(assignment, 2, assignment)
 CARACAL_NODE(returnValue, 1, returnValue)
 // At the `)`: brackets in an unpacking, holding two or more names, `_` and brackets of them.
 CARACAL_NODE(unpackGroup, untilStart, parenStart)
+// At its last token: an element, a field or a tuple's part an `=` changes among several, `xs[i]` or `r.low`.
+CARACAL_NODE(targetPlace, 1, targetPlace)
 // At the `:=`: the names, `_` and brackets of them, two or more, then the value, or a `valuesStart` and the values
 // (docs/design/tuples.md).
 CARACAL_NODE(unpacking, untilStart, unpackStart)
-// At the `=`: as an unpacking, its names `targetName`s, which change rather than being defined.
+// At the `=`: as an unpacking, its names `targetName`s, which change rather than being defined, and `targetPlace`s.
 CARACAL_NODE(severalChanged, untilStart, unpackStart)
 // At the block's end: its statements.
 CARACAL_NODE(block, untilStart, blockStart)

@@ -67,7 +67,7 @@ It has three jobs, and every decision is weighed against all three:
 
 To decide, roughly in this order:
 
-- **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), in phase 4, with these holes found in the decided rules (Dec 8 2026):
+- **Ownership's open questions** ([research](research/OWNERSHIP.md), its last section), each on the roadmap at the step that needs it, with these holes found in the decided rules (Dec 8 2026):
   - "Big" is defined by lists, dictionaries, sets and text, so a struct holding only a file handle would be copied silently and closed twice; `shared` fields, functions that own what they captured, tuples holding lists and large fixed-size arrays aren't placed
   - `biggest(a, b) := if a > b then a else b` gives back a borrow when `a` and `b` are text
   - The `mut` overlap rule covers one call's parameters only: not what a function value captured, two `shared` names of one object, a window beside its list, or `f(a, grow(a))`; with LLVM's `noalias` each would be a wrong program

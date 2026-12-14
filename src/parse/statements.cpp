@@ -72,7 +72,7 @@ bool Parser::parseStatement() {
     if (startsFunction()) {
         return parseFunction();
     }
-    return parseExpressionLine();
+    return startsPlace() && startsUnpacking() ? parseUnpacking() : parseExpressionLine();
 }
 
 bool Parser::parseIf() {
@@ -302,9 +302,9 @@ bool Parser::changesSomething() const {
     }
 }
 
-// Whether a line starting `(` unpacks, `(a, b), c := t`: a comma outside every bracket before a `:=` or `=` outside
-// them; or brackets round all the names, `(x, _) := pair`, which are reported. Read only for lines starting with a
-// bracket, once, so parsing still grows with the tokens.
+// Whether a line starting `(` or with a place unpacks, `(a, b), c := t` or `xs[0], c = t`: a comma outside every
+// bracket before a `:=`, `=` or `+=` outside them; or brackets round all the names, `(x, _) := pair`, which are
+// reported. Read once a line at most, so parsing still grows with the tokens.
 bool Parser::startsUnpacking() const {
     if (namesInBrackets()) {
         return true;
@@ -324,16 +324,13 @@ bool Parser::startsUnpacking() const {
         case lex::TokenKind::comma:
             comma = comma || depth == 0;
             break;
-        case lex::TokenKind::colonEqual:
-        case lex::TokenKind::equal:
-            if (depth == 0) {
-                return comma;
-            }
-            break;
         case lex::TokenKind::endOfLine:
         case lex::TokenKind::endOfFile:
             return false;
         default:
+            if (depth == 0 && (kindAt(index) == lex::TokenKind::colonEqual || isAssignment(kindAt(index)))) {
+                return comma;
+            }
             break;
         }
     }
@@ -360,9 +357,11 @@ bool Parser::namesInBrackets() const {
     }
 }
 
-// `a, b := pair`, `x, (y, _) := t`: names, `_` and brackets of them, split by commas, then `:=` and the value.
+// `a, b := pair`, `x, (y, _) := t`: names, `_` and brackets of them, split by commas, then `:=` and the value; before
+// `=`, elements, fields and parts too.
 bool Parser::parseUnpacking() {
     const std::size_t firstNode = tree.size();
+    firstPlace.reset();
     add(NodeKind::unpackStart, here());
     if (namesInBrackets()) {
         return parseNamesInBrackets(firstNode);
@@ -409,6 +408,11 @@ bool Parser::parseUnpackedValue(std::size_t firstNode) {
     }
     if (!changes && kind() != lex::TokenKind::colonEqual) {
         fail(diagnostics::Kind::expectedEqual, "expected `:=` and a value after the names, as in `a, b := pair`");
+        return false;
+    }
+    if (!changes && firstPlace) {
+        failure = report(diagnostics::Kind::expectedName, *firstPlace,
+                         "`:=` defines new names, and this isn't one; `=` changes what already exists");
         return false;
     }
     if (changes) {
@@ -539,10 +543,30 @@ bool Parser::parseUnpackParts(bool inBrackets) {
     return false;
 }
 
-// A name, `_`, or brackets holding more of them.
+// Whether a name goes on to something in it: `xs[`, `ball.`, or a call's value, which can't change, as the checker
+// says.
+bool Parser::startsPlace() const {
+    const lex::TokenKind next = kindAt(current + 1);
+    return next == lex::TokenKind::leftSquare || next == lex::TokenKind::dot || next == lex::TokenKind::leftParen;
+}
+
+// `xs[i]`, `ball.x` or `r[0]` among the names, for an `=` to change.
+bool Parser::parsePlace() {
+    firstPlace = firstPlace.value_or(here());
+    if (!parseExpression()) {
+        return false;
+    }
+    add(NodeKind::targetPlace, {.value = current - 1});
+    return true;
+}
+
+// A name or a place, `_`, or brackets holding more of them.
 bool Parser::parseUnpackPart() {
     switch (kind()) {
     case lex::TokenKind::name:
+        if (startsPlace()) {
+            return parsePlace();
+        }
         definedNames.push_back(here());
         take(NodeKind::bindingName);
         return true;
