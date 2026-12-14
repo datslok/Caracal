@@ -1,0 +1,39 @@
+# The lists a function may have given back can't change size while what it gave is used (docs/design/returned-lists.md).
+longest(a, b) := if len(a) > len(b) then a else b
+grow(xs: mut List[f64]) := xs.append(0.0)
+
+monday := [1.0]
+tuesday := [2.0]
+best := longest(monday, tuesday)
+monday[0] = 3.0
+monday.append(5.0)
+tuesday = [1.0]
+print(best)
+
+second := longest(monday, longest(tuesday, [1.0]))
+grow(tuesday)
+print(second)
+
+third := longest(monday, tuesday)
+moved := monday
+print(third)
+
+grid := [[1.0], [2.0]]
+row := longest(grid[0], tuesday)
+grid[1].append(1.0)
+print(row)
+row2 := if len(grid) > 1 then longest(grid[0], tuesday) else [1.0]
+grid.append([1.0])
+print(row2)
+
+# After its last use they may.
+last1 := longest(tuesday, [1.0])
+print(last1)
+tuesday.append(1.0)
+
+rounds(a: mut List[f64], b: List[f64]) :=
+    best := longest(a, b)
+    for i in 1 .. 2:
+        print(best)
+        a.append(1.0)
+rounds(tuesday, [1.0])

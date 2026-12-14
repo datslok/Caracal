@@ -1,0 +1,42 @@
+# What a function gives back may be a list it was given, which is only to read (docs/design/returned-lists.md).
+longest(a, b) := if len(a) > len(b) then a else b
+orZero(xs) := if len(xs) > 0 then xs else [0.0]
+grow(xs: mut List[f64]) := xs.append(0.0)
+Ship := struct
+    points: List[f64]
+
+monday := [1.0]
+tuesday := [2.0]
+best := longest(monday, tuesday)
+best.append(5.0)
+best[0] = 1.0
+best = [1.0]
+grow(best)
+mine := best
+orZero(monday).append(1.0)
+
+# It can't be kept, only copied.
+ship := Ship(longest(monday, tuesday))
+grid := [orZero(monday)]
+tuesday = longest(monday, tuesday)
+both := (best, 1)
+picked := if len(monday) > 1 then best else monday
+grid.append(if len(monday) > 1 then orZero(tuesday) else [1.0])
+
+# Changed and looked at by one call.
+addAll(xs: mut List[f64], more: List[f64]) :=
+    for x in more: xs.append(x)
+addAll(monday, longest(monday, tuesday))
+addAll(tuesday, orZero(tuesday))
+for x in longest(monday, tuesday): monday.append(x)
+
+# A written type gives a list of the caller's own.
+doubled(a: List[f64]) -> List[f64] := a
+tripled(a: List[f64], b: List[f64]) -> List[f64] := longest(a, b)
+
+# Called before the function says which it gives back.
+late(a: List[f64], b: List[f64], n: i64) :=
+    if n == 0: return a
+    rest := late(b, a, n - 1)
+    print(rest)
+    return b
