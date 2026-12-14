@@ -86,6 +86,10 @@ private:
         isInside.assign(function.locals.size(), false);
         for (std::uint32_t index = 0; index < function.instructions.size(); ++index) {
             const Instruction& instruction = at(index);
+            if (instruction.op == Op::lookAtResult) {
+                noteGiven(instruction);
+                continue;
+            }
             const bool isElement = instruction.op == Op::lookAtElement ||
                                    (instruction.op == Op::forStart &&
                                     function.locals[program::LocalId{.value = instruction.first}].isLook);
@@ -105,6 +109,20 @@ private:
                 isInside[picked->value] = true;
             }
         }
+    }
+
+    // What a call gave back may be any argument its function gives back.
+    void noteGiven(const Instruction& look) {
+        const Instruction& call = at(look.second);
+        for (const std::uint32_t parameter : called(call).looksInto) {
+            const std::uint32_t argument = program.arguments[call.second + parameter].value;
+            const std::optional<std::uint32_t> variable =
+                at(argument).op == Op::addressOf ? std::optional(storageOf(at(argument).first)) : variableOf(argument);
+            if (variable) {
+                join(look.first, *variable);
+            }
+        }
+        isInside[look.first] = true;
     }
 
     std::uint32_t joined(std::uint32_t storage) {

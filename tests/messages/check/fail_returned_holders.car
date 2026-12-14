@@ -1,27 +1,18 @@
-# New structs and tuples holding lists given back (docs/design/returned-lists.md); giving back one it was given waits.
+# New structs and tuples holding lists given back (docs/design/returned-lists.md); one it was given: fail_returned_holder_looks.car.
 Ship := struct
     id: i64
     points: List[i64]
-    # message at 21: not-built-yet: `self` is the caller's, and giving it back isn't built yet (4)
-    # help: copy it: `self.copy()`
-    # fix maybe: 25 (0) ".copy()"
     itself(self) := self
-    # message at 33: not-built-yet: `self` is the caller's, and giving it back isn't built yet (4)
+    # message at 33: moved-out-of-list: `self` is already the caller's, but `-> Ship` says `whole` gives one of the caller's own to change (4)
     # help: copy it: `self.copy()`
     # fix maybe: 37 (0) ".copy()"
     whole(self: mut) -> Ship := self
 
-# message at 21: not-built-yet: `ship` is the caller's, and giving it back isn't built yet (4)
-# help: copy it: `ship.copy()`
-# fix maybe: 25 (0) ".copy()"
 same(ship: Ship) := ship
-# message at 55: not-built-yet: `pair` is the caller's, and giving it back isn't built yet (4)
+# message at 55: moved-out-of-list: `pair` is already the caller's, but `-> (List[i64], i64)` says `tupled` gives one of the caller's own to change (4)
 # help: copy it: `pair.copy()`
 # fix maybe: 59 (0) ".copy()"
 tupled(pair: (List[i64], i64)) -> (List[i64], i64) := pair
-# message at 42: not-built-yet: `ship` is the caller's, and giving it back isn't built yet (4)
-# help: copy it: `ship.copy()`
-# fix maybe: 46 (0) ".copy()"
 orNew(ship: Ship) := if ship.id > 1 then ship else Ship(1, [])
 # message at 24: not-built-yet: `ship` is the caller's, and keeping it, with `keep`, isn't built yet (4)
 # help: copy it: `ship.copy()`

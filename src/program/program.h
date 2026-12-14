@@ -91,7 +91,8 @@ enum class Op : std::uint8_t {
     // (docs/architecture/returned-lists.md).
     giveLook,
     // The list `first`, which a return gives; if it is the one in the local `second`, that one is left without room,
-    // and it is the caller's.
+    // and it is the caller's. Of a struct or tuple holding lists, `first` is where it lies, and so is what this gives:
+    // if that is the local `second`, it is moved to the place the caller keeps for a new one.
     handOver,
     // `first` is the local, `second` the value; gives nothing.
     writeLocal,
@@ -209,6 +210,8 @@ enum class Op : std::uint8_t {
     // Makes the local `first` (Local::isLook) the part of the local `second` at `third`, its place in Program::paths,
     // where it lies; gives nothing.
     lookAtPart,
+    // Makes the local `first` (Local::isLook) what the call `second` gave the place of (givesPlace); gives nothing.
+    lookAtResult,
     // Adds `second` at the end of the list in the local `first`, its room doubled first when full, at `at`.
     appendToList,
     // Gives the list in the local `first` room for `second` elements in all, a whole number of any type; one below 0
@@ -346,5 +349,12 @@ struct Program {
     // The script's own lines, run top to bottom when the program starts: a function with no parameters.
     FunctionId script;
 };
+
+// Whether it gives back where its result lies, a struct or tuple holding lists that may be one it was given
+// (docs/architecture/returned-lists.md). A list is given back as its three numbers, whoever's it is.
+inline bool givesPlace(const Program& program, const Function& function) {
+    return !function.looksInto.empty() && program.types.holdsList(function.returnType) &&
+           !program.types.isList(function.returnType);
+}
 
 } // namespace program

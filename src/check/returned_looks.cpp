@@ -1,6 +1,7 @@
-// A list a function was given and gives back (the user's rule, docs/design/returned-lists.md): the caller looks at it
-// where it lies. A function's returns work out which inputs its result may be; a call then puts the result in a
-// nameless variable of its own, which remembers the arguments it may be (docs/architecture/returned-lists.md).
+// A list, or a struct or tuple holding some, that a function was given and gives back (the user's rule,
+// docs/design/returned-lists.md): the caller looks at it where it lies. A function's returns work out which inputs its
+// result may be; a call then puts the result in a nameless variable of its own, which remembers the arguments it may be
+// (docs/architecture/returned-lists.md).
 
 #include "check/checker.h"
 
@@ -68,7 +69,7 @@ std::vector<ListPlace> BodyChecker::looksGivenBy(std::uint32_t called) const {
 // A new list given to a function that may give it back gets a variable, as it must last as long as the result.
 void BodyChecker::keepForResult(std::uint32_t called, Type returns, const std::vector<Type>& types,
                                 std::vector<Operand>& passed) {
-    if (!context.program.types.isList(returns)) {
+    if (!context.program.types.holdsList(returns)) {
         return;
     }
     const bool isOpen = context.copies[called].state == BodyState::open;
@@ -86,15 +87,22 @@ void BodyChecker::keepForResult(std::uint32_t called, Type returns, const std::v
     }
 }
 
-// The call's result, a list: a look at the arguments it may be, or a new list as any other call's.
+// The call's result: if a list, or a value holding some, a look at the arguments it may be, or a new list as any other
+// call's.
 Operand BodyChecker::resultOf(std::uint32_t called, program::InstructionId result, Type type,
                               const std::vector<Operand>& passed, base::Span span) {
     const std::vector<ListPlace> given = looksGivenBy(called);
-    const bool mayGrow = context.program.types.isList(type) && context.copies[called].state != BodyState::done;
+    const bool mayGrow = context.program.types.holdsList(type) && context.copies[called].state != BodyState::done;
     std::optional<std::uint32_t> local;
     if (!given.empty()) {
         local = addLocal({}, type, LocalRole::look).value;
-        emit({.op = Op::writeLocal, .first = *local, .second = result.value});
+        if (context.program.types.isList(type)) {
+            emit({.op = Op::writeLocal, .first = *local, .second = result.value});
+        } else {
+            // Where it lies, so what changes there shows.
+            body().locals[program::LocalId{.value = *local}].isLook = true;
+            emit({.op = Op::lookAtResult, .first = *local, .second = result.value});
+        }
         GivenLook look;
         for (const ListPlace& place : given) {
             const Operand& argument = passed[place.variable];
@@ -150,11 +158,12 @@ std::string BodyChecker::describeGiven(const GivenLook& look) const {
 diagnostics::Reported BodyChecker::reportGivenLook(std::uint32_t local, base::Span span, std::string_view changer) {
     const std::string_view name = nameOfLocal(local);
     const std::string given = describeGiven(givenLooks.at(local));
+    const std::string_view what = context.program.types.isList(typeOfLocal(local)) ? "a list" : "one";
     return context.reportError(diagnostics::Kind::lookCantChange, span,
                                changer.empty()
                                    ? std::format("`{}` can't change here: it may be {}", name, given)
                                    : std::format("`{}` changes `{}`, which may be {}", changer, name, given),
-                               {copyInstead(std::format("for a list of your own, copy it: `{} := {}.copy()`", name,
+                               {copyInstead(std::format("for {} of your own, copy it: `{} := {}.copy()`", what, name,
                                                         context.textOf(lookedParts.at(local).value)),
                                             lookedParts.at(local).value)});
 }
@@ -216,21 +225,24 @@ std::optional<ErrorCause> BodyChecker::mayGiveInputBack(const Operand& value) {
     const bool isInput = value.id < parameterCount();
     return context.reportError(
         diagnostics::Kind::movedOutOfList, value.span,
-        std::format("`{}` {} the caller's, but `-> {}` says `{}` gives a list of the caller's own to change", name,
+        std::format("`{}` {} the caller's, but `-> {}` says `{}` gives {} of the caller's own to change", name,
                     isInput ? "is already" : "may already be",
                     context.program.types.name(value.type, context.names,
                                                static_cast<std::size_t>(context.checkOptions.maxTypeDepth)),
-                    context.nameOf(*info)),
+                    context.nameOf(*info), context.program.types.isList(value.type) ? "a list" : "one"),
         help);
 }
 
 // The list as the caller gets it: one that is an input has no room there, so the caller frees nothing; one of the
-// function's own is the caller's from here on. Which it is shows as the program runs.
+// function's own is the caller's from here on. Which it is shows as the program runs. A struct or tuple holding lists
+// is given by where it lies, one of the function's own moved to the caller's place.
 program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOver found) {
     program::InstructionId result;
     if (value.kind == OperandKind::local) {
         noteNamed(value.id, value.span);
-        result = emit({.op = Op::giveLook, .type = value.type, .first = materialize(value, value.type).value});
+        result = context.program.types.isList(value.type)
+                     ? emit({.op = Op::giveLook, .type = value.type, .first = materialize(value, value.type).value})
+                     : addressOf(value);
     } else {
         result = {.value = value.id};
     }

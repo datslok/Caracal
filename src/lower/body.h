@@ -206,7 +206,15 @@ private:
     void afterJump();
     void finish();
 
-    // Whether a local is a parameter given as an address: `mut`, or large.
+    // A struct or tuple holding lists that a function gives back by where it lies (program::givesPlace).
+    const program::Function& calledBy(const program::Instruction& call) const;
+    bool callGivesPlace(std::uint32_t instruction) const;
+    llvm::Value* lyingWhere(std::uint32_t instruction);
+    llvm::Value* resultPlace();
+    llvm::Value* placeToReturn(std::uint32_t instruction);
+    llvm::Value* valueToReturn(std::uint32_t instruction);
+    llvm::Value* handOverPlace(llvm::Value* given, llvm::Value* own, program::Type type);
+
     bool givenByAddress(std::uint32_t local) const;
     llvm::Value* newPlace(program::Type type);
     void endPlaces();
@@ -247,6 +255,12 @@ private:
     // Of a nameless list made on one way only and freed where both have met (LastUses::empty), by the instruction
     // making it: where it is kept, as its value isn't there on the other way.
     std::map<std::uint32_t, llvm::Value*> namelessSlots;
+    // Where what a call gave lies, by the call (program::givesPlace): an argument, or the new one in its namelessSlots.
+    std::map<std::uint32_t, llvm::Value*> givenPlaces;
+    // The call a look is the result of, by the look's local (Op::lookAtResult).
+    std::map<std::uint32_t, std::uint32_t> resultOf;
+    // Where a small result is kept whose place is all that is known, made when first asked for.
+    llvm::Value* ownResultPlace = nullptr;
     LargeValues largeValues;
     program::LastUses lastUses;
     // 1 when a large result's place comes before the parameters.

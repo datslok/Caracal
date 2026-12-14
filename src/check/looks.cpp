@@ -182,6 +182,8 @@ void BodyChecker::noteTarget(const Operand& target) {
     const bool isOwn = named != flowEvents.rend() && named->kind == FlowEvent::Kind::uses;
     if (isOwn && (!replacesOwn || named->item == local)) {
         flowEvents.erase(std::next(named).base());
+    } else if (isOwn) {
+        named->part = placeOfList(target);
     }
 }
 
@@ -203,16 +205,20 @@ void BodyChecker::cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Sp
                                bool isList) {
     for (const std::uint32_t look : openLooks) {
         const ListPlace lies = placeOfPart(looks.at(look));
-        // What a call gave back goes straight to the elements, so it is lost with them, the list itself changed or not.
-        const bool atElements = lies.path.empty() && comesFromGiven(lies);
+        // A list a call gave back goes straight to the elements, so it is lost with them, the list itself changed or
+        // not. A struct or tuple is looked at where it lies, so it is lost only when the whole variable is replaced.
+        const bool isGiven = lies.path.empty() && comesFromGiven(lies);
+        const bool atElements = isGiven && context.program.types.isList(typeOfLocal(lies.variable));
+        const bool atVariable = isGiven && !atElements && by == FlowEvent::By::replaced;
         const bool cuts = std::ranges::any_of(everyPlace(list), [&](const ListPlace& changed) {
             return std::ranges::any_of(everyPlace(lies), [&](const ListPlace& one) {
                 if (!changed.holds(one)) {
                     return false;
                 }
                 // A function changes what it is given where it lies, so only a look into a list's block is lost.
-                return atElements || (by == FlowEvent::By::given ? !changed.holdsByItself(one)
-                                                                 : by == FlowEvent::By::holderMoved || one != changed);
+                return atElements || (atVariable && !changed.inList()) ||
+                       (by == FlowEvent::By::given ? !changed.holdsByItself(one)
+                                                   : by == FlowEvent::By::holderMoved || one != changed);
             });
         });
         if (cuts) {
@@ -338,6 +344,12 @@ private:
         };
         switch (event.kind) {
         case FlowEvent::Kind::starts:
+            if (event.part) {
+                std::erase_if(changes, [&](std::uint32_t change) {
+                    return events[change].part && event.part->holds(*events[change].part);
+                });
+                break;
+            }
             // A part given a new value inside a whole that was moved: that uses the whole.
             for (const std::uint32_t change : changes) {
                 if (pathOf(change).size() < event.path.size() && ListPlace::startsWith(event.path, pathOf(change))) {
@@ -354,6 +366,10 @@ private:
         case FlowEvent::Kind::uses:
             // A part moved away is used by naming it, what holds it, or what is in it.
             std::erase_if(changes, [&](std::uint32_t change) {
+                // Named by an `=` that gives the part moved away a new list.
+                if (event.part && events[change].part && event.part->holds(*events[change].part)) {
+                    return false;
+                }
                 const bool meets = ListPlace::startsWith(pathOf(change), event.path) ||
                                    ListPlace::startsWith(event.path, pathOf(change));
                 if (meets) {

@@ -10,6 +10,7 @@ How a large tuple or struct is passed, given back and copied. Nothing in Caracal
 - **One read from a list is its place in the list's block,** copied only if the list changes before its last use: through a look, by `xs[i] = v`, by a move or an `=` of the list, as in `xs, big = ys, ys[0]`, by giving a field a new list or moving its list out, by a trade of two places (`swapPlaces`), or by `append`, whose growing frees the block before the new element is written, so `ps.append(ps[0])` copies first. Which element changes is known only as the program runs, so any change counts, anywhere in a list of lists (`variableOf`).
 - **What an instruction takes** is named once for each, in `eachOperand` (`src/program/operands.h`); one left out would end its value's place too early.
 - **A large result goes to a place the caller gives** (`sret`, the first parameter), always a fresh one, then is copied to its variable: `w = turned(w)` never writes over what `turned` still reads, Zig's trap.
+- **One given back by where it lies,** a struct holding lists that a function was given, is neither: its address comes back ([returned-lists.md](returned-lists.md)).
 - **Places end** (`newPlace`, `endPlaces`): each large value made has a slot in the frame, marked for LLVM as free again after its last use; a part keeps the whole it lies in.
 - **The data layout is set before lowering** (`lowerProgram`), as a struct's size depends on it.
 

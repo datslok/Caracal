@@ -82,9 +82,12 @@ diagnostics::Reported BodyChecker::reportMovedOut(const Operand& list) {
     if (place && !place->inList() && pickedLooks.contains(place->variable)) {
         return reportPickedMoved(place->variable, list);
     }
+    const auto given = place ? givenLooks.find(place->variable) : givenLooks.end();
     const std::string why =
-        !place || place->inList()
-            ? std::format("`{}` belongs to the list it is in, so it can't be moved out", name)
+        !place || place->inList() ? std::format("`{}` belongs to the list it is in, so it can't be moved out", name)
+        : given != givenLooks.end()
+            ? std::format("`{}` is part of `{}`, which may be {}, so it can't be moved", name,
+                          nameOfLocal(place->variable), describeGiven(given->second))
             : std::format("`{}` only looks at `{}`, so it can't be moved", name, nameOfPlace(*place));
     return context.reportError(diagnostics::Kind::movedOutOfList, list.span, why,
                                {copyInstead(std::format("copy it: `{}.copy()`", name), list.span)});
@@ -186,6 +189,7 @@ void BodyChecker::noteListMade(const Place& place, base::Span span) {
                           .item = place.local,
                           .span = span,
                           .path = place.path});
+    notePartInLooks(placeOfPart(place), FlowEvent::Kind::starts, span);
 }
 
 void BodyChecker::noteMoved(const Operand& list, MovedInto into, const std::string& to) {
@@ -199,7 +203,30 @@ void BodyChecker::noteMoved(const Operand& list, MovedInto into, const std::stri
                           .isList = context.program.types.isList(list.type),
                           .into = into,
                           .path = list.placePath});
+    notePartInLooks(placeOfList(list).value(), FlowEvent::Kind::changes, list.span);
     noteStillRead(placeOfList(list).value());
+}
+
+// A look at what holds the part, `s` at `ship` for `ship.points`, shows it empty once moved, so it may not be used
+// until the part has a new list.
+void BodyChecker::notePartInLooks(const ListPlace& part, FlowEvent::Kind kind, base::Span span) {
+    for (const std::uint32_t look : openLooks) {
+        for (const ListPlace& whole : everyPlace(placeOfPart(looks.at(look)))) {
+            if (!whole.holds(part) || whole == part) {
+                continue;
+            }
+            flowEvents.push_back(
+                {.at = nextInstruction(),
+                 .kind = kind,
+                 .item = look,
+                 .span = span,
+                 .by = FlowEvent::By::holderMoved,
+                 .name = nameOfPlace(part),
+                 .path = {part.path.begin() + static_cast<std::ptrdiff_t>(whole.path.size()), part.path.end()},
+                 .part = part});
+            break;
+        }
+    }
 }
 
 // What the line has named and not used yet, as `xs` in `print(xs, [xs])`, is used after the move.

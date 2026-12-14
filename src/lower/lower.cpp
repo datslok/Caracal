@@ -27,21 +27,24 @@ std::vector<llvm::Function*> declareFunctions(const program::Program& program, T
     for (std::uint32_t index = 0; index < program.functions.size(); ++index) {
         const program::Function& function = program.functions[program::FunctionId{.value = index}];
         std::vector<llvm::Type*> parameters;
-        // A large result is written to a place the caller gives first.
-        const bool largeResult = types.isLarge(function.returnType);
-        if (largeResult) {
+        // A large result is written to a place the caller gives first, as is one given back by where it lies if new.
+        const bool givesPlace = program::givesPlace(program, function);
+        const bool largeResult = types.isLarge(function.returnType) && !givesPlace;
+        if (types.takesResultPlace(program, function)) {
             parameters.push_back(llvm::PointerType::get(context, 0));
         }
         for (std::uint32_t parameter = 0; parameter < function.parameterCount; ++parameter) {
             const program::Local& local = function.locals[program::LocalId{.value = parameter}];
-            parameters.push_back(local.byAddress || types.isLarge(local.type) ? llvm::PointerType::get(context, 0)
-                                                                              : types.of(local.type));
+            parameters.push_back(types.isByAddress(program, function, parameter) ? llvm::PointerType::get(context, 0)
+                                                                                 : types.of(local.type));
         }
+        llvm::Type* returned = givesPlace    ? llvm::PointerType::get(context, 0)
+                               : largeResult ? llvm::Type::getVoidTy(context)
+                                             : types.of(function.returnType);
         const bool isScript = index == program.script.value;
-        functions.push_back(llvm::Function::Create(
-            llvm::FunctionType::get(largeResult ? llvm::Type::getVoidTy(context) : types.of(function.returnType),
-                                    parameters, false),
-            llvm::Function::InternalLinkage, isScript ? "caracal.script" : "caracal.function", module));
+        functions.push_back(llvm::Function::Create(llvm::FunctionType::get(returned, parameters, false),
+                                                   llvm::Function::InternalLinkage,
+                                                   isScript ? "caracal.script" : "caracal.function", module));
         if (largeResult) {
             functions.back()->addParamAttr(
                 0, llvm::Attribute::getWithStructRetType(context, types.of(function.returnType)));

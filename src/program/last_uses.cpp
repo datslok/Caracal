@@ -158,6 +158,10 @@ private:
         case Op::setListElement:
             visit(instruction.third);
             return;
+        case Op::handOver:
+            // A new list straight from a call goes on to the caller.
+            visit(instruction.first);
+            return;
         case Op::makeList:
         case Op::makeTuple:
         case Op::returnValue:
@@ -201,12 +205,16 @@ private:
                 itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
             } else if (instruction.op == Op::lookAtPart) {
                 itemsOfLocal[instruction.first] = ofLocal(instruction.second);
+            } else if (instruction.op == Op::lookAtResult) {
+                // An argument's, or the new one the call made.
+                itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
             } else if (instruction.op == Op::forStart && isLook(instruction.first)) {
                 itemsOfLocal[instruction.first] = itemsOfValue[instruction.second];
             } else {
                 itemsOfValue[index] = lyingIn(instruction);
             }
-            if (instruction.op == Op::lookAtElement || instruction.op == Op::lookAtPart) {
+            if (instruction.op == Op::lookAtElement || instruction.op == Op::lookAtPart ||
+                instruction.op == Op::lookAtResult) {
                 noteInPicked(instruction.first);
             }
         }
