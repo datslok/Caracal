@@ -188,10 +188,13 @@ private:
             madeBefore[index] = static_cast<Item>(owners.size());
             if (makes(instruction) && !isKept[index]) {
                 itemsOfValue[index] = {newItem({.made = {.value = index}})};
+                itemsOfValue[index].append_range(lyingIn(instruction));
             } else if (givesVariableList(instruction)) {
                 const LocalId storage = function.locals[LocalId{.value = instruction.first}].storage;
                 if (itemsOfLocal[storage.value].empty()) {
                     itemsOfLocal[storage.value] = {newItem({.local = storage})};
+                    // A call may have given back what it was given.
+                    itemsOfLocal[storage.value].append_range(itemsOfValue[instruction.second]);
                     noteInPicked(storage.value);
                 }
             } else if (instruction.op == Op::lookAtElement) {
@@ -246,6 +249,13 @@ private:
             either.insert(either.end(), second.begin(), second.end());
             return either;
         }
+        case Op::call: {
+            std::vector<Item> given;
+            for (const std::uint32_t parameter : program.functions[FunctionId{.value = instruction.first}].looksInto) {
+                given.append_range(itemsOfValue[program.arguments[instruction.second + parameter].value]);
+            }
+            return given;
+        }
         default:
             return {};
         }
@@ -276,6 +286,11 @@ private:
             return;
         }
         switch (instruction.op) {
+        case Op::handOver:
+            for (const Item item : ofLocal(instruction.second)) {
+                visit(item);
+            }
+            return;
         case Op::readLocal:
         case Op::takeLocal:
         case Op::takePlace:
@@ -393,12 +408,19 @@ private:
             use(index);
             return;
         default:
-            if (makes(instruction) && !itemsOfValue[index].empty()) {
+            if (ownsItem(index)) {
                 make(index, itemsOfValue[index].front());
             }
             use(index);
             return;
         }
+    }
+
+    // Whether the instruction's value is a new list no variable has: its own comes before any it was given.
+    bool ownsItem(std::uint32_t index) const {
+        const std::vector<Item>& items = itemsOfValue[index];
+        return makes(at(index)) && !items.empty() && !owners[items.front()].local &&
+               owners[items.front()].made.value == index;
     }
 
     void use(std::uint32_t index) {

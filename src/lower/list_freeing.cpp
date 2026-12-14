@@ -4,7 +4,7 @@ namespace lower {
 
 using program::Type;
 
-// A list without room has no block, as one never given anything or moved away.
+// A list without room has no block of its own, as one never given anything, moved away, or only looked at.
 void ListFreeing::free(llvm::IRBuilder<>& builder, llvm::Value* value, Type type) {
     if (!frees || !table.holdsList(type)) {
         return;
@@ -13,13 +13,13 @@ void ListFreeing::free(llvm::IRBuilder<>& builder, llvm::Value* value, Type type
         builder.CreateCall(functionOf(type), {value});
         return;
     }
-    freeInside(builder, value, type);
     llvm::Function* function = builder.GetInsertBlock()->getParent();
     llvm::Value* room = builder.CreateExtractValue(value, 2);
     auto* free = llvm::BasicBlock::Create(module.getContext(), "free", function);
     auto* freed = llvm::BasicBlock::Create(module.getContext(), "freed", function);
     builder.CreateCondBr(builder.CreateICmpEQ(room, builder.getInt64(0)), freed, free);
     builder.SetInsertPoint(free);
+    freeInside(builder, value, type);
     const std::uint64_t elementBytes = types.bytes(table.shape(type).element);
     runtime.freeBlock(builder, builder.CreateExtractValue(value, 0),
                       builder.CreateNUWMul(room, builder.getInt64(elementBytes)));

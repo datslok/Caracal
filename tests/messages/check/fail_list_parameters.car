@@ -50,9 +50,6 @@ put(xs: List[f64]) :=
     grid.append(xs)
     print(grid)
 
-# message at 28: not-built-yet: `xs` is the caller's, and giving it back isn't built yet (2)
-# help: copy it: `xs.copy()`
-# fix maybe: 30 (0) ".copy()"
 giveBack(xs: List[f64]) := xs
 
 makes(n: i64) -> List[f64] := [1.0]

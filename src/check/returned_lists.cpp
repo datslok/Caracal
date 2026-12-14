@@ -43,6 +43,9 @@ std::optional<ErrorCause> BodyChecker::mayGiveBack(Operand& value, std::optional
         return elementPlace(value) ? std::optional<ErrorCause>(reportMovedOut(value)) : std::nullopt;
     }
     const std::uint32_t local = value.placeLocal.value_or(value.id);
+    if (isListVariable(value) && mayBeInput(value)) {
+        return mayGiveInputBack(value);
+    }
     if (value.byLook || body().locals[program::LocalId{.value = local}].isLook) {
         return reportMovedOut(value);
     }
@@ -56,9 +59,33 @@ std::optional<ErrorCause> BodyChecker::mayGiveBack(Operand& value, std::optional
                                {copyInstead(std::format("copy it: `{}.copy()`", name), value.span)});
 }
 
+// Whether the list is an input, or may be one a call gave back: not one only looked at inside another.
+bool BodyChecker::mayBeInput(const Operand& value) {
+    if (!context.program.types.isList(value.type)) {
+        return false;
+    }
+    if (value.id < parameterCount() || givenLook(value)) {
+        return true;
+    }
+    return pickedLooks.contains(value.id) && std::ranges::none_of(pickedFrom(value.id), [&](std::uint32_t branch) {
+               return body().locals[program::LocalId{.value = branch}].isLook;
+           });
+}
+
 // The value for the caller, which it may have (mayGiveBack) and whose type it meets. Nothing in the body runs after it,
 // so unlike another move it needs no note of what can't be used any more.
 program::InstructionId BodyChecker::giveBack(const Operand& value, Type type) {
+    if (context.program.types.isList(type)) {
+        HandedOver found;
+        const bool isLocal = value.kind == OperandKind::local;
+        const bool isEarly = std::ranges::any_of(earlyCalls, [&](const EarlyCall& call) {
+            return call.result == value.id && !isLocal && !value.placeLocal && value.kind == OperandKind::value;
+        });
+        if (isEarly || (isLocal && !isWaiting(value) && gatherHanded(placeOfList(value).value(), found) &&
+                        (mayBeInput(value) || !found.looked.empty()))) {
+            return giveInputBack(value, std::move(found));
+        }
+    }
     if (!isListVariable(value) && !isListPart(value)) {
         return own(value, type, MovedInto::definition);
     }

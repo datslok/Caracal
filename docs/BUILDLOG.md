@@ -175,3 +175,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Odd programs found messages blaming a `T` nobody wrote, where the waiting struct was the reason; now told at it.
 - Planted bugs caught: 6 of 8. One missed plant changed nothing, so the code it was in went; the other showed no test gave a method two numbers of different kinds, `both(1, 2.5)`, added and then caught.
 - Tests 7 more, and a message file; the random programs make and settle waiting stacks, 120 alike.
+
+### `returned-looks` (Dec 14 2026)
+
+- One result may be an input or a new list, and the caller must free only the new one. A list without room already frees nothing, so an input goes back as its three numbers with no room: no flag, and no second way of freeing.
+- Weighed: giving back the input's address, as a look at `grid[0]` is kept. Lists are given to a function as three numbers, not by address, so every function taking a list would have changed; and a new list has no place of the caller's to point at. Structs, next, may need it, as a change of a field must show through the look.
+- A picked look's places, made for `if`, already said "one of these", so most of the protection came free. The one difference: this look goes straight to the elements, so its list's own change cuts it too.
+- The function's own list, picked by another function it called, looked like an error ("it ends here") until handing over at run time turned out to be one comparison.
+- A function calling itself says what it gives back only bit by bit. Refusing every call made too early would have refused `return swapped(b, a, n - 1)`, so calls given straight back are gone over again at the body's end.
+- The checked heap found the one real bug: the walk for last uses took an argument's list for the call's own new one.
+- Planted bugs caught: 15 of 15, after two that were missed got a test each, a call of itself adding an input and a copied early call, and one that crashed the compiler was replaced.
+- Tests 8 more, and two message files.

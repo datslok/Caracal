@@ -308,7 +308,8 @@ std::optional<std::uint32_t> BodyChecker::callFilled() {
         filledUnknown = causeOf(result);
     } else {
         filledReturn = result.type;
-        emit({.op = program::Op::returnValue, .type = result.type, .first = result.id});
+        const program::InstructionId given = giveBack(result, result.type);
+        emit({.op = program::Op::returnValue, .type = result.type, .first = given.value});
     }
     return std::nullopt;
 }

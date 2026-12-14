@@ -1,11 +1,11 @@
 # Lists given back, in the checker
 
-Covers: `src/check/returned_lists.cpp`, `tests/returned_list_test.cpp`, `tests/returned_holder_test.cpp`
+Covers: `src/check/returned_lists.cpp`, `src/check/returned_looks.cpp`, `tests/returned_list_test.cpp`, `tests/returned_holder_test.cpp`, `tests/returned_look_test.cpp`
 
-How a function hands a new list to its caller ([the rules](../design/returned-lists.md)). The rest of a function's returns is `returns.cpp` ([checker.md](checker.md)).
+How a function hands a new list, or one it was given, to its caller ([the rules](../design/returned-lists.md)). The rest of a function's returns is `returns.cpp` ([checker.md](checker.md)).
 
 - **Handed over:** `return xs` is a `takeLocal` of `xs` (a `takePlace` for a field), then the `returnValue`, so the caller gets the three numbers and `xs` is left an empty list, whose free does nothing ([last-uses.md](last-uses.md)). Everything else the function made is freed as at any return. The caller's side needed nothing new: a call giving a list makes one there, as a struct's filler did already (`makes` in `last_uses.cpp`). Its cost never grows with the list.
-- **What may go** (`mayGiveBack`) is what may be moved (`mayMove`, [lists.md](lists.md)), but for two things. A list some loop runs over may, as the loop ends there. A parameter's may not, a `mut` one's neither, until giving back an input is built. A choice with no name is asked side by side. Nothing in the body runs after it, so no move is noted for later uses.
+- **What may go** (`mayGiveBack`) is what may be moved (`mayMove`, [lists.md](lists.md)), but for two things. A list some loop runs over may, as the loop ends there. A parameter's goes back as a look (below). A choice with no name is asked side by side. Nothing in the body runs after it, so no move is noted for later uses.
 - **A type nothing says yet,** `return []` or `return [1, 2]`, also a variable still waiting: a written one is put in a nameless variable, so either is a `WaitingList` ([lists.md](lists.md)), and its `takeLocal` and `returnValue` are noted with it, to be retyped when it settles (`returnWaiting`). It stands among the `pendingReturns` beside written numbers, named by its variable (`PendingReturn::waitingList`).
   - **Settled** by the first `return` with a type (`settlePendingList`), by something later in the body (`row.append(0.5)` after `if n == 0: return row`), or by a call of itself, which takes what the returns so far say together (`pendingListGuess`, `kindOfBranches`, as for the branches of an `if`). At the body's end the same is asked once more, so `finishReturns` runs before the waiting lists are settled for good.
   - **Nothing said by any:** told once, at the first (`reportUntypedReturns`); the function's calls are then silent.
@@ -15,3 +15,13 @@ How a function hands a new list to its caller ([the rules](../design/returned-li
 - **A struct still waiting,** `return s.items`, `return s` or `return Stack()`, which waits as a nameless `s` would (`returnedWaitingStruct`): the return type holds the struct's stand-in ([struct-blanks.md](struct-blanks.md)), settled by the next `return` as by any use, and replaced then (`takeSettledStructs`).
   - **Only its own body knows the stand-in,** so a call from another body meanwhile is told to write the return type (`CopyInfo::returnWaits`, read by `returnTypeOf`). So is a call of itself leaving a default out, as a filler is a body of its own.
   - **Told once:** after a clash of returns the struct's unknown type isn't told too (`silenceWaitingStruct`).
+
+## A list it was given
+
+- **A look is the three numbers with no room** (`Op::giveLook`): the elements are read where they lie, and a list without room frees nothing, also nothing inside it. So the caller frees every list a call gives in one way, with no flag saying whose it was. Its cost never grows with the list.
+- **One of the function's own,** where the returned list may be either, is handed over as the program runs (`Op::handOver`): if the result lies in its block, the result takes its room and it is left without. One comparison for each own list it may be, worked out by `gatherHanded`.
+- **Which inputs a copy may give back** (`CopyInfo::looksInto`) is noted at each `return`, as a place: the parameter, and the steps into it (`ListPlace`). Last uses and lowering get the parameters' numbers (`Function::looksInto`).
+- **At a call** (`resultOf`) the result gets a nameless local of its own, which remembers the arguments it may be (`GivenLook`); `best := ...` gives that local its name. `everyPlace` gives those arguments' places, so all that protects a look an `if` picked protects this one ([looks.md](looks.md)). It differs in one way: it goes straight to the elements, so its list's own change cuts it too, not only a change around it (`cutLooksInto`). For the same reason the running program can't tell whether it lies in a changed argument, so a call that may do both is refused (`listAndPartMayMeet`).
+- **A new list among the arguments** gets a local first (`keepForResult`), and the result uses each such argument's list, so they are freed after its last use ([last-uses.md](last-uses.md)).
+- **A call before all its function's returns are known,** of itself or round through another, takes what is known then (`EarlyCall`). One given straight back adds to what the function gives until nothing new comes (`settleLooksInto`), at most one round for each input. Any other is checked once the body is (`checkKnown`), and told if it knew too little; a call whose types waited likewise.
+- **A filler** hands on what its function gives: an input its own call gave is a look, a default it made is handed over.

@@ -65,6 +65,15 @@ std::vector<Place> BodyChecker::everyPlace(const Place& place) {
 }
 
 std::vector<ListPlace> BodyChecker::everyPlace(const ListPlace& place) {
+    if (const auto given = givenLooks.find(place.variable); given != givenLooks.end()) {
+        // A new list, or an argument of the call.
+        std::vector<ListPlace> all = {place};
+        for (ListPlace argument : given->second.places) {
+            argument.path.append_range(place.path);
+            all.append_range(everyPlace(argument));
+        }
+        return all;
+    }
     if (!pickedLooks.contains(place.variable)) {
         return {place};
     }

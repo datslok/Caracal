@@ -257,6 +257,9 @@ void BodyChecker::makeWaitingCall(const WaitingCall& call) {
     }
     if (called) {
         body().instructions[call.made].first = context.copies[*called].function.value;
+        if (call.use == WaitingCall::Use::calls) {
+            expectLooks(*called, {.span = call.span, .known = call.looksInto});
+        }
     }
 }
 

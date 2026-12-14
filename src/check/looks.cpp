@@ -75,6 +75,9 @@ diagnostics::Reported BodyChecker::reportLook(std::uint32_t local, base::Span sp
     if (pickedLooks.contains(local)) {
         return reportPickedLook(local, span, changer);
     }
+    if (givenLooks.contains(local)) {
+        return reportGivenLook(local, span, changer);
+    }
     const std::string_view name = context.names.text(body().locals[program::LocalId{.value = local}].name);
     const CopiedPart& looked = lookedParts.at(local);
     const std::string_view at = context.textOf(looked.value);
@@ -200,12 +203,16 @@ void BodyChecker::cutLooksInto(const ListPlace& list, FlowEvent::By by, base::Sp
                                bool isList) {
     for (const std::uint32_t look : openLooks) {
         const ListPlace lies = placeOfPart(looks.at(look));
+        // What a call gave back goes straight to the elements, so it is lost with them, the list itself changed or not.
+        const bool atElements = lies.path.empty() && comesFromGiven(lies);
         const bool cuts = std::ranges::any_of(everyPlace(list), [&](const ListPlace& changed) {
             return std::ranges::any_of(everyPlace(lies), [&](const ListPlace& one) {
+                if (!changed.holds(one)) {
+                    return false;
+                }
                 // A function changes what it is given where it lies, so only a look into a list's block is lost.
-                return by == FlowEvent::By::given
-                           ? changed.holds(one) && !changed.holdsByItself(one)
-                           : changed.holds(one) && (by == FlowEvent::By::holderMoved || one != changed);
+                return atElements || (by == FlowEvent::By::given ? !changed.holdsByItself(one)
+                                                                 : by == FlowEvent::By::holderMoved || one != changed);
             });
         });
         if (cuts) {

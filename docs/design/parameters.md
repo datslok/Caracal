@@ -88,7 +88,7 @@ Every way out must have refilled it: an early `return`, and an error travelling 
   - **One `T` for the whole call,** as between two numbers. A list written there joins in: with `with[T](xs: List[T], x: T)`, `with([1, 2], 2.5)` makes `T` an `f64`. A variable's list never changes: with `wholes` a `List[i64]`, `with(wholes, 2.5)` is an error, "`T` is one type, but it is an i64 in `xs` and a decimal in `x`".
   - **A list still waiting for its type takes the call's `T`:** after `results := []`, `add(results, 1.5)` makes it a `List[f64]`.
   - **An empty list says nothing of `T`,** so something else must: another argument, a function given, or a default left out (`fill([])` with `value: T = 0` makes `T` an `i64`). Else: "this list is empty, and nothing else in the call says what `T` is".
-  - **A `T` that is a list itself** follows the rules of lists, told at the call: `first[T](xs: List[T]) := xs[0]` takes `[1, 2]`, but not yet `[[1], [2]]`, as giving back [a look at an input](returned-lists.md) isn't built.
+  - **A `T` that is a list itself** follows the rules of lists, told at the call: `first[T](xs: List[T]) := xs[0]` takes `[1, 2]`, but not yet `[[1], [2]]`, as giving back [a part of an input](returned-lists.md) isn't built.
   - In a struct's field, `items: List[T]`: [lists](lists.md).
 - **A line reads left to right, as in Python:** with `bump(x)` adding 1 to `x` and giving it back, and `x` 1, `x + bump(x)` is 1 + 2, and `x += bump(x)` is the same as `x = x + bump(x)`.
 
