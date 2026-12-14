@@ -1,0 +1,58 @@
+# A struct waiting for what its blank is, `s := Stack()` (docs/design/lists.md): what nothing says, and what comes too early.
+Stack[T] := struct
+    items: List[T] = []
+
+    push(self: mut, x: T) := self.items.append(x)
+    size(self) := len(self.items)
+    top(self) := self.items[last]
+
+Table[K, V] := struct
+    keys: List[K] = []
+    values: List[V] = []
+
+merge[T](a: mut Stack[T], b: Stack[T]) := a.push(b.top())
+show(x) := print(x)
+
+never := Stack()
+print(never.size())
+
+early := Stack()
+print(early.top())
+early.push(1)
+
+first := Stack()
+print(first.items[0])
+
+looped := Stack()
+for x in looped.items:
+    print(x)
+
+settled := Stack()
+settled.push(0)
+settled.push(2.5)
+
+listed := Stack()
+listed.items.append(1)
+listed.items.append(true)
+
+halfSaid := Table()
+halfSaid.keys.append(1)
+
+one := Stack()
+other := Stack()
+merge(one, other)
+
+shown := Stack()
+show(shown)
+
+nothing := []
+print(Stack(nothing))
+
+unused() :=
+    inside := Stack()
+    print(inside.size())
+
+fine() :=
+    s := Stack()
+    s.push(1)
+    print(s.top())
