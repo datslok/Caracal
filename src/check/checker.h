@@ -1809,6 +1809,7 @@ private:
     Fit calledFit(const Operand& value, const program::BuiltType& wanted, Given& given);
     Fit calledWith(const Operand& value, program::Type signature, Given& given);
     Fit signatureFit(const Operand& value, program::Type signature);
+    bool onlyWorksOut(const Operand& value) const;
     Fit looksOnly(const Operand& value, program::Type signature);
     std::expected<void, ErrorCause> takenBySignature(const Operand& value, program::Type signature,
                                                      base::NameId parameter,

@@ -229,3 +229,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A `T` that is nothing and a written `nothing` meet in one copy, `around(f: () -> T, after: () -> nothing)`. First thought of as two types of nothing, then as a mark on the function's type, as `look` is: working out a `T` needed no change.
 - `nothing` was a variable's name in six test files, renamed.
 - Planted bugs caught: 5 of 5.
+
+### `drop-unasked-answers` (Dec 15 2026)
+
+- `each(xs, launch)`, where `launch` gives an answer and `each` asks for nothing: allowed, the answer dropped, a list freed at once. The user's choice, as `launch(10.0)` on its own line was fine already.
+- `x => x * 2` is refused there, as `2 * 3` is on a line. `double := x => x * 2` may be given by its name, as `double(3)` may be a line.
+- Found: an interface's line giving nothing still refuses a method that gives an answer; a question of its own on the roadmap.
+- Planted bugs caught: 6 of 6, the last only after the test it lacked was added: a function that kept a variable, given on.

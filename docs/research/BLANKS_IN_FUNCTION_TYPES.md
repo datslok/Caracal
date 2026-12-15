@@ -50,6 +50,23 @@ Checked Dec 15 2026 through a fetching agent. For a callback such as `addMesh(wo
 - **Leaving it out goes with a word in front,** `fn`, `func`, `proc`, which says "a function" by itself. Where only the arrow says it, as in Kotlin, Swift, F# and Haskell, the result is always written. Caracal has only the arrow: `f: Mesh` is already a mesh.
 - **Two spellings are in use:** a word (`Unit`, `None`, `Void`, `unit`, `void`) or empty brackets `()`.
 
+## 4. A function giving a value where nothing is asked
+
+`each(xs, square)` with `f: f64 -> nothing`: may `square` be given, its answer dropped? Checked Dec 15 2026 through a fetching agent; some pages were read only as its summary.
+
+| Language | A named function | An unnamed one whose body is a value |
+|---|---|---|
+| TypeScript | yes, so that `src.forEach((el) => dst.push(el))` works though `push` gives a number ([functions](https://www.typescriptlang.org/docs/handbook/2/functions.html)) | yes |
+| Kotlin | yes since 1.4: "you can use callable references to functions returning any type in `Unit`-returning functions" ([1.4](https://kotlinlang.org/docs/whatsnew14.html)) | yes, its value is dropped *(from memory)* |
+| C++ | yes, `std::function<void(int)>` drops it; `INVOKE<R>` with `R` `void` is a `static_cast<void>` ([functional](https://en.cppreference.com/w/cpp/utility/functional)) | yes |
+| Scala | any value is dropped where `Unit` is expected ([2.13](https://www.scala-lang.org/files/archive/spec/2.13/06-expressions.html)) | yes |
+| Go | no, the two types must be identical ([spec](https://go.dev/ref/spec)) | no |
+| Python | no by the checkers' rule that results are covariant ([callables](https://typing.python.org/en/latest/spec/callables.html)), as read from it; nothing stops it when run | no |
+| Rust | no *(from memory)* | no, but `\|x\| { f(x); }` drops it *(from memory)* |
+| Swift | no *(from memory)* | a body of one call may *(from memory)* |
+
+- **Caracal drops a call's answer already:** `square(3)` is a line of its own with no message, while `2 * 3` is an error, "this line works out a value and does nothing with it".
+
 [rs-unit]: https://users.rust-lang.org/t/cannot-infer-type-for-option-t-when-passed-none/47308
 [sw-multi]: https://forums.swift.org/t/pitch-enable-multi-statement-closure-parameter-result-type-inference/52619
 [sw-12488]: https://bugs.swift.org/browse/SR-12488

@@ -5,15 +5,41 @@ square(x: f64) := x * x
 each(f: f64 -> nothing) := f(1.5)
 measure(f: f64 -> f64) := f(1.5)
 
-# One that gives a value, where nothing is asked for: not decided yet, so refused.
-# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `square` gives an f64, not nothing (6)
+# One that gives an answer is fine, the answer dropped; but an unnamed one must call something, as a line must.
 each(square)
-# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => x * 2` gives an f64, not nothing (10)
-each(x => x * 2)
-# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `sin` gives an f64, not nothing (3)
 each(sin)
-# message at 30: wrong-argument-type: `f` is a function f64 -> nothing, but this is a function f64 -> f64 (1)
+each(x => square(x))
 given(f: f64 -> f64) := each(f)
+double := x => x * 2
+each(double)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => x * 2` works out a value and does nothing with it (10)
+each(x => x * 2)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => x` works out a value and does nothing with it (6)
+each(x => x)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => 2` works out a value and does nothing with it (6)
+each(x => 2)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => square(x) + 1` works out a value and does nothing with it (18)
+each(x => square(x) + 1)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => (square(x), x)` works out a value and does nothing with it (19)
+each(x => (square(x), x))
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => if x > 0 then square(x) else 0` works out a value and does nothing with it (35)
+each(x => if x > 0 then square(x) else 0)
+run[T](x: T, f: T -> nothing) := f(x)
+# message at 8: wrong-argument-type: `f` is a function i64 -> nothing, but `n => n + 1` works out a value and does nothing with it (10)
+run(3, n => n + 1)
+# Nor may it keep what is only lent to it, or take other inputs.
+taken(keep xs: List[f64]) -> List[f64] := xs
+lend(f: List[f64] -> nothing) := f([1.5])
+# message at 6: wrong-argument-type: `f` is a function List[f64] -> nothing, but `taken` keeps `xs`, which is only lent to it (5)
+# help: to hand it over, write `f: keep List[f64] -> nothing`
+lend(taken)
+# message at 6: wrong-argument-type: `f` is a function List[f64] -> nothing, but `square` takes an f64 for `x`, not a List[f64] (6)
+lend(square)
+# message at 42: wrong-argument-type: `f` is a function List[f64] -> nothing, but `f` keeps what is only lent to it (1)
+# help: to hand it over, write `f: keep List[f64] -> nothing`
+lentOn(f: keep List[f64] -> i64) := lend(f)
+# message at 32: wrong-argument-type: `f` is a function f64 -> nothing, but this is a function i64 -> i64 (1)
+wrongOn(f: i64 -> i64) := each(f)
 # The other way round.
 # message at 9: wrong-argument-type: `f` is a function f64 -> f64, but `show` gives nothing, not an f64 (4)
 measure(show)

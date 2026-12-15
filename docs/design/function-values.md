@@ -48,6 +48,21 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
 
   The arrow reads "gives back", and an arrow in a type means it's a function. `nothing` becomes a keyword. **Why:** it reads aloud as what it means and the messages already say "`show` gives nothing"; `()` is what `sayHi()`, its call and `() => 4` write for no inputs. Python's `Callable[[int], None]` and Kotlin's `(Int) -> Unit` write the result too. Weighed: `f64 -> ()`, no new word, but `() -> ()` is hard to read; `nothing -> nothing`, no empty brackets, but unlike the function given and readable as one input called nothing; a word in front, `f: function(f64)`, or the call's shape, `f(f64)`, where no `->` means nothing, but neither is maths' f: ℝ → ℝ. Left out: an empty side, `f64 ->` or `-> f64`, as a forgotten type would mean something ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
 
+- **The user's choice, Dec 15 2026: a function that gives an answer may be given where `nothing` is asked, its answer dropped,** as on a line of its own:
+
+  ```
+  launch(fuel: f64) -> f64 :=
+      print(fuel)
+      return fuel - 1
+
+  launch(10.0)                  # the answer, 9.0, is dropped
+  each([10.0, 20.0], launch)    # the same
+  each(xs, x => launch(x))      # fine: a call
+  each(xs, x => x * 2)          # error: works out a value and does nothing with it
+  ```
+
+  **Why:** what may be written as a line may be given too, one rule, and `2 * 3` on a line is an error already; TypeScript, Kotlin, C++ and Scala allow it. The con: `each(xs, square)`, where a list of squares was meant, runs and does nothing. Weighed: refusing it, as Go does, which catches that and is loosenable later, but `launch` then needs a function of its own around it ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
+
 - **The user's choice, Dec 11 2026: a blank in a function's type may stand for "nothing".** With
 
   ```
