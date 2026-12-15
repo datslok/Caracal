@@ -83,6 +83,11 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   ```
 
   A function giving a new list fits both; with no type written, `apply(f, a) := f(a)`, it is worked out per call as before. **Why:** the first line is the whole promise, as for a function saying `look`: `apply`'s body is checked once where it is written, and a change inside `same` can't break it in silence; Rust's `fn(&T) -> &T` and `fn(&T) -> T` are two types too ([research](../research/RETURNED_LISTS.md)). Weighed: the type giving only the types, the result worked out per function passed, as before; nothing to write, but `look` there would say almost nothing, and a mistake shows inside `apply`, in a copy made for one call.
+
+  As built (Dec 15 2026, told to the user, not reviewed):
+  - **Refused at the call** for a function written, worked out, unnamed (`xs => xs`) or given on (`g`, a parameter whose type says `look`): "`f` is a function List[i64] -> List[i64], but `same` gives a List[i64] only to look at, not the caller's own", help "if looking is enough, write `f: List[i64] -> look List[i64]`"; with a blank, `f: T -> look T`.
+  - **Inside, called or not,** `f(b)` holds every input of `f`'s the type allows, as a call of a function saying `look` does: "`p` can't change here: it may be `b`".
+  - **Nothing to look at** is told as for a function: "`i64` is small, so it is copied", "`f` is given no `List[i64]`, so it gives a new one", help "take out the `look`".
 - **A new list given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions; it is handed over, no number copied, and is the caller's to change.
 
   ```

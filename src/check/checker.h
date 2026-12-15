@@ -1777,8 +1777,10 @@ private:
     Fit calledFit(const Operand& value, const std::vector<program::Type>& inputs, Given& given);
     Fit calledWith(const Operand& value, const std::vector<program::Type>& inputs, Given& given);
     Fit signatureFit(const Operand& value, program::Type signature);
+    Fit looksOnly(const Operand& value, program::Type signature);
     std::expected<void, ErrorCause> takenBySignature(const Operand& value, program::Type signature,
-                                                     base::NameId parameter);
+                                                     base::NameId parameter,
+                                                     std::optional<program::Type> written = std::nullopt);
     // changed_since.cpp
     void warnOfChangesSinceMade();
     // looks.cpp: `p := mut ps[3]`, and what a look's or a changed copy's later use says.

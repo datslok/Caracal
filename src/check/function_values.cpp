@@ -71,6 +71,7 @@ Type Context::anyFunction(Type signature) {
                               .name = {},
                               .nameSpan = {},
                               .returnWritten = true,
+                              .returnsLook = wanted.givesLook,
                               .writtenReturnType = wanted.element};
         for (const Type input : wanted.parts) {
             addParameter(asked, {}, {}, input);
@@ -539,10 +540,16 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
     if (function.element == signature) {
         return {};
     }
+    const program::BuiltType wanted = context.program.types.shape(signature);
     if (function.element != Type::nothing) {
+        // A function given on: one giving a new list fits a type asking for a look, not the other way round.
+        program::BuiltType had = context.program.types.shape(function.element);
+        had.givesLook = wanted.givesLook;
+        if (context.program.types.intern(std::move(had)) == signature) {
+            return wanted.givesLook ? Fit{} : looksOnly(value, signature);
+        }
         return misfit("this is " + describe(value.type));
     }
-    const program::BuiltType wanted = context.program.types.shape(signature);
     Given given;
     Fit fit = calledWith(value, wanted.parts, given);
     if (!fit.fits()) {
@@ -559,17 +566,45 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
         return misfit(std::format("`{}` gives {}, not {}", context.functionName(value.type), describe(*given.type),
                                   describe(wanted.element)));
     }
-    return {};
+    return given.isLook && !wanted.givesLook ? looksOnly(value, signature) : Fit{};
 }
 
-// The same, told if it doesn't fit; `parameter` is the one taking it.
+namespace {
+
+// `List[f64] -> look List[f64]`: a function's type as it would be written giving a look.
+std::string withLookWritten(Context& context, Type signature) {
+    program::BuiltType withLook = context.program.types.shape(signature);
+    withLook.givesLook = true;
+    return context.program.types.name(context.program.types.intern(std::move(withLook)), context.names,
+                                      static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+}
+
+} // namespace
+
+// A function giving a look where the written type asks for a list of the caller's own (docs/design/returned-lists.md).
+Fit BodyChecker::looksOnly(const Operand& value, Type signature) {
+    return {.misfits = {
+                {.asked = nullptr,
+                 .why = std::format("`{}` gives {} only to look at, not the caller's own", context.textOf(value.span),
+                                    describe(context.program.types.shape(signature).element)),
+                 .hint = withLookWritten(context, signature)}}};
+}
+
+// The same, told if it doesn't fit; `parameter` is the one taking it, its type `written` where it holds a blank.
 std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& value, Type signature,
-                                                              base::NameId parameter) {
+                                                              base::NameId parameter, std::optional<Type> written) {
     const Fit fit = signatureFit(value, signature);
     if (!fit.misfits.empty()) {
-        return std::unexpected(context.reportError(diagnostics::Kind::wrongArgumentType, value.span,
-                                                   std::format("`{}` is {}, but {}", context.names.text(parameter),
-                                                               describe(signature), fit.misfits.front().why)));
+        const Misfit& misfit = fit.misfits.front();
+        const std::string_view name = context.names.text(parameter);
+        std::vector<diagnostics::Help> help;
+        if (!misfit.hint.empty()) {
+            const std::string shown = written ? withLookWritten(context, *written) : misfit.hint;
+            help.push_back({.text = std::format("if looking is enough, write `{}: {}`", name, shown)});
+        }
+        return std::unexpected(context.reportError(
+            diagnostics::Kind::wrongArgumentType, value.span,
+            std::format("`{}` is {}, but {}", name, describe(signature), misfit.why), std::move(help)));
     }
     if (fit.unknown) {
         return std::unexpected(*fit.unknown);

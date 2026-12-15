@@ -148,6 +148,8 @@ struct BuiltType {
     // What a struct's blanks are, `f64` in `Pair[f64]`: with the definition, what makes it one type.
     std::vector<Type> blankTypes = {};
     bool fieldsGiven = false;
+    // A function's written type giving a look, `List[f64] -> look List[f64]` (docs/design/returned-lists.md).
+    bool givesLook = false;
 };
 
 /*
@@ -269,7 +271,8 @@ public:
             for (std::size_t part = 0; part < built.parts.size(); ++part) {
                 text += (part == 0 ? "" : ", ") + name(built.parts[part], partNames, tupleDepth);
             }
-            return text + (bare ? " -> " : ") -> ") + name(built.element, partNames, tupleDepth);
+            text += bare ? " -> " : ") -> ";
+            return text + (built.givesLook ? "look " : "") + name(built.element, partNames, tupleDepth);
         }
         if (built.kind != BuiltKind::tuple) {
             const char* label = built.kind == BuiltKind::interval ? "Interval"
@@ -341,6 +344,7 @@ private:
         for (const base::NameId name : shape.names) {
             key.push_back(name.value);
         }
+        key.push_back(shape.givesLook ? 1 : 0);
         return key;
     }
 
