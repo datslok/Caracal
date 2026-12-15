@@ -1,0 +1,190 @@
+# INTERFERENCE  |  A wave packet through two slits
+# Units: hbar = 2m = grid spacing = 1.  i psi_t = -Laplacian(psi).
+# All edges and the shaded part of the barrier are hard walls.
+# Set movie to 1 to export density frames as numeric rows tagged 3.
+# Each printed row starts with its kind. 1: mode, step, total probability, probability past the barrier.
+# 2: error after running time backwards. 4: mirror error. 5: detector offset, one slit at a time, both, difference.
+# 6: how far apart the two patterns are, from 0 to 1.
+
+const width := 256
+const height := 241
+const barrier := 84
+const screen := 180
+const halfGap := 14
+const radius := 4
+const dt := 0.4
+const steps := 320
+const movie := 0
+
+Complex := struct
+    re: f64
+    im: f64
+
+    density(self) := self.re * self.re + self.im * self.im
+
+    inverse(self) :=
+        scale := 1.0 / self.density()
+        return Complex(self.re * scale, -self.im * scale)
+
+(a: Complex) + (b: Complex) := Complex(a.re + b.re, a.im + b.im)
+(a: Complex) - (b: Complex) := Complex(a.re - b.re, a.im - b.im)
+(a: Complex) * (b: Complex) := Complex(a.re * b.re - a.im * b.im, a.re * b.im + a.im * b.re)
+(a: Complex) * (s: f64) := Complex(a.re * s, a.im * s)
+
+# mode 1 opens the upper slit, 2 the lower, 3 both.
+openCell(x: i64, y: i64, mode: i64) :=
+    if x != barrier then return 1
+    d := y - 120
+    if mode != 2 and -radius <= d + halfGap <= radius then return 1
+    if mode != 1 and -radius <= d - halfGap <= radius then return 1
+    return 0
+
+# Smooth compact packet. Cosine windows and their first derivatives
+# vanish at the cutoffs. The initial support is entirely left of the wall.
+packet(x: i64, y: i64) :=
+    dx := x - 42
+    dy := y - 120
+    if -40 < dx < 40 then
+        a := 1 + cos(π * dx / 40)
+        b := 1 + cos(π * dy / 120)
+        phase := 0.70 * dx
+        return Complex(cos(phase), sin(phase)) * (a * b)
+    return Complex(0, 0)
+
+storage(n: i64) :=
+    values := []
+    values.reserve(n)
+    for i in 0 ..< n do
+        values.append(Complex(0, 0))
+    return values
+
+prepare(mut wave: List[Complex], mut mask: List[f64], mode: i64) :=
+    total := 0.0
+    for y in 0 ..< height do
+        for x in 0 ..< width do
+            p := y * width + x
+            z := packet(x, y)
+            wave[p] = z
+            total += z.density()
+            mask[p] = 1.0 * openCell(x, y, mode)
+    scale := 1.0 / sqrt(total)
+    for p in 0 ..< width * height do
+        wave[p] = wave[p] * scale
+
+# One Cayley step along a row or column with Hamiltonian H = (−1,2,−1).
+# First solve (I + i duration H/2) w = psi. Then psi_new = 2w - psi.
+# Thomas elimination stores a multiplier and a reduced right side per site.
+# A zero pivot inverse at a wall breaks the line into independent pieces.
+lineSolve(mut wave: List[Complex], mask: List[f64], mut gain: List[Complex], mut rhs: List[Complex], start: i64, stride: i64, count: i64, duration: f64) :=
+    diagonal := Complex(1, duration)
+    coupling := Complex(0, duration / 2)
+    lastGain := Complex(0, 0)
+    lastValue := Complex(0, 0)
+    for j in 0 ..< count do
+        p := start + j * stride
+        pivot := diagonal - coupling * lastGain
+        weight := pivot.inverse() * mask[p]
+        lastGain = coupling * weight
+        lastValue = (wave[p] + coupling * lastValue) * weight
+        gain[j] = lastGain
+        rhs[j] = lastValue
+
+    following := Complex(0, 0)
+    for offset in 1 .. count do
+        j := count - offset
+        p := start + j * stride
+        following = rhs[j] + gain[j] * following
+        wave[p] = following * 2.0 - wave[p]
+
+horizontal(mut wave: List[Complex], mask: List[f64], mut gain: List[Complex], mut rhs: List[Complex], duration: f64) :=
+    for y in 0 ..< height do
+        lineSolve(wave, mask, gain, rhs, y * width, 1, width, duration)
+
+# The symmetric order means that negating duration reverses the whole step.
+advance(mut wave: List[Complex], mask: List[f64], mut gain: List[Complex], mut rhs: List[Complex], duration: f64) :=
+    horizontal(wave, mask, gain, rhs, duration / 2)
+    for x in 0 ..< width do
+        lineSolve(wave, mask, gain, rhs, x, width, height, duration)
+    horizontal(wave, mask, gain, rhs, duration / 2)
+
+# An exposure is a time integral of local density, not net flux.
+expose(mut profile: List[f64], wave: List[Complex]) :=
+    for y in 0 ..< height do
+        p := y * width + screen
+        profile[y] = profile[y] + dt * wave[p].density()
+
+frame(wave: List[Complex], tick: i64) :=
+    for y in 0 ..< height do
+        for x in 0 ..< width do
+            print(3, tick, x, y, wave[y * width + x].density(), decimals = 12)
+
+diagnose(wave: List[Complex], mode: i64, tick: i64) :=
+    total := 0.0
+    transmitted := 0.0
+    for y in 0 ..< height do
+        for x in 0 ..< width do
+            mass := wave[y * width + x].density()
+            total += mass
+            if x > barrier then transmitted += mass
+    print(1, mode, tick, total, transmitted, decimals = 12)
+
+experiment(mode: i64) :=
+    wave := storage(width * height)
+    gain := storage(width)
+    rhs := storage(width)
+    mask := []
+    mask.reserve(width * height)
+    for p in 0 ..< width * height do
+        mask.append(0.0)
+    prepare(wave, mask, mode)
+    initial := wave.copy()
+    profile := []
+    profile.reserve(height)
+    for y in 0 ..< height do
+        profile.append(0.0)
+
+    diagnose(wave, mode, 0)
+    if movie == 1 and mode == 3 then frame(wave, 0)
+    for block in 1 .. steps // 10 do
+        for sub in 1 .. 10 do
+            advance(wave, mask, gain, rhs, dt)
+            expose(profile, wave)
+        if movie == 1 and mode == 3 then frame(wave, block * 10)
+    diagnose(wave, mode, steps)
+
+    # Run the double-slit experiment backwards and compare complex amplitudes.
+    if mode == 3 then
+        for tick in 1 .. steps do
+            advance(wave, mask, gain, rhs, -dt)
+        residual := 0.0
+        for p in 0 ..< width * height do
+            delta := wave[p] - initial[p]
+            residual += delta.density()
+        print(2, sqrt(residual), decimals = 16)
+    return profile
+
+# Report both exposures, scaled to the same total, and their difference.
+# The independent runs also provide a reflection symmetry check.
+compare(upper: List[f64], lower: List[f64], both: List[f64]) :=
+    incoherent := 0.0
+    coherent := 0.0
+    mismatch := 0.0
+    for y in 0 ..< height do
+        incoherent += upper[y] + lower[y]
+        coherent += both[y]
+        error := upper[y] - lower[height - 1 - y]
+        mismatch += error * error
+    print(4, sqrt(mismatch), decimals = 16)
+    distance := 0.0
+    for y in 0 ..< height do
+        separate := (upper[y] + lower[y]) / incoherent
+        together := both[y] / coherent
+        diff := together - separate
+        distance += sqrt(diff * diff) / 2
+        print(5, y - 120, separate, together, diff, decimals = 12)
+    print(6, distance, decimals = 12)
+
+upper := experiment(1)
+lower := experiment(2)
+both := experiment(3)
+compare(upper, lower, both)
