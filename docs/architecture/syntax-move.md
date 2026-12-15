@@ -1,6 +1,6 @@
 # The syntax move
 
-Covers: `tools/test_move_syntax.py`
+Covers: `tools/move_syntax.py`, `tools/test_move_syntax.py`
 
 A Python script that rewrites Caracal written in the old forms into the decided ones, once, so every program changes in one pass (ROADMAP.md, "Moved everywhere with the colons"). Its check mode then keeps the old forms out of the docs.
 
@@ -29,8 +29,8 @@ The decisions: [syntax.md](../design/syntax.md), [errors.md](../design/errors.md
 
 ## How a header is found
 
-A line starting with `if`, `elif`, `else`, `while`, `for`, `try`, `except` or `test`: the first `:` outside brackets and strings, before any `#` comment and not part of `:=`, is the header's. A header over several lines is followed while its brackets are open or the next line is indented deeper. A line with no such colon is already new, so a second run changes nothing.
+A line starting with `if`, `elif`, `while` or `for` and a space or bracket, `else:` or `try:`, `except` and a space or colon, or `test "`, so `test.car:2:1` or a keyword misused as a name (`test: f64`, a message test) is none: the first `:` outside brackets and strings, before any `#` comment and not part of `:=`, is the header's. A header over several lines is followed while its brackets are open, or an operator ends its line or starts the next, indented deeper. A line with no such colon is already new, so a second run changes nothing.
 
 ## What it leaves to a person
 
-A body on the line of `except` or `test` (the decision puts it below), and a parameter still holding `mut`, `keep` or `look` after its colon once one word moved. Each is listed with its line, never guessed.
+A body on the line of `except` or `test` (the decision puts it below), and a parameter still holding `mut` or `keep` after its colon once one word moved (`xs: keep mut List[f64]`, a message test). Each is listed with its line, never guessed.

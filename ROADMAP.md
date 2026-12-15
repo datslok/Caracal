@@ -597,10 +597,10 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Decided: `except FileNotFound` and `test "name"` end bare, their body below (syntax.md)
                 - [x] Decided: `attempt` opens the block `except` handles; `try` only marks a call (errors.md)
                 - [ ] Moved everywhere with the colons, ~1450 header lines and ~920 `x: mut` in ~245 files
-                    - [ ] The script, tested, run on nothing yet; its check mode in the docs check: `syntax-move-script`
+                    - [x] The script, tested, run on nothing yet: `syntax-move-script`
                     - [ ] The compiler takes `then`, `do`; `do`, `attempt` keywords; `if x:` told with its fix; script run
                     - [ ] The compiler takes `mut x: T`, `keep x: T`, `mut self`; `x: mut T` told with its fix; script run
-                    - [ ] By hand: prose naming the old forms; `do` in the cheat sheet's keywords
+                    - [ ] By hand: prose naming the old forms; `do` in the sheet's keywords; the check in the docs check
                 - [ ] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
                 - [ ] In an interface, `add(mut self, keep xs: List[f64])`
             - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does; `->` needs a result now

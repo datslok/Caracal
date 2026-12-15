@@ -70,6 +70,10 @@ class HeaderTest(unittest.TestCase):
         self.assertEqual(text, "except FileNotFound: return 0\n")
         self.assertEqual([line for line, _ in problems], [1])
 
+    def test_a_keyword_s_spelling_inside_other_text_is_no_header(self):
+        text = "test: f64 = 2.0\ntest.car:2:1: error\nelse.x: 1\nformat: x\n"
+        self.assertEqual(car(text), text)
+
     def test_the_indent_is_kept(self):
         self.assertEqual(car("f() :=\n    for i in 0 ..< 3:\n        if i > 1:\n            print(i)\n"),
                          "f() :=\n    for i in 0 ..< 3 do\n        if i > 1 then\n            print(i)\n")
