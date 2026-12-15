@@ -360,3 +360,50 @@ Ship(fuel = 8, points = [5, 3]) [1, 8]
 3 [1, 2]
 )");
 }
+
+// An element of a list with no name, given to a function that may give it back: the whole list lasts as long as the
+// result, and its lists are freed once.
+TEST(anElementOfANamelessListIsGivenBack) {
+    CHECK_EQUAL(outputAtEveryLimit("namelessElementGiven", R"(Ship := struct
+    id: i64
+    points: List[i64]
+    rows: List[List[i64]] = []
+made(n: i64) := [[n, 5], [n, n + 1, 7], []]
+fleet(n: i64) := [Ship(n, [n, 5], [[n]]), Ship(2, [n])]
+shipOf(n: i64) := Ship(n, [4], [[n, 6], [n]])
+longer(xs, ys) := if len(xs) > len(ys) then xs else ys
+same(xs: List[i64]) -> look List[i64] := xs
+lighter(a: Ship, b: Ship) := if a.id < b.id then a else b
+apply(f: List[i64] -> look List[i64], n: i64) := print(f(made(n)[1]))
+first(rows: List[List[i64]]) := rows[0]
+print(longer(made(1)[0], [1]))
+print(longer([8, 8, 8], made(1)[0]))
+print(longer(made(2)[0], made(3)[1]))
+longer(made(1)[0], [1])
+x := longer(made(4)[1], [1])
+for i in 0 ..< 2 do print(same(made(i)[i]), x)
+print(same(shipOf(3).rows[0]), same(fleet(5)[0].points), same(fleet(6)[0].rows[0]))
+best := lighter(fleet(1)[0], fleet(9)[1])
+print(best, lighter(fleet(3)[1], best).points)
+own := longer(made(6)[1], [1]).copy()
+own.append(1)
+print(own, x)
+print(first([made(7)][0]), same([made(7)][0][1]))
+print(len(longer(if len(own) > 2 then made(1)[1] else made(2)[0], [1])))
+apply(same, 8)
+apply(xs => longer(xs, made(1)[0]), 9)
+)"),
+                R"([1, 5]
+[8, 8, 8]
+[3, 4, 7]
+[0, 5] [4, 5, 7]
+[1, 2, 7] [4, 5, 7]
+[3, 6] [5, 5] [6]
+Ship(id = 1, points = [1, 5], rows = [[1]]) [1, 5]
+[6, 7, 7, 1] [4, 5, 7]
+[7, 5] [7, 8, 7]
+3
+[8, 9, 7]
+[9, 10, 7]
+)");
+}

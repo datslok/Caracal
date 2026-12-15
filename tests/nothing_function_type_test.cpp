@@ -411,3 +411,46 @@ print(xs, grid)
 [1.5, 2.5] [[3.5], [4.5]]
 )");
 }
+
+// An unnamed function whose call gives back a part of a value of its own: where nothing is asked it is dropped, so it
+// needs no place to go, though where an answer is asked it can't be given back.
+TEST(anUnnamedFunctionsOwnPartIsDropped) {
+    CHECK_EQUAL(outputAtEveryLimit("nothingTypeOwnPart", R"(Ship := struct
+    id: i64
+    points: List[i64]
+    rows: List[List[i64]] = []
+pointsOf(ship: Ship) -> look List[i64] := ship.points
+partOf(ship: Ship) :=
+    print(ship)
+    return pointsOf(ship)
+hand(keep ship: Ship, act: keep Ship -> nothing) := act(ship)
+visit[T](x: T, act: T -> nothing) := act(x)
+often(act: () -> nothing) :=
+    for _ in 0 ..< 2 do act()
+onto(act: keep Ship -> nothing) := hand(Ship(5, [5]), act)
+twice[T](x: T, act: T -> nothing) := visit(x, y => act(y))
+ask(ship: Ship, act: Ship -> i64) := print(act(ship))
+s := Ship(3, [7], [[8]])
+n := 4
+hand(s.copy(), ship => partOf(ship))
+visit(s, ship => partOf(ship.copy()))
+often(() => partOf(Ship(n, [n])))
+onto(ship => partOf(ship))
+twice(s, ship => partOf(ship.copy()))
+size := ship => len(partOf(ship))
+ask(s, size)
+visit(s, size)
+print(s)
+)"),
+                R"(Ship(id = 3, points = [7], rows = [[8]])
+Ship(id = 3, points = [7], rows = [[8]])
+Ship(id = 4, points = [4], rows = [])
+Ship(id = 4, points = [4], rows = [])
+Ship(id = 5, points = [5], rows = [])
+Ship(id = 3, points = [7], rows = [[8]])
+Ship(id = 3, points = [7], rows = [[8]])
+1
+Ship(id = 3, points = [7], rows = [[8]])
+Ship(id = 3, points = [7], rows = [[8]])
+)");
+}

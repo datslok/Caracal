@@ -640,7 +640,11 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Built: `drop-answers-on-one-line`
                     - [x] Tests: the runs, a dropped list freed once; what is still refused
                     - [x] The checker: such a body is read as a line of its own
-            - [ ] The random programs write it
+            - [ ] The random programs write it, with functions that `keep`: `random-nothing-types`
+                - [x] Tests: each function type given named and unnamed functions; first lines with and without it
+                - [ ] Found: `longer(made()[0], [1])`, a row of a list with no name given back, was freed twice
+                - [ ] Found: `ship => pointsOf(ship)` refused where nothing is asked, as if its answer were given back
+                - [ ] The programs: lists, rows and ships handed over, answers dropped; the bugs planted
             - [ ] Decide: `keep` on a small type, `keep x: f64`; `keep self` on a method
             - [ ] Decide: `mut` in a function's type, `f: mut List[f64] -> i64`; refused until then
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step

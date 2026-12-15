@@ -77,6 +77,30 @@ class MakingTest(unittest.TestCase):
         self.assertEqual(sorted(both), ["eitherPoints", "firstLong", "firstOf", "found", "grown", "itemsOf",
                                         "longerPair", "orMade", "pointsOf", "refitted", "rowOf", "shipOr", "taller"])
 
+    # Each first line that may say `-> nothing` says it in some programs and not in others, in every maker; and each
+    # function type giving nothing is given named and unnamed functions.
+    def test_answers_are_dropped_in_every_way(self):
+        takers = {"feed", "forEach", "handOver", "often", "visit", "eachShip", "handShip"}
+        shared = ["feed", "forEach", "handOver", "often", "tell", "tossGrown", "tossKept", "tossLonger", "tossMade",
+                  "tossOr", "visit"]
+        ships = ["eachShip", "handShip", "tossPoints", "tossShip"]
+        for maker, expected in [(0, shared), (1, shared), (2, shared + ships)]:
+            made = [texts(random_lists.make_program(seed)).splitlines() for seed in range(maker, 600, 3)]
+            for name in expected:
+                firsts = {") -> nothing :=" in text for lines in made for text in lines
+                          if re.match(rf"{name}\W", text) and ":=" in text}
+                self.assertEqual(firsts, {True, False}, name)
+            for name in takers & set(expected):
+                # `often` calls what takes no inputs, so only unnamed ones are given.
+                given = {"=>" in text for lines in made for text in lines if re.match(rf" +{name}\(", text)}
+                self.assertEqual(given, {True} if name == "often" else {True, False}, name)
+
+    def test_unnamed_functions_are_lambdas_in_python(self):
+        self.assertEqual(random_lists.in_python("visit(a, xs => xs.copy())"), "visit(a, lambda xs: xs.copy())")
+        self.assertEqual(random_lists.in_python("often(2, () => made(n))"), "often(2, lambda: made(n))")
+        self.assertEqual(random_lists.in_python("feed(2, (xs, m) => keepGrown(xs, m))"),
+                         "feed(2, lambda xs, m: keepGrown(xs, m))")
+
     # A branch leaving the name out would make a program neither language takes.
     def test_every_branch_names_it(self):
         shapes = set()
