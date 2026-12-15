@@ -478,11 +478,11 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Fix: `[0]` and `[1, 2]` in two branches, then `append(2.5)`: the second list's bytes read as decimals
         - [x] The checker: the branches' waiting lists made one, settled together
         - [x] The random programs make them; planted bugs, each caught by the tests
-    - [x] The question first on one line too, `if c then a else b`, not Python's order (syntax.md): `question-first`
+    - [x] The question first on one line too, `if c then a else b`, not Python's order (choices.md): `question-first`
         - [x] Decided, and the tests in the new order
         - [x] The lexer, parser and checker; Python's order an error that shows the new one
         - [x] Lessons, cheat sheets and docs; planted bugs, each caught by the tests
-    - [x] No brackets needed round a sum after `then`, `if c then a + 1 else b` (syntax.md): `bare-first-value`
+    - [x] No brackets needed round a sum after `then`, `if c then a + 1 else b` (choices.md): `bare-first-value`
     - [x] Lists and looks chosen on one line, `row := if c then grid[0] else grid[1]`, as the long `if` does (memory.md)
         - [x] Decided: `mut` on each side, `if c then mut xs[0] else mut xs[1]`: `decide-mut-on-each-side`
         - [x] Tests: rows, whole lists, waiting ones, `mut`; `print`, `len`, loops; what keeps one; the messages

@@ -6,6 +6,6 @@ else g()
 step() := while c do f()
 # message at 11: header-after-header: a function can't share a line with the `then` before it; start it on the line below, indented (1)
 if a then k() := 1
-# message at 6: header-after-header: `if` can't share a line with the `else` before it; start it on the line below, indented (2)
 if a then f()
+# message at 6: header-after-header: `if` can't share a line with the `else` before it; start it on the line below, indented (2)
 else if b then g()

@@ -69,7 +69,7 @@ addAll(monday, longest(monday, tuesday))
 # help: to look at it as it is before the call, copy it: `orZero(tuesday).copy()`
 # fix maybe: 32 (0) ".copy()"
 addAll(tuesday, orZero(tuesday))
-# message at 36: resized-in-loop: `monday` can't change size while the loop on line 32 runs over `longest(monday, tuesday)` (16)
+# message at 38: resized-in-loop: `monday` can't change size while the loop on line 32 runs over `longest(monday, tuesday)` (16)
 # help: add the new elements to another list, and append them after the loop
 for x in longest(monday, tuesday) do monday.append(x)
 

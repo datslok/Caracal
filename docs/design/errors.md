@@ -72,7 +72,7 @@ except FileNotFound
    --> deep.car:2:12 in down
   called from deep.car:2:12 in down, 174,758 times
   called from deep.car:4:7
-  help: a function that calls itself needs a case that stops it, like `if n < 2: return n`
+  help: a function that calls itself needs a case that stops it, like `if n < 2 then return n`
   ```
 
   **Why the wording:** "stack overflow" is the term people and agents search for (Rust, Go, .NET, Zig); the rest says what happened without guessing, right for a runaway recursion and a deep one meant alike, and names the limit to raise; "(endless recursion?)" would send a deep recursion's author hunting a bug that isn't there. The patch is 32 KB, the `stackOverflowRoomKilobytes` setting; a test overflows with half of it, so the printer's growth fails a test long before a program. **Why:** the stack shows which recursion ran away, with the printer every run-time error already uses; the printer streams its lines, so it needs about 2 KB however deep the stack. A stack made beforehand and switched to (Julia's, .NET's) is more code and a second stack in every program, worth it only if the printer ever needs far more; a message alone (Rust's) can't say which function recursed; a check on every call (Go's, Python's) costs every program for what the guard page does free ([research](../research/STACK_OVERFLOW.md)).

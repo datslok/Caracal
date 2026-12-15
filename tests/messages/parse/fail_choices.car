@@ -103,7 +103,7 @@ pythonSign(x) :=
 
 # A line that only picks a value.
 if won then 1 else 2
-# message at 12: expected-expression: expected an expression, such as a name or a number (1)
+# message at 13: expected-expression: expected an expression, such as a name or a number (4)
 if won then then
     print(1)
 

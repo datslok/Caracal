@@ -542,9 +542,9 @@ print(fib(92))
     return below + 1
 print(down(5))
 )");
-    CHECK_EQUAL(branches.errors, textLines({"error at run time: division by zero", " --> program.car:2:25 in down",
-                                            "called from program.car:4:28 in down, 2 times",
-                                            "called from program.car:5:19 in down", "called from program.car:7:7"}));
+    CHECK_EQUAL(branches.errors, textLines({"error at run time: division by zero", " --> program.car:2:29 in down",
+                                            "called from program.car:4:32 in down, 2 times",
+                                            "called from program.car:5:18 in down", "called from program.car:7:7"}));
 }
 
 // Too small for its type, a written decimal is the nearest there is, 0.0; only too large is an error.
@@ -598,7 +598,7 @@ TEST(deepRecursionFoldsIntoOneLine) {
 print(down(1000))
 )");
     CHECK_EQUAL(run.errors,
-                textLines({"error at run time: division by zero", " --> program.car:2:25 in down",
+                textLines({"error at run time: division by zero", " --> program.car:2:29 in down",
                            "called from program.car:3:12 in down, 1,000 times", "called from program.car:4:7"}));
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
 }

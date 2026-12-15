@@ -622,7 +622,8 @@ TEST(aForgottenThenOrDoIsReportedAndTakenAsWritten) {
 
 // Python's `:` reads as the word it stands for, so the program's shape is the same.
 TEST(anOldColonIsReportedAndReadAsTheWord) {
-    const Parsed result = parsed("if a:\n    f()\nelse: g()\nfor i in xs:\n    h()\n");
+    const Parsed result =
+        parsed("if a:  # old form\n    f()\nelse: g()  # old form\nfor i in xs:  # old form\n    h()\n");
     CHECK_EQUAL(result.tree, parsed("if a then\n    f()\nelse g()\nfor i in xs do\n    h()\n").tree);
     CHECK_EQUAL(result.messages, (Messages{"header-colon", "header-colon", "header-colon"}));
 }

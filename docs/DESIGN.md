@@ -50,6 +50,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Comparisons](design/comparisons.md) | Numbers of different types and written numbers compared by true value; always-true warnings |
 | [Wrapping](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping; written numbers inside it |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
+| [Choices](design/choices.md) | Choosing a value, `if c then a else b`: order, brackets, types, sides giving nothing |
 | [Lists](design/lists.md) | Lists: an empty `[]`, literals, grids |
 | [Struct lists](design/struct-lists.md) | A struct's list of its blank's type: `Stack([1, 2])`, a waiting `Stack()` |
 | [Printing lists](design/list-printing.md) | Short, long and huge lists, lists of structs, a grid's columns lined up |

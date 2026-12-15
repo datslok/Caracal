@@ -36,7 +36,7 @@ grow(Vec2(1, 2).x)
 grow(n)
 # message at 6: wrong-argument-type: `grow` takes an f64 here, but this is a Ball (1)
 grow(b)
-# message at 26: loop-variable-cant-change: `swap` changes `i`, which can't change here: the loop gives it its next value (1)
+# message at 28: loop-variable-cant-change: `swap` changes `i`, which can't change here: the loop gives it its next value (1)
 # help: give the new value a name of its own, as in `next := i + 1`
 for i in 1 .. 2 do swap(n, i)
 

@@ -22,6 +22,22 @@ print(if won then true else false, if won then (not won) else won)
 }
 
 // Any operator may stand bare between `then` and `else` (the user's choice).
+// Two calls giving nothing: the choice runs one and gives nothing, as a function's body or a line of its own (the
+// user's choice, docs/design/syntax.md).
+TEST(choiceOfCallsGivingNothingRunsOne) {
+    const ProgramRun run = buildAndRun("choiceNothing", R"(greet(loud: bool) :=
+    if loud then print(1)
+    else print(0)
+greet(true)
+greet(false)
+won := true
+if won then print(2) else print(3)
+if not won then print(4) else greet(won)
+)");
+    CHECK_EQUAL(run.output, "1\n0\n2\n1\n");
+    CHECK_EQUAL(run.errors, "");
+}
+
 TEST(choiceTakesAnyOperatorAfterThen) {
     const ProgramRun run = buildAndRun("choiceBareFirst", R"(x := 7
 for yes in 0 .. 1 do

@@ -1,5 +1,5 @@
 # A broken `if` line skips its block and its other clauses, so their lines give no second message.
-# message at 7: expected-expression: expected an expression, such as a name or a number (1)
+# message at 8: expected-expression: expected an expression, such as a name or a number (4)
 if x + then
     print(1 2)
 elif y then

@@ -60,7 +60,7 @@ middle(((1, 2), 3))
 named(x: f64) -> (low: f64, high: f64) := (x := x, y := x)
 # Returns' names join; clashing ones are told with both lines.
 clash(x: f64) :=
-    # message at 22: return-types-differ: `clash` returns a tuple (a: f64, b: f64) on line 39 but a tuple (low: whole number, high: whole number) on line 38 (21)
+    # message at 26: return-types-differ: `clash` returns a tuple (a: f64, b: f64) on line 39 but a tuple (low: whole number, high: whole number) on line 38 (21)
     if x < 0 then return (low := 0, high := 0)
     return (a := x, b := x)
 clashTyped(x: f64) :=
@@ -68,11 +68,11 @@ clashTyped(x: f64) :=
     # message at 12: return-types-differ: `clashTyped` returns a tuple (low: f64, high: f64) on line 41 but a tuple (a: f64, b: f64) on line 42 (16)
     return (a := x, b := x)
 counts(x: f64) :=
-    # message at 22: return-types-differ: `counts` returns a tuple (f64, f64, f64) on line 45 but a tuple (whole number, whole number) on line 44 (6)
+    # message at 26: return-types-differ: `counts` returns a tuple (f64, f64, f64) on line 45 but a tuple (whole number, whole number) on line 44 (6)
     if x < 0 then return (0, 0)
     return (x, x, x)
 numberThenTuple(x: f64) :=
-    # message at 22: return-types-differ: `numberThenTuple` returns a tuple (f64, f64) on line 48 but a whole number on line 47 (1)
+    # message at 26: return-types-differ: `numberThenTuple` returns a tuple (f64, f64) on line 48 but a whole number on line 47 (1)
     if x < 0 then return 0
     return (x, x)
 # message at 19: not-a-type: expected a type, such as i64 or f64 (1)

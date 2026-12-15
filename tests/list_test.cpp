@@ -124,7 +124,7 @@ for s in small do print(s + s)
         run.output,
         "1.5\n2.5\n4.0\n8.0\n3\nfalse\ntrue\n9223372036854775806\n9223372036854775807\n11\n21\n12\n" "22\n3\n1\n2\n30" "\n");
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
-    CHECK(run.errors.starts_with(runtimeError("200 + 200 doesn't fit in u8", 29, 25)));
+    CHECK(run.errors.starts_with(runtimeError("200 + 200 doesn't fit in u8", 29, 27)));
 }
 
 // An index out of range stops the program (docs/design/errors.md), negative ones too: no position counts from the

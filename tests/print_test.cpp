@@ -82,7 +82,7 @@ TEST(aHelpWithoutAFixIsOneLine) {
 TEST(aTabIsShownAsFourSpaces) {
     Printed printed("if x then\n\tprnt(1)\n");
     printed.collector.report(
-        {.kind = diagnostics::Kind::unknownName, .span = printed.span(7, 4), .message = "`prnt` isn't defined"});
+        {.kind = diagnostics::Kind::unknownName, .span = printed.span(11, 4), .message = "`prnt` isn't defined"});
     CHECK(printed.print().find("2 |     prnt(1)\n  |     ^^^^\n") != std::string::npos);
 }
 

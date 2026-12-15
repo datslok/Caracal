@@ -76,9 +76,9 @@ own(ship: Ship) -> List[i64] := ship.points
 ownRow(grid: List[List[i64]]) -> List[i64] := grid[0]
 ownFound(fleet: List[Ship]) -> Ship :=
     for ship in fleet do
-        # message at 34: moved-out-of-list: `ship` is already the caller's, but `-> Ship` says `ownFound` gives one of the caller's own to change (4)
+        # message at 38: moved-out-of-list: `ship` is already the caller's, but `-> Ship` says `ownFound` gives one of the caller's own to change (4)
         # help: copy it: `ship.copy()`
-        # fix maybe: 38 (0) ".copy()"
+        # fix maybe: 42 (0) ".copy()"
         # help: or say that it is only to look at: `-> look`
         # fix maybe: 38:32 (0) "look "
         if ship.fuel > 1 then return ship
