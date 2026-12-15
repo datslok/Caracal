@@ -357,6 +357,12 @@ TypeRead typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot
     }
 }
 
+// `keep` on a value copied anyway.
+void reportSmallKept(Context& context, lex::TokenIndex word, Type type) {
+    context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(word),
+                        std::format("`keep` on {}, a small value, isn't decided yet", context.describe(type)));
+}
+
 // `(f64, i64) -> f64`, a function's type in a first line: its inputs, brackets round several, and what it gives.
 TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
     const std::uint32_t inputsRoot = shape.subtreeBegin(typeRoot - 1) - 1;
@@ -388,7 +394,14 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
         if (!type) {
             broken = broken.value_or(type.error());
         } else {
+            const lex::TokenIndex before = {.value = context.node(shape.subtreeBegin(root)).token.value - 1};
+            const bool saysKeep = context.tokens.tokens[before].kind() == lex::TokenKind::keepKeyword;
+            const bool isSmall = !context.mayHoldLists(*type);
+            if (saysKeep && isSmall) {
+                reportSmallKept(context, before, *type);
+            }
             built.parts.push_back(*type);
+            built.keeps.push_back(saysKeep && !isSmall);
         }
     }
     if (broken) {
@@ -396,6 +409,10 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
     }
     built.element = built.parts.back();
     built.parts.pop_back();
+    built.keeps.pop_back();
+    if (!std::ranges::contains(built.keeps, true)) {
+        built.keeps.clear();
+    }
     return context.program.types.intern(std::move(built));
 }
 
@@ -409,15 +426,25 @@ Type signatureLookChecked(Context& context, const FunctionInfo& info, Type signa
         return signature;
     }
     const bool isSmall = !context.program.types.holdsList(built.element);
-    if (!isSmall && !context.looksAllowed(built.parts, built.element).empty()) {
+    // A kept input is the function's own, so there is nothing of the caller's to look at.
+    std::vector<Type> lent;
+    for (std::size_t input = 0; input < built.parts.size(); ++input) {
+        if (!built.keepsInput(input)) {
+            lent.push_back(built.parts[input]);
+        }
+    }
+    if (!isSmall && !context.looksAllowed(lent, built.element).empty()) {
         return signature;
     }
+    const bool keepsIt = !context.looksAllowed(built.parts, built.element).empty();
     const std::string type = context.program.types.name(built.element, context.names,
                                                         static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
     context.report(diagnostics::Kind::misplacedLook, returnedSpan,
-                   isSmall ? std::format("there is nothing to look at: `{}` is small, so it is copied", type)
-                           : std::format("there is nothing to look at: `{}` is given no `{}`, so it gives a new one",
-                                         context.names.text(parameter), type),
+                   isSmall   ? std::format("there is nothing to look at: `{}` is small, so it is copied", type)
+                   : keepsIt ? std::format("there is nothing to look at: `{}` keeps the `{}`, so it gives back its own",
+                                           context.names.text(parameter), type)
+                             : std::format("there is nothing to look at: `{}` is given no `{}`, so it gives a new one",
+                                           context.names.text(parameter), type),
                    {{.text = "take out the `look`"}});
     built.givesLook = false;
     return context.program.types.intern(std::move(built));
@@ -612,8 +639,7 @@ bool keepWritten(Context& context, FunctionInfo& info, lex::TokenIndex token, st
         return false;
     }
     if (type && !isBroken(*type) && !context.program.types.holdsList(*type)) {
-        context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(*word),
-                            std::format("`keep` on {}, a small value, isn't decided yet", context.describe(*type)));
+        reportSmallKept(context, *word, *type);
         return false;
     }
     return true;

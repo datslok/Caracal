@@ -59,5 +59,6 @@ untyped(grid, [2.5])
 
 # A function keeping what it is given, as a value.
 row := [1.5]
-# message at 7: wrong-argument-type: `f` is a function List[f64] -> i64, but `size` keeps `xs`, which a function given here can't yet (4)
+# message at 7: wrong-argument-type: `f` is a function List[f64] -> i64, but `size` keeps `xs`, which is only lent to it (4)
+# help: to hand it over, write `f: keep List[f64] -> i64`
 count(size, row)

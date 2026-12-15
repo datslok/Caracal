@@ -55,7 +55,7 @@ std::string Context::describeFunction(Type type) const {
 
 // A function's type taken as a parameter's written one, so its calls convert what goes in and out.
 Type Context::withSignature(Type function, Type signature) {
-    program::BuiltType shape = program.types.shape(function);
+    program::BuiltType shape = program.types.shape(keepingAs(function, signature));
     shape.element = signature;
     return program.types.intern(std::move(shape));
 }
@@ -75,11 +75,13 @@ Type Context::anyFunction(Type signature) {
                               .writtenReturnType = wanted.element};
         for (const Type input : wanted.parts) {
             addParameter(asked, {}, {}, input);
+            asked.parameterKeeps.back() = wanted.keepsInput(asked.parameterKeeps.size() - 1);
         }
         const Type any = program.types.intern(
             {.kind = program::BuiltKind::function, .definition = static_cast<std::uint32_t>(functions.size())});
-        known->second = withSignature(any, signature);
+        // Added first, as taking it as the signature looks it up.
         functions.push_back(std::move(asked));
+        known->second = withSignature(any, signature);
     }
     return known->second;
 }
@@ -112,17 +114,87 @@ Type Context::replacedInFunction(Type type, const std::vector<Type>& from, const
     for (Type& used : types) {
         used = replaced(used, from, to);
     }
-    if (types == typesUsed(functions[origin])) {
-        return withSignature(*functions[origin].parameterTypes.front(), value.element);
+    return madeUnnamed(
+        {.origin = origin, .types = std::move(types), .keeps = functions[value.definition].parameterKeeps},
+        value.element);
+}
+
+// An unnamed function keeps what the type it is taken as says it keeps, never saying so itself (the user's choice,
+// docs/design/function-values.md): a definition of its own, as its body then owns that input. Any other as it is.
+Type Context::keepingAs(Type function, Type signature) {
+    const std::uint32_t definition = program.types.shape(function).definition;
+    if (signature == Type::nothing || definition >= firstMathsDefinition || !functions[definition].isUnnamed) {
+        return function;
     }
-    if (const auto known = functionsMadeFrom.find({origin, types}); known != functionsMadeFrom.end()) {
-        return withSignature(known->second, value.element);
+    const program::BuiltType& wanted = program.types.shape(signature);
+    // The first parameter is the function value itself.
+    std::vector<bool> keeps(functions[definition].parameterKeeps.size());
+    if (keeps.size() != wanted.parts.size() + 1) {
+        return function;
+    }
+    for (std::size_t input = 0; input < wanted.parts.size(); ++input) {
+        keeps[input + 1] = wanted.keepsInput(input);
+    }
+    if (keeps == functions[definition].parameterKeeps) {
+        return function;
+    }
+    return madeUnnamed({.origin = functions[definition].madeFrom.value_or(definition),
+                        .types = typesUsed(functions[definition]),
+                        .keeps = std::move(keeps)},
+                       Type::nothing);
+}
+
+// Whether a function value of one type is the same value as one of the other: the same function, or an unnamed one that
+// keeps other inputs, then taken as a written type, or given on as one differing only in what it keeps or looks at.
+bool Context::isSameFunction(const program::BuiltType& from, const program::BuiltType& to) const {
+    if (from.parts != to.parts) {
+        return false;
+    }
+    if (from.definition != to.definition) {
+        if (from.definition >= firstMathsDefinition || to.definition >= firstMathsDefinition) {
+            return false;
+        }
+        const FunctionInfo& one = functions[from.definition];
+        const FunctionInfo& other = functions[to.definition];
+        if (!one.isUnnamed || !other.isUnnamed ||
+            one.madeFrom.value_or(from.definition) != other.madeFrom.value_or(to.definition) ||
+            typesUsed(one) != typesUsed(other)) {
+            return false;
+        }
+    }
+    if (from.element == Type::nothing || from.element == to.element) {
+        return true;
+    }
+    if (to.element == Type::nothing) {
+        return false;
+    }
+    const program::BuiltType& had = program.types.shape(from.element);
+    const program::BuiltType& wanted = program.types.shape(to.element);
+    return had.parts == wanted.parts && had.element == wanted.element;
+}
+
+// The one made from `origin` with these types and kept inputs, made once, taken as `signature`.
+Type Context::madeUnnamed(UnnamedMade wanted, Type signature) {
+    const auto taken = [&](Type own) {
+        program::BuiltType shape = program.types.shape(own);
+        shape.element = signature;
+        return program.types.intern(std::move(shape));
+    };
+    const std::uint32_t origin = wanted.origin;
+    const std::vector<Type>& types = wanted.types;
+    if (types == typesUsed(functions[origin]) && wanted.keeps == functions[origin].parameterKeeps) {
+        return taken(*functions[origin].parameterTypes.front());
+    }
+    if (const auto known = functionsMadeFrom.find(wanted); known != functionsMadeFrom.end()) {
+        return taken(known->second);
     }
     FunctionInfo made = functions[origin];
     made.madeFrom = origin;
     made.copies.clear();
     made.failedWhereWritten = std::nullopt;
-    const auto keptEnd = types.begin() + static_cast<std::ptrdiff_t>(value.parts.size());
+    made.parameterKeeps = wanted.keeps;
+    const std::size_t keptCount = program.types.shape(*made.parameterTypes.front()).parts.size();
+    const auto keptEnd = types.begin() + static_cast<std::ptrdiff_t>(keptCount);
     const Type own = program.types.intern({.kind = program::BuiltKind::function,
                                            .parts = std::vector<Type>(types.begin(), keptEnd),
                                            .definition = static_cast<std::uint32_t>(functions.size())});
@@ -142,8 +214,8 @@ Type Context::replacedInFunction(Type type, const std::vector<Type>& from, const
         }
     }
     functions.push_back(std::move(made));
-    functionsMadeFrom.emplace(std::pair(origin, std::move(types)), own);
-    return withSignature(own, value.element);
+    functionsMadeFrom.emplace(std::move(wanted), own);
+    return taken(own);
 }
 
 diagnostics::Reported Context::reportFunctionType(base::Span span) {
@@ -374,8 +446,9 @@ void BodyChecker::prepareCall(std::uint32_t node) {
 }
 
 // Each argument made what a written type asks for, in its place; or the cause of one that can't be.
-std::expected<void, ErrorCause> BodyChecker::takeInputs(const Operand& value, const std::vector<Type>& inputs,
+std::expected<void, ErrorCause> BodyChecker::takeInputs(const Operand& value, const program::BuiltType& signature,
                                                         std::size_t firstArgument) {
+    const std::vector<Type>& inputs = signature.parts;
     const std::size_t count = operands.size() - firstArgument;
     const std::string_view name = context.textOf(value.span);
     if (inputs.size() != count) {
@@ -384,7 +457,7 @@ std::expected<void, ErrorCause> BodyChecker::takeInputs(const Operand& value, co
                                 std::format("`{}` takes {}, but was given {}", name, counted(inputs.size()), count)));
     }
     for (std::size_t index = 0; index < count; ++index) {
-        const Operand argument = operands[firstArgument + index];
+        Operand& argument = operands[firstArgument + index];
         if (const std::expected<void, ErrorCause> fine = isValue(argument); !fine) {
             return fine;
         }
@@ -394,10 +467,39 @@ std::expected<void, ErrorCause> BodyChecker::takeInputs(const Operand& value, co
                                     std::format("`{}` takes {} here, but this is {}", name, describe(inputs[index]),
                                                 describeOperand(argument))));
         }
-        operands[firstArgument + index] =
-            valueOperand(widened(argument, inputs[index], argument.span), inputs[index], argument.span);
+        if (signature.keepsInput(index)) {
+            if (const std::optional<ErrorCause> told = mayOwn(argument, "", inputs[index])) {
+                return std::unexpected(*told);
+            }
+        }
+    }
+    // Handed over before the others are read, so one that is the same list is told as read after its move.
+    for (std::size_t index = 0; index < count; ++index) {
+        if (signature.keepsInput(index) && holdsList(operands[firstArgument + index])) {
+            handOver(firstArgument + index, inputs[index], std::string(name));
+        }
+    }
+    for (std::size_t index = 0; index < count; ++index) {
+        const Operand argument = operands[firstArgument + index];
+        if (!signature.keepsInput(index) || !holdsList(argument)) {
+            operands[firstArgument + index] =
+                valueOperand(widened(argument, inputs[index], argument.span), inputs[index], argument.span);
+        }
     }
     return {};
+}
+
+// An argument its function's type says is kept goes into a nameless variable: a function that keeps it takes it from
+// there, and one that only looks leaves it to be freed after the call.
+void BodyChecker::handOver(std::size_t argument, Type type, const std::string& to) {
+    const Operand given = operands[argument];
+    // Not among what the line still reads.
+    operands[argument] = {.kind = OperandKind::nothing, .span = given.span};
+    const program::InstructionId value = own(given, type, MovedInto::kept, to);
+    const program::LocalId local = addLocal({}, type, LocalRole::variable);
+    emit({.op = Op::writeLocal, .first = local.value, .second = value.value});
+    noteListMade({.local = local.value}, given.span);
+    operands[argument] = {.kind = OperandKind::local, .span = given.span, .type = type, .id = local.value};
 }
 
 // The function a value is, as a call's callee; an error operand after telling a mistake in the arguments.
@@ -414,7 +516,7 @@ Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgume
     std::optional<Type> gives;
     if (called.element != Type::nothing) {
         const program::BuiltType signature = context.program.types.shape(called.element);
-        if (const std::expected<void, ErrorCause> taken = takeInputs(value, signature.parts, firstArgument); !taken) {
+        if (const std::expected<void, ErrorCause> taken = takeInputs(value, signature, firstArgument); !taken) {
             return Operand::broken(taken.error(), value.span);
         }
         gives = signature.element;
@@ -474,7 +576,8 @@ Fit BodyChecker::mathsFit(Type function, const std::vector<Type>& inputs, Given&
 }
 
 // The same for a function of the file's, whose body may have to be checked first.
-Fit BodyChecker::calledFit(const Operand& value, const std::vector<Type>& inputs, Given& given) {
+Fit BodyChecker::calledFit(const Operand& value, const program::BuiltType& wanted, Given& given) {
+    const std::vector<Type>& inputs = wanted.parts;
     const std::uint32_t definition = context.program.types.shape(value.type).definition;
     const FunctionInfo& called = context.functions[definition];
     if (called.brokenSignature) {
@@ -498,8 +601,12 @@ Fit BodyChecker::calledFit(const Operand& value, const std::vector<Type>& inputs
         if (called.parameterMuts[index]) {
             return misfit(std::format("`{}` changes `{}`, which a function given here can't", name, parameter));
         }
-        if (keptBy(called, index)) {
-            return misfit(std::format("`{}` keeps `{}`, which a function given here can't yet", name, parameter));
+        if (keptBy(called, index) && !wanted.keepsInput(index - unwritten)) {
+            Fit lent = misfit(std::format("`{}` keeps `{}`, which is only lent to it", name, parameter));
+            for (std::size_t input = 0; input < inputs.size(); ++input) {
+                lent.misfits.front().keeps.push_back(wanted.keepsInput(input) || keptBy(called, input + unwritten));
+            }
+            return lent;
         }
         if (called.parameterTypes[index] &&
             !takes(called, index, arguments.values[index], *called.parameterTypes[index])) {
@@ -527,11 +634,14 @@ Fit BodyChecker::calledFit(const Operand& value, const std::vector<Type>& inputs
     return {};
 }
 
-// What a function value given without a type gives for these inputs, built-in or the file's.
-Fit BodyChecker::calledWith(const Operand& value, const std::vector<Type>& inputs, Given& given) {
-    return context.program.types.shape(value.type).definition >= firstMathsDefinition
-               ? mathsFit(value.type, inputs, given)
-               : calledFit(value, inputs, given);
+// What a function value given without a type gives for the inputs of a written one, built-in or the file's.
+Fit BodyChecker::calledWith(const Operand& value, Type signature, Given& given) {
+    const program::BuiltType wanted = context.program.types.shape(signature);
+    Operand taken = value;
+    taken.type = context.keepingAs(value.type, signature);
+    return context.program.types.shape(taken.type).definition >= firstMathsDefinition
+               ? mathsFit(taken.type, wanted.parts, given)
+               : calledFit(taken, wanted, given);
 }
 
 // Whether the value is a function that takes what a written type gives it, and gives what it asks for; or a body to
@@ -548,14 +658,31 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
     if (function.element != Type::nothing) {
         // A function given on: one giving a new list fits a type asking for a look, not the other way round.
         program::BuiltType had = context.program.types.shape(function.element);
+        const bool givesLook = had.givesLook;
+        const std::vector<bool> keeps = had.keeps;
         had.givesLook = wanted.givesLook;
+        had.keeps = wanted.keeps;
         if (context.program.types.intern(std::move(had)) == signature) {
-            return wanted.givesLook ? Fit{} : looksOnly(value, signature);
+            // One that only looks fits where `keep` is asked (the user's choice, docs/design/parameters.md), not the
+            // other way round.
+            std::vector<bool> either(wanted.parts.size());
+            bool keepsLent = false;
+            for (std::size_t input = 0; input < either.size(); ++input) {
+                const bool kept = input < keeps.size() && keeps[input];
+                either[input] = kept || wanted.keepsInput(input);
+                keepsLent = keepsLent || (kept && !wanted.keepsInput(input));
+            }
+            if (keepsLent) {
+                Fit lent = misfit(std::format("`{}` keeps what is only lent to it", context.textOf(value.span)));
+                lent.misfits.front().keeps = std::move(either);
+                return lent;
+            }
+            return givesLook && !wanted.givesLook ? looksOnly(value, signature) : Fit{};
         }
         return misfit("this is " + describe(value.type));
     }
     Given given;
-    Fit fit = calledWith(value, wanted.parts, given);
+    Fit fit = calledWith(value, signature, given);
     if (!fit.fits()) {
         return fit;
     }
@@ -594,6 +721,14 @@ Fit BodyChecker::looksOnly(const Operand& value, Type signature) {
                  .hint = withLookWritten(context, signature)}}};
 }
 
+// What to write for a function keeping what its type only lends, `f: keep List[f64] -> Curve`.
+static std::string withKeepsWritten(Context& context, Type signature, const std::vector<bool>& keeps) {
+    program::BuiltType keeping = context.program.types.shape(signature);
+    keeping.keeps = keeps;
+    return context.program.types.name(context.program.types.intern(std::move(keeping)), context.names,
+                                      static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+}
+
 // The same, told if it doesn't fit; `parameter` is the one taking it, its type `written` where it holds a blank.
 std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& value, Type signature,
                                                               base::NameId parameter, std::optional<Type> written) {
@@ -605,6 +740,10 @@ std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& val
         if (!misfit.hint.empty()) {
             const std::string shown = written ? withLookWritten(context, *written) : misfit.hint;
             help.push_back({.text = std::format("if looking is enough, write `{}: {}`", name, shown)});
+        }
+        if (!misfit.keeps.empty()) {
+            help.push_back({.text = std::format("to hand it over, write `{}: {}`", name,
+                                                withKeepsWritten(context, written.value_or(signature), misfit.keeps))});
         }
         return std::unexpected(context.reportError(
             diagnostics::Kind::wrongArgumentType, value.span,

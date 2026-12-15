@@ -609,16 +609,16 @@ The top open step is the next one; a change of order is made here first (the use
                     - [x] Decided and built: two calls giving nothing give nothing, `if c then f() else g()` (choices.md)
                     - [x] The compiler takes `mut x: T`, `keep x: T`, `mut self`; old place told; script run: `words-before-names`
                     - [x] By hand: prose naming the old forms; the script's check in the docs check: `old-forms-in-prose`
-                - [ ] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
+                - [x] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
                     - [x] Decided: an unnamed function never says `keep`, the type taking it does (function-values.md)
                     - [x] Repaired: the syntax script and two decided examples it had turned round
                     - [x] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
-                    - [ ] The parser and checker: the type keeps its `keep`; the call hands its input over
-                    - [ ] Decide: `mut` in a function's type, `f: mut List[f64] -> i64`; refused until then
+                    - [x] The parser and checker: the type keeps its `keep`; the call hands its input over
                 - [ ] In an interface, `add(mut self, keep xs: List[f64])`
             - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does; `->` needs a result now
             - [ ] The random programs write it
             - [ ] Decide: `keep` on a small type, `keep x: f64`; `keep self` on a method
+            - [ ] Decide: `mut` in a function's type, `f: mut List[f64] -> i64`; refused until then
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements
         - [ ] Decide first: the overlap rule for a window beside its list

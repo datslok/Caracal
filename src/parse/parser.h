@@ -164,6 +164,9 @@ private:
     static bool isParameterWord(lex::TokenKind word);
     ParameterWords takeWordsBeforeName();
     void takeWordsAfterColon(ParameterWords& words, lex::TokenIndex name);
+    bool isFunctionType(std::uint32_t start) const;
+    bool atKeptInput();
+    void failKeepInExpression();
     void reportAfterColon(lex::TokenIndex word, lex::TokenIndex name);
     void reportKeptNeedsNoMut(lex::TokenIndex mut);
     diagnostics::Help withoutWord(lex::TokenIndex word) const;
@@ -288,6 +291,9 @@ private:
     bool linesUp = false;
     // The expression is a type, which may be a function's.
     bool readingType = false;
+    // Its first token; and whether it is a function's, looked up at its first `keep`.
+    std::uint32_t typeStart = 0;
+    std::optional<bool> typeIsFunctions = std::nullopt;
     // A failed line has reported its one message: its receipt.
     std::optional<diagnostics::Reported> failure = std::nullopt;
     // The names the line defines, so a failure leaves an invalid definition at each rather than an error statement.

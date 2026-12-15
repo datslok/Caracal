@@ -1,7 +1,19 @@
 # `keep` in a type goes only before a function's input (docs/design/parameters.md).
+# message at 16: misplaced-keep: in a type, `keep` goes right before an input of a function's, as in `f: (keep List[f64], f64) -> i64` (4)
 inside(f: List[keep f64] -> i64) := 1
+# message at 13: misplaced-keep: in a type, `keep` goes right before an input of a function's, as in `f: (keep List[f64], f64) -> i64` (4)
 brackets(f: keep (List[f64], f64) -> i64) := 1
+# message at 24: misplaced-keep: in a type, `keep` goes right before an input of a function's, as in `f: (keep List[f64], f64) -> i64` (4)
 answer(f: List[f64] -> keep List[f64]) := 1
+# message at 10: misplaced-keep: in a type, `keep` goes right before an input of a function's, as in `f: (keep List[f64], f64) -> i64` (4)
 twice(f: keep keep List[f64] -> i64) := 1
+# message at 11: misplaced-keep: in a type, `keep` goes right before an input of a function's, as in `f: (keep List[f64], f64) -> i64` (4)
 tuple(f: (keep List[f64], f64)) := 1
+# message at 13: misplaced-keep: in a type, `keep` goes right before an input of a function's, as in `f: (keep List[f64], f64) -> i64` (4)
 deeper(f: ((keep List[f64], f64), f64) -> i64) := 1
+# Not decided yet.
+# message at 12: not-built-yet: `mut` in a function's type isn't decided yet (3)
+changes(f: mut List[f64] -> i64) := 1 # old form
+# An unnamed function never says it.
+# message at 16: misplaced-keep: an unnamed function never says `keep`: the type of the parameter taking it does, as in `f: keep List[f64] -> i64` (4)
+print(brackets(keep xs => len(xs)))

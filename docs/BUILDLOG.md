@@ -194,3 +194,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user's idea: a tool that moves old programs to a new Caracal. Split in two on paper: how code is written, where the messages' `sure` fixes are already the edits (`caracal fix`, phase 5), and what code means, which needs each program to say its version (`caracal migrate`).
 - The user put the steps with no phase under "Later and optional", beside the licence. No promise of compatibility before the first public release.
+
+### `keep-function-types` (Dec 15 2026)
+
+- `f: keep List[f64] -> Curve`: what `f` is given is handed over. A function that only looks fits too, and the list is freed after the call; one that keeps is refused where the type only lends.
+- The user chose that an unnamed function never says `keep` itself: the type taking it does.
+- Found first: `tools/move_syntax.py` had turned two decided examples round, `f: keep …` into `keep f: …`, its own test asking for it. A third, `twice(f, xs) := f(f(xs))`, never said that `xs` is kept too.
+- The compiler had suggested `keep xs => Curve(xs)`, which it can't read; it now says to write it in the type.
+- An argument is handed over through a nameless variable, so both kinds of function work alike, and before the others are read: the other order would have let `f(xs, xs)` read a list already given away.
+- An unnamed function kept in one call and lent in another is two definitions and one value.
+- Planted bugs caught: 10 of 10.

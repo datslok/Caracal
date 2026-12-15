@@ -1,8 +1,9 @@
 # `keep` in a function's type: what fits it, and what its caller no longer has (docs/design/parameters.md).
+# Used after it was handed over: fail_keep_function_type_moves.car.
 Curve := struct
     points: List[f64]
 makeCurve(keep xs: List[f64]) -> Curve := Curve(xs)
-shared(xs: List[f64]) := xs
+same(xs: List[f64]) := xs
 join(keep xs: List[f64], ys: List[f64]) -> Curve := Curve(xs)
 lend(f: List[f64] -> Curve) -> Curve :=
     xs := [1.5]
@@ -14,37 +15,64 @@ build(f) :=
     return f(xs)
 
 # A function that keeps, where its input is only lent.
+# message at 12: wrong-argument-type: `f` is a function List[f64] -> Curve, but `makeCurve` keeps `xs`, which is only lent to it (9)
+# help: to hand it over, write `f: keep List[f64] -> Curve`
 print(lend(makeCurve))
+# message at 16: wrong-argument-type: `f` is a function (List[f64], keep List[f64]) -> Curve, but `join` keeps `xs`, which is only lent to it (4)
+# help: to hand it over, write `f: (keep List[f64], keep List[f64]) -> Curve`
 print(lendBoth(join))
+# message at 17: wrong-argument-type: `f` is a function List[f64] -> Curve, but `makeCurve` keeps `xs`, which is only lent to it (9)
+# help: to hand it over, write `f: keep T -> Curve`
 print(lendBlank(makeCurve, [1.5]))
 # An unnamed one never says `keep`: its type does.
+# message at 24: needs-keep: `xs => Curve(xs)` stores `xs`, which is only lent to it (2)
+# note at 12: xs is a List[f64] in this copy, made by the call (15)
+# help: hand it over: say `keep` in the type of the parameter taking the function, as in `f: keep List[f64] -> ...`, or give a function with a name
+# help: or store a copy: `xs.copy()`
+# fix maybe: 26 (0) ".copy()"
 print(lend(xs => Curve(xs)))
+# message at 25: needs-keep: `xs => Curve(xs)` stores `xs`, which is only lent to it (2)
+# note at 15:12: xs is a List[f64] in this copy, made by the call (5)
+# note at 7: f is the function `xs => Curve(xs)` in this copy of `build`, made by the call (22)
+# help: hand it over: say `keep` in the type of the parameter taking the function, as in `f: keep List[f64] -> ...`, or give a function with a name
+# help: or store a copy: `xs.copy()`
+# fix maybe: 27 (0) ".copy()"
 print(build(xs => Curve(xs)))
 
 # The list is the function's, so its result is no look at it.
 own(f: keep List[f64] -> List[f64]) -> List[f64] := f([1.5])
-print(own(shared))
+# message at 11: wrong-argument-type: `f` is a function keep List[f64] -> List[f64], but `same` gives a List[f64] only to look at, not the caller's own (4)
+# help: if looking is enough, write `f: keep List[f64] -> look List[f64]`
+print(own(same))
 
-# Handed over, so not used again.
-useAfter(f: keep List[f64] -> i64) -> i64 :=
-    xs := [1.5]
-    n := f(xs)
-    return n + len(xs)
-inLoop(f: keep List[f64] -> i64) :=
-    xs := [1.5]
-    for i in 0 .. 2 do
-        print(f(xs))
-twoUses(f: (keep List[f64], List[f64]) -> i64) -> i64 :=
-    xs := [1.5]
-    return f(xs, xs)
 # What the caller only lent can't be handed on, nor what lies in a list.
+# message at 61: needs-keep: `passOn` stores `xs`, so write `keep xs: List[f64]` (2)
+# help: hand it over: `keep xs: List[f64]`
+# fix maybe: 34 (0) "keep "
+# help: or store a copy: `xs.copy()`
+# fix maybe: 63 (0) ".copy()"
 passOn(f: keep List[f64] -> i64, xs: List[f64]) -> i64 := f(xs)
 element(f: keep List[f64] -> i64) -> i64 :=
     grid := [[1.5]]
+    # message at 14: moved-out-of-list: `grid[0]` belongs to the list it is in, so it can't be moved out (7)
+    # help: copy it: `grid[0].copy()`
+    # fix maybe: 21 (0) ".copy()"
     return f(grid[0])
+# message at 87: wrong-argument-type: `f` is a function List[f64] -> i64, but `g` keeps what is only lent to it (1)
+# help: to hand it over, write `f: keep List[f64] -> i64`
 given(f: List[f64] -> i64, g: keep List[f64] -> i64) -> i64 := lentOnly(f) + lentOnly(g)
 lentOnly(f: List[f64] -> i64) -> i64 := f([1.5])
+lookedAt(f: keep List[f64] -> i64) -> i64 :=
+    curve := Curve([1.5])
+    points := curve.points
+    # message at 14: moved-out-of-list: `points` only looks at `curve.points`, so it can't be moved (6)
+    # help: copy it: `points.copy()`
+    # fix maybe: 20 (0) ".copy()"
+    return f(points)
 
 # Nothing to keep, and nothing to look at.
+# message at 10: not-built-yet: `keep` on an f64, a small value, isn't decided yet (4)
 small(f: keep f64 -> f64) := f(1.5)
+# message at 34: misplaced-look: there is nothing to look at: `f` keeps the `List[f64]`, so it gives back its own (4)
+# help: take out the `look`
 looked(f: keep List[f64] -> look List[f64]) -> i64 := len(f([1.5]))

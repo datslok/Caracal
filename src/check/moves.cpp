@@ -120,6 +120,15 @@ diagnostics::Reported BodyChecker::reportParameterMoved(const Operand& list) {
     const std::string type =
         context.program.types.name(body().locals[program::LocalId{.value = static_cast<std::uint32_t>(index)}].type,
                                    context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+    // An unnamed function keeps only what the type taking it says (the user's choice, docs/design/function-values.md).
+    if (info->isUnnamed) {
+        const std::string sayKeep = "hand it over: say `keep` in the type of the parameter taking the function";
+        const std::string example = std::format(", as in `f: keep {} -> ...`, or give a function with a name", type);
+        return context.reportError(
+            diagnostics::Kind::needsKeep, list.span,
+            std::format("`{}` stores `{}`, which is only lent to it", context.nameOf(*info), name),
+            {{.text = sayKeep + example}, copyInstead(std::format("or store a copy: `{}.copy()`", name), list.span)});
+    }
     const lex::TokenIndex token = info->parameterTokens[index];
     const bool typed = context.tokens.tokens[{.value = token.value + 1}].kind() == lex::TokenKind::colon;
     const base::Span at = {.start = info->parameterSpans[index].start, .length = 0};
