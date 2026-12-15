@@ -634,6 +634,9 @@ The top open step is the next one; a change of order is made here first (the use
     - [ ] Every "isn't built yet" the compiler says read one by one: each on a step here, or asked about
 - [x] An example of the phase's features, `examples/planets.car`: structs, lists, `mut`, `keep`, looks, blanks: `planets-example`
 - [x] Two physics programs of the user's, `membrane.car` and `interference.car`, in `examples/`: `physics-examples`
+- [ ] `abs`, `min` and `max`, built in, moved here from phase 6 (the user's choice, Dec 15 2026; maths.md)
+    - [ ] Decide first: `min` and `max` with a `nan`: `nan`, or the other number
+    - [ ] Decide first: `min` and `max` of more than two numbers, `min(a, b, c)`, and of a list, `min(xs)`
 - [ ] Random numbers: the generator, its seed, fixing it in a test; researched, then decided (the user's choice, Dec 12 2026)
     - [ ] Decide first: the bit operators, `& | ~ << >>`, and exclusive or, which generators are made of
 - [ ] The milestone: the particle box in `examples/`, the leak report empty (heap.md)
@@ -702,7 +705,7 @@ Milestone: the README's pendulum and the heat equation run, their speed measured
     - [ ] Decide first: large arrays of a fixed size, whether there are any, and if so moved or copied (memory.md)
     - [ ] Decide: a decimal range by its number of points, numpy's `linspace` (arrays.md)
     - [ ] Decide: a pipe, `data |> clip(0, 1) |> smooth(3)`, once real chains show the need
-- [ ] The rest of the everyday maths functions, built in: `exp`, `log`, `tan`, `abs`, `min`, `max` and their like (maths.md)
+- [ ] The rest of the everyday maths functions, built in: `exp`, `log`, `tan` and their like (maths.md)
 - [ ] Linear algebra, FFT, ODE solvers: ours, C's or Python's; researched first (the user's choice, Dec 12 2026)
 
 ## Phase 7: REPL, notebooks and hot reloading
