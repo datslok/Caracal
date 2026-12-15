@@ -236,3 +236,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `x => x * 2` is refused there, as `2 * 3` is on a line. `double := x => x * 2` may be given by its name, as `double(3)` may be a line.
 - Found: an interface's line giving nothing still refuses a method that gives an answer; a question of its own on the roadmap.
 - Planted bugs caught: 6 of 6, the last only after the test it lacked was added: a function that kept a variable, given on.
+
+### `interface-answers-exact` (Dec 15 2026)
+
+- Decided, nothing built: a method giving an answer doesn't fit an interface's line giving nothing, though a function given for `f64 -> nothing` may. The user's reason: the name only finds the method, what it takes and gives must match too.
+- No test held it, so one was added. Planted bugs caught: 1 of 1.

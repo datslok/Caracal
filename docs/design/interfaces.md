@@ -6,6 +6,22 @@ Part of [Caracal's design](../DESIGN.md). What a struct must have to fit one, an
 
 **Why:** scripts stay as light as Python, and a new interface fits structs already written, in other people's files too (Go); where it's written, a typo is caught at the struct, and a reader or an agent sees what the struct is for. All of it is checked while compiling, so it costs nothing at run time. Weighed: never written, one way only, but the typo shows only where the struct is used; and always written (Rust, Swift, and Mojo, which removed fitting by shape), where nothing fits by accident, but there is more to write and someone else's struct can't fit your interface without one more feature. Against it: two ways to write a struct, and a chance fit stays possible, a `Card` whose `draw()` draws from the deck fitting `Drawable`; rare, as the parameters and the result must match too ([research](../research/STRUCTS.md)).
 
+**Rule (the user's, Dec 15 2026): a method fits by its name and by what it takes and gives back; the name alone is an error.** So one that gives an answer doesn't fit a line that gives nothing:
+
+```
+Drawable := interface
+    draw(self)
+
+Deck := struct
+    cards: List[i64]
+    draw(self) -> i64 := self.cards[last]
+
+show(thing: Drawable) := thing.draw()
+show(Deck([7, 12]))      # error: its `draw` gives an i64, not nothing
+```
+
+**Why:** the name is an easy way to find what a thing does, and if only the name matches, it is the wrong thing (the user's reason). Java, Go and Kotlin do the same. Weighed: dropping the answer, as where a function is [given](function-values.md) for `f64 -> nothing`; a `move` that also says whether it hit a wall would then fit as it is, but `show(deck)` would run and show nothing, with no word why. Loosenable later without breaking a program ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
+
 **Rule (the user's, Dec 8 2026): a struct says it with `implements`, on a line of its own inside,** commas between several, or more lines:
 
 ```

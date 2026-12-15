@@ -67,6 +67,21 @@ Checked Dec 15 2026 through a fetching agent. For a callback such as `addMesh(wo
 
 - **Caracal drops a call's answer already:** `square(3)` is a line of its own with no message, while `2 * 3` is an error, "this line works out a value and does nothing with it".
 
+## 5. A method giving an answer where an interface's line gives nothing
+
+`Drawable` asks for `draw(self)`; may a struct whose `draw` gives a number fit? Checked Dec 15 2026 through a fetching agent.
+
+| Language | Fits? |
+|---|---|
+| Java | no: a class can't implement both an `int` method and one where "`Colorable` requires the same method to return no value" ([JLS 8](https://docs.oracle.com/javase/specs/jls/se21/html/jls-8.html)) |
+| Go | no: "are the function's names and signatures exactly those of the interface?", a rule chosen as "very easy to state" ([FAQ](https://go.dev/doc/faq)) |
+| Kotlin | no, as the result must be a subtype of the one overridden ([spec](https://kotlinlang.org/spec/inheritance.html)), *inferred for `Unit`* |
+| C++ | an override no, its result "must either be the same or be covariant" ([virtual](https://en.cppreference.com/w/cpp/language/virtual)); a concept's `x.draw();` yes, it only asks that the call is valid ([requires](https://en.cppreference.com/w/cpp/language/requires)) |
+| Swift, Rust | no *(from memory)* |
+| TypeScript | yes, as for functions *(from memory)* |
+
+- **Kotlin and C++ drop a callback's answer but refuse an override's.** A callback is named by whoever passes it; a method is matched by its name alone, also by chance ([interfaces](../design/interfaces.md): a `Card` whose `draw()` draws from the deck).
+
 [rs-unit]: https://users.rust-lang.org/t/cannot-infer-type-for-option-t-when-passed-none/47308
 [sw-multi]: https://forums.swift.org/t/pitch-enable-multi-statement-closure-parameter-result-type-inference/52619
 [sw-12488]: https://bugs.swift.org/browse/SR-12488
