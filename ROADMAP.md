@@ -629,7 +629,7 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Built: `drop-unasked-answers`
                     - [x] Tests: the runs, a dropped list freed once; what is still refused
                     - [x] The checker: any answer fits `nothing`; an unnamed function's body must be a call
-                - [ ] Decide: the same for a method where an interface's line gives nothing; refused until then
+                - [x] Decided: a method giving an answer doesn't fit an interface's line giving nothing (interfaces.md)
                 - [ ] Decide: `-> nothing` on a function's own first line, `greet() -> nothing :=`; refused until then
             - [ ] The random programs write it
             - [ ] Decide: `keep` on a small type, `keep x: f64`; `keep self` on a method

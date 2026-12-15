@@ -1,0 +1,36 @@
+# A method fits by its name and by what it takes and gives back: one giving an answer doesn't fit a line giving nothing,
+# nor the other way round (docs/design/interfaces.md). A function given where nothing is asked may: fail_nothing_function_types.car.
+Drawable := interface
+    draw(self)
+HasArea := interface
+    area(self) -> f64
+
+Circle := struct
+    radius: f64
+    draw(self) := print(self.radius)
+    area(self) := print(self.radius)
+Deck := struct
+    cards: List[i64]
+    draw(self) -> i64 := self.cards[last]
+Pile := struct
+    # message at 16: doesnt-implement: `Pile` implements `Drawable`, but its `draw` gives an i64, not nothing (8)
+    # help: `Drawable` asks for `draw(self)`
+    implements Drawable
+    count: i64
+    draw(self) := self.count
+
+show(thing: Drawable) := thing.draw()
+showAny[T: Drawable](thing: T) := thing.draw()
+measure(shape: HasArea) := shape.area()
+
+show(Circle(1.5))
+showAny(Circle(1.5))
+# message at 6: doesnt-implement: a Deck doesn't implement `Drawable`: its `draw` gives an i64, not nothing (13)
+# help: `Drawable` asks for `draw(self)`
+show(Deck([7, 12]))
+# message at 9: doesnt-implement: a Deck doesn't implement `Drawable`: its `draw` gives an i64, not nothing (13)
+# help: `Drawable` asks for `draw(self)`
+showAny(Deck([7, 12]))
+# message at 9: doesnt-implement: a Circle doesn't implement `HasArea`: its `area` gives nothing, not an f64 (11)
+# help: `HasArea` asks for `area(self) -> f64`
+measure(Circle(1.5))
