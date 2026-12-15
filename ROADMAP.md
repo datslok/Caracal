@@ -582,9 +582,9 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Functions, the ship's method, an interface and function types written so; the bugs planted
         - [ ] `keep` on a parameter, stored or given back (parameters.md)
             - [x] Decided: a kept parameter may change inside, with no `mut` (parameters.md)
-            - [ ] Stored: the word read, a variable moved in, a new value handed over: `keep-stored`
+            - [x] Stored: the word read, a variable moved in, a new value handed over: `keep-stored`
                 - [x] Tests: the runs, on the checked heap; the mistakes to tell
-                - [ ] The parser and checker: the kept parameter the function's own; the call hands it over
+                - [x] The parser and checker: the kept parameter the function's own; the call hands it over
             - [ ] Given back: `f(xs: keep List[f64]) -> List[f64] := xs`, the caller's own
             - [ ] In interfaces and function types, as `look` is
             - [ ] The random programs write it

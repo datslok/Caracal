@@ -576,6 +576,27 @@ void readLender(Context& context, FunctionInfo& info, std::optional<Type> held, 
     info.lends.push_back(static_cast<std::uint32_t>(info.parameterNames.size()));
 }
 
+// Whether the parameter at `token` says `keep`, as in `x: keep List[f64]` (docs/design/parameters.md). What isn't
+// built or decided yet is told: a method keeping `self`, and `keep` on a small value, which is copied anyway.
+bool keepWritten(Context& context, FunctionInfo& info, lex::TokenIndex token, std::optional<Type> type) {
+    const lex::TokenIndex word = {.value = token.value + 2};
+    if (context.tokens.tokens[{.value = token.value + 1}].kind() != lex::TokenKind::colon ||
+        context.tokens.tokens[word].kind() != lex::TokenKind::keepKeyword) {
+        return false;
+    }
+    if (info.methodOf && context.textOf(context.spanOf(token)) == "self") {
+        info.selfKeepRefused =
+            context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(word), "`self: keep` isn't built yet");
+        return false;
+    }
+    if (type && !isBroken(*type) && !context.program.types.holdsList(*type)) {
+        context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(word),
+                            std::format("`keep` on {}, a small value, isn't decided yet", context.describe(*type)));
+        return false;
+    }
+    return true;
+}
+
 // Reads the node if it is a parameter, or a struct's field; whether it was one.
 bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info, std::uint32_t node) {
     const parse::NodeKind kind = context.node(node).kind;
@@ -623,6 +644,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
         defaultNodes = parse::NodeRange{.begin = shape.subtreeBegin(node - 1), .end = node};
     }
     context.anyMut = context.anyMut || isMut;
+    const bool isKept = keepWritten(context, info, token, type);
     if (info.builds && context.tokens.tokens[{.value = token.value - 1}].kind() == lex::TokenKind::useKeyword) {
         readLender(context, info, type ? type : pattern, context.nodeSpan(nameNode));
     }
@@ -630,6 +652,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     info.parameterSpans.push_back(context.nodeSpan(nameNode));
     info.parameterTokens.push_back(token);
     info.parameterMuts.push_back(isMut);
+    info.parameterKeeps.push_back(isKept);
     info.parameterTypes.push_back(type);
     info.parameterInterfaces.push_back(interface);
     info.parameterSignatures.push_back(signature);
@@ -671,6 +694,7 @@ void reportMissingSelf(Context& context, FunctionInfo& info, std::optional<base:
     info.parameterTokens.insert(info.parameterTokens.begin(), token);
     const bool hasBlanks = context.holdsBlank(info, *info.methodOf);
     info.parameterMuts.insert(info.parameterMuts.begin(), true);
+    info.parameterKeeps.insert(info.parameterKeeps.begin(), false);
     info.parameterTypes.insert(info.parameterTypes.begin(), hasBlanks ? std::nullopt : info.methodOf);
     info.parameterInterfaces.insert(info.parameterInterfaces.begin(), std::nullopt);
     info.parameterSignatures.insert(info.parameterSignatures.begin(), std::nullopt);

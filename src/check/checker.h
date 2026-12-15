@@ -125,9 +125,11 @@ struct FunctionInfo {
     base::Span nameSpan;
     std::vector<base::NameId> parameterNames = {};
     std::vector<base::Span> parameterSpans = {};
-    // Each one's name; and whether it is `mut`, given by its address (docs/design/parameters.md).
+    // Each one's name; and whether it is `mut`, given by its address, or `keep`, the function's own once given
+    // (docs/design/parameters.md).
     std::vector<lex::TokenIndex> parameterTokens = {};
     std::vector<bool> parameterMuts = {};
+    std::vector<bool> parameterKeeps = {};
     // Each as written; none where it is left out, so each call's argument gives it; nothing where it is wrong.
     std::vector<std::optional<program::Type>> parameterTypes = {};
     // The interface a parameter takes, its type then left out: any argument's that fits (docs/design/interfaces.md).
@@ -168,6 +170,8 @@ struct FunctionInfo {
     bool bound = false;
     // Its copies, in the order made, each a CopyInfo.
     std::vector<std::uint32_t> copies = {};
+    // `self: keep` told as not built yet: what the body then keeps of `self` is that mistake, not another.
+    std::optional<diagnostics::Reported> selfKeepRefused = std::nullopt;
     // Its fillers (CopyInfo::given), apart: a filler's body is its defaults, never the definition's own.
     std::vector<std::uint32_t> fillers = {};
 
@@ -637,7 +641,9 @@ enum class MovedInto : std::uint8_t {
     writtenList,
     writtenTuple,
     structure,
-    unpacking
+    unpacking,
+    // Handed to a function that keeps it, its parameter saying `keep`.
+    kept
 };
 
 /*
@@ -1148,6 +1154,11 @@ private:
 
     // body.cpp: the walk, blocks and statements.
     void defineParameters(const std::vector<program::Type>& types);
+    void defineKeptParameters(const std::vector<std::size_t>& kept);
+    // Whether the parameter says `keep`: what it is given is the function's own.
+    bool isKept(std::size_t parameter) const;
+    // The same of a function called.
+    static bool keptBy(const FunctionInfo& called, std::size_t parameter);
     void startRange(parse::NodeRange range);
     std::optional<std::uint32_t> bodyNeededAt(std::uint32_t node);
     void visit(std::uint32_t node);

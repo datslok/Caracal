@@ -1,0 +1,28 @@
+# What is kept is no longer the caller's, nor the function's once it stores it (docs/design/parameters.md). Moves are
+# only checked in a file with no other mistakes: the rest are in fail_keep_stored.car.
+Mesh := struct
+    id: i64
+    points: List[f64]
+World := struct
+    meshes: List[Mesh] = []
+addMesh(world: mut World, mesh: keep Mesh) := world.meshes.append(mesh)
+twice(world: mut World, mesh: keep Mesh) :=
+    world.meshes.append(mesh)
+    # message at 11: used-after-move: `mesh` was moved into `world.meshes` on line 10, so it can't be used any more (4)
+    # help: to keep both, copy it on line 10: `mesh.copy()`
+    # fix maybe: 10:29 (0) ".copy()"
+    print(mesh)
+
+world := World()
+ship := Mesh(1, [1.5])
+addMesh(world, ship)
+# message at 7: used-after-move: `ship` was kept by `addMesh` on line 15, so it can't be used any more (4)
+# help: to keep both, copy it on line 15: `ship.copy()`
+# fix maybe: 15:20 (0) ".copy()"
+print(ship)
+spare := Mesh(3, [])
+# message at 33: used-after-move: `spare` was kept by `addMesh` on line 18, in an earlier round of the loop (5)
+# help: to keep both, copy it on line 18: `spare.copy()`
+# fix maybe: 38 (0) ".copy()"
+for i in 0 .. 1: addMesh(world, spare)
+twice(world, Mesh(4, []))

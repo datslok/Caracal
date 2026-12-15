@@ -88,6 +88,7 @@ BodyChecker::BodyChecker(Context& context, UncalledDefinition uncalled)
 // A parameter of a broken type was written wrong, its first line's mistake told; one of type nothing is one left out in
 // an uncalled body, unknown.
 void BodyChecker::defineParameters(const std::vector<Type>& types) {
+    std::vector<std::size_t> kept;
     for (std::size_t index = 0; index < info->parameterNames.size(); ++index) {
         const base::NameId name = info->parameterNames[index];
         const Type type = types[index];
@@ -120,11 +121,43 @@ void BodyChecker::defineParameters(const std::vector<Type>& types) {
             newBrokenLocal(name, type, span.start, unknown());
             continue;
         }
+        if (isKept(index)) {
+            addLocal({}, type, LocalRole::parameter);
+            kept.push_back(index);
+            continue;
+        }
         // One the function may change is a variable to it, the caller's own.
         const program::LocalId local =
             newLocal(name, type, span.start, isMut ? LocalRole::variable : LocalRole::parameter);
         body().locals[local].byAddress = isMut;
     }
+    defineKeptParameters(kept);
+}
+
+// What a `keep` parameter is given is the function's own (docs/design/parameters.md): a variable of its own, owning
+// the list from the start, so it may change, be moved, or be freed after its last use as any variable is. The
+// parameter itself stays nameless, holding what the caller handed over; parameters are the first locals, so these
+// come after them all.
+void BodyChecker::defineKeptParameters(const std::vector<std::size_t>& kept) {
+    for (const std::size_t index : kept) {
+        const auto given = static_cast<std::uint32_t>(index);
+        const Type type = body().locals[program::LocalId{.value = given}].type;
+        const program::InstructionId value = emit({.op = Op::readLocal, .type = type, .first = given});
+        const program::LocalId own =
+            newLocal(info->parameterNames[index], type, info->parameterSpans[index].start, LocalRole::variable);
+        emit({.op = Op::writeLocal, .first = own.value, .second = value.value});
+        if (context.program.types.holdsList(type)) {
+            noteListMade({.local = own.value}, info->parameterSpans[index]);
+        }
+    }
+}
+
+bool BodyChecker::isKept(std::size_t parameter) const {
+    return keptBy(*info, parameter);
+}
+
+bool BodyChecker::keptBy(const FunctionInfo& called, std::size_t parameter) {
+    return parameter < called.parameterKeeps.size() && called.parameterKeeps[parameter];
 }
 
 void BodyChecker::checkNodes(parse::NodeRange range) {

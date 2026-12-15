@@ -158,4 +158,5 @@
 | [buildlog/phase-4-part-5.md](buildlog/phase-4-part-5.md) | The build log's fifth part for phase 4: `research-lists` to `plant-words` |
 | [buildlog/phase-4-part-6.md](buildlog/phase-4-part-6.md) | The build log's sixth part for phase 4: `print-list` to `list-moves` |
 | [buildlog/phase-4-part-7.md](buildlog/phase-4-part-7.md) | The build log's seventh part for phase 4: `list-replace` to `looks-on-one-line` |
+| [buildlog/phase-4-part-8.md](buildlog/phase-4-part-8.md) | The build log's eighth part for phase 4: `plan-plotting` to `random-returned-looks` |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

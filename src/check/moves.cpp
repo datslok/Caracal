@@ -103,9 +103,36 @@ diagnostics::Reported BodyChecker::reportParameterMoved(const Operand& list) {
                                                context.names.text(info->name)),
                                    {help});
     }
-    return context.reportError(diagnostics::Kind::notBuiltYet, list.span,
-                               std::format("`{}` is the caller's, and keeping it, with `keep`, isn't built yet", name),
-                               {help});
+    const base::NameId parameter = body().locals[program::LocalId{.value = list.placeLocal.value_or(list.id)}].name;
+    const auto found = std::ranges::find(info->parameterNames, parameter);
+    const bool isSelf = info->methodOf && context.names.text(parameter) == "self";
+    if (isSelf && info->selfKeepRefused) {
+        return *info->selfKeepRefused;
+    }
+    if (found == info->parameterNames.end() || isSelf) {
+        return context.reportError(
+            diagnostics::Kind::notBuiltYet, list.span,
+            std::format("`{}` is the caller's, and keeping it, with `keep`, isn't built yet", name), {help});
+    }
+    // Storing it, the function keeps it, which its first line must say (the user's rule, docs/design/parameters.md).
+    const auto index = static_cast<std::size_t>(found - info->parameterNames.begin());
+    const std::string_view parameterName = context.names.text(parameter);
+    const std::string type =
+        context.program.types.name(body().locals[program::LocalId{.value = static_cast<std::uint32_t>(index)}].type,
+                                   context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+    const lex::TokenIndex token = info->parameterTokens[index];
+    const bool typed = context.tokens.tokens[{.value = token.value + 1}].kind() == lex::TokenKind::colon;
+    const base::Span nameSpan = info->parameterSpans[index];
+    const base::Span at = typed ? base::Span{.start = context.spanOf({.value = token.value + 2}).start, .length = 0}
+                                : base::Span{.start = {.value = nameSpan.start.value + nameSpan.length}, .length = 0};
+    // Without a written type, only the word is added.
+    const std::string written =
+        typed ? std::format("{}: keep {}", parameterName, type) : std::format("{}: keep", parameterName);
+    return context.reportError(diagnostics::Kind::needsKeep, list.span,
+                               std::format("`{}` stores `{}`, so write `{}`", context.nameOf(*info), name, written),
+                               {{.text = std::format("hand it over: `{}`", written),
+                                 .fix = diagnostics::Fix{.edits = {{.span = at, .text = typed ? "keep " : ": keep"}}}},
+                                copyInstead(std::format("or store a copy: `{}.copy()`", name), list.span)});
 }
 
 // Whether a value may be kept by what takes it: a variable's, or a part of one, is moved, a fresh one given over, one
@@ -358,6 +385,9 @@ void BodyChecker::reportUsedAfterMove(const FlowEvent& move, const FlowEvent& us
         break;
     case MovedInto::unpacking:
         moved = "taken apart";
+        break;
+    case MovedInto::kept:
+        moved = std::format("kept by `{}`", move.name);
         break;
     }
     if (use.sameLine) {
