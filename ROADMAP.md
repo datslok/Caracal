@@ -606,7 +606,7 @@ The top open step is the next one; a change of order is made here first (the use
                 - [ ] In an interface, `add(mut self, keep xs: List[f64])`
             - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does; `->` needs a result now
             - [ ] The random programs write it
-            - [ ] Decide: `keep` on a small type, `x: keep f64`; `self: keep` on a method
+            - [ ] Decide: `keep` on a small type, `keep x: f64`; `keep self` on a method
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements
         - [ ] Decide first: the overlap rule for a window beside its list

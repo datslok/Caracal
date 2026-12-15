@@ -21,13 +21,13 @@ else
 2
 ```
 
-The lines indented under `if` run only when its condition is true. `elif` ("else if") is tried next, and `else` catches the rest. The `:` ends the line that asks; the indentation shows what belongs to it.
+The lines indented under `if` run only when its condition is true. `elif` ("else if") is tried next, and `else` catches the rest. `then` ends the line that asks; the indentation shows what belongs to it.
 
 Only the first true condition counts: 23 is less than 25, so `2` is printed, and `else` is never reached.
 
 ## A short body on the same line
 
-When what runs is one short line, it may follow the `:` straight away:
+When what runs is one short line, it may follow the `then` or the `else` straight away:
 
 ```car
 score := 7

@@ -139,3 +139,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Code spans in prose stay unchecked: the cheat sheets' Python side, weighed options and the rules themselves name the old forms on purpose, and a mark on each would clutter them.
 - Found: the syntax sheet said the compiler still wants `:` after `except` and `test`; it reads neither yet.
 - Planted bugs caught: 2 of 2.
+
+### `docs-review-dec-15` (Dec 15 2026)
+
+- A docs review in the middle of phase 4, asked for by the user: lessons, README, index, design's open questions, rules, sheets, part of the architecture docs, memory. Nothing of the roadmap was cut, as the phase isn't finished, and compile times weren't measured.
+- Stale lesson prose: the colon in lesson 4, an exercise in lesson 13 the compiler refuses. Other exercises that make a claim were run, and hold.
+- Six open questions stood on the roadmap but not in DESIGN.md's list: `keep` on small types and `self`, `xs == ys`, joining lists, a struct's field order, a list given to a blank, large fixed arrays.
+- Eleven design claims made from memory were filed under the research files', "no decision rests on these"; moved to TO_CHECK.md, and one that was on neither list added.
