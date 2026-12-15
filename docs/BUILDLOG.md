@@ -101,3 +101,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Read today: Ruby's `rescue`, RSpec's `it "…" do`, F#'s `with`, Nim, Zig's `test "…" {`, Julia's `@testset … begin`, busted, CoffeeScript's `catch error`.
 - The user chose bare `except FileNotFound` and `test "name"`, bodies below: a name follows, not a condition. Found: `try loadSettings(…)` alone reads as a marked call or a one-line `try` block; on the roadmap.
+
+### `try-block-word`, a decision only (Dec 15 2026)
+
+- Asked by the user: is `try` opening a block and `try` marking a call inside it redundant? Read today: Swift (`do` and `try`, two words), Zig, Rust, Odin, Go (marks, no block), Mojo and Python (a block, no marks).
+- Offered Swift's `do`; the user proposed `attempt` or `watch`, and chose `attempt`. `try` now only marks a call, which also settled `try loadSettings(…)` alone on a line.
+- Not on the roadmap, offered: handling an error on its own line, as Zig's `catch` and Odin's `or_else`.
