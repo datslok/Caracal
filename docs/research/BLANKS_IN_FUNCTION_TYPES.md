@@ -101,6 +101,12 @@ countdown(n: i64) :=
 
 A block with no `return` of a value gives nothing (the user's rule, Dec 2 2026), which shows in the text before anything is checked, so this one needs no type. The one-line form, `down(n: i64) := if n > 0 then down(n - 1) else print(n)`, does need one.
 
+**One line giving an answer,** `start(fuel: f64) -> nothing := launch(fuel)`, read Dec 16 2026 through a fetching agent:
+
+- **C# drops it, for a call only:** of a `void` member's one-line body, "the body must be a statement expression", such as a "method invocation", and "Its result, if any, is discarded" ([lambda operator](https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/lambda-operator)). So `2 * x` is refused, *inferred*.
+- **Scala drops any value** where `Unit` is expected (section 4); that a function's own body counts is *inferred*.
+- **Kotlin refuses it:** the body's type must be a subtype of the one written ([spec](https://kotlinlang.org/spec/declarations.html)), *inferred for `Unit`*.
+
 [rs-unit]: https://users.rust-lang.org/t/cannot-infer-type-for-option-t-when-passed-none/47308
 [sw-multi]: https://forums.swift.org/t/pitch-enable-multi-statement-closure-parameter-result-type-inference/52619
 [sw-12488]: https://bugs.swift.org/browse/SR-12488

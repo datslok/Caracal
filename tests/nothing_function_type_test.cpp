@@ -317,3 +317,97 @@ print(ship.fuel)
 -0.5
 )");
 }
+
+// One line whose call gives an answer, under `-> nothing`: dropped as on a line of its own (the user's choice, Dec 16
+// 2026). Named, built in, a method's, given by a `T`, building a struct, in itself, and where an interface asks it.
+TEST(aFirstLineSayingNothingDropsItsCallsAnswer) {
+    CHECK_EQUAL(outputAtEveryLimit("nothingOneLineDrops", R"(launch(fuel: f64) -> f64 :=
+    print(fuel)
+    return fuel - 1
+start(fuel: f64) -> nothing := launch(fuel)
+below(fuel: f64) -> nothing :=
+    launch(fuel)
+untyped(x) -> nothing := launch(2 * x)
+quiet(x: f64) -> nothing := sin(x)
+made[T](f: () -> T) -> nothing := f()
+greet() := print(42)
+counted(n: i64) -> i64 :=
+    print(n)
+    if n > 0 then again(n - 1)
+    return n
+again(n: i64) -> nothing := counted(n)
+Loud[T] := struct
+    part: T
+    size: f64 = launch(7.5)
+build() -> nothing := Loud(1)
+Drawable := interface
+    draw(self) -> nothing
+Deck := struct
+    cards: List[i64]
+    take(self) -> i64 :=
+        print(self.cards[last])
+        return self.cards[last]
+    draw(self) -> nothing := self.take()
+drawn(thing: Drawable) -> nothing := thing.draw()
+each(xs: List[f64], f: f64 -> nothing) :=
+    for x in xs do f(x)
+start(10.0)
+below(20.0)
+untyped(1.5)
+quiet(1.5)
+made(() => launch(4.5))
+made(greet)
+again(1)
+build()
+drawn(Deck([7, 12]))
+each([0.5], start)
+)"),
+                R"(10.0
+20.0
+3.0
+4.5
+42
+1
+0
+7.5
+12
+0.5
+)");
+}
+
+// The same with lists: a new one freed once, one looked at left alone, one kept and given back, one in a struct.
+TEST(aListDroppedOnAFirstLineIsFreed) {
+    CHECK_EQUAL(outputAtEveryLimit("nothingOneLineLists", R"(Curve := struct
+    points: List[f64]
+copied(xs: List[f64]) := xs.copy()
+same(xs: List[f64]) := xs
+row(grid: List[List[f64]]) := grid[0]
+curve(xs: List[f64]) := Curve([xs[0], 0.5])
+grown(keep xs: List[f64]) -> List[f64] :=
+    xs.append(9.5)
+    print(len(xs))
+    return xs
+dropCopy(xs: List[f64]) -> nothing := copied(xs)
+dropLook(xs: List[f64]) -> nothing := same(xs)
+dropRow(grid: List[List[f64]]) -> nothing := row(grid)
+dropCurve(xs: List[f64]) -> nothing := curve(xs)
+dropBuilt(keep xs: List[f64]) -> nothing := Curve(xs)
+dropGrown(keep xs: List[f64]) -> nothing := grown(xs)
+dropAny[T](x: T, f: T -> T) -> nothing := f(x)
+xs := [1.5, 2.5]
+grid := [[3.5], [4.5]]
+for i in 0 ..< 2 do
+    dropCopy(xs)
+    dropLook(xs)
+    dropRow(grid)
+    dropCurve(xs)
+    dropBuilt(xs.copy())
+    dropGrown(xs.copy())
+    dropAny(xs, ys => ys.copy())
+print(xs, grid)
+)"),
+                R"(3
+3
+[1.5, 2.5] [[3.5], [4.5]]
+)");
+}

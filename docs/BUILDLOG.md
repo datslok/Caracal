@@ -249,3 +249,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - First thought of as writing `-> nothing` for every such block, but a body ending in a forgotten `return`, `x * 2` alone, would then get a second message at each call.
 - Left for the user: `start(fuel) -> nothing := launch(fuel)`, refused until decided.
 - Planted bugs caught: 6 of 6.
+
+### `drop-answers-on-one-line` (Dec 16 2026)
+
+- `start(fuel) -> nothing := launch(fuel)` drops the answer: the user's choice. C# has this very rule, for calls only.
+- Small: such a body goes through the check of a line alone.
+- Found: the old message's help, "put it on a line of its own below", was wrong. One indented line below `:=` is the same one-line body, so it met the same error. The question to the user showed that block as the way out too.
+- Tried by a script: 29 bodies, each on one line and in a block, both taken or both refused every time.
+- Planted bugs caught: 3 of 3, the last only once its test built a struct whose `T` takes a written number.

@@ -54,6 +54,14 @@ help: fib(n: i64) -> i64 :=
   ```
 
   **Why:** it's a promise that is checked, and refusing it would be an exception beside `-> f64`. Rust, Kotlin, Python and Mojo allow both. Weighed: one way to write it only ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
+- **The user's choice, Dec 16 2026: under `-> nothing`, a one-line body that is a call drops its answer,** as on a line of its own:
+
+  ```
+  start(fuel: f64) -> nothing := launch(fuel)    # launch gives an f64, dropped
+  twice(x: f64) -> nothing := 2 * x              # error: `twice` returns nothing, but this is an f64
+  ```
+
+  `return launch(fuel)` there is still an error: `return` gives a value back. **Why:** whoever writes `-> nothing` asked for it, and a call's answer is then dropped everywhere nothing is asked: on a line, in a [function given](function-values.md), and here. C# does the same. Weighed: an error, which tells a wrong `-> nothing` where it is written ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
 - **A block giving nothing may call itself with no type written** (the user's go, Dec 16 2026, following the rule below): with no `return` of a value in it, it gives nothing, whatever it calls. `countdown(n: i64) :=` with `print(n)` and `if n > 1 then countdown(n - 1)` below runs. One on a single line, `down(n: i64) := if n > 0 then down(n - 1) else print(n)`, writes `-> nothing`.
 - **Rule (the user's, Dec 2 2026): a block body's return type is worked out from its `return`s too,** so `-> T` is written only by choice or when the function calls itself. Every `return` gives the same type, a written number taking the type it meets; a clash names both lines, "`half` returns an i64 on line 3 but an f64 on line 4". A block with no `return` of a value gives nothing. **Why:** one rule for one-liners and blocks, and the only one that fits untyped parameters, where `twice(x)` gives an i64 for `twice(3)` and an f64 for `twice(2.5)`, so no one type could be written. C++'s `auto`, Nim and Julia work it out; Kotlin, Rust, Swift and Zig make a block write it ([research](../research/CHECKER.md)).
 - **`name(…) :=` always defines,** even with no parameters, so a definition is never mistaken for a call.

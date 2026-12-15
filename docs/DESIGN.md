@@ -78,7 +78,6 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
   - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
 - *`keep`:* on a small type, `keep x: f64`, which is copied anyway; and on a method's own value, `keep self` ([parameters](design/parameters.md))
-- *`-> nothing` on one line:* whether `start(fuel: f64) -> nothing := launch(fuel)` drops the answer `launch` gives, as a line of its own does ([functions](design/functions.md)); refused until decided.
 - *`mut` in a function's type,* `f: mut List[f64] -> i64`: whether a function given may change its input ([parameters](design/parameters.md)); refused until decided
 - *Slices:* whether an empty slice still checks its ends lie inside the array (`u[7 .. 6]` on five elements): Python never checks a slice's ends, Julia lets any empty one through *(from memory)* ([intervals](design/intervals.md))
 - *Slices:* a function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([memory](design/memory.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))
