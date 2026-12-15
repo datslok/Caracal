@@ -194,6 +194,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] Tests: blocked in the background only, the hook reading the flag; the session start naming the file
 - [x] A mistake at 3: each plant says what should change, `expect:`, or the plant tool refuses it: `plant-expect`
     - [x] Tests: read per plant, never as a default; missing refused; shown beside the verdict
+- [x] A mistake at 3: each option's example is run before the user is asked (`plan-change` skill): `run-option-examples`
 
 ### Next, in this order
 
