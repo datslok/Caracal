@@ -615,6 +615,8 @@ The top open step is the next one; a change of order is made here first (the use
                     - [x] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
                     - [x] The parser and checker: the type keeps its `keep`; the call hands its input over
                 - [ ] In an interface, `add(mut self, keep xs: List[f64])`
+                    - [x] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
+                    - [ ] The parser and checker: the line keeps its `keep`; whether a method fits compares it
             - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does; `->` needs a result now
             - [ ] The random programs write it
             - [ ] Decide: `keep` on a small type, `keep x: f64`; `keep self` on a method

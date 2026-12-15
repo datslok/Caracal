@@ -1,0 +1,70 @@
+# `keep` in an interface: what fits it, and what its caller no longer has (docs/design/parameters.md).
+Lends := interface
+    add(mut self, xs: List[f64])
+Keeps := interface
+    add(mut self, keep xs: List[f64])
+Both := interface
+    join(self, keep xs: List[f64], ys: List[f64]) -> i64
+
+# A struct that keeps, where the interface only lends: told at the line that says it fits.
+Shelf := struct
+    implements Keeps
+    implements Lends
+    rows: List[List[f64]]
+    add(mut self, keep xs: List[f64]) := self.rows.append(xs)
+# The type left out.
+Untyped := struct
+    implements Keeps, Lends
+    rows: List[List[f64]]
+    add(mut self, keep xs) := self.rows.append(xs)
+# One that only looks fits both.
+Tally := struct
+    implements Keeps, Lends
+    n: i64
+    add(mut self, xs: List[f64]) := self.n += len(xs)
+# The other input.
+Second := struct
+    implements Both
+    n: i64
+    join(self, xs: List[f64], keep ys: List[f64]) -> i64 := len(ys)
+
+# At the call, where no struct says it.
+Silent := struct
+    rows: List[List[f64]]
+    add(mut self, keep xs: List[f64]) := self.rows.append(xs)
+lend(mut h: Lends) := h.add([1.5])
+hand(mut h: Keeps) := h.add([1.5])
+silent := Silent([])
+hand(silent)
+lend(silent)
+# An interface that keeps, handed on as one that only lends; the other way is fine.
+handsOn(mut h: Keeps) := lend(h)
+lendsOn(mut h: Lends) := hand(h)
+
+# Handed over, so not used again: told where the function is written, called or not.
+useAfter(mut h: Keeps) :=
+    row := [1.5]
+    h.add(row)
+    print(row)
+inLoop(mut h: Keeps) :=
+    row := [1.5]
+    for i in 0 .. 2 do h.add(row)
+twice(b: Both) -> i64 :=
+    row := [1.5]
+    return b.join(row, row)
+# Called with one that only looks, it is told all the same, once.
+tally := Tally(0)
+useAfter(tally)
+print(tally)
+
+# What was only lent can't be handed over, nor what lies in a list.
+passOn(mut h: Keeps, xs: List[f64]) := h.add(xs)
+element(mut h: Keeps) :=
+    grid := [[1.5]]
+    h.add(grid[0])
+
+# Nothing to keep, and one not built yet.
+Small := interface
+    put(mut self, keep x: f64)
+Ends := interface
+    end(keep self)
