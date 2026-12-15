@@ -146,3 +146,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Stale lesson prose: the colon in lesson 4, an exercise in lesson 13 the compiler refuses. Other exercises that make a claim were run, and hold.
 - Six open questions stood on the roadmap but not in DESIGN.md's list: `keep` on small types and `self`, `xs == ys`, joining lists, a struct's field order, a list given to a blank, large fixed arrays.
 - Eleven design claims made from memory were filed under the research files', "no decision rests on these"; moved to TO_CHECK.md, and one that was on neither list added.
+
+### `planets-example` (Dec 15 2026)
+
+- `examples/planets.car`, asked for by the user: five planets and the Sun pulling on each other, each year flown beside Kepler's T² = a³. It uses structs with a `check`, operators, `mut self`, two elements changed in one call, `keep`, a generic function giving back a look, an unnamed function and an aligned table.
+- Jupiter's year is 11.83, not Kepler's 11.87: its pull moves the Sun, and the formula with both masses and the Sun starting at rest gives 11.83 too, as does a step ten times finer.

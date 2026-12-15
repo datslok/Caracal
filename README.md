@@ -82,7 +82,7 @@ Short lessons, one page each, with programs to predict and then run. To run them
 12. [Interfaces](docs/learn/12-interfaces.md): one function for every type that can do something
 13. [Blanks](docs/learn/13-blanks.md): `[T]`, one function or struct for many types
 
-- **Whole programs:** [examples/](examples/)
+- **Whole programs:** [examples/](examples/), from the Fibonacci numbers to a [small solar system](examples/planets.car)
 - **Coming from Python?** [What's different, by topic](.claude/rules/caracal.md). It is written for AI agents and includes features that aren't built yet.
 
 ## What it's for
