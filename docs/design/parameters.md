@@ -110,15 +110,17 @@ addMesh(world, ship.copy())    # instead: world keeps a copy
 - **Building a struct always keeps what it's given,** with no word written: `Model(mesh = ship)`.
 - **As built (Dec 15 2026, told to the user, not reviewed):** storing a parameter without `keep` is "`store` stores `mesh`, so write `mesh: keep Mesh`" (`needs-keep`), with the fix adding the word and the help `mesh.copy()`; a use after the call is "`ship` was kept by `addMesh` on line 13, so it can't be used any more"; an element, or a look at one, can't be handed over ("`fleet[0]` belongs to the list it is in"); `keep mut` is refused with the fix taking out the `mut`. A blank, `x: keep T`, keeps a list and copies a number. A kept parameter given back, `a = withZero(a)`, or a part of it, `ship.points`, is the caller's own, typed or worked out; beside another input, `if … then kept else b`, the result is a look at `b` (Dec 15 2026). Not built yet, each told: `self: keep`, `keep` in an interface, a function that keeps given as a value, and `keep` on a small type such as `f64`, which waits for its decision ([roadmap](../../ROADMAP.md)).
 - **Rule (the user's, Dec 15 2026): a kept parameter may change inside, with no `mut`,** as it is the function's own: `xs.append(0.0)` before `world.rows.append(xs)`. **Why:** `mut` warns the caller, and the caller no longer has it; Swift's `consuming` and Mojo's `var` work so ([research](../research/OWNERSHIP.md)). Weighed: `xs: keep mut List[f64]`, no exception to "only `mut` changes a parameter", but two words where `mut` protects nobody.
-- **In an interface, `keep` is written as on a parameter;** in a function's type, before the input, the type then the promise, as for [`look`](returned-lists.md).
-- **The word after a parameter's colon is always about that parameter (the user's choice, Dec 15 2026),** so a kept input of a function's type takes brackets:
+- **Rule (the user's, Dec 15 2026): `mut` and `keep` go before the parameter's name; after the colon is only its type.** It replaces `x: mut T` and `x: keep T` (Dec 1 and 8), and the brackets chosen earlier that day, `f: (keep List[f64]) -> i64`:
 
   ```
-  twice(f: (keep List[f64]) -> List[f64]) := ...      # f may keep the list it is given; twice only uses f
-  twice(f: keep List[f64] -> List[f64]) := ...        # twice keeps f itself
+  addMesh(mut world: World, keep mesh: Mesh) := world.meshes.append(mesh)
+  moveBy(mut self, d: Vec2) := self.position += d
+  store(mut rows, keep row) := rows.append(row)                  # no types written
+  twice(f: keep List[f64] -> List[f64], xs: List[f64]) := f(f(xs))   # f keeps what it is given
+  onClick(mut button: Button, keep handler: Click -> i64) := ...       # onClick keeps handler itself
   ```
 
-  **Why:** a first line reads the same on every parameter, `mesh: keep Mesh` and `f: keep …` alike, for people and agents; Swift writes `(consuming Foo) -> Void` ([research](../research/OWNERSHIP.md)). Weighed: `keep` belonging to the type after it, `f: keep List[f64] -> i64` keeping the input with no brackets, but two lines starting alike mean different things, told apart only at the `->`.
+  In a function's type, `keep` before an input belongs to that input; in an interface it is written as on any parameter. **Why:** a colon says what something *is*, `x: f64`, and `keep` and `mut` say what the function *does* with it, not what it is (the user's reason); `-> look List[f64]` stays, as it says what the result is. No brackets are needed, and no two first lines start alike yet mean different things. It matches `p := mut ps[3]` and `for p in mut ps`, and Mojo's `append(var value: T)` ([research](../research/OWNERSHIP.md)). Weighed: the word after the colon (Swift's `x: consuming T`, Hylo's), kept from Dec 8, but then a function's type needs brackets for a kept input, `f: (keep List[f64]) -> i64`, or `f: keep …` means two things told apart only at the `->`. Against it: Rust's `mut x: T` means a local that may change, and every `mut` and `keep` already written moves (a step of its own, [roadmap](../../ROADMAP.md)).
 - **A function that only looks fits where `keep` is asked (the user's choice, Dec 15 2026):**
 
   ```
