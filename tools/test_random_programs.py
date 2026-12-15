@@ -63,6 +63,20 @@ class MakingTest(unittest.TestCase):
                 made |= program.made
             self.assertEqual(sorted(made), sorted(set(maker.KINDS)))
 
+    # Each first line that may say `-> look` says it in some programs and not in others; the interface and the function
+    # types asking for one are used.
+    def test_written_looks_are_made_beside_worked_out_ones(self):
+        firsts = {}
+        for seed in range(2, 60, 3):
+            made = texts(random_lists.make_program(seed))
+            for name, written in re.findall(r"^(\w+)(?:\[.*?\])?\(.*?\)( -> look .*?)? :=", made, re.MULTILINE):
+                firsts.setdefault(name, set()).add(bool(written))
+            self.assertIn("track(self) -> look List[i64]\n", made)
+            self.assertIn("pick: (List[i64], i64) -> look List[i64]", made)
+        both = {name for name, kinds in firsts.items() if kinds == {True, False}}
+        self.assertEqual(sorted(both), ["eitherPoints", "firstLong", "firstOf", "found", "grown", "itemsOf",
+                                        "longerPair", "orMade", "pointsOf", "refitted", "rowOf", "shipOr", "taller"])
+
     # A branch leaving the name out would make a program neither language takes.
     def test_every_branch_names_it(self):
         shapes = set()

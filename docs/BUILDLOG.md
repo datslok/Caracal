@@ -248,3 +248,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by trying odd programs: with a blank, `genOwn[T](f: T -> T, …)`, the help first said `f: List[i64] -> look List[i64]`, which would undo the blank; it now keeps `T`.
 - `keep` is a keyword (for its later step), so the tests first written with `keep(f, a)` were renamed `owns`.
 - Planted bugs caught: 7 of 7. One run test, two message files.
+
+### `random-written-looks` (Dec 15 2026)
+
+- The random programs write `-> look`: each program tosses a coin per function that may say it (13, and the ship's `track`), so the written and the worked-out first line both meet every statement. Ships implement an interface asking for `track(self) -> look List[i64]`; three functions take function types, given named functions and unnamed ones, `(xs, m) => xs`.
+- Left worked out: functions taking any type, and `early` and `earlyShip`, which give back what they give for a list of their own: said `look`, that may be the list, which ends there.
+- No bug found: 13,300 programs print what Python prints.
+- Planted bugs: the 2 in what a caller of a written look holds or frees were caught by 300 programs each (16 and 20 failed: correct programs refused, blocks freed twice). The 4 in interfaces' and function types' asked looks change only which errors are told; the message tests caught them, as the random programs make only correct programs.
+- The plant tool calls a failed random-programs run "CRASHED", as it looks for `FAILED` words the tool doesn't print; both were checked by hand.
