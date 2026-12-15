@@ -55,6 +55,13 @@ both(x: f64) -> look (f64, f64) := (x, x)
 # message at 22: misplaced-look: there is nothing to look at: `upTo` is given no `List[i64]`, so it gives a new one (4)
 # help: write `-> List[i64]`
 upTo(n: i64) -> look List[i64] := [n]
+# message at 35: misplaced-look: there is nothing to look at: `holds` keeps `xs`, so it gives back its own (4)
+# help: write `-> List[i64]`
+holds(xs: keep List[i64]) -> look List[i64] := xs
+holdsBeside(xs: keep List[i64], ys: List[i64]) -> look List[i64] := if len(xs) > 0 then xs else ys
+# message at 66: misplaced-look: there is nothing to look at: `holdsTwo` keeps `xs` and `ys`, so it gives back its own (4)
+# help: write `-> List[i64]`
+holdsTwo(n: i64, xs: keep List[i64], ys: keep List[i64]) -> look List[i64] := ys
 # message at 38: misplaced-look: there is nothing to look at: `other` is given no `List[i64]`, so it gives a new one (4)
 # help: write `-> List[i64]`
 other(xs: List[f64], n: i64) -> look List[i64] := [n]

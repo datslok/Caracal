@@ -111,3 +111,43 @@ print(rows)
 Stack(items = [[1, 2], [3]])
 )");
 }
+
+// A kept parameter given back is the caller's own, typed or worked out: changed, handed on, given back by a call to
+// itself, or a part of it. Beside an input it is a look at that input, the kept one freed when not picked.
+TEST(aKeptParameterIsGivenBack) {
+    CHECK_EQUAL(outputAtEveryLimit("keepGivenBack", R"(Ship := struct
+    fuel: i64
+    points: List[i64]
+    trail: List[i64]
+withZero(xs: keep List[f64]) -> List[f64] :=
+    xs.append(0.0)
+    return xs
+same(xs: keep) := xs
+grow(xs: keep List[f64], n: i64) -> List[f64] := if n == 0 then xs else grow(withZero(xs), n - 1)
+pointsOf(ship: keep Ship) := ship.points
+pick(a: keep List[f64], b: List[f64]) := if len(a) > len(b) then a else b
+
+a := [1.0]
+for i in 0 .. 1:
+    a = withZero(a)
+b := withZero([3.0])
+b.append(4.0)
+c := same(b)
+c.append(5.0)
+print(a, c)
+print(grow([7.0], 3))
+p := pointsOf(Ship(1, [2, 3], [4]))
+p.append(6)
+print(p)
+y := [2.0, 3.0]
+print(pick([1.0, 5.0, 6.0], y), pick([1.0], y))
+z := pick(grow([], 2), y)
+print(z, y)
+)"),
+                R"([1.0, 0.0, 0.0] [3.0, 0.0, 4.0, 5.0]
+[7.0, 0.0, 0.0, 0.0]
+[2, 3, 6]
+[1.0, 5.0, 6.0] [2.0, 3.0]
+[2.0, 3.0] [2.0, 3.0]
+)");
+}
