@@ -1443,7 +1443,9 @@ void checkUncalledUnnamed(Context& context) {
     while (next < context.functions.size()) {
         for (; next < context.functions.size(); ++next) {
             const FunctionInfo& info = context.functions[next];
-            if (!info.isUnnamed || info.madeFrom || !info.copies.empty()) {
+            // One whose answer is dropped stands for the one it is made from, whose answer nothing asks for.
+            const bool isVersion = info.madeFrom && !info.returnWritten;
+            if (!info.isUnnamed || isVersion || !info.copies.empty() || context.isGivenToDrop(next)) {
                 continue;
             }
             std::vector<Type> types(info.parameterTypes.size(), Type::nothing);

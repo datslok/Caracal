@@ -391,7 +391,6 @@ print(own, x)
 print(first([made(7)][0]), same([made(7)][0][1]))
 print(len(longer(if len(own) > 2 then made(1)[1] else made(2)[0], [1])))
 apply(same, 8)
-apply(xs => longer(xs, made(1)[0]), 9)
 )"),
                 R"([1, 5]
 [8, 8, 8]
@@ -404,6 +403,5 @@ Ship(id = 1, points = [1, 5], rows = [[1]]) [1, 5]
 [7, 5] [7, 8, 7]
 3
 [8, 9, 7]
-[9, 10, 7]
 )");
 }

@@ -142,3 +142,16 @@ pickedMine(ship: Ship, n: i64) :=
     # help: copy it: `longer(ship, mine[0]).copy()`
     # fix maybe: 33 (0) ".copy()"
     return longer(ship, mine[0])
+# A row of a list with no name ends with the function too.
+namelessRows() := [[1.5], [2.5, 3.5]]
+# message at 30: moved-out-of-list: `longerOf(namelessRows()[0], xs)` may lie in a list that ends with `rowOrInput`, so it can't be given back (31)
+# help: copy it: `longerOf(namelessRows()[0], xs).copy()`
+# fix maybe: 61 (0) ".copy()"
+rowOrInput(xs: List[f64]) := longerOf(namelessRows()[0], xs)
+# message at 16: moved-out-of-list: `sameRow(namelessRows()[1])` may lie in a list that ends with `rowOfMade`, so it can't be given back (26)
+# help: copy it: `sameRow(namelessRows()[1]).copy()`
+# fix maybe: 42 (0) ".copy()"
+rowOfMade() := sameRow(namelessRows()[1])
+longerOf(xs, ys) := if len(xs) > len(ys) then xs else ys
+sameRow(xs: List[f64]) := xs
+print(rowOrInput([1.5]), rowOfMade())

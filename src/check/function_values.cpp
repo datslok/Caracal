@@ -114,13 +114,16 @@ Type Context::replacedInFunction(Type type, const std::vector<Type>& from, const
     for (Type& used : types) {
         used = replaced(used, from, to);
     }
-    return madeUnnamed(
-        {.origin = origin, .types = std::move(types), .keeps = functions[value.definition].parameterKeeps},
-        value.element);
+    return madeUnnamed({.origin = origin,
+                        .types = std::move(types),
+                        .keeps = functions[value.definition].parameterKeeps,
+                        .dropsAnswer = functions[value.definition].returnWritten},
+                       value.element);
 }
 
-// An unnamed function keeps what the type it is taken as says it keeps, never saying so itself (the user's choice,
-// docs/design/function-values.md): a definition of its own, as its body then owns that input. Any other as it is.
+// An unnamed function keeps what the type it is taken as says it keeps, never saying so itself, and drops its call's
+// answer where that asks for nothing, as if it said `-> nothing` (the user's choices, docs/design/function-values.md):
+// a definition of its own, as its body then owns that input or gives nothing. Any other as it is.
 Type Context::keepingAs(Type function, Type signature) {
     const std::uint32_t definition = program.types.shape(function).definition;
     if (signature == Type::nothing || definition >= firstMathsDefinition || !functions[definition].isUnnamed) {
@@ -135,13 +138,24 @@ Type Context::keepingAs(Type function, Type signature) {
     for (std::size_t input = 0; input < wanted.parts.size(); ++input) {
         keeps[input + 1] = wanted.keepsInput(input);
     }
-    if (keeps == functions[definition].parameterKeeps) {
+    const bool dropsAnswer =
+        wanted.givesNoValue && node(functions[definition].nodes.end - 2).kind == parse::NodeKind::call;
+    if (keeps == functions[definition].parameterKeeps && dropsAnswer == functions[definition].returnWritten) {
         return function;
     }
     return madeUnnamed({.origin = functions[definition].madeFrom.value_or(definition),
                         .types = typesUsed(functions[definition]),
-                        .keeps = std::move(keeps)},
+                        .keeps = std::move(keeps),
+                        .dropsAnswer = dropsAnswer},
                        Type::nothing);
+}
+
+// Whether a definition dropping its answer was made from this one. Grows with the definitions made from it.
+bool Context::isGivenToDrop(std::uint32_t unnamed) const {
+    const auto madeOf = [&](std::uint32_t origin) {
+        return functionsMadeFrom.lower_bound({.origin = origin, .types = {}, .keeps = {}, .dropsAnswer = false});
+    };
+    return std::any_of(madeOf(unnamed), madeOf(unnamed + 1), [](const auto& made) { return made.first.dropsAnswer; });
 }
 
 // Whether a function value of one type is the same value as one of the other: the same function, or an unnamed one that
@@ -182,7 +196,8 @@ Type Context::madeUnnamed(UnnamedMade wanted, Type signature) {
     };
     const std::uint32_t origin = wanted.origin;
     const std::vector<Type>& types = wanted.types;
-    if (types == typesUsed(functions[origin]) && wanted.keeps == functions[origin].parameterKeeps) {
+    if (types == typesUsed(functions[origin]) && wanted.keeps == functions[origin].parameterKeeps &&
+        !wanted.dropsAnswer) {
         return taken(*functions[origin].parameterTypes.front());
     }
     if (const auto known = functionsMadeFrom.find(wanted); known != functionsMadeFrom.end()) {
@@ -193,6 +208,10 @@ Type Context::madeUnnamed(UnnamedMade wanted, Type signature) {
     made.copies.clear();
     made.failedWhereWritten = std::nullopt;
     made.parameterKeeps = wanted.keeps;
+    if (wanted.dropsAnswer) {
+        made.returnWritten = true;
+        made.writtenReturnType = Type::nothing;
+    }
     const std::size_t keptCount = program.types.shape(*made.parameterTypes.front()).parts.size();
     const auto keptEnd = types.begin() + static_cast<std::ptrdiff_t>(keptCount);
     const Type own = program.types.intern({.kind = program::BuiltKind::function,
