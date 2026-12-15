@@ -39,3 +39,4 @@ Those the other research files make: [TO_CHECK_RESEARCH.md](TO_CHECK_RESEARCH.md
 | Rust settles `vec![]` at once: pushing `0` then `0.5` is an error (Dec 12 2026) | lists.md, a written number waits |
 | A memory system call costs about 1–2 µs; a fresh page's first write faults and is zeroed, about 0.5–1 µs a page; copying 1 MB takes about 50 µs (Dec 12 2026) | memory.md, three kinds of block |
 | Swift and C++ want an empty generic struct's type written, `Stack<Int>()`; Rust takes a struct of one's own, `Stack::new()`, from a later use, as it does `Vec::new()` (Dec 14 2026) | STRUCT_BLANKS.md, `Stack()`; lists.md, an empty struct waits |
+| In Rust, `fn(&Vec<i64>) -> &Vec<i64>` and `fn(&Vec<i64>) -> Vec<i64>` are two types, and a function of one does not fit the other (Dec 15 2026) | RETURNED_LISTS.md, in a function's type |
