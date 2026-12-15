@@ -22,12 +22,12 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 
 | Check | Event | Does |
 |---|---|---|
-| `commands` | PreToolUse, Bash and PowerShell | Blocks forbidden flags in a build, a heredoc with a backslash, a copy or write into /tmp or above the repo, the suite piped on, a test program after a build not joined by `&&`, a command throwing work away (`git checkout --`, `restore`, `stash`, `reset --hard`, `clean`) in a chain with others, breaks of the branch flow, a merge or push while files are uncommitted, a commit on a feature branch changing code but not `ROADMAP.md`, and one bringing code before the branch committed tests; asks before slow runs; reminds of the docs before a commit |
+| `commands` | PreToolUse, Bash and PowerShell | Blocks the plant tool or the random programs in the background, forbidden flags in a build, a heredoc with a backslash, a copy or write into /tmp or above the repo, the suite piped on, a test program after a build not joined by `&&`, a command throwing work away (`git checkout --`, `restore`, `stash`, `reset --hard`, `clean`) in a chain with others, breaks of the branch flow, a merge or push while files are uncommitted, a commit on a feature branch changing code but not `ROADMAP.md`, and one bringing code before the branch committed tests; asks before slow runs; reminds of the docs before a commit |
 | `build-files` | PreToolUse, Edit and Write | Blocks a forbidden flag written into a build file |
 | `format` | PostToolUse, Edit and Write | Formats the C++ file just written with `.clang-format` |
 | `changed-format` | PostToolUse, Bash and PowerShell | Formats the C++ files git sees changed or new, as a script's edit skips `format` |
 | `runs` | Stop | Keeps Claude's turn going while one of its runs of caracal goes |
-| `session-start` | SessionStart | Reminds Claude and the user of each mistake at 3 whose fix the user hasn't answered (`undecided_mistakes` in the docs check), so Claude asks about it |
+| `session-start` | SessionStart | Tells Claude and the user of a plant a killed run left in (`left_plants`), and reminds them of each mistake at 3 whose fix the user hasn't answered (`undecided_mistakes` in the docs check), so Claude asks about it |
 
 **Low priority** (the user's rule, Dec 6 2026, after a build on every core made the user's voice call lag): the `commands` check blocks a builder (`cmake`, `ninja`, a compiler), the compiler and its test and speed programs, and the Python scripts that build them (`update_messages.py`, `plant.py`) unless `nice` runs them; `nice -n 10` is Windows' below normal, as `tools/visible_tests.ps1` sets for itself, and the programs they start inherit it.
 
@@ -50,6 +50,8 @@ The event is read as UTF-8 with an optional byte-order mark, which a PowerShell 
 **The roadmap line** (rule 2, and Docs in `CLAUDE.md`): on a feature branch, a commit changing code (`src/`, `tests/`, `tools/`, the root build files) must change `ROADMAP.md` too, ticking or rewriting its step's line, or listing the piece it finishes. Docs-only commits and merge commits pass, and so does a commit after `sed -i … ROADMAP.md` joined to it by `&&`, as the hook runs before the line edits the file. It cannot see a split only announced in chat, which rule 2 covers: the pieces go on the roadmap before their code.
 
 **Tests first** (rule 3; the user approved, Dec 9 2026, after code came before its tests five times): on a feature branch, a commit changing `src/` or a tool's Python is refused until an earlier commit on the branch (`git diff main...HEAD`) added a test: anything in `tests/` but its `CMakeLists.txt`, or a tool's `test_*.py`. Tests in the same commit don't count, so they go in their own command first. A change no test can see (a rename, a comment) passes with `No new tests:` and the reason in its message (`NO_NEW_TESTS`). Merges and `main` pass. The hook sees the order only; that the tests were seen failing is the plants' job (`tools/plant.py`).
+
+**Plants in the foreground** (`docs/MISTAKES_FIXED.md`; the user approved, Dec 15 2026): `tools/plant.py` and `tools/random_programs.py` with the tool's `run_in_background` set are blocked (`FOREGROUND_SCRIPTS`), as both rebuild the compiler another run may use and a killed plant run leaves its bug in; three times one ran in the background. A run killed anyway, as by a session restarting, leaves the plant tool's backups in `build/plant-backup`, so the next session starts by naming the files and `plant.py --restore`.
 
 **Slow runs:** building a target named in `SLOW_TARGETS`, with Ninja, Make or `cmake --build`, asks the user. The list is empty: each slow suite is added when it arrives.
 

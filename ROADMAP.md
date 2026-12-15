@@ -188,7 +188,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
     - [x] Passed by name, unnamed, kept in a variable, the types written; the warning; lesson 9: `function-values`
 - [x] Generics: `sum[T: Adds](a: T, b: T)` and `where` (functions.md), [how](docs/architecture/generics.md): `generic-blanks`
 - [x] The last position is `last`, not `end`, which is free as a name (intervals.md): `last-for-end`
-- [ ] A mistake at count: plants and random programs refused in the background; a plant left in told: `plant-background-hooks`
+- [x] A mistake at count: plants and random programs refused in the background; a plant left in told: `plant-background-hooks`
     - [x] Tests: blocked in the background only, the hook reading the flag; the session start naming the file
 
 ### Next, in this order

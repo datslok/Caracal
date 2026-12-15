@@ -20,6 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 # where clang-format is: one home for each (CLAUDE.md rule 5).
 sys.path.insert(0, str(REPO_ROOT / "tools"))
 import docs_check  # noqa: E402
+import plant  # noqa: E402
 from format_check import clang_format, split_words_in, wants_format  # noqa: E402
 
 # A doc's facts a script can see (.claude/rules/docs.md, "Compact, never lose meaning"): backticked names, links, and
@@ -48,6 +49,8 @@ SETS_FLAGS = re.compile(r"FLAGS\w*\s*=")
 TEST_PROGRAMS = {"tests", "caracal", "compile_speed", "front_speed", "every_f32"}
 PYTHONS = {"python", "python3", "py"}
 BUILDING_SCRIPTS = ("update_messages.py", "plant.py")
+# Scripts that must never run in the background: the plant tool, and the random programs, which build the compiler.
+FOREGROUND_SCRIPTS = ("tools/plant.py", "tools/random_programs.py")
 
 # Build files whose text must not hold a forbidden flag, and the ones whose comments start with #.
 BUILD_FILE = re.compile(r"(^CMakeLists\.txt|^CMakePresets\.json|\.cmake)$")
@@ -343,6 +346,19 @@ def processes_named(name):
         if pid.strip().isdigit():
             processes.append((int(pid), command_line))
     return processes
+
+
+# Why a command line must not run in the background, or None: the plant tool rebuilds the compiler another run may
+# use, and a killed one leaves its bug in; three times (docs/MISTAKES_FIXED.md).
+def background_run(command_line, in_background):
+    if not in_background:
+        return None
+    for command in commands_run(command_line):
+        if command.program in PYTHONS and any(word.replace("\\", "/").endswith(FOREGROUND_SCRIPTS)
+                                              for word in command.words):
+            return (f"'{command.text}' runs in the foreground, with a timeout in the call; split plants over calls "
+                    f"that each fit in 10 minutes (docs/MISTAKES_FIXED.md).")
+    return None
 
 
 # Why a command line needs the user's go first, or None for a routine one.
@@ -648,9 +664,11 @@ def commit_reminders():
 # a merge or push over uncommitted files, asks before slow runs, reminds of the docs before a commit.
 def check_commands(event):
     command_line = event.get("tool_input", {}).get("command", "")
-    problem = (forbidden_flags(command_line) or untagged_run(command_line) or heredoc_backslash(command_line) or
-               backup_outside(command_line) or discarding_in_chain(command_line) or normal_priority_run(command_line) or
-               piped_suite(command_line) or tests_after_failed_build(command_line))
+    in_background = bool(event.get("tool_input", {}).get("run_in_background"))
+    problem = (background_run(command_line, in_background) or forbidden_flags(command_line) or
+               untagged_run(command_line) or heredoc_backslash(command_line) or backup_outside(command_line) or
+               discarding_in_chain(command_line) or normal_priority_run(command_line) or piped_suite(command_line) or
+               tests_after_failed_build(command_line))
     subcommands = [name for name, _ in git_subcommands(command_line)]
     if problem is None and ("commit" in subcommands or "merge" in subcommands):
         branch = git("rev-parse", "--abbrev-ref", "HEAD")
@@ -744,15 +762,32 @@ def check_runs(event):
               f"check Get-Process caracal (CLAUDE.md rule 11).")
 
 
-# The session-start check (SessionStart): mistakes at 3 whose fix still waits for the user's answer, told to Claude
+# The source files a killed plant run left planted: the plant tool's backups, there only while a plant is in.
+def left_plants(root):
+    backup = root / plant.BACKUP
+    if not backup.is_dir():
+        return []
+    return sorted(path.relative_to(backup).as_posix() for path in backup.rglob("*") if path.is_file())
+
+
+# The session-start check (SessionStart): a plant left in, and mistakes at 3 whose fix still waits for the user's
+# answer, told to Claude
 # and shown to the user, so a proposal can't sit unseen in a table (docs/MISTAKES_FIXED.md).
 def check_session_start(event):
     root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or REPO_ROOT)
+    told = []
+    planted = left_plants(root)
+    if planted:
+        told.append("A plant run was killed with a bug still in: first run 'nice -n 10 python -I tools/plant.py "
+                    "--restore', which puts back " + ", ".join(planted) + ".")
     undecided = docs_check.undecided_mistakes(root)
-    if not undecided:
+    if undecided:
+        told.append("Decision needed: mistakes at 3 with no fix decided. Ask the user about each, one at a time, as "
+                    "its own question headed 'Decision needed: mistake at 3':\n" +
+                    "\n".join(f"- {line}" for line in undecided))
+    if not told:
         return
-    text = ("Decision needed: mistakes at 3 with no fix decided. Ask the user about each, one at a time, as its own "
-            "question headed 'Decision needed: mistake at 3':\n" + "\n".join(f"- {line}" for line in undecided))
+    text = "\n\n".join(told)
     print(json.dumps({"systemMessage": text,
                       "hookSpecificOutput": {"hookEventName": "SessionStart", "additionalContext": text}}))
 

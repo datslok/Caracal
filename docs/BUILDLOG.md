@@ -256,3 +256,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - No bug found: 13,300 programs print what Python prints.
 - Planted bugs: the 2 in what a caller of a written look holds or frees were caught by 300 programs each (16 and 20 failed: correct programs refused, blocks freed twice). The 4 in interfaces' and function types' asked looks change only which errors are told; the message tests caught them, as the random programs make only correct programs.
 - The plant tool calls a failed random-programs run "CRASHED", as it looks for `FAILED` words the tool doesn't print; both were checked by hand.
+
+### `plant-background-hooks` (Dec 15 2026)
+
+- A mistake at 3: the plant tool run in the background. The user chose both fixes: the `commands` hook refuses `plant.py` and `random_programs.py` with `run_in_background` set, and the session start names a plant left in.
+- Why both: the same day a run in the foreground was killed by the session restarting and left a plant in `src/check/context.cpp`; refusing the background can't stop that, the session start's warning does.
+- The warning reads the plant tool's own backup folder (`plant.BACKUP`), there only while a plant is in, so it costs one folder check a session.
