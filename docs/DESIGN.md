@@ -113,6 +113,7 @@ Those marked † come from an outside review of the roadmap, each researched at 
 
 - *A type's own cleanup:* how it is written ([memory](design/memory.md) decides when it runs)
 - *Projects:* a project's settings file: its name and format
+- *Projects:* how a project, and a script of one file, says which Caracal version it is written for ([research](research/LANGUAGE_VERSIONS.md))
 - *Projects:* a warning for a public function in a project without `-> T`, like those for `raises` and parameter types, so a reader sees what comes out
 - *`private`:* whether a struct with a private field can be built from another file, and whether printing shows it ([research](research/STRUCTS.md))
 - *The formatter,* which writes these:
@@ -138,3 +139,4 @@ Those marked † come from an outside review of the roadmap, each researched at 
 - *Dictionaries:* whether every struct hashes by itself, as it compares and prints ([research](research/STRUCTS.md))
 - *Units of measure:* new units, units in parameter types, angles ([numbers](design/numbers.md))
 - *One source for CPU and GPU:* the GPU call's spelling ([building](design/building.md))
+- *Before the first public release:* whether the compiler keeps compiling old versions, or only converts them ([research](research/LANGUAGE_VERSIONS.md))

@@ -680,6 +680,7 @@ Milestone: a project of several files whose tests pass with `caracal test`.
 - [ ] `try` and `raises`, `import`, `test` blocks, scripts against projects
     - [ ] An error travelling up is a way out too: a `mut` list moved out must be back by then (parameters.md)
     - [ ] Decide first: a project's settings file, its name and format (modules.md)
+    - [ ] Decide: how a project, and a script of one file, says which Caracal version it is written for
     - [ ] Decide: a warning for a public function without `-> T` in a project
 - [ ] `private`, with its open questions (STRUCTS.md); a private field implements nothing (interfaces.md)
 - [ ] `assert`, stopping with the call stack (errors.md, tests.md)
@@ -690,6 +691,7 @@ Milestone: a project of several files whose tests pass with `caracal test`.
     - [ ] Decide first: whether `:=`, `=` or a comma may end a line that goes on (lines.md)
     - [ ] Decide first: `√x` without brackets (names.md)
     - [ ] Decide first: whether "needs brackets" shows the user's own code or letters (syntax.md)
+- [ ] `caracal fix`: applies the messages' `sure` fixes to the files, lists the rest ([LANGUAGE_VERSIONS.md](docs/research/LANGUAGE_VERSIONS.md))
 - [ ] Debug files, DWARF or PDB, to step through Caracal lines in a debugger (building.md, errors.md)
 - [ ] Basic editor support: highlighting, `\theta` + Tab
 - [ ] Compile time as a timeline file for the browser, LLVM's own profiler ([COMPILE_TIME.md](docs/research/COMPILE_TIME.md))
@@ -753,4 +755,6 @@ Milestone: one program runs on Windows and Linux, and as a ClowderOS app.
 - Our own correctly rounded `pow`, `sin`, `cos`, `exp`, `log`, swapped in once equal to LLVM libc's bit for bit, and as fast; `x^k` exact past 2⁵³ too (powers.md)
 - A `writing-caracal` skill for deeper detail than the cheat sheet, once the language needs it (the user's idea)
 - Our own back end, only if a fast linker and LLVM's quickest mode aren't fast enough (Zig and Odin: years of work)
+- Before the first public release, decide: the compiler keeps compiling old versions, or only converts them
+- From that release on, `caracal migrate`: old programs rewritten for a new version ([LANGUAGE_VERSIONS.md](docs/research/LANGUAGE_VERSIONS.md))
 - A licence, once Caracal is usable; none until then (the user's choice, Dec 1 2026)
