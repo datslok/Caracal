@@ -199,7 +199,7 @@ How a struct fits one, what an interface may ask for, and what a function taking
 
 ```
 save(thing, file) :=
-    for field in fieldsOf(thing):
+    for field in fieldsOf(thing) do
         file.write(field.name, field.value)
 
 save(settings, file)      # works for any struct

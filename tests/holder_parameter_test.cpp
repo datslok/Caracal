@@ -15,17 +15,17 @@ const std::string ship = R"(Ship := struct
 
     total(self, more: i64 = 0) :=
         sum := self.id + more
-        for p in self.points: sum += p
+        for p in self.points do sum += p
         return sum
     add(self: mut, n: i64) -> i64 :=
         self.points.append(n)
         return len(self.points)
     join(self: mut, other: Ship) :=
-        for p in other.points: self.points.append(p)
+        for p in other.points do self.points.append(p)
 
 size(ship: Ship) := len(ship.points)
 grow(ship: mut Ship, n: i64) :=
-    for i in 1 .. n: ship.points.append(i)
+    for i in 1 .. n do ship.points.append(i)
 )";
 
 } // namespace
@@ -39,7 +39,7 @@ print(size(s), name(s), s.total(), s.total(5), s)
 print(size(Ship(3, [1, 2, 3])), Ship(3, [4]).total(), both(s, s))
 fleet := [Ship(4, [5]), Ship(6)]
 print(size(fleet[0]), fleet[last].total(), both(fleet[0], fleet[0]))
-for each in fleet: print(name(each), each.total())
+for each in fleet do print(name(each), each.total())
 first := fleet[0]
 print(size(first), first.total())
 print(size(if len(fleet) > 5 then fleet[0] else fleet[1]), (if s.id == 1 then s else Ship(8)).total())
@@ -65,7 +65,7 @@ fleet := [Ship(4, [5]), Ship(6)]
 grow(fleet[1], 2)
 fleet[1].join(fleet[0])
 fleet[0].join(s.copy())
-for each in mut fleet: each.add(9)
+for each in mut fleet do each.add(9)
 last2 := mut fleet[last]
 last2.add(7)
 grow(last2, 1)
@@ -160,7 +160,7 @@ TEST(anyFunctionMayTakeAStructHoldingAList) {
     push(self: mut, n: i64) := self.rows.append(n)
     sum(self) -> i64 :=
         total := 0
-        for row in self.rows: total += row
+        for row in self.rows do total += row
         return total
 Base := struct
     points: List[i64]
@@ -180,7 +180,7 @@ tagOf[T](s: Stack[T]) := s.tag
 change(s: mut Stack) := s.push(9)
 larger(a, b) := if a.sum() > b.sum() then 1 else 2
 fillDown(s: mut Stack[f64], n: i64) -> i64 :=
-    if n == 0: return s.sum()
+    if n == 0 then return s.sum()
     s.push(n)
     return fillDown(s, n - 1)
 sumDown(s: Stack[f64], n: i64) -> i64 := if n == 0 then s.sum() else sumDown(s, n - 1)

@@ -133,8 +133,8 @@ m := Mixed(255, 1 / 3, 1 < 2, (4, 5), 1 .. 3)
 print(m.small, m.third, m.up, m.pair)
 m.pair.high += 1
 print(m.pair.high, 2 in m.span)
-for i in m.span: print(i)
-if m.up: print(m.pair[0])
+for i in m.span do print(i)
+if m.up then print(m.pair[0])
 )");
     CHECK_EQUAL(run.output, "255 0.33333334 true (low := 4, high := 5)\n6 true\n1\n2\n3\n4\n");
 }

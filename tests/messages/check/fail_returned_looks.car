@@ -60,7 +60,7 @@ rows.append(if len(monday) > 1 then orZero(tuesday) else [1.0])
 
 # Changed and looked at by one call.
 addAll(xs: mut List[f64], more: List[f64]) :=
-    for x in more: xs.append(x)
+    for x in more do xs.append(x)
 # message at 16: mut-overlap: `addAll` changes `xs` and looks at `more`, but here `longest(monday, tuesday)` may be `monday` (24)
 # help: to look at it as it is before the call, copy it: `longest(monday, tuesday).copy()`
 # fix maybe: 40 (0) ".copy()"
@@ -69,9 +69,9 @@ addAll(monday, longest(monday, tuesday))
 # help: to look at it as it is before the call, copy it: `orZero(tuesday).copy()`
 # fix maybe: 32 (0) ".copy()"
 addAll(tuesday, orZero(tuesday))
-# message at 36: resized-in-loop: `monday` can't change size while the loop on line 32 runs over `longest(monday, tuesday)` (16)
+# message at 38: resized-in-loop: `monday` can't change size while the loop on line 32 runs over `longest(monday, tuesday)` (16)
 # help: add the new elements to another list, and append them after the loop
-for x in longest(monday, tuesday): monday.append(x)
+for x in longest(monday, tuesday) do monday.append(x)
 
 # A written type gives a list of the caller's own.
 # message at 39: moved-out-of-list: `a` is already the caller's, but `-> List[f64]` says `doubled` gives a list of the caller's own to change (1)
@@ -89,7 +89,7 @@ tripled(a: List[f64], b: List[f64]) -> List[f64] := longest(a, b)
 
 # Called before the function says which it gives back.
 late(a: List[f64], b: List[f64], n: i64) :=
-    if n == 0: return a
+    if n == 0 then return a
     # message at 13: recursion-needs-return-type: `late` may give back its `b`, which no `return` had said yet at this call (17)
     # help: copy what it gives: `late(b, a, n - 1).copy()`
     # fix maybe: 30 (0) ".copy()"
@@ -98,10 +98,10 @@ late(a: List[f64], b: List[f64], n: i64) :=
     return b
 # Through another function too.
 isEven(a: List[f64], b: List[f64], n: i64) :=
-    if n == 0: return a
+    if n == 0 then return a
     return isOdd(a, b, n - 1)
 isOdd(a: List[f64], b: List[f64], n: i64) :=
-    if n == 0: return b
+    if n == 0 then return b
     # message at 12: recursion-needs-return-type: `isEven` may give back its `b`, which no `return` had said yet at this call (19)
     # help: copy what it gives: `isEven(a, b, n - 1).copy()`
     # fix maybe: 31 (0) ".copy()"

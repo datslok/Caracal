@@ -2,7 +2,7 @@
 
 #include <format>
 
-// `if c then a else b` (docs/design/syntax.md): its three parts are read in the order they run, and the instructions
+// `if c then a else b` (docs/design/choices.md): its three parts are read in the order they run, and the instructions
 // between them are emitted as the walk reaches the next part.
 
 namespace check {
@@ -63,8 +63,12 @@ void BodyChecker::startChoice(OpenChoice& open) {
 void BodyChecker::endFirstValue() {
     // Off the stack, so nothing in the second value reads it there, where it may not have run.
     const Operand first = asValue(pop());
-    const ChoiceForm form = formOfChoice(first);
-    if (form == ChoiceForm::named) {
+    const ChoiceForm form = first.kind == OperandKind::nothing && !openChoices.back().nodes.isNamed
+                                ? ChoiceForm::nothing
+                                : formOfChoice(first);
+    if (form == ChoiceForm::nothing) {
+        startBranches(openChoices.back(), form);
+    } else if (form == ChoiceForm::named) {
         for (OpenChoice& around : openChoices) {
             if (around.nodes.isNamed && around.form == ChoiceForm::value) {
                 startBranches(around, form);
@@ -91,7 +95,26 @@ void BodyChecker::endFirstValue() {
         lookAtChosen(open, *open.first);
         emit({.op = Op::elseStart});
         return;
+    case ChoiceForm::nothing:
+        emit({.op = Op::elseStart});
+        return;
     }
+}
+
+// Two calls giving nothing give nothing (the user's choice, docs/design/choices.md); a value beside one is a mistake.
+Operand BodyChecker::endNothingChoice(const OpenChoice& open, const Operand& second, std::uint32_t node,
+                                      base::Span span) {
+    emit({.op = Op::ifEnd});
+    if (open.brokenCondition) {
+        return Operand::broken(*open.brokenCondition, span);
+    }
+    if (second.kind == OperandKind::nothing) {
+        return {.kind = OperandKind::nothing, .span = span};
+    }
+    if (const std::expected<void, ErrorCause> fine = isValue(second); !fine) {
+        return Operand::broken(fine.error(), span);
+    }
+    return Operand::broken(reportSidesDiffer(*open.first, second, node), span);
 }
 
 // Both values are known: each is turned into the type they share, in its own branch.
@@ -102,6 +125,9 @@ Operand BodyChecker::endChoice(std::uint32_t node) {
     const base::Span span = joined(context.nodeSpan(node), second.span);
     if (open.form == ChoiceForm::named) {
         return endNamedChoice(open, second, span);
+    }
+    if (open.form == ChoiceForm::nothing) {
+        return endNothingChoice(open, second, node, span);
     }
     const std::optional<base::Position> mutAt = open.nodes.firstMut ? open.nodes.firstMut : open.nodes.secondMut;
     if (mutAt && !open.nodes.isNamed) {
@@ -119,6 +145,10 @@ Operand BodyChecker::endChoice(std::uint32_t node) {
     // Nothing is built after a mistake, so the branches may stay open.
     if (open.brokenCondition) {
         return Operand::broken(*open.brokenCondition, span);
+    }
+    if (second.kind == OperandKind::nothing) {
+        const std::expected<void, ErrorCause> fine = isValue(first);
+        return Operand::broken(fine ? reportSidesDiffer(first, second, node) : fine.error(), span);
     }
     // Both are checked, so each mistake is told; the first one's cause is the choice's.
     std::optional<ErrorCause> broken;

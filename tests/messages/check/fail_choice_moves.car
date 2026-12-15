@@ -32,7 +32,7 @@ p := if many then mut e[0] else mut longest[0]
 longest.append(1)
 p += 1
 f := [1.5]
-for n in 0 ..< 2:
+for n in 0 ..< 2 do
     # message at 29: used-after-move: `f` was moved to `taken` on line 23, in an earlier round of the loop (1)
     # help: to keep both, copy it on line 23: `taken := f.copy()`
     # fix maybe: 30 (0) ".copy()"

@@ -87,7 +87,7 @@ i64 := struct
 # message at 9: mismatched-types: only a tuple unpacks into several names, but this is a Vec2 (1)
 x, y := v
 # message at 10: not-built-yet: so far a `for` loop runs over an interval or a range, such as `0 ..< n` (1)
-for i in v: print(i)
+for i in v do print(i)
 # message at 17: not-constant: a const is worked out from numbers and other consts, but this calls `Vec2` (10)
 const origin := Vec2(0, 0)
 
@@ -158,7 +158,7 @@ Sharing := struct
     # help: rename one of them
     other: f64 = level
 print(Sharing())
-if true:
+if true then
     # message at 5: not-built-yet: a struct inside a block isn't built yet (5)
     Inner := struct
         x: f64

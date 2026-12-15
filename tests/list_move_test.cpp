@@ -67,27 +67,27 @@ print(h)
 TEST(aListMovedInABranchIsFreedOnce) {
     CHECK_EQUAL(cleanOutput("listMoveBranch", R"(f(n: i64) :=
     a := [n, 2]
-    if n > 1:
+    if n > 1 then
         b := a
         print(b)
-        if n > 2:
+        if n > 2 then
             return
-    elif n == 1:
+    elif n == 1 then
         print(a[0])
     print(7)
 g(n: i64) :=
     a := [n]
-    if n > 1:
+    if n > 1 then
         kept := a
-    else:
+    else
         kept := a.copy()
         a.append(5)
         print(a)
     kept.append(6)
     print(kept)
-for n in 0 .. 3:
+for n in 0 .. 3 do
     f(n)
-for n in 1 .. 2:
+for n in 1 .. 2 do
     g(n)
 )"),
                 "7\n1\n7\n[2, 2]\n7\n[3, 2]\n[1, 5]\n[1, 6]\n[2, 6]\n");
@@ -95,15 +95,15 @@ for n in 1 .. 2:
 
 // One made in the round is moved in every round; one from outside may be moved where the loop then ends.
 TEST(aListMovedInALoopIsFreedOnce) {
-    CHECK_EQUAL(cleanOutput("listMoveLoop", R"(for i in 1 .. 3:
+    CHECK_EQUAL(cleanOutput("listMoveLoop", R"(for i in 1 .. 3 do
     row := [i, i * 2]
     kept := row
     kept.append(0)
     print(kept)
 f(stop: i64) :=
     a := [1, 2]
-    for i in 0 ..< 3:
-        if i == stop:
+    for i in 0 ..< 3 do
+        if i == stop then
             b := a
             print(b)
             break
@@ -114,7 +114,7 @@ f(1)
 f(9)
 g() -> i64 :=
     a := [4, 5]
-    for i in 0 ..< 3:
+    for i in 0 ..< 3 do
         b := a
         return b[1]
     return 0
@@ -139,7 +139,7 @@ more := empty.copy()
 more.append(1)
 print(empty, more)
 print([1, 2].copy(), len(a.copy()), a.copy()[1])
-for x in a.copy():
+for x in a.copy() do
     a.append(x)
 print(a)
 flags := [true, false].copy()
@@ -151,7 +151,7 @@ print(balls[1].x, others[1].x, others[0].mass)
 waiting := [1, 2]
 print(waiting.copy())
 long := []
-for i in 0 ..< 1000:
+for i in 0 ..< 1000 do
     long.append(i)
 longer := long.copy()
 long[999] = 0

@@ -100,14 +100,14 @@ std::vector<std::string> debugSectionsOf(const std::filesystem::path& executable
     return names;
 }
 
-// Calls at known places: `fib(n - 1)` at 3:12, `fib(n - 2)` at 3:25, `grow` at 7:32, `fib(i)` at 7:37, `step` at 9:7.
+// Calls at known places: `fib(n - 1)` at 3:12, `fib(n - 2)` at 3:25, `grow` at 7:34, `fib(i)` at 7:39, `step` at 9:7.
 const std::string callingProgram = R"(fib(n: i64) -> i64 :=
-    if n < 2: return n
+    if n < 2 then return n
     return fib(n - 1) + fib(n - 2)
 grow(x: i64) := x * 1000000007
 step(n: i64) -> i64 :=
     total := 0
-    for i in 0 ..< n: total += grow(fib(i))
+    for i in 0 ..< n do total += grow(fib(i))
     return total
 print(step(10))
 )";
@@ -120,7 +120,7 @@ TEST(everyCallHasItsPlaceInTheLineTables) {
     const LineTables tables = lineTablesOf(built.executable.parent_path() / "program.obj");
     REQUIRE(tables.found);
     for (const LineColumn& call :
-         {LineColumn{3, 12}, LineColumn{3, 25}, LineColumn{7, 32}, LineColumn{7, 37}, LineColumn{9, 7}}) {
+         {LineColumn{3, 12}, LineColumn{3, 25}, LineColumn{7, 34}, LineColumn{7, 39}, LineColumn{9, 7}}) {
         CHECK(tables.rows.contains(call));
     }
     // The script's lines have no name: what the stack calls them is stack-print's question.
@@ -134,7 +134,7 @@ TEST(anInlinedCallKeepsItsPlace) {
     REQUIRE_EQUAL(built.messages, std::vector<std::string>{});
     const LineTables tables = lineTablesOf(built.executable.parent_path() / "program.obj");
     REQUIRE(tables.found);
-    CHECK(tables.inlinedCalls.contains(InlinedCall{"grow", 7, 32}));
+    CHECK(tables.inlinedCalls.contains(InlinedCall{"grow", 7, 34}));
 }
 
 // lld leaves the line tables out of the program unless asked: the program carries only the table made from them.

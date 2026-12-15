@@ -92,7 +92,7 @@ TEST(aReplacedListIsFreedAfterItsOwnLastUse) {
     // Written before it is read in each round, so no round needs the last one's.
     CHECK_EQUAL(frees(R"(f(x: f64) :=
     row := [x]
-    for i in 0 ..< 3:
+    for i in 0 ..< 3 do
         row = [x]
         print(row[0])
     print(7)
@@ -103,7 +103,7 @@ f(1)
     // Read before it is written, so each round frees the last one's, and the end the newest.
     CHECK_EQUAL(frees(R"(f(x: f64) :=
     row := [x]
-    for i in 0 ..< 3:
+    for i in 0 ..< 3 do
         print(row[0])
         row = [x]
     print(7)
@@ -116,9 +116,9 @@ f(1)
 TEST(aBranchThatNeverUsesAListFreesItAtItsStart) {
     CHECK_EQUAL(frees(R"(f(windy: bool) :=
     xs := [1.5]
-    if windy:
+    if windy then
         print(xs[0])
-    else:
+    else
         print(7)
     print(8)
 f(true)
@@ -127,7 +127,7 @@ f(true)
                 (Lines{"7: listElement f64 %5 | L1", "9: elseStart | L1"}));
     CHECK_EQUAL(frees(R"(f(windy: bool) :=
     xs := [1.5]
-    if windy:
+    if windy then
         print(xs[0])
     print(8)
 f(true)
@@ -155,20 +155,20 @@ f(true)
 
 TEST(aLoopFreesAListFromOutsideAfterItsLastRound) {
     CHECK_EQUAL(frees(R"(xs := [1.5]
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     print(xs[0])
 print(7)
 )"),
                 (Lines{"11: loopEnd | L0"}));
     // Made inside, it is freed every round.
-    CHECK_EQUAL(frees(R"(for i in 0 ..< 3:
+    CHECK_EQUAL(frees(R"(for i in 0 ..< 3 do
     xs := [1.5]
     print(xs[0])
 print(7)
 )"),
                 (Lines{"9: listElement f64 %7 | L1"}));
     // Looped over with no name.
-    CHECK_EQUAL(frees(R"(for x in [1.5, 2.5]:
+    CHECK_EQUAL(frees(R"(for x in [1.5, 2.5] do
     print(x)
 print(7)
 )"),
@@ -178,11 +178,11 @@ print(7)
 TEST(leavingEarlyFreesWhatIsLeft) {
     CHECK_EQUAL(frees(R"(f(n: i64) -> f64 :=
     xs := [1.5]
-    for i in 0 ..< n:
+    for i in 0 ..< n do
         ys := [2.5]
-        if i == 3:
+        if i == 3 then
             break
-        if i == 4:
+        if i == 4 then
             return 0.5
         print(ys[0])
     return xs[0]
@@ -197,7 +197,7 @@ print(f(1))
 TEST(aLoopThatAlwaysReturnsFreesWhatComesAfterIt) {
     const std::string source = R"(f(n: i64) -> f64 :=
     xs := [1.5]
-    while n > 0:
+    while n > 0 do
         return 0.5
     return xs[0]
 print(f(1), f(0))
@@ -211,13 +211,13 @@ TEST(everyPathFreesItsListsOnce) {
     CHECK_EQUAL(cleanOutput("freeBranches", R"(f(windy: bool) -> f64 :=
     xs := [1.5, 2.5]
     unused := [9.5]
-    if windy:
+    if windy then
         ys := [xs[0], 4.0]
         return ys[1]
-    elif xs[1] > 100:
+    elif xs[1] > 100 then
         return 0.0
     both := [1, 2]
-    if len(both) == 2:
+    if len(both) == 2 then
         print(both[1])
     print(windy or xs[1] > 2)
     print(if not windy then xs[0] else 3.5)
@@ -230,9 +230,9 @@ g(a: bool) :=
 g(true)
 g(false)
 h(a: bool) :=
-    if a:
+    if a then
         xs := [1, 2]
-    else:
+    else
         xs := [3, 4, 5]
     print(len(xs))
 h(true)
@@ -245,42 +245,42 @@ TEST(everyLoopFreesItsListsOnce) {
     CHECK_EQUAL(cleanOutput("freeLoops", R"(find(wanted: f64) -> i64 :=
     heights := [1.5, 2.5, 4.0]
     place := 0
-    for h in heights:
+    for h in heights do
         pair := [h, wanted]
-        if pair[0] == pair[1]:
+        if pair[0] == pair[1] then
             return place
-        for x in [1, 2, 3]:
-            if x == 2: continue
-            if x == 3: break
+        for x in [1, 2, 3] do
+            if x == 2 then continue
+            if x == 3 then break
             place += x
     return -len(heights)
 print(find(1.5), find(4.0), find(7.0))
 xs := [0]
 n := 0
-while len(xs) < 50:
+while len(xs) < 50 do
     xs.append(n)
     row := []
-    for k in 0 ..< 20:
+    for k in 0 ..< 20 do
         row.append(k * 0.5)
     n += 1
-    if n % 2 == 0: continue
-    if n > 30: break
-    if n == 1: print(row[last])
+    if n % 2 == 0 then continue
+    if n > 30 then break
+    if n == 1 then print(row[last])
 print(xs[last])
-for a in [1, 2]:
-    for b in [10, 20]:
-        if b == 20: break
+for a in [1, 2] do
+    for b in [10, 20] do
+        if b == 20 then break
         print(a + b)
 none := []
 none.append(1)
 none.clear()
 none.shrinkToFit()
 again := [1.5]
-for i in 0 ..< 100: again.append(i)
+for i in 0 ..< 100 do again.append(i)
 print(again[100])
-while true:
+while true do
     inner := [5]
-    if inner[0] == 5: break
+    if inner[0] == 5 then break
 )"),
                 "0 2 -3\n9.5\n30\n11\n12\n99.0\n");
 }
@@ -288,7 +288,7 @@ while true:
 // A list freed early gives its memory to the next one, and what was read from it stays.
 TEST(whatWasReadFromAFreedListStays) {
     CHECK_EQUAL(cleanOutput("freeReuse", R"(total := 0.0
-for i in 0 ..< 10000:
+for i in 0 ..< 10000 do
     a := [i -> f64, 1.5]
     x := a[0]
     b := [7.5, 8.5]
@@ -301,9 +301,9 @@ print(total)
 // A list made in one branch is freed once, after the `if`; the other branch leaves it empty, and only that one.
 TEST(aListMadeInOneBranchIsLeftEmptyInTheOther) {
     CHECK_EQUAL(frees(R"(grid := [[1.5]]
-if len(grid) > 1:
+if len(grid) > 1 then
     row := grid[0]
-else:
+else
     row := [2.5]
 print(row)
 )"),
@@ -318,7 +318,7 @@ TEST(aListOnlyOneSideOfAChoiceMakesIsFreed) {
     c: f64
 
 kept := Big(1, 2, 3)
-for n in 0 ..< 3:
+for n in 0 ..< 3 do
     print(if n % 2 == 0 then [Big(n -> f64, 5, 6)][0] else kept)
     print(if n % 2 == 0 then kept else [Big(n -> f64, 5, 6)][0])
     big := if n == 1 then [Big(n -> f64, 7, 8)][0] else [Big(n -> f64, 9, 10)][0]
@@ -338,25 +338,25 @@ Big(a = 2.0, b = 9.0, c = 10.0)
 
 // The branches of nested `if`s name one variable, whichever of them holds the inner `if`.
 TEST(aListNamedInNestedIfsIsFreedOnce) {
-    CHECK_EQUAL(cleanOutput("freeNestedIfs", R"(for n in 0 ..< 5:
-    if n == 0:
+    CHECK_EQUAL(cleanOutput("freeNestedIfs", R"(for n in 0 ..< 5 do
+    if n == 0 then
         row := [1.5]
-    else:
-        if n == 1:
+    else
+        if n == 1 then
             row := [2.5]
-        else:
-            if n == 2:
+        else
+            if n == 2 then
                 row := [3.5]
-            else:
+            else
                 row := [4.5]
     row.append(9)
     moved := row
-    if n < 3:
-        if n < 2:
+    if n < 3 then
+        if n < 2 then
             row = [5.5]
-        else:
+        else
             row = moved.copy()
-    else:
+    else
         row = [6.5]
     print(n, moved, row)
 )"),
@@ -370,7 +370,7 @@ TEST(aListNamedInNestedIfsIsFreedOnce) {
 
 // A plain heap frees them too, and a program built without freeing runs the same until its report.
 TEST(freeingChangesNoOutput) {
-    const std::string source = "xs := [1.5]\nfor i in 0 ..< 100: xs.append(i)\nprint(xs[last])\n";
+    const std::string source = "xs := [1.5]\nfor i in 0 ..< 100 do xs.append(i)\nprint(xs[last])\n";
     pipeline::Settings plain;
     plain.lower.checkedHeap = false;
     const ProgramRun unchecked = buildAndRun("freePlainHeap", source, {}, plain);

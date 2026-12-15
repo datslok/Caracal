@@ -17,5 +17,5 @@ smaller := small // 3 + (small % 3)
 inc(x: u8) -> u8 := x + 1
 scale(x: f32) -> f32 := x * 2.5
 print(inc(byte))
-if next < 200:
+if next < 200 then
     print(next)

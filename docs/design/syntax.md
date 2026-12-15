@@ -50,9 +50,9 @@ velocty = velocity + acceleration * dt   # error: velocty doesn't exist
 - **But a name defined in every branch** of an `if`/`else` or `attempt`/`except`, with the same type, lives on after the block. Defined in only some branches, it's an error to use it afterwards.
 
   ```
-  if fast:
+  if fast then
       dt := 1 / 240
-  else:
+  else
       dt := 1 / 60
   step(world, dt)          # fine: both branches defined dt
   ```
@@ -115,8 +115,8 @@ fall(t: f32) -> f32 :=
 ```
 y := a + b * c         # fine: * first
 z := -x^2              # fine: -(x^2), as in maths
-if a and b or c:       # error: add brackets: (a and b) or c, or a and (b or c)
-if (a and b) or c:     # fine
+if a and b or c then       # error: add brackets: (a and b) or c, or a and (b or c)
+if (a and b) or c then     # fine
 ```
 
 - **Well-known:** maths order, comparisons below arithmetic, `not`, `and`, `or` below those; the exact table is written with the parser ([precedence research](../research/PRECEDENCE.md)).
@@ -146,19 +146,7 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 `=>` is looser than all of them: everything after it is the function's ([functions as values](function-values.md)); after an operator or `else`, an unnamed function needs brackets. `@` joins the table in the phase that builds it.
 
 - **Rule (the user's, Dec 4 2026): `->` sits below arithmetic and above comparisons, and an operator after its type needs brackets.** `a + b -> f64` converts the sum; `speed -> f64 < limit` compares the converted value; `i -> f64 * dt` is an error offering `(i -> f64) * dt`. **Why:** `a + b -> f64 * 2` could be read two ways, and Caracal writes such lines so only one is left; Swift's `as` sits in the same place, while Rust's `as`, tighter than `*`, makes `a * b as f64` convert only `b`, a known trap ([research](../research/PRECEDENCE.md)).
-- **Rule (the user's, Dec 13 2026): choosing a value on one line asks the question first, as the long `if` does:** `fans := if hot then 2 else 0`. Python's `2 if hot else 0` is an error showing this order. **Why:** an `if`'s order shouldn't change with how many lines it takes, and the line is read in the order it runs. Against it: people and agents know Python's order, and `then` is a keyword, so no name. Weighed: Python's order, used until then but never put to the user, the value first as in a piecewise function on paper ([research](../research/CONDITIONAL_VALUES.md)).
-- **Rule (the user's, Dec 8 2026; narrowed Dec 13): in `if c then a else b`, a sum, a product or similar after `else` needs brackets,** and so does the whole choice after an operator. `if lost then 0 else score + 10` is an error offering `if lost then 0 else (score + 10)` or `(if lost then 0 else score) + 10`; `10 + if won then 5 else 0` offers `10 + (if won then 5 else 0)`. The condition needs none, nor do `if x < 0 then -x else x` and `if x > 0 then x^2 else 0`. **After `then` none are needed (the user's choice, Dec 13 2026):** `if won then 10 + bonus else 0`, as it can't mean two things, only reads slightly less easily. Weighed: brackets there too, both sides by one rule. **Why:** in Python's order, then Caracal's too, `10 + bonus if won else 0` gives 0 when you lose, where many expect 10, a known trap ([research](../research/CONDITIONAL_VALUES.md)). Weighed: none needed, `if n % 2 == 0 then n // 2 else 3 * n + 1`; allowing it later breaks no program.
-- **Rule (the user's, Dec 8 2026): several `if c then a else b` in a row need no brackets, but best practice is brackets or several lines.** `if x > 0 then 1 else if x == 0 then 0 else -1` is `if x > 0 then 1 else (if x == 0 then 0 else -1)`: the first true condition wins, as with `elif`. One inside the condition or the first value needs brackets. Docs and lessons write the best practice:
-
-  ```
-  sign(x) :=
-      if x > 0 then 1
-      else if x == 0 then 0
-      else -1
-  ```
-
-  **Why:** the natural reading is the one you get, and on several lines it looks like a piecewise function on paper; Python, Mojo and Julia group it so ([research](../research/CONDITIONAL_VALUES.md)). Weighed: brackets always, the grouping seen, but they pile up with each case.
-- **Rule (the user's, Dec 8 2026): in `if c then a else b`, a whole number beside a decimal becomes that decimal's type:** with `n := 3`, `if ready then n else 0.5` is `3.0` or `0.5`; an `f32` beside an `f64` stays an error. Only the chosen side is worked out, so `if n != 0 then (1 // n) else 0` is safe. **Why:** as in `n + 0.5`, converting is the only sensible thing to do ([numbers](numbers.md)). As built (Claude's choice, following "a written number takes the type it meets"): two written numbers do so together, `x: u8 = if won then 1 else 0`; two written tuples or intervals take the type they have alone. Weighed: an error until `n -> f64` is written, the conversion seen, as two `return`s of different types ask.
+- **Choosing a value, `if c then a else b`:** the question first, brackets after `else`, several in a row, numbers of two types, and sides giving nothing: [choices](choices.md).
 - **Why (the user's):** as in maths, an expression with two possible readings is always written so only one is left. Python's single ladder answers every mix, but nobody remembers the rare ones, and a misread line in a simulation gives a plausible wrong number with no warning.
 
 ## Comparisons chain one way
@@ -166,10 +154,10 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 **Rule (the user's, Dec 1 2026): comparisons chain as in Python, but only when they all point the same way.**
 
 ```
-if 0 < x ≤ 1:          # x in (0, 1]: 0 < x and x ≤ 1
-if xMin ≤ x < xMax:    # fine
-if a == b == c:        # fine: all equal
-if a < b > c:          # error: the comparisons point opposite ways; write a < b and b > c
+if 0 < x ≤ 1 then          # x in (0, 1]: 0 < x and x ≤ 1
+if xMin ≤ x < xMax then    # fine
+if a == b == c then        # fine: all equal
+if a < b > c then          # error: the comparisons point opposite ways; write a < b and b > c
 ```
 
 - **A chain is all `<` and `≤`, all `>` and `≥`, or all `==`;** anything else is an error with that hint. Each middle value is worked out once, as in Python.

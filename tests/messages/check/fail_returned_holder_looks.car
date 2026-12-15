@@ -72,7 +72,7 @@ either(x: Ship, y: Ship) -> Ship := slower(x, y)
 
 # Called before the function says which it gives back.
 late(x: Ship, y: Ship, n: i64) :=
-    if n == 0: return x
+    if n == 0 then return x
     # message at 13: recursion-needs-return-type: `late` may give back its `y`, which no `return` had said yet at this call (17)
     # help: copy what it gives: `late(y, x, n - 1).copy()`
     # fix maybe: 30 (0) ".copy()"

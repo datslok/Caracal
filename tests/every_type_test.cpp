@@ -343,7 +343,7 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
         isNumber(value) && !isUnsigned(value.type) ? Answer(shown(-value.number, ownType)) : std::nullopt);
     add(std::format("print(wrap({}))\n", value.code), cases[cases.size() - 3].answer);
     add(std::format("print(not {})\n", value.code), isBool ? Answer("false") : std::nullopt);
-    add(std::format("if {}: print(1)\n", value.code), isBool ? Answer("1") : std::nullopt);
+    add(std::format("if {} then print(1)\n", value.code), isBool ? Answer("1") : std::nullopt);
     add(std::format("print({}[0])\n", value.code), value.sort == Sort::tuple ? Answer("1") : std::nullopt);
 
     // Fitting an interface asking for an operator, exactly where the operator itself gives that type.
@@ -369,7 +369,7 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
 
     const bool loops = value.sort == Sort::range || (value.sort == Sort::interval && value.type != "Interval[f64]");
     const std::size_t id = cases.size();
-    add(std::format("x{0} := 0\nfor _ in {1}: x{0} += 1\nprint(x{0})\n", id, value.code),
+    add(std::format("x{0} := 0\nfor _ in {1} do x{0} += 1\nprint(x{0})\n", id, value.code),
         loops ? Answer(value.sort == Sort::range ? "3" : "6") : std::nullopt);
 
     const std::string decimalType = value.type == "f32" ? "f32" : "f64";

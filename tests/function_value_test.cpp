@@ -60,7 +60,7 @@ print(scale(1.0), k)
 same(f) := f
 first := same(() => 0)
 total := 0
-for i in 1 .. 3:
+for i in 1 .. 3 do
     add := x => x + i
     total = add(total) * 10
 print(total, first())
@@ -129,7 +129,7 @@ TEST(functionValueWithAWrittenType) {
     const ProgramRun run = buildAndRun("functionValueTyped", R"(integrate(f: f64 -> f64, a: f64, b: f64, steps: i64) :=
     dx := (b - a) / steps
     total := 0.0
-    for i in 0 ..< steps:
+    for i in 0 ..< steps do
         total += f(a + (i + 0.5) * dx) * dx
     return total
 square(x) := x^2

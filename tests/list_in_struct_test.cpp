@@ -82,10 +82,10 @@ print(ship.points, len(ship.points), ship.points[last], ship.id)
 ship.points.reserve(100)
 ship.points.shrinkToFit()
 total := 0.0
-for point in ship.points:
+for point in ship.points do
     total += point
 print(total)
-for point in mut ship.points:
+for point in mut ship.points do
     point *= 2
 print(ship.points)
 ship.points = [1, 2]
@@ -166,16 +166,16 @@ b, c = c, b
 print(b, c)
 f(n: i64) :=
     ship := Mesh(n, [n -> f64])
-    if n > 1:
+    if n > 1 then
         kept := ship
         print(kept)
-        if n > 2:
+        if n > 2 then
             return
     print(n)
-for n in 1 .. 3:
+for n in 1 .. 3 do
     f(n)
 before := Two([1.5], [1])
-for n in 1 .. 3:
+for n in 1 .. 3 do
     after := Two([n -> f64], before.high.copy())
     after.high.append(n)
     before = after
@@ -243,15 +243,15 @@ print(holder)
 g(n: i64) :=
     ship := Mesh(n, [n -> f64])
     kept := [[0.5]]
-    if n > 1:
+    if n > 1 then
         kept.append(ship.points)
-    else:
+    else
         ship.points.append(7)
         print(ship)
     print(kept, ship.id)
 g(1)
 g(2)
-for n in 1 .. 2:
+for n in 1 .. 2 do
     both.low = [n -> f64]
     shapes.append(both.low)
 print(shapes)
@@ -279,7 +279,7 @@ ship := Mesh(1, [1.5, 2.5])
 points := ship.points
 ship.points[0] = 4
 print(points, points[last])
-for point in points:
+for point in points do
     print(point)
 changing := mut ship.points
 changing.append(5)
@@ -321,7 +321,7 @@ TEST(aLongListInAStructPrintsItsEnds) {
         whole += ", " + std::to_string(point) + ".0";
     }
     CHECK_EQUAL(outputAtEveryLimit("structListLong", mesh + R"(ship := Mesh(1)
-for n in 0 ..< 60:
+for n in 0 ..< 60 do
     ship.points.append(n)
 print(ship)
 print(ship, all = true)
@@ -382,11 +382,11 @@ ships[0].points = [7]
 ships[2].id = 9
 print(ships[1], ships[1].points[0], len(ships[0].points))
 ships[0] = Mesh(4, [4])
-for ship in ships:
+for ship in ships do
     print(ship.id, ship.points)
-for ship in mut ships:
+for ship in mut ships do
     ship.points.append(0)
-for point in mut ships[0].points:
+for point in mut ships[0].points do
     point += 1
 first := ships[0]
 print(first.points[0], first.id)
@@ -401,7 +401,7 @@ copied[0].points[0] = 0
 alone := ships[1].copy()
 ships.clear()
 print(len(ships), copied[0], alone)
-for n in 0 ..< 20:
+for n in 0 ..< 20 do
     ships.append(Mesh(n, [n -> f64]))
 print(ships[19])
 pairs := [([1, 2], 0.5)]
@@ -464,11 +464,11 @@ print(world)
 TEST(aStructsListIsReadWhereItIsMade) {
     CHECK_EQUAL(outputAtEveryLimit("structListFresh", mesh + R"(bump(id: mut i64) := id += 1
 grow(x: mut f64) := x += 1
-for x in Mesh(1, [3, 4]).points:
+for x in Mesh(1, [3, 4]).points do
     print(x)
-for x in [Mesh(1, [5])][0].points:
+for x in [Mesh(1, [5])][0].points do
     print(x)
-for m in [Mesh(1, [6]), Mesh(2)]:
+for m in [Mesh(1, [6]), Mesh(2)] do
     print(m)
 xs := Mesh(1, [7]).points
 xs.append(8)

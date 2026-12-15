@@ -136,7 +136,7 @@ ofNew(t: Twins) :=
     # fix maybe: 21 (0) ".copy()"
     return u.track()
 late(t: Twins, n: i64) -> look List[i64] :=
-    if n == 0: return t.track()
+    if n == 0 then return t.track()
     # message at 12: moved-out-of-list: `late(t.twin(), n - 1)` may lie in a list that ends with `late`, so it can't be given back (21)
     # note at 97:7: t is a Rows in this copy, made by the call (20)
     # help: copy it: `late(t.twin(), n - 1).copy()`

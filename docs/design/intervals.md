@@ -3,8 +3,8 @@
 Part of [Caracal's design](../DESIGN.md). Every decision here is the user's; each carries its date.
 
 ```
-for i in 1 .. n:                  # 1, 2, …, n
-for i in 0 ..< n:                 # 0, 1, …, n - 1: n steps from 0
+for i in 1 .. n do                  # 1, 2, …, n
+for i in 0 ..< n do                 # 0, 1, …, n - 1: n steps from 0
 interior := u[1 .. last - 1]
 firstColumn := grid[.., 0]
 everyOther := x[.. by 2]
@@ -33,8 +33,8 @@ Each `<` reads the right way round: `0 <.. 1` is "0 < x, up to 1", as `0 ..< 1` 
 2.5 in 0 .. 10               # true: the interval [0, 10] holds 2.5
 x in 0.0 .. width            # 0 ≤ x ≤ width
 3 in 0 .. 10 by 2            # false: the range's points are 0, 2, …, 10
-for i in 0 .. 10:            # an interval with whole ends: its whole numbers, 0, 1, …, 10
-for t in 0.0 .. 1.0:         # error: an interval with decimal ends needs `by` to make a range to loop over
+for i in 0 .. 10 do            # an interval with whole ends: its whole numbers, 0, 1, …, 10
+for t in 0.0 .. 1.0 do         # error: an interval with decimal ends needs `by` to make a range to loop over
 ```
 
 **Why:** the four forms are maths' intervals, so `0 <.. 1` behaves as (0, 1] and `x ∈ 0 .. 1` reads as maths writes it; it gives a game its commonest bounds test, `x in 0.0 .. width`. Raku tests its ranges this way, Kotlin its decimal ones, which it can't loop over either; Python and Julia test only the points, so `2.5 in range(11)` is false there, a difference for a reader from Python ([research](../research/RANGES.md)). "Range" is Python's word for the stepped kind; "progression", maths' and Kotlin's, was weighed: exact, but longer and little known.
@@ -54,9 +54,9 @@ for t in 0.0 .. 1.0:         # error: an interval with decimal ends needs `by` t
 
 ```
 n: u8 = 10
-for i in n .. 0 by -1:          # i is u8: 10, 9, …, 0
+for i in n .. 0 by -1 do          # i is u8: 10, 9, …, 0
 s: u8 = 2
-for i in 0 .. 100 by s:         # an i64 range, a u8 step: nothing to convert
+for i in 0 .. 100 by s do         # an i64 range, a u8 step: nothing to convert
 r: Range[u8] = (0 -> u8) .. 255 by 1000    # one point, 0
 ```
 
@@ -74,8 +74,8 @@ r: Range[u8] = (0 -> u8) .. 255 by 1000    # one point, 0
 **Rule (the user's, Dec 4 2026): an interval or range whose start is past its end is empty,** with a warning while compiling when both ends are written numbers:
 
 ```
-for i in 1 .. n:             # n = 0: zero rounds
-for i in 10 .. 1:            # warning: this interval is empty; to count down, write `10 .. 1 by -1`
+for i in 1 .. n do             # n = 0: zero rounds
+for i in 10 .. 1 do            # warning: this interval is empty; to count down, write `10 .. 1 by -1`
 ```
 
 **Why:** maths' [5, 1] is empty, as Python's, Julia's, Kotlin's and Rust's are; stopping, as Swift does, would break every loop over "the first n things" when n is 0. The warning catches the countdown slip Swift's error is for, at no run-time cost ([research](../research/RANGES.md)).
@@ -83,9 +83,9 @@ for i in 10 .. 1:            # warning: this interval is empty; to count down, w
 **Rule (the user's, Dec 4 2026): the warning comes whenever written ends give nothing,** not only a start past its end; in a loop, an interval with no whole number inside is empty too:
 
 ```
-for i in 5 ..< 5:            # warning: this interval is empty
-for i in 0 .. 10 by -1:      # warning: this range is empty; to count up, write `0 .. 10 by 1`
-for i in 5 <..< 6:           # warning: no whole number lies between its ends
+for i in 5 ..< 5 do            # warning: this interval is empty
+for i in 0 .. 10 by -1 do      # warning: this range is empty; to count up, write `0 .. 10 by 1`
+for i in 5 <..< 6 do           # warning: no whole number lies between its ends
 x in 5 <..< 6                # quiet: 5.5 is in it
 ```
 
@@ -95,7 +95,7 @@ x in 5 <..< 6                # quiet: 5.5 is in it
 
 ```
 const players := 0
-for i in 1 .. players:       # quiet: correct for any number of players, 0 today
+for i in 1 .. players do       # quiet: correct for any number of players, 0 today
 ```
 
 **Why:** a const is often a setting changed on purpose; warning on correct code whenever it is 0 would leave only worse fixes, deleting the loop or an `if players > 0:` that does nothing. A const used the wrong way round (`const top := 1`, then `10 .. top`) goes unwarned, the rarer slip. Clippy warns for both ([research](../research/RANGES.md)). A slice whose start is past its end is an empty window: `u[1 .. last - 1]` of a one-element `u` is `1 .. -1`, nothing, as Python's `u[1:-1]` is.
@@ -105,8 +105,8 @@ for i in 1 .. players:       # quiet: correct for any number of players, 0 today
 ```
 low: i8 = -5
 high: u16 = 300
-for i in low .. high:                    # error: the ends are i8 and u16
-for i in (low -> i32) .. (high -> i32):  # i is i32
+for i in low .. high do                    # error: the ends are i8 and u16
+for i in (low -> i32) .. (high -> i32) do  # i is i32
 count in low .. low + 10                 # fine with count: i64
 ```
 

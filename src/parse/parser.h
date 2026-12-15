@@ -111,6 +111,7 @@ private:
     bool openBlock(Opened kind, lex::TokenIndex token);
     bool parseLineBody(Opened kind, lex::TokenIndex token);
     bool endHeader(lex::TokenIndex keyword);
+    void reportHeaderColon(const std::string& keywordText, std::optional<lex::TokenKind> word);
     bool endLine();
     void fail(diagnostics::Kind messageKind, std::string message, std::vector<diagnostics::Help> help = {});
     // Every message the parser tells is an error.

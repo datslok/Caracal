@@ -1,7 +1,7 @@
 # Lists that can't be moved or copied as written (docs/design/memory.md); used after a move: fail_used_after_move.car.
 inLoops() :=
     zs := [2.5]
-    for z in zs:
+    for z in zs do
         # message at 15: looked-into: `zs` can't be moved while the loop on line 4 runs over it (2)
         # help: move it after the loop
         # help: or copy it: `ws := zs.copy()`

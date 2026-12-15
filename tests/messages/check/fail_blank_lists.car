@@ -104,7 +104,7 @@ first[T](xs: List[T]) := xs[0]
 first([[1], [2]])
 
 # What holds for any list changed by a call.
-for x in wholes:
+for x in wholes do
     # message at 9: resized-in-loop: `add` may change the size of `wholes`, but the loop on line 67 runs over it (6)
     # help: call `add` after the loop
     add(wholes, x)

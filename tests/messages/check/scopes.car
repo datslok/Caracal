@@ -2,23 +2,23 @@
 total := 0
 total = total + 1
 total += 2
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     step := i * 2
     total += step
 # Blocks side by side may reuse a name.
-for i in 0 ..< 2:
+for i in 0 ..< 2 do
     step := i
     total -= step
 # A name defined in every branch, with one type, lives on after the `if`.
-if total > 3:
+if total > 3 then
     dt := 1
-elif total > 1:
+elif total > 1 then
     dt := 2
-else:
+else
     dt := 3
 print(dt)
 # A name defined only in some branches may be defined again afterwards.
-if total > 3:
+if total > 3 then
     late := 1
 late := 2
 print(late)

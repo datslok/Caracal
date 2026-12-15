@@ -3,14 +3,14 @@ a := 1
 if a > 0
     # message at 1: continued-line-indent: indent this more than the block below (4)
     # help: use 8 spaces
-    and a < 5:
+    and a < 5 then
     print(a)
 while a > 3 and
   # message at 1: continued-line-indent: indent this more than the block below (2)
   # help: use 8 spaces
-  a < 5:
+  a < 5 do
     print(a)
 # Deeper than the block: fine.
 if a > 0
-        and a < 5:
+        and a < 5 then
     print(a)

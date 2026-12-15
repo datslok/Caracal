@@ -21,7 +21,7 @@ swapped := 1
 other := 2
 swapped, other = other, swapped
 fromVariable := g * 2
-for step in 0 ..< 3: print(step)
+for step in 0 ..< 3 do print(step)
 # message at 21: script-variable-in-function: `addScore` can't see the script's variable `score`, defined on line 9 (5)
 # help: pass it in as a parameter
 addScore(n: i64) := score + n

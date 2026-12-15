@@ -1,6 +1,6 @@
 # Everything the first slice reads parses with no message.
 fib(n: i64) -> i64 :=
-    if n < 2:
+    if n < 2 then
         return n
     return fib(n - 1) + fib(n - 2)
 
@@ -9,16 +9,16 @@ square(x: f64) := x^2
 main() :=
     total := 0
     count: i64 = 10
-    for i in 0 ..< count:
-        if i % 2 == 0:
+    for i in 0 ..< count do
+        if i % 2 == 0 then
             total += fib(i)
-        elif 0 < i <= 5 and not (i == 3):
+        elif 0 < i <= 5 and not (i == 3) then
             continue
-        else:
+        else
             total -= 1
-    while total > 100:
+    while total > 100 do
         total = total // 2
-        if total == 7:
+        if total == 7 then
             break
     print(total)
     print(-square(1.5)^2)

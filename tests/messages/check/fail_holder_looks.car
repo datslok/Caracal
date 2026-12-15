@@ -36,7 +36,7 @@ r := mut pair[0][0]
 # help: do this after the last use of `r`
 growPair(pair)
 r = 2
-for turn in 1 .. 2:
+for turn in 1 .. 2 do
     top := mut ship.points[0]
     # message at 5: looked-into: `top` still looks into `ship`, and `grow` may change the lists in it here; `top` is used on line 32 (4)
     # help: do this after the last use of `top`
@@ -65,7 +65,7 @@ storeAll(ship: mut Ship, log: mut List[Ship]) -> i64 :=
     # help: or keep it, and move a copy: `ship.copy()`
     # fix maybe: 20 (0) ".copy()"
     log.append(ship)
-    if len(log) > 3:
+    if len(log) > 3 then
         return 1
     ship = Ship(0)
     return 2

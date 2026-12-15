@@ -1,0 +1,11 @@
+# A struct's list of its blank's type
+
+Part of [Caracal's design](../DESIGN.md), split from [lists](lists.md): a struct holding a `List[T]` of its own blank `T`, as `Stack[T]` holds `items: List[T]`. Its blanks: [structs](structs.md).
+
+## As built
+
+- **A struct's list of its blank's type (Dec 14 2026, told to the user, not reviewed):** `Stack([1, 2])` is a `Stack[i64]`, `Stack[f64]()` an empty one, and `Stack()` or `Stack([])` takes the type it meets: a written one, `s: Stack[f64] = Stack()`, a parameter's, a field's, a default's, the other elements' in a list, or that of the variable it is given to, `s = Stack()`. A list moved in keeps its type: `halves: Stack[f64] = Stack(wholes)` is an error for a `List[i64]` variable.
+  - **Nothing says it yet:** "nothing says what this `Stack` holds; write it, as in `Stack[f64](...)`", or with several blanks "nothing says what `V` is in this `Table`". So far also `if c then Stack() else Stack()`, in a tuple or a list, and for a plain `T`, `show(Stack())`.
+  - **Waiting, `s := Stack()` (Dec 14 2026, told to the user, not reviewed):** settled by what a method or function is given, `s.push(1.5)`; a parameter's written type; `append` or `=` on a field's list; `s = Stack([1])`; or the other branches of an `if`. Until then `print`, `.copy()`, its own methods and any call not giving back a `T` work. Its defaults and checks run where it is written. `Stack(xs)` with `xs` an empty waiting list makes both wait for one type; with `xs := [1, 2]` it is a `Stack[i64]`, as that line alone says. Two given as one `T`, `merge(a, b)`, wait together.
+    - Messages: "`s` is never given anything, so its type is unknown", or with some blanks known "nothing says what `V` is in `t`"; "`s` is given nothing before this, so its type is unknown here" for `s.top()`, an element, a loop, an operator, or a function asking for an interface or a plain `x`; "`T` in `s` became an i64 on line 3, but this is a decimal". Each with the help "write its type, as in `s: Stack[f64] = Stack()`".
+  - **Holding its own kind,** `kids: Stack[Node]` in `Node`, is "a `Node` holding a list of its own kind isn't built yet"; through a blank held outside a list it is still "without end".

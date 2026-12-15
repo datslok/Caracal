@@ -16,6 +16,6 @@ grow(x) :=
 # Nothing here depends on anything but x, so nothing is reported.
 fine(x) :=
     y := x * 2
-    if y < 3:
+    if y < 3 then
         return y
     return area(x, y) + x

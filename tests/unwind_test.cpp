@@ -142,12 +142,12 @@ std::vector<std::string> functionsWithoutUnwinding(const std::filesystem::path& 
 // Functions calling each other, one calling itself, a leaf and a run-time error, so none is inlined away entirely at
 // -O2 and the runtime's own functions are in the object too.
 const std::string callingProgram = R"(fib(n: i64) -> i64 :=
-    if n < 2: return n
+    if n < 2 then return n
     return fib(n - 1) + fib(n - 2)
 grow(x: i64) := x * 1000000007
 step(n: i64) -> i64 :=
     total := 0
-    for i in 0 ..< n: total += grow(fib(i))
+    for i in 0 ..< n do total += grow(fib(i))
     return total
 print(step(10))
 print(2.5)

@@ -45,7 +45,7 @@ tuesday.append(1.0)
 
 rounds(a: mut List[f64], b: List[f64]) :=
     best := longest(a, b)
-    for i in 1 .. 2:
+    for i in 1 .. 2 do
         print(best)
         # message at 9: looked-into: `best` still looks into `a`, so `a` can't change size here; `best` is used again on line 37, in the loop's next round (13)
         # help: do this after the last use of `best`
@@ -87,7 +87,7 @@ print(traded)
 
 # A call of itself adds an input to those it may give back.
 turned(a: List[f64], b: List[f64], c: List[f64], n: i64) :=
-    if n == 0: return a
+    if n == 0 then return a
     return turned(b, c, a, n - 1)
 second2 := [2.0]
 either := turned([1.0], [1.5], second2, 2)

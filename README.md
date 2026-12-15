@@ -14,8 +14,8 @@ x, y := 0.0, 0.0
 vx, vy := speed * cos(angle), speed * sin(angle)
 
 step := 0
-while y >= 0:
-    if step % 500 == 0:
+while y >= 0 do
+    if step % 500 == 0 then
         print(step * dt, x, y, decimals = 2, width = 6)
     vy -= g * dt
     x += vx * dt
@@ -113,7 +113,7 @@ t := linspace(0, 20, 20_000)
 θ[0] = 1.2
 ω := 0.0
 
-for i in 1 ..< len(t):
+for i in 1 ..< len(t) do
     α := -(g / length) * sin(θ[i - 1]) - damping * ω
     ω += α * dt
     θ[i] = θ[i - 1] + ω * dt

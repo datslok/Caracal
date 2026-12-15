@@ -101,7 +101,7 @@ print(low)
 
 TEST(wrapMakesARandomNumberGenerator) {
     const ProgramRun run = buildAndRun("wrapRandom", R"(state: u64 = 42
-for _ in 0 ..< 1000: state = wrap(state * 6364136223846793005 + 1442695040888963407)
+for _ in 0 ..< 1000 do state = wrap(state * 6364136223846793005 + 1442695040888963407)
 print(state)
 )");
     std::uint64_t state = 42;

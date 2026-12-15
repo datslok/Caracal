@@ -46,7 +46,7 @@ print([1.0, 2.25], decimals = 2)
 // A list of 1000 prints whole; one more, a summary; `all`, written or known only when running, prints every element.
 TEST(aLongListPrintsAsASummary) {
     const ProgramRun run = buildAndRun("listSummary", R"(xs: List[i64] = []
-for i in 0 ..< 1000:
+for i in 0 ..< 1000 do
     xs.append(i)
 print(xs)
 xs.append(1000)
@@ -64,7 +64,7 @@ print(xs, all = false)
 // Far past one buffer's worth of text, each element whole and in order.
 TEST(aListLongerThanItsBufferPrintsWhole) {
     const ProgramRun run = buildAndRun("listChunks", R"(xs: List[i64] = []
-for i in 1_000_000 ..< 1_005_000:
+for i in 1_000_000 ..< 1_005_000 do
     xs.append(i)
 print(xs, all = true)
 print(xs)

@@ -189,7 +189,7 @@ againPlain(wholes)
 # note at 120:1: p is a Pair[i64] in this copy, made by the call (12)
 # help: write what it gives after `->`: late(p: Pair) -> ... :=
 late(p: Pair) :=
-    if n2(p): return late(p)
+    if n2(p) then return late(p)
     return p.first
 n2(p) := true
 late(wholes)

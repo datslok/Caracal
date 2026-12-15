@@ -48,7 +48,7 @@ A lamp's brightness goes from 0 to 255. This turns it up three times:
 
 ```car
 brightness := 200
-for i in 1 .. 3:
+for i in 1 .. 3 do
     brightness = clamp(brightness + 40, 0 .. 255)
     print(brightness)
 ```

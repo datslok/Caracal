@@ -1,4 +1,4 @@
-# A line ending in `:` needs an indented block below it.
-if x > 0:
-# message at 1: expected-block: expected an indented block below the line ending in `:` (5)
+# A block's first line needs an indented block below it.
+if x > 0 then
+# message at 1: expected-block: expected an indented block below the `if` line (5)
 print(1)

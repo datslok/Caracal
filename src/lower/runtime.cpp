@@ -564,7 +564,8 @@ llvm::Function* Runtime::defineStackOverflowHandler() {
     std::vector<llvm::Value*> arguments = stackPrinting(builder);
     arguments.push_back(faultContext);
     builder.CreateCall(print, arguments);
-    writeText(builder, "help: a function that calls itself needs a case that stops it, like `if n < 2: return n`\n");
+    writeText(builder,
+              "help: a function that calls itself needs a case that stops it, like `if n < 2 then return n`\n");
     stop(builder);
     return handler;
 }

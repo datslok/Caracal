@@ -5,7 +5,7 @@ const kept := 0.8                 # the share of speed a bounce keeps
 
 heights := []                     # an empty list: its first element makes it a List[f64]
 height := 10.0                    # m
-while height >= 0.01:
+while height >= 0.01 do
     heights.append(height)
     height *= kept^2
 
@@ -14,7 +14,7 @@ print(heights, decimals = 3)
 
 # The whole path: down from the first height, then up and down again for each bounce after it.
 path := 0.0
-for h in heights:
+for h in heights do
     path += 2 * h
 path -= heights[0]
 

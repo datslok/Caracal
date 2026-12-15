@@ -114,3 +114,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A trial write, undone: 1866 lines in 213 files, every change read as right. My plan's count (~1450 + ~920) was a rough grep; lines with both count once here.
 - Found by the trial: `test.car:2:1` in C++ strings and `test: f64` read as headers, now ruled out by what follows each word. One `xs: keep mut List[f64]`, a message test, is left for the parameters step.
 - Found: a C++ line pushed past 120 columns by ` then` gets split by the format hook mid-word; the real run makes such lines raw strings by hand (one in the trial).
+
+### `then-do-headers` (Dec 15 2026)
+
+- `then` and `do` end a block's first line, `else` ends bare; the script moved ~1500 header lines in 187 files in the same branch. Python's `:` is `header-colon`, read as the word, its fix sure; `expected-colon` became `expected-then` and `expected-do`, `header-after-colon` became `header-after-header`.
+- With the colon gone, `if` lines need a look to tell a choice from a block (`startsChoice`): an `else` after `then` before an `=` or a `return`. Found by a test: `greet(loud) :=` with `if loud then print(1)` and `else print(0)` below read as a value body.
+- The user was offered "read by what the sides give" and "always a value, instructions put below"; asked why the second was recommended, the recommendation changed at once, which they rightly refused. Researched then (Rust, F#, Kotlin, Scala, Swift: nothing is a value of its own), the choice became: two calls giving nothing give nothing. It cost three rounds of questions; three yes/no questions on one program each worked.
+- The script's fence pattern missed code blocks with words after their language (`car file=fib.car`), so one lesson kept its old form: found by the lessons' test, fixed with a test first.
+- Columns in tests moved by 2 (` do`) and 4 (` then`); the first hand count said 3 for ` do`.
+- The random-program generator writes Caracal and Python from one line, so its blocks now add each language's ending themselves.
+- Planted bugs caught: 8 of 8.

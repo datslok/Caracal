@@ -29,12 +29,12 @@ print(mixed[0][0])
 n := 7
 print([[n, 1], [2, n]][1][1])
 print(len([[n]]))
-for row in grid:
-    for x in row:
+for row in grid do
+    for x in row do
         print(x)
-for x in grid[1]:
+for x in grid[1] do
     print(x * 10)
-for row in [[n], [n, n]]:
+for row in [[n], [n, n]] do
     print(len(row))
 deep := [[[1], [2, 3]], [[4]]]
 print(deep[0][1][1], len(deep[1]))
@@ -49,7 +49,7 @@ TEST(aListOfListsPrintsARowALineWhenItIsWide) {
 print([[1, 2, 3], [4, 5, 6]])
 print([[1.5], [], [2]])
 wide := []
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     wide.append([i, 100000000, 200000000, 300000000])
 print(wide)
 print([[0.126, 2]], decimals = 2)
@@ -80,11 +80,11 @@ TEST(aLongListOfListsPrintsAsASummary) {
         few += row == 51 ? "    [1]\n" : "    [1],\n";
     }
     CHECK_EQUAL(cleanOutput("gridSummary", R"(grid := []
-for i in 0 ..< 51:
+for i in 0 ..< 51 do
     grid.append([i])
 print(grid)
 few := []
-for i in 0 ..< 52:
+for i in 0 ..< 52 do
     few.append([1])
 print(few, all = true)
 )"),
@@ -101,14 +101,14 @@ TEST(aLongRowIsCutInsideAGrid) {
         return row + "]";
     };
     CHECK_EQUAL(cleanOutput("gridLongRow", R"(long := []
-for i in 0 ..< 1001:
+for i in 0 ..< 1001 do
     long.append(i)
 grid := [long]
 print(grid)
 print(grid, all = true)
 print(grid[0])
 shorter := []
-for i in 0 ..< 50:
+for i in 0 ..< 50 do
     shorter.append(i)
 print([shorter.copy()])
 shorter.append(50)
@@ -122,7 +122,7 @@ print([[shorter]])
 
 TEST(aRowIsMovedIntoAListOfLists) {
     CHECK_EQUAL(cleanOutput("gridAppend", R"(grid := []
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     row := [i, i * 2]
     grid.append(row)
 print(grid)
@@ -140,15 +140,15 @@ waits.append(7)
 decimals: List[List[f64]] = []
 decimals.append(waits)
 print(decimals)
-for i in 0 ..< 20:
+for i in 0 ..< 20 do
     decimals.append([i, 0.5])
 print(decimals[20][0])
 f(n: i64) :=
     rows := []
     row := [n]
-    if n > 1:
+    if n > 1 then
         rows.append(row)
-    else:
+    else
         rows.append([0])
     print(rows)
 f(1)
@@ -194,7 +194,7 @@ grid[0][1] = 5
 print(row)
 other := grid[1]
 print(row, other)
-for x in row:
+for x in row do
     print(x)
 typed: List[i64] = grid[1]
 print(typed)
@@ -206,12 +206,12 @@ print(r)
 r = [6, 6]
 r.append(7)
 print(grid)
-for each in mut grid:
+for each in mut grid do
     each.append(0)
-    for x in mut each:
+    for x in mut each do
         x += 1
 print(grid)
-for each in mut grid:
+for each in mut grid do
     each = [len(each)]
 print(grid)
 second := [[8], [9, 10]][1]
@@ -234,7 +234,7 @@ print(second)
 // Changed where it lies: growing a row gives it another block, its label in the grid kept up to date.
 TEST(aRowChangesInItsList) {
     CHECK_EQUAL(cleanOutput("gridRowMethods", R"(grid := [[1], [2]]
-for i in 0 ..< 100:
+for i in 0 ..< 100 do
     grid[0].append(i)
 print(len(grid[0]), grid[0][last], grid[1])
 grid[0].clear()
@@ -253,7 +253,7 @@ Big := struct
     d: f64
     e: f64
 rows := [[Big(1, 2, 3, 4, 5)]]
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     rows[0].append(rows[0][0])
 rows[0][1].e = 8
 print(rows[0][1].e, rows[0][3].e)

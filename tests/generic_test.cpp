@@ -63,7 +63,7 @@ TEST(genericTypeIsATypeInTheBody) {
 swapped[T, U](a: T, b: U) -> (U, T) := (b, a)
 total[T: Sums](a: T, count: i64) -> T :=
     sum: T = 0
-    for _ in 0 ..< count: sum += a
+    for _ in 0 ..< count do sum += a
     return sum
 asT[T: Sums](a: T) := 7 -> T
 zero[T: Sums](a: T) -> T := 0
@@ -79,7 +79,7 @@ print(asT(2.5), asT(1), zero(1.5), zero(9))
 TEST(genericFunctionsWorkWithTheRest) {
     const ProgramRun run = buildAndRun("genericWithTheRest", adds + R"(swap[T](a: mut T, b: mut T) := a, b = b, a
 scaled[T: Adds](a: T, times: i64 = 2) -> T :=
-    if times <= 1: return a
+    if times <= 1 then return a
     return a + scaled(a, times - 1)
 Scales := interface
     (k: f64) * (x: ThisType) -> f64

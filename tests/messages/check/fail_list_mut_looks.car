@@ -21,7 +21,7 @@ cell := mut grid[0][0]
 # help: do this after the last use of `cell`
 grow(grid[1])
 cell = 4
-for turn in 1 .. 2:
+for turn in 1 .. 2 do
     top := mut xs[1]
     # message at 10: looked-into: `top` still looks into `xs`, and `grow` may change the size of it here; `top` is used on line 21 (2)
     # help: do this after the last use of `top`

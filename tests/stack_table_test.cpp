@@ -98,14 +98,14 @@ std::set<std::string> namedCalls(const std::filesystem::path& executable) {
     return calls;
 }
 
-// `fib(n - 1)` at 3:12, `fib(n - 2)` at 3:25, `fib(i)` at 6:32, `step` at 8:7. At -O2 step, called once, is inlined
+// `fib(n - 1)` at 3:12, `fib(n - 2)` at 3:25, `fib(i)` at 6:34, `step` at 8:7. At -O2 step, called once, is inlined
 // into the script's lines.
 const std::string callingProgram = R"(fib(n: i64) -> i64 :=
-    if n < 2: return n
+    if n < 2 then return n
     return fib(n - 1) + fib(n - 2)
 step(n: i64) -> i64 :=
     total := 0
-    for i in 0 ..< n: total += fib(i)
+    for i in 0 ..< n do total += fib(i)
     return total
 print(step(10))
 )";
@@ -138,7 +138,7 @@ TEST(everyCallIsNamedFromTheProgramsTable) {
     REQUIRE_EQUAL(built.messages, std::vector<std::string>{});
     const std::set<std::string> calls = namedCalls(built.executable);
     for (const char* call :
-         {"fib program.car:3:12", "fib program.car:3:25", "step program.car:6:32", "(script) program.car:8:7"}) {
+         {"fib program.car:3:12", "fib program.car:3:25", "step program.car:6:34", "(script) program.car:8:7"}) {
         CHECK(calls.contains(call));
     }
 }
@@ -147,6 +147,6 @@ TEST(anInlinedCallIsNamedWithTheCallThatInlinedIt) {
     const Built built = build("stackTable2", callingProgram, 2);
     REQUIRE_EQUAL(built.messages, std::vector<std::string>{});
     const std::set<std::string> calls = namedCalls(built.executable);
-    CHECK(calls.contains("step program.car:6:32 <- (script) program.car:8:7"));
+    CHECK(calls.contains("step program.car:6:34 <- (script) program.car:8:7"));
     CHECK(calls.contains("fib program.car:3:12"));
 }

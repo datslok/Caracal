@@ -115,7 +115,7 @@ asDecimal(a: Numeric) -> f64 := a
 condition(a: Numeric) :=
     # message at 8: not-a-bool: `a` is a Numeric, not a bool (1)
     # help: compare it, as in `a != 0`
-    if a: print(1)
+    if a then print(1)
 
 # Passed on: what takes it must ask for no more.
 needsSize(x: HasSize) := x.size
@@ -227,7 +227,7 @@ mixedWrong(shape: HasArea, y) := shape.radius + y
 sameName(a: HasArea, a: HasArea) := a.area()
 # message at 1: missing-return: `pathless` doesn't return a value on every path (8)
 pathless(a: HasArea) -> f64 :=
-    if a.area() == 1: return 2
+    if a.area() == 1 then return 2
 # message at 1: recursion-needs-return-type: `round1` calls itself through `round2` before any `return` says what it gives, so write its return type after `->` (6)
 # help: write what it gives after `->`: round1(a: HasArea) -> ... :=
 round1(a: HasArea) := round2(a)

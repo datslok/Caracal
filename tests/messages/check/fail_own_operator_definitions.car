@@ -24,7 +24,7 @@ Account := struct
 (p: Account) == (q: Account) := p.number
 # message at 14: missing-return: `-` doesn't return a value on every path (1)
 (p: Account) - (q: Account) :=
-    if p == q: return 1
+    if p == q then return 1
 # `<` as `==`.
 # message at 11: operator-definition: `<` is defined between two of one struct, not `Vec2 < Account` (1)
 (p: Vec2) < (q: Account) := true
@@ -39,7 +39,7 @@ Account := struct
 # help: write what it gives after `->`: (p: Account) % (k: i64) -> ... :=
 (p: Account) % (k: i64) := p % (k - 1)
 
-if true:
+if true then
     # message at 5: not-built-yet: a function inside a block isn't built yet (1)
     (p: Account) ^ (q: Account) := 1
 

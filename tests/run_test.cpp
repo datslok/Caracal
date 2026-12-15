@@ -77,15 +77,15 @@ print(1 / 3)
 // `inf` and `nan` are names for decimals, taking the type they meet as a written decimal does.
 TEST(infAndNanAreDecimals) {
     const ProgramRun run = buildAndRun("infAndNan", R"(x := inf
-if x > 1e308:
+if x > 1e308 then
     print(1)
 y := nan
-if y != y and not (y < 0.0):
+if y != y and not (y < 0.0) then
     print(2)
-if -inf < 0:
+if -inf < 0 then
     print(3)
 small: f64 = -inf
-if small + 1.0 == small:
+if small + 1.0 == small then
     print(4)
 )");
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n");
@@ -97,19 +97,19 @@ if small + 1.0 == small:
 TEST(decimalFloorDivisionAndRemainderRoundDown) {
     const ProgramRun run = buildAndRun("decimalFloorDivision", R"(a := -7.5
 b := 2.0
-if a // b == -4.0:
+if a // b == -4.0 then
     print(1)
-if a % b == 0.5:
+if a % b == 0.5 then
     print(2)
-if 7.5 // -2.0 == -4.0 and 7.5 % -2.0 == -0.5:
+if 7.5 // -2.0 == -4.0 and 7.5 % -2.0 == -0.5 then
     print(3)
 z := 0.0
-if a // z == a / z:
+if a // z == a / z then
     print(4)
 r := a % z
-if r != r:
+if r != r then
     print(5)
-if 1.0 // 0.1 == 9.0 and 1.0 % 0.1 == 0.09999999999999995:
+if 1.0 // 0.1 == 9.0 and 1.0 % 0.1 == 0.09999999999999995 then
     print(6)
 )");
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n");
@@ -127,19 +127,19 @@ print(smallest % minusOne)
 
 TEST(ifElifElseTakesOneBranch) {
     const ProgramRun run = buildAndRun("ifElifElse", R"(sign(n: i64) -> i64 :=
-    if n < 0:
+    if n < 0 then
         return -1
-    elif n == 0:
+    elif n == 0 then
         return 0
-    else:
+    else
         return 1
 print(sign(-5))
 print(sign(0))
 print(sign(8))
 count := 3
-if count > 1:
+if count > 1 then
     print(100)
-if count > 5:
+if count > 5 then
     print(200)
 )");
     CHECK_EQUAL(run.output, "-1\n0\n1\n100\n");
@@ -148,11 +148,11 @@ if count > 5:
 // A name defined in every branch lives on after the `if` as one variable (docs/design/syntax.md).
 TEST(aNameDefinedInEveryBranchLivesOn) {
     const ProgramRun run = buildAndRun("everyBranch", R"(total := 2
-if total > 3:
+if total > 3 then
     dt := 1
-elif total > 1:
+elif total > 1 then
     dt := 2
-else:
+else
     dt := 3
 print(dt)
 )");
@@ -161,11 +161,11 @@ print(dt)
 
 TEST(whileLoopsBreakAndContinue) {
     const ProgramRun run = buildAndRun("whileLoops", R"(n := 0
-while n < 10:
+while n < 10 do
     n += 1
-    if n % 2 == 0:
+    if n % 2 == 0 then
         continue
-    if n > 7:
+    if n > 7 then
         break
     print(n)
 print(n)
@@ -175,18 +175,18 @@ print(n)
 
 TEST(forLoopsCountOverRanges) {
     const ProgramRun run =
-        buildAndRun("forLoops", R"(for i in 1 .. 3:
+        buildAndRun("forLoops", R"(for i in 1 .. 3 do
     print(i)
-for i in 0 ..< 2:
+for i in 0 ..< 2 do
     print(i)
-for i in 5 .. 4:
+for i in 5 .. 4 do
     print(i)
-for i in 3 ..< 3:
+for i in 3 ..< 3 do
     print(i)
-for i in 0 ..< 10:
-    if i == 1:
+for i in 0 ..< 10 do
+    if i == 1 then
         continue
-    if i == 3:
+    if i == 3 then
         break
     print(i)
 )",
@@ -198,19 +198,19 @@ for i in 0 ..< 10:
 // function, whose first local is its parameter.
 TEST(forLoopsMayIgnoreTheirNumber) {
     const ProgramRun run = buildAndRun("forIgnored", R"(count := 100
-for _ in 0 ..< 3:
-    for _ in 1 .. 2:
+for _ in 0 ..< 3 do
+    for _ in 1 .. 2 do
         count += 1
 print(count)
-for _ in 10 .. 0 by -5: count += 10
+for _ in 10 .. 0 by -5 do count += 10
 print(count)
-for _ in 0 ..< 9:
+for _ in 0 ..< 9 do
     count += 1
-    if count == 138: break
+    if count == 138 then break
 print(count)
 power(x: i64, times: i64) :=
     result := 1
-    for _ in 0 ..< times: result *= x
+    for _ in 0 ..< times do result *= x
     return result
 print(power(3, 4))
 )");
@@ -222,7 +222,7 @@ print(power(3, 4))
 // The last round of `..` must not step past the end: one more would overflow (docs/research/LOWERING.md).
 TEST(aForLoopEndingAtTheLargestWholeNumberStops) {
     const ProgramRun run = buildAndRun("forToLargest", R"(largest := 9223372036854775807
-for i in largest - 1 .. largest:
+for i in largest - 1 .. largest do
     print(i)
 )");
     CHECK_EQUAL(run.output, "9223372036854775806\n9223372036854775807\n");
@@ -231,11 +231,11 @@ for i in largest - 1 .. largest:
 
 TEST(functionsCallAndRecurse) {
     const ProgramRun run = buildAndRun("functions", R"(fib(n: i64) -> i64 :=
-    if n < 2:
+    if n < 2 then
         return n
     return fib(n - 1) + fib(n - 2)
 greet(times: i64) :=
-    for i in 1 .. times:
+    for i in 1 .. times do
         print(i)
     return
     print(99)
@@ -346,15 +346,15 @@ shown(x: Shows = print(1)) := x.show()
 // A function leaving out its own default calls itself through the filling in.
 TEST(defaultsFillInRecursiveCalls) {
     const ProgramRun run = buildAndRun("defaultsRecursive", R"(depth(n: i64, unit: i64 = 1) -> i64 :=
-    if n == 0:
+    if n == 0 then
         return 0
     return unit + depth(n - 1)
 count(n, unit = 1) -> i64 :=
-    if n == 0:
+    if n == 0 then
         return 0
     return unit + count(n - 1)
 steps(n, unit = 1) :=
-    if n == 0:
+    if n == 0 then
         return 0
     return unit + steps(n - 1)
 print(depth(5))
@@ -395,19 +395,19 @@ print(double(small))
 // types written, through another function too (docs/design/functions.md).
 TEST(aReturnAboveTheSelfCallSettlesItsType) {
     const ProgramRun run = buildAndRun("returnAbove", R"(fib(n) :=
-    if n < 2:
+    if n < 2 then
         return n
     return fib(n - 1) + fib(n - 2)
 fact(n) :=
-    if n < 2:
+    if n < 2 then
         return 1
     return n * fact(n - 1)
 isEven(n) :=
-    if n == 0:
+    if n == 0 then
         return 1
     return isOdd(n - 1)
 isOdd(n) :=
-    if n == 0:
+    if n == 0 then
         return 0
     return isEven(n - 1)
 print(fib(20))
@@ -424,19 +424,19 @@ print(isOdd(7))
 // The right side of `and` and `or` runs only when the left doesn't decide: here it would divide by zero.
 TEST(andAndOrSkipTheirRightSide) {
     const ProgramRun run = buildAndRun("shortCircuit", R"(n := 0
-if n != 0 and 10 // n > 1:
+if n != 0 and 10 // n > 1 then
     print(1)
-else:
+else
     print(2)
-if n == 0 or 10 // n > 1:
+if n == 0 or 10 // n > 1 then
     print(3)
-if n == 0 and n < 1:
+if n == 0 and n < 1 then
     print(4)
-if n != 0 or n > 1:
+if n != 0 or n > 1 then
     print(5)
-if not (n > 0):
+if not (n > 0) then
     print(6)
-if -1 < n <= 0:
+if -1 < n <= 0 then
     print(7)
 )");
     CHECK_EQUAL(run.output, "2\n3\n4\n6\n7\n");
@@ -446,27 +446,27 @@ if -1 < n <= 0:
 // Decimals compute and compare; `nan` equals nothing, itself included (docs/research/LOWERING.md).
 TEST(decimalsComputeAndCompare) {
     const ProgramRun run = buildAndRun("decimals", R"(x := 0.1 + 0.2
-if x > 0.3:
+if x > 0.3 then
     print(1)
-if x != 0.3:
+if x != 0.3 then
     print(2)
 whole := 7
 half := whole / 2
-if half == 3.5:
+if half == 3.5 then
     print(3)
 zero := 0.0
 infinite := 1.0 / zero
-if infinite > 1e308:
+if infinite > 1e308 then
     print(4)
 notANumber := zero / zero
-if notANumber != notANumber:
+if notANumber != notANumber then
     print(5)
-if notANumber == notANumber:
+if notANumber == notANumber then
     print(6)
-if notANumber < 1.0 or notANumber >= 1.0:
+if notANumber < 1.0 or notANumber >= 1.0 then
     print(7)
 scaled(v: f64) -> f64 := -v * 2.0
-if scaled(1.5) == -3.0:
+if scaled(1.5) == -3.0 then
     print(8)
 )");
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n8\n");
@@ -523,7 +523,7 @@ TEST(callsThatCouldMergeKeepTheirLines) {
     const ProgramRun inlined = buildAndRun("mergedInlined", R"(fib(n: i64) :=
     a := 0
     b := 1
-    for i in 1 .. n:
+    for i in 1 .. n do
         next := a + b
         a = b
         b = next
@@ -535,16 +535,16 @@ print(fib(92))
                 textLines({"error at run time: 4660046610375530309 + 7540113804746346429 doesn't fit in i64",
                            " --> program.car:5:19 in fib", "called from program.car:10:7"}));
     const ProgramRun branches = buildAndRun("mergedBranches", R"(down(n: i64) -> i64 :=
-    if n == 0: return 1 // n
+    if n == 0 then return 1 // n
     below := 0
-    if n % 2 == 0: below = down(n - 2)
-    else: below = down(n - 1)
+    if n % 2 == 0 then below = down(n - 2)
+    else below = down(n - 1)
     return below + 1
 print(down(5))
 )");
-    CHECK_EQUAL(branches.errors, textLines({"error at run time: division by zero", " --> program.car:2:25 in down",
-                                            "called from program.car:4:28 in down, 2 times",
-                                            "called from program.car:5:19 in down", "called from program.car:7:7"}));
+    CHECK_EQUAL(branches.errors, textLines({"error at run time: division by zero", " --> program.car:2:29 in down",
+                                            "called from program.car:4:32 in down, 2 times",
+                                            "called from program.car:5:18 in down", "called from program.car:7:7"}));
 }
 
 // Too small for its type, a written decimal is the nearest there is, 0.0; only too large is an error.
@@ -576,7 +576,7 @@ compare(least)
 // (docs/design/errors.md); written types are named too, and a function with every type written keeps its name.
 TEST(theCallStackNamesTheCopy) {
     const ProgramRun run = buildAndRun("copyNames", R"(grow(x, n: i64) -> i64 :=
-    if x > 0:
+    if x > 0 then
         return n * 1000000000000
     return 0
 print(grow(2.5, 1))
@@ -593,12 +593,12 @@ print(grow(1, 10000000))
 // becoming a loop.
 TEST(deepRecursionFoldsIntoOneLine) {
     const ProgramRun run = buildAndRun("deepRecursion", R"(down(n: i64) -> i64 :=
-    if n == 0: return 1 // n
+    if n == 0 then return 1 // n
     return down(n - 1) + 1
 print(down(1000))
 )");
     CHECK_EQUAL(run.errors,
-                textLines({"error at run time: division by zero", " --> program.car:2:25 in down",
+                textLines({"error at run time: division by zero", " --> program.car:2:29 in down",
                            "called from program.car:3:12 in down, 1,000 times", "called from program.car:4:7"}));
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
 }
@@ -648,15 +648,15 @@ half := 0 / n
 // A short body on its header's line runs as a block of that one line (docs/design/syntax.md).
 TEST(oneLineBodiesRun) {
     const ProgramRun run = buildAndRun("oneLineBodies", R"(fib(n: i64) -> i64 :=
-    if n < 2: return n
+    if n < 2 then return n
     return fib(n - 1) + fib(n - 2)
 total := 0
 add(amount: i64) := print(amount)
-for i in 0 ..< 5: total += fib(i)
-while total > 4: total -= 3
-if total == 1: print(10)
-elif total == 4: print(40)
-else: print(0)
+for i in 0 ..< 5 do total += fib(i)
+while total > 4 do total -= 3
+if total == 1 then print(10)
+elif total == 4 then print(40)
+else print(0)
 add(total)
 )");
     CHECK_EQUAL(run.output, "40\n4\n");
@@ -670,8 +670,8 @@ TEST(trueAndFalseRunAndPrintAsWritten) {
 const shown: bool = true
 isSmall(n: i64) -> bool := n < 10
 greet(loud: bool = false) :=
-    if loud: print(1)
-    else: print(0)
+    if loud then print(1)
+    else print(0)
 found: bool = false
 print(found)
 print(true)
@@ -682,9 +682,9 @@ print((ok := true, n := 3))
 greet()
 greet(loud = true)
 count := 0
-while true:
+while true do
     count += 1
-    if count == 3: break
+    if count == 3 then break
 print(count)
 print((true and false) or true)
 )");

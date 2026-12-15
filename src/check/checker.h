@@ -1103,7 +1103,8 @@ private:
     enum class ChoicePart : std::uint8_t { condition, first, second };
     // A value picked; or an `if`, as lists and places with `mut` need: the line's name defined on each side, or, where
     // it gives none, each side looked at (choice_branches.cpp). Known once the first value is.
-    enum class ChoiceForm : std::uint8_t { value, named, looked };
+    // `nothing`: two calls giving nothing, run as the `if` and `else` they stand for (docs/design/choices.md).
+    enum class ChoiceForm : std::uint8_t { value, named, looked, nothing };
     struct OpenChoice {
         ChoiceNodes nodes;
         ChoicePart part = ChoicePart::condition;
@@ -1821,6 +1822,7 @@ private:
     void openSide();
     void nameSide(const Operand& value, std::optional<base::Position> mutAt);
     Operand endNamedChoice(const OpenChoice& open, const Operand& second, base::Span span);
+    Operand endNothingChoice(const OpenChoice& open, const Operand& second, std::uint32_t node, base::Span span);
     ErrorCause reportSidesDiffer(const Operand& first, const Operand& second, std::uint32_t node);
     Binding lookAtSide(Operand& value);
     void lookAtChosen(OpenChoice& open, Operand& value);

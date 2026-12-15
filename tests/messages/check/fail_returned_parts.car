@@ -9,7 +9,7 @@ pick(fleet, i) := fleet[i]
 longer(ship, row) := if len(row) > 1 then row else ship.trail
 refuel(ship: mut Ship, other: Ship) := ship.fuel += other.fuel
 addAll(xs: mut List[i64], more: List[i64]) :=
-    for x in more: xs.append(x)
+    for x in more do xs.append(x)
 
 a := Ship(1, [1], [2])
 grid := [[1], [2]]
@@ -55,7 +55,7 @@ addAll(a.trail, track(a))
 # help: to look at it as it is before the call, copy it: `pick(fleet, 1).copy()`
 # fix maybe: 32 (0) ".copy()"
 refuel(fleet[0], pick(fleet, 1))
-for x in track(a):
+for x in track(a) do
     a.trail.append(x)
     # message at 5: resized-in-loop: `a.points` can't change size while the loop on line 31 runs over `track(a)` (18)
     # help: add the new elements to another list, and append them after the loop
@@ -75,18 +75,18 @@ own(ship: Ship) -> List[i64] := ship.points
 # fix maybe: 34 (0) "look "
 ownRow(grid: List[List[i64]]) -> List[i64] := grid[0]
 ownFound(fleet: List[Ship]) -> Ship :=
-    for ship in fleet:
-        # message at 34: moved-out-of-list: `ship` is already the caller's, but `-> Ship` says `ownFound` gives one of the caller's own to change (4)
+    for ship in fleet do
+        # message at 38: moved-out-of-list: `ship` is already the caller's, but `-> Ship` says `ownFound` gives one of the caller's own to change (4)
         # help: copy it: `ship.copy()`
-        # fix maybe: 38 (0) ".copy()"
+        # fix maybe: 42 (0) ".copy()"
         # help: or say that it is only to look at: `-> look`
         # fix maybe: 38:32 (0) "look "
-        if ship.fuel > 1: return ship
+        if ship.fuel > 1 then return ship
     return Ship(1, [], [])
 
 # Called before the function says which part it gives back.
 late(ship: Ship, n: i64) :=
-    if n == 0: return ship.points
+    if n == 0 then return ship.points
     # message at 13: recursion-needs-return-type: `late` may give back its `ship.trail`, which no `return` had said yet at this call (17)
     # help: copy what it gives: `late(ship, n - 1).copy()`
     # fix maybe: 30 (0) ".copy()"
@@ -94,7 +94,7 @@ late(ship: Ship, n: i64) :=
     print(rest)
     return ship.trail
 lateRow(grid: List[List[i64]], n: i64) :=
-    if n == 0: return [0]
+    if n == 0 then return [0]
     # message at 13: recursion-needs-return-type: `lateRow` may give back a part of its `grid`, which no `return` had said yet at this call (20)
     # help: copy what it gives: `lateRow(grid, n - 1).copy()`
     # fix maybe: 33 (0) ".copy()"
@@ -102,16 +102,16 @@ lateRow(grid: List[List[i64]], n: i64) :=
     print(rest)
     return grid[0]
 lateOwn(grid: List[List[i64]], n: i64) :=
-    if n == 0: return [0]
-    if n == 1: return grid[0]
+    if n == 0 then return [0]
+    if n == 1 then return grid[0]
     mine := [[1]]
     # message at 12: moved-out-of-list: `lateOwn(mine, n - 1)` may lie in a list that ends with `lateOwn`, so it can't be given back (20)
     # help: copy it: `lateOwn(mine, n - 1).copy()`
     # fix maybe: 32 (0) ".copy()"
     return lateOwn(mine, n - 1)
 lateMine(grid: List[List[i64]], n: i64) :=
-    if n == 0: return [0]
-    if n > 1:
+    if n == 0 then return [0]
+    if n > 1 then
         mine := [[1]]
         # message at 16: recursion-needs-return-type: `lateMine` may give back a part of its `grid`, which no `return` had said yet at this call (21)
         # help: copy what it gives: `lateMine(mine, n - 1).copy()`
@@ -128,9 +128,9 @@ ofMine(n: i64) :=
     return first(mine)
 eitherRow(grid: List[List[i64]], n: i64) :=
     mine := [[n]]
-    if n > 1:
+    if n > 1 then
         row := mine[0]
-    else:
+    else
         row := grid[0]
     # message at 12: moved-out-of-list: `row` may lie in a list that ends with `eitherRow`, so it can't be given back (3)
     # help: copy it: `row.copy()`

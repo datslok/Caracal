@@ -74,11 +74,11 @@ TEST(aLongListAndListsMadeInALoop) {
     const ProgramRun run =
         buildAndRun("listLong", R"(xs := [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
 total := 0
-for i in 0 ..< len(xs):
+for i in 0 ..< len(xs) do
     total += xs[i]
 print(total)
 sum := 0.0
-for k in 0 ..< 1000:
+for k in 0 ..< 1000 do
     step := [k -> f64, 0.5]
     sum += step[0] * step[1]
 print(sum)
@@ -91,40 +91,40 @@ print(sum)
 // when the loop gets to it.
 TEST(aLoopReadsEachElementInOrder) {
     const ProgramRun run = buildAndRun("listLoop", R"(xs := [1.5, 2.5, 4.0]
-for x in xs:
+for x in xs do
     print(x)
 total := 0.0
-for x in xs: total += x
+for x in xs do total += x
 print(total)
-for n in [3, 1, 2, 5]:
-    if n == 1: continue
-    if n == 2: break
+for n in [3, 1, 2, 5] do
+    if n == 1 then continue
+    if n == 2 then break
     print(n)
-for flag in [true, false]: print(not flag)
+for flag in [true, false] do print(not flag)
 empty: List[f64] = []
-for e in empty: print(e)
+for e in empty do print(e)
 ns := []
 ns.append(1)
 ns.append(2)
-for n in ns: print(n + 9223372036854775805)
-for a in [1, 2]:
-    for b in [10, 20]:
+for n in ns do print(n + 9223372036854775805)
+for a in [1, 2] do
+    for b in [10, 20] do
         print(a + b)
 count := 0
-for _ in xs: count += 1
+for _ in xs do count += 1
 print(count)
 ys := [1, 2, 3]
-for y in ys:
+for y in ys do
     ys[2] = 30
     print(y)
 small: List[u8] = [200, 50]
-for s in small: print(s + s)
+for s in small do print(s + s)
 )");
     CHECK_EQUAL(
         run.output,
         "1.5\n2.5\n4.0\n8.0\n3\nfalse\ntrue\n9223372036854775806\n9223372036854775807\n11\n21\n12\n" "22\n3\n1\n2\n30" "\n");
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
-    CHECK(run.errors.starts_with(runtimeError("200 + 200 doesn't fit in u8", 29, 25)));
+    CHECK(run.errors.starts_with(runtimeError("200 + 200 doesn't fit in u8", 29, 27)));
 }
 
 // An index out of range stops the program (docs/design/errors.md), negative ones too: no position counts from the
@@ -177,15 +177,15 @@ print(xs[2])
 // `append` adds at the end, the room doubling as it fills; a whole number goes into a list of decimals.
 TEST(appendAddsAtTheEnd) {
     const ProgramRun run = buildAndRun("listAppend", R"(xs := [1.5]
-for i in 0 ..< 100:
+for i in 0 ..< 100 do
     xs.append(i)
 print(len(xs), xs[0], xs[1], xs[100], xs[last])
 ns := [1]
-for i in 0 ..< 1000:
+for i in 0 ..< 1000 do
     ns.append(i)
 ns.append(5)
 total := 0
-for i in 0 ..< len(ns):
+for i in 0 ..< len(ns) do
     total += ns[i]
 print(len(ns), total)
 flags := [true]
@@ -199,7 +199,7 @@ print(flags[1])
 // docs/design/heap.md).
 TEST(aGrownListIsReportedWhereItWasMade) {
     const ProgramRun run = buildAndRun("listGrownLeak", R"(xs := [1.5]
-for i in 0 ..< 100:
+for i in 0 ..< 100 do
     xs.append(i)
 print(len(xs))
 )",
@@ -218,7 +218,7 @@ xs.append(2)
 xs.append(0.5)
 print(len(xs), xs[0], xs[1])
 flags: List[bool] = []
-for i in 0 ..< 100:
+for i in 0 ..< 100 do
     flags.append(i % 2 == 0)
 print(len(flags), flags[98], flags[99])
 none: List[i64] = []
@@ -239,7 +239,7 @@ TEST(anEmptyListWaitsForItsType) {
     const ProgramRun run = buildAndRun("listWaiting", R"(results := []
 print(len(results))
 results.append(3)
-for i in 1 .. 3:
+for i in 1 .. 3 do
     results.append(i * 0.5)
 print(len(results), results[0], results[3])
 counts := []
@@ -302,7 +302,7 @@ print(len(cs))
 TEST(aListsRoomIsReservedClearedAndShrunk) {
     const ProgramRun run = buildAndRun("listRoom", R"(xs := [1.0, 2.0]
 xs.reserve(100)
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     xs.append(i * 0.5)
 print(len(xs), xs[4])
 xs.clear()
@@ -466,7 +466,7 @@ TEST(aLeakedListIsReportedWhenTheProgramEnds) {
     const ProgramRun run = buildAndRun("listLeak", R"(first() -> f64 :=
     ys := [2.0]
     return ys[0]
-for k in 0 ..< 1000:
+for k in 0 ..< 1000 do
     step := [k, 1]
 xs := [1.0, 2.0, 3.0]
 print(first() + xs[0])
@@ -492,7 +492,7 @@ TEST(leakStacksShowTheCallsThatMadeALeakedList) {
     return ys[0]
 step(k: i64) -> i64 := make(k)
 total := 0
-for k in 0 ..< 3:
+for k in 0 ..< 3 do
     total += step(k)
 total += make(10)
 print(total)

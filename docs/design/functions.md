@@ -23,7 +23,7 @@ resetWorld() :=
 
 ```
 fib(n) :=
-    if n < 2: return n                 # settles it: fib gives what n is
+    if n < 2 then return n                 # settles it: fib gives what n is
     return fib(n - 1) + fib(n - 2)     # fib(10) is an i64, fib(10.0) an f64
 ```
 

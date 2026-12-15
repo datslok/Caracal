@@ -16,26 +16,26 @@ first := mut balls[0].position.x
 # message at 1: looked-into: `first` still looks into `balls`, so `balls` can't change size here; `first` is used on line 15 (17)
 # help: do this after the last use of `first`
 balls.reserve(10)
-if first > 2:
+if first > 2 then
     # message at 5: looked-into: `first` still looks into `balls`, so `balls` can't change size here; `first` is used on line 20 (19)
     # help: do this after the last use of `first`
     balls.shrinkToFit()
     print(1)
-else:
+else
     first = 4
 print(first)
 # The next round uses it again.
 xs := [1, 2, 3]
 x := mut xs[0]
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     x += i
     # message at 5: looked-into: `x` still looks into `xs`, so `xs` can't change size here; `x` is used again on line 25, in the loop's next round (12)
     # help: do this after the last use of `x`
     xs.append(i)
 # The branch leaves, so nothing uses it after.
 y := mut xs[1]
-while true:
-    if y > 3:
+while true do
+    if y > 3 then
         xs.append(4)
         break
     y += 1
@@ -55,12 +55,12 @@ one := mut xs[0]
 two := mut xs[1]
 two = 5
 one = 3
-for q in mut balls:
+for q in mut balls do
     other := mut balls[1]
     other.mass = q.mass
     q.mass = 2
-for q in mut balls:
-    for r in mut balls:
+for q in mut balls do
+    for r in mut balls do
         r.mass = 1
     q.mass = 3
 # One after the other alike.
@@ -95,13 +95,13 @@ untyped(1)
 untyped(2.5)
 # A round that goes on or leaves after growing the list, the look still used after the loop.
 late := mut xs[0]
-for i in 0 ..< 3:
-    if i == 1:
+for i in 0 ..< 3 do
+    if i == 1 then
         # message at 9: looked-into: `late` still looks into `xs`, so `xs` can't change size here; `late` is used on line 87 (12)
         # help: do this after the last use of `late`
         xs.append(5)
         continue
-    if i == 2:
+    if i == 2 then
         # message at 9: looked-into: `late` still looks into `xs`, so `xs` can't change size here; `late` is used on line 87 (12)
         # help: do this after the last use of `late`
         xs.append(6)

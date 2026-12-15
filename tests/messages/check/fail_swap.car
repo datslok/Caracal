@@ -65,13 +65,13 @@ kept := [[8]]
 # help: to keep both, write `whole.copy()`
 kept, whole[0], other = whole, other, whole[0]
 # A list looped over stays.
-for x in rows[0]:
+for x in rows[0] do
     # message at 5: looked-into: a list inside `rows` can't be replaced while the loop on line 30 runs over one (7)
     # help: keep the new list in a variable of its own, and replace it after the loop
     # message at 14: looked-into: a list inside `rows` can't be replaced while the loop on line 30 runs over one (7)
     # help: keep the new list in a variable of its own, and replace it after the loop
     rows[0], rows[1] = rows[1], rows[0]
-for x in other:
+for x in other do
     # message at 14: looked-into: `other` can't be replaced while the loop on line 32 runs over it (5)
     # help: keep the new list in a variable of its own, and replace it after the loop
     rows[0], other = other, rows[0]

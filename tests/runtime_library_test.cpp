@@ -60,7 +60,7 @@ print(x^1.7 + x^1.7)
 n := 5
 print(x^n + x^n)
 sum := 0.0
-for i in 0 ..< 1000: sum += i * cos(x)
+for i in 0 ..< 1000 do sum += i * cos(x)
 print(sum + cos(x))
 )");
     REQUIRE_EQUAL(built.messages, std::vector<std::string>{});

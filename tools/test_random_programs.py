@@ -84,8 +84,9 @@ class MakingTest(unittest.TestCase):
             maker = random_lists.ListMaker(seed)
             maker.name_in_branches("a", lambda: maker.put("x := 1"))
             made = texts(maker.lines)
-            self.assertEqual(len(re.findall(r"(?:if|else).*:\n *x := 1\n", made)), made.count("x := 1"))
-            self.assertEqual(made.count("else:"), len(re.findall(r"^ *if ", made, re.MULTILINE)))
+            self.assertEqual(len(re.findall(r"(?:if .* then|else)\n *x := 1\n", made)), made.count("x := 1"))
+            self.assertEqual(len(re.findall(r"^ *else$", made, re.MULTILINE)),
+                             len(re.findall(r"^ *if ", made, re.MULTILINE)))
             self.assertEqual(made.count("x := 1"), len(re.findall(r"^ *(?:el)?if ", made, re.MULTILINE)) + 1)
             shapes.add(("elif" in made, "    if" in made))
         self.assertEqual(len(shapes), 4)

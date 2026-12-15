@@ -8,21 +8,21 @@ both(a: mut f64, b: mut f64) := a, b = b, a
 grid := [[1.5], [2.5]]
 xs := [1.5]
 span := Span(1, 2)
-if len(xs) > 1:
+if len(xs) > 1 then
     edge := mut span.low
-else:
+else
     edge := mut xs[0]
 print(edge)
 both(edge, xs[0])
 pair := (1.5, 2.5)
-if len(xs) > 1:
+if len(xs) > 1 then
     part := mut pair[0]
-else:
+else
     part := mut pair[1]
 both(part, pair[1])
-if len(xs) > 1:
+if len(xs) > 1 then
     line := grid[0]
-else:
+else
     line := mut grid[1]
 # message at 1: look-cant-change: `line` can't change after the `if` on line 23: in one branch it only looks at `grid[0]` (4)
 # help: to change the one picked, write `mut` in every branch: `line := mut grid[0]`
@@ -33,17 +33,17 @@ line.append(1)
 # fix maybe: 14 (0) ".copy()"
 kept := [line]
 whole := [1, 2]
-if len(xs) > 1:
+if len(xs) > 1 then
     item := mut whole[0]
-else:
+else
     item := mut xs[0]
 # message at 7: defined-in-some-branches: `item` has a different type in each branch of the `if` on line 30, so it doesn't live on after it (4)
 print(item)
-if len(xs) > 1:
+if len(xs) > 1 then
     looped := mut grid[0]
-else:
+else
     looped := mut grid[1]
-for y in looped:
+for y in looped do
     # message at 5: resized-in-loop: `grid` can't change size while the loop on line 39 runs over `looped` (12)
     # help: add the new elements to another list, and append them after the loop
     grid.clear()

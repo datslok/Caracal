@@ -21,7 +21,7 @@ isOdd(n: i64) :=
 # help: or move the base case, with its `return` on line 14, above the call
 fib(n) :=
     x := fib(n - 1)
-    if n < 2:
+    if n < 2 then
         return n
     return x + fib(n - 2)
 print(fib(10))
@@ -37,7 +37,7 @@ scaled(x,
 print(scaled(2.0, 3.0))
 # A written number returned above settles the type as an i64, so a decimal returned below it clashes.
 fact(n) :=
-    if n < 2:
+    if n < 2 then
         return 1
     # message at 12: return-types-differ: `fact` returns an i64 on line 26 but an f64 on line 27 (15)
     # note at 28:7: n is an f64 in this copy, made by the call (9)
@@ -50,13 +50,13 @@ print(fact(5.0))
 # help: or move the base case, with its `return` on line 32, above the call
 countdown(n) :=
     countdown(n - 1)
-    if n == 0: return
+    if n == 0 then return
     print(n)
 countdown(3)
 # A base case that is itself a mistake says nothing of the type: only the mistake is told.
 stepDown(n) :=
-    # message at 23: unknown-name: `q` isn't defined (1)
+    # message at 27: unknown-name: `q` isn't defined (1)
     # note at 39:7: n is an i64 in this copy, made by the call (11)
-    if n == 0: return q
+    if n == 0 then return q
     return stepDown(n - 1)
 print(stepDown(3))

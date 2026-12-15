@@ -21,7 +21,7 @@ addMesh(world: mut World, mesh: keep Mesh) :=
 addRow(world: mut World, row: keep List[f64] = []) := world.rows.append(row)
 makeRow(n: i64) -> List[f64] :=
     row: List[f64] = []
-    for i in 0 .. n - 1: row.append(i)
+    for i in 0 .. n - 1 do row.append(i)
     return row
 relay(world: mut World, row: keep List[f64]) := addRow(world, row)
 
@@ -36,8 +36,8 @@ addRow(world, makeRow(3))
 addRow(world)
 row := [7.5]
 relay(world, row)
-for i in 0 .. 1: addRow(world, makeRow(i + 1))
-for mesh in world.meshes: print(mesh)
+for i in 0 .. 1 do addRow(world, makeRow(i + 1))
+for mesh in world.meshes do print(mesh)
 print(world.rows)
 )"),
                 R"(Mesh(id = 1, points = [1.5, 2.5])
@@ -58,7 +58,7 @@ store(rows: mut List[List[i64]], xs: keep List[i64]) :=
     xs.append(0)
     rows.append(xs)
 maybe(rows: mut List[List[i64]], xs: keep List[i64], wanted: bool) :=
-    if wanted: rows.append(xs)
+    if wanted then rows.append(xs)
 counted(xs: keep List[i64]) :=
     mine := xs
     mine.append(9)
@@ -128,7 +128,7 @@ pointsOf(ship: keep Ship) := ship.points
 pick(a: keep List[f64], b: List[f64]) := if len(a) > len(b) then a else b
 
 a := [1.0]
-for i in 0 .. 1:
+for i in 0 .. 1 do
     a = withZero(a)
 b := withZero([3.0])
 b.append(4.0)

@@ -36,7 +36,7 @@ ships[0] = Ship(3, [])
 # help: do this after the last use of `v`
 ships.append(Ship(4, []))
 print(v)
-for i in 1 .. 2:
+for i in 1 .. 2 do
     w := slower(a, b)
     print(w)
     # message at 5: looked-into: `w` still looks into `a`, so `a` can't be replaced here; `w` is used on line 37 (1)

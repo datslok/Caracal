@@ -40,7 +40,7 @@ print(first.items[0])
 looped := Stack()
 # message at 10: list-type-unknown: `looped` is given nothing before this, so its type is unknown here (12)
 # help: write its type, as in `looped: Stack[f64] = Stack()`
-for x in looped.items:
+for x in looped.items do
     print(x)
 
 settled := Stack()
@@ -115,10 +115,10 @@ number := Stack()
 # message at 10: mismatched-types: `number` is a Stack[T], but this is a whole number (1)
 number = 5
 
-if true:
+if true then
     apart := Stack()
     apart.push(1)
-else:
+else
     apart := Stack()
     apart.push(true)
 # message at 7: defined-in-some-branches: `apart` has a different type in each branch of the `if` on line 84, so it doesn't live on after it (5)

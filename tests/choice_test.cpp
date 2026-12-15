@@ -22,9 +22,25 @@ print(if won then true else false, if won then (not won) else won)
 }
 
 // Any operator may stand bare between `then` and `else` (the user's choice).
+// Two calls giving nothing: the choice runs one and gives nothing, as a function's body or a line of its own (the
+// user's choice, docs/design/syntax.md).
+TEST(choiceOfCallsGivingNothingRunsOne) {
+    const ProgramRun run = buildAndRun("choiceNothing", R"(greet(loud: bool) :=
+    if loud then print(1)
+    else print(0)
+greet(true)
+greet(false)
+won := true
+if won then print(2) else print(3)
+if not won then print(4) else greet(won)
+)");
+    CHECK_EQUAL(run.output, "1\n0\n2\n1\n");
+    CHECK_EQUAL(run.errors, "");
+}
+
 TEST(choiceTakesAnyOperatorAfterThen) {
     const ProgramRun run = buildAndRun("choiceBareFirst", R"(x := 7
-for yes in 0 .. 1:
+for yes in 0 .. 1 do
     print(if yes == 1 then x * 2 + 1 else 0, if yes == 1 then x % 4 else if x > 5 then x - 1 else 0)
     print(if yes == 1 then x > 9 or x == 7 else false, if yes == 1 then not (x > 9) else false)
     print(if yes == 1 then x -> f64 else 0.5, 3 in (if yes == 1 then 1 .. 5 else (6 .. 9)))
@@ -57,7 +73,7 @@ TEST(choiceWorksOutOnlyTheChosenSide) {
     const ProgramRun run = buildAndRun("choiceOneSide", R"(shown(n: i64) :=
     print(n)
     return n
-for n in 0 .. 1:
+for n in 0 .. 1 do
     print(if n != 0 then (10 // n) else -1)
 print(if shown(2) == 2 then shown(1) else shown(3))
 print(if shown(2) != 2 then shown(1) else shown(3))
@@ -71,7 +87,7 @@ print(if shown(5) == 0 then shown(4) else if shown(7) == 7 and shown(8) == 8 the
 TEST(choiceMakesAWholeNumberADecimalBesideOne) {
     const ProgramRun run = buildAndRun("choiceWhole", R"(n := 3
 half: f32 = 0.5
-for ready in 0 .. 1:
+for ready in 0 .. 1 do
     print(if ready == 1 then n else 0.5, if ready == 1 then 0.5 else n)
     print(if ready == 1 then n else half, if ready == 1 then 1 else 0.5)
     print(if ready == 1 then (n, 1) else (0.5, 2), if ready == 1 then (1, 2.5) else (1.5, 2))
@@ -100,12 +116,12 @@ print(half(if yes then 0.1 else 3) == single / 2)
 pair: (u8, f32) = (if yes then 1 else 2, if yes then 0.1 else 2)
 print(pair[0] + small, pair[1] == single)
 later(x: u8, first: bool) :=
-    if first: return if x > 5 then 7 else 8
+    if first then return if x > 5 then 7 else 8
     return x
 print(later(200, true) + small - small, later(3, true), later(200, false) + 55)
 alone(x) := if x > 0 then 1 else 0.5
 mixed(x) :=
-    if x > 5: return if x > 7 then 1 else 2
+    if x > 5 then return if x > 7 then 1 else 2
     return 0.5
 print(alone(1), alone(-1))
 print(mixed(8), mixed(6), mixed(0))

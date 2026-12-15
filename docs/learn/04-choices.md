@@ -9,11 +9,11 @@ Predict what this prints, then run it:
 ```car
 temperature := 23
 
-if temperature < 10:
+if temperature < 10 then
     print(1)
-elif temperature < 25:
+elif temperature < 25 then
     print(2)
-else:
+else
     print(3)
 ```
 
@@ -31,8 +31,8 @@ When what runs is one short line, it may follow the `:` straight away:
 
 ```car
 score := 7
-if score > 5: print(1)
-else: print(0)
+if score > 5 then print(1)
+else print(0)
 ```
 
 ```output
@@ -50,7 +50,7 @@ temperature := 23
 isWarm := temperature > 20
 raining: bool = false
 print(isWarm)
-if isWarm and not raining:
+if isWarm and not raining then
     print(1)
 ```
 
@@ -121,7 +121,7 @@ total := kinetic
 print(total)
 
 if total > 10
-        and friction < 5:
+        and friction < 5 then
     print(1)
 ```
 

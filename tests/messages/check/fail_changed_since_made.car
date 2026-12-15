@@ -43,14 +43,14 @@ print(weight(9.8))
 # In a loop, the next round comes after the change.
 step := 1.0
 grow := x => x + step
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     # message at 11: changed-since-made: `grow` keeps the `step` it was made with, but `step` changed on line 40 (4)
     # help: make `grow` after the change instead, or give it `step` as an input
     print(grow(i))
     step += 1
 
 # Made again each round, or only after the change: fine.
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     fresh := x => x + i
     print(fresh(1))
 n := 1.0
@@ -62,12 +62,12 @@ print(times(1))
 inBranches(q: f64) :=
     c := q
     f := x => c * x
-    if q > 5:
+    if q > 5 then
         c = 3.0
         return c
-    elif q > 4:
+    elif q > 4 then
         c = 4.0
-    else:
+    else
         print(f(1))
     return c
 print(inBranches(1))
@@ -76,7 +76,7 @@ print(inBranches(1))
 mayChange(q: f64) :=
     c := q
     f := x => c * x
-    if q > 5:
+    if q > 5 then
         c = 3.0
     # message at 12: changed-since-made: `f` keeps the `c` it was made with, but `c` changed on line 70 (1)
     # help: make `f` after the change instead, or give it `c` as an input
@@ -87,7 +87,7 @@ print(mayChange(1))
 leaves(q: f64) :=
     c := q
     f := x => c * x
-    while true:
+    while true do
         print(f(1))
         c = 3.0
         break
@@ -98,7 +98,7 @@ print(leaves(1))
 returns(q: f64) :=
     c := q
     f := x => c * x
-    if q > 5:
+    if q > 5 then
         c = 3.0
         return c
     return f(1)

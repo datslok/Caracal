@@ -23,7 +23,7 @@ The decisions: [syntax.md](../design/syntax.md), [errors.md](../design/errors.md
 
 ## Where it looks
 
-- **Caracal only:** whole `.car` files; in Markdown, code blocks with no language or `car`, never prose, `output`, `error` or `cpp` blocks; in C++, the text of string literals, raw ones line by line and plain ones split at `\n`, never the C++ itself.
+- **Caracal only:** whole `.car` files; in Markdown, code blocks with no language or `car`, words after it or not (`car file=fib.car`), never prose, `output`, `error` or `cpp` blocks; in C++, the text of string literals, raw ones line by line and plain ones split at `\n`, never the C++ itself.
 - **Which files:** `examples/`, `tests/`, `docs/design/`, `docs/learn/`, `docs/architecture/`, `.claude/`, `README.md`. Research, the build log, the roadmap and the mistakes record what was true when written, so they keep the old forms.
 - **A line holding `# old form`** is kept as written: a test of the message for the old form, or a doc showing it.
 

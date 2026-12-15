@@ -8,11 +8,11 @@ Here `fib` is misspelt on the last line:
 
 ```car file=fib.car
 fib(n: i64) -> i64 :=
-    if n < 2:
+    if n < 2 then
         return n
     return fib(n - 1) + fib(n - 2)
 
-for i in 0 .. 10:
+for i in 0 .. 10 do
     print(fibb(i))
 ```
 

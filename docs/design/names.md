@@ -59,7 +59,7 @@ Part of [Caracal's design](../DESIGN.md): how names are written and which maths 
 | `x²`, `r⁻¹` (superscript `⁰`…`⁹` and `⁻`) | `x^2`, `r^-1` (added Dec 1 2026, the user's choice) |
 
 ```
-if distance ≤ radius and target ∈ visible:
+if distance ≤ radius and target ∈ visible then
     speed := √(vx^2 + vy^2)
 ```
 

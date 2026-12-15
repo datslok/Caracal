@@ -5,7 +5,7 @@ n := 20
 printFib(n: i64) :=
     a := 0
     b := 1
-    for i in 0 .. n:
+    for i in 0 .. n do
         print(a)
         next := a + b
         a = b

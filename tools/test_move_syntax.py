@@ -123,6 +123,12 @@ class FileKindTest(unittest.TestCase):
         self.assertEqual(moved, ("Write `if x:` in prose.\n\n```\nif x then\n    f()\n```\n\n```car\nfor p in ps do\n```\n\n"
                                  "```output\nif x:\n```\n\n```cpp\nif (a) {\n```\n"))
 
+    # A lesson's block may say its file's name or exit code after the language.
+    def test_markdown_fences_with_words_after_the_language(self):
+        text = "```car file=fib.car\nif x:\n```\n\n```output\nif x:\n```\n\n```car exit=101\nwhile y:\n```\n"
+        self.assertEqual(move_syntax.move_text(text, "md", HEADERS)[0],
+                         "```car file=fib.car\nif x then\n```\n\n```output\nif x:\n```\n\n```car exit=101\nwhile y do\n```\n")
+
     def test_markdown_blocks_in_a_list_keep_their_indent(self):
         text = "- a rule:\n\n  ```\n  if x:\n      f()\n  ```\n"
         self.assertEqual(move_syntax.move_text(text, "md", HEADERS)[0],

@@ -1,5 +1,5 @@
 total := 0
-for i in 1 .. 10:
+for i in 1 .. 10 do
     # message at 5: already-defined: `total` is already defined on line 1 (5)
     # help: to change it, write `total = total + i`
     # fix maybe: 5 (18) "total = total + i"
@@ -8,7 +8,7 @@ for i in 1 .. 10:
 # help: to change it, write `total = 5`
 # fix maybe: 1 (14) "total = 5"
 total: i64 = 5
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     # message at 5: already-defined: `i` is already defined on line 5 (1)
     i := 1
 # message at 1: already-defined: `print` is built in (5)

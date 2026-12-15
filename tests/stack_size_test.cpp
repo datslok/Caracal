@@ -32,7 +32,7 @@ std::uint64_t stackReserve(const std::filesystem::path& executable) {
 // n - f(n - 1) keeps every call on the stack: LLVM folds a recursion into a loop only through an operation it may
 // reorder, as + and *, never -.
 const std::string deepRecursion =
-    "f(n: i64) -> i64 :=\n" "    if n == 0: return 0\n" "    return n - f(n - 1)\n" "print(f(60000))\n";
+    "f(n: i64) -> i64 :=\n" "    if n == 0 then return 0\n" "    return n - f(n - 1)\n" "print(f(60000))\n";
 
 } // namespace
 

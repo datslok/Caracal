@@ -46,7 +46,7 @@ Cat := struct
 show(x: Lines) := print(x.noSelf())
 show(Cat(9))
 
-if true:
+if true then
     # message at 5: not-built-yet: an interface inside a block isn't built yet (6)
     Inside := interface
         area(self) -> f64

@@ -21,7 +21,9 @@
 | [design/comparisons.md](design/comparisons.md) | Comparisons between numbers of different types |
 | [design/wrapping.md](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping the program |
 | [design/arrays.md](design/arrays.md) | Whole-array maths |
+| [design/choices.md](design/choices.md) | Choosing a value, `if c then a else b`: order, brackets, types, sides giving nothing |
 | [design/lists.md](design/lists.md) | Lists: an empty `[]`, literals, grids |
+| [design/struct-lists.md](design/struct-lists.md) | A struct's list of its blank's type: `Stack([1, 2])`, a waiting `Stack()` |
 | [design/list-printing.md](design/list-printing.md) | Printing lists: short, long and huge ones, lists of structs, a grid's columns lined up |
 | [design/structs.md](design/structs.md) | Structs and methods |
 | [design/checks.md](design/checks.md) | Checked values, `check` in a struct: after every build and every change |
@@ -106,6 +108,7 @@
 | [research/BACKEND_WINDOWS.md](research/BACKEND_WINDOWS.md) | LLVM to a Windows .exe with no C library: objects, runtime helpers, lld, determinism, `caracal run`, printing numbers |
 | [research/BLOCK_HEADERS.md](research/BLOCK_HEADERS.md) | How a block's first line ends: Python's colon and its reason, CoffeeScript, F#, Lua, Nim, Ruby |
 | [research/ERROR_HANDLING_FORMS.md](research/ERROR_HANDLING_FORMS.md) | A failing call and its handler: Swift's `do`/`try`, Zig's `catch`, Rust's `?`, Odin, Go, Mojo |
+| [research/CHOICE_OF_NOTHING.md](research/CHOICE_OF_NOTHING.md) | An `if`/`else` whose sides give nothing, as a function's body: Rust, F#, Kotlin, Scala, Swift |
 | [research/BOOLEANS.md](research/BOOLEANS.md) | True and false: the type's name and values in eight languages, printing, `i1` and `i8` in LLVM |
 | [research/EVERY_TYPE_TEST.md](research/EVERY_TYPE_TEST.md) | Testing every operation on every type: Go's generator, Swift's templates, Csmith |
 | [research/RANDOM_PROGRAMS.md](research/RANDOM_PROGRAMS.md) | Random programs compared with another language's: Csmith, YARPGen, Rustlantis, Dafny's and Wasmtime's runs before a merge |

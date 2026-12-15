@@ -53,8 +53,8 @@ TEST(longLineGoesOnPastCommentsAndBlankLines) {
 
 // Inside a block the next line is indented more than the block's own lines.
 TEST(longLineGoesOnInsideABlock) {
-    checkSameTree("if a:\n    t = b\n        + c\n    f()\n", "if a:\n    t = b + c\n    f()\n");
-    checkSameTree("if a: t = b\n    + c\nelse: f()\n", "if a: t = b + c\nelse: f()\n");
+    checkSameTree("if a then\n    t = b\n        + c\n    f()\n", "if a then\n    t = b + c\n    f()\n");
+    checkSameTree("if a then t = b\n    + c\nelse f()\n", "if a then t = b + c\nelse f()\n");
 }
 
 // Every operator between two values joins lines, and no other token but `not` at a line's end.
@@ -76,7 +76,7 @@ TEST(longLineJoinsAtEveryBinaryOperator) {
 TEST(longLineNeedsAnOperator) {
     CHECK_EQUAL(messagesOf("f()\n    g()\n", Through::parse), (Kinds{"unexpected-indent"}));
     CHECK_EQUAL(messagesOf("a = b\n    android()\n", Through::parse), (Kinds{"unexpected-indent"}));
-    CHECK_EQUAL(messagesOf("f()\n    else: g()\n", Through::parse), (Kinds{"unexpected-indent", "misplaced-clause"}));
+    CHECK_EQUAL(messagesOf("f()\n    else g()\n", Through::parse), (Kinds{"unexpected-indent", "misplaced-clause"}));
     checkSameTree("f(x) :=\n    -x\n", "f(x) := -x\n");
     checkSameTree("f(x) :=\n    return g()\n        - x\n", "f(x) :=\n    return g() - x\n");
 }
@@ -92,31 +92,31 @@ TEST(longLineNotIndentedIsAnError) {
 TEST(longLineAtTheSameIndentIsALineOfItsOwn) {
     const std::string two = "(expressionStatement (call f)) (expressionStatement (- p))";
     CHECK_EQUAL(treeOf("f()\n- p\n"), two);
-    CHECK_EQUAL(treeOf("if a:\n    f()\n    - p\n"), "(ifStatement a (block " + two + "))");
+    CHECK_EQUAL(treeOf("if a then\n    f()\n    - p\n"), "(ifStatement a (block " + two + "))");
     CHECK_EQUAL(treeOf("g() :=\n    h()\n    f()\n    - p\n"),
                 "(function g (parameters) (block (expressionStatement (call h)) " + two + "))");
 }
 
 TEST(longLineHeaderIsIndentedMoreThanItsBlock) {
-    checkSameTree("if a\n        and b:\n    f()\n", "if a and b:\n    f()\n");
-    checkSameTree("while a and\n        b:\n    f()\n", "while a and b:\n    f()\n");
-    checkSameTree("for i in\n        1 .. n:\n    f()\n", "for i in 1 .. n:\n    f()\n");
-    checkSameTree("if a: f()\nelif b\n        or c:\n    g()\n", "if a: f()\nelif b or c:\n    g()\n");
-    const std::string lined = "if a\n    and b:\n    f()\ng()\n";
+    checkSameTree("if a\n        and b then\n    f()\n", "if a and b then\n    f()\n");
+    checkSameTree("while a and\n        b do\n    f()\n", "while a and b do\n    f()\n");
+    checkSameTree("for i in\n        1 .. n do\n    f()\n", "for i in 1 .. n do\n    f()\n");
+    checkSameTree("if a then f()\nelif b\n        or c then\n    g()\n", "if a then f()\nelif b or c then\n    g()\n");
+    const std::string lined = "if a\n    and b then\n    f()\ng()\n";
     CHECK_EQUAL(messagesOf(lined, Through::parse), (Kinds{"continued-line-indent"}));
-    CHECK_EQUAL(treeOf(lined), treeOf("if a and b:\n    f()\ng()\n"));
+    CHECK_EQUAL(treeOf(lined), treeOf("if a and b then\n    f()\ng()\n"));
     // The line indented least counts, and a line inside brackets doesn't.
-    CHECK_EQUAL(messagesOf("if a\n        and b\n    and c:\n    f()\n", Through::parse),
+    CHECK_EQUAL(messagesOf("if a\n        and b\n    and c then\n    f()\n", Through::parse),
                 (Kinds{"continued-line-indent"}));
-    checkSameTree("if f(\n    a):\n    g()\n", "if f(a):\n    g()\n");
+    checkSameTree("if f(\n    a) then\n    g()\n", "if f(a) then\n    g()\n");
     // The next statement starts afresh.
-    checkSameTree("t := a\n    + b\nif c:\n    f()\n", "t := a + b\nif c:\n    f()\n");
+    checkSameTree("t := a\n    + b\nif c then\n    f()\n", "t := a + b\nif c then\n    f()\n");
 }
 
 TEST(longLineGoesOnAtAnElse) {
     checkSameTree("t := if a then 1\n    else if b then 0\n    else 2\n", "t := if a then 1 else if b then 0 else 2\n");
     checkSameTree("t := if a\n    then 1\n    else 2\n", "t := if a then 1 else 2\n");
-    checkSameTree("if a: t = if b then 1\n    else 2\nelse: f()\n", "if a: t = if b then 1 else 2\nelse: f()\n");
+    checkSameTree("if a then t = if b then 1\n    else 2\nelse f()\n", "if a then t = if b then 1 else 2\nelse f()\n");
 }
 
 // One value below a function's `:=` is what it gives, as on the `:=` line.
@@ -166,10 +166,10 @@ u := k +
     p
 print(t, u)
 if k > 3
-        and p > 3:
+        and p > 3 then
     print(1)
 elif k > 3 and
-        p > 1:
+        p > 1 then
     print(2)
 )");
     CHECK_EQUAL(run.output, "1 0 -1\n29.0\n5\n42\n3 7\n2\n");

@@ -25,7 +25,7 @@ print(fbi(3))
 # message at 7: unknown-name: `somethingElse` isn't defined (13)
 print(somethingElse)
 # A name out of reach is never suggested.
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     inner := i
 # message at 7: unknown-name: `iner` isn't defined (4)
 print(iner)

@@ -123,9 +123,9 @@ print(a % zero)
 TEST(unsignedNumbersCompareUnsigned) {
     const ProgramRun run = buildAndRun("u8Compare", R"(a: u8 = 200
 b: u8 = 100
-if a > b:
+if a > b then
     print(1)
-if b < a:
+if b < a then
     print(2)
 )");
     CHECK_EQUAL(run.output, "1\n2\n");
@@ -142,10 +142,10 @@ print(a / 2)
 TEST(f32SumsRoundAsF32) {
     const ProgramRun run = buildAndRun("f32Sum", R"(x: f32 = 16777216
 y := x + 1.0
-if y == x:
+if y == x then
     print(1)
 third: f32 = 1 / 3
-if third * 3.0 == 1.0:
+if third * 3.0 == 1.0 then
     print(2)
 )");
     CHECK_EQUAL(run.output, "1\n2\n");
@@ -237,33 +237,33 @@ print(d)
 TEST(wholeNumbersOfAnyTwoTypesCompareByTrueValue) {
     const ProgramRun run = buildAndRun("mixedCompare", R"(big: u64 = 18446744073709551615
 neg: i64 = -1
-if neg < big: print(1)
-if big > neg: print(2)
-if neg != big: print(3)
-if big >= neg: print(4)
-if neg <= big: print(5)
-if neg == big: print(90)
-if big < neg: print(91)
+if neg < big then print(1)
+if big > neg then print(2)
+if neg != big then print(3)
+if big >= neg then print(4)
+if neg <= big then print(5)
+if neg == big then print(90)
+if big < neg then print(91)
 byte: u8 = 255
 tiny: i8 = -1
-if tiny < byte: print(6)
-if byte > tiny: print(7)
-if tiny == byte: print(92)
+if tiny < byte then print(6)
+if byte > tiny then print(7)
+if tiny == byte then print(92)
 count: u32 = 4000000000
-if neg < count: print(8)
+if neg < count then print(8)
 five: u64 = 5
 also: i64 = 5
-if five == also: print(9)
-if also >= five: print(10)
+if five == also then print(9)
+if also >= five then print(10)
 small: i8 = -100
-if small < also: print(11)
+if small < also then print(11)
 same: u32 = 255
-if byte == same: print(12)
+if byte == same then print(12)
 word: u32 = 1
 minus: i32 = -1
-if minus < word: print(13)
-if minus > word: print(93)
-if neg < byte < big: print(14)
+if minus < word then print(13)
+if minus > word then print(93)
+if neg < byte < big then print(14)
 )");
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n");
     CHECK_EQUAL(run.exitCode, 0);
@@ -278,15 +278,15 @@ TEST(aWrittenNumberOutOfRangeComparesByTrueValue) {
     const std::string falseBelow = "always-true-or-false: always false: a u8 is at least 0";
     const ProgramRun run = buildAndRun(
         "outOfRangeCompare", R"(lives: u8 = 3
-if lives < 300: print(1)
-if 300 > lives: print(2)
-if lives != -1: print(3)
-if lives < 100000000000000000000: print(4)
-if lives < 300 < 400: print(5)
-if -1 < lives: print(6)
-if lives == -1: print(90)
-if lives > 300: print(91)
-if 300 <= lives: print(92)
+if lives < 300 then print(1)
+if 300 > lives then print(2)
+if lives != -1 then print(3)
+if lives < 100000000000000000000 then print(4)
+if lives < 300 < 400 then print(5)
+if -1 < lives then print(6)
+if lives == -1 then print(90)
+if lives > 300 then print(91)
+if 300 <= lives then print(92)
 )",
         {trueAbove, trueAbove, trueBelow, trueAbove, trueAbove, trueBelow, falseBelow, falseAbove, falseAbove});
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n");
@@ -299,24 +299,24 @@ if 300 <= lives: print(92)
 TEST(anF32ComparesWithAnF64ByTrueValue) {
     const ProgramRun run = buildAndRun("f32AgainstF64", R"(speed: f32 = 2.5
 limit: f64 = 3.0
-if speed < limit: print(1)
-if limit > speed: print(2)
+if speed < limit then print(1)
+if limit > speed then print(2)
 a: f32 = 0.1
 b: f64 = 0.1
-if a != b: print(3)
-if a > b: print(4)
-if a == b: print(90)
+if a != b then print(3)
+if a > b then print(4)
+if a == b then print(90)
 c: f32 = 0.5
 d: f64 = 0.5
-if c == d: print(5)
-if d <= c: print(6)
+if c == d then print(5)
+if d <= c then print(6)
 odd: f64 = nan
-if speed != odd: print(7)
-if speed < odd: print(91)
-if odd >= speed: print(92)
+if speed != odd then print(7)
+if speed < odd then print(91)
+if odd >= speed then print(92)
 huge: f32 = 3.0e38
-if huge < 1.0e300: print(8)
-if c < limit < huge: print(9)
+if huge < 1.0e300 then print(8)
+if c < limit < huge then print(9)
 )");
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n8\n9\n");
     CHECK_EQUAL(run.exitCode, 0);
@@ -329,17 +329,17 @@ TEST(aWrittenNumberAtTheEdgeOfTheRangeWarns) {
     const ProgramRun run =
         buildAndRun("edgeOfRangeCompare", R"(lives: u8 = 0
 top: u8 = 255
-if lives >= 0: print(1)
-if top <= 255: print(2)
-if 0 <= lives: print(3)
+if lives >= 0 then print(1)
+if top <= 255 then print(2)
+if 0 <= lives then print(3)
 small: i64 = -9223372036854775808
-if small >= -9223372036854775808: print(4)
-if top > 255: print(90)
-if lives < 0: print(91)
-if top >= 1: print(5)
-if top > 0: print(6)
-if lives <= 254: print(7)
-if lives < 255: print(8)
+if small >= -9223372036854775808 then print(4)
+if top > 255 then print(90)
+if lives < 0 then print(91)
+if top >= 1 then print(5)
+if top > 0 then print(6)
+if lives <= 254 then print(7)
+if lives < 255 then print(8)
 )",
                     {always + "true: a u8 is at least 0", always + "true: a u8 is at most 255",
                      always + "true: a u8 is at least 0", always + "true: an i64 is at least -9223372036854775808",
@@ -354,35 +354,35 @@ if lives < 255: print(8)
 TEST(aWholeNumberComparesWithADecimalByTrueValue) {
     const ProgramRun run = buildAndRun("wholeDecimalCompare", R"(steps: i64 = 1000
 t: f64 = 999.5
-if t < steps: print(1)
-if steps > t: print(2)
+if t < steps then print(1)
+if steps > t then print(2)
 big: i64 = 9007199254740993
 edge: f64 = 9007199254740992.0
-if big != edge: print(3)
-if big > edge: print(4)
-if big == edge: print(90)
+if big != edge then print(3)
+if big > edge then print(4)
+if big == edge then print(90)
 huge: u64 = 18446744073709551615
 top: f64 = 18446744073709551616.0
-if huge < top: print(5)
-if top <= huge: print(91)
+if huge < top then print(5)
+if top <= huge then print(91)
 byte: u8 = 200
 half: f32 = 200.5
-if byte < half: print(6)
+if byte < half then print(6)
 small: i32 = -7
-if small < half: print(7)
+if small < half then print(7)
 odd: f64 = nan
-if steps != odd: print(8)
-if steps < odd: print(92)
-if steps == odd: print(93)
-if odd >= steps: print(94)
+if steps != odd then print(8)
+if steps < odd then print(92)
+if steps == odd then print(93)
+if odd >= steps then print(94)
 neg: i64 = -9007199254740993
 low: f64 = -9007199254740992.0
-if neg < low: print(9)
-if low <= big: print(10)
+if neg < low then print(9)
+if low <= big then print(10)
 wide: i64 = 16777217
 single: f32 = 16777216.0
-if wide > single: print(11)
-if t < steps < top: print(12)
+if wide > single then print(11)
+if t < steps < top then print(12)
 )");
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n");
     CHECK_EQUAL(run.exitCode, 0);
@@ -397,30 +397,30 @@ TEST(aWrittenNumberComparesWithTheOtherKindByTrueValue) {
     const std::string inexact = "an f64 can't be exactly 9007199254740993";
     const ProgramRun run =
         buildAndRun("writtenWholeDecimalCompare", R"(steps: i64 = 1000
-if steps < 1000.5: print(1)
-if steps > 999.5: print(2)
-if steps <= 1000.0: print(3)
-if steps >= 1000.0: print(4)
-if 999.5 < steps: print(5)
-if steps == 1000.0: print(6)
-if steps != 999.5: print(7)
-if steps < 999.5: print(90)
-if steps == 999.5: print(91)
+if steps < 1000.5 then print(1)
+if steps > 999.5 then print(2)
+if steps <= 1000.0 then print(3)
+if steps >= 1000.0 then print(4)
+if 999.5 < steps then print(5)
+if steps == 1000.0 then print(6)
+if steps != 999.5 then print(7)
+if steps < 999.5 then print(90)
+if steps == 999.5 then print(91)
 lives: u8 = 3
-if lives < 1e300: print(8)
-if lives > -0.5: print(9)
-if steps < inf: print(10)
-if steps != nan: print(11)
+if lives < 1e300 then print(8)
+if lives > -0.5 then print(9)
+if steps < inf then print(10)
+if steps != nan then print(11)
 x: f64 = 9007199254740992.0
-if x < 9007199254740993: print(12)
-if x == 9007199254740993: print(92)
-if x != 9007199254740993: print(13)
-if 9007199254740993 > x: print(14)
-if x >= 9007199254740993: print(93)
+if x < 9007199254740993 then print(12)
+if x == 9007199254740993 then print(92)
+if x != 9007199254740993 then print(13)
+if 9007199254740993 > x then print(14)
+if x >= 9007199254740993 then print(93)
 y: f32 = 16777216.0
-if y < 16777217: print(15)
-if steps < 1000.5 < 2000: print(16)
-if -0.5 < steps: print(17)
+if y < 16777217 then print(15)
+if steps < 1000.5 < 2000 then print(16)
+if -0.5 < steps then print(17)
 )",
                     {always + "true: " + fraction, always + "false: " + fraction, always + "true: a u8 is at most 255",
                      always + "true: a u8 is at least 0", always + "true: an i64 is at most 9223372036854775807",

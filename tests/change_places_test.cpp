@@ -80,7 +80,7 @@ balls[0].x, balls[1].v = balls[1].v, balls[0].x
 print(balls)
 balls[0], ball = ball, balls[0]
 print(balls, ball)
-for b in mut balls:
+for b in mut balls do
     b.x, b.v = b.v, b.x
 print(balls)
 first := mut balls[0]

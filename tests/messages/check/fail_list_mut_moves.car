@@ -18,7 +18,7 @@ early(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
     # help: or keep it, and move a copy: `batch.copy()`
     # fix maybe: 21 (0) ".copy()"
     log.append(batch)
-    if n > 1:
+    if n > 1 then
         return n
     batch = []
     return 0
@@ -29,7 +29,7 @@ nothingBack(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
     # help: or keep it, and move a copy: `batch.copy()`
     # fix maybe: 21 (0) ".copy()"
     log.append(batch)
-    if n > 1:
+    if n > 1 then
         return
     batch = []
 
@@ -39,13 +39,13 @@ oneBranch(batch: mut List[i64], n: i64) :=
     # help: or keep it, and move a copy: `batch.copy()`
     # fix maybe: 19 (0) ".copy()"
     taken := batch
-    if n > 1:
+    if n > 1 then
         batch = [n]
     print(taken)
 
 inLoop(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
-    for i in 1 .. n:
-        if i == 3:
+    for i in 1 .. n do
+        if i == 3 then
             # message at 24: not-refilled: `batch` is the caller's, so once moved it needs a new list before `inLoop` ends (5)
             # help: give it one, such as an empty one: `batch = []`
             # help: or keep it, and move a copy: `batch.copy()`
@@ -69,7 +69,7 @@ twice(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
     # help: or keep it, and move a copy: `batch.copy()`
     # fix maybe: 21 (0) ".copy()"
     log.append(batch)
-    if n > 1:
+    if n > 1 then
         return n
     return 0
 
@@ -83,7 +83,7 @@ usedAfter(batch: mut List[i64], log: mut List[List[i64]]) :=
     batch = []
 
 nextRound(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
-    for _ in 1 .. n:
+    for _ in 1 .. n do
         # message at 20: used-after-move: `batch` was moved into `log` on line 52, in an earlier round of the loop (5)
         # help: to keep both, copy it on line 52: `batch.copy()`
         # fix maybe: 25 (0) ".copy()"
@@ -102,23 +102,23 @@ lookedInto(rows: mut List[List[i64]]) :=
 
 # Fine: refilled on the way that moved it.
 refilled(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
-    if n > 1:
+    if n > 1 then
         log.append(batch)
         batch = [n]
         return n
-    while len(log) < n:
+    while len(log) < n do
         log.append(batch)
         batch = []
     return 0
 
 # Fine: the `return` after both `break`s never runs.
 alwaysLeft(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
-    for i in 1 .. n:
+    for i in 1 .. n do
         log.append(batch)
-        if i == n:
+        if i == n then
             print(i)
             break
-        else:
+        else
             break
         return
     batch = []

@@ -33,7 +33,7 @@ ys := [5]
 # help: to keep both, write `xs.copy()`
 ys, xs[0] = xs, 1
 print(ys)
-for x in [1, 2]:
+for x in [1, 2] do
     # message at 8: loop-variable-cant-change: `x` can't change here: the loop only looks at `[1, 2]` (1)
     # help: copy it into a variable first, such as `changed := x`
     b, x = 1, 2

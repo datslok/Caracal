@@ -24,7 +24,7 @@ docs/learn/
 
 ````
 ```car
-for i in 0 .. 5:
+for i in 0 .. 5 do
     print(i * i)
 ```
 ```output

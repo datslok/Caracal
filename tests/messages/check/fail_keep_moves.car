@@ -21,8 +21,8 @@ addMesh(world, ship)
 # fix maybe: 15:20 (0) ".copy()"
 print(ship)
 spare := Mesh(3, [])
-# message at 33: used-after-move: `spare` was kept by `addMesh` on line 18, in an earlier round of the loop (5)
+# message at 35: used-after-move: `spare` was kept by `addMesh` on line 18, in an earlier round of the loop (5)
 # help: to keep both, copy it on line 18: `spare.copy()`
-# fix maybe: 38 (0) ".copy()"
-for i in 0 .. 1: addMesh(world, spare)
+# fix maybe: 40 (0) ".copy()"
+for i in 0 .. 1 do addMesh(world, spare)
 twice(world, Mesh(4, []))

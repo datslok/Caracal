@@ -59,9 +59,9 @@ grid.append((if many then mesh else Mesh(2)).points)
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (28)
 (if many then xs else [1.5]).append(1)
 # message at 14: not-assignable: only a variable, or a part of one, can be changed (26)
-for z in mut if many then xs else [1.5]:
+for z in mut if many then xs else [1.5] do
     z = 1
-for z in if many then xs else [1.5]:
+for z in if many then xs else [1.5] do
     # message at 5: resized-in-loop: `xs` can't change size while the loop on line 34 runs over `if many then xs else [1.5]` (12)
     # help: add the new elements to another list, and append them after the loop
     xs.append(z)

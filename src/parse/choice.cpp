@@ -3,7 +3,7 @@
 #include <algorithm>
 #include <format>
 
-// `if c then a else b` (docs/design/syntax.md): looser than every operator, but a second value with one other than a
+// `if c then a else b` (docs/design/choices.md): looser than every operator, but a second value with one other than a
 // sign or a power needs brackets, and so does a choice after one, so `if c then a else b + 1` is never misread (the
 // user's rule). Between `then` and `else` nothing can be.
 
@@ -17,12 +17,16 @@ bool needsBracketsInChoice(Group group) {
 
 } // namespace
 
-// Whether the line's `if` picks a value, so a `then` outside brackets comes before any `:`. The look ends at the first
-// of them, so parsing still grows with the tokens.
+// Whether the line's `if` picks a value, `if won then 1 else 2`, rather than opening a block, `if won then x = 1`: an
+// `else` outside brackets follows its `then` before anything only an instruction has (`=`, `+=`, `:=`, `return`), or
+// an old header's `:`. The look ends at the line's end, so parsing still grows with the tokens. Only a function's
+// body of one value lines its `else` up on the next line; elsewhere an `else` there is the block's own clause.
 bool Parser::startsChoice() const {
     int depth = 0;
+    bool afterThen = false;
     for (std::uint32_t index = current + 1;; ++index) {
-        switch (kindAt(index)) {
+        const lex::TokenKind kind = kindAt(index);
+        switch (kind) {
         case lex::TokenKind::leftParen:
         case lex::TokenKind::leftSquare:
             ++depth;
@@ -32,19 +36,30 @@ bool Parser::startsChoice() const {
             --depth;
             break;
         case lex::TokenKind::thenKeyword:
-            if (depth <= 0) {
+            afterThen = afterThen || depth <= 0;
+            break;
+        case lex::TokenKind::elseKeyword:
+            if (depth <= 0 && afterThen) {
                 return true;
             }
             break;
         case lex::TokenKind::colon:
+        case lex::TokenKind::colonEqual:
+        case lex::TokenKind::returnKeyword:
             if (depth <= 0) {
                 return false;
             }
             break;
         case lex::TokenKind::endOfLine:
+            // A function's body of one value may line its `else` up below (the user's rule, docs/design/lines.md).
+            return afterThen && kindAt(index + 1) == lex::TokenKind::elseKeyword && inside(Opened::functionBlock) &&
+                   opens.back().firstToken == here();
         case lex::TokenKind::endOfFile:
             return false;
         default:
+            if (depth <= 0 && isAssignment(kind)) {
+                return false;
+            }
             break;
         }
     }

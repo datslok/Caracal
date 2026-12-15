@@ -478,11 +478,11 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Fix: `[0]` and `[1, 2]` in two branches, then `append(2.5)`: the second list's bytes read as decimals
         - [x] The checker: the branches' waiting lists made one, settled together
         - [x] The random programs make them; planted bugs, each caught by the tests
-    - [x] The question first on one line too, `if c then a else b`, not Python's order (syntax.md): `question-first`
+    - [x] The question first on one line too, `if c then a else b`, not Python's order (choices.md): `question-first`
         - [x] Decided, and the tests in the new order
         - [x] The lexer, parser and checker; Python's order an error that shows the new one
         - [x] Lessons, cheat sheets and docs; planted bugs, each caught by the tests
-    - [x] No brackets needed round a sum after `then`, `if c then a + 1 else b` (syntax.md): `bare-first-value`
+    - [x] No brackets needed round a sum after `then`, `if c then a + 1 else b` (choices.md): `bare-first-value`
     - [x] Lists and looks chosen on one line, `row := if c then grid[0] else grid[1]`, as the long `if` does (memory.md)
         - [x] Decided: `mut` on each side, `if c then mut xs[0] else mut xs[1]`: `decide-mut-on-each-side`
         - [x] Tests: rows, whole lists, waiting ones, `mut`; `print`, `len`, loops; what keeps one; the messages
@@ -533,7 +533,7 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: the runs, on the checked heap; the messages; the random programs
                 - [x] Fix: `print([(n, 0.5), (0.5, 1)])` with `n` whole crashed the compiler
             - [x] In a struct's field, `Stack[T]` holding `items: List[T]`
-                - [x] Decided: `Stack()` waits for its type, as `[]` does (lists.md)
+                - [x] Decided: `Stack()` waits for its type, as `[]` does (struct-lists.md)
                 - [x] Where its type is said, `Stack([1, 2])` or `Stack[f64]()`: `list-in-blank-struct`
                     - [x] Tests: the runs, on the checked heap; the messages; the random programs
                     - [x] Holding its own kind through a blank, `Stack[Node]` in `Node`: told as not built yet
@@ -598,9 +598,10 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Decided: `attempt` opens the block `except` handles; `try` only marks a call (errors.md)
                 - [ ] Moved everywhere with the colons, ~1450 header lines and ~920 `x: mut` in ~245 files
                     - [x] The script, tested, run on nothing yet: `syntax-move-script`
-                    - [ ] The compiler takes `then`, `do`; `do`, `attempt` keywords; `if x:` told with its fix; script run
+                    - [x] The compiler takes `then`, `do`; `do`, `attempt` keywords; `if x:` told with its fix; script run
+                    - [x] Decided and built: two calls giving nothing give nothing, `if c then f() else g()` (choices.md)
                     - [ ] The compiler takes `mut x: T`, `keep x: T`, `mut self`; `x: mut T` told with its fix; script run
-                    - [ ] By hand: prose naming the old forms; `do` in the sheet's keywords; the check in the docs check
+                    - [ ] By hand: prose naming the old forms; the script's check in the docs check
                 - [ ] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
                 - [ ] In an interface, `add(mut self, keep xs: List[f64])`
             - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does; `->` needs a result now

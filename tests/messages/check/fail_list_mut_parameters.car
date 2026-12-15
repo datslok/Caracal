@@ -12,16 +12,16 @@ grid := [[1], [2, 3]]
 xs := [1, 2]
 
 # The caller's list in a loop; looked at: fail_list_mut_looks.car.
-for x in xs:
+for x in xs do
     # message at 10: resized-in-loop: `grow` may change the size of `xs`, but the loop on line 15 runs over it (2)
     # help: call `grow` after the loop
     grow(xs)
-for x in grid[0]:
+for x in grid[0] do
     # message at 10: resized-in-loop: `grow` may change the size of a list inside `grid`, but the loop on line 17 runs over one (7)
     # help: call `grow` after the loop
     grow(grid[1])
-for x in mut xs:
-    while x > 5:
+for x in mut xs do
+    while x > 5 do
         # message at 14: resized-in-loop: `grow` may change the size of `xs`, but the loop on line 19 runs over it (2)
         # help: call `grow` after the loop
         grow(xs)
@@ -30,11 +30,11 @@ widen(rows: mut List[List[i64]]) -> i64 :=
     rows.append([1])
     return len(rows)
 
-for row in grid:
+for row in grid do
     # message at 11: resized-in-loop: `widen` may change the size of `grid`, but the loop on line 27 runs over it (4)
     # help: call `widen` after the loop
     widen(grid)
-for x in grid[0]:
+for x in grid[0] do
     # message at 11: resized-in-loop: `widen` may change the size of `grid`, but the loop on line 29 runs over a list inside it (4)
     # help: call `widen` after the loop
     widen(grid)
@@ -165,7 +165,7 @@ grow(row)
 decimals := [1.5]
 # message at 6: wrong-argument-type: `grow` takes a List[i64] here, but this is a List[f64] (8)
 grow(decimals)
-for line in grid:
+for line in grid do
     # message at 10: loop-variable-cant-change: `grow` changes `line`, which can't change here: the loop only looks at `grid` (4)
     # help: to change the list, write `for line in mut grid`
     # fix maybe: 96:13 (0) "mut "
@@ -184,7 +184,7 @@ apply(grow, xs)
 
 # A new list for the caller, `a = [1]`, is fine, but not while a loop runs over the old one.
 replace(a: mut List[i64]) :=
-    for x in a:
+    for x in a do
         # message at 9: looked-into: `a` can't be replaced while the loop on line 107 runs over it (1)
         # help: keep the new list in a variable of its own, and replace it after the loop
         a = [x]

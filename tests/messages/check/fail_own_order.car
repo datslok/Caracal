@@ -58,7 +58,7 @@ Date := struct
     note: i64
     place: i64
 (a: Date) < (b: Date) :=
-    if a.year != b.year: return a.year < b.year
+    if a.year != b.year then return a.year < b.year
     return a.month < b.month
 (a: Date) == (b: Date) := a.year == b.year and a.month == b.month and a.note == b.note
 # message at 24: missed-ties: `<=` misses ties here: `<` compares only `year` and `month`, but `==` compares `note` too (2)
@@ -88,7 +88,7 @@ print(atMost(1, 2), atMost(first, second))
 
 # `Ordered` is built in.
 biggest[T: Ordered](a: T, b: T) :=
-    if a > b: return a
+    if a > b then return a
     return b
 # message at 15: doesnt-implement: a Vec2 doesn't implement `Ordered`: `<` isn't defined for a Vec2 and a Vec2 (1)
 # help: `Ordered` asks for `(a: ThisType) < (b: ThisType) -> bool`

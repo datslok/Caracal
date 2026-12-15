@@ -120,22 +120,22 @@ TEST(aLongAlignedGridIsStillASummary) {
         sevens += ", 7";
     }
     CHECK_EQUAL(printed("alignedSummary", R"(grid := []
-for i in 0 ..< 60:
+for i in 0 ..< 60 do
     grid.append([i, 1])
 grid[30][1] = 1234567
 print(grid, aligned = true)
 wide := []
-for row in 0 ..< 2:
+for row in 0 ..< 2 do
     numbers := []
-    for i in 0 ..< 1001:
+    for i in 0 ..< 1001 do
         numbers.append(i * (row + 1))
     numbers[500] = 1234567
     wide.append(numbers)
 print(wide, aligned = true)
 narrower := [[0], [7]]
-for i in 1 ..< 51:
+for i in 1 ..< 51 do
     narrower[0].append(i)
-    if i < 50:
+    if i < 50 then
         narrower[1].append(7)
 print(narrower, aligned = true)
 )"),
@@ -212,9 +212,9 @@ TEST(everyColumnOfAWideGridLinesUp) {
         expected += row == 0 ? "],\n" : "]\n";
     }
     CHECK_EQUAL(printed("alignedWide", R"(grid := []
-for row in 0 ..< 2:
+for row in 0 ..< 2 do
     numbers := []
-    for i in 0 ..< 3000:
+    for i in 0 ..< 3000 do
         numbers.append(if row == 1 then (i * 10) else i)
     grid.append(numbers)
 print(grid, aligned = true, all = true)

@@ -29,7 +29,7 @@ TEST(blankListTakesAListOfAnything) {
 
 mean[T: Averages](xs: List[T]) -> T :=
     total := xs[0]
-    for i in 1 ..< len(xs):
+    for i in 1 ..< len(xs) do
         total = total + xs[i]
     return total / len(xs)
 
@@ -93,7 +93,7 @@ TEST(blankListChangedByTheFunction) {
     xs.append(x)
 
 turn[T](xs: mut List[T]) :=
-    for i in 0 ..< len(xs) // 2:
+    for i in 0 ..< len(xs) // 2 do
         xs[i], xs[last - i] = xs[last - i], xs[i]
 
 restart[T](xs: mut List[T], x: T) :=
@@ -166,7 +166,7 @@ count[T](xs: List[T], x: T) := len(xs)
 longest[T](xs: List[T], ys: List[T] = []) := if len(xs) > len(ys) then len(xs) else len(ys)
 map[T, U](xs: List[T], f: T -> U) :=
     made: List[U] = []
-    for x in xs:
+    for x in xs do
         made.append(f(x))
     print(made)
 
@@ -197,7 +197,7 @@ TEST(blankListHandedOn) {
 [T: Adds](p: Pair[T]) + (xs: List[T]) := Pair(p.first + xs[0], p.second + xs[last])
 
 totalFrom[T: Adds](xs: List[T], start: i64, sum: T) -> T :=
-    if start == len(xs):
+    if start == len(xs) then
         return sum
     return totalFrom(xs, start + 1, sum + xs[start])
 
@@ -224,7 +224,7 @@ TEST(blankListBesideADefault) {
 fill[T: Whole](xs: mut List[T], value: T = 0) := xs.append(value)
 sumFrom[T: Whole](xs: List[T], start: T = 1) -> T :=
     added := start
-    for x in xs:
+    for x in xs do
         added += x
     return added
 
@@ -246,7 +246,7 @@ TEST(blankListTradedPickedAndLoopedOver) {
     CHECK_EQUAL(outputAtEveryLimit("blankListTraded", R"(trade[T](a: mut List[T], b: mut List[T]) :=
     a, b = b, a
 each[T](xs: mut List[T], f: T -> T) :=
-    for x in mut xs:
+    for x in mut xs do
         x = f(x)
 show[T](xs: List[T], x: T) := print(xs, x)
 

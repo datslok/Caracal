@@ -162,9 +162,9 @@ void Parser::skipBlock() {
     } while (depth > 0);
 }
 
-// After a header's `:` or a function's `:=`: a body on the same line, or the end of the line and an indented block.
-// With neither, an empty block is reported and the header's statement finished, so the lines below are read at their
-// own level.
+// After a header's `then`, `do` or `else`, or a function's `:=`: a body on the same line, or the end of the line and an
+// indented block. With neither, an empty block is reported and the header's statement finished, so the lines below are
+// read at their own level.
 bool Parser::openBlock(Opened opened, lex::TokenIndex token) {
     if (kind() != lex::TokenKind::endOfLine) {
         return parseLineBody(opened, token);
@@ -176,8 +176,12 @@ bool Parser::openBlock(Opened opened, lex::TokenIndex token) {
         opens.push_back({.kind = opened, .token = token, .firstToken = here(), .startNode = startNode});
         return true;
     }
+    const lex::TokenKind opener = tokens.tokens[token].kind();
+    const std::string line = opener == lex::TokenKind::colonEqual
+                                 ? "the line ending in `:=`"
+                                 : "the `" + std::string(lex::spelling(opener)) + "` line";
     const diagnostics::Reported receipt =
-        report(diagnostics::Kind::expectedBlock, here(), "expected an indented block below the line ending in `:`");
+        report(diagnostics::Kind::expectedBlock, here(), "expected an indented block below " + line);
     addError(NodeKind::blockStart, here(), receipt);
     addError(NodeKind::block, here(), receipt);
     finishOpened({.kind = opened, .token = token});
@@ -187,13 +191,13 @@ bool Parser::openBlock(Opened opened, lex::TokenIndex token) {
 // A short body on its header's line, read as a block of that one line (docs/design/syntax.md). Never another header,
 // as an `else` below couldn't tell which `if` it joins, and never with an indented block below as well.
 bool Parser::parseLineBody(Opened opened, lex::TokenIndex token) {
-    const std::string colon(lex::spelling(kindAt(current - 1)));
+    const std::string before(lex::spelling(kindAt(current - 1)));
     if (startsHeader()) {
         const std::string header = kind() == lex::TokenKind::name ? "a function"
                                    : operatorDefined()            ? "an operator's definition"
                                                                   : "`" + std::string(lex::spelling(kind())) + "`";
-        fail(diagnostics::Kind::headerAfterColon,
-             header + " can't share a line with the `" + colon + "` before it; start it on the line below, indented");
+        fail(diagnostics::Kind::headerAfterHeader,
+             header + " can't share a line with the `" + before + "` before it; start it on the line below, indented");
         return false;
     }
     // The body's own definition doesn't make the header's line one, should the body fail.
@@ -211,33 +215,64 @@ bool Parser::parseLineBody(Opened opened, lex::TokenIndex token) {
         // The block's lines are read on their own, outside the if chain, as any unexpected indent's are.
         closeFinishedIfChain();
         startStrayBlock(diagnostics::Kind::bodyAndBlock,
-                        "this block is below a line that already has its body after `" + colon +
+                        "this block is below a line that already has its body after `" + before +
                             "`; a body goes after it or in a block below, not both");
     }
     return true;
 }
 
-// A header's `:`; one forgotten at the end of the line is reported and taken as written, as Rust does a `;`.
+// A header's last word: `then` after `if` and `elif`, `do` after `while` and `for`, none after `else`
+// (docs/design/syntax.md). Python's `:` there, or the word forgotten at the end of the line, is reported and taken as
+// the word, as Rust does a forgotten `;`, so the block below is still read.
 bool Parser::endHeader(lex::TokenIndex keyword) {
-    const std::string message =
-        "expected `:` at the end of the `" + std::string(lex::spelling(tokens.tokens[keyword].kind())) + "` line";
-    if (kind() == lex::TokenKind::colon) {
+    const lex::TokenKind keywordKind = tokens.tokens[keyword].kind();
+    const std::string keywordText(lex::spelling(keywordKind));
+    const bool isLoop = keywordKind == lex::TokenKind::whileKeyword || keywordKind == lex::TokenKind::forKeyword;
+    const std::optional<lex::TokenKind> word =
+        keywordKind == lex::TokenKind::elseKeyword
+            ? std::nullopt
+            : std::optional(isLoop ? lex::TokenKind::doKeyword : lex::TokenKind::thenKeyword);
+    if (word && kind() == *word) {
         ++current;
         return true;
     }
-    if (kind() == lex::TokenKind::endOfLine) {
-        // Taken as written, so the fix is sure (Clang's rule); it goes right after the line's last token, before
-        // any comment.
-        const lex::TokenIndex last = lex::TokenIndex{.value = here().value - 1};
-        const base::Position end = files.position(tokens.file, tokens.tokens[last].offset() + tokens.lengths[last]);
-        report(diagnostics::Kind::expectedColon, here(), message,
-               {{.text = "add `:`",
-                 .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
-                                         .edits = {{.span = {.start = end, .length = 0}, .text = ":"}}}}});
+    if (kind() == lex::TokenKind::colon) {
+        reportHeaderColon(keywordText, word);
+        ++current;
         return true;
     }
-    fail(diagnostics::Kind::expectedColon, message);
-    return false;
+    if (!word) {
+        return true;
+    }
+    const std::string wordText(lex::spelling(*word));
+    const diagnostics::Kind missing = isLoop ? diagnostics::Kind::expectedDo : diagnostics::Kind::expectedThen;
+    const std::string message = "expected `" + wordText + "` at the end of the `" + keywordText + "` line";
+    if (kind() != lex::TokenKind::endOfLine) {
+        fail(missing, message);
+        return false;
+    }
+    // Taken as written, so the fix is sure (Clang's rule); it goes right after the line's last token, before any
+    // comment.
+    const lex::TokenIndex last = lex::TokenIndex{.value = here().value - 1};
+    const base::Position end = files.position(tokens.file, tokens.tokens[last].offset() + tokens.lengths[last]);
+    report(missing, here(), message,
+           {{.text = "add `" + wordText + "`",
+             .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                     .edits = {{.span = {.start = end, .length = 0}, .text = " " + wordText}}}}});
+    return true;
+}
+
+// `if x > 0:`, Python's habit: the fix writes the word in the colon's place, or takes the colon out after `else`.
+void Parser::reportHeaderColon(const std::string& keywordText, std::optional<lex::TokenKind> word) {
+    const std::string article = keywordText == "if" || keywordText == "elif" || keywordText == "else" ? "an" : "a";
+    const std::string lineName = article + " `" + keywordText + "` line";
+    const std::string wordText = word ? std::string(lex::spelling(*word)) : "";
+    const std::string message = word ? lineName + " ends with `" + wordText + "`, not `:`" : lineName + " needs no `:`";
+    const std::string replacement = !word ? "" : tokens.tokens[here()].spaceBefore() ? wordText : " " + wordText;
+    report(diagnostics::Kind::headerColon, here(), message,
+           {{.text = word ? "write `" + wordText + "`" : "take out the `:`",
+             .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                     .edits = {{.span = tokenSpan(here()), .text = replacement}}}}});
 }
 
 bool Parser::endLine() {

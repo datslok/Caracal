@@ -16,9 +16,9 @@ gone(n: i64) :=
     ship := Ship(1, [1])
     ships := [ship]
     print(ships)
-    # message at 24: used-after-move: `ship` was moved into a list on line 13, so it can't be used any more (4)
+    # message at 28: used-after-move: `ship` was moved into a list on line 13, so it can't be used any more (4)
     # help: to keep both, copy it on line 13: `ship.copy()`
     # fix maybe: 13:19 (0) ".copy()"
-    if n == 0: return (ship, 1)
+    if n == 0 then return (ship, 1)
     return (Ship(2, []), 1)
 print(incomplete(), gone(1))

@@ -14,8 +14,8 @@ vx := speed * cos(angle)
 vy := speed * sin(angle)
 
 step := 0
-while y >= 0:
-    if step % 250 == 0:
+while y >= 0 do
+    if step % 250 == 0 then
         print(step * dt, x, y, decimals = 2, width = 6)
     vy -= g * dt
     x += vx * dt

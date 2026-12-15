@@ -21,7 +21,8 @@ OPERATORS = ("+", "-", "*", "/", "%", "^", "=", "<", ">", "≤", "≥", "≠", "
 PARAMETER = re.compile(r"(?<![\w.])([^\W\d]\w*)[ \t]*:[ \t]*(mut|keep)\b[ \t]*")
 LEFT_AFTER_COLON = re.compile(r"(?<![\w.])[^\W\d]\w*[ \t]*:[ \t]*(mut|keep)\b")
 CARACAL_FENCES = ("", "car")
-FENCE = re.compile(r"^\s*```(\w*)\s*$")
+# A code block's fence, its language, and maybe more words: a lesson's ```car file=fib.car or ```car exit=101.
+FENCE = re.compile(r"^\s*```(\w*)(?:\s[^`]*)?$")
 ROOTS = ("examples", "tests", "docs/design", "docs/learn", "docs/architecture", ".claude", "README.md")
 KINDS = {".car": "car", ".md": "md", ".cpp": "cpp", ".h": "cpp"}
 

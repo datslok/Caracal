@@ -17,7 +17,7 @@ Part of [Caracal's design](../DESIGN.md). How a line goes on to the next.
 
   ```
   if speed > limit
-          and height > 0:
+          and height > 0 then
       brake()
   ```
 

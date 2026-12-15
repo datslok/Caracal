@@ -40,7 +40,7 @@ both := [grid[0], row]
 # help: copy it: `row.copy()`
 # fix maybe: 14 (0) ".copy()"
 grid[0] = row
-for each in grid:
+for each in grid do
     # message at 5: loop-variable-cant-change: `each` can't change here: the loop only looks at `grid` (4)
     # help: to change the list, write `for each in mut grid`
     # fix maybe: 13:13 (0) "mut "
@@ -57,7 +57,7 @@ for each in grid:
     # help: add the new elements to another list, and append them after the loop
     # help: to visit the new elements too, loop by position, as in `while i < len(grid)`
     grid.append([1])
-for x in grid[0]:
+for x in grid[0] do
     # message at 5: resized-in-loop: a list inside `grid` can't change size while the loop on line 18 runs over one (17)
     # help: add the new elements to another list, and append them after the loop
     grid[1].append(x)
@@ -71,7 +71,7 @@ for x in grid[0]:
     # help: to change the list, write `for x in mut grid[0]`
     # fix maybe: 18:10 (0) "mut "
     x = 2
-for x in row:
+for x in row do
     # message at 5: resized-in-loop: a list inside `grid` can't change size while the loop on line 23 runs over one (17)
     # help: add the new elements to another list, and append them after the loop
     grid[0].append(1)

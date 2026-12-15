@@ -10,7 +10,7 @@ A number can be given to a function. So can another function. That is what you n
 area(f: f64 -> f64, a: f64, b: f64) :=
     width := (b - a) / 1000
     total := 0.0
-    for i in 0 ..< 1000:
+    for i in 0 ..< 1000 do
         total += f(a + (i + 0.5) * width) * width
     return total
 
