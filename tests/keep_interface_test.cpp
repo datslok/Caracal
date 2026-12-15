@@ -108,25 +108,27 @@ fill(mut h: Holder, n: i64) :=
         else
             h.add(row)
 relay(mut h: Holder, keep xs: List[i64]) := h.add(xs)
-again(mut h: Holder, keep xs: List[i64], n: i64) :=
+again(mut h: Holder, keep xs: List[i64], n: i64) -> i64 :=
     if n == 0 then
         relay(h, xs)
-    else
-        h.add([n])
-        again(h, xs, n - 1)
+        return 0
+    h.add([n])
+    return again(h, xs, n - 1)
 
 shelf := Shelf([])
 fill(shelf, 3)
-again(shelf, [7, 8], 2)
+print(again(shelf, [7, 8], 2))
 print(shelf)
 tally := Tally(0)
 fill(tally, 3)
-again(tally, [7, 8], 2)
+print(again(tally, [7, 8], 2))
 print(tally)
 )"),
                 R"([1]
+0
 Shelf(rows = [[0], [2], [2], [1], [7, 8]])
 [1]
+0
 Tally(n = 6)
 )");
 }

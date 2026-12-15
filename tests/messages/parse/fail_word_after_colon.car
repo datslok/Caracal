@@ -54,6 +54,5 @@ ninth(mut keep xs: List[f64]) := xs.append(1.0)
 # fix sure: 12 (4) ""
 tenth(keep mut xs) := xs.append(1.0)
 Takes := interface
-    # message at 16: not-built-yet: `keep` in an interface isn't built yet (4)
     take(self, keep xs: List[f64])
     give(self, mut xs: List[f64])

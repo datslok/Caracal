@@ -597,7 +597,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Given back: `f(xs: keep List[f64]) -> List[f64] := xs`, the caller's own: `keep-given-back`
                 - [x] Tests: typed, worked out, in a loop, recursion, a part, beside a look; `-> look` on kept inputs
                 - [x] The checker: a kept parameter is nothing to look at
-            - [ ] In interfaces and function types, as `look` is
+            - [x] In interfaces and function types, as `look` is
                 - [x] Decided: a function that only looks fits where `keep` is asked (parameters.md)
                 - [x] Decided: `mut` and `keep` before the name, `keep mesh: Mesh`; after the colon only the type
                 - [x] Decided: `if c then`, `for p in ps do`, `while c do`, bare `else`; no colon (syntax.md)
@@ -614,9 +614,10 @@ The top open step is the next one; a change of order is made here first (the use
                     - [x] Repaired: the syntax script and two decided examples it had turned round
                     - [x] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
                     - [x] The parser and checker: the type keeps its `keep`; the call hands its input over
-                - [ ] In an interface, `add(mut self, keep xs: List[f64])`
+                - [x] In an interface, `add(mut self, keep xs: List[f64])`: `keep-in-interfaces`
                     - [x] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
-                    - [ ] The parser and checker: the line keeps its `keep`; whether a method fits compares it
+                    - [x] The parser and checker: the line keeps its `keep`; whether a method fits compares it
+                    - [x] Repaired: `join(row, row)`, one input kept, read an emptied list; now an error
             - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does; `->` needs a result now
             - [ ] The random programs write it
             - [ ] Decide: `keep` on a small type, `keep x: f64`; `keep self` on a method

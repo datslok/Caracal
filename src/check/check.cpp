@@ -638,7 +638,9 @@ bool keepWritten(Context& context, FunctionInfo& info, lex::TokenIndex token, st
             context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(*word), "`keep self` isn't built yet");
         return false;
     }
-    if (type && !isBroken(*type) && !context.program.types.holdsList(*type)) {
+    // A `ThisType` may be any type: one holding a list is handed over, a small one copied, as for a `T`.
+    const bool isOfThisType = type && context.withThisType(*type, Type::boolean) != *type;
+    if (type && !isBroken(*type) && !isOfThisType && !context.program.types.holdsList(*type)) {
         reportSmallKept(context, *word, *type);
         return false;
     }

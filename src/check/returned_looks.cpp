@@ -227,15 +227,20 @@ Operand BodyChecker::callAsked(const FunctionInfo& called, std::vector<Operand> 
     // Copies: looking up places may add functions.
     const Type returns = *called.writtenReturnType;
     const std::vector<bool> muts = called.parameterMuts;
+    const std::vector<bool> keeps = called.parameterKeeps;
     const std::string name(context.nameOf(called));
+    std::vector<Type> types;
+    for (const std::optional<Type>& parameter : called.parameterTypes) {
+        types.push_back(*parameter);
+    }
     std::vector<ListPlace> given;
     if (called.returnsLook) {
-        std::vector<Type> types;
-        for (const std::optional<Type>& parameter : called.parameterTypes) {
-            types.push_back(*parameter);
-        }
         given = context.looksAllowed(types, returns);
         keepForResult(given, false, types, passed);
+    }
+    // Handed over whatever the function is called with, also one that only looks.
+    if (std::ranges::contains(keeps, true)) {
+        valuesPassed(passed, types, muts, keeps, MovedInto::kept, name);
     }
     const program::InstructionId result = emit({.op = Op::call, .type = returns});
     for (std::size_t index = 0; index < passed.size(); ++index) {
