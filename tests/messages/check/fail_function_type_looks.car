@@ -1,0 +1,50 @@
+# `-> look` in a function's type: the type is the promise, as in an interface (docs/design/returned-lists.md).
+same(xs: List[i64]) -> look List[i64] := xs
+worked(xs: List[i64]) := if len(xs) > 1 then xs else [0]
+keep(f: List[i64] -> List[i64], a: List[i64]) := f(a)
+apply(f: List[i64] -> look List[i64], a: List[i64]) := f(a)
+
+a := [1, 2, 3]
+
+# A function giving a look doesn't fit a type without `look`, written, worked out, unnamed or handed on.
+# message at 6: wrong-argument-type: `f` is a function List[i64] -> List[i64], but `same` gives a List[i64] only to look at, not the caller's own (4)
+# help: if looking is enough, write `f: List[i64] -> look List[i64]`
+keep(same, a)
+# message at 6: wrong-argument-type: `f` is a function List[i64] -> List[i64], but `worked` gives a List[i64] only to look at, not the caller's own (6)
+# help: if looking is enough, write `f: List[i64] -> look List[i64]`
+keep(worked, a)
+# message at 6: wrong-argument-type: `f` is a function List[i64] -> List[i64], but `xs => xs` gives a List[i64] only to look at, not the caller's own (8)
+# help: if looking is enough, write `f: List[i64] -> look List[i64]`
+keep(xs => xs, a)
+handOn(g: List[i64] -> look List[i64], b: List[i64]) :=
+    # message at 10: wrong-argument-type: `f` is a function List[i64] -> List[i64], but `g` gives a List[i64] only to look at, not the caller's own (1)
+    # help: if looking is enough, write `f: List[i64] -> look List[i64]`
+    keep(g, b)
+
+# Inside, by the type alone, called or not: what `f` gives may be what it was given.
+changes(f: List[i64] -> look List[i64], b: List[i64]) :=
+    p := f(b)
+    # message at 5: look-cant-change: `p` can't change here: it may be `b` (2)
+    # help: for a list of your own, copy it: `p := f(b).copy()`
+    # fix maybe: 18:14 (0) ".copy()"
+    p.append(1)
+grows(f: List[i64] -> look List[i64], b: mut List[i64]) :=
+    p := f(b)
+    # message at 5: looked-into: `p` still looks into `b`, so `b` can't change size here; `p` is used on line 23 (1)
+    # help: do this after the last use of `p`
+    b.append(4)
+    print(p)
+# message at 69: moved-out-of-list: `f(b)` may already be the caller's, but `-> List[i64]` says `given` gives a list of the caller's own to change (4)
+# help: copy it: `f(b).copy()`
+# fix maybe: 73 (0) ".copy()"
+# help: or say that it is only to look at: `-> look`
+# fix maybe: 56 (0) "look "
+given(f: List[i64] -> look List[i64], b: List[i64]) -> List[i64] := f(b)
+
+# Nothing to look at.
+# message at 28: misplaced-look: there is nothing to look at: `i64` is small, so it is copied (3)
+# help: take out the `look`
+small(f: List[i64] -> look i64) := 1
+# message at 21: misplaced-look: there is nothing to look at: `f` is given no `List[i64]`, so it gives a new one (4)
+# help: take out the `look`
+made(f: i64 -> look List[i64]) := 1
