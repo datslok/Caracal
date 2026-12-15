@@ -5,7 +5,7 @@ Part of [Caracal's design](../DESIGN.md). What a [function](functions.md) may do
 ## `mut` on parameters
 
 ```
-step(particles: mut List[Particle], dt: f64) :=
+step(mut particles: List[Particle], dt: f64) :=
     for p in mut particles do
         p.position += p.velocity * dt
 ```
@@ -17,7 +17,7 @@ A call never copies its arguments: a parameter is a temporary second name for th
 **Rule (the user's, Dec 1 2026): something passed as `mut` can't also arrive through another parameter of the same call.** Looking is safe to share; changing is safe only alone:
 
 ```
-multiply(a: Matrix, b: Matrix, result: mut Matrix) := ...
+multiply(a: Matrix, b: Matrix, mut result: Matrix) := ...
 multiply(m, m, m)            # error: m is changed through result while read through a
 m2 := multiply(m, m)         # fine
 collide(ps[i], ps[j])        # both mut: checked while running, stops if i == j
@@ -52,7 +52,7 @@ A small value is copied first, as above. `show(grow(xs), xs)` is fine, the chang
 **Rule (the user's, Dec 14 2026): a list may be taken out of a `mut` parameter, if it gets a new one before the function ends:**
 
 ```
-flush(batch: mut List[f64], log: mut List[List[f64]]) :=
+flush(mut batch: List[f64], mut log: List[List[f64]]) :=
     log.append(batch)    # the list moves into log
     batch = []           # a new one for the caller; without this line: an error
 ```
@@ -97,7 +97,7 @@ Every way out must have refilled it: an early `return`, and an error travelling 
 **Rule (the user's, Dec 8 2026): a function that keeps a big value says `keep` on the parameter; the call writes nothing.** Keeping is storing it somewhere that outlives the call:
 
 ```
-addMesh(world: mut World, mesh: keep Mesh) :=
+addMesh(mut world: World, keep mesh: Mesh) :=
     world.meshes.append(mesh)
 
 addMesh(world, ship)           # ship belongs to world now
@@ -106,9 +106,9 @@ addMesh(world, ship.copy())    # instead: world keeps a copy
 ```
 
 - **A small value is copied,** so the caller still has it ([what is big](memory.md)).
-- **Storing a parameter without `keep` is an error giving the fix:** "`addMesh` stores `mesh`, so write `mesh: keep Mesh`".
+- **Storing a parameter without `keep` is an error giving the fix:** "`addMesh` stores `mesh`, so write `keep mesh: Mesh`".
 - **Building a struct always keeps what it's given,** with no word written: `Model(mesh = ship)`.
-- **As built (Dec 15 2026, told to the user, not reviewed):** storing a parameter without `keep` is "`store` stores `mesh`, so write `mesh: keep Mesh`" (`needs-keep`), with the fix adding the word and the help `mesh.copy()`; a use after the call is "`ship` was kept by `addMesh` on line 13, so it can't be used any more"; an element, or a look at one, can't be handed over ("`fleet[0]` belongs to the list it is in"); `keep mut` is refused with the fix taking out the `mut`. A blank, `x: keep T`, keeps a list and copies a number. A kept parameter given back, `a = withZero(a)`, or a part of it, `ship.points`, is the caller's own, typed or worked out; beside another input, `if … then kept else b`, the result is a look at `b` (Dec 15 2026). Not built yet, each told: `self: keep`, `keep` in an interface, a function that keeps given as a value, and `keep` on a small type such as `f64`, which waits for its decision ([roadmap](../../ROADMAP.md)).
+- **As built (Dec 15 2026, told to the user, not reviewed):** storing a parameter without `keep` is "`store` stores `mesh`, so write `keep mesh: Mesh`" (`needs-keep`), with the fix adding the word and the help `mesh.copy()`; a use after the call is "`ship` was kept by `addMesh` on line 13, so it can't be used any more"; an element, or a look at one, can't be handed over ("`fleet[0]` belongs to the list it is in"); `keep mut` is refused with the fix taking out the `mut`. A blank, `keep x: T`, keeps a list and copies a number. A kept parameter given back, `a = withZero(a)`, or a part of it, `ship.points`, is the caller's own, typed or worked out; beside another input, `if … then kept else b`, the result is a look at `b` (Dec 15 2026). Not built yet, each told: `keep self`, `keep` in an interface, a function that keeps given as a value, and `keep` on a small type such as `f64`, which waits for its decision ([roadmap](../../ROADMAP.md)).
 - **Rule (the user's, Dec 15 2026): a kept parameter may change inside, with no `mut`,** as it is the function's own: `xs.append(0.0)` before `world.rows.append(xs)`. **Why:** `mut` warns the caller, and the caller no longer has it; Swift's `consuming` and Mojo's `var` work so ([research](../research/OWNERSHIP.md)). Weighed: `xs: keep mut List[f64]`, no exception to "only `mut` changes a parameter", but two words where `mut` protects nobody.
 - **Rule (the user's, Dec 15 2026): `mut` and `keep` go before the parameter's name; after the colon is only its type.** It replaces `x: mut T` and `x: keep T` (Dec 1 and 8), and the brackets chosen earlier that day, `f: (keep List[f64]) -> i64`:
 
@@ -116,16 +116,16 @@ addMesh(world, ship.copy())    # instead: world keeps a copy
   addMesh(mut world: World, keep mesh: Mesh) := world.meshes.append(mesh)
   moveBy(mut self, d: Vec2) := self.position += d
   store(mut rows, keep row) := rows.append(row)                  # no types written
-  twice(f: keep List[f64] -> List[f64], xs: List[f64]) := f(f(xs))   # f keeps what it is given
+  twice(keep f: List[f64] -> List[f64], xs: List[f64]) := f(f(xs))   # f keeps what it is given
   onClick(mut button: Button, keep handler: Click -> i64) := ...       # onClick keeps handler itself
   ```
 
-  In a function's type, `keep` before an input belongs to that input; in an interface it is written as on any parameter. **Why:** a colon says what something *is*, `x: f64`, and `keep` and `mut` say what the function *does* with it, not what it is (the user's reason); `-> look List[f64]` stays, as it says what the result is. No brackets are needed, and no two first lines start alike yet mean different things. It matches `p := mut ps[3]` and `for p in mut ps`, and Mojo's `append(var value: T)` ([research](../research/OWNERSHIP.md)). Weighed: the word after the colon (Swift's `x: consuming T`, Hylo's), kept from Dec 8, but then a function's type needs brackets for a kept input, `f: (keep List[f64]) -> i64`, or `f: keep …` means two things told apart only at the `->`. Against it: Rust's `mut x: T` means a local that may change, and every `mut` and `keep` already written moves (a step of its own, [roadmap](../../ROADMAP.md)).
+  In a function's type, `keep` before an input belongs to that input; in an interface it is written as on any parameter. **Why:** a colon says what something *is*, `x: f64`, and `keep` and `mut` say what the function *does* with it, not what it is (the user's reason); `-> look List[f64]` stays, as it says what the result is. No brackets are needed, and no two first lines start alike yet mean different things. It matches `p := mut ps[3]` and `for p in mut ps`, and Mojo's `append(var value: T)` ([research](../research/OWNERSHIP.md)). Weighed: the word after the colon (Swift's `x: consuming T`, Hylo's), kept from Dec 8, but then a function's type needs brackets for a kept input, `f: (keep List[f64]) -> i64`, or `f: keep …` means two things told apart only at the `->`. Against it: Rust's `mut x: T` means a local that may change, and every `mut` and `keep` already written moved, by a script. As built (Dec 15 2026, told to the user, not reviewed): after the colon each is told, "`mut` goes before the parameter's name", with a sure fix, and read as if before it.
 - **A function that only looks fits where `keep` is asked (the user's choice, Dec 15 2026):**
 
   ```
   count(xs: List[f64]) -> i64 := len(xs)
-  measure(f: keep List[f64] -> i64) :=
+  measure(keep f: List[f64] -> i64) :=
       row := [1.0, 2.0]
       print(f(row))          # row is handed over; count reads it, and it is freed after the call
   measure(count)             # fine

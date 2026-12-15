@@ -10,14 +10,14 @@ namespace {
 const std::string stack = R"(Stack[T] := struct
     items: List[T] = []
 
-    push(self: mut, x: T) := self.items.append(x)
-    both(self: mut, x: T, y: T) :=
+    push(mut self, x: T) := self.items.append(x)
+    both(mut self, x: T, y: T) :=
         self.push(x)
         self.push(y)
     size(self) := len(self.items)
     isEmpty(self) -> bool := self.size() == 0
     top(self) := self.items[last]
-    empty(self: mut, room: i64 = 4) :=
+    empty(mut self, room: i64 = 4) :=
         self.items.clear()
         self.items.reserve(room)
 
@@ -25,7 +25,7 @@ Table[K, V] := struct
     keys: List[K] = []
     values: List[V] = []
 
-    add(self: mut, key: K, value: V) :=
+    add(mut self, key: K, value: V) :=
         self.keys.append(key)
         self.values.append(value)
     size(self) := len(self.keys)
@@ -103,8 +103,8 @@ TEST(waitingStructTakesItsTypeElsewhere) {
     heights: Stack[f64]
 
 tell(s: Stack[f64]) := print(s, s.size())
-fill(s: mut Stack[u8]) := s.push(200)
-put[T](s: mut Stack[T], x: T) := s.push(x)
+fill(mut s: Stack[u8]) := s.push(200)
+put[T](mut s: Stack[T], x: T) := s.push(x)
 
 a := Stack()
 a.items.append(1.5)
@@ -242,9 +242,9 @@ Bag[T] := struct
     most: i64 = loud()
     check len(items) <= most
 
-    push(self: mut, x: T) := self.items.append(x)
+    push(mut self, x: T) := self.items.append(x)
     size(self) := len(self.items)
-    lower(self: mut) := self.most -= 1
+    lower(mut self) := self.most -= 1
 
 b := Bag()
 print(8)
@@ -263,8 +263,8 @@ Bag(items = [0.5], most = 2)
     most: i64 = 1
     check most > 0
 
-    push(self: mut, x: T) := self.items.append(x)
-    lower(self: mut) := self.most -= 1
+    push(mut self, x: T) := self.items.append(x)
+    lower(mut self) := self.most -= 1
 
 b := Bag()
 b.lower()
@@ -285,7 +285,7 @@ TEST(waitingStructWithConditionsAndHelpers) {
 Sum[T: Adds] := struct
     items: List[T] = []
 
-    push(self: mut, x: T) := self.items.append(x)
+    push(mut self, x: T) := self.items.append(x)
     size(self) -> i64 := len(self.items)
     total(self) -> T :=
         sum := self.items[0]
@@ -296,11 +296,11 @@ Sum[T: Adds] := struct
 Stack[T] := struct
     items: List[T] = []
 
-    push(self: mut, x: T) := self.items.append(x)
+    push(mut self, x: T) := self.items.append(x)
     size(self) := len(self.items)
     twice(self) := 2 * helper(self.size())
     total(self) -> T where T: Adds := self.items[0] + self.items[last]
-    grown(self: mut, x: T, n) :=
+    grown(mut self, x: T, n) :=
         for i in 0 ..< n do
             self.push(x)
         return self.size()

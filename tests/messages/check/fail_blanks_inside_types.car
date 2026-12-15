@@ -19,7 +19,7 @@ join[T](p: Pair[T], x: T) := (p.first, x)
 same[T](t: (T, T)) := t[0]
 named[T](t: (x: T, y: T)) := t.x
 half[T](e: Entry[T, f64]) := e.key
-fill[T](t: mut (T, T), x: T) := t = (x, x)
+fill[T](mut t: (T, T), x: T) := t = (x, x)
 swapped(p: Pair) := Pair(p.second, p.first)
 added(s: Sum) := s.left + s.right
 wholes := Pair(1, 2)
@@ -110,14 +110,14 @@ third(p: Pair) := p.third
 unchanged(p: Pair) :=
     # message at 5: parameter-cant-change: `p` is a parameter, which can't change (7)
     # help: copy it into a variable first, such as `remaining := p`
-    # help: to change the caller's own, write `p: mut Pair`
-    # fix maybe: 71:14 (0) "mut "
+    # help: to change the caller's own, write `mut p: Pair`
+    # fix maybe: 71:11 (0) "mut "
     p.first = p.second
 unchangedToo[T](p: Pair[T]) :=
     # message at 5: parameter-cant-change: `p` is a parameter, which can't change (7)
     # help: copy it into a variable first, such as `remaining := p`
-    # help: to change the caller's own, write `p: mut Pair[T]`
-    # fix maybe: 73:20 (0) "mut "
+    # help: to change the caller's own, write `mut p: Pair[T]`
+    # fix maybe: 73:17 (0) "mut "
     p.first = p.second
 plain(Pair(1, 2))
 

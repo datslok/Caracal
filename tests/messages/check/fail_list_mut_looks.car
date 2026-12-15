@@ -1,8 +1,8 @@
 # A look into a list given to a function that changes it (docs/design/parameters.md, docs/design/memory.md): the list may
 # grow or be replaced there, so the look may not be used after.
-grow(xs: mut List[i64]) := xs.append(1)
+grow(mut xs: List[i64]) := xs.append(1)
 
-widen(rows: mut List[List[i64]]) := rows.append([1])
+widen(mut rows: List[List[i64]]) := rows.append([1])
 
 grid := [[1], [2, 3]]
 xs := [1, 2]
@@ -38,7 +38,7 @@ again := grid[0]
 print(again, last2)
 
 # Inside the function, its `=` frees the caller's old list, and a trade gives it away.
-replace(rows: mut List[List[i64]]) :=
+replace(mut rows: List[List[i64]]) :=
     old := rows[0]
     # message at 5: looked-into: `old` still looks into `rows`, so `rows` can't be replaced here; `old` is used on line 36 (4)
     # help: do this after the last use of `old`
@@ -47,7 +47,7 @@ replace(rows: mut List[List[i64]]) :=
     new := rows[0]
     print(new)
 
-trade(a: mut List[i64], b: mut List[i64]) :=
+trade(mut a: List[i64], mut b: List[i64]) :=
     first := mut a[0]
     # message at 5: looked-into: `first` still looks into `a`, so `a` can't be replaced here; `first` is used on line 43 (1)
     # help: do this after the last use of `first`

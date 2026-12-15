@@ -186,11 +186,11 @@ TEST(aListBesideAnotherListsElement) {
     fuel: i64
     hits: i64 = 0
 
-    avoid(self: mut, others: List[Ship]) :=
+    avoid(mut self, others: List[Ship]) :=
         for other in others do
             self.hits += other.fuel
 
-fill(ship: mut Ship, amounts: List[i64]) -> i64 :=
+fill(mut ship: Ship, amounts: List[i64]) -> i64 :=
     ship.fuel += amounts[0]
     return ship.fuel
 

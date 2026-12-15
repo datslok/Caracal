@@ -39,7 +39,7 @@ Ball := struct
     speed: f64 = 0.0
 
     falling(self) := self.speed < 0
-    fall(self: mut, dt: f64) :=
+    fall(mut self, dt: f64) :=
         self.speed -= 9.81 * dt
         self.height += self.speed * dt
 
@@ -57,7 +57,7 @@ print(ball.falling())
 true
 ```
 
-`self` is the ball the method was called on. **`self: mut`** says the method may change it; the call writes nothing extra, just `ball.fall(0.1)`. Without `mut` a method may only look:
+`self` is the ball the method was called on. **`mut self`** says the method may change it; the call writes nothing extra, just `ball.fall(0.1)`. Without `mut` a method may only look:
 
 ```car
 Ball := struct
@@ -74,16 +74,16 @@ error: `self` is a parameter, which can't change
 5 |     stop(self) := self.speed = 0
   |                   ^^^^^^^^^^
   |
-help: to change the caller's own, write `self: mut`
+help: to change the caller's own, write `mut self`
   |
-5 |     stop(self: mut) := self.speed = 0
-  |              +++++
+5 |     stop(mut self) := self.speed = 0
+  |          ++++
 lesson: caracal learn structs
 
 found 1 error
 ```
 
-A plain function works the same way: `stop(b: mut Ball) := b.speed = 0` may change the ball it is given, and `stop(b: Ball)` may not. So when a function you call has no `mut`, your value comes back as it went in.
+A plain function works the same way: `stop(mut b: Ball) := b.speed = 0` may change the ball it is given, and `stop(b: Ball)` may not. So when a function you call has no `mut`, your value comes back as it went in.
 
 ## Values that make sense
 
@@ -95,7 +95,7 @@ Bounds := struct
     high: f64
     check low <= high
 
-    shift(self: mut, amount: f64) :=
+    shift(mut self, amount: f64) :=
         self.high += amount
         self.low += amount
 
@@ -129,7 +129,7 @@ Body := struct
     height: f64
     speed: f64 = 0.0
 
-    fall(self: mut, dt: f64) :=
+    fall(mut self, dt: f64) :=
         self.speed -= 9.81 * dt
         self.height += self.speed * dt
 
@@ -157,7 +157,7 @@ Body(height = 19.902, speed = -0.981)
 ## Try it
 
 - Build a ball with `Ball()`. What does the message say is missing?
-- Give `Ball` a method `bounce(self: mut)` that turns the speed round when the ball is below 0 and still falling.
+- Give `Ball` a method `bounce(mut self)` that turns the speed round when the ball is below 0 and still falling.
 - Run the fall for 20 steps with a `bounce` inside the loop. Does the ball come back up?
 - Give the last `Ball` a field `height` of its own. Which height does `ball.fall(0.1)` change, and what does the compiler warn?
 

@@ -14,17 +14,17 @@ const std::string ball = R"(Vec2 := struct
 
     lengthSquared(self) := self.x^2 + self.y^2
     plus(self, other: Vec2) := Vec2(self.x + other.x, self.y + other.y)
-    moveBy(self: mut, d: Vec2) :=
+    moveBy(mut self, d: Vec2) :=
         self.x += d.x
         self.y += d.y
 
 Ball := struct
     position: Vec2
-    bounce(self: mut) := self.bounces += 1
+    bounce(mut self) := self.bounces += 1
     velocity: Vec2
     bounces: i64 = 0
 
-    step(self: mut, dt: f64 = 0.5) -> i64 :=
+    step(mut self, dt: f64 = 0.5) -> i64 :=
         self.position.moveBy(Vec2(self.velocity.x * dt, self.velocity.y * dt))
         self.bounce()
         return self.bounces
@@ -68,7 +68,7 @@ b := Ball(v, Vec2(10, 20))
 setBoth(b, b.velocity, b.velocity.x)
 print(b)
 
-setBoth(b: mut Ball, to: Vec2, x: f64) :=
+setBoth(mut b: Ball, to: Vec2, x: f64) :=
     b.velocity = Vec2(0, 0)
     b.position = to
     b.velocity.y = x
@@ -102,13 +102,13 @@ for i in span do print(i)
 through(a)
 print(a)
 
-swap(a: mut, b: mut) := a, b = b, a
-grow(x: mut, amount = 1) := x += amount -> u8
-flip(b: mut bool) := b = not b
-widen(r: mut Interval[i64]) := r = 5 .. 6
-through(n: mut i64) :=
+swap(mut a, mut b) := a, b = b, a
+grow(mut x, amount = 1) := x += amount -> u8
+flip(mut b: bool) := b = not b
+widen(mut r: Interval[i64]) := r = 5 .. 6
+through(mut n: i64) :=
     for _ in 1 .. 3 do addOne(n)
-addOne(n: mut i64) := n += 1
+addOne(mut n: i64) := n += 1
 )",
                                        {});
     CHECK_EQUAL(run.output, "2 1\n(low := 2.5, high := 1.5)\n253\nfalse\n1.5\n5\n6\n5\n");
@@ -134,14 +134,14 @@ c := Counter(1)
 print(c.count, c.next(), c.count)
 print(c.plus(c.next()), c.count)
 
-bump(x: mut i64) -> i64 :=
+bump(mut x: i64) -> i64 :=
     x += 1
     return x
 
 Counter := struct
     count: i64
     plus(self, n: i64) := self.count * 100 + n
-    next(self: mut) -> i64 :=
+    next(mut self) -> i64 :=
         self.count += 1
         return self.count
 )");
@@ -153,7 +153,7 @@ Counter := struct
 TEST(methodOrMutADefaultMayUseTheStruct) {
     const ProgramRun run = buildAndRun("methodDefaults", R"(Circle := struct
     radius: f64
-    grow(self: mut, amount = self.radius) := self.radius += amount
+    grow(mut self, amount = self.radius) := self.radius += amount
 
 c := Circle(2)
 c.grow()

@@ -4,7 +4,7 @@ Ship := struct
     points: List[i64]
 slower(x, y) := if x.fuel < y.fuel then x else y
 orNew(ship: Ship) := if ship.fuel > 1 then ship else Ship(1, [])
-burn(ship: mut Ship) := ship.fuel -= 1
+burn(mut ship: Ship) := ship.fuel -= 1
 longer(p, q) := if len(p[0]) > len(q[0]) then p else q
 
 a := Ship(10, [1])
@@ -50,7 +50,7 @@ longest := longer(pair, ([2], 3))
 longest[1] = 4
 
 # Changed and looked at by one call.
-both(x: mut Ship, y: Ship) := x.fuel += y.fuel
+both(mut x: Ship, y: Ship) := x.fuel += y.fuel
 # message at 9: mut-overlap: `both` changes `x` and looks at `y`, but here `slower(a, b)` may be `a` (12)
 # help: to look at it as it is before the call, copy it: `slower(a, b).copy()`
 # fix maybe: 21 (0) ".copy()"

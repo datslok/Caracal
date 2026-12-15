@@ -269,7 +269,7 @@ TEST(aPickedLookIsReadBeforeAChange) {
     first: Ship
     second: Ship
 
-faster(ship: mut Ship) -> f64 :=
+faster(mut ship: Ship) -> f64 :=
     ship.speed += 1
     return ship.speed
 pair := Pair(Ship(1, 10), Ship(2, 20))
@@ -306,7 +306,7 @@ Fours := struct
     left: Pair
     right: Pair
 
-faster(ship: mut Ship) -> f64 :=
+faster(mut ship: Ship) -> f64 :=
     ship.speed += 1
     return ship.speed
 fours := Fours(Pair(Ship(1, 10), Ship(2, 20)), Pair(Ship(3, 30), Ship(4, 40)))
@@ -360,7 +360,7 @@ Crew := struct
     spans: List[Span]
     check told(id, spans[0].low)
 
-raise(x: mut f64) := x += 10
+raise(mut x: f64) := x += 10
 
 one := Span(1, 0, 5)
 crews := [Crew(2, [Span(3, 0, 5)]), Crew(4, [Span(5, 0, 5)])]
@@ -506,7 +506,7 @@ TEST(aBrokenCheckOfAPickedStructStopsThere) {
     check len(speeds) <= most
     check speeds[0] >= 0
 
-negate(x: mut f64) := x = -x
+negate(mut x: f64) := x = -x
 
 ships := [Ship([1, 2], 2), Ship([3], 3)]
 free := [[4.0]]

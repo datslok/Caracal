@@ -5,13 +5,13 @@ Adds := interface
 Stack[T] := struct
     items: List[T] = []
 
-    push(self: mut, x: T) := self.items.append(x)
+    push(mut self, x: T) := self.items.append(x)
     total(self) -> T where T: Adds := self.items[0] + self.items[last]
     # message at 32: not-asked-for: `T` can be any type, so it may have no `+` (1)
     # help: give `T` a condition before the `:=`, as in `where T: Asks`, with an interface `Asks` holding `(a: ThisType) + (b: ThisType) -> ThisType`
     sum(self) := self.items[0] + self.items[last]
-    # message at 42: mismatched-types: an element of `self.items` is a T, but this is a whole number (1)
-    zero(self: mut) := self.items.append(0)
+    # message at 41: mismatched-types: an element of `self.items` is a T, but this is a whole number (1)
+    zero(mut self) := self.items.append(0)
 
 Table[K, V] := struct
     keys: List[K]

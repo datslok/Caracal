@@ -19,8 +19,8 @@ other: (high: f64, low: f64) = named
 half(true)
 
 # A `mut` parameter changes the variable itself, so it converts nothing, a method's as an interface asks for it too.
-grow(x: mut f64) := x *= 2
-growPair(p: mut (f64, f64)) := p[0] *= 2
+grow(mut x: f64) := x *= 2
+growPair(mut p: (f64, f64)) := p[0] *= 2
 whole2 := (n, n)
 # message at 6: wrong-argument-type: `grow` takes an f64 here, but this is an i64 (1)
 # help: `grow` changes it, so nothing is converted
@@ -30,14 +30,14 @@ grow(n)
 growPair(whole2)
 
 Fills := interface
-    fill(self, total: mut i64)
+    fill(self, mut total: i64)
 
 Tank := struct
     # message at 16: doesnt-implement: `Tank` implements `Fills`, but its `fill` takes an f64 for `total`, not an i64 (5)
-    # help: `Fills` asks for `fill(self, total: mut i64)`
+    # help: `Fills` asks for `fill(self, mut total: i64)`
     implements Fills
     level: f64
-    fill(self, total: mut f64) := total += self.level
+    fill(self, mut total: f64) := total += self.level
 
 # What a method gives isn't converted: the type asked for is the one it has.
 HasArea := interface

@@ -9,6 +9,12 @@ namespace parse {
 // The line's first token picks its kind: a keyword, a name followed by `:=`, `:`, `,` or a function's brackets, or
 // what starts an unpacking.
 bool Parser::parseStatement() {
+    const lex::TokenKind afterNext = kindAt(current + 2);
+    if (kindAt(current + 1) == lex::TokenKind::name &&
+        (afterNext == lex::TokenKind::colon || afterNext == lex::TokenKind::colonEqual)) {
+        // Rust's and Mojo's habit, `mut x := 3`.
+        skipMisplacedMut("`mut` is for a function's parameters; a variable can always change");
+    }
     statementStart = here();
     if (const std::optional<lex::TokenIndex> symbol = operatorDefined()) {
         return parseOperatorDefinition(*symbol);
@@ -779,7 +785,8 @@ std::optional<lex::TokenIndex> Parser::operatorDefined() const {
         (symbolKind == lex::TokenKind::equal || !isAssignment(symbolKind))) {
         return std::nullopt;
     }
-    if (kindAt(first + 1) == lex::TokenKind::name && kindAt(first + 2) == lex::TokenKind::colon) {
+    const std::uint32_t name = first + (isParameterWord(kindAt(first + 1)) ? 2 : 1);
+    if (kindAt(name) == lex::TokenKind::name && kindAt(name + 1) == lex::TokenKind::colon) {
         return lex::TokenIndex{.value = symbol};
     }
     const std::uint32_t second = isPrefix ? first : symbol + 1;
@@ -870,18 +877,20 @@ bool Parser::failUndefinable(lex::TokenIndex symbol, bool isPrefix) {
 
 // `(v: Vec2)`: one side of an operator's definition.
 bool Parser::parseOperatorSide() {
-    const bool named = kind() == lex::TokenKind::leftParen && kindAt(current + 1) == lex::TokenKind::name &&
-                       kindAt(current + 2) == lex::TokenKind::colon;
+    const std::uint32_t nameAt = current + (isParameterWord(kindAt(current + 1)) ? 2 : 1);
+    const bool named = kind() == lex::TokenKind::leftParen && kindAt(nameAt) == lex::TokenKind::name &&
+                       kindAt(nameAt + 1) == lex::TokenKind::colon;
     const std::string message = "each side of an operator's definition is a name and its type, as in `(v: Vec2)`";
     if (!named) {
         fail(diagnostics::Kind::operatorDefinition, message);
         return false;
     }
     ++current;
+    skipWordOfOperatorSide();
     take(NodeKind::bindingName);
     const lex::TokenIndex colon = here();
     ++current;
-    skipMisplacedMut("an operator only looks at its sides, so neither is `mut`");
+    skipWordOfOperatorSide();
     if (!parseExpression()) {
         return false;
     }
@@ -895,14 +904,11 @@ bool Parser::parseOperatorSide() {
     return true;
 }
 
-// `x`, `x: Type`, `x = default` or `x: Type = default`; `x: mut` or `x: mut Type` for one the function may change
-// (docs/design/parameters.md). A parameter without a default never follows one with a default
+// `x`, `x: Type`, `x = default` or `x: Type = default`, with `mut` before it for one the function may change, or
+// `keep` for one it keeps (docs/design/parameters.md). A parameter without a default never follows one with a default
 // (docs/design/functions.md); `firstDefault` is the first one's name.
 bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
-    if (kind() == lex::TokenKind::mutKeyword) {
-        fail(diagnostics::Kind::misplacedMut, "`mut` goes after the parameter's name, as in `x: mut f64`");
-        return false;
-    }
+    ParameterWords words = takeWordsBeforeName();
     if (kind() != lex::TokenKind::name) {
         fail(diagnostics::Kind::expectedName, "expected a parameter's name, as in `x` or `x: f64`");
         return false;
@@ -910,18 +916,11 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
     const lex::TokenIndex name = here();
     take(NodeKind::bindingName);
     bool typed = kind() == lex::TokenKind::colon;
-    bool isMut = false;
     if (typed) {
         const lex::TokenIndex colon = here();
         ++current;
-        // `x: keep` or `x: keep f64`: what it is given is the function's own (docs/design/parameters.md).
-        if (kind() == lex::TokenKind::keepKeyword) {
-            if (inside(Opened::interfaceBlock)) {
-                fail(diagnostics::Kind::notBuiltYet, "`keep` in an interface isn't built yet");
-                return false;
-            }
-            ++current;
-            skipMisplacedMut("a kept parameter is the function's own, so it changes with no `mut`");
+        if (isParameterWord(kind())) {
+            takeWordsAfterColon(words, name);
             typed = kind() != lex::TokenKind::comma && kind() != lex::TokenKind::rightParen &&
                     kind() != lex::TokenKind::equal;
         }
@@ -931,12 +930,6 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
                 diagnostics::Kind::misplacedLook,
                 "a function only looks at what it is given unless it says `mut`, so a parameter needs no " "`look`");
         }
-        isMut = kind() == lex::TokenKind::mutKeyword;
-        if (isMut) {
-            ++current;
-            typed = kind() != lex::TokenKind::comma && kind() != lex::TokenKind::rightParen &&
-                    kind() != lex::TokenKind::equal;
-        }
         if (typed && !parseType()) {
             return false;
         }
@@ -944,9 +937,16 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
             add(NodeKind::typeAnnotation, colon);
         }
     }
+    if (words.keep && words.mut) {
+        reportKeptNeedsNoMut(*words.mut);
+    }
+    if (words.keep && inside(Opened::interfaceBlock)) {
+        failure = report(diagnostics::Kind::notBuiltYet, *words.keep, "`keep` in an interface isn't built yet");
+        return false;
+    }
     if (kind() == lex::TokenKind::equal) {
         const lex::TokenIndex equal = here();
-        if (isMut) {
+        if (words.mut && !words.keep) {
             report(diagnostics::Kind::mutWithDefault, equal,
                    std::format("`{}` is `mut`, so it can't have a default: the function changes the caller's variable",
                                tokenText(name)));
@@ -1063,6 +1063,9 @@ bool Parser::parseCheck() {
 // An interface's line: a field, or a method or an operator as it is defined, but with no `:=` and body.
 bool Parser::parseRequirement() {
     statementStart = here();
+    if (failIfFieldStartsWithWord()) {
+        return false;
+    }
     if (kind() == lex::TokenKind::implementsKeyword) {
         fail(diagnostics::Kind::notBuiltYet, "an interface made of other interfaces isn't built yet");
         return false;
@@ -1112,7 +1115,7 @@ bool Parser::parseRequirement() {
 // A struct's line: `x: f64` or `x: f64 = 0.0`, read as a parameter is, or a method, read as a function is.
 bool Parser::parseField() {
     statementStart = here();
-    if (failIfKeywordNamed()) {
+    if (failIfKeywordNamed() || failIfFieldStartsWithWord()) {
         return false;
     }
     if (kind() == lex::TokenKind::implementsKeyword) {
@@ -1177,9 +1180,7 @@ void Parser::reportUnnamedPart() {
 
 // `x: f64`, in a struct, where a default may follow, or asked for by an interface.
 bool Parser::parseTypedField() {
-    if (kindAt(current + 2) == lex::TokenKind::mutKeyword) {
-        failure = report(diagnostics::Kind::misplacedMut, {.value = current + 2},
-                         "`mut` is for a function's parameters; a field changes as the variable holding it does");
+    if (failIfFieldSays(current + 2)) {
         return false;
     }
     // An interface's field takes no default, so one written there (told by the checker) asks none of the next.

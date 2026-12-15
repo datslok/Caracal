@@ -69,7 +69,7 @@ a17 = a16 + a18
 # It isn't a variable, so it can't be changed, and a const can't wait for it.
 # message at 1: not-assignable: only a variable, or a part of one, can be changed (22)
 (if won then n else n) = 5
-grow(x: mut i64) := x += 1
+grow(mut x: i64) := x += 1
 # message at 6: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (20)
 grow(if won then n else n)
 # message at 17: not-constant: a const is worked out while compiling, from numbers and other consts only (21)

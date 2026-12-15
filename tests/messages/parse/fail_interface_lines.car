@@ -3,8 +3,8 @@ Wrong := interface
     # message at 23: interface-line: an interface only says what a method takes and gives; its body goes in each struct (2)
     # help: end the line before the `:=`
     area(self) -> f64 := 1.0
-    # message at 13: misplaced-mut: `mut` is for a function's parameters; a field changes as the variable holding it does (3)
-    radius: mut f64
+    # message at 5: misplaced-mut: `mut` is for a function's parameters; a field changes as the variable holding it does (3)
+    mut radius: f64
     # message at 12: expected-expression: expected an expression, such as a name or a number (0)
     radius:
     # message at 17: expected-end-of-line: expected the end of the line; one statement goes on a line (5)

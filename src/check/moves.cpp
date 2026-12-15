@@ -122,16 +122,14 @@ diagnostics::Reported BodyChecker::reportParameterMoved(const Operand& list) {
                                    context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
     const lex::TokenIndex token = info->parameterTokens[index];
     const bool typed = context.tokens.tokens[{.value = token.value + 1}].kind() == lex::TokenKind::colon;
-    const base::Span nameSpan = info->parameterSpans[index];
-    const base::Span at = typed ? base::Span{.start = context.spanOf({.value = token.value + 2}).start, .length = 0}
-                                : base::Span{.start = {.value = nameSpan.start.value + nameSpan.length}, .length = 0};
+    const base::Span at = {.start = info->parameterSpans[index].start, .length = 0};
     // Without a written type, only the word is added.
     const std::string written =
-        typed ? std::format("{}: keep {}", parameterName, type) : std::format("{}: keep", parameterName);
+        typed ? std::format("keep {}: {}", parameterName, type) : std::format("keep {}", parameterName);
     return context.reportError(diagnostics::Kind::needsKeep, list.span,
                                std::format("`{}` stores `{}`, so write `{}`", context.nameOf(*info), name, written),
                                {{.text = std::format("hand it over: `{}`", written),
-                                 .fix = diagnostics::Fix{.edits = {{.span = at, .text = typed ? "keep " : ": keep"}}}},
+                                 .fix = diagnostics::Fix{.edits = {{.span = at, .text = "keep "}}}},
                                 copyInstead(std::format("or store a copy: `{}.copy()`", name), list.span)});
 }
 

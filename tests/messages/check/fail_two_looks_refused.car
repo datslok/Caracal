@@ -3,7 +3,7 @@
 Ship := struct
     name: i64
     points: List[f64] = []
-trade(a: mut f64, b: mut f64) := a, b = b, a
+trade(mut a: f64, mut b: f64) := a, b = b, a
 ships := [Ship(1, [0.5]), Ship(2, [1.5])]
 a := mut ships[0]
 b := mut ships[0]

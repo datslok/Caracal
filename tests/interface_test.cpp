@@ -32,13 +32,13 @@ print(total(Circle(1), b = Square(2)))
 // The method changes the caller's own, through the interface; one that only looks fits where a change is allowed.
 TEST(interfaceMethodMayChangeItsStruct) {
     const ProgramRun run = buildAndRun("interfaceChanges", R"(Steps := interface
-    step(self: mut, dt: f64)
-    time(self: mut) -> f64
+    step(mut self, dt: f64)
+    time(mut self) -> f64
 
 Ball := struct
     implements Steps
     x: f64
-    step(self: mut, dt: f64) := self.x += dt
+    step(mut self, dt: f64) := self.x += dt
     time(self) := self.x
 
 Still := struct
@@ -46,7 +46,7 @@ Still := struct
     step(self, amount) := print(amount)
     time(self) := self.x
 
-run(thing: mut Steps, times: i64 = 2) :=
+run(mut thing: Steps, times: i64 = 2) :=
     for _ in 0 ..< times do thing.step(0.5)
     print(thing.time())
 
@@ -152,7 +152,7 @@ Ball := struct
     name(self) := 7
 
 show(thing: HasPosition) := print(thing.name(), thing.position)
-moveHome(thing: mut HasPosition) := thing.position = Vec2(0, 0)
+moveHome(mut thing: HasPosition) := thing.position = Vec2(0, 0)
 xOf(thing: HasX) := thing.x
 
 b := Ball(1, Vec2(3, 4))
@@ -278,8 +278,8 @@ total[T: Adds](a: T, n: i64) :=
         if i == 2 then continue
         sum += a
     return sum
-swap[T](a: mut T, b: mut T) := a, b = b, a
-swapAll[T: Adds](a: mut T, b: mut T) :=
+swap[T](mut a: T, mut b: T) := a, b = b, a
+swapAll[T: Adds](mut a: T, mut b: T) :=
     swap(a, b)
     a += 1
     c, (d, _) := a, (b, 3)

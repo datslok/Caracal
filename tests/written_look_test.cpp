@@ -27,7 +27,7 @@ new(xs: List[f64]) -> look List[f64] :=
     return mine
 track(ship: Ship) -> look List[i64] := ship.points
 pick(fleet: List[Ship], i: i64) -> look Ship := fleet[i]
-grown(xs: mut List[f64]) -> look List[f64] :=
+grown(mut xs: List[f64]) -> look List[f64] :=
     xs.append(7.0)
     return xs
 
@@ -115,7 +115,7 @@ TEST(aWrittenLookMeetsTheOldRules) {
 same[T](x: T) -> look T := x
 pick(a, b, first: bool) -> look List[i64] := if first then a else b
 orElse(xs: List[i64], other: List[i64] = [0, 5]) -> look List[i64] := if len(xs) > 0 then xs else other
-addAll(xs: mut List[i64], ys: List[i64]) :=
+addAll(mut xs: List[i64], ys: List[i64]) :=
     for y in ys do xs.append(y)
 Stack[T] := struct
     items: List[T] = []
@@ -183,7 +183,7 @@ apply(f, x) := len(f(x))
 typed(f: List[i64] -> i64, x: List[i64]) -> i64 := f(x)
 track(s: Ship) -> look List[i64] := s.points
 count(xs: List[i64]) -> i64 := len(xs)
-changes(s: mut Ship) -> look List[i64] :=
+changes(mut s: Ship) -> look List[i64] :=
     s.points.append(5)
     s.trail = []
     return s.points

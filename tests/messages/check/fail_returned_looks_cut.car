@@ -1,6 +1,6 @@
 # The lists a function may have given back can't change size while what it gave is used (docs/design/returned-lists.md).
 longest(a, b) := if len(a) > len(b) then a else b
-grow(xs: mut List[f64]) := xs.append(0.0)
+grow(mut xs: List[f64]) := xs.append(0.0)
 
 monday := [1.0]
 tuesday := [2.0]
@@ -43,7 +43,7 @@ last1 := longest(tuesday, [1.0])
 print(last1)
 tuesday.append(1.0)
 
-rounds(a: mut List[f64], b: List[f64]) :=
+rounds(mut a: List[f64], b: List[f64]) :=
     best := longest(a, b)
     for i in 1 .. 2 do
         print(best)

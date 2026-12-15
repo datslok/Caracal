@@ -18,7 +18,7 @@ Pair[T] := struct
 Stack[T] := struct
     items: List[T] = []
 
-    push(self: mut, x: T) := self.items.append(x)
+    push(mut self, x: T) := self.items.append(x)
     size(self) := len(self.items)
     top(self) := self.items[last]
     total(self) -> T where T: Adds :=
@@ -106,7 +106,7 @@ TEST(blankListFieldInsideOtherTypes) {
     keys: List[K]
     values: List[V] = []
 
-    add(self: mut, key: K, value: V) :=
+    add(mut self, key: K, value: V) :=
         self.keys.append(key)
         self.values.append(value)
 
@@ -144,10 +144,10 @@ Queue(first = 2.5, rest = [1.0]) Queue(first = 1.0, rest = [0.5]) Queue(first = 
 // Copied, moved, handed to functions, and held by lists, as any struct holding a list.
 TEST(blankListFieldCopiedMovedAndHandedOn) {
     CHECK_EQUAL(outputAtEveryLimit("blankListFieldHandedOn", stack + R"(size(s: Stack) := s.size()
-fill[T](s: mut Stack[T], x: T, n: i64) :=
+fill[T](mut s: Stack[T], x: T, n: i64) :=
     for i in 0 ..< n do
         s.push(x)
-join[T](s: mut Stack[T], xs: List[T]) :=
+join[T](mut s: Stack[T], xs: List[T]) :=
     for x in xs do
         s.push(x)
 both[T](a: Stack[T], b: Stack[T]) := a.size() + b.size()

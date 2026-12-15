@@ -63,7 +63,7 @@ TEST(placesInStructsAndTuplesChangeTogether) {
     const ProgramRun run = buildAndRun("changePlacesParts", R"(Ball := struct
     x: f64
     v: f64
-    back(self: mut) :=
+    back(mut self) :=
         self.x, self.v = self.v, self.x
 r := (low := 9.5, high := 2.0)
 r.low, r.high = r.high, r.low

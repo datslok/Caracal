@@ -3,7 +3,7 @@ Ball := struct
     x: f64
 
 apply(f, x) := f(x)
-bump(x: mut f64) := x += 1
+bump(mut x: f64) := x += 1
 
 # Told once for each variable, at the first use after the change.
 k := 2.0

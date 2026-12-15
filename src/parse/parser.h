@@ -152,6 +152,27 @@ private:
     bool failUndefinable(lex::TokenIndex symbol, bool isPrefix);
     bool parseParameter(std::optional<lex::TokenIndex>& firstDefault);
     void skipMisplacedMut(const char* message);
+
+    // parameter_words.cpp: where a parameter says `mut` and `keep`.
+    struct ParameterWords {
+        std::optional<lex::TokenIndex> mut = std::nullopt;
+        std::optional<lex::TokenIndex> keep = std::nullopt;
+        std::optional<lex::TokenIndex>& of(lex::TokenKind word) {
+            return word == lex::TokenKind::mutKeyword ? mut : keep;
+        }
+    };
+    static bool isParameterWord(lex::TokenKind word);
+    ParameterWords takeWordsBeforeName();
+    void takeWordsAfterColon(ParameterWords& words, lex::TokenIndex name);
+    void reportAfterColon(lex::TokenIndex word, lex::TokenIndex name);
+    void reportKeptNeedsNoMut(lex::TokenIndex mut);
+    diagnostics::Help withoutWord(lex::TokenIndex word) const;
+    base::Span spanWithSpace(lex::TokenIndex word) const;
+    bool failIfFieldSays(std::uint32_t word);
+    bool failIfFieldStartsWithWord();
+    void skipWordOfOperatorSide();
+
+    // statements.cpp
     void skipMisplaced(diagnostics::Kind problem, const char* message);
     bool parseStruct();
     bool parseInterface();

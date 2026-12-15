@@ -60,7 +60,7 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   HasTrack := interface
       track(self) -> look List[i64]      # `-> List[i64]` asks for a list of the caller's own
 
-  show(t: mut HasTrack) :=
+  show(mut t: HasTrack) :=
       p := t.track()
       t.refuel()           # error if the interface has it with `self: mut`, and p is used later
       print(p)

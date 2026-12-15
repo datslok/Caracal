@@ -15,20 +15,20 @@ namespace {
 const std::string balls = R"(Vec2 := struct
     x: f64
     y: f64
-    flip(self: mut) := self.x = -self.x
+    flip(mut self) := self.x = -self.x
 
 Ball := struct
     position: Vec2
     velocity: Vec2
     mass: f64 = 1.0
-    fall(self: mut, dt: f64) -> f64 :=
+    fall(mut self, dt: f64) -> f64 :=
         self.velocity.y -= 10 * dt
         self.position.y += self.velocity.y * dt
         return self.position.y
 
 ballAt(x: f64) := Ball(Vec2(x, 0), Vec2(1, 0))
-double(value: mut f64) := value *= 2
-trade(a: mut f64, b: mut f64) :=
+double(mut value: f64) := value *= 2
+trade(mut a: f64, mut b: f64) :=
     kept := a
     a = b
     b = kept
@@ -139,11 +139,11 @@ Vec2(x = 5.0, y = 7.0)
 TEST(aLookWorksInAFunctionAndAMethod) {
     const std::string source = balls + R"(Pool := struct
     ball: Ball
-    push(self: mut) :=
+    push(mut self) :=
         v := mut self.ball.velocity
         v.x += 1
 
-stop(b: mut Ball) :=
+stop(mut b: Ball) :=
     v := mut b.velocity
     v.x = 0
     side := mut b.position.x
@@ -288,7 +288,7 @@ print(bs[0].velocity.y, bs[1].velocity.y, bs[2].velocity.y)
 
 // What a line read through one look stays as it was when the other changes the same element later in the line.
 TEST(aReadKeepsItsValueWhenAnotherLookChangesIt) {
-    const std::string source = balls + R"(bump(m: mut f64) -> f64 :=
+    const std::string source = balls + R"(bump(mut m: f64) -> f64 :=
     m += 1
     return m
 
@@ -362,7 +362,7 @@ print(waits)
 
 // What was read from a look before its element changed keeps what it was, also where the list grows and moves.
 TEST(aLookReadBeforeAChangeKeepsWhatItWas) {
-    const std::string source = balls + R"(bump(m: mut f64) -> f64 :=
+    const std::string source = balls + R"(bump(mut m: f64) -> f64 :=
     m += 1
     return m
 

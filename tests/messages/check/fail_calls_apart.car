@@ -3,10 +3,10 @@
 Ship := struct
     x: f64
     fuel: f64 = 10
-    give(self: mut, other: mut Ship) := other.fuel += self.fuel
-trade(a: mut f64, b: mut f64) := a, b = b, a
-drain(ship: mut Ship, fuel: mut f64) := ship.x += fuel
-next(i: mut i64) -> i64 :=
+    give(mut self, mut other: Ship) := other.fuel += self.fuel
+trade(mut a: f64, mut b: f64) := a, b = b, a
+drain(mut ship: Ship, mut fuel: f64) := ship.x += fuel
+next(mut i: i64) -> i64 :=
     i += 1
     return i
 fleet := [Ship(1), Ship(2)]

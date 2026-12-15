@@ -25,8 +25,8 @@ fixed := mut g
 still(b: Ball) -> f64 :=
     # message at 14: parameter-cant-change: `b` is a parameter, which can't change (10)
     # help: copy it into a variable first, such as `remaining := b`
-    # help: to change the caller's own, write `b: mut Ball`
-    # fix maybe: 19:10 (0) "mut "
+    # help: to change the caller's own, write `mut b: Ball`
+    # fix maybe: 19:7 (0) "mut "
     v := mut b.velocity
     return 1
 print(still(ball))
@@ -66,7 +66,7 @@ for i in [1, 2] do
     # message at 5: loop-variable-cant-change: `i` can't change here: the loop only looks at `[1, 2]` (1)
     # help: copy it into a variable first, such as `changed := i`
     i = 2
-swap(a: mut f64, b: mut f64) := a = b
+swap(mut a: f64, mut b: f64) := a = b
 swap(ok, xs[1])
 # message at 10: mut-overlap: `swap` changes both `a` and `b`, but here both are `ok` (2)
 swap(ok, ok)

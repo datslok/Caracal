@@ -15,15 +15,15 @@ World := struct
     meshes: List[Mesh] = []
     rows: List[List[f64]] = []
 
-    add(self: mut, mesh: keep Mesh) := self.meshes.append(mesh)
-addMesh(world: mut World, mesh: keep Mesh) :=
+    add(mut self, keep mesh: Mesh) := self.meshes.append(mesh)
+addMesh(mut world: World, keep mesh: Mesh) :=
     world.meshes.append(mesh)
-addRow(world: mut World, row: keep List[f64] = []) := world.rows.append(row)
+addRow(mut world: World, keep row: List[f64] = []) := world.rows.append(row)
 makeRow(n: i64) -> List[f64] :=
     row: List[f64] = []
     for i in 0 .. n - 1 do row.append(i)
     return row
-relay(world: mut World, row: keep List[f64]) := addRow(world, row)
+relay(mut world: World, keep row: List[f64]) := addRow(world, row)
 
 world := World()
 ship := Mesh(1, [1.5, 2.5])
@@ -54,17 +54,17 @@ TEST(aKeptParameterIsTheFunctionsOwn) {
     CHECK_EQUAL(outputAtEveryLimit("keepOwn", R"(Ship := struct
     fuel: i64
     points: List[i64]
-store(rows: mut List[List[i64]], xs: keep List[i64]) :=
+store(mut rows: List[List[i64]], keep xs: List[i64]) :=
     xs.append(0)
     rows.append(xs)
-maybe(rows: mut List[List[i64]], xs: keep List[i64], wanted: bool) :=
+maybe(mut rows: List[List[i64]], keep xs: List[i64], wanted: bool) :=
     if wanted then rows.append(xs)
-counted(xs: keep List[i64]) :=
+counted(keep xs: List[i64]) :=
     mine := xs
     mine.append(9)
     print(mine)
-unused(xs: keep List[i64]) := print(0)
-refilled(rows: mut List[List[i64]], xs: keep List[i64]) :=
+unused(keep xs: List[i64]) := print(0)
+refilled(mut rows: List[List[i64]], keep xs: List[i64]) :=
     rows.append(xs)
     xs = [5]
     print(xs)
@@ -94,7 +94,7 @@ print(rows, ship)
 TEST(aBlankIsKept) {
     CHECK_EQUAL(outputAtEveryLimit("keepBlank", R"(Stack[T] := struct
     items: List[T] = []
-push[T](s: mut Stack[T], x: keep T) := s.items.append(x)
+push[T](mut s: Stack[T], keep x: T) := s.items.append(x)
 
 numbers := Stack()
 n := 1.5
@@ -119,13 +119,13 @@ TEST(aKeptParameterIsGivenBack) {
     fuel: i64
     points: List[i64]
     trail: List[i64]
-withZero(xs: keep List[f64]) -> List[f64] :=
+withZero(keep xs: List[f64]) -> List[f64] :=
     xs.append(0.0)
     return xs
-same(xs: keep) := xs
-grow(xs: keep List[f64], n: i64) -> List[f64] := if n == 0 then xs else grow(withZero(xs), n - 1)
-pointsOf(ship: keep Ship) := ship.points
-pick(a: keep List[f64], b: List[f64]) := if len(a) > len(b) then a else b
+same(keep xs) := xs
+grow(keep xs: List[f64], n: i64) -> List[f64] := if n == 0 then xs else grow(withZero(xs), n - 1)
+pointsOf(keep ship: Ship) := ship.points
+pick(keep a: List[f64], b: List[f64]) := if len(a) > len(b) then a else b
 
 a := [1.0]
 for i in 0 .. 1 do

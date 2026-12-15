@@ -2,8 +2,8 @@
 Vec2 := struct
     x: f64
     y: f64
-    flip(self: mut) := self.x = -self.x
-    next(self: mut) -> f64 :=
+    flip(mut self) := self.x = -self.x
+    next(mut self) -> f64 :=
         self.x += 1
         return self.x
 Ball := struct

@@ -354,7 +354,7 @@ program::InstructionId BodyChecker::addressOf(const Operand& argument) {
     return emit({.op = Op::addressOf, .type = argument.type, .first = place.local, .second = addPath(place.path)});
 }
 
-// How to let a function change its parameter: "write `q: mut Particle`", with the fix; none for one with a default,
+// How to let a function change its parameter: "write `mut q: Particle`", with the fix; none for one with a default,
 // which can't be `mut`.
 std::optional<diagnostics::Help> BodyChecker::mutHelp(base::NameId name) const {
     const auto found = std::ranges::find(info->parameterNames, name);
@@ -365,14 +365,11 @@ std::optional<diagnostics::Help> BodyChecker::mutHelp(base::NameId name) const {
     }
     const std::string_view text = context.names.text(name);
     const lex::TokenIndex colon = {.value = info->parameterTokens[index].value + 1};
-    const base::Span span = info->parameterSpans[index];
-    const base::Position afterName = {.value = span.start.value + span.length};
+    const base::Span beforeName = {.start = info->parameterSpans[index].start, .length = 0};
+    const diagnostics::Fix fix = {.edits = {{.span = beforeName, .text = "mut "}}};
     if (context.tokens.tokens[colon].kind() != lex::TokenKind::colon) {
-        return diagnostics::Help{
-            .text = std::format("to change the caller's own, write `{}: mut`", text),
-            .fix = diagnostics::Fix{.edits = {{.span = {.start = afterName, .length = 0}, .text = ": mut"}}}};
+        return diagnostics::Help{.text = std::format("to change the caller's own, write `mut {}`", text), .fix = fix};
     }
-    const base::Position type = context.spanOf({.value = colon.value + 1}).start;
     const std::optional<std::uint32_t> interface = info->parameterInterfaces[index];
     const std::optional<Type> pattern = info->parameterPatterns[index];
     std::string typeName =
@@ -381,9 +378,8 @@ std::optional<diagnostics::Help> BodyChecker::mutHelp(base::NameId name) const {
     if (pattern && context.isBareStruct(*info, *pattern)) {
         typeName = context.names.text(context.program.types.shape(*pattern).structName);
     }
-    return diagnostics::Help{.text = std::format("to change the caller's own, write `{}: mut {}`", text, typeName),
-                             .fix =
-                                 diagnostics::Fix{.edits = {{.span = {.start = type, .length = 0}, .text = "mut "}}}};
+    return diagnostics::Help{.text = std::format("to change the caller's own, write `mut {}: {}`", text, typeName),
+                             .fix = fix};
 }
 
 } // namespace check

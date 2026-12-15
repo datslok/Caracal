@@ -95,15 +95,15 @@ named(grid, i) :=
     else
         row := [0]
     return row
-refuel(fleet: mut List[Ship], i) :=
+refuel(mut fleet: List[Ship], i) :=
     ship := mut fleet[i]
     ship.fuel += 1
     ship.points.append(ship.fuel)
     return ship
-refill(ship: mut Ship) :=
+refill(mut ship: Ship) :=
     ship.points = [ship.fuel]
     return ship.points
-trim(ship: mut Ship) :=
+trim(mut ship: Ship) :=
     points := ship.points
     ship.points = [0]
     return points
@@ -228,7 +228,7 @@ pick(fleet, i) := fleet[i]
 world(ws, i) := ws[i]
 made(n) := Ship(n, [n], [n, n])
 fleetOf(n) := [made(n), made(n + 1)]
-addAll(xs: mut List[i64], ys: List[i64]) :=
+addAll(mut xs: List[i64], ys: List[i64]) :=
     for y in ys do xs.append(y)
 size(w: World) := w.size
 asked(f, fleet) := f(fleet).fuel
@@ -327,7 +327,7 @@ total(xs: List[i64]) :=
     sum := 0
     for x in xs do sum += x
     return sum
-refuel(ship: mut Ship, n: i64) :=
+refuel(mut ship: Ship, n: i64) :=
     ship.fuel += n
     ship.points.append(n)
 

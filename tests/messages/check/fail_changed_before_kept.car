@@ -7,11 +7,11 @@ Mesh := struct
     points: List[i64]
     count: i64
 
-grow(xs: mut List[i64]) -> i64 :=
+grow(mut xs: List[i64]) -> i64 :=
     xs.append(1)
     return len(xs)
 
-bump(ship: mut Ship) -> i64 :=
+bump(mut ship: Ship) -> i64 :=
     ship.fuel += 1
     return ship.fuel
 

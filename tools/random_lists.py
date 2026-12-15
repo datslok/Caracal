@@ -89,7 +89,7 @@ class Maker:
     # Functions that change the caller's list, in size too, give it a new one, trade it
     # or move it out, one handing a row on.
     def put_changing_functions(self):
-        with self.block("grow(xs: mut List[i64], n: i64) -> i64 :=", "def grow(xs, n):"):
+        with self.block("grow(mut xs: List[i64], n: i64) -> i64 :=", "def grow(xs, n):"):
             with self.block("if n == 5"):
                 self.put("xs.clear()")
             self.put("xs.append(n)")
@@ -108,14 +108,14 @@ class Maker:
             with self.block("if n == 4"):
                 self.put("return grow(xs, n + 2)")
             self.put("return len(xs)")
-        with self.block("addAll[T](xs: mut List[T], ys: List[T]) :=", "def addAll(xs, ys):"):
+        with self.block("addAll[T](mut xs: List[T], ys: List[T]) :=", "def addAll(xs, ys):"):
             with self.block("for y in ys"):
                 self.put("xs.append(y)")
         # Python can't change a caller's number, so what this one does is written out at its calls.
-        with self.block("take(xs: mut List[i64], n: mut i64) :=", "def take(xs, n):"):
+        with self.block("take(mut xs: List[i64], mut n: i64) :=", "def take(xs, n):"):
             self.put("xs.append(n)", "pass")
             self.put("n = 0")
-        with self.block("widen(rows: mut List[List[i64]], n: i64) :=", "def widen(rows, n):"):
+        with self.block("widen(mut rows: List[List[i64]], n: i64) :=", "def widen(rows, n):"):
             with self.block("if n == 5"):
                 self.put("rows.clear()")
             with self.block(f"if len(rows) < {MOST_ROWS}"):
@@ -187,8 +187,8 @@ class Maker:
                 self.put("mine := [n, n]")
                 self.put("return early(mine, n - 2)")
             self.put("return xs", kept=True)
-        with self.block(self.first_line("grown(xs: mut List[i64], n: i64)",
-                                        "grown(xs: mut List[i64], n: i64) -> look List[i64]"), "def grown(xs, n):"):
+        with self.block(self.first_line("grown(mut xs: List[i64], n: i64)",
+                                        "grown(mut xs: List[i64], n: i64) -> look List[i64]"), "def grown(xs, n):"):
             self.put("grow(xs, n)")
             self.put("return xs", kept=True)
         self.put("rowAt(rows, i) := rows[i]", "def rowAt(rows, i): return rows[i]")
@@ -512,7 +512,7 @@ class GridMaker(Maker):
         self.put_changing_functions()
         self.put_giving_functions()
         self.put_returning_functions()
-        self.put("trade(a: mut i64, b: mut i64) := a, b = b, a", "pass")
+        self.put("trade(mut a: i64, mut b: i64) := a, b = b, a", "pass")
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("g := [[n, 2], [3]]")
             self.put("h: List[List[i64]] = []", "h = []")
@@ -973,7 +973,7 @@ class HolderMaker(Maker):
     def make(self):
         with self.block("Stack[T] := struct", "if True:"):
             self.put("items: List[T] = []", "pass")
-            self.put("push(self: mut, x: T) := self.items.append(x)", "pass")
+            self.put("push(mut self, x: T) := self.items.append(x)", "pass")
             self.put("size(self) := len(self.items)", "pass")
         with self.block("HasTrack := interface", "if True:"):
             self.put("track(self) -> look List[i64]", "pass")
@@ -982,7 +982,7 @@ class HolderMaker(Maker):
                                "check len(rows) < 99"]:
                 self.put(field_line, "pass")
             self.put("weight(self) -> i64 := weigh(self)", "pass")
-            self.put("load(self: mut, n: i64) -> i64 := refit(self, n)", "pass")
+            self.put("load(mut self, n: i64) -> i64 := refit(self, n)", "pass")
             self.put(self.first_line("track(self)", "track(self) -> look List[i64]") + " self.points", "pass")
         self.put_looking_functions()
         with self.block("allPoints(ships: List[Ship]) -> i64 :=", "def allPoints(ships):"):
@@ -992,7 +992,7 @@ class HolderMaker(Maker):
             self.put("return added")
         self.put_changing_functions()
         self.put_giving_functions()
-        with self.block("crew(ships: mut List[Ship], n: i64) :=", "def crew(ships, n):"):
+        with self.block("crew(mut ships: List[Ship], n: i64) :=", "def crew(ships, n):"):
             with self.block("if n == 5"):
                 self.put("ships.clear()")
             with self.block(f"if len(ships) < {MOST_ROWS}"):
@@ -1026,7 +1026,7 @@ class HolderMaker(Maker):
     def put_ship_functions(self):
         with self.block("weigh(ship: Ship) -> i64 :=", "def weigh(ship):"):
             self.put("return ship.id + total(ship.points) + totals(ship.rows)")
-        with self.block("refit(ship: mut Ship, n: i64) -> i64 :=", "def refit(ship, n):"):
+        with self.block("refit(mut ship: Ship, n: i64) -> i64 :=", "def refit(ship, n):"):
             self.put("ship.points.append(n)")
             with self.block("if n == 5"):
                 self.put("ship = Ship(n, [n])", "ship.become(Ship(n, [n]))")
@@ -1041,15 +1041,15 @@ class HolderMaker(Maker):
                 self.put("return refit(ship, n + 3)")
             self.put("ship.id += grow(ship.points, n)")
             self.put("return len(ship.points)")
-        with self.block("trade(one: mut Ship, two: mut Ship, n: i64) :=", "def trade(one, two, n):"):
+        with self.block("trade(mut one: Ship, mut two: Ship, n: i64) :=", "def trade(one, two, n):"):
             with self.block("if n % 2 == 0"):
                 self.put("one, two = two, one", "kept = one.taken(); one.become(two); two.become(kept)")
             self.put("one.points, two.points = two.points, one.points")
             self.put("refit(one, n)")
-        with self.block("unload(to: mut Ship, ship: Ship) :=", "def unload(to, ship):"):
+        with self.block("unload(mut to: Ship, ship: Ship) :=", "def unload(to, ship):"):
             with self.block("for point in ship.points"):
                 self.put("to.points.append(point + ship.id)")
-        with self.block("push(pair: mut (List[i64], i64), n: i64) -> i64 :=", "def push(pair, n):"):
+        with self.block("push(mut pair: (List[i64], i64), n: i64) -> i64 :=", "def push(pair, n):"):
             with self.block("if n == 5"):
                 self.put("pair = ([n], n)", "pair[:] = [[n], n]")
             self.put("pair[0].append(pair[1])")
@@ -1060,10 +1060,10 @@ class HolderMaker(Maker):
 
     # A struct with a blank, looked at, changed, emptied and traded, for any type.
     def put_stack_functions(self):
-        with self.block("pour[T](to: mut Stack[T], source: Stack[T]) :=", "def pour(to, source):"):
+        with self.block("pour[T](mut to: Stack[T], source: Stack[T]) :=", "def pour(to, source):"):
             with self.block("for x in source.items"):
                 self.put("to.push(x)")
-        with self.block("stack[T](to: mut Stack[T], x: T, n: i64) -> i64 :=", "def stack(to, x, n):"):
+        with self.block("stack[T](mut to: Stack[T], x: T, n: i64) -> i64 :=", "def stack(to, x, n):"):
             with self.block("if n == 3"):
                 self.put("to = Stack()", "to.become(Stack())")
             with self.block("if n == 5"):
@@ -1125,8 +1125,8 @@ class HolderMaker(Maker):
                 self.put("mine := Ship(n, [n, n], [[n]])")
                 self.put("return earlyShip(mine, n - 2)")
             self.put("return ship", kept=True)
-        with self.block(self.first_line("refitted(ship: mut Ship, n: i64)",
-                                        "refitted(ship: mut Ship, n: i64) -> look Ship"), "def refitted(ship, n):"):
+        with self.block(self.first_line("refitted(mut ship: Ship, n: i64)",
+                                        "refitted(mut ship: Ship, n: i64) -> look Ship"), "def refitted(ship, n):"):
             self.put("refit(ship, n)")
             self.put("return ship", kept=True)
         with self.block(self.first_line("found(ships: List[Ship], n: i64)",

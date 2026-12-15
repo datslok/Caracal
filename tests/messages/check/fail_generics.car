@@ -9,7 +9,7 @@ Spot := struct
 
 sum[T: Adds](a: T, b: T) := a + b
 both[T](a: T, b: T, c: T) := (a, b, c)
-fill[T](a: mut T, b: T) := a = b
+fill[T](mut a: T, b: T) := a = b
 n := 3
 small: u8 = 7
 single: f32 = 0.5

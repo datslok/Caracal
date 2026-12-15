@@ -1,6 +1,6 @@
 Ship := struct
     fuel: i64
-collide(a: mut Ship, b: mut Ship) := a.fuel = b.fuel
+collide(mut a: Ship, mut b: Ship) := a.fuel = b.fuel
 ships := [Ship(1), Ship(2)]
 j := 0
 # A sum read twice is one position.

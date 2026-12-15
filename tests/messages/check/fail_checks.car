@@ -14,7 +14,7 @@ Bounds := struct
     # fix maybe: 18 (5) "high"
     check low <= hight
 
-grow(x: mut f64) := x += 1.0
+grow(mut x: f64) := x += 1.0
 
 Counter := struct
     count: f64

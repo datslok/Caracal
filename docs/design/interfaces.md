@@ -95,7 +95,7 @@ HasPosition := interface
     position: Vec2
 
 show(thing: HasPosition) := print(thing.position)
-moveHome(thing: mut HasPosition) := thing.position = Vec2(0, 0)
+moveHome(mut thing: HasPosition) := thing.position = Vec2(0, 0)
 ```
 
 - **A stored field of that name and exactly that type;** a method of the name doesn't count. A named tuple's part does (told to the user, Dec 8 2026).

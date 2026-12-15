@@ -17,14 +17,14 @@ const std::string ship = R"(Ship := struct
         sum := self.id + more
         for p in self.points do sum += p
         return sum
-    add(self: mut, n: i64) -> i64 :=
+    add(mut self, n: i64) -> i64 :=
         self.points.append(n)
         return len(self.points)
-    join(self: mut, other: Ship) :=
+    join(mut self, other: Ship) :=
         for p in other.points do self.points.append(p)
 
 size(ship: Ship) := len(ship.points)
-grow(ship: mut Ship, n: i64) :=
+grow(mut ship: Ship, n: i64) :=
     for i in 1 .. n do ship.points.append(i)
 )";
 
@@ -83,18 +83,18 @@ print(s.points[43], s.points[44], s.points[45], s.points[46], size(s))
 
 // What is replaced, traded or moved out inside is the caller's, the old lists freed once.
 TEST(aFunctionGivesANewStructHoldingAList) {
-    CHECK_EQUAL(outputAtEveryLimit("holderNew", ship + R"(renew(ship: mut Ship) := ship = Ship(9, [9, 9])
-empty(ship: mut Ship) := ship.points = []
-swapPoints(a: mut Ship, b: mut Ship) := a.points, b.points = b.points, a.points
-swapShips(a: mut Ship, b: mut Ship) := a, b = b, a
-store(ship: mut Ship, log: mut List[Ship]) :=
+    CHECK_EQUAL(outputAtEveryLimit("holderNew", ship + R"(renew(mut ship: Ship) := ship = Ship(9, [9, 9])
+empty(mut ship: Ship) := ship.points = []
+swapPoints(mut a: Ship, mut b: Ship) := a.points, b.points = b.points, a.points
+swapShips(mut a: Ship, mut b: Ship) := a, b = b, a
+store(mut ship: Ship, mut log: List[Ship]) :=
     log.append(ship)
     ship = Ship(0)
-storePoints(ship: mut Ship, log: mut List[List[i64]]) :=
+storePoints(mut ship: Ship, mut log: List[List[i64]]) :=
     log.append(ship.points)
     ship.points = [ship.id]
 
-remake(ship: mut Ship) -> i64 :=
+remake(mut ship: Ship) -> i64 :=
     ship = Ship(8, [8])
     return 5
 
@@ -132,10 +132,10 @@ Ship(id = 8, points = [8, 5])
 
 TEST(aFunctionTakesATupleHoldingLists) {
     CHECK_EQUAL(outputAtEveryLimit("holderTuple", R"(first(pair: (List[i64], i64)) := pair[0][0] + pair[1]
-push(pair: mut (List[i64], i64)) :=
+push(mut pair: (List[i64], i64)) :=
     pair[0].append(pair[1])
     pair[1] += 1
-fill(x: mut ((List[i64], i64), List[List[i64]])) :=
+fill(mut x: ((List[i64], i64), List[List[i64]])) :=
     push(x[0])
     x[1][0].append(5)
     x[1].append([6])
@@ -157,7 +157,7 @@ TEST(anyFunctionMayTakeAStructHoldingAList) {
     CHECK_EQUAL(outputAtEveryLimit("holderKinds", R"(Stack[T] := struct
     tag: T
     rows: List[i64]
-    push(self: mut, n: i64) := self.rows.append(n)
+    push(mut self, n: i64) := self.rows.append(n)
     sum(self) -> i64 :=
         total := 0
         for row in self.rows do total += row
@@ -165,21 +165,21 @@ TEST(anyFunctionMayTakeAStructHoldingAList) {
 Base := struct
     points: List[i64]
     count(self) := len(self.points)
-    add(self: mut, n: i64) := self.points.append(n)
+    add(mut self, n: i64) := self.points.append(n)
 Ship := struct
     use base: Base
     id: i64
 Pushed := interface
-    push(self: mut, n: i64)
+    push(mut self, n: i64)
 
 (a: Ship) + (b: Ship) := a.count() + b.count()
-fill(p: mut Pushed) :=
+fill(mut p: Pushed) :=
     p.push(1)
     p.push(2)
 tagOf[T](s: Stack[T]) := s.tag
-change(s: mut Stack) := s.push(9)
+change(mut s: Stack) := s.push(9)
 larger(a, b) := if a.sum() > b.sum() then 1 else 2
-fillDown(s: mut Stack[f64], n: i64) -> i64 :=
+fillDown(mut s: Stack[f64], n: i64) -> i64 :=
     if n == 0 then return s.sum()
     s.push(n)
     return fillDown(s, n - 1)
@@ -216,11 +216,11 @@ TEST(aLargeElementOutlivesItsListInACall) {
 Ship := struct
     id: i64
     bigs: List[Big]
-    wipe(self: mut, kept: Big) -> i64 :=
+    wipe(mut self, kept: Big) -> i64 :=
         self.bigs = []
         self.bigs.append(Big(0, 0, 0, 0, 0))
         return kept.a + kept.e
-    empty(self: mut) -> i64 :=
+    empty(mut self) -> i64 :=
         self.bigs.clear()
         self.bigs.shrinkToFit()
         other := [Big(9, 9, 9, 9, 9)]
@@ -228,7 +228,7 @@ Ship := struct
 
 make() := Big(1, 2, 3, 4, 5)
 show(b: Big, n: i64) := print(b, n)
-replace(ship: mut Ship, kept: Big) :=
+replace(mut ship: Ship, kept: Big) :=
     ship = Ship(0, [])
     print(kept)
 
@@ -255,7 +255,7 @@ TEST(aLookAtAFieldOutlivesTheCall) {
 Boat := struct
     at: Point
     points: List[i64]
-    add(self: mut, n: i64) -> i64 :=
+    add(mut self, n: i64) -> i64 :=
         self.points.append(n)
         return len(self.points)
 

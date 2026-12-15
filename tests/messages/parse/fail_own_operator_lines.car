@@ -13,10 +13,18 @@ Vec2 := struct
 (a) + (b: Vec2) := a
 # message at 22: operator-definition: each side of an operator's definition is a name and its type, as in `(v: Vec2)` (1)
 (a: Vec2) + (b: Vec2 = 1) := a
+# message at 2: misplaced-mut: an operator only looks at its sides, so neither is `mut` (3)
+# help: take out the `mut`
+# fix sure: 2 (4) ""
+(mut a: Vec2) + (b: Vec2) := a
 # message at 5: misplaced-mut: an operator only looks at its sides, so neither is `mut` (3)
 # help: take out the `mut`
 # fix sure: 5 (4) ""
-(a: mut Vec2) + (b: Vec2) := a
+(a: mut Vec2) + (b: Vec2) := a  # old form
+# message at 14: misplaced-keep: an operator only looks at its sides, so neither is `keep` (4)
+# help: take out the `keep`
+# fix sure: 14 (5) ""
+(a: Vec2) + (keep b: Vec2) := a
 # message at 9: operator-definition: each side of an operator's definition is a name and its type, as in `(v: Vec2)` (1)
 (a: Vec2, c: Vec2) + (b: Vec2) := a
 # message at 23: expected-equal: expected `:=`, then what the operator gives (1)

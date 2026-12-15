@@ -22,10 +22,10 @@ const std::string world = R"(Row := struct
     b: f64
     c: f64
     d: f64
-    bump(self: mut) -> Row :=
+    bump(mut self) -> Row :=
         self.a += 1
         return self
-    add(self: mut, other: Row) :=
+    add(mut self, other: Row) :=
         self.a += other.a
         self.b += other.a
 
@@ -34,11 +34,11 @@ World := struct
     second: Row
     ready: bool = true
     count: u8 = 3
-    grow(self: mut) -> i64 :=
+    grow(mut self) -> i64 :=
         self.first.a += 100
         self.second.a += 100
         return 1
-    take(self: mut, row: Row) :=
+    take(mut self, row: Row) :=
         self.first = Row(0, 0, 0, 0)
         self.second = row
 
@@ -100,11 +100,11 @@ flags(f: Flags) -> bool := f.on
 sum(r: Row) -> f64 := r.a.x + r.b.y + r.c.x
 both(r: Row, s: Row) -> f64 := sum(r) + sum(s)
 parts(g: Grid) -> f64 := both(g.top, g.low)
-lower(g: mut Grid, r: Row) := g.low.a = r.a
-change(g: mut Grid) -> f64 := sum(g.low)
-apart(r: mut Row, s: Row) := r.a = s.b
-disjoint(g: mut Grid) := apart(g.top, g.low)
-overlapping(g: mut Grid) := lower(g, g.low)
+lower(mut g: Grid, r: Row) := g.low.a = r.a
+change(mut g: Grid) -> f64 := sum(g.low)
+apart(mut r: Row, s: Row) := r.a = s.b
+disjoint(mut g: Grid) := apart(g.top, g.low)
+overlapping(mut g: Grid) := lower(g, g.low)
 chosen(g: Grid, r: Row, first: bool) -> f64 := sum(if first then g.top else r)
 listed(g: Row) -> f64 :=
     rows := [g]
@@ -247,7 +247,7 @@ TEST(choiceOfStructsIsItsOwnValue) {
     f: f64
 filled(a: f64) := Row(a, a, a, a, a, a)
 pick(x: Row, y: Row, first: bool) := if first then x else y
-swapped(x: mut Row, other: Row) :=
+swapped(mut x: Row, other: Row) :=
     x.a = other.b + 100
     return other
 

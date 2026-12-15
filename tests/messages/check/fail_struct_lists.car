@@ -2,8 +2,8 @@
 Ball := struct
     x: f64
     inside: Interval[f64] = 0 .. 1
-    grow(self: mut, more: f64) := self.x += more
-swap(a: mut Ball, b: mut Ball) := a.x = b.x
+    grow(mut self, more: f64) := self.x += more
+swap(mut a: Ball, mut b: Ball) := a.x = b.x
 balls := [Ball(1), Ball(2)]
 # message at 14: mismatched-types: `balls[0].x` is an f64, but this is a bool (4)
 balls[0].x = true

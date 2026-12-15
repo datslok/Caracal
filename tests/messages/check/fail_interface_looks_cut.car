@@ -6,14 +6,14 @@ Looks := interface
     names: List[f64]
     track(self) -> look List[i64]
     pick(self, other: ThisType, xs: List[i64]) -> look List[i64]
-    grow(self: mut)
+    grow(mut self)
     twin(self) -> ThisType
 OnlyLooks := interface
     track(self) -> look List[i64]
-    grow(self: mut)
+    grow(mut self)
 
 # What else is asked for may change, unless the look may be it.
-fields(t: mut Looks) :=
+fields(mut t: Looks) :=
     p := t.track()
     t.fuel = 2
     t.names.append(1.0)
@@ -22,23 +22,23 @@ fields(t: mut Looks) :=
     # help: do this after the last use of `p`
     t.trail.append(4)
     print(p)
-grows(t: mut Looks) :=
+grows(mut t: Looks) :=
     p := t.track()
     # message at 5: looked-into: `p` still looks into `t`, and `grow` may change the lists in it here; `p` is used on line 26 (1)
     # help: do this after the last use of `p`
     t.grow()
     print(p)
-growsOnly(t: mut OnlyLooks) :=
+growsOnly(mut t: OnlyLooks) :=
     p := t.track()
     # message at 5: looked-into: `p` still looks into `t`, and `grow` may change the lists in it here; `p` is used on line 30 (1)
     # help: do this after the last use of `p`
     t.grow()
     print(p)
-before(t: mut OnlyLooks) :=
+before(mut t: OnlyLooks) :=
     p := t.track()
     print(p)
     t.grow()
-others(t: Looks, u: mut Looks) :=
+others(t: Looks, mut u: Looks) :=
     xs := [1]
     p := t.pick(t, xs)
     u.grow()
@@ -57,13 +57,13 @@ replaced(t: Looks) :=
 # Through another function, saying what it gives or not.
 given(t: OnlyLooks) := t.track()
 written(t: OnlyLooks) -> look List[i64] := t.track()
-through(t: mut OnlyLooks) :=
+through(mut t: OnlyLooks) :=
     p := given(t)
     # message at 5: looked-into: `p` still looks into `t`, and `grow` may change the lists in it here; `p` is used on line 53 (1)
     # help: do this after the last use of `p`
     t.grow()
     print(p)
-throughWritten(t: mut OnlyLooks) :=
+throughWritten(mut t: OnlyLooks) :=
     p := written(t)
     # message at 5: looked-into: `p` still looks into `t`, and `grow` may change the lists in it here; `p` is used on line 57 (1)
     # help: do this after the last use of `p`
@@ -73,7 +73,7 @@ Ship := struct
     fuel: i64
     points: List[i64]
     track(self) := self.points
-    grow(self: mut) := self.points.append(1)
+    grow(mut self) := self.points.append(1)
 known[T: OnlyLooks](t: T) :=
     ship := Ship(1, [1])
     p := given(ship)
@@ -99,7 +99,7 @@ inBoat[T: OnlyLooks](t: T) :=
     # help: do this after the last use of `p`
     boat.trail.append(2)
     print(p, t.track())
-called(t: mut OnlyLooks) :=
+called(mut t: OnlyLooks) :=
     p := t.track()
     # message at 5: looked-into: `p` still looks into `t`, and `grow` may change the lists in it here; `p` is used on line 87 (1)
     # help: do this after the last use of `p`

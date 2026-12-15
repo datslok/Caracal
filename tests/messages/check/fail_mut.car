@@ -6,10 +6,10 @@ Ball := struct
     position: Vec2
     velocity: Vec2
 
-grow(x: mut f64) := x += 1.0
-swap(a: mut, b: mut) := a, b = b, a
-shift(v: mut Vec2, x: mut f64) := v.x += x
-stop(b: mut Ball, v: Vec2) := b.velocity = v
+grow(mut x: f64) := x += 1.0
+swap(mut a, mut b) := a, b = b, a
+shift(mut v: Vec2, mut x: f64) := v.x += x
+stop(mut b: Ball, v: Vec2) := b.velocity = v
 
 x := 1.0
 n := 1
@@ -54,29 +54,29 @@ stop(b, b.velocity)
 # A parameter without `mut` only looks.
 # message at 24: parameter-cant-change: `grow` changes `p`, a parameter, which can't change (1)
 # help: copy it into a variable first, such as `remaining := p`
-# help: to change the caller's own, write `p: mut f64`
-# fix maybe: 11 (0) "mut "
+# help: to change the caller's own, write `mut p: f64`
+# fix maybe: 8 (0) "mut "
 passOn(p: f64) := grow(p)
 passAny(p) := swap(p, p)
 # message at 14: parameter-cant-change: `p` is a parameter, which can't change (1)
 # note at 47:1: p is an i64 in this copy, made by the call (9)
 # help: copy it into a variable first, such as `remaining := p`
-# help: to change the caller's own, write `p: mut`
-# fix maybe: 9 (0) ": mut"
+# help: to change the caller's own, write `mut p`
+# fix maybe: 8 (0) "mut "
 change(p) := p = 2
 # message at 25: parameter-cant-change: `p` is a parameter, which can't change (1)
 # help: copy it into a variable first, such as `remaining := p`
 filled(p: f64 = 1.0) := p = 2.0
-fine(p: mut f64) := grow(p)
+fine(mut p: f64) := grow(p)
 fine(x)
 change(n)
 
 # An untyped `mut` in a function calling itself: the help writes the type after it.
 # message at 1: recursion-needs-return-type: `count` calls itself before any `return` says what it gives, so write its return type after `->` (5)
 # note at 54:1: k is an i64 in this copy, made by the call (8)
-# help: count(k: mut i64) -> i64 :=
-# fix maybe: 13 (0) " i64", 14 (0) " -> i64"
-count(k: mut) :=
+# help: count(mut k: i64) -> i64 :=
+# fix maybe: 12 (0) ": i64", 13 (0) " -> i64"
+count(mut k) :=
     k -= 1
     if k > 0 then return count(k)
     return k

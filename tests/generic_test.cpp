@@ -77,7 +77,7 @@ print(asT(2.5), asT(1), zero(1.5), zero(9))
 
 // With `mut`, defaults on other parameters, methods, and a call of itself.
 TEST(genericFunctionsWorkWithTheRest) {
-    const ProgramRun run = buildAndRun("genericWithTheRest", adds + R"(swap[T](a: mut T, b: mut T) := a, b = b, a
+    const ProgramRun run = buildAndRun("genericWithTheRest", adds + R"(swap[T](mut a: T, mut b: T) := a, b = b, a
 scaled[T: Adds](a: T, times: i64 = 2) -> T :=
     if times <= 1 then return a
     return a + scaled(a, times - 1)

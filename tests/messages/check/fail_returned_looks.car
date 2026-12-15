@@ -1,7 +1,7 @@
 # What a function gives back may be a list it was given, which is only to read (docs/design/returned-lists.md).
 longest(a, b) := if len(a) > len(b) then a else b
 orZero(xs) := if len(xs) > 0 then xs else [0.0]
-grow(xs: mut List[f64]) := xs.append(0.0)
+grow(mut xs: List[f64]) := xs.append(0.0)
 Ship := struct
     points: List[f64]
 
@@ -59,7 +59,7 @@ rows := [[1.0]]
 rows.append(if len(monday) > 1 then orZero(tuesday) else [1.0])
 
 # Changed and looked at by one call.
-addAll(xs: mut List[f64], more: List[f64]) :=
+addAll(mut xs: List[f64], more: List[f64]) :=
     for x in more do xs.append(x)
 # message at 16: mut-overlap: `addAll` changes `xs` and looks at `more`, but here `longest(monday, tuesday)` may be `monday` (24)
 # help: to look at it as it is before the call, copy it: `longest(monday, tuesday).copy()`
@@ -118,7 +118,7 @@ ofMine(b: List[f64]) :=
 
 # Read before a later call on the line changes it.
 both(a: List[f64], n: i64) := len(a) + n
-count(xs: mut List[f64]) :=
+count(mut xs: List[f64]) :=
     xs.append(0.0)
     return len(xs)
 # message at 44: mut-overlap: this changes `monday` after `longest(monday, tuesday)` was read, earlier on the same line (6)

@@ -3,7 +3,7 @@ Circle := struct
     radius: f64
 
     area(self) := pi * self.radius^2
-    grow(self: mut, amount: f64) := self.radius += amount
+    grow(mut self, amount: f64) := self.radius += amount
     # message at 45: mismatched-types: `*` takes numbers, but this is a bool (1)
     # note at 31:9: k is a bool in this copy, made by the call (12)
     scaled(self, k) := Circle(self.radius * k)
@@ -18,12 +18,12 @@ Circle := struct
     twice(self) := 2 * area()
     # `self` only looks here.
     # message at 21: parameter-cant-change: `self` is a parameter, which can't change (11)
-    # help: to change the caller's own, write `self: mut`
-    # fix maybe: 16 (0) ": mut"
+    # help: to change the caller's own, write `mut self`
+    # fix maybe: 12 (0) "mut "
     shrink(self) := self.radius = 0.0
     # message at 36: parameter-cant-change: `grow` changes `self`, a parameter, which can't change (4)
-    # help: to change the caller's own, write `self: mut`
-    # fix maybe: 18 (0) ": mut"
+    # help: to change the caller's own, write `mut self`
+    # fix maybe: 14 (0) "mut "
     shrinkBy(self, amount: f64) := self.grow(-amount)
 
 c := Circle(2)
@@ -71,8 +71,8 @@ Circle(2).grow(1)
 c.scaled(2).grow(1)
 # message at 22: parameter-cant-change: `grow` changes `q`, a parameter, which can't change (1)
 # help: copy it into a variable first, such as `remaining := q`
-# help: to change the caller's own, write `q: mut Circle`
-# fix maybe: 11 (0) "mut "
+# help: to change the caller's own, write `mut q: Circle`
+# fix maybe: 8 (0) "mut "
 lookAt(q: Circle) := q.grow(1)
 
 # A field and a method never share a name (the user's rule), nor two methods.
