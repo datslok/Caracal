@@ -41,7 +41,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 
   **Only an element or a field is named so (the user's go, Dec 12 2026):** `b := mut a`, with `a` a whole variable, is an error, as it would only be a second name for `a`. A struct's `check` runs after each line changing it through a look ([checks](checks.md)).
 
-  **Why:** reading is the common case and costs nothing; changing takes `mut`, the word parameters and `for p in mut ps:` already use. A window (as a slice) would make one line change the list when an element is big and only a copy when it is small, so dropping a list field would silently stop the particles. An error offering `.copy()` would make every read of a row slow or long. Hylo's `let` and `inout` are much the same *(from memory)*.
+  **Why:** reading is the common case and costs nothing; changing takes `mut`, the word parameters and `for p in mut ps do` already use. A window (as a slice) would make one line change the list when an element is big and only a copy when it is small, so dropping a list field would silently stop the particles. An error offering `.copy()` would make every read of a row slow or long. Hylo's `let` and `inout` are much the same *(from memory)*.
 - **Rule (the user's, Dec 14 2026): two names may be the same element or field; only calls are checked.** It replaces their rule of Dec 11, which stopped the program when two looks met:
 
   ```
@@ -51,7 +51,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   collide(a, b)            # the call is checked: stops if they are one ship
   ```
 
-  So a `for b in mut ships:` inside a `for a in mut ships:` works, each ship also meeting itself. **Why:** an error is for what would break the program, not for logic that may be wrong ([errors](errors.md)). Names in one body can't break it: the compiler sees both come from `ships`, and the path rule below refuses what would. A function can't see that its two parameters are one ship ([parameters](parameters.md)). Against it: `ships[0]` typed twice goes unnoticed, and lines moved into a function may then stop.
+  So a `for b in mut ships do` inside a `for a in mut ships do` works, each ship also meeting itself. **Why:** an error is for what would break the program, not for logic that may be wrong ([errors](errors.md)). Names in one body can't break it: the compiler sees both come from `ships`, and the path rule below refuses what would. A function can't see that its two parameters are one ship ([parameters](parameters.md)). Against it: `ships[0]` typed twice goes unnoticed, and lines moved into a function may then stop.
 - **Rule (the user's, Dec 11 2026): while a window or look is used, nothing on its path is replaced or changes size.** With `part := lists[0][1 .. 3]`, neither `lists` nor `lists[0]` may be replaced or grow or shrink until `part`'s last use; the numbers inside may still change. Checked while compiling: "`part` still looks into `lists[0]`; it's used on line 9". `row := grid[0]` likewise stops `grid.append(…)` until `row`'s last use:
 
   ```
@@ -89,7 +89,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   - As built so far (Dec 13 2026, told to the user, not reviewed): looks in every branch, or beside a copied number or struct, or a list of its own, or a look into a list made in one branch. Changed after the `if`, what lies in a struct with a `check` is checked after the line, as any look is: the struct picked, and no other.
   - **Chosen on one line, as built (Dec 13 2026, told to the user, not reviewed):**
     - **Given to a name,** `row := if c then a else b` is the long `if` with `row := a` and `row := b`: whole lists move, both `a` and `b` then unusable, rows and fields are looked at, `[]` waits for its type.
-    - **With no name** it only looks: `print(if c then a else b)`, `len(…)`, `for x in if c then a else b:`. Put in something that keeps it, `grid.append(if c then a else b)`, `ship.points = …`, it moves, and both count as moved.
+    - **With no name** it only looks: `print(if c then a else b)`, `len(…)`, `for x in if c then a else b do`. Put in something that keeps it, `grid.append(if c then a else b)`, `ship.points = …`, it moves, and both count as moved.
     - `mut` stands on a side only where the choice is a name's whole value; elsewhere an error (`misplaced-mut`). The choice itself can't change: `(if c then a else b).append(1)` is an error.
     - Messages say "on one side" where the long `if`'s say "in one branch". Sides of two types are told at once, not at the name's first use.
     - A variable still waiting for its type, looked at by a choice with no name, is settled as by a read. Inside another written list, `[if c then [1] else [2]]`, the choice settles alone, as a `List[i64]`.

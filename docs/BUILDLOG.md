@@ -132,3 +132,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Asked for while there, as the word now comes first: `mut x := 3` (Rust's habit) is told that a variable can always change, with a sure fix; `keep` on a field, once read in silence or told about small values, that a field always keeps what it is given.
 - A fix that promises one message fewer can't move `mut` beside `keep`, where it would be told again: there it is only ever taken out.
 - Planted bugs caught: 6 of 6; a seventh read past the tokens and crashed, so it was replaced.
+
+### `old-forms-in-prose` (Dec 15 2026)
+
+- The last piece of the syntax move: 31 old forms in prose rewritten by hand, the docs check running the script's check (0.3 s) on every commit.
+- Code spans in prose stay unchecked: the cheat sheets' Python side, weighed options and the rules themselves name the old forms on purpose, and a mark on each would clutter them.
+- Found: the syntax sheet said the compiler still wants `:` after `except` and `test`; it reads neither yet.
+- Planted bugs caught: 2 of 2.

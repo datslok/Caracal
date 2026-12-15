@@ -8,6 +8,11 @@ import re
 import sys
 from pathlib import Path
 
+# Python's -I leaves the script's own folder off the path.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import move_syntax  # noqa: E402
+
 KILOBYTE = 1024
 
 # What loads into every session stays small; a reference file past its budget splits into narrower topics.
@@ -515,12 +520,17 @@ def check_repeats(root):
     return problems
 
 
+# Caracal as written before Dec 15 2026, `if x > 0:` and `x: mut f64`, in a doc's code block, a program or a test.
+def check_old_forms(root):
+    return move_syntax.old_forms_in_repo(root)
+
+
 def all_problems(root):
     return (check_budgets(root) + check_rule_lines(root) + check_roadmap_steps(root) + check_lesson_links(root)
             + check_readme_lessons(root) + check_cheat_sheets(root) + check_taken_names(root)
             + check_paths(root)
             + check_index(root) + check_coverage(root) + check_layers(root) + check_os_clock(root)
-            + check_error_values(root) + check_repeats(root))
+            + check_error_values(root) + check_repeats(root) + check_old_forms(root))
 
 
 # ---- The docs report (warnings, never a failure) ----

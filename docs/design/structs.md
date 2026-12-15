@@ -174,7 +174,7 @@ Each is checked at the struct, used or not, `T` standing for any type that meets
 
 **Rule (the user's, Dec 8 2026): `a += b` is always `a = a + b`,** and so for `-=`, `*=` and the rest; a type never defines its own.
 
-**Why:** `+` is written once and `+=` comes free, and the two can never disagree. A `+=` of a type's own, `(a: mut Matrix) += (b: Matrix) := …`, was weighed: a huge matrix could add in place, with no second one built first, but someone could write one that doesn't match their `+`. Adding it later breaks no program, so it waits until big matrices exist and the gain can be measured ([research](../research/STRUCTS.md)).
+**Why:** `+` is written once and `+=` comes free, and the two can never disagree. A `+=` of a type's own, `(mut a: Matrix) += (b: Matrix) := …`, was weighed: a huge matrix could add in place, with no second one built first, but someone could write one that doesn't match their `+`. Adding it later breaks no program, so it waits until big matrices exist and the gain can be measured ([research](../research/STRUCTS.md)).
 
 **Rule (the user's, Dec 8 2026): a typed whole number meets a decimal in an operator of your own too,** as in `n * 0.5`: with `(v: Vec2) * (k: f64)` and `n := 3`, `v * n` takes `n` as `3.0`, for that sum only.
 

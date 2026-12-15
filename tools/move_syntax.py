@@ -244,6 +244,12 @@ def read(file):
     return file.read_bytes().decode("utf-8")
 
 
+def old_forms_in_repo(root):
+    """Each line still in an old form, as "path:line: an old form: text"; the docs check refuses them too."""
+    return [f"{file.relative_to(root).as_posix()}:{number}: an old form: {line.strip()}"
+            for file in files(root) for number, line in old_forms(read(file), KINDS[file.suffix])]
+
+
 def main(arguments, root):
     check = "--check" in arguments
     write = "--write" in arguments
@@ -251,16 +257,15 @@ def main(arguments, root):
     if not check and not parts:
         print(__doc__.strip())
         return 2
-    found = 0
+    if check:
+        found = old_forms_in_repo(root)
+        for problem in found:
+            print(f"syntax: {problem}")
+        return 1 if found else 0
     for file in files(root):
         path = file.relative_to(root).as_posix()
         text = read(file)
         kind = KINDS[file.suffix]
-        if check:
-            for number, line in old_forms(text, kind):
-                print(f"syntax: {path}:{number}: an old form: {line.strip()}")
-                found += 1
-            continue
         moved, problems = move_text(text, kind, parts)
         for number, message in problems:
             print(f"syntax: {path}:{number}: {message}")
@@ -269,7 +274,7 @@ def main(arguments, root):
             print(f"{path}: {changed} lines")
             if write:
                 file.write_bytes(moved.encode("utf-8"))
-    return 1 if check and found else 0
+    return 0
 
 
 if __name__ == "__main__":

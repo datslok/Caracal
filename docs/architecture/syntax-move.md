@@ -2,7 +2,7 @@
 
 Covers: `tools/move_syntax.py`, `tools/test_move_syntax.py`
 
-A Python script that rewrites Caracal written in the old forms into the decided ones, once, so every program changes in one pass (ROADMAP.md, "Moved everywhere with the colons"). Its check mode then keeps the old forms out of the docs.
+A Python script that rewrites Caracal written in the old forms into the decided ones, once, so every program changes in one pass (ROADMAP.md, "Moved everywhere with the colons"). All of it is moved; the docs check now runs its check on every commit, so no old form comes back ([docs-check.md](docs-check.md)).
 
 | Old | New | Part |
 |---|---|---|

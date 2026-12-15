@@ -25,7 +25,7 @@ Mass(1.0) <= Mass(1.0)      # true
 Mass(nan) <= Mass(1.0)      # false, as nan <= 1.0 is
 ```
 
-**Why:** it's the maths' own meaning of ≤ (the user's reason): "a ≤ b and b ≤ a" means a = b. A `nan` never slips through `if mass <= limit:`. Julia does the same. Weighed: "not `b < a`" (Swift), where two players with one score are `<=` with nothing more written, but a `nan` passes the check in silence; and `<=` always a line of its own (Nim), nothing guessed, but two nearly alike lines for every type, which can drift apart ([research](../research/ORDERED.md)).
+**Why:** it's the maths' own meaning of ≤ (the user's reason): "a ≤ b and b ≤ a" means a = b. A `nan` never slips through `if mass <= limit then`. Julia does the same. Weighed: "not `b < a`" (Swift), where two players with one score are `<=` with nothing more written, but a `nan` passes the check in silence; and `<=` always a line of its own (Nim), nothing guessed, but two nearly alike lines for every type, which can drift apart ([research](../research/ORDERED.md)).
 
 **With a warning where it misses ties** (the user's choice, Dec 8 2026): players ordered by `score` alone, while `==` compares `name` too, so for two with 10 points `<`, `==` and `>` are all false. Using `<=` or `>=` there warns:
 
