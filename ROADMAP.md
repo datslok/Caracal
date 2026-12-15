@@ -564,7 +564,7 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: fields, elements, loops, recursion, beside a part of the function's own; the messages
                 - [x] The checker, and the code: only that part is held by the caller
             - [x] The random programs make them, and parts of them: `random-returned-looks`
-        - [ ] `-> look List[f64]` written; `look` a keyword (names.md, the syntax sheet)
+        - [x] `-> look List[f64]` written; `look` a keyword (names.md, the syntax sheet)
             - [x] Decided: what is held is what the first line allows, not what the body gives (returned-lists.md)
             - [x] On functions, methods and operators: `written-looks`
                 - [x] Tests: the runs, on the checked heap, and the messages
@@ -575,9 +575,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] In a function's type, `f: List[f64] -> look List[f64]`; without, a function giving a look is refused: `function-type-looks`
                 - [x] Tests: the runs, on the checked heap, and the messages
                 - [x] The checker: the type keeps its `look`; inside, what is held; at the call, what fits
-            - [ ] The random programs write it: `random-written-looks`
+            - [x] The random programs write it: `random-written-looks`
                 - [x] Test: some first lines say `look`, others not; an interface and function types ask for it
-                - [ ] Functions, the ship's method, an interface and function types written so; the bugs planted
+                - [x] Functions, the ship's method, an interface and function types written so; the bugs planted
         - [ ] `keep` on a parameter, stored or given back (parameters.md)
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements

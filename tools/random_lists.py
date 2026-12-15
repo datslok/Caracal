@@ -6,6 +6,7 @@ A new list feature adds its statements here: a method, and its name in KINDS, tw
 
 import contextlib
 import random
+import re
 from dataclasses import dataclass, field
 
 # Blocks inside blocks stop here, so a program ends.
@@ -13,6 +14,11 @@ DEEPEST_BLOCK = 5
 
 # A grid or a fleet takes no more past this, so loops over it stay short.
 MOST_ROWS = 7
+
+
+# An expression or a statement in Python: `mut` dropped, and an unnamed function of two inputs a lambda.
+def in_python(caracal):
+    return re.sub(r"\((\w+), (\w+)\) => ", r"lambda \1, \2: ", caracal.replace("mut ", ""))
 
 
 # One line in both languages, and the block under it. A kept line is cut only with its whole block.
@@ -35,10 +41,10 @@ class Maker:
         self.names = 0
         self.made = set()
 
-    # What Python writes differently is given; := and mut are handled here.
+    # What Python writes differently is given; :=, mut and unnamed functions are handled here.
     def put(self, caracal, python=None, kept=False):
         if python is None:
-            python = caracal.replace(":=", "=").replace("mut ", "")
+            python = in_python(caracal.replace(":=", "="))
         line = Line(caracal, python, kept=kept)
         self.lines.append(line)
         return line
@@ -51,6 +57,11 @@ class Maker:
         yield
         self.depth -= 1
         self.lines = outer
+
+    # A first line as the body works it out, or saying `-> look`, which holds every input it allows: both are made, so
+    # the rules of each are tried (returned-lists.md).
+    def first_line(self, worked, written):
+        return (written if self.chance(0.5) else worked) + " :="
 
     # Functions that only look at a list, one left out a default, one handing its rows on.
     def put_looking_functions(self):
@@ -135,7 +146,8 @@ class Maker:
             self.put("return rows", kept=True)
 
     # Functions that give back a list they were given, or maybe a new one: picked, by a call of itself or another,
-    # its own handed over, changed first, and a row found by a loop.
+    # its own handed over, changed first, and a row found by a loop. Those taking any type stay worked out, as does one
+    # giving back what it gives for a list of its own: said `look`, that may be the list, which ends there.
     def put_returning_functions(self):
         self.put("longer(xs, ys) := if len(xs) > len(ys) then xs else ys",
                  "def longer(xs, ys): return xs if len(xs) > len(ys) else ys")
@@ -143,7 +155,8 @@ class Maker:
             with self.block("if n <= 0:"):
                 self.put("return xs", kept=True)
             self.put("return turned(ys, xs, n - 1)", kept=True)
-        with self.block("orMade(xs: List[i64], n: i64) :=", "def orMade(xs, n):"):
+        with self.block(self.first_line("orMade(xs: List[i64], n: i64)", "orMade(xs: List[i64], n: i64) -> look List[i64]"),
+                        "def orMade(xs, n):"):
             with self.block("if len(xs) > n:"):
                 self.put("return xs", kept=True)
             self.put("own := made(n)")
@@ -164,11 +177,14 @@ class Maker:
                 self.put("mine := [n, n]")
                 self.put("return early(mine, n - 2)")
             self.put("return xs", kept=True)
-        with self.block("grown(xs: mut List[i64], n: i64) :=", "def grown(xs, n):"):
+        with self.block(self.first_line("grown(xs: mut List[i64], n: i64)",
+                                        "grown(xs: mut List[i64], n: i64) -> look List[i64]"), "def grown(xs, n):"):
             self.put("grow(xs, n)")
             self.put("return xs", kept=True)
         self.put("rowAt(rows, i) := rows[i]", "def rowAt(rows, i): return rows[i]")
-        with self.block("firstLong(rows: List[List[i64]], n: i64) :=", "def firstLong(rows, n):"):
+        with self.block(self.first_line("firstLong(rows: List[List[i64]], n: i64)",
+                                        "firstLong(rows: List[List[i64]], n: i64) -> look List[i64]"),
+                        "def firstLong(rows, n):"):
             with self.block("for row in rows:"):
                 with self.block("if len(row) >= n:"):
                     self.put("return row")
@@ -259,7 +275,7 @@ class Maker:
                 caracal, python = self.choice(measured, value, inside + 1)
                 return f"({caracal})", f"({python})"
             written = value()
-            return written, written.replace("mut ", "")
+            return written, in_python(written)
 
         (first, python_first), (second, python_second) = side(), side()
         asked = f"len({measured}) % 2 == {self.digit() % 2}"
@@ -949,12 +965,15 @@ class HolderMaker(Maker):
             self.put("items: List[T] = []", "pass")
             self.put("push(self: mut, x: T) := self.items.append(x)", "pass")
             self.put("size(self) := len(self.items)", "pass")
+        with self.block("HasTrack := interface", "if True:"):
+            self.put("track(self) -> look List[i64]", "pass")
         with self.block("Ship := struct", "if True:"):
-            for field_line in ["id: i64", "points: List[i64]", "rows: List[List[i64]] = []", "check len(rows) < 99"]:
+            for field_line in ["implements HasTrack", "id: i64", "points: List[i64]", "rows: List[List[i64]] = []",
+                               "check len(rows) < 99"]:
                 self.put(field_line, "pass")
             self.put("weight(self) -> i64 := weigh(self)", "pass")
             self.put("load(self: mut, n: i64) -> i64 := refit(self, n)", "pass")
-            self.put("track(self) := self.points", "pass")
+            self.put(self.first_line("track(self)", "track(self) -> look List[i64]") + " self.points", "pass")
         self.put_looking_functions()
         with self.block("allPoints(ships: List[Ship]) -> i64 :=", "def allPoints(ships):"):
             self.put("added := 0")
@@ -978,6 +997,7 @@ class HolderMaker(Maker):
         self.put_holder_giving_functions()
         self.put_returning_functions()
         self.put_holder_returning_functions()
+        self.put_asking_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -1075,7 +1095,8 @@ class HolderMaker(Maker):
     def put_holder_returning_functions(self):
         self.put("lighter(one, two) := if one.id < two.id then one else two",
                  "def lighter(one, two): return one if one.id < two.id else two")
-        with self.block("shipOr(ship: Ship, n: i64) :=", "def shipOr(ship, n):"):
+        with self.block(self.first_line("shipOr(ship: Ship, n: i64)", "shipOr(ship: Ship, n: i64) -> look Ship"),
+                        "def shipOr(ship, n):"):
             with self.block("if ship.id > n:"):
                 self.put("return ship", kept=True)
             self.put("own := madeShip(n)")
@@ -1094,34 +1115,65 @@ class HolderMaker(Maker):
                 self.put("mine := Ship(n, [n, n], [[n]])")
                 self.put("return earlyShip(mine, n - 2)")
             self.put("return ship", kept=True)
-        with self.block("refitted(ship: mut Ship, n: i64) :=", "def refitted(ship, n):"):
+        with self.block(self.first_line("refitted(ship: mut Ship, n: i64)",
+                                        "refitted(ship: mut Ship, n: i64) -> look Ship"), "def refitted(ship, n):"):
             self.put("refit(ship, n)")
             self.put("return ship", kept=True)
-        with self.block("found(ships: List[Ship], n: i64) :=", "def found(ships, n):"):
+        with self.block(self.first_line("found(ships: List[Ship], n: i64)",
+                                        "found(ships: List[Ship], n: i64) -> look Ship"), "def found(ships, n):"):
             with self.block("for ship in ships:"):
                 with self.block("if ship.id == n:"):
                     self.put("return ship")
             with self.block("if n % 2 == 0:"):
                 self.put("return Ship(n, [n])")
             self.put("return ships[0]", kept=True)
-        self.put("pointsOf(ship) := ship.points", "def pointsOf(ship): return ship.points")
-        with self.block("eitherPoints(ship: Ship, n: i64) :=", "def eitherPoints(ship, n):"):
+        self.put(self.first_line("pointsOf(ship)", "pointsOf(ship: Ship) -> look List[i64]") + " ship.points",
+                 "def pointsOf(ship): return ship.points")
+        with self.block(self.first_line("eitherPoints(ship: Ship, n: i64)",
+                                        "eitherPoints(ship: Ship, n: i64) -> look List[i64]"),
+                        "def eitherPoints(ship, n):"):
             self.put("own := madeShip(n)")
             with self.block("if n % 3 == 0:"):
                 self.put("return longer(own.points, ship.points)")
             self.put("return if n > 4 then own.points else ship.points",
                      "return own.points if n > 4 else ship.points", kept=True)
-        with self.block("rowOf(ship: Ship, n: i64) :=", "def rowOf(ship, n):"):
+        with self.block(self.first_line("rowOf(ship: Ship, n: i64)", "rowOf(ship: Ship, n: i64) -> look List[i64]"),
+                        "def rowOf(ship, n):"):
             with self.block("for row in ship.rows:"):
                 with self.block("if len(row) > n:"):
                     self.put("return row")
             self.put("return ship.points", kept=True)
-        self.put("longerPair(p, q) := if len(p[0]) > len(q[0]) then p else q",
+        self.put(self.first_line("longerPair(p, q)",
+                                 "longerPair(p: (List[i64], i64), q: (List[i64], i64)) -> look (List[i64], i64)")
+                 + " if len(p[0]) > len(q[0]) then p else q",
                  "def longerPair(p, q): return p if len(p[0]) > len(q[0]) else q")
-        self.put("firstOf(p) := p[0]", "def firstOf(p): return p[0]")
-        self.put("taller[T](one: Stack[T], two: Stack[T]) := if one.size() > two.size() then one else two",
+        self.put(self.first_line("firstOf(p)", "firstOf(p: (List[i64], i64)) -> look List[i64]") + " p[0]",
+                 "def firstOf(p): return p[0]")
+        self.put(self.first_line("taller[T](one: Stack[T], two: Stack[T])",
+                                 "taller[T](one: Stack[T], two: Stack[T]) -> look Stack[T]")
+                 + " if one.size() > two.size() then one else two",
                  "def taller(one, two): return one if one.size() > two.size() else two")
-        self.put("itemsOf(pile) := pile.items", "def itemsOf(pile): return pile.items")
+        self.put(self.first_line("itemsOf(pile)", "itemsOf(pile: Stack[i64]) -> look List[i64]") + " pile.items",
+                 "def itemsOf(pile): return pile.items")
+
+    # Asked for a look by an interface and by function types, given named and unnamed functions; one asking for a new
+    # list changes it.
+    def put_asking_functions(self):
+        self.put("trackOf(t: HasTrack) := t.track()", "def trackOf(t): return t.track()")
+        with self.block("longestTrack[T: HasTrack](ts: List[T], n: i64) -> look List[i64] :=",
+                        "def longestTrack(ts, n):"):
+            with self.block("for t in ts:"):
+                with self.block("if len(t.track()) > n:"):
+                    self.put("return t.track()")
+            self.put("return [n]", kept=True)
+        self.put("apply(pick: (List[i64], i64) -> look List[i64], xs: List[i64], n: i64) := pick(xs, n)",
+                 "def apply(pick, xs, n): return pick(xs, n)")
+        self.put("onShip(pick: (Ship, i64) -> look List[i64], ship: Ship, n: i64) := pick(ship, n)",
+                 "def onShip(pick, ship, n): return pick(ship, n)")
+        with self.block("owned(pick: (List[i64], i64) -> List[i64], xs: List[i64], n: i64) :=", "def owned(pick, xs, n):"):
+            self.put("own := pick(xs, n)")
+            self.put("own.append(n)")
+            self.put("return own", kept=True)
 
     # The fleet is often empty, so half the statements do without it: its lines are left out.
     @contextlib.contextmanager
@@ -1163,7 +1215,11 @@ class HolderMaker(Maker):
                             f"rowOf({s}, {n % 4})", f"pointsOf(found(fleet, {n}))", f"pointsOf(lighter({s}, {u}))",
                             f"lighter({s}, {u}).points", f"longer({a}, fleet[{i}].points)",
                             f"longer(firstOf(p), {a})", f"pointsOf(madeShip({n}))",
-                            f"longer(itemsOf(k), pointsOf({s}))", f"orMade(fleet[{i}].track(), {n})"])
+                            f"longer(itemsOf(k), pointsOf({s}))", f"orMade(fleet[{i}].track(), {n})",
+                            f"trackOf({s})", f"trackOf(fleet[{i}])", f"longestTrack(fleet, {n % 4})",
+                            f"apply(orMade, {a}, {n})", f"apply((xs, m) => xs, {a}, {n})",
+                            f"apply((xs, m) => [m, len(xs)], {s}.points, {n})", f"onShip(rowOf, {u}, {n % 4})",
+                            f"onShip(eitherPoints, {s}, {n})", f"onShip((ship, m) => ship.points, fleet[{i}], {n})"])
             if self.chance(0.2):
                 self.put(self.random.choice([f"addAll({b}, {self.random.choice(calls)})",
                                              f"{s}.points = {self.random.choice(calls)}.copy()"]))
@@ -1199,6 +1255,9 @@ class HolderMaker(Maker):
             f"stacks.append(madeStack({n}))",
             f"print(madeStack({n}).size(), madeStack({n}), madePair({n}))",
             f"{a} = madeStack({n}).items",
+            f"{a} = owned((xs, m) => [m, len(xs)], {a}, {n})",
+            f"{s}.points = owned((xs, m) => xs.copy(), {s}.points, {n})",
+            f"print(owned((xs, m) => [m], {a}, {n}), {a})",
         ]))
         if self.chance(0.3):
             self.put(f"{name} := madeShip({n})")
