@@ -204,3 +204,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - An argument is handed over through a nameless variable, so both kinds of function work alike, and before the others are read: the other order would have let `f(xs, xs)` read a list already given away.
 - An unnamed function kept in one call and lent in another is two definitions and one value.
 - Planted bugs caught: 10 of 10.
+
+### `keep-in-interfaces` (Dec 15 2026)
+
+- `add(mut self, keep xs: List[f64])` in an interface: what the method is given is handed over, to a struct that keeps it or only looks. A struct that keeps where the interface only lends no longer fits; until now it did, and the mistake showed inside the function taking it.
+- A use after the hand-over was first told only in the copies whose struct keeps, so not with one that only looks, nor uncalled. The check where a function is written now moves what the interface keeps.
+- Found by comparing with an ordinary call: `join(row, row)`, one input kept and one looked at, read a list already emptied and printed 0 for its length, since `keep-stored`. Both kinds of call now share one loop (`valuesPassed`), which tells it in either order, also for a part, a look and a method's own value.
+- A `Pair[T]` keeping a `ThisType` is told at the call, as a pair of numbers is copied and fits.
+- Planted bugs caught: 7 of 7, after one that crashed the compiler was replaced and the test it lacked added.

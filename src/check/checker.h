@@ -1173,6 +1173,10 @@ private:
     bool isKept(std::size_t parameter) const;
     // The same of a function called.
     static bool keptBy(const FunctionInfo& called, std::size_t parameter);
+    std::vector<program::InstructionId> valuesPassed(const std::vector<Operand>& passed,
+                                                     const std::vector<program::Type>& types,
+                                                     const std::vector<bool>& muts, const std::vector<bool>& keeps,
+                                                     MovedInto into, std::string_view name);
     void startRange(parse::NodeRange range);
     std::optional<std::uint32_t> bodyNeededAt(std::uint32_t node);
     void visit(std::uint32_t node);
@@ -1676,7 +1680,7 @@ private:
     std::optional<program::Type> builtInResult(lex::TokenKind symbol, const std::vector<Operand>& sides);
     void checkGiven(const Given& given, const FunctionInfo& asked, program::Type actual, const std::string& what,
                     Fit& fit);
-    bool looksOnlyForKind(const FunctionInfo& asked, program::Type actual);
+    bool bigOnlyForKind(program::Type asked, program::Type actual);
     void checkFieldAsked(const FunctionInfo& asked, program::Type actual, Fit& fit);
     void checkOperatorAsked(const FunctionInfo& asked, program::Type actual, base::Span at, Fit& fit);
     void checkMethodAsked(const FunctionInfo& asked, program::Type actual, base::Span at, FitsAsked& open, Fit& fit);

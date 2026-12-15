@@ -194,18 +194,18 @@ void BodyChecker::checkGiven(const Given& given, const FunctionInfo& asked, Type
             {.asked = &asked,
              .why = std::format("{} gives {} only to look at, not the caller's own", what, describe(*given.type)),
              .hint = std::format("if looking is enough, ask for `-> look {}`", type),
-             .isOfKind = !given.saysLook && looksOnlyForKind(asked, actual)});
+             .isOfKind = !given.saysLook && bigOnlyForKind(*asked.writtenReturnType, actual)});
     }
 }
 
-// Whether giving a look hangs on what the struct's blanks are: `twin(self) := self` copies a `Pair[f64]`, but only
-// looks at a `Pair[List[f64]]`.
-bool BodyChecker::looksOnlyForKind(const FunctionInfo& asked, Type actual) {
+// Whether a value of the type asked for holds a list only for some of the struct's blanks: `twin(self) := self` copies
+// a `Pair[f64]`, but only looks at a `Pair[List[f64]]`; a kept `ThisType` is copied or handed over alike.
+bool BodyChecker::bigOnlyForKind(Type asked, Type actual) {
     if (!context.program.types.isStruct(actual) || context.program.types.shape(actual).blankTypes.empty()) {
         return false;
     }
     const Type anyKind = context.functions[context.program.types.shape(actual).definition].builds.value();
-    return !context.program.types.holdsList(context.withThisType(*asked.writtenReturnType, anyKind));
+    return !context.program.types.holdsList(context.withThisType(asked, anyKind));
 }
 
 // A struct's field, or a tuple's named part, of exactly the type asked for, as a function may also write it.
@@ -348,6 +348,20 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
             return;
         }
         const Type wanted = index == 0 ? holder : context.withThisType(*asked.parameterTypes[index], actual);
+        // It would take what the caller still has; a small value is copied (the user's choice,
+        // docs/design/parameters.md).
+        if (keptBy(method, index) && !keptBy(asked, index) && context.program.types.holdsList(wanted)) {
+            const Type lent = *asked.parameterTypes[index];
+            fit.misfits.push_back(
+                {.asked = &asked,
+                 .why = std::format("its `{}` keeps `{}`, which is only lent to it", name, parameter),
+                 .hint = std::format(
+                     "to hand it over, ask for `keep {}: {}`", context.names.text(asked.parameterNames[index]),
+                     context.program.types.name(lent, context.names,
+                                                static_cast<std::size_t>(context.checkOptions.maxTypeDepth))),
+                 .isOfKind = bigOnlyForKind(lent, actual)});
+            return;
+        }
         const std::optional<Type> taken = method.parameterTypes[index];
         if (taken && !takes(method, index, {.kind = OperandKind::value, .type = wanted}, *taken)) {
             misfit(

@@ -1,0 +1,83 @@
+# What an interface says is kept is handed over by the call, so it isn't used again (docs/design/parameters.md). Told
+# where the function is written, called or not, and whatever it is called with.
+Keeps := interface
+    add(mut self, keep xs: List[f64])
+Both := interface
+    join(self, keep xs: List[f64], ys: List[f64]) -> i64
+    other(self, xs: List[f64], keep ys: List[f64]) -> i64
+    two(self, keep xs: List[f64], keep ys: List[f64]) -> i64
+Ship := struct
+    points: List[f64]
+Tally := struct
+    n: i64
+    add(mut self, xs: List[f64]) := self.n += len(xs)
+Shelf := struct
+    rows: List[List[f64]]
+    add(mut self, keep xs: List[f64]) := self.rows.append(xs)
+
+# Never called.
+useAfter(mut h: Keeps) :=
+    row := [1.5]
+    h.add(row)
+    # message at 11: used-after-move: `row` was kept by `add` on line 21, so it can't be used any more (3)
+    # help: to keep both, copy it on line 21: `row.copy()`
+    # fix maybe: 21:14 (0) ".copy()"
+    print(row)
+inLoop(mut h: Keeps) :=
+    row := [1.5]
+    # message at 30: used-after-move: `row` was kept by `add` on line 25, in an earlier round of the loop (3)
+    # help: to keep both, copy it on line 25: `row.copy()`
+    # fix maybe: 33 (0) ".copy()"
+    for i in 0 .. 2 do h.add(row)
+twice(b: Both) -> i64 :=
+    row := [1.5]
+    # message at 24: used-after-move: this reads `row` after `row` was kept by `join`, later on the same line (3)
+    # help: to keep both, copy it: `row.copy()`
+    # fix maybe: 22 (0) ".copy()"
+    return b.join(row, row)
+otherOrder(b: Both) -> i64 :=
+    row := [1.5]
+    # message at 20: used-after-move: this reads `row` after `row` was kept by `other`, later on the same line (3)
+    # help: to keep both, copy it: `row.copy()`
+    # fix maybe: 28 (0) ".copy()"
+    return b.other(row, row)
+keptTwice(b: Both) -> i64 :=
+    row := [1.5]
+    # message at 23: used-after-move: `row` was kept by `two` on line 34, so it can't be used any more (3)
+    # help: to keep both, copy it on line 34: `row.copy()`
+    # fix maybe: 21 (0) ".copy()"
+    return b.two(row, row)
+partAfter(mut h: Keeps) :=
+    ship := Ship([1.5])
+    h.add(ship.points)
+    # message at 11: used-after-move: `ship.points` was kept by `add` on line 37, so it can't be used any more (11)
+    # help: to keep both, copy it on line 37: `ship.points.copy()`
+    # fix maybe: 37:22 (0) ".copy()"
+    print(ship.points)
+# Called with one that only looks, and with one that keeps.
+onlyLooks(mut h: Keeps) :=
+    row := [1.5]
+    h.add(row)
+    # message at 11: used-after-move: `row` was kept by `add` on line 42, so it can't be used any more (3)
+    # help: to keep both, copy it on line 42: `row.copy()`
+    # fix maybe: 42:14 (0) ".copy()"
+    print(row)
+keepsIt(mut h: Keeps) :=
+    row := [1.5]
+    h.add(row)
+    # message at 11: used-after-move: `row` was kept by `add` on line 46, so it can't be used any more (3)
+    # help: to keep both, copy it on line 46: `row.copy()`
+    # fix maybe: 46:14 (0) ".copy()"
+    print(row)
+bothKinds(mut h: Keeps, keep row: List[f64]) :=
+    h.add(row)
+    # message at 11: used-after-move: `row` was kept by `add` on line 49, so it can't be used any more (3)
+    # help: to keep both, copy it on line 49: `row.copy()`
+    # fix maybe: 49:14 (0) ".copy()"
+    print(row)
+tally := Tally(0)
+shelf := Shelf([])
+onlyLooks(tally)
+keepsIt(shelf)
+bothKinds(tally, [1.5])
+bothKinds(shelf, [1.5])

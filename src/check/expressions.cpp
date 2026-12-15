@@ -2013,7 +2013,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     for (std::size_t index = 0; index < count; ++index) {
         if (arguments.given[index]) {
             muts.push_back(called.parameterMuts[index]);
-            keeps.push_back(keptBy(called, index));
+            keeps.push_back(called.builds || keptBy(called, index));
         }
     }
     if (std::ranges::contains(muts, true)) {
@@ -2035,19 +2035,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         looksInto = looksGivenBy(gives, key, *given);
         keepForResult(looksInto, context.copies[gives].state == BodyState::open, key, passed);
     }
-    std::vector<program::InstructionId> values;
-    for (std::size_t index = 0; index < passed.size(); ++index) {
-        const Operand& argument = passed[index];
-        if (muts[index]) {
-            values.push_back(addressOf(argument));
-        } else if (called.builds) {
-            values.push_back(own(argument, key[index], MovedInto::structure, std::string(name)));
-        } else if (keeps[index]) {
-            values.push_back(own(argument, key[index], MovedInto::kept, std::string(name)));
-        } else {
-            values.push_back(widened(argument, key[index], argument.span));
-        }
-    }
+    const std::vector<program::InstructionId> values =
+        valuesPassed(passed, key, muts, keeps, called.builds ? MovedInto::structure : MovedInto::kept, name);
     if (!mayMeet.empty()) {
         checkAllApart(mayMeet, passed, values, muts);
     }
@@ -2093,6 +2082,34 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     }
     return writtenOnly ? valueOperand(result, returns, {})
                        : resultOf(gives, looksInto, result, returns, passed, callSpan);
+}
+
+// What a call of `name` is given: an address to change, the value itself where it is kept, moved `into` it, or a look.
+std::vector<program::InstructionId> BodyChecker::valuesPassed(const std::vector<Operand>& passed,
+                                                              const std::vector<Type>& types,
+                                                              const std::vector<bool>& muts,
+                                                              const std::vector<bool>& keeps, MovedInto into,
+                                                              std::string_view name) {
+    // Those only looked at are still read by the call, so a list also handed over, `join(row, row)`, is told.
+    const auto before = static_cast<std::ptrdiff_t>(operands.size());
+    for (std::size_t index = 0; index < passed.size(); ++index) {
+        if (!muts[index] && !keeps[index]) {
+            operands.push_back(passed[index]);
+        }
+    }
+    std::vector<program::InstructionId> values;
+    for (std::size_t index = 0; index < passed.size(); ++index) {
+        const Operand& argument = passed[index];
+        if (muts[index]) {
+            values.push_back(addressOf(argument));
+        } else if (keeps[index]) {
+            values.push_back(own(argument, types[index], into, std::string(name)));
+        } else {
+            values.push_back(widened(argument, types[index], argument.span));
+        }
+    }
+    operands.erase(operands.begin() + before, operands.end());
+    return values;
 }
 
 } // namespace check

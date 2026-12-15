@@ -1,0 +1,98 @@
+# `keep` in an interface: what fits it, and what its caller no longer has (docs/design/parameters.md).
+# Used after it was handed over: fail_keep_interface_moves.car.
+Lends := interface
+    add(mut self, xs: List[f64])
+Keeps := interface
+    add(mut self, keep xs: List[f64])
+Both := interface
+    join(self, keep xs: List[f64], ys: List[f64]) -> i64
+
+# A struct that keeps, where the interface only lends: told at the line that says it fits.
+Shelf := struct
+    implements Keeps
+    # message at 16: doesnt-implement: `Shelf` implements `Lends`, but its `add` keeps `xs`, which is only lent to it (5)
+    # help: to hand it over, ask for `keep xs: List[f64]`
+    # help: `Lends` asks for `add(mut self, xs: List[f64])`
+    implements Lends
+    rows: List[List[f64]]
+    add(mut self, keep xs: List[f64]) := self.rows.append(xs)
+# The type left out.
+Untyped := struct
+    # message at 23: doesnt-implement: `Untyped` implements `Lends`, but its `add` keeps `xs`, which is only lent to it (5)
+    # help: to hand it over, ask for `keep xs: List[f64]`
+    # help: `Lends` asks for `add(mut self, xs: List[f64])`
+    implements Keeps, Lends
+    rows: List[List[f64]]
+    add(mut self, keep xs) := self.rows.append(xs)
+# A call giving it stays silent, as its line has told it.
+already(mut h: Lends) := h.add([1.5])
+shelf := Shelf([])
+already(shelf)
+# One that only looks fits both.
+Tally := struct
+    implements Keeps, Lends
+    n: i64
+    add(mut self, xs: List[f64]) := self.n += len(xs)
+# The other input.
+Second := struct
+    # message at 16: doesnt-implement: `Second` implements `Both`, but its `join` keeps `ys`, which is only lent to it (4)
+    # help: to hand it over, ask for `keep ys: List[f64]`
+    # help: `Both` asks for `join(self, keep xs: List[f64], ys: List[f64]) -> i64`
+    implements Both
+    n: i64
+    join(self, xs: List[f64], keep ys: List[f64]) -> i64 := len(ys)
+
+# At the call, where no struct says it.
+Silent := struct
+    rows: List[List[f64]]
+    add(mut self, keep xs: List[f64]) := self.rows.append(xs)
+lend(mut h: Lends) := h.add([1.5])
+hand(mut h: Keeps) := h.add([1.5])
+silent := Silent([])
+hand(silent)
+# message at 6: doesnt-implement: a Silent doesn't implement `Lends`: its `add` keeps `xs`, which is only lent to it (6)
+# help: to hand it over, ask for `keep xs: List[f64]`
+# help: `Lends` asks for `add(mut self, xs: List[f64])`
+lend(silent)
+# An interface that keeps, handed on as one that only lends; the other way is fine.
+# message at 31: doesnt-implement: a Keeps doesn't implement `Lends`: its `add` keeps `xs`, which is only lent to it (1)
+# help: to hand it over, ask for `keep xs: List[f64]`
+# help: `Lends` asks for `add(mut self, xs: List[f64])`
+handsOn(mut h: Keeps) := lend(h)
+lendsOn(mut h: Lends) := hand(h)
+
+# What was only lent can't be handed over, nor what lies in a list.
+# message at 46: needs-keep: `passOn` stores `xs`, so write `keep xs: List[f64]` (2)
+# help: hand it over: `keep xs: List[f64]`
+# fix maybe: 22 (0) "keep "
+# help: or store a copy: `xs.copy()`
+# fix maybe: 48 (0) ".copy()"
+passOn(mut h: Keeps, xs: List[f64]) := h.add(xs)
+element(mut h: Keeps) :=
+    grid := [[1.5]]
+    # message at 11: moved-out-of-list: `grid[0]` belongs to the list it is in, so it can't be moved out (7)
+    # help: copy it: `grid[0].copy()`
+    # fix maybe: 18 (0) ".copy()"
+    h.add(grid[0])
+
+# A pair of numbers is copied, one of lists handed over, so it hangs on the kind and is told at the call.
+Puts := interface
+    put(self, other: ThisType) -> i64
+Pair[T] := struct
+    implements Puts
+    a: T
+    put(self, keep other: Pair[T]) -> i64 := 1
+puts[T: Puts](a: T, b: T) -> i64 := a.put(b)
+print(puts(Pair(1), Pair(2)))
+# message at 12: doesnt-implement: a Pair[List[i64]] doesn't implement `Puts`: its `put` keeps `other`, which is only lent to it (9)
+# help: to hand it over, ask for `keep other: ThisType`
+# help: `Puts` asks for `put(self, other: ThisType) -> i64`
+print(puts(Pair([1]), Pair([2])))
+
+# Nothing to keep, and one not built yet.
+Small := interface
+    # message at 19: not-built-yet: `keep` on an f64, a small value, isn't decided yet (4)
+    put(mut self, keep x: f64)
+Ends := interface
+    # message at 9: not-built-yet: `keep self` isn't built yet (4)
+    end(keep self)

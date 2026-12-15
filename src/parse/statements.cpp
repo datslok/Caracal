@@ -940,10 +940,6 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
     if (words.keep && words.mut) {
         reportKeptNeedsNoMut(*words.mut);
     }
-    if (words.keep && inside(Opened::interfaceBlock)) {
-        failure = report(diagnostics::Kind::notBuiltYet, *words.keep, "`keep` in an interface isn't built yet");
-        return false;
-    }
     if (kind() == lex::TokenKind::equal) {
         const lex::TokenIndex equal = here();
         if (words.mut && !words.keep) {

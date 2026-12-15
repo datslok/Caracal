@@ -1,0 +1,61 @@
+# One list both handed over and read by the same call (docs/design/parameters.md).
+Ship := struct
+    id: i64
+    points: List[f64]
+    joined(self, keep other: Ship) -> i64 := len(self.points) + len(other.points)
+first(keep xs: List[f64], ys: List[f64]) -> i64 := len(xs) + len(ys)
+second(xs: List[f64], keep ys: List[f64]) -> i64 := len(xs) + len(ys)
+both(keep xs: List[f64], keep ys: List[f64]) -> i64 := len(xs) + len(ys)
+onShip(keep xs: List[f64], ship: Ship) -> i64 := len(xs) + ship.id
+shipFirst(keep ship: Ship, xs: List[f64]) -> i64 := len(xs) + ship.id
+withNumber(keep xs: List[f64], n: f64) -> f64 := xs[0] + n
+
+a := [1.5]
+# message at 16: used-after-move: this reads `a` after `a` was kept by `first`, later on the same line (1)
+# help: to keep both, copy it: `a.copy()`
+# fix maybe: 14 (0) ".copy()"
+print(first(a, a))
+b := [1.5]
+# message at 14: used-after-move: this reads `b` after `b` was kept by `second`, later on the same line (1)
+# help: to keep both, copy it: `b.copy()`
+# fix maybe: 18 (0) ".copy()"
+print(second(b, b))
+c := [1.5]
+# message at 15: used-after-move: `c` was kept by `both` on line 18, so it can't be used any more (1)
+# help: to keep both, copy it on line 18: `c.copy()`
+# fix maybe: 13 (0) ".copy()"
+print(both(c, c))
+# A part, and the whole holding it.
+d := Ship(1, [1.5])
+# message at 24: used-after-move: this reads `d` after `d.points` was kept by `onShip`, later on the same line (1)
+# help: to keep both, copy it: `d.points.copy()`
+# fix maybe: 22 (0) ".copy()"
+print(onShip(d.points, d))
+e := Ship(1, [1.5])
+# message at 20: used-after-move: this reads `e.points` after `e` was kept by `shipFirst`, later on the same line (8)
+# help: to keep both, copy it: `e.copy()`
+# fix maybe: 18 (0) ".copy()"
+print(shipFirst(e, e.points))
+# Its own method, and a look at it.
+g := Ship(1, [1.5])
+# message at 7: used-after-move: this reads `g` after `g` was kept by `joined`, later on the same line (1)
+# help: to keep both, copy it: `g.copy()`
+# fix maybe: 17 (0) ".copy()"
+print(g.joined(g))
+h := Ship(1, [1.5])
+points := h.points
+# message at 23: used-after-move: this reads `points` after `h.points` was kept by `first`, later on the same line (6)
+# help: to keep both, copy it: `h.points.copy()`
+# fix maybe: 21 (0) ".copy()"
+print(first(h.points, points))
+i := Ship(1, [1.5])
+seen := i.points
+# message at 14: used-after-move: this reads `seen` after `i.points` was kept by `second`, later on the same line (4)
+# help: to keep both, copy it: `i.points.copy()`
+# fix maybe: 28 (0) ".copy()"
+print(second(seen, i.points))
+# Fine: a number is read before, another list, a copy.
+j := [1.5]
+print(withNumber(j, j[0]))
+k := [1.5]
+print(first(k.copy(), k), second(k, k.copy()))
