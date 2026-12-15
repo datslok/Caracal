@@ -5,7 +5,7 @@
 | `x = 5` creates | `x := 5` creates, once while it lives; `x = 6` changes; `=` on an unknown name is an error | syntax.md |
 | functions read module globals | functions see the script's `const`s and functions, not its variables | syntax.md |
 | `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` means "is of type", only that | syntax.md |
-| `if x > 0:`, `for p in ps:` | `if x > 0 then`, `elif … then`, `for p in ps do`, `while c do`; bare `else`, `try` (decided Dec 15; not built yet, the compiler still wants `:`) | syntax.md |
+| `if x > 0:`, `for p in ps:` | `if x > 0 then`, `elif … then`, `for p in ps do`, `while c do`; bare `else`, `try`; bare `except E`, `test "name"`, their bodies always below (decided Dec 15; not built yet, the compiler still wants `:`) | syntax.md |
 | a long formula in `( )` | in `( )`, or an indented next line, the operator last or first: `a +`, then `    b`; an `if` line's rest one level deeper than its block; `- p` alone on a line is an error | lines.md |
 | `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81` takes the type it meets, like `9.81`) | names.md, syntax.md |
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
