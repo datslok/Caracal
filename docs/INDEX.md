@@ -139,6 +139,7 @@
 | [architecture/lists.md](architecture/lists.md) | Lists in the checker: made, read, changed, appended to, and an empty one waiting for its type |
 | [architecture/returned-lists.md](architecture/returned-lists.md) | Lists given back by functions: new ones handed over, a `return []` waiting for its type, and an input, or a part of one, as a look |
 | [architecture/tuples.md](architecture/tuples.md) | Tuples in the checker: made, read, changed, their types and `==`, unpacking, several changed at once |
+| [architecture/syntax-move.md](architecture/syntax-move.md) | How the syntax move script rewrites old block headers and parameters once, and keeps them out of the docs |
 | [architecture/format-check.md](architecture/format-check.md) | How the format check keeps every C++ file matching `.clang-format` |
 | [architecture/allocator.md](architecture/allocator.md) | The allocator: quarter-step sizes, chunks and their free lists, three kinds, spares, the test build's checks, Windows' pages |
 | [architecture/runtime.md](architecture/runtime.md) | The runtime: freestanding C++ built twice (clang's bitcode for programs, GCC for the compiler), merged on use |
