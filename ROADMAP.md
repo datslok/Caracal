@@ -592,7 +592,8 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] The checker: a kept parameter is nothing to look at
             - [ ] In interfaces and function types, as `look` is
                 - [x] Decided: a function that only looks fits where `keep` is asked (parameters.md)
-                - [ ] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
+                - [x] Decided: the word after the colon is the parameter's; a kept input in brackets, `(keep List[f64]) -> i64`
+                - [ ] In a function's type, `f: (keep List[f64]) -> i64`: `keep-function-types`
                 - [ ] In an interface, `add(self: mut, xs: keep List[f64])`
             - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does; `->` needs a result now
             - [ ] The random programs write it
