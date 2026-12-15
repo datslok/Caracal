@@ -358,3 +358,51 @@ print(pointsOf(ship), pointsOfNew(ship), pointsOfNew(Dock(3)))
 [7] (1, [7]) (1, [3])
 )");
 }
+
+// Asked for by a function's type: functions giving a look, saying so or not, a new list, unnamed ones, handed on, with
+// two inputs and a part; under a type without `look`, a new list is the caller's to change.
+TEST(aFunctionTypeAsksForALook) {
+    CHECK_EQUAL(outputAtEveryLimit("functionTypeLook", R"(same(xs: List[i64]) -> look List[i64] := xs
+firstOf(grid: List[List[i64]]) -> look List[i64] := grid[0]
+fresh(xs: List[i64]) -> List[i64] := [len(xs)]
+worked(xs: List[i64]) := if len(xs) > 1 then xs else [0]
+longer(a: List[i64], b: List[i64]) := if len(a) > len(b) then a else b
+apply(f: List[i64] -> look List[i64], a: List[i64]) := f(a)
+twice(f: List[i64] -> look List[i64], a: List[i64]) -> look List[i64] := f(f(a))
+handOn(f: List[i64] -> look List[i64], a: List[i64]) := apply(f, a)
+pick(f: (List[i64], List[i64]) -> look List[i64], a: List[i64], b: List[i64]) :=
+    p := f(a, b)
+    total := 0
+    for x in p: total += x
+    print(p, total)
+rows(f: List[List[i64]] -> look List[i64], g: List[List[i64]]) := print(f(g), len(f(g)))
+mine(f: List[i64] -> List[i64], a: List[i64]) :=
+    m := f(a)
+    m.append(9)
+    print(m)
+
+a := [1, 2, 3]
+print(apply(same, a), apply(fresh, a), apply(worked, a), apply(worked, [5]))
+print(apply(xs => xs, a), apply(xs => [7], a), handOn(same, a), handOn(fresh, [1]))
+t := twice(same, a)
+u := twice(fresh, a)
+print(t, u)
+pick(longer, a, [4])
+pick((x, y) => y, a, [4])
+rows(firstOf, [[1], [2, 3]])
+mine(fresh, a)
+mine(xs => xs.copy(), a)
+a.append(4)
+print(a)
+)"),
+                R"([1, 2, 3] [3] [1, 2, 3] [0]
+[1, 2, 3] [7] [1, 2, 3] [1]
+[1, 2, 3] [1]
+[1, 2, 3] 6
+[4] 4
+[1] 1
+[3, 9]
+[1, 2, 3, 9]
+[1, 2, 3, 4]
+)");
+}

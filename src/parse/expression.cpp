@@ -272,13 +272,15 @@ bool Parser::parseBinary(Group group) {
     }
     pending.push_back({.kind = Pending::Kind::binary, .group = group, .token = here(), .chained = chained});
     ++current;
+    // A function's type may give a look, `List[f64] -> look List[f64]`: the checker reads it from the token after the
+    // arrow. A second `look` is told where it stands, as any other.
+    if (group == Group::convert && readingType && kind() == lex::TokenKind::lookKeyword) {
+        ++current;
+    }
     // A function's type may give a tuple, `f64 -> (f64, f64)`.
     const bool givesTuple = readingType && kind() == lex::TokenKind::leftParen;
-    if (group == Group::convert && readingType && kind() == lex::TokenKind::lookKeyword) {
-        fail(diagnostics::Kind::notBuiltYet, "a function's type giving a look isn't built yet");
-        return false;
-    }
-    if (group == Group::convert && kind() != lex::TokenKind::name && !givesTuple) {
+    const bool secondLook = readingType && kind() == lex::TokenKind::lookKeyword;
+    if (group == Group::convert && kind() != lex::TokenKind::name && !givesTuple && !secondLook) {
         fail(diagnostics::Kind::expectedName, "expected a type after `->`, as in `x -> f64`");
         return false;
     }

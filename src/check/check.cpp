@@ -370,7 +370,10 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
             roots.insert(roots.begin(), node);
         }
     }
-    program::BuiltType built = {.kind = program::BuiltKind::signature};
+    const lex::TokenIndex arrow = context.node(typeRoot).token;
+    program::BuiltType built = {.kind = program::BuiltKind::signature,
+                                .givesLook = context.tokens.tokens[{.value = arrow.value + 1}].kind() ==
+                                             lex::TokenKind::lookKeyword};
     roots.push_back(typeRoot - 1);
     std::optional<ErrorCause> broken;
     for (const std::uint32_t root : roots) {
@@ -393,6 +396,30 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
     }
     built.element = built.parts.back();
     built.parts.pop_back();
+    return context.program.types.intern(std::move(built));
+}
+
+// `f: List[f64] -> look f64`, or a look where no input holds one: told, and the type taken without its `look`. With a
+// blank, a call decides it.
+Type signatureLookChecked(Context& context, const FunctionInfo& info, Type signature, base::NameId parameter,
+                          base::Span returnedSpan) {
+    program::BuiltType built = context.program.types.shape(signature);
+    const auto holdsBlank = [&](Type type) { return context.holdsBlank(info, type); };
+    if (!built.givesLook || holdsBlank(built.element) || std::ranges::any_of(built.parts, holdsBlank)) {
+        return signature;
+    }
+    const bool isSmall = !context.program.types.holdsList(built.element);
+    if (!isSmall && !context.looksAllowed(built.parts, built.element).empty()) {
+        return signature;
+    }
+    const std::string type = context.program.types.name(built.element, context.names,
+                                                        static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+    context.report(diagnostics::Kind::misplacedLook, returnedSpan,
+                   isSmall ? std::format("there is nothing to look at: `{}` is small, so it is copied", type)
+                           : std::format("there is nothing to look at: `{}` is given no `{}`, so it gives a new one",
+                                         context.names.text(parameter), type),
+                   {{.text = "take out the `look`"}});
+    built.givesLook = false;
     return context.program.types.intern(std::move(built));
 }
 
@@ -575,7 +602,9 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
         if (!read) {
             info.breakSignature(read.error());
         }
-        signature = read ? std::optional(*read) : std::nullopt;
+        signature = read ? std::optional(signatureLookChecked(context, info, *read, context.nameAt(nameNode),
+                                                              context.nodeSpan(shape.subtreeBegin(annotation - 2))))
+                         : std::nullopt;
         type = read ? std::nullopt : std::optional(context.brokenTypes.make(read.error()));
     } else if (typed && !interface) {
         type = bareStructAt(context, info, annotation - 1);

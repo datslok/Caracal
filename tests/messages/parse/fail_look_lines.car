@@ -15,8 +15,8 @@ b: look List[f64] = [1.0]
 c(x: List[f64]) -> look := x
 # message at 25: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
 d(x: List[f64]) -> look look List[f64] := x
-# message at 19: not-built-yet: a function's type giving a look isn't built yet (4)
-e(f: List[f64] -> look List[f64]) := 1
+# message at 24: misplaced-look: `look` goes right after a function's `->`, as in `first(grid: List[List[f64]]) -> look List[f64]` (4)
+e(f: List[f64] -> look look List[f64]) := 1
 # message at 7: expected-expression: expected an expression, such as a name or a number (4)
 # help: `look` is a keyword, so it can't be a name
 print(look)

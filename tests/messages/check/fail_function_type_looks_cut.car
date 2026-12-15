@@ -1,0 +1,18 @@
+# What a function's type `-> look List[i64]` holds: every input the type allows, called or not
+# (docs/design/returned-lists.md).
+grows(f: List[i64] -> look List[i64], b: mut List[i64]) :=
+    p := f(b)
+    # message at 5: looked-into: `p` still looks into `b`, so `b` can't change size here; `p` is used on line 6 (11)
+    # help: do this after the last use of `p`
+    b.append(4)
+    print(p)
+pair(f: (List[i64], List[i64]) -> look List[i64], a: mut List[i64], b: mut List[i64]) :=
+    p := f(a, b)
+    # message at 5: looked-into: `p` still looks into `a`, so `a` can't change size here; `p` is used on line 10 (11)
+    # help: do this after the last use of `p`
+    a.append(4)
+    print(p)
+fine(f: List[i64] -> look List[i64], b: mut List[i64]) :=
+    p := f(b)
+    print(p)
+    b.append(4)

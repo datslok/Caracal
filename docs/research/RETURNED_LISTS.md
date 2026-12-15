@@ -22,3 +22,16 @@ Research for phase 4's step "a list returned from a function" (ROADMAP.md): a fu
 [nim]: https://nim-lang.org/docs/manual_experimental.html
 [cpp]: https://en.cppreference.com/w/cpp/algorithm/max
 [swift]: https://github.com/swiftlang/swift-evolution/pull/2750
+
+## In a function's type
+
+Checked Dec 15 2026, for the step "`-> look` in a function's type" (ROADMAP.md).
+
+- **Rust writes it in the type:** lifetimes may be left out "in function item, function pointer, and closure trait signatures" ([elision][elision]), so `fn(&Vec<i64>) -> &Vec<i64>` gives a borrow and `fn(&Vec<i64>) -> Vec<i64>` a value of the caller's own: two types, and a function of one doesn't fit the other *(from memory)*. A left-out lifetime there stands for any lifetime, `for<'a> fn(&'a T) -> &'a T` ([dev guide][late]).
+- **Rust's unnamed functions can't write it:** "Rust does not currently allow the signature of such a closure to be written explicitly" ([RFC 3216][binder]); the type is worked out from the function it is given to.
+- **Mojo:** a `ref` return needs its origin in the first line ([lifetimes][mojo]); how a function type passed as a value writes one wasn't found. A trait asking for a ref return breaks if the method names a narrower origin, `ref [self.a]` against `ref [self]` ([forum][mojotrait]).
+
+[elision]: https://doc.rust-lang.org/reference/lifetime-elision.html
+[late]: https://rustc-dev-guide.rust-lang.org/early_late_parameters.html
+[binder]: https://rust-lang.github.io/rfcs/3216-closure-lifetime-binder.html
+[mojotrait]: https://forum.modular.com/t/how-to-return-a-mutable-reference-to-a-struct-member-in-a-trait/2074

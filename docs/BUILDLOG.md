@@ -240,3 +240,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `twin(self) := self` fits or not by what a `Pair` holds, which its `implements` line can't know; the call tells it.
 - Seen once in a full debug run, then not in 65 runs alone: `aListIsMovedIntoAStruct`, one of whose programs ended with code 1 after its first line, as one stopped for its time limit does. Nothing about running programs changed here. The helper now says when it was the time limit.
 - Planted bugs caught: 9 of 9. Tests 2 more, and two message files.
+
+### `function-type-looks` (Dec 15 2026)
+
+- Found while planning: a function's type already let a function giving a look through, `apply(same, a)` under `f: List[i64] -> List[i64]`; the mistake, if any, showed inside `apply` in the copy made for that call. The user chose the type as the promise, as in an interface, so that program is now refused at the call.
+- Little was new: the stand-in that checks `apply` where it is written now says it gives a look, and the code built for a function saying `look` holds what it should. The look is part of the type, so two types differing only by it are two types.
+- Found by trying odd programs: with a blank, `genOwn[T](f: T -> T, …)`, the help first said `f: List[i64] -> look List[i64]`, which would undo the blank; it now keeps `T`.
+- `keep` is a keyword (for its later step), so the tests first written with `keep(f, a)` were renamed `owns`.
+- Planted bugs caught: 7 of 7. One run test, two message files.
