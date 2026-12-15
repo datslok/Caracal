@@ -1,0 +1,20 @@
+# `nothing` goes only after the `->` of a function's type (docs/design/function-values.md).
+noInputs(f: nothing -> f64) := 1
+oneOfTwo(f: (f64, nothing) -> f64) := 1
+inTuple(f: f64 -> (f64, nothing)) := 1
+inBrackets(f: f64 -> (nothing)) := 1
+inList(xs: List[nothing]) := 1
+parameter(x: nothing) := 1
+looked(f: f64 -> look nothing) := 1
+twice(f: f64 -> nothing -> f64) := 1
+# A function's own first line: not decided yet.
+greet() -> nothing := print(1)
+Shape := interface
+    draw(self) -> nothing
+x: nothing = 1
+# Not a value, nor a name.
+print(nothing)
+y := nothing
+nothing := 3
+z := 2 -> nothing
+nothing(a) := a

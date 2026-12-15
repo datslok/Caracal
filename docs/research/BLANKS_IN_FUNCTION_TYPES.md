@@ -32,6 +32,24 @@ Today every `T` inside a function's type is "a blank in a function's type isn't 
 - **Every language studied but C++ lets the unnamed function come first,** most by checking unnamed functions after the other arguments. The cost grows with the call's arguments, one more pass over them.
 - **Where it can't work:** two unnamed functions each needing the other's `T`, `compose(x => f(x), y => g(y))` with nothing else saying what the types are; TypeScript fails here too ([issue 15680][ts-15680]).
 
+## 3. How a function's type says it gives nothing
+
+Checked Dec 15 2026 through a fetching agent. For a callback such as `addMesh(world, mesh)`, whose result nobody uses.
+
+| Language | A function taking a whole number and giving nothing | May the result be left out of the type? |
+|---|---|---|
+| Kotlin | `(Int) -> Unit` | no: "The `Unit` return type cannot be omitted", though a declaration may leave it out ([lambdas](https://kotlinlang.org/docs/lambdas.html)) |
+| Python | `Callable[[int], None]` | no: "exactly two values: the argument list and the return type" ([typing](https://docs.python.org/3/library/typing.html)) |
+| Mojo | `def(Int) -> None` | not said for types; a declaration may "either omit the return type or declare `None`" ([functions](https://mojolang.org/docs/manual/functions), [closures](https://mojolang.org/docs/manual/functions/closures/)) |
+| Rust | `fn(i32)`, the same as `fn(i32) -> ()` *(meaning from memory)* | yes, the grammar's return type is optional ([reference](https://doc.rust-lang.org/reference/types/function-pointer.html)) |
+| Swift | `(Int) -> Void`, where `Void` is `()` *(from memory)* | no *(from memory)* |
+| F#, Haskell | `int -> unit`, `Int -> ()` *(from memory)* | no *(from memory)* |
+| Go, Nim, Odin | `func(int)`, `proc (x: int)`, `proc(x: int)` *(from memory)* | yes *(from memory)* |
+| Zig | `fn (i32) void` *(from memory)* | no *(from memory)* |
+
+- **Leaving it out goes with a word in front,** `fn`, `func`, `proc`, which says "a function" by itself. Where only the arrow says it, as in Kotlin, Swift, F# and Haskell, the result is always written. Caracal has only the arrow: `f: Mesh` is already a mesh.
+- **Two spellings are in use:** a word (`Unit`, `None`, `Void`, `unit`, `void`) or empty brackets `()`.
+
 [rs-unit]: https://users.rust-lang.org/t/cannot-infer-type-for-option-t-when-passed-none/47308
 [sw-multi]: https://forums.swift.org/t/pitch-enable-multi-statement-closure-parameter-result-type-inference/52619
 [sw-12488]: https://bugs.swift.org/browse/SR-12488

@@ -41,8 +41,8 @@ small = [1, 300]
 # help: line 26 makes `big` a List[u8]
 big := [1, 300]
 small = big
-nothing := []
-small = nothing
+emptied := []
+small = emptied
 first, second := [1], [2]
 # message at 24: mismatched-types: `second` is a list, but this is a whole number (1)
 first, second = [1.5], 5

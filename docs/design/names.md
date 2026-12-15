@@ -30,9 +30,9 @@ Part of [Caracal's design](../DESIGN.md): how names are written and which maths 
 
 **Rule (the user's, Dec 2 2026): every word of a decided feature is a keyword from the start,** in Python's spelling where Python has one, so it can't be a name (`if := 3` is an error):
 
-`if then elif else for in while do break continue return and or not true false const mut struct interface private use import from attempt try except raises test shared weak where last by keep look implements ThisType check`
+`if then elif else for in while do break continue return and or not true false const mut struct interface private use import from attempt try except raises test shared weak where last by keep look implements ThisType check nothing`
 
-**Why:** a program never breaks later because its variable became a keyword, and examples never pick these as names; `last` too, so `u[last]` can't mean a variable. A new feature's word joins the list with its decision. A "nothing" value waits for its own decision.
+**Why:** a program never breaks later because its variable became a keyword, and examples never pick these as names; `last` too, so `u[last]` can't mean a variable. A new feature's word joins the list with its decision. `nothing` is taken by a [function's type](function-values.md); whether it is also a value waits for its own decision.
 
 **A keyword used as a name is told it is one** (the user's choice, Dec 12 2026): `const keep := 0.8` gets the help "`keep` is a keyword, so it can't be a name", under the error it got before, wherever a name can go. A line that starts with one, `last := 3` or `test = 2.0`, is "expected a name before `:=`". No help where the word may be meant as the keyword, `import math`, or joins two values, `a and or b`. **Why:** "expected the const's name" doesn't say what is wrong with `keep`. Left out: writing a keyword so it can be a name anyway ([Rust](https://rust-lang.github.io/rfcs/2151-raw-identifiers.html)'s `r#const`, [Swift](https://github.com/JaviSoto/swift-evolution/blob/master/proposals/0001-keywords-as-argument-labels.md)'s backticks), which Rust needs mainly for keywords added after programs used the word, and here every word is taken from the start.
 

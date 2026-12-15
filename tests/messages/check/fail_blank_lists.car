@@ -61,10 +61,10 @@ rows([[]])
 # message at 6: list-type-unknown: this list is empty, and nothing else in the call says what `T` is (2)
 # help: give the list a name and a type first, as in `xs: List[f64] = []`
 both([], [])
-nothing := []
-# message at 6: list-type-unknown: `nothing` is given nothing before this, so its type is unknown here (7)
-# help: write its type, as in `nothing: List[f64] = []`
-size(nothing)
+emptied := []
+# message at 6: list-type-unknown: `emptied` is given nothing before this, so its type is unknown here (7)
+# help: write its type, as in `emptied: List[f64] = []`
+size(emptied)
 
 # The condition, told once.
 # message at 7: doesnt-implement: a bool doesn't implement `Adds`: `+` isn't defined for a bool and a bool (13)

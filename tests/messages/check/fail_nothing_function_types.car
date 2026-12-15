@@ -1,0 +1,41 @@
+# A function's type giving nothing, `f: f64 -> nothing`: what fits it, and its call used as a value
+# (docs/design/function-values.md).
+show(x: f64) := print(x)
+square(x: f64) := x * x
+each(f: f64 -> nothing) := f(1.5)
+measure(f: f64 -> f64) := f(1.5)
+
+# One that gives a value, where nothing is asked for: not decided yet, so refused.
+each(square)
+each(x => x * 2)
+each(sin)
+given(f: f64 -> f64) := each(f)
+# The other way round.
+measure(show)
+measure(x => print(x))
+givenNothing(f: f64 -> nothing) := measure(f)
+# The wrong inputs.
+each(() => print(1))
+each((x, y) => print(x))
+each(3)
+
+# Its call gives no value.
+held(f: f64 -> nothing) :=
+    x := f(1.5)
+    print(x)
+printed(f: f64 -> nothing) := print(f(1.5))
+added(f: f64 -> nothing) := f(1.5) + 1
+chosen(c: bool, f: f64 -> nothing) := if c then f(1.5) else 2
+other(c: bool, f: f64 -> nothing) := if c then 2 else f(1.5)
+returned(f: f64 -> nothing) -> f64 := f(1.5)
+wrongInput(f: f64 -> nothing) := f(true)
+# Beside a `T`, also where the `T` is nothing.
+beside[T](g: () -> T, f: f64 -> nothing) -> T :=
+    x := f(1.5)
+    return g()
+beside(() => 2, show)
+beside(() => print(1), show)
+untyped(f, g: f64 -> nothing) :=
+    x := g(1.5)
+    return f
+untyped(1, show)
