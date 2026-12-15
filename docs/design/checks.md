@@ -14,7 +14,7 @@ c := Circle(radius = -1)    # stops at run time: "a radius can't be negative"
 
 **Why:** one line, read like maths ("where r ≥ 0"); building by name, by position and with defaults is unchanged, and no way of building skips it. Python's `__post_init__` and D's `invariant` work alike. Bad input that should fail gently goes through an ordinary function that `raises`, `parseCircle(text)`, which still meets the check underneath. Weighed: a builder of one's own replacing the automatic one (Julia, Swift), which can raise and tidy values but writes the fields again and needs a word for the real build; private fields and a function (Rust), nothing new, but our `private` hides reading too and guards only across files ([research](../research/STRUCTS.md)).
 
-**Rule (the user's, Dec 11 2026): a change is checked again, once it ends:** a written field after its line, `c.radius = -1`; a line changing several, `r.low, r.high = 5, 10`, after the whole line; a method with `self: mut` when it returns, so it may change fields one by one in between.
+**Rule (the user's, Dec 11 2026): a change is checked again, once it ends:** a written field after its line, `c.radius = -1`; a line changing several, `r.low, r.high = 5, 10`, after the whole line; a method with `mut self` when it returns, so it may change fields one by one in between.
 
 ```
 Range := struct

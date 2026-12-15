@@ -50,7 +50,7 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   - **A new list may be given too,** and is as any look to the caller, only to read. So a row of what such a function gives, `return first(rowsOf(w))`, can't be given on: `rowsOf` may come to give a new grid, which ends there.
   - **A function calling itself** is known from its first line, so `rest := late(b, a, n - 1)` is fine, where with no type written it is an error.
   - **`-> look T`** looks at a big `T` and copies a small one. Parts' names don't matter: a `(List[i64], i64)` may be given back as `(xs: List[i64], n: i64)`.
-  - **Nothing to look at is an error:** "`f64` is small, so it is copied", and "`upTo` is given no `List[i64]`, so it gives a new one". A [kept](parameters.md) parameter is the function's own, so it is nothing to look at either: "`holds` keeps `xs`, so it gives back its own", with `xs: keep List[i64]` and no other list given.
+  - **Nothing to look at is an error:** "`f64` is small, so it is copied", and "`upTo` is given no `List[i64]`, so it gives a new one". A [kept](parameters.md) parameter is the function's own, so it is nothing to look at either: "`holds` keeps `xs`, so it gives back its own", with `keep xs: List[i64]` and no other list given.
   - **An input under `-> List[f64]`** gets a second help, "or say that it is only to look at: `-> look`". `look` on a parameter is "a function only looks at what it is given unless it says `mut`", taken out by a sure fix.
   - **In a function's type:** below, the user's choice of Dec 15 2026.
 
@@ -62,7 +62,7 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
 
   show(mut t: HasTrack) :=
       p := t.track()
-      t.refuel()           # error if the interface has it with `self: mut`, and p is used later
+      t.refuel()           # error if the interface has it with `mut self`, and p is used later
       print(p)
   ```
 
