@@ -128,3 +128,81 @@ fill(world, (w, mesh) => print(len(mesh.points)))
 2
 )");
 }
+
+// One that gives an answer, given where nothing is asked: dropped as on a line of its own (the user's choice, Dec 15
+// 2026). Named, built in, unnamed calling one, in a variable, and given on with its own type.
+TEST(anAnswerNotAskedForIsDropped) {
+    CHECK_EQUAL(outputAtEveryLimit("nothingTypeDrops", R"(launch(fuel: f64) -> f64 :=
+    print(fuel)
+    return fuel - 1
+untyped(x) :=
+    print(x)
+    return (x, 2 * x)
+each(xs: List[f64], f: f64 -> nothing) :=
+    for x in xs do f(x)
+typed(f: f64 -> f64) :=
+    each([f(5.5)], f)
+run[T](x: T, f: T -> nothing) := f(x)
+either(loud: bool, f: f64 -> nothing) := if loud then f(7.5) else print(0)
+each([1.5, 2.5], launch)
+each([3.5], untyped)
+each([4.5], sin)
+each([4.5], x => launch(x + 1))
+double := x => x * 2
+each([4.5], double)
+typed(launch)
+run(8, untyped)
+either(true, launch)
+)"),
+                R"(1.5
+2.5
+3.5
+5.5
+5.5
+4.5
+8
+7.5
+)");
+}
+
+// A dropped list is freed once: a new one, one looked at, one in a struct, and one kept and given back.
+TEST(aListNotAskedForIsFreed) {
+    CHECK_EQUAL(outputAtEveryLimit("nothingTypeDropsLists", R"(Curve := struct
+    points: List[f64]
+copied(xs: List[f64]) := xs.copy()
+same(xs: List[f64]) := xs
+curve(xs: List[f64]) := Curve([xs[0], 0.5])
+grown(keep xs: List[f64]) -> List[f64] :=
+    xs.append(9.5)
+    print(len(xs))
+    return xs
+look(f: List[f64] -> nothing) :=
+    xs := [1.5, 2.5]
+    for i in 0 ..< 2 do f(xs)
+    print(xs)
+hand(f: keep List[f64] -> nothing) :=
+    for i in 0 ..< 2 do
+        xs := [1.5, 2.5]
+        f(xs)
+lent(f: List[f64] -> look List[f64]) := look(f)
+look(copied)
+look(same)
+look(curve)
+look(xs => copied(xs))
+hand(grown)
+hand(same)
+hand(copied)
+hand(xs => grown(xs))
+lent(same)
+)"),
+                R"([1.5, 2.5]
+[1.5, 2.5]
+[1.5, 2.5]
+[1.5, 2.5]
+3
+3
+3
+3
+[1.5, 2.5]
+)");
+}
