@@ -667,6 +667,34 @@ class Report(RepoTest):
         self.assertNotIn("2026-11-25", output.getvalue())
 
 
+# The forms tools/move_syntax.py moved, refused wherever it looks.
+class OldForms(RepoTest):
+    def test_an_old_form_is_named_with_its_file_and_line(self):
+        root = self.repo({
+            "docs/design/loops.md": "# Loops\n\n```\nx := 1\nwhile x < 3:\n    x += 1\n```\n",
+            "examples/ball.car": "stop(b: mut Ball) := b.speed = 0\n",
+            "tests/ball_test.cpp": 'const char* text = "if x > 0:\\n    print(x)\\n";\n',
+        })
+        problems = docs_check.check_old_forms(root)
+        self.assertEqual(len(problems), 3, problems)
+        found = "\n".join(problems)
+        self.assertIn("docs/design/loops.md:5: an old form: while x < 3:", found)
+        self.assertIn("examples/ball.car:1: an old form: stop(b: mut Ball)", found)
+        self.assertIn("tests/ball_test.cpp:1: an old form:", found)
+
+    def test_new_forms_prose_marked_lines_and_research_pass(self):
+        root = self.repo({
+            "docs/design/loops.md": "`x: mut T` was the old one.\n\n```\nwhile x < 3 do\n    f(mut x)\n```\n",
+            "examples/ball.car": "stop(b: mut Ball) := b.speed = 0  # old form\n",
+            "docs/research/LOOPS.md": "```\nwhile x < 3:\n```\n",
+        })
+        self.assertEqual(docs_check.check_old_forms(root), [])
+
+    def test_the_whole_check_refuses_one(self):
+        root = self.repo({"examples/ball.car": "stop(b: mut Ball) := b.speed = 0\n"})
+        self.assertTrue(any("an old form" in problem for problem in docs_check.all_problems(root)))
+
+
 class WholeRun(RepoTest):
     def test_a_clean_repo_has_no_problems(self):
         root = self.repo({"CLAUDE.md": "# Rules\n\nShort.\n", "ROADMAP.md": "- [ ] A step\n"})
