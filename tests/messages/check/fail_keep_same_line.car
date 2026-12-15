@@ -8,6 +8,8 @@ second(xs: List[f64], keep ys: List[f64]) -> i64 := len(xs) + len(ys)
 both(keep xs: List[f64], keep ys: List[f64]) -> i64 := len(xs) + len(ys)
 onShip(keep xs: List[f64], ship: Ship) -> i64 := len(xs) + ship.id
 shipFirst(keep ship: Ship, xs: List[f64]) -> i64 := len(xs) + ship.id
+row(xs: List[f64], keep rows: List[List[f64]]) -> i64 := len(xs) + len(rows)
+rowAfter(keep rows: List[List[f64]], xs: List[f64]) -> i64 := len(xs) + len(rows)
 withNumber(keep xs: List[f64], n: f64) -> f64 := xs[0] + n
 
 a := [1.5]
@@ -21,8 +23,8 @@ b := [1.5]
 # fix maybe: 18 (0) ".copy()"
 print(second(b, b))
 c := [1.5]
-# message at 15: used-after-move: `c` was kept by `both` on line 18, so it can't be used any more (1)
-# help: to keep both, copy it on line 18: `c.copy()`
+# message at 15: used-after-move: `c` was kept by `both` on line 20, so it can't be used any more (1)
+# help: to keep both, copy it on line 20: `c.copy()`
 # fix maybe: 13 (0) ".copy()"
 print(both(c, c))
 # A part, and the whole holding it.
@@ -54,6 +56,41 @@ seen := i.points
 # help: to keep both, copy it: `i.points.copy()`
 # fix maybe: 28 (0) ".copy()"
 print(second(seen, i.points))
+# An element goes with its list.
+l := [[1.5], [2.5]]
+# message at 11: used-after-move: this reads `l[0]` after `l` was kept by `row`, later on the same line (4)
+# help: to keep both, copy it: `l.copy()`
+# fix maybe: 18 (0) ".copy()"
+print(row(l[0], l))
+m := [[1.5], [2.5]]
+# message at 19: used-after-move: this reads `m[0]` after `m` was kept by `rowAfter`, later on the same line (4)
+# help: to keep both, copy it: `m.copy()`
+# fix maybe: 17 (0) ".copy()"
+print(rowAfter(m, m[0]))
+n := [[1.5], [2.5]]
+# message at 32: used-after-move: this reads `n[0]` after `n` was kept by `row`, later on the same line (4)
+# help: to keep both, copy it: `n.copy()`
+# fix maybe: 39 (0) ".copy()"
+print(first([0.5], n[0]) + row(n[0], n))
+# Named on one line.
+o := [[1.5], [2.5]]
+# message at 12: used-after-move: this reads `o[0]` after `o` was moved to `p`, later on the same line (4)
+# help: to keep both, copy it: `o.copy()`
+# fix maybe: 10 (0) ".copy()"
+p, q := o, o[0]
+print(p, q)
+r := Ship(1, [1.5])
+# message at 12: used-after-move: this reads `r.points` after `r` was moved to `s`, later on the same line (8)
+# help: to keep both, copy it: `r.copy()`
+# fix maybe: 10 (0) ".copy()"
+s, t := r, r.points
+print(s, t)
+u := (1, [2.5])
+# message at 17: used-after-move: this reads `u[1]` after `u` was taken apart, later on the same line (4)
+# help: to keep both, copy it: `u.copy()`
+# fix maybe: 15 (0) ".copy()"
+(v, w), x := u, u[1]
+print(v, w, x)
 # Fine: a number is read before, another list, a copy.
 j := [1.5]
 print(withNumber(j, j[0]))

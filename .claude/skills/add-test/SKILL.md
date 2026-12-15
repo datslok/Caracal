@@ -15,10 +15,10 @@ How the framework works: `docs/architecture/testing.md`. CLAUDE.md rule 3: tests
 5. **Error messages are a feature:** each kind is tested by a `tests/messages/<layer>/fail_*.car` file, the expected messages written above their lines; write the code, run `python -I tools/update_messages.py`, read the comments it adds (`docs/architecture/testing.md`, "Message tests").
 6. **Deterministic** (rule 9): no real time, no randomness without a fixed seed, no order between tests (each sets up what it needs). Time comes only through the clock interface.
     - A new way to make, move, change or free a list also goes in `tools/random_lists.py`, whose random programs are compared with Python's.
-    - **A new rule is tried beside the old ones** (the user's choice, Dec 14 2026): in an `if`'s branches, a loop, moved, a part moved, looked at, twice on one line, in a function calling itself.
-7. **No adjacent string literals** in C++ (`"a " "b"`): clang-format does not settle on a layout for them. Join named strings with `+` instead.
+    - **A new rule is tried beside the old ones** (the user's choice, Dec 14 2026): in an `if`'s branches, a loop, moved, a part moved, looked at, in a function calling itself. Twice on one line: a new place, use or line joins `tests/every_use_test.cpp` (the user's, Dec 15).
+7. **No adjacent string literals** in C++ (`"a " "b"`): clang-format does not settle on a layout for them. Join with `+`.
 8. **Shared helpers** go in one `tests/<topic>_helpers.h`, never copied between test files.
-9. **While iterating:** build from Bash, MSYS2's ucrt64 bin first on PATH (`docs/architecture/build.md`), `nice -n 10 ninja -C build/debug tests.exe`, then `nice -n 10 build/debug/tests.exe <part of the name>` (rule 11).
+9. **While iterating:** build from Bash, MSYS2's ucrt64 bin first on PATH (`docs/architecture/build.md`), `nice -n 10 ninja -C build/debug tests.exe`, then `nice -n 10 build/debug/tests.exe <part of the name>`.
     - A Python test: `python -I -B tools/<file>.py` after deleting that folder's `__pycache__`.
     - **Before each commit, the related tests only; the whole suite once, before merging** (the user's choice, Dec 12 2026): name the words of what changed and of its neighbours (list printing: `list print tuple`). The whole suite is the `merge-branch` skill's step 2.
 10. **See it catch a bug:** once it passes, plant a bug in the code it guards (flip a comparison, drop a term, skip a step), rebuild, and watch the test fail with the expected values. A test no planted bug can fail is rewritten. Rebuild after undoing a plant, or a stale `tests.exe` fails the next run. Say in the reply which bugs it caught.

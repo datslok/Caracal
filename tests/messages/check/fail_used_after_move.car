@@ -49,8 +49,8 @@ p.x = 3
 print(moved)
 # Two variables on one line can't both have it.
 once := [1.5]
-# message at 24: used-after-move: `once` was moved to `first` on line 35, so it can't be used any more (4)
-# help: to keep both, copy it on line 35: `first := once.copy()`
+# message at 24: used-after-move: this reads `once` after `once` was moved to `first`, later on the same line (4)
+# help: to keep both, copy it: `once.copy()`
 # fix maybe: 22 (0) ".copy()"
 first, second := once, once
 print(first, second)

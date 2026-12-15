@@ -98,12 +98,17 @@ BodyChecker::UnpackedPart BodyChecker::wholeToUnpack(Operand value, Type type) {
 // `x, v := 0.0, 1.0`: each name takes its value as `x := 0.0` would; brackets take a tuple (the user's rule).
 void BodyChecker::unpackValues(const UnpackedLine& line) {
     const std::expected<void, diagnostics::Reported> counted = sameCount(line);
+    // Those whose names come later are still to be read, the next one last: `a, b := grid, grid[0]` is told.
+    if (counted) {
+        operands.insert(operands.end(), line.values.rbegin(), line.values.rend());
+    }
     for (std::size_t index = 0; index < line.targets.size(); ++index) {
         const std::uint32_t target = line.targets[index];
         if (!counted) {
             unpackTarget(target, std::unexpected(counted.error()), Type::nothing, "");
             continue;
         }
+        operands.pop_back();
         const Operand& value = line.values[index];
         if (context.node(target).kind == parse::NodeKind::bindingName) {
             const Operand binding = {.kind = OperandKind::binding,
