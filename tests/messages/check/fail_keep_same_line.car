@@ -96,3 +96,9 @@ j := [1.5]
 print(withNumber(j, j[0]))
 k := [1.5]
 print(first(k.copy(), k), second(k, k.copy()))
+# A one-line body whose answer is dropped (docs/design/functions.md) is a line like any other.
+joinedRows(keep grid: List[List[f64]], shown: List[f64]) -> i64 := len(grid) + len(shown)
+# message at 72: used-after-move: this reads `grid[0]` after `grid` was kept by `joinedRows`, later on the same line (7)
+# help: to keep both, copy it: `grid.copy()`
+# fix maybe: 70 (0) ".copy()"
+dropsJoined(keep grid: List[List[f64]]) -> nothing := joinedRows(grid, grid[0])

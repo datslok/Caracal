@@ -22,13 +22,22 @@ twice() -> nothing :=
     return 1
     # message at 12: mismatched-types: `twice` returns nothing, but this is a whole number (1)
     return 2
-# One line giving an answer: not decided yet, so refused.
-# message at 32: mismatched-types: `start` returns nothing, but this is an f64 (12)
-# help: to drop what the call gives, put it on a line of its own below
+# One line's call may give an answer, dropped; not one worked out, and not one given back by `return`.
 start(fuel: f64) -> nothing := launch(fuel)
-# message at 35: mismatched-types: `made` returns nothing, but this is a T (3)
-# help: to drop what the call gives, put it on a line of its own below
 made[T](f: () -> T) -> nothing := f()
+# message at 32: mismatched-types: `added` returns nothing, but this is an f64 (16)
+added(fuel: f64) -> nothing := launch(fuel) + 1
+# message at 34: mismatched-types: `either` returns nothing, but this is an f64 (37)
+either(loud: bool) -> nothing := if loud then launch(1) else launch(2)
+# message at 31: mismatched-types: `pair` returns nothing, but this is a tuple (f64, f64) (20)
+pair(fuel: f64) -> nothing := (launch(fuel), fuel)
+# message at 30: wrong-argument-type: `launch` takes an f64 here, but this is a bool (4)
+wrong() -> nothing := launch(true)
+given(fuel: f64) -> nothing :=
+    # message at 12: mismatched-types: `given` returns nothing, but this is an f64 (12)
+    return launch(fuel)
+# message at 6: no-value: this call gives no value (10)
+w := start(1.5)
 # Its call gives no value.
 # message at 6: no-value: this call gives no value (7)
 x := greet()
