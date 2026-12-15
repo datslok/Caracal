@@ -303,6 +303,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] A test that looked for an ended program too soon waits for its end: `parallel-tests`
     - [ ] `tests.exe` gives its tests to 8 helpers, slowest first; failures in file order; timing tests alone at the end
         - [ ] A test that crashes or hangs costs its helper only; the rest of the run goes on
+        - [x] Their tests, written first: `test-helpers`
     - [ ] The Python tests 8 at once too, after the C++ ones
 - [ ] Lists, windows and `last`
     - [x] Ownership's open questions that lists needed; each other one stands at the step needing it (OWNERSHIP.md)
