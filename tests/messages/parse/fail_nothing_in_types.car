@@ -14,14 +14,10 @@ inList(xs: List[nothing]) := 1
 parameter(x: nothing) := 1
 # message at 23: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
 looked(f: f64 -> look nothing) := 1
-# A function's own first line: not decided yet.
-# message at 12: misplaced-nothing: a function that gives nothing has no `->` on its first line (7)
-# help: take out the `-> nothing`
+# A function's own first line may say it, but only by itself.
 greet() -> nothing := print(1)
-Shape := interface
-    # message at 19: misplaced-nothing: a function that gives nothing has no `->` on its first line (7)
-    # help: take out the `-> nothing`
-    draw(self) -> nothing
+lookedAt(xs: List[f64]) -> look nothing := print(xs)
+pair() -> (nothing, f64) := (1, 2.5)
 # message at 4: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
 x: nothing = 1
 # Not a value, nor a name.

@@ -1,0 +1,40 @@
+# `-> nothing` on a function's own first line is a promise: no `return` of a value (docs/design/functions.md).
+launch(fuel: f64) -> f64 :=
+    print(fuel)
+    return fuel - 1
+greet() -> nothing :=
+    print(42)
+    return 3
+listed() -> nothing :=
+    return []
+one() -> nothing := 3
+typed(x: f64) -> nothing := x
+untyped(x) -> nothing := 2 * x
+untyped(1.5)
+twice() -> nothing :=
+    return 1
+    return 2
+# One line giving an answer: not decided yet, so refused.
+start(fuel: f64) -> nothing := launch(fuel)
+made[T](f: () -> T) -> nothing := f()
+# Its call gives no value, and only the mistake above is told of a broken one.
+x := greet()
+print(greet())
+sum() -> f64 := greet()
+# An interface's line may say it too, and its operators give something.
+Drawable := interface
+    draw(self) -> nothing
+Deck := struct
+    cards: List[i64]
+    draw(self) -> i64 := self.cards[last]
+show(thing: Drawable) -> nothing := thing.draw()
+show(Deck([7, 12]))
+held(thing: Drawable) :=
+    y := thing.draw()
+Vec2 := struct
+    x: f64
+(a: Vec2) + (b: Vec2) -> nothing := print(a.x + b.x)
+z := Vec2(1) + Vec2(2)
+(a: Vec2) < (b: Vec2) -> nothing := print(a.x)
+# A function giving a function.
+giver() -> nothing -> f64 := 1

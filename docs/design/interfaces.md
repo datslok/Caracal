@@ -63,7 +63,7 @@ biggest[T: Ordered](a: T, b: T) :=
 **As built** (told to the user, Dec 8 2026):
 
 - **An interface is a parameter's type,** `show(shape: HasArea)` or `grow(mut shape: HasArea)`: one fast version per type. Two such parameters may be two types, a `Circle` and a `Square`. A field, a list or a return type of one waits.
-- **A method fits** with as many parameters as asked, each taking the type asked (an `f64` takes an `i64`) or any, and giving the type asked. One without `->` in the interface gives nothing. It may only look where the interface allows a change, or hands the value over (`keep`), never the other way ([parameters](parameters.md)). One giving a big value only to look at fits where `-> look` asks for it ([returned lists](returned-lists.md)).
+- **A method fits** with as many parameters as asked, each taking the type asked (an `f64` takes an `i64`) or any, and giving the type asked. One without `->` in the interface, or with `-> nothing`, gives nothing. It may only look where the interface allows a change, or hands the value over (`keep`), never the other way ([parameters](parameters.md)). One giving a big value only to look at fits where `-> look` asks for it ([returned lists](returned-lists.md)).
 - **Numbers, bools and tuples fit too,** by their built-in operators: an `i64` has `+` giving an `i64`, but its `/` gives an `f64`.
 - **An interface's line** has every type written and no default.
 

@@ -210,3 +210,110 @@ lent(same)
 [1.5, 2.5]
 )");
 }
+
+// `-> nothing` on a function's own first line, or left out: the same (the user's choice, Dec 16 2026).
+TEST(aFirstLineSaysNothing) {
+    CHECK_EQUAL(outputAtEveryLimit("nothingFirstLine", R"(greet() -> nothing :=
+    print(42)
+show(x: f64) -> nothing := print(x)
+early(n: i64) -> nothing :=
+    if n > 5 then return
+    print(n)
+both[T](a: T, b: T) -> nothing :=
+    print(a)
+    print(b)
+untyped(x) -> nothing := print(2 * x)
+pick(loud: bool) -> nothing := if loud then greet() else show(1.5)
+add(mut xs: List[f64], x: f64) -> nothing := xs.append(x)
+each(xs: List[f64], f: f64 -> nothing) -> nothing :=
+    for x in xs do f(x)
+Drawable := interface
+    draw(self) -> nothing
+Circle := struct
+    radius: f64
+    draw(self) := print(self.radius)
+Square := struct
+    side: f64
+    draw(self) -> nothing := print(self.side)
+drawn(thing: Drawable) -> nothing := thing.draw()
+greet()
+early(3)
+early(7)
+both(1, 2)
+untyped(4)
+pick(true)
+pick(false)
+xs := [0.5]
+add(xs, 2.5)
+each(xs, show)
+drawn(Circle(3.5))
+drawn(Square(4.5))
+)"),
+                R"(42
+3
+1
+2
+8
+42
+1.5
+0.5
+2.5
+3.5
+4.5
+)");
+}
+
+// A block with no `return` of a value gives nothing, so it calls itself with no type written; one line writes it.
+TEST(aFunctionGivingNothingCallsItself) {
+    CHECK_EQUAL(outputAtEveryLimit("nothingRecursion", R"(countdown(n: i64) :=
+    print(n)
+    if n > 1 then countdown(n - 1)
+untyped(n) :=
+    if n > 1 then
+        untyped(n - 1)
+    print(n)
+below(n: i64) :=
+    if n > 0 then below(n - 1)
+    if n == 0 then return
+    print(10 * n)
+even(n: i64) :=
+    print(n)
+    if n > 0 then odd(n - 1)
+odd(n: i64) :=
+    print(-n)
+    if n > 0 then even(n - 1)
+stepped(n: i64, by: i64 = 2) :=
+    print(n)
+    if n > 0 then stepped(n - by)
+down(n: i64) -> nothing := if n > 0 then down(n - 1) else print(n)
+Ship := struct
+    fuel: f64
+    burn(mut self) :=
+        self.fuel -= 1
+        if self.fuel > 0 then self.burn()
+countdown(2)
+untyped(2.5)
+below(2)
+even(2)
+stepped(2)
+down(5)
+ship := Ship(2.5)
+ship.burn()
+print(ship.fuel)
+)"),
+                R"(2
+1
+0.5
+1.5
+2.5
+10
+20
+2
+-1
+0
+2
+0
+0
+-0.5
+)");
+}

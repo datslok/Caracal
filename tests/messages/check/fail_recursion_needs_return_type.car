@@ -43,16 +43,13 @@ fact(n) :=
     # note at 28:7: n is an f64 in this copy, made by the call (9)
     return n * fact(n - 1)
 print(fact(5.0))
-# A function giving nothing gets the move hint too: its `return` says it gives nothing.
-# message at 1: recursion-needs-return-type: `countdown` calls itself before any `return` says what it gives, so write its return type after `->` (9)
-# note at 34:1: n is an i64 in this copy, made by the call (12)
-# help: write what it gives after `->`: countdown(n: i64) -> ... :=
-# help: or move the base case, with its `return` on line 32, above the call
+# A block with no `return` of a value gives nothing, so it needs no type; a single line may give anything.
 countdown(n) :=
     countdown(n - 1)
     if n == 0 then return
     print(n)
 countdown(3)
+down1(n: i64) := if n > 0 then down1(n - 1) else print(n)
 # A base case that is itself a mistake says nothing of the type: only the mistake is told.
 stepDown(n) :=
     # message at 27: unknown-name: `q` isn't defined (1)

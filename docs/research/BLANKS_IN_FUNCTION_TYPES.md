@@ -82,6 +82,25 @@ Checked Dec 15 2026 through a fetching agent. For a callback such as `addMesh(wo
 
 - **Kotlin and C++ drop a callback's answer but refuse an override's.** A callback is named by whoever passes it; a method is matched by its name alone, also by chance ([interfaces](../design/interfaces.md): a `Card` whose `draw()` draws from the deck).
 
+## 6. `-> nothing` on a function's own first line
+
+Dec 16 2026, from searches' summaries; each language below lets it be written or left out.
+
+- **Rust:** `fn greet() -> ()` is allowed, and Clippy's `unused_unit` calls it an "unneeded unit return type" ([source](https://rust.googlesource.com/rust-clippy/+/refs/heads/beta/clippy_lints/src/unused_unit.rs)).
+- **Kotlin:** `fun greet(): Unit { }` is allowed, and ktlint's `no-unit-return` ([rules](https://pinterest.github.io/ktlint/0.48.0/rules/standard)) and JetBrains' inspection ([page](https://jetbrains.com/help/inspectopedia/RedundantUnitReturnType.html)) take it out.
+- **Mojo:** "either omit the return type or declare `None`" ([functions](https://mojolang.org/docs/manual/functions)).
+- **Python's mypy:** a function with no types at all isn't checked, so `-> None` is written to have it checked ([mypy](https://mypy.readthedocs.io/en/stable/common_issues.html)).
+
+**Found in Caracal:** a function giving nothing that calls itself is refused, "write its return type after `->`", when no bare `return` stands above the call, and there is nothing it may write:
+
+```
+countdown(n: i64) :=
+    print(n)
+    if n > 1 then countdown(n - 1)
+```
+
+A block with no `return` of a value gives nothing (the user's rule, Dec 2 2026), which shows in the text before anything is checked, so this one needs no type. The one-line form, `down(n: i64) := if n > 0 then down(n - 1) else print(n)`, does need one.
+
 [rs-unit]: https://users.rust-lang.org/t/cannot-infer-type-for-option-t-when-passed-none/47308
 [sw-multi]: https://forums.swift.org/t/pitch-enable-multi-statement-closure-parameter-result-type-inference/52619
 [sw-12488]: https://bugs.swift.org/browse/SR-12488

@@ -45,6 +45,16 @@ help: fib(n: i64) -> i64 :=
 
 - **A one-line body is a value or one instruction:** `square(x) := x * x` gives a value; `fall(mut ball, dt) := ball.velocity.y -= 9.81 * dt` does something and gives nothing ([syntax](syntax.md), the user's choice, Dec 2 2026).
 - **`-> f64` is the return type.** One-liners usually leave it out; the compiler infers it. A body that is just one value may stand below the `:=`, without `return` ([lines](lines.md)).
+- **The user's choice, Dec 16 2026: `-> nothing` may be written on a first line, or left out,** as `-> f64` may; in an interface's line too:
+
+  ```
+  greet() -> nothing :=
+      print(42)
+      return 3            # error: `greet` returns nothing, but this is a whole number
+  ```
+
+  **Why:** it's a promise that is checked, and refusing it would be an exception beside `-> f64`. Rust, Kotlin, Python and Mojo allow both. Weighed: one way to write it only ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
+- **A block giving nothing may call itself with no type written** (the user's go, Dec 16 2026, following the rule below): with no `return` of a value in it, it gives nothing, whatever it calls. `countdown(n: i64) :=` with `print(n)` and `if n > 1 then countdown(n - 1)` below runs. One on a single line, `down(n: i64) := if n > 0 then down(n - 1) else print(n)`, writes `-> nothing`.
 - **Rule (the user's, Dec 2 2026): a block body's return type is worked out from its `return`s too,** so `-> T` is written only by choice or when the function calls itself. Every `return` gives the same type, a written number taking the type it meets; a clash names both lines, "`half` returns an i64 on line 3 but an f64 on line 4". A block with no `return` of a value gives nothing. **Why:** one rule for one-liners and blocks, and the only one that fits untyped parameters, where `twice(x)` gives an i64 for `twice(3)` and an f64 for `twice(2.5)`, so no one type could be written. C++'s `auto`, Nim and Julia work it out; Kotlin, Rust, Swift and Zig make a block write it ([research](../research/CHECKER.md)).
 - **`name(…) :=` always defines,** even with no parameters, so a definition is never mistaken for a call.
 - **A parameter's type may be left out,** as in Python:
