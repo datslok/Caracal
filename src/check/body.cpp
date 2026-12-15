@@ -1325,8 +1325,10 @@ void BodyChecker::checkValueUsed(std::uint32_t statement, const Operand& alone) 
         // A struct no one takes is still built, as its defaults may print.
         materialize(alone, alone.type);
     }
-    // A function's name, its brackets forgotten, has a message of its own.
-    if (value == parse::NodeKind::call || alone.kind == OperandKind::error || !isValue(alone)) {
+    // A choice of two calls giving nothing runs one, as a call does (docs/design/choices.md). A function's name, its
+    // brackets forgotten, has a message of its own.
+    if (value == parse::NodeKind::call || alone.kind == OperandKind::nothing || alone.kind == OperandKind::error ||
+        !isValue(alone)) {
         return;
     }
     const lex::TokenKind first = context.tokenKind(statement);

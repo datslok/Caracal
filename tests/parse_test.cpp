@@ -620,6 +620,21 @@ TEST(aForgottenThenOrDoIsReportedAndTakenAsWritten) {
     CHECK_EQUAL(result.messages, (Messages{"expected-then", "expected-do"}));
 }
 
+// A line starting with `if` picks a value only when an `else` follows its `then` outside brackets, before an `=`, a
+// `return` or the like; a function's body of one value may line its `else` up below.
+TEST(aLineWithThenIsABlockUnlessItPicksAValue) {
+    const std::string block = "(ifStatement a (block ";
+    CHECK_EQUAL(parsed("if a then x = if b then 1 else 2\n").tree, block + "(= x (choice b 1 2))))");
+    CHECK_EQUAL(parsed("f() :=\n    if a then return if b then 1 else 2\n    return 3\n").tree,
+                "(function f (parameters) (block " + block + "(returnValue (choice b 1 2)))) (returnValue 3)))");
+    CHECK_EQUAL(parsed("if a then f(if b then 1 else 2)\n").tree,
+                block + "(expressionStatement (call f (choice b 1 2)))))");
+    CHECK_EQUAL(parsed("if a then 1 else 2\n").tree, "(expressionStatement (choice a 1 2))");
+    CHECK_EQUAL(parsed("f() :=\n    if a then 1\n    else 2\n").tree, "(function f (parameters) (choice a 1 2))");
+    CHECK_EQUAL(parsed("if a then f()\nelse g()\n").tree,
+                block + "(expressionStatement (call f))) (elseClause (block (expressionStatement (call g)))))");
+}
+
 // Python's `:` reads as the word it stands for, so the program's shape is the same.
 TEST(anOldColonIsReportedAndReadAsTheWord) {
     const Parsed result =

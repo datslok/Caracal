@@ -105,10 +105,12 @@ void Lexer::joinLineAbove(std::uint32_t width, std::uint32_t lineStart) {
     }
 }
 
-// A long `if` line's rest is indented more than its block, so the two can't be mistaken (the user's rule).
+// A long `if` line's rest is indented more than its block, so the two can't be mistaken (the user's rule). A header
+// ends with `then`, `do`, a function's `:=`, or Python's `:`, which the parser reports.
 void Lexer::checkHeaderIndent(std::uint32_t blockWidth) {
-    const bool header =
-        result.tokens.size() >= 2 && (kindFromEnd(2) == TokenKind::colon || kindFromEnd(2) == TokenKind::colonEqual);
+    const TokenKind last = result.tokens.size() >= 2 ? kindFromEnd(2) : TokenKind::endOfLine;
+    const bool header = last == TokenKind::thenKeyword || last == TokenKind::doKeyword ||
+                        last == TokenKind::colonEqual || last == TokenKind::colon;
     if (!header || !statement.leastIndented || statement.leastIndented->width > blockWidth) {
         return;
     }

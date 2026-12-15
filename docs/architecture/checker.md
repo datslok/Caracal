@@ -21,7 +21,7 @@ The syntax tree into the checked program (`program.md`), after the parser (`comp
 | `empty_intervals.cpp` | Warnings for written intervals and ranges holding nothing |
 | `maths.cpp` | The built-in maths functions: their one list of names, each call checked, written arguments worked out; a struct or a `T` given to one goes to its method of that name (`ownMaths`) |
 | `print.cpp` | `print`'s values and its options |
-| `choices.cpp` | `if c then a else b`: what is emitted between its parts, the type its two values share |
+| `choices.cpp` | `if c then a else b`: what is emitted between its parts, the type its two values share; two calls giving nothing become an `if` and `else` (`ChoiceForm::nothing`), known once the first is checked |
 | `choice_branches.cpp` | One of lists, or of places with `mut`, as an `if` ([looks.md](looks.md)) |
 | `clamp.cpp` | `clamp(x, interval)`: one type for the number and the ends, an all-written one worked out |
 | `generics.cpp` | What each `T` is at a call ([generics.md](generics.md)) |

@@ -598,9 +598,10 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Decided: `attempt` opens the block `except` handles; `try` only marks a call (errors.md)
                 - [ ] Moved everywhere with the colons, ~1450 header lines and ~920 `x: mut` in ~245 files
                     - [x] The script, tested, run on nothing yet: `syntax-move-script`
-                    - [ ] The compiler takes `then`, `do`; `do`, `attempt` keywords; `if x:` told with its fix; script run
+                    - [x] The compiler takes `then`, `do`; `do`, `attempt` keywords; `if x:` told with its fix; script run
+                    - [x] Decided and built: two calls giving nothing give nothing, `if c then f() else g()` (choices.md)
                     - [ ] The compiler takes `mut x: T`, `keep x: T`, `mut self`; `x: mut T` told with its fix; script run
-                    - [ ] By hand: prose naming the old forms; `do` in the sheet's keywords; the check in the docs check
+                    - [ ] By hand: prose naming the old forms; the script's check in the docs check
                 - [ ] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
                 - [ ] In an interface, `add(mut self, keep xs: List[f64])`
             - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does; `->` needs a result now

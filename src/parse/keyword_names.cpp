@@ -73,8 +73,8 @@ bool Parser::failIfKeywordNamed() {
     return true;
 }
 
-// `test(x) := x` or `test(x) -> f64 := x`. Any `:` first means another line, as `if (x) -> f64 > 2: y := 3`; and
-// `return (x) -> f64` has no `:=` at all.
+// `test(x) := x` or `test(x) -> f64 := x`. A header's `then` or `do` first, or Python's `:`, means another line, as
+// `if (x) -> f64 > 2 then y := 3`; and `return (x) -> f64` has no `:=` at all.
 bool Parser::definesFunctionHere() const {
     std::uint32_t index = afterBlanks();
     if (kindAt(index) != lex::TokenKind::leftParen) {
@@ -82,8 +82,9 @@ bool Parser::definesFunctionHere() const {
     }
     index = afterBrackets(index);
     while (kindAt(index) != lex::TokenKind::colonEqual) {
-        if (kindAt(index) == lex::TokenKind::colon || kindAt(index) == lex::TokenKind::endOfLine ||
-            kindAt(index) == lex::TokenKind::endOfFile) {
+        const lex::TokenKind here = kindAt(index);
+        if (here == lex::TokenKind::colon || here == lex::TokenKind::thenKeyword || here == lex::TokenKind::doKeyword ||
+            here == lex::TokenKind::endOfLine || here == lex::TokenKind::endOfFile) {
             return false;
         }
         ++index;

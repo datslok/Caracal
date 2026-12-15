@@ -577,6 +577,8 @@ std::string BodyChecker::describeOperand(const Operand& operand) const {
         return isDecimal(operand.type) || isDecimal(context.program.types.shape(operand.type).element)
                    ? "a list of decimals"
                    : "a list of whole numbers";
+    case OperandKind::nothing:
+        return "nothing";
     default:
         return describe(operand.type);
     }

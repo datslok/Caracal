@@ -41,9 +41,9 @@ a12: u8 = if won then 1 else if n > 1 then 2 else -1
 a13 := if won then 2^63 else 0
 
 # Both sides give a value, or both give nothing (the user's choice): a value beside nothing is a mistake.
-# message at 1: mismatched-types: the values after `then` and `else` have one type, but these are nothing and a whole number (27)
+# message at 1: mismatched-types: the values after `then` and `else` have one type, but these are nothing and a whole number (2)
 if won then print(1) else 2
-# message at 1: mismatched-types: the values after `then` and `else` have one type, but these are a whole number and nothing (27)
+# message at 1: mismatched-types: the values after `then` and `else` have one type, but these are a whole number and nothing (2)
 if won then 2 else print(1)
 # Neither side may be something else than a value.
 # message at 20: not-a-value: `i64` is a type, not a value (3)
