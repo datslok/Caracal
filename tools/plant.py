@@ -40,14 +40,18 @@ class Plant:
     tests: tuple
     old: str
     new: str
+    # What the tests should show differently, written before the run: a plant nothing rests on looks missed
+    # (docs/MISTAKES.md).
+    expect: str
 
     # Tested by a Python test file, so nothing is built.
     def in_python(self):
         return self.tests[0].endswith(".py")
 
 
-# "file:" and "tests:" lines above the first "== name" are every plant's defaults; a plant may give its own. "--- old"
-# and "--- new" start its code, whole lines kept as written but for blank ones at the end.
+# "file:" and "tests:" lines above the first "== name" are every plant's defaults; a plant may give its own. Each
+# plant's own "expect:" says what should change. "--- old" and "--- new" start its code, whole lines kept as written
+# but for blank ones at the end.
 def parse_plants(text):
     defaults, sections = {}, []
     section, block = defaults, None
@@ -60,21 +64,23 @@ def parse_plants(text):
             block = section[line[4:]] = []
         elif block is not None:
             block.append(line)
-        elif colon and key in ("file", "tests"):
+        elif colon and key in ("file", "tests") or (colon and key == "expect" and sections):
             section[key] = value.strip()
+        elif colon and key == "expect":
+            raise PlantError(f"line {number}: 'expect:' goes under each plant's '== name', saying what it changes")
         elif line.strip() and not line.startswith("#"):
-            raise PlantError(f"line {number} is not 'file:', 'tests:', '== name' or a plant's code: {line!r}")
+            raise PlantError(f"line {number} is not 'file:', 'tests:', 'expect:', '== name' or code: {line!r}")
     if not sections:
         raise PlantError("no plants: each starts with '== name'")
     return [finished_plant({**defaults, **section}) for section in sections]
 
 
 def finished_plant(section):
-    missing = [key for key in ("name", "file", "tests", "old") if not section.get(key)]
+    missing = [key for key in ("name", "file", "tests", "expect", "old") if not section.get(key)]
     if missing or "new" not in section:
         raise PlantError(f"plant {section.get('name')!r} lacks {', '.join(missing or ['new'])}")
     return Plant(name=section["name"], file=section["file"], tests=tuple(section["tests"].split()),
-                 old=whole_lines(section["old"]), new=whole_lines(section["new"]))
+                 old=whole_lines(section["old"]), new=whole_lines(section["new"]), expect=section["expect"])
 
 
 def whole_lines(lines):
@@ -188,7 +194,7 @@ def run(root, plants, build, run_tests, added=()):
             word, details = verdict(plant, build, run_tests)
             write_source(root / plant.file, originals[plant.file])
             caught += word == "CAUGHT"
-            print(f"{word}: {plant.name}{details}", flush=True)
+            print(f"{word}: {plant.name}\n    expected: {plant.expect}{details}", flush=True)
     finally:
         restore(root)
     # A tests.exe still holding the last plant would fail the next run.

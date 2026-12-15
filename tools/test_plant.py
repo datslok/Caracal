@@ -204,7 +204,8 @@ class PythonTestTest(unittest.TestCase):
                 "    def test_one(self):\n"
                 "        self.assertEqual(tool.one(), 1)\n"
                 "unittest.main()\n", encoding="utf-8")
-            text = "file: tool.py\ntests: test_tool.py\n== two\nexpect: one() is 2\n--- old\n    return 1\n--- new\n    return 2\n"
+            text = ("file: tool.py\ntests: test_tool.py\n== two\nexpect: one() is 2\n"
+                    "--- old\n    return 1\n--- new\n    return 2\n")
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
                 code = plant.run(root, plant.parse_plants(text), self.fail, plant.test_runner(root, "debug"))

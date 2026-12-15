@@ -190,7 +190,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [x] The last position is `last`, not `end`, which is free as a name (intervals.md): `last-for-end`
 - [x] A mistake at count: plants and random programs refused in the background; a plant left in told: `plant-background-hooks`
     - [x] Tests: blocked in the background only, the hook reading the flag; the session start naming the file
-- [ ] A mistake at 3: each plant says what should change, `expect:`, or the plant tool refuses it: `plant-expect`
+- [x] A mistake at 3: each plant says what should change, `expect:`, or the plant tool refuses it: `plant-expect`
     - [x] Tests: read per plant, never as a default; missing refused; shown beside the verdict
 
 ### Next, in this order
