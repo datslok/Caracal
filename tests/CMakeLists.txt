@@ -1,7 +1,10 @@
 # What every test program shares: TEST and the checks, main and the progress bar (docs/architecture/testing.md).
 add_library(test_framework STATIC
     test.cpp
+    helpers.cpp
     progress.cpp
+    run_plan.cpp
+    test_result.cpp
     watchdog.cpp
 )
 target_include_directories(test_framework PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -95,6 +98,7 @@ add_executable(tests
     command_line_test.cpp
     version_test.cpp
     watchdog_test.cpp
+    test_helpers_test.cpp
     unicode_test.cpp
     nfc_test.cpp
     utf8_test.cpp

@@ -71,7 +71,7 @@ TEST(aHungRunThatUsedLlvmEndsAtItsLimit) {
     CHECK(bytesOf(outputPath).find("TIMED OUT thisOneHangsIfAsked after 1 s") != std::string::npos);
 }
 
-TEST(aWatchedTaskThatOverrunsIsReportedOnce) {
+TEST_ALONE(aWatchedTaskThatOverrunsIsReportedOnce) {
     Reports reports;
     test::Watchdog watchdog(50ms, reports.recorder());
     watchdog.watch("slow");
@@ -79,7 +79,7 @@ TEST(aWatchedTaskThatOverrunsIsReportedOnce) {
     CHECK_EQUAL(reports.taken(), (std::vector<std::string>{"slow"}));
 }
 
-TEST(aTaskThatFinishesInTimeIsNotReported) {
+TEST_ALONE(aTaskThatFinishesInTimeIsNotReported) {
     Reports reports;
     test::Watchdog watchdog(100ms, reports.recorder());
     watchdog.watch("quick");
@@ -89,7 +89,7 @@ TEST(aTaskThatFinishesInTimeIsNotReported) {
 }
 
 // Each test gets its whole limit: watching the next one restarts the clock.
-TEST(watchingAgainRestartsTheClock) {
+TEST_ALONE(watchingAgainRestartsTheClock) {
     Reports reports;
     test::Watchdog watchdog(200ms, reports.recorder());
     watchdog.watch("first");
@@ -101,7 +101,7 @@ TEST(watchingAgainRestartsTheClock) {
     CHECK_EQUAL(reports.taken(), (std::vector<std::string>{"second"}));
 }
 
-TEST(aWatchdogThatIsDestroyedStopsQuietly) {
+TEST_ALONE(aWatchdogThatIsDestroyedStopsQuietly) {
     Reports reports;
     {
         test::Watchdog watchdog(50ms, reports.recorder());

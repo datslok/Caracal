@@ -19,6 +19,7 @@ struct Test {
     TestFunction function;
     std::string_view file;
     int line;
+    bool alone = false; // runs beside no other test
 };
 
 // What one test run produced: a message per failed check, empty when it passed.
@@ -31,7 +32,7 @@ std::vector<Test>& allTests();
 
 // TEST makes one of these per test: a global whose constructor adds the test to allTests() before main runs.
 struct Registrar {
-    Registrar(std::string_view name, TestFunction function, std::string_view file, int line);
+    Registrar(const Test& test);
 };
 
 // Thrown by a failed REQUIRE to stop the current test; the runner catches it and goes on to the next.
@@ -123,10 +124,17 @@ bool checkEqual(const A& actual, const E& expected, std::string_view expression,
 
 } // namespace test
 
-#define TEST(name)                                                                                                     \
-    static void name();                                                                                                \
-    static ::test::Registrar name##Registrar{#name, name, __FILE__, __LINE__};                                         \
-    static void name()
+#define REGISTERED_TEST(testName, isAlone)                                                                             \
+    static void testName();                                                                                            \
+    static ::test::Registrar testName##Registrar{                                                                      \
+        {.name = #testName, .function = testName, .file = __FILE__, .line = __LINE__, .alone = isAlone}};              \
+    static void testName()
+
+#define TEST(name) REGISTERED_TEST(name, false)
+
+// For a test that sleeps and expects something to have happened meanwhile, or not: a busy machine could break it, so
+// it runs after the others, beside none.
+#define TEST_ALONE(name) REGISTERED_TEST(name, true)
 
 #define CHECK(condition) ::test::check(static_cast<bool>(condition), "CHECK(" #condition ")", __FILE__, __LINE__)
 

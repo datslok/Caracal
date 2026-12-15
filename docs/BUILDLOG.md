@@ -165,3 +165,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user found the suite slow: 147 s of C++ tests, one at a time on 16 threads. Split over 8 copies of `tests.exe` they take 28 s, over 12 23 s ([PARALLEL_TESTS.md](research/PARALLEL_TESTS.md)); the user chose 8 at once, timing tests alone at the end, one step at a time.
 - First step: `whatAProgramLeavesRunningEndsWithIt` failed side by side, 59 of 80 runs on a loaded machine. Closing a job only tells Windows to end its programs; the test looked at once. It and `theTimeoutStopsTheProgramAndAllItStarted` now wait up to 5 s, far less than the 30 s `ping` runs by itself: 80 of 80 passed.
 - Planted bugs caught: 2 of 2, a job that no longer ends what is left in it, and a timeout ending only the program.
+
+### `test-helpers` (Dec 15 2026)
+
+- `tests.exe` gives its tests to 8 copies of itself: 1181 C++ tests in 24 s, 147 before; debug 26 s. Three whole runs in release and two in debug all passed.
+- Copies, not threads: a crash then ends one copy, and the tests share a recorder, an environment variable and a watchdog that ends its whole process. Copies that stay, not one a test: starting a program is slow on Windows, and each copy compiles the runtime libraries once.
+- A crash prints `CRASHED`, not `FAILED`, as a crash is no catch for the plant tool (the user's rule, Dec 14 2026); a hang, which once stopped the whole run, now costs its own test.
+- Four watchdog tests run alone at the end; the cache tests that sleep can't fail on a slow machine, so they share.
+- One helper per second of work expected: 234 list, print and tuple tests take 9 s, one quick test 0.06 s.
+- A run killed halfway left none of its 9 processes behind.
+- A small `interference.car` for the suite, offered before, wasn't needed: the examples' test takes 5 s and starts first.
+- Planted bugs caught: 9 of 9.
