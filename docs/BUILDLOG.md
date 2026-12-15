@@ -189,3 +189,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user moved `abs`, `min` and `max` from phase 6 to phase 4, before the particle box: their `interference.car` had to work around the missing `abs`. `exp`, `log` and `tan` stay in phase 6.
 - Two questions had no roadmap line and got one: `min` and `max` with a `nan`, and of more than two numbers or a list.
+
+### `plan-caracal-fix` (Dec 15 2026)
+
+- The user's idea: a tool that moves old programs to a new Caracal. Split in two on paper: how code is written, where the messages' `sure` fixes are already the edits (`caracal fix`, phase 5), and what code means, which needs each program to say its version (`caracal migrate`).
+- The user put the steps with no phase under "Later and optional", beside the licence. No promise of compatibility before the first public release.

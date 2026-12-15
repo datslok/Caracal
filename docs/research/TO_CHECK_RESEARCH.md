@@ -90,3 +90,4 @@ Background only: no decision rests on these.
 | BLOCK_HEADERS.md's claims marked *(from memory)*: Elm's `if c then a else b` is an expression only; Mojo ends a block's line with Python's `:` (Dec 15 2026) | BLOCK_HEADERS.md |
 | CHOICE_OF_NOTHING.md's claim marked *(from memory)*: Rust's `if c { f() } else { g() }` and Kotlin's `= if (loud) println(1) else println(0)` compile as a function's body, giving nothing (Dec 15 2026) | CHOICE_OF_NOTHING.md; choices.md |
 | PARALLEL_TESTS.md's claim marked *(from memory)*: CTest starts one process per test (Dec 15 2026) | PARALLEL_TESTS.md, what others do |
+| LANGUAGE_VERSIONS.md's claims marked *(from memory)*: `go fix` rewrites old Go; Zig compiles its newest version only (Dec 15 2026) | LANGUAGE_VERSIONS.md, what others do |
