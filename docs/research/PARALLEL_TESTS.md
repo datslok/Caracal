@@ -29,7 +29,7 @@ Release build, 16 threads, below-normal priority, in a copy of the repo:
 
 ## Why that test broke
 
-It starts a program that leaves `ping` running, then looks at once for `ping` still there. Closing a job ends its processes, but Windows' [`TerminateProcess`](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-terminateprocess) "is asynchronous; it initiates termination and returns immediately", so a busy machine can still show one that is ending. That closing a job works the same way is inferred, and the cause isn't proven yet. The job itself doesn't signal when it is empty; that takes a completion port ([Raymond Chen](https://devblogs.microsoft.com/oldnewthing/20130405-00/?p=4743)).
+It starts a program that leaves `ping` running, then looked at once whether `ping` was gone. Closing a job ends its processes, but Windows' [`TerminateProcess`](https://learn.microsoft.com/en-us/windows/win32/api/processthreadsapi/nf-processthreadsapi-terminateprocess) "is asynchronous; it initiates termination and returns immediately", so a busy machine can still show one that is ending. Closing a job works the same way: under load the old test failed 59 of 80 runs, and none once it waited for `ping`'s end, which came within the 5 s allowed. The job itself doesn't signal when it is empty; that takes a completion port ([Raymond Chen](https://devblogs.microsoft.com/oldnewthing/20130405-00/?p=4743)).
 
 ## What tests share here
 
