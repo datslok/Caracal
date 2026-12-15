@@ -107,3 +107,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Asked by the user: is `try` opening a block and `try` marking a call inside it redundant? Read today: Swift (`do` and `try`, two words), Zig, Rust, Odin, Go (marks, no block), Mojo and Python (a block, no marks).
 - Offered Swift's `do`; the user proposed `attempt` or `watch`, and chose `attempt`. `try` now only marks a call, which also settled `try loadSettings(…)` alone on a line.
 - Not on the roadmap, offered: handling an error on its own line, as Zig's `catch` and Odin's `or_else`.
+
+### `syntax-move-script` (Dec 15 2026)
+
+- `tools/move_syntax.py` rewrites old block headers and `x: mut T` in Caracal only: `.car` files, Markdown's Caracal blocks, C++ string literals. 33 tests; planted bugs caught: 3 of 3.
+- A trial write, undone: 1866 lines in 213 files, every change read as right. My plan's count (~1450 + ~920) was a rough grep; lines with both count once here.
+- Found by the trial: `test.car:2:1` in C++ strings and `test: f64` read as headers, now ruled out by what follows each word. One `xs: keep mut List[f64]`, a message test, is left for the parameters step.
+- Found: a C++ line pushed past 120 columns by ` then` gets split by the format hook mid-word; the real run makes such lines raw strings by hand (one in the trial).
