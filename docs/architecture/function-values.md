@@ -8,7 +8,7 @@ How `integrate(x => k * x, 0, 1)` is read, checked and run. Decided in `docs/des
 
 - **`x => value`** is an `unnamedStart`, a `parameters` node holding the inputs, the value, then `unnamedFunction` at the `=>`. The `=>` waits on the expression's stack (`mapsTo`) until the value ends at a comma, a closing bracket or the line's end, so everything after it is the function's.
 - **A `(` starts one** if its `)` is followed by `=>`; the look stops at the next bracket, so no token is looked at by two.
-- **A type** (`parseType`) may be a function's: `f64 -> f64` is the `conversion` node that `->` makes anywhere, `()` before the `->` a `tuple` node with no parts. A `look` right after its `->` makes no node: the checker reads it from the token after the arrow. `nothing` after it is a `nothingType` node, and told anywhere else (`failNothing`). Nor does a `keep` before an input (`atKeptInput`), taken only in a function's type: its first `keep` looks ahead for the arrow, once a type.
+- **A type** (`parseType`) may be a function's: `f64 -> f64` is the `conversion` node that `->` makes anywhere, `()` before the `->` a `tuple` node with no parts. A `look` right after its `->` makes no node: the checker reads it from the token after the arrow. `nothing` after it, or after the `->` of a function's own first line, is a `nothingType` node, and told anywhere else (`failNothing`). On a first line it is `Type::nothing`, as no value, not nothing held. Nor does a `keep` before an input (`atKeptInput`), taken only in a function's type: its first `keep` looks ahead for the arrow, once a type.
 
 ## The value
 

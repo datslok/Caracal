@@ -150,6 +150,20 @@ std::vector<diagnostics::Help> recursionHelp(const Context& context, const CopyI
 
 } // namespace
 
+// Whether the body is a block with no `return` of a value, so its text says it gives nothing (the user's rule,
+// docs/design/functions.md). Asked once a copy, when it calls itself before any `return`.
+bool Context::blockGivesNothing(const FunctionInfo& info) const {
+    if (node(info.bodyBegin).kind != parse::NodeKind::blockStart) {
+        return false;
+    }
+    for (auto at = info.bodyBegin; at < info.nodes.end; ++at) {
+        if (node(at).kind == parse::NodeKind::returnValue) {
+            return false;
+        }
+    }
+    return true;
+}
+
 /*
  * A call of a function still open, so its return type is still to be worked out: it calls itself, directly or through
  * the functions paused above it (docs/design/functions.md). Told once for each caller and called function, when the

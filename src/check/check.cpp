@@ -882,6 +882,10 @@ void readSignature(Context& context, FunctionInfo& info) {
         info.returnTypeSpan = context.nodeSpan(shape.subtreeBegin(last - 1));
         const TypeRead read = typeAt(context, shape, last - 1);
         info.writtenReturnType = read ? *read : context.brokenTypes.make(read.error());
+        if (context.node(last - 1).kind == parse::NodeKind::nothingType) {
+            // No value, not nothing held as one.
+            info.writtenReturnType = Type::nothing;
+        }
     }
     for (auto node = static_cast<std::uint32_t>(info.nodes.begin); node < info.bodyBegin; ++node) {
         // An unnamed function in a default has inputs of its own.

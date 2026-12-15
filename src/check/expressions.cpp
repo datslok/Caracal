@@ -1798,6 +1798,9 @@ TypeRead BodyChecker::returnTypeOf(std::uint32_t called) {
         if (!settled.returnType) {
             settled.returnType = settled.returnGuess;
         }
+        if (!settled.returnType && context.blockGivesNothing(context.functions[copied.definition])) {
+            settled.returnType = Type::nothing;
+        }
         copied.returnType = settled.returnType;
         if (!copied.returnType) {
             return std::unexpected(holdRecursion(called));

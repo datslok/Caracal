@@ -12,6 +12,10 @@ void BodyChecker::returnValue(const Operand& returned) {
     statementReturns(true);
     Operand value = asValue(returned);
     const std::optional<Type> declared = info->returnWritten ? writtenReturn() : std::nullopt;
+    if (declared == Type::nothing) {
+        reportGivesNothing(value);
+        return;
+    }
     // `Stack()` waits for a return that says what it holds, as one given to a name waits for a later line.
     if (!info->returnWritten && value.kind == OperandKind::writtenTuple && hasNoType(value)) {
         value = returnedWaitingStruct(value);
@@ -86,6 +90,22 @@ void BodyChecker::returnValue(const Operand& returned) {
     emit({.op = Op::returnValue, .type = *returnType, .first = result.value});
 }
 
+// A value given back by a function whose first line says `-> nothing` (docs/design/functions.md).
+void BodyChecker::reportGivesNothing(const Operand& value) {
+    // A list with no type is still one too many.
+    if (!isEmptyList(value) && !isValue(value)) {
+        return;
+    }
+    std::vector<diagnostics::Help> help;
+    const auto functionNode = static_cast<std::uint32_t>(info->nodes.end - 1);
+    if (context.node(functionNode - 1).kind == parse::NodeKind::call) {
+        help.push_back({.text = "to drop what the call gives, put it on a line of its own below"});
+    }
+    context.report(diagnostics::Kind::mismatchedTypes, value.span,
+                   std::format("`{}` returns nothing, but this is {}", context.nameOf(*info), describeOperand(value)),
+                   std::move(help));
+}
+
 // A return whose value is a mistake, told: calls of the function, one of itself below too, meet that, not a missing
 // type, and tell nothing more.
 void BodyChecker::breakReturn(const ErrorCause& told) {
@@ -106,7 +126,10 @@ void BodyChecker::returnNothing(base::Span span) {
     const std::string_view name = context.nameOf(*info);
     const std::uint32_t line = context.lineOf(span.start);
     if (info->returnWritten) {
-        if (const std::optional<Type> written = writtenReturn()) {
+        const std::optional<Type> written = writtenReturn();
+        if (written == Type::nothing) {
+            emit({.op = Op::returnValue, .at = span.start});
+        } else if (written) {
             context.report(diagnostics::Kind::mismatchedTypes, span,
                            std::format("`{}` returns {}, so this `return` needs a value", name, describe(*written)));
         }

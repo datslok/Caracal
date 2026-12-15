@@ -1,0 +1,62 @@
+# `-> nothing` on a function's own first line is a promise: no `return` of a value (docs/design/functions.md).
+launch(fuel: f64) -> f64 :=
+    print(fuel)
+    return fuel - 1
+greet() -> nothing :=
+    print(42)
+    # message at 12: mismatched-types: `greet` returns nothing, but this is a whole number (1)
+    return 3
+listed() -> nothing :=
+    # message at 12: mismatched-types: `listed` returns nothing, but this is an empty list (2)
+    return []
+# message at 21: mismatched-types: `one` returns nothing, but this is a whole number (1)
+one() -> nothing := 3
+# message at 29: mismatched-types: `typed` returns nothing, but this is an f64 (1)
+typed(x: f64) -> nothing := x
+# message at 26: mismatched-types: `untyped` returns nothing, but this is an f64 (5)
+# note at 13:1: x is an f64 in this copy, made by the call (12)
+untyped(x) -> nothing := 2 * x
+untyped(1.5)
+twice() -> nothing :=
+    # message at 12: mismatched-types: `twice` returns nothing, but this is a whole number (1)
+    return 1
+    # message at 12: mismatched-types: `twice` returns nothing, but this is a whole number (1)
+    return 2
+# One line giving an answer: not decided yet, so refused.
+# message at 32: mismatched-types: `start` returns nothing, but this is an f64 (12)
+# help: to drop what the call gives, put it on a line of its own below
+start(fuel: f64) -> nothing := launch(fuel)
+# message at 35: mismatched-types: `made` returns nothing, but this is a T (3)
+# help: to drop what the call gives, put it on a line of its own below
+made[T](f: () -> T) -> nothing := f()
+# Its call gives no value.
+# message at 6: no-value: this call gives no value (7)
+x := greet()
+# message at 7: no-value: this call gives no value (7)
+print(greet())
+# message at 17: no-value: this call gives no value (7)
+sum() -> f64 := greet()
+# An interface's line may say it too, and an operator's, but for a comparison.
+Drawable := interface
+    draw(self) -> nothing
+Deck := struct
+    cards: List[i64]
+    draw(self) -> i64 := self.cards[last]
+show(thing: Drawable) -> nothing := thing.draw()
+# message at 6: doesnt-implement: a Deck doesn't implement `Drawable`: its `draw` gives an i64, not nothing (13)
+# help: `Drawable` asks for `draw(self) -> nothing`
+show(Deck([7, 12]))
+held(thing: Drawable) :=
+    # message at 10: no-value: this call gives no value (12)
+    y := thing.draw()
+Vec2 := struct
+    x: f64
+(a: Vec2) + (b: Vec2) -> nothing := print(a.x + b.x)
+# message at 6: no-value: this call gives no value (17)
+z := Vec2(1) + Vec2(2)
+# message at 11: operator-definition: `<` gives true or false, so its type is `-> bool`, or left out (1)
+# message at 37: no-value: this call gives no value (10)
+(a: Vec2) < (b: Vec2) -> nothing := print(a.x)
+# A function giving a function.
+# message at 12: not-built-yet: so far a function's type goes only after a parameter's name, as in `f: f64 -> f64` (14)
+giver() -> nothing -> f64 := 1

@@ -852,6 +852,7 @@ struct Context {
     void tellHeld(CopyMessage& held);
     // A copy's body ended: its recursion messages, each with the first line it should have (recursion.cpp).
     void reportRecursion(std::uint32_t copy);
+    bool blockGivesNothing(const FunctionInfo& info) const;
     // "an i64", and a built type by its name: "an Interval[f64]".
     std::string describe(program::Type type) const;
 
@@ -1251,6 +1252,7 @@ private:
     // returns.cpp: returns, and a return type worked out from them.
     void returnValue(const Operand& returned);
     void returnNothing(base::Span span);
+    void reportGivesNothing(const Operand& value);
     void noteReturnWord(base::Span span);
     void noteBaseCase(base::Span returnSpan);
     void breakReturn(const ErrorCause& told);

@@ -147,7 +147,7 @@ bool Parser::parseOperand(bool& callJustOpened) {
                  {{.text = "write the type's own name here"}});
             return false;
         case lex::TokenKind::nothingKeyword:
-            if (afterTypesArrow()) {
+            if (afterArrow()) {
                 take(NodeKind::nothingType);
                 return true;
             }
@@ -313,25 +313,20 @@ bool Parser::endsNoInputs() const {
            kindAt(current + 1) == lex::TokenKind::arrow;
 }
 
-// Right after the `->` inside a function's type, not the one before a function's own return type.
-bool Parser::afterTypesArrow() const {
-    return readingType && current != typeStart && kindAt(current - 1) == lex::TokenKind::arrow;
+// Right after the `->` of a function's type, or of its own first line.
+bool Parser::afterArrow() const {
+    return readingType && kindAt(current - 1) == lex::TokenKind::arrow;
 }
 
-// `nothing` anywhere but after a function type's `->` (docs/design/function-values.md).
+// `nothing` anywhere but after such a `->` (docs/design/function-values.md).
 void Parser::failNothing() {
-    if (readingType && current == typeStart && kindAt(current - 1) == lex::TokenKind::arrow) {
-        fail(diagnostics::Kind::misplacedNothing, "a function that gives nothing has no `->` on its first line",
-             {{.text = "take out the `-> nothing`"}});
-        return;
-    }
     if (readingType && current == typeStart && kindAt(current + 1) == lex::TokenKind::arrow) {
         fail(diagnostics::Kind::misplacedNothing, "a function with no inputs has `()` before its `->`",
              {{.text = "write `()`, as in `f: () -> f64`"}});
         return;
     }
     fail(diagnostics::Kind::misplacedNothing,
-         "`nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing`");
+         "`nothing` goes only right after a function's `->`, as in `f: f64 -> nothing`");
 }
 
 // A type, where a function's, `(f64, f64) -> f64`, may stand (docs/design/function-values.md).
