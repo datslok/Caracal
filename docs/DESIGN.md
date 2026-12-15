@@ -90,6 +90,7 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
 
 Those marked † come from an outside review of the roadmap, each researched at its own step (the user's choice, Dec 12 2026).
 
+- *`min` and `max`:* with a `nan`, whether the answer is `nan` or the other number; more than two numbers, `min(a, b, c)`, and a list, `min(xs)` ([maths](design/maths.md))
 - *Random numbers:* † which generator, the same seed every run or the clock's, one per thread or not, how a test fixes the seed
 - *Random numbers:* the bit operators (`& | ~ << >>`) and how exclusive or is written, as `^` is a power
 - *Benchmark:* a struct's fields in memory as written, or sorted to be smaller, decided with sizes and times

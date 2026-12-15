@@ -184,3 +184,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Each script writes to a file, not a pipe: a program it left running would hold a pipe open past the timeout.
 - The whole suite takes 35 s with nothing to build, where it took about 3 minutes before `test-helpers`; random programs add their own when needed.
 - Planted bugs caught: 6 of 6.
+
+### `abs-min-max-to-phase-4` (Dec 15 2026)
+
+- The user moved `abs`, `min` and `max` from phase 6 to phase 4, before the particle box: their `interference.car` had to work around the missing `abs`. `exp`, `log` and `tan` stay in phase 6.
+- Two questions had no roadmap line and got one: `min` and `max` with a `nan`, and of more than two numbers or a list.
