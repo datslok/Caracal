@@ -9,7 +9,7 @@
 | [design/syntax.md](design/syntax.md) | Syntax: symbols, indentation, definitions, brackets |
 | [design/lines.md](design/lines.md) | Long lines: brackets, an operator with an indent, long `if` lines, piecewise functions |
 | [design/function-values.md](design/function-values.md) | Functions as values: unnamed ones, `x => x^2`, and the variables they use |
-| [design/intervals.md](design/intervals.md) | Intervals and ranges: `..`, open ends, `by`, `in`, empty ones, their type; slices and `end` |
+| [design/intervals.md](design/intervals.md) | Intervals and ranges: `..`, open ends, `by`, `in`, empty ones, their type; slices and `last` |
 | [design/tuples.md](design/tuples.md) | Tuples: parts named or not, read, changed, compared, unpacked |
 | [design/functions.md](design/functions.md) | Functions: `:=`, any order, return types, untyped parameters |
 | [design/parameters.md](design/parameters.md) | Parameters: look, `mut`, `keep`, and the overlap rule |

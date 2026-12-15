@@ -77,10 +77,13 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
   - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
   - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
+- *`keep`:* on a small type, `keep x: f64`, which is copied anyway; and on a method's own value, `keep self` ([parameters](design/parameters.md))
 - *Slices:* whether an empty slice still checks its ends lie inside the array (`u[7 .. 6]` on five elements): Python never checks a slice's ends, Julia lets any empty one through *(from memory)* ([intervals](design/intervals.md))
 - *Slices:* a function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([memory](design/memory.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))
+- *Comparing and sorting:* whether `xs == ys` gives one true or false, or one per element as numpy's does; `xs > 0` too ([arrays](design/arrays.md))
 - *Comparing and sorting:* `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); lists and arrays alike
 - *Comparing and sorting:* the function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))
+- *Joining:* how two lists are joined, and a list of n equal values made, as `+` and `*` are maths: Python's `xs + ys` and `[0] * n` ([arrays](design/arrays.md))
 - **Functions as values** ([research](research/FUNCTION_VALUES.md), its last section), the rest of them, among them whether a function passed as a value keeps its defaults (C++ and Swift drop them); what is an error until then: [functions as values](design/function-values.md)
 
 ### Phase 4: after lists
@@ -89,6 +92,7 @@ Those marked † come from an outside review of the roadmap, each researched at 
 
 - *Random numbers:* † which generator, the same seed every run or the clock's, one per thread or not, how a test fixes the seed
 - *Random numbers:* the bit operators (`& | ~ << >>`) and how exclusive or is written, as `^` is a power
+- *Benchmark:* a struct's fields in memory as written, or sorted to be smaller, decided with sizes and times
 - *Threads:* † threads, parallel loops and tasks, before `shared`: whether its count must be safe between threads, which is slower, follows from them
 - *Threads:* the allocator with threads, decided with concurrency (the user's choice, Dec 12 2026; until then the allocator gets nothing beyond what lists need, heap.md): Zig's shared slots, mimalloc's per-thread heaps with a per-chunk list for other threads' frees (which the per-chunk lists leave room for), or snmalloc's messages ([research](research/ALLOCATOR.md))
 - *`weak`:* a "nothing" value ([names](design/names.md)), which a `weak` name needs once its object is gone
@@ -119,6 +123,8 @@ Those marked † come from an outside review of the roadmap, each researched at 
 ### Phase 6 and later
 
 - *Arrays:* the maths grid `d[i, j]`: its type's name, and whether it always prints as a table ([lists](design/lists.md), [printing](design/list-printing.md))
+- *Arrays:* a list given to a blank, `double[T: Numeric](x: T)`: per element, or whole as `T` ([arrays](design/arrays.md))
+- *Arrays:* large arrays of a fixed size: whether there are any, and if so moved or copied ([memory](design/memory.md))
 - *Arrays:* a decimal range by its number of points (numpy's `linspace`) ([research](research/NUMBER_RULES.md))
 - *Arrays:* a pipe, `data |> clip(0, 1) |> smooth(3)` meaning `smooth(clip(data, 0, 1), 3)`, for chains of plain functions: weighed once lists give real chains ([research](research/METHOD_CALL_SYNTAX.md))
 - *Arrays:* † the order `sum` adds an array in: left to right, in lanes of a fixed order (repeats exactly, but its last digits may differ from left to right's), or free

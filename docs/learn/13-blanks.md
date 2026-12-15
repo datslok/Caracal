@@ -132,4 +132,4 @@ made(greet)
 - Write `double[T: Adds](x: T) := x + x` and call it with `21`, `1.25` and `(3, 4)`. Which one fails, and why?
 - Delete the line `print(yesNo.total())`. What does the program print now?
 - Give `Pair` a method `biggest(self) where T: Ordered`, and call it on `Pair(3, 8)`.
-- Write `then[T, U](x: T, f: T -> U) := f(x)`. What is `U` in `then(3, x => x / 2)`?
+- Write `passTo[T, U](x: T, f: T -> U) := f(x)`. What is `U` in `passTo(3, x => x / 2)`?
