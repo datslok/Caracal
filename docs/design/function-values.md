@@ -51,6 +51,21 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
 
 - **The user's choice, Dec 11 2026: unnamed functions are checked after a call's other arguments,** so one may come before what settles its `T`: with `apply[T](f: T -> T, x: T) := f(x)`, `apply(x => x * 2, 3)` reads the `3` first, making `T` an `i64`, then checks `x => x * 2` with `x` an `i64`. Two unnamed functions each needing the other's `T`, as in `compose(x => f(x), y => g(y))` with nothing else saying what the types are, stay an error. **Why:** a function's parameters go in the order that reads best, `apply(f, x)`, and no caller hits a wall for it; Rust, TypeScript, Kotlin and C# do the same. Weighed: strictly left to right, as named arguments and defaults are, one plain rule and loosenable later, but then the parameters' order decides what callers may write ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
 
+- **The user's choice, Dec 15 2026: an unnamed function never says `keep` itself;** the type of the parameter taking it does:
+
+  ```
+  Curve := struct
+      points: List[f64]
+
+  build(f: keep List[f64] -> Curve) -> Curve :=
+      xs := [1.0, 2.0, 3.0]
+      return f(xs)          # xs is handed over to f
+
+  build(xs => Curve(xs))    # fine: f's type says keep
+  ```
+
+  With `f`'s type left out, `build(f)`, storing `xs` is an error saying to write that type, or to give a named function. **Why:** one place says it, `f`'s type, and the call stays easy to read. Weighed: `build(keep xs => Curve(xs))`, which works without a type on `f`, but looks as if `build` were handed a variable `xs`. Allowing it later breaks no program.
+
 **As built** (Claude's choices, Dec 8 2026, following the rules above):
 
 - **An input may have the name of a variable outside:** with `x := 100`, `integrate(x => x^2, 0, 1)` works, the function's `x` being its own, as a bound variable is on paper.

@@ -34,8 +34,83 @@ Parser::ParameterWords Parser::takeWordsBeforeName() {
     return words;
 }
 
-// `x: mut f64`, the form before Dec 15 2026: told, then read as if written before the name.
+// Whether the type starting at token `start` is a function's: an arrow outside brackets, before the parameter ends.
+bool Parser::isFunctionType(std::uint32_t start) const {
+    std::uint32_t depth = 0;
+    for (std::uint32_t token = start;; ++token) {
+        switch (kindAt(token)) {
+        case lex::TokenKind::leftParen:
+        case lex::TokenKind::leftSquare:
+            ++depth;
+            break;
+        case lex::TokenKind::rightParen:
+        case lex::TokenKind::rightSquare:
+            if (depth == 0) {
+                return false;
+            }
+            --depth;
+            break;
+        case lex::TokenKind::comma:
+        case lex::TokenKind::equal:
+            if (depth == 0) {
+                return false;
+            }
+            break;
+        case lex::TokenKind::arrow:
+            if (depth == 0) {
+                return true;
+            }
+            break;
+        case lex::TokenKind::endOfLine:
+        case lex::TokenKind::endOfFile:
+            return false;
+        default:
+            break;
+        }
+    }
+}
+
+// At a `keep` before an input of a function's type: `keep List[f64] -> i64`, `(keep List[f64], f64) -> i64`.
+bool Parser::atKeptInput() {
+    if (!readingType || kindAt(current + 1) != lex::TokenKind::name) {
+        return false;
+    }
+    const bool isInput = pending.empty()
+                             ? current == typeStart
+                             : pending.back().kind == Pending::Kind::paren && pending.back().token.value == typeStart;
+    if (!isInput) {
+        return false;
+    }
+    if (!typeIsFunctions) {
+        typeIsFunctions = isFunctionType(typeStart);
+    }
+    return *typeIsFunctions;
+}
+
+void Parser::failKeepInExpression() {
+    if (readingType) {
+        fail(diagnostics::Kind::misplacedKeep,
+             "in a type, `keep` goes right before an input of a function's, as in `f: (keep List[f64], f64) -> i64`");
+        return;
+    }
+    if (kindAt(current + 1) == lex::TokenKind::name && kindAt(current + 2) == lex::TokenKind::fatArrow) {
+        const std::string why = "an unnamed function never says `keep`: the type of the parameter taking it does";
+        fail(diagnostics::Kind::misplacedKeep, why + ", as in `f: keep List[f64] -> i64`");
+        return;
+    }
+    fail(diagnostics::Kind::expectedExpression, "expected an expression, such as a name or a number");
+}
+
+// `x: mut f64`, the form before Dec 15 2026: told, then read as if written before the name. In a function's type the
+// word is its input's, `f: keep List[f64] -> i64`, and stays.
 void Parser::takeWordsAfterColon(ParameterWords& words, lex::TokenIndex name) {
+    if (isFunctionType(current)) {
+        if (kind() == lex::TokenKind::mutKeyword) {
+            report(diagnostics::Kind::notBuiltYet, here(), "`mut` in a function's type isn't decided yet");
+            ++current;
+        }
+        return;
+    }
     ParameterWords after;
     while (isParameterWord(kind())) {
         if (words.of(kind()) || after.of(kind())) {

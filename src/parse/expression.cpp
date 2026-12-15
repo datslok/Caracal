@@ -163,6 +163,14 @@ bool Parser::parseOperand(bool& callJustOpened) {
             fail(diagnostics::Kind::misplacedMut,
                  "`mut` goes right after `:=` or `in`, as in `p := mut ps[3]` and `for p in mut ps`");
             return false;
+        case lex::TokenKind::keepKeyword:
+            // The checker reads it from the token before the input (docs/design/parameters.md).
+            if (atKeptInput()) {
+                ++current;
+                continue;
+            }
+            failKeepInExpression();
+            return false;
         case lex::TokenKind::lookKeyword:
             // Not `look := 3` or `print(look)`, a name that can't be one (failure's keyword help).
             if (kindAt(current + 1) != lex::TokenKind::name) {
@@ -280,6 +288,10 @@ bool Parser::parseBinary(Group group) {
     // A function's type may give a tuple, `f64 -> (f64, f64)`.
     const bool givesTuple = readingType && kind() == lex::TokenKind::leftParen;
     const bool secondLook = readingType && kind() == lex::TokenKind::lookKeyword;
+    if (group == Group::convert && readingType && kind() == lex::TokenKind::keepKeyword) {
+        failKeepInExpression();
+        return false;
+    }
     if (group == Group::convert && kind() != lex::TokenKind::name && !givesTuple && !secondLook) {
         fail(diagnostics::Kind::expectedName, "expected a type after `->`, as in `x -> f64`");
         return false;
@@ -296,6 +308,8 @@ bool Parser::endsNoInputs() const {
 // A type, where a function's, `(f64, f64) -> f64`, may stand (docs/design/function-values.md).
 bool Parser::parseType() {
     readingType = true;
+    typeStart = current;
+    typeIsFunctions = std::nullopt;
     const bool parsed = parseExpression();
     readingType = false;
     return parsed;

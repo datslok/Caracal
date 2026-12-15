@@ -216,6 +216,8 @@ struct Misfit {
     const FunctionInfo* asked;
     std::string why;
     std::string hint = "";
+    // A function keeping an input only lent to it: the inputs its type would have to say `keep` for.
+    std::vector<bool> keeps = {};
     // Only this kind lacks it, `Pair[List[i64]]` where a `Pair[f64]` fits, so it isn't told at an `implements` line.
     bool isOfKind = false;
 };
@@ -927,8 +929,19 @@ struct Context {
     std::string describeFunction(program::Type type) const;
     program::Type withSignature(program::Type function, program::Type signature);
     program::Type anyFunction(program::Type signature);
-    // Unnamed functions with other types put in, by the definition each is made from and the types it uses.
-    std::map<std::pair<std::uint32_t, std::vector<program::Type>>, program::Type> functionsMadeFrom = {};
+    // Unnamed functions with other types put in, or inputs kept, by the definition each is made from, the types it uses
+    // and which of its parameters it keeps.
+    struct UnnamedMade {
+        std::uint32_t origin;
+        std::vector<program::Type> types;
+        std::vector<bool> keeps;
+
+        auto operator<=>(const UnnamedMade&) const = default;
+    };
+    std::map<UnnamedMade, program::Type> functionsMadeFrom = {};
+    program::Type madeUnnamed(UnnamedMade wanted, program::Type signature);
+    program::Type keepingAs(program::Type function, program::Type signature);
+    bool isSameFunction(const program::BuiltType& from, const program::BuiltType& to) const;
     program::Type replacedInFunction(program::Type type, const std::vector<program::Type>& from,
                                      const std::vector<program::Type>& to);
     std::vector<program::Type> typesUsed(const FunctionInfo& unnamed) const;
@@ -1782,12 +1795,13 @@ private:
     Operand makeUnnamed(std::uint32_t start);
     void defineKept();
     void prepareCall(std::uint32_t node);
-    std::expected<void, ErrorCause> takeInputs(const Operand& value, const std::vector<program::Type>& inputs,
+    std::expected<void, ErrorCause> takeInputs(const Operand& value, const program::BuiltType& signature,
                                                std::size_t firstArgument);
+    void handOver(std::size_t argument, program::Type type, const std::string& to);
     Operand calledThrough(const Operand& value, std::size_t firstArgument);
     Fit mathsFit(program::Type function, const std::vector<program::Type>& inputs, Given& given) const;
-    Fit calledFit(const Operand& value, const std::vector<program::Type>& inputs, Given& given);
-    Fit calledWith(const Operand& value, const std::vector<program::Type>& inputs, Given& given);
+    Fit calledFit(const Operand& value, const program::BuiltType& wanted, Given& given);
+    Fit calledWith(const Operand& value, program::Type signature, Given& given);
     Fit signatureFit(const Operand& value, program::Type signature);
     Fit looksOnly(const Operand& value, program::Type signature);
     std::expected<void, ErrorCause> takenBySignature(const Operand& value, program::Type signature,

@@ -95,9 +95,16 @@ class ParameterTest(unittest.TestCase):
         self.assertEqual(car("f(x: mut = 3, xs: keep List[f64] = []) :=\n", PARAMETERS),
                          "f(mut x = 3, keep xs: List[f64] = []) :=\n")
 
-    def test_a_function_type_keeps_its_old_meaning(self):
-        self.assertEqual(car("apply(f: keep List[f64] -> i64) :=\n", PARAMETERS),
-                         "apply(keep f: List[f64] -> i64) :=\n")
+    # `f: keep List[f64] -> i64`: `f` keeps its list. `keep f: …` would keep `f` itself.
+    def test_a_function_type_s_keep_stays(self):
+        text = "apply(f: keep List[f64] -> i64, n: i64) :=\npair(f: keep List[(f64, f64)] -> i64) -> i64 :=\n"
+        moved, problems = move_syntax.move_text(text, "car", PARAMETERS)
+        self.assertEqual((moved, problems), (text, []))
+
+    def test_an_arrow_after_the_parameter_is_not_its_type_s(self):
+        self.assertEqual(car("size(xs: keep List[f64]) -> i64 :=\nuse(xs: keep List[f64], f: f64 -> f64) :=\n",
+                             PARAMETERS),
+                         "size(keep xs: List[f64]) -> i64 :=\nuse(keep xs: List[f64], f: f64 -> f64) :=\n")
 
     def test_a_loop_s_mut_and_a_field_s_type_stay(self):
         text = "for p in mut ps do\n    p.age += dt\nNode := struct\n    parent: weak Node\n"

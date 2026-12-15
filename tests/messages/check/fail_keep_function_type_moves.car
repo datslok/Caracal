@@ -1,0 +1,46 @@
+# What a function's type says is kept is handed over by the call, so it isn't used again (docs/design/parameters.md).
+Ship := struct
+    id: i64
+    points: List[f64]
+useAfter(f: keep List[f64] -> i64) -> i64 :=
+    xs := [1.5]
+    n := f(xs)
+    # message at 20: used-after-move: `xs` was kept by `f` on line 7, so it can't be used any more (2)
+    # help: to keep both, copy it on line 7: `xs.copy()`
+    # fix maybe: 7:14 (0) ".copy()"
+    return n + len(xs)
+inLoop(f: keep List[f64] -> i64) :=
+    xs := [1.5]
+    for i in 0 .. 2 do
+        # message at 17: used-after-move: `xs` was kept by `f` on line 12, in an earlier round of the loop (2)
+        # help: to keep both, copy it on line 12: `xs.copy()`
+        # fix maybe: 19 (0) ".copy()"
+        print(f(xs))
+twoUses(f: (keep List[f64], List[f64]) -> i64) -> i64 :=
+    xs := [1.5]
+    # message at 18: used-after-move: this reads `xs` after `xs` was kept by `f`, later on the same line (2)
+    # help: to keep both, copy it: `xs.copy()`
+    # fix maybe: 16 (0) ".copy()"
+    return f(xs, xs)
+otherOrder(f: (List[f64], keep List[f64]) -> i64) -> i64 :=
+    xs := [1.5]
+    # message at 14: used-after-move: this reads `xs` after `xs` was kept by `f`, later on the same line (2)
+    # help: to keep both, copy it: `xs.copy()`
+    # fix maybe: 20 (0) ".copy()"
+    return f(xs, xs)
+partAfter(f: keep List[f64] -> i64) -> i64 :=
+    ship := Ship(1, [1.5])
+    n := f(ship.points)
+    # message at 20: used-after-move: `ship.points` was kept by `f` on line 21, so it can't be used any more (11)
+    # help: to keep both, copy it on line 21: `ship.points.copy()`
+    # fix maybe: 21:23 (0) ".copy()"
+    return n + len(ship.points)
+# message at 58: used-after-move: `x` was kept by `f` on line 23, so it can't be used any more (1)
+# note at 26:25: f is a function keep List[f64] -> i64 and x is a List[f64] in this copy, made by the call (19)
+# help: to keep both, copy it on line 23: `x.copy()`
+# fix maybe: 52 (0) ".copy()"
+blank[T](f: keep T -> i64, keep x: T) -> i64 := f(x) + f(x)
+count(xs: List[f64]) -> i64 := len(xs)
+print(useAfter(count), twoUses((xs, ys) => len(ys)), otherOrder((xs, ys) => len(ys)), partAfter(count))
+print(blank(x => x, 2), blank(count, [1.5]))
+inLoop(count)

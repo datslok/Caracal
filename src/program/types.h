@@ -150,6 +150,13 @@ struct BuiltType {
     bool fieldsGiven = false;
     // A function's written type giving a look, `List[f64] -> look List[f64]` (docs/design/returned-lists.md).
     bool givesLook = false;
+    // Which of a written function type's inputs say `keep`, `keep List[f64] -> i64`: what is given is handed over
+    // (docs/design/parameters.md). Empty when none does.
+    std::vector<bool> keeps = {};
+
+    bool keepsInput(std::size_t input) const {
+        return input < keeps.size() && keeps[input];
+    }
 };
 
 /*
@@ -269,7 +276,8 @@ public:
             const bool bare = built.parts.size() == 1 && !isTuple(built.parts.front());
             std::string text = bare ? "" : "(";
             for (std::size_t part = 0; part < built.parts.size(); ++part) {
-                text += (part == 0 ? "" : ", ") + name(built.parts[part], partNames, tupleDepth);
+                text += part == 0 ? "" : ", ";
+                text += (built.keepsInput(part) ? "keep " : "") + name(built.parts[part], partNames, tupleDepth);
             }
             text += bare ? " -> " : ") -> ";
             return text + (built.givesLook ? "look " : "") + name(built.element, partNames, tupleDepth);
@@ -345,6 +353,9 @@ private:
             key.push_back(name.value);
         }
         key.push_back(shape.givesLook ? 1 : 0);
+        for (const bool keeps : shape.keeps) {
+            key.push_back(keeps ? 1 : 0);
+        }
         return key;
     }
 

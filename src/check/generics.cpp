@@ -578,7 +578,7 @@ std::optional<Type> BodyChecker::givenWith(const FunctionInfo& called, std::size
         return std::nullopt;
     }
     Given given;
-    fit = calledWith(value, inputs, given);
+    fit = calledWith(value, signature, given);
     if (!fit.fits()) {
         fit = fit.misfits.empty() ? fit : Fit{};
         return std::nullopt;

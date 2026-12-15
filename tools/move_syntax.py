@@ -18,8 +18,8 @@ OLD_MARK = "# old form"
 # A line ending in one of these, or the next starting with one, goes on (docs/design/lines.md).
 OPERATORS = ("+", "-", "*", "/", "%", "^", "=", "<", ">", "≤", "≥", "≠", "·", "×", ",", ".",
              "and", "or", "not", "in")
-PARAMETER = re.compile(r"(?<![\w.])([^\W\d]\w*)[ \t]*:[ \t]*(mut|keep)\b[ \t]*")
-LEFT_AFTER_COLON = re.compile(r"(?<![\w.])[^\W\d]\w*[ \t]*:[ \t]*(mut|keep)\b")
+PARAMETER = re.compile(r"(?<![\w.])([^\W\d]\w*)[ \t]*:[ \t]*(?P<word>mut|keep)\b[ \t]*")
+LEFT_AFTER_COLON = re.compile(r"(?<![\w.])[^\W\d]\w*[ \t]*:[ \t]*(?P<word>mut|keep)\b")
 CARACAL_FENCES = ("", "car")
 # A code block's fence, its language, and maybe more words: a lesson's ```car file=fib.car or ```car exit=101.
 FENCE = re.compile(r"^\s*```(\w*)(?:\s[^`]*)?$")
@@ -107,6 +107,24 @@ def move_header(lines, first, escaped_quotes, problems):
     return number + 1
 
 
+def keeps_input(code, match):
+    """Whether the word is a function type's own, as in `f: keep List[f64] -> i64`: an arrow in the same parameter."""
+    if match.group("word") != "keep":
+        return False
+    depth = 0
+    for column in range(match.end(), len(code)):
+        character = code[column]
+        if character in "([{":
+            depth += 1
+        elif character in ")]}":
+            depth -= 1
+        if depth < 0 or (depth == 0 and character in ",="):
+            return False
+        if depth == 0 and code.startswith("->", column):
+            return True
+    return False
+
+
 def move_parameters_in(line, number, escaped_quotes, problems):
     if OLD_MARK in line:
         return line
@@ -114,6 +132,8 @@ def move_parameters_in(line, number, escaped_quotes, problems):
     pieces = []
     last = 0
     for match in PARAMETER.finditer(code):
+        if keeps_input(code, match):
+            continue
         name, word = match.group(1), match.group(2)
         following = code[match.end():]
         typed = following != "" and following[0] not in ",)=#"
@@ -121,7 +141,7 @@ def move_parameters_in(line, number, escaped_quotes, problems):
         pieces.append(f"{word} {name}: " if typed else f"{word} {name}" + (" " if following[:1] == "=" else ""))
         last = match.end()
     moved = "".join(pieces) + code[last:]
-    if LEFT_AFTER_COLON.search(moved):
+    if any(not keeps_input(moved, match) for match in LEFT_AFTER_COLON.finditer(moved)):
         problems.append((number, "a parameter still has `mut` or `keep` after its colon"))
     return moved + line[len(code):]
 

@@ -151,10 +151,7 @@ bool Context::fitsExceptNames(Type from, Type to) const {
         return true;
     }
     if (program.types.isFunction(from) && program.types.isFunction(to)) {
-        // The same function, then taken as a written type: one value.
-        const program::BuiltType& one = program.types.shape(from);
-        const program::BuiltType& other = program.types.shape(to);
-        return one.definition == other.definition && one.parts == other.parts && one.element == Type::nothing;
+        return isSameFunction(program.types.shape(from), program.types.shape(to));
     }
     if (!program.types.isTuple(from) || !program.types.isTuple(to)) {
         return false;
