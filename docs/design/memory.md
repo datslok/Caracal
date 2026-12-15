@@ -95,7 +95,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
     - A variable still waiting for its type, looked at by a choice with no name, is settled as by a read. Inside another written list, `[if c then [1] else [2]]`, the choice settles alone, as a `List[i64]`.
 - **Moves and `.copy()` as built (Dec 12 2026, told to the user, not reviewed):** for lists in variables so far.
   - Used after its move (`used-after-move`), at the use: "`a` was moved to `b` on line 3, so it can't be used any more", with the fix `b := a.copy()`; in a loop, "…, in an earlier round of the loop". Moved in one branch, it can't be used after the `if` either; moved and then left by `break` or `return` is fine.
-  - `a, b := xs, xs` is that error too, at the second `xs`.
+  - `a, b := xs, xs` is that error too, at the second `xs`, and so is `a, b := grid, grid[0]`: "this reads `grid[0]` after `grid` was moved to `a`, later on the same line" (Dec 15 2026).
   - A list can't be moved while a loop runs over it, or while a look into it is used later (`looked-into`).
   - A waiting list is settled by its move or copy, as by a read; `b: List[f64] = a` settles `a := [1, 2]` as that type.
   - `.copy()` works on any list, `[1, 2].copy()` too; its room is a new list's, not the old one's. On a struct or tuple holding lists: below.

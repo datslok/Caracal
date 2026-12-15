@@ -212,3 +212,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found by comparing with an ordinary call: `join(row, row)`, one input kept and one looked at, read a list already emptied and printed 0 for its length, since `keep-stored`. Both kinds of call now share one loop (`valuesPassed`), which tells it in either order, also for a part, a look and a method's own value.
 - A `Pair[T]` keeping a `ThisType` is told at the call, as a pair of numbers is copied and fits.
 - Planted bugs caught: 7 of 7, after one that crashed the compiler was replaced and the test it lacked added.
+
+### `every-use-test` (Dec 15 2026)
+
+- Chosen by the user after `join(row, row)` read an emptied list, the fourth mistake of a rule not tried beside the others. Weighed: random programs with a planted mistake, which find mixes nobody thought of, but by luck, with every rule written into the generator.
+- 4790 cases, right or refused. The first run disagreed with its rulebook in three ways, all in `main`: a list handed over while the same call, or an inner one, read an element of it, `take(grid, grid[0])`; and `a, b := grid, grid[0]`, which printed freed memory, as did a struct and its field.
+- The cause: what a line still has to read was followed for variables and fields, not elements, and not at all for several names.
+- The rulebook was wrong once: a look can't be named again, `x := row`, as a message test already said.
+- `once` in `first, second := once, once` is now told as read later on the same line, as in a call.
+- Planted bugs caught: 4 of 4, the original one among them.

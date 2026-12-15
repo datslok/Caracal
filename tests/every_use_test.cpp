@@ -1,0 +1,569 @@
+#include "test.h"
+
+#include "table_cases.h"
+
+#include <algorithm>
+#include <array>
+#include <format>
+#include <map>
+#include <optional>
+#include <string>
+#include <vector>
+
+/*
+ * Every two uses of a list on one line (docs/architecture/testing.md): each pair of places, a variable, a field, an
+ * element or a look at one, used in every kind of line, is either refused with a message or gives the right answer.
+ * What is right comes from the rules below, written from docs/design/parameters.md and memory.md, not from the
+ * compiler.
+ */
+namespace {
+
+// What a line does with a place: reads it, takes it over, or changes it.
+enum class Use { look, keep, change };
+const std::array<Use, 3> everyUse = {Use::look, Use::keep, Use::change};
+
+// The types: a struct of two lists, a list, and a list of lists.
+enum class Sort { ship, list, grid };
+const std::array<Sort, 3> everySort = {Sort::ship, Sort::list, Sort::grid};
+
+struct Place {
+    std::string code;
+    Sort sort;
+    // Where it lies: the variable, then the field or the element.
+    std::vector<std::string> path;
+    // The line naming it before, for a look.
+    std::string named = "";
+    // A variable or its field can be moved out; an element or a look can't (memory.md).
+    bool mayMove = true;
+    // A look changes what it looks at only if it says `mut` (memory.md).
+    bool mayChange = true;
+    bool isLook = false;
+};
+
+const std::vector<Place> places = {
+    {.code = "ship", .sort = Sort::ship, .path = {"ship"}},
+    {.code = "ship.points", .sort = Sort::list, .path = {"ship", "points"}},
+    {.code = "ship.extra", .sort = Sort::list, .path = {"ship", "extra"}},
+    {.code = "seen",
+     .sort = Sort::list,
+     .path = {"ship", "points"},
+     .named = "seen := ship.points",
+     .mayMove = false,
+     .mayChange = false,
+     .isLook = true},
+    {.code = "other", .sort = Sort::list, .path = {"other"}},
+    {.code = "grid", .sort = Sort::grid, .path = {"grid"}},
+    {.code = "grid[0]", .sort = Sort::list, .path = {"grid", "0"}, .mayMove = false},
+    {.code = "grid[1]", .sort = Sort::list, .path = {"grid", "1"}, .mayMove = false},
+    {.code = "row",
+     .sort = Sort::list,
+     .path = {"grid", "0"},
+     .named = "row := grid[0]",
+     .mayMove = false,
+     .mayChange = false,
+     .isLook = true},
+    {.code = "open",
+     .sort = Sort::list,
+     .path = {"grid", "0"},
+     .named = "open := mut grid[0]",
+     .mayMove = false,
+     .isLook = true},
+};
+
+// Whether `whole` is the place or holds it.
+bool holds(const Place& whole, const Place& part) {
+    return whole.path.size() <= part.path.size() && std::equal(whole.path.begin(), whole.path.end(), part.path.begin());
+}
+
+bool overlap(const Place& a, const Place& b) {
+    return holds(a, b) || holds(b, a);
+}
+
+bool allowed(const Place& place, Use use) {
+    return use == Use::look || (use == Use::keep ? place.mayMove : place.mayChange);
+}
+
+// The variables' sizes, each list's different, so a wrong one shows.
+struct Sizes {
+    int points = 2;
+    int extra = 4;
+    int other = 3;
+    std::vector<int> rows = {5, 1};
+
+    int of(const Place& place) const {
+        switch (place.sort) {
+        case Sort::ship:
+            return points * 10 + extra;
+        case Sort::grid:
+            return static_cast<int>(rows.size()) * 100 + rows[0] * 10 + rows[1];
+        case Sort::list:
+            break;
+        }
+        if (place.path.front() == "other") {
+            return other;
+        }
+        return place.path.back() == "points"  ? points
+               : place.path.back() == "extra" ? extra
+               : place.path.back() == "0"     ? rows[0]
+                                              : rows[1];
+    }
+
+    // Every change adds one: to a ship's points, a list, or a row to a grid.
+    void change(const Place& place) {
+        if (place.sort == Sort::grid) {
+            rows.push_back(1);
+        } else if (place.sort == Sort::ship || place.path.back() == "points") {
+            ++points;
+        } else if (place.path.back() == "extra") {
+            ++extra;
+        } else if (place.path.front() == "other") {
+            ++other;
+        } else {
+            ++rows[place.path.back() == "0" ? 0 : 1];
+        }
+    }
+};
+
+std::string typeName(Sort sort) {
+    return sort == Sort::ship ? "Ship" : sort == Sort::list ? "List[f64]" : "List[List[f64]]";
+}
+
+std::string shortName(Sort sort) {
+    return sort == Sort::ship ? "Ship" : sort == Sort::list ? "List" : "Grid";
+}
+
+std::string sizeCode(Sort sort, const std::string& code) {
+    return std::format("size{}({})", shortName(sort), code);
+}
+
+std::string useName(Use use) {
+    return use == Use::look ? "Look" : use == Use::keep ? "Keep" : "Change";
+}
+
+std::string parameter(Use use, const std::string& name, Sort sort) {
+    const std::string word = use == Use::look ? "" : use == Use::keep ? "keep " : "mut ";
+    return std::format("{}{}: {}", word, name, typeName(sort));
+}
+
+// The line changing a parameter, one per parameter that is `mut`.
+std::string changeCode(Use use, const std::string& name, Sort sort) {
+    if (use != Use::change) {
+        return "";
+    }
+    return std::format("    {}{}.append({})\n", name, sort == Sort::ship ? ".points" : "",
+                       sort == Sort::grid ? "[0.5]" : "0.5");
+}
+
+// `takeLookKeepShipList`, a function of two parameters, or an interface's or a struct's method of that name.
+std::string twoName(Use first, Use second, Sort a, Sort b) {
+    return std::format("take{}{}{}{}", useName(first), useName(second), shortName(a), shortName(b));
+}
+
+std::string twoBody(Use first, Use second, Sort a, Sort b) {
+    return std::format("{}{}    return {} * 1000 + {}\n", changeCode(first, "a", a), changeCode(second, "b", b),
+                       sizeCode(a, "a"), sizeCode(b, "b"));
+}
+
+std::string oneName(Use use, Sort sort) {
+    return std::format("one{}{}", useName(use), shortName(sort));
+}
+
+std::string indented(const std::string& text) {
+    std::string moved;
+    for (std::size_t start = 0; start < text.size();) {
+        const std::size_t end = text.find('\n', start) + 1;
+        moved += "    " + text.substr(start, end - start);
+        start = end;
+    }
+    return moved;
+}
+
+template <typename Add>
+void forEachTwoSorts(Add add) {
+    for (const Sort a : everySort) {
+        for (const Sort b : everySort) {
+            add(a, b);
+        }
+    }
+}
+
+// What a table's cases call: functions of two places, an interface's methods, a ship's, or functions of one place.
+enum class Calls { two, interface, methods, one, nothing };
+
+std::string shipMethods() {
+    std::string text;
+    for (const Use self : {Use::look, Use::change}) {
+        for (const Use use : everyUse) {
+            for (const Sort sort : everySort) {
+                text += std::format("    with{}{}{}({}self, {}) -> i64 :=\n", useName(self), useName(use),
+                                    shortName(sort), self == Use::change ? "mut " : "", parameter(use, "b", sort));
+                text += self == Use::change ? "        self.points.append(0.5)\n" : "";
+                text += indented(changeCode(use, "b", sort));
+                text += std::format("        return sizeShip(self) * 1000 + {}\n", sizeCode(sort, "b"));
+            }
+        }
+    }
+    return text;
+}
+
+// `oneKeepList(keep a)`, and `outerKeepList(keep a, n)` for a call inside the line.
+std::string functionsOfOne() {
+    std::string text;
+    for (const Sort a : everySort) {
+        for (const Use use : everyUse) {
+            const std::string given = parameter(use, "a", a);
+            const std::string change = changeCode(use, "a", a);
+            text +=
+                std::format("{}({}) -> i64 :=\n{}    return {}\n", oneName(use, a), given, change, sizeCode(a, "a"));
+            text += std::format("outer{}{}({}, n: i64) -> i64 :=\n{}    return {} * 1000 + n\n", useName(use),
+                                shortName(a), given, change, sizeCode(a, "a"));
+        }
+    }
+    return text;
+}
+
+// Functions, or an interface of their first lines with a struct keeping what it hands over and one only looking at it.
+std::string functionsOfTwo(bool asInterface) {
+    std::string functions;
+    std::string asked = "Takes := interface\n";
+    std::string keeper = "Keeper := struct\n    implements Takes\n    n: i64\n";
+    std::string looker = "Looker := struct\n    implements Takes\n    n: i64\n";
+    const auto onlyLooks = [](Use use) { return use == Use::keep ? Use::look : use; };
+    forEachTwoSorts([&](Sort a, Sort b) {
+        for (const Use first : everyUse) {
+            for (const Use second : everyUse) {
+                const std::string name = twoName(first, second, a, b);
+                const std::string body = twoBody(first, second, a, b);
+                const std::string given = std::format("{}, {}", parameter(first, "a", a), parameter(second, "b", b));
+                const std::string looks =
+                    std::format("{}, {}", parameter(onlyLooks(first), "a", a), parameter(onlyLooks(second), "b", b));
+                functions += std::format("{}({}) -> i64 :=\n{}", name, given, body);
+                asked += std::format("    {}(self, {}) -> i64\n", name, given);
+                keeper += std::format("    {}(self, {}) -> i64 :=\n{}", name, given, indented(body));
+                looker += std::format("    {}(self, {}) -> i64 :=\n{}", name, looks, indented(body));
+            }
+        }
+    });
+    return asInterface ? asked + keeper + looker : functions;
+}
+
+std::string setup(Calls calls) {
+    std::string text = "Ship := struct\n    points: List[f64]\n    extra: List[f64]\n";
+    text += calls == Calls::methods ? shipMethods() : "";
+    text += R"(sizeShip(x: Ship) -> i64 := len(x.points) * 10 + len(x.extra)
+sizeList(x: List[f64]) -> i64 := len(x)
+sizeGrid(x: List[List[f64]]) -> i64 := len(x) * 100 + len(x[0]) * 10 + len(x[1])
+)";
+    switch (calls) {
+    case Calls::two:
+    case Calls::interface:
+        return text + functionsOfTwo(calls == Calls::interface);
+    case Calls::one:
+        return text + functionsOfOne();
+    case Calls::methods:
+        return text;
+    case Calls::nothing:
+        break;
+    }
+    forEachTwoSorts([&](Sort a, Sort b) {
+        text += std::format("Both{}{} := struct\n    a: {}\n    b: {}\n", shortName(a), shortName(b), typeName(a),
+                            typeName(b));
+    });
+    return text;
+}
+
+// The case: a function making the variables, then the line, then giving back `result` beside what the variables hold
+// after it, those not moved. `given` is what it takes, and it is called once with each of `calls`.
+Case cell(std::size_t id, const Place& a, const Place& b, const std::string& line, const std::string& result,
+          std::optional<int> answer, const Sizes& after, const std::vector<std::string>& moved,
+          const std::string& given = "", const std::vector<std::string>& calls = {""}) {
+    const auto uses = [&](const std::string& variable) {
+        return a.path.front() == variable || b.path.front() == variable;
+    };
+    std::string code = std::format("cell{}({}) :=\n", id, given);
+    std::string parts = result;
+    std::string shown = answer ? std::to_string(*answer) : "";
+    const auto add = [&](const Place& whole, const std::string& value) {
+        if (!uses(whole.code)) {
+            return;
+        }
+        code += std::format("    {} := {}\n", whole.code, value);
+        if (!std::ranges::contains(moved, whole.code)) {
+            parts += ", " + sizeCode(whole.sort, whole.code);
+            shown += ", " + std::to_string(after.of(whole));
+        }
+    };
+    add(places[0], "Ship([1.5, 2.5], [1.5, 2.5, 3.5, 4.5])");
+    add(places[4], "[1.5, 2.5, 3.5]");
+    add(places[5], "[[1.5, 2.5, 3.5, 4.5, 5.5], [6.5]]");
+    const auto name = [&](const Place& place) { code += place.named.empty() ? "" : "    " + place.named + "\n"; };
+    name(a);
+    if (a.code != b.code) {
+        name(b);
+    }
+    code += line.empty() ? "" : "    " + line + "\n";
+    // Always a tuple, so each call prints alike.
+    code += std::format("    return ({}, 0)\n", parts);
+    std::string called;
+    std::string printed;
+    for (const std::string& call : calls) {
+        called += std::format("{}cell{}({})", called.empty() ? "" : ", ", id, call);
+        printed += std::format("{}({}, 0)", printed.empty() ? "" : " ", shown);
+    }
+    code += std::format("print({})\n", called);
+    return {.code = code, .answer = answer ? Answer(printed) : std::nullopt};
+}
+
+// The variables moved, whole or in part.
+std::vector<std::string> movedBy(const Place& a, Use first, const Place& b, Use second) {
+    std::vector<std::string> moved;
+    if (first == Use::keep) {
+        moved.push_back(a.path.front());
+    }
+    if (second == Use::keep) {
+        moved.push_back(b.path.front());
+    }
+    return moved;
+}
+
+// Two arguments of one call: a place changed or handed over meets no other use of it (parameters.md).
+bool mayMeet(const Place& a, Use first, const Place& b, Use second) {
+    return allowed(a, first) && allowed(b, second) && (!overlap(a, b) || (first == Use::look && second == Use::look));
+}
+
+struct Called {
+    std::optional<int> answer;
+    Sizes after;
+};
+
+Called calledWith(const Place& a, Use first, const Place& b, Use second) {
+    Called called;
+    if (!mayMeet(a, first, b, second)) {
+        return called;
+    }
+    if (first == Use::change) {
+        called.after.change(a);
+    }
+    if (second == Use::change) {
+        called.after.change(b);
+    }
+    called.answer = called.after.of(a) * 1000 + called.after.of(b);
+    return called;
+}
+
+template <typename Add>
+void forEachPair(Add add) {
+    for (const Place& a : places) {
+        for (const Place& b : places) {
+            add(a, b);
+        }
+    }
+}
+
+template <typename Add>
+void forEachTwoUses(Add add) {
+    for (const Use first : everyUse) {
+        for (const Use second : everyUse) {
+            forEachPair([&](const Place& a, const Place& b) { add(a, first, b, second); });
+        }
+    }
+}
+
+// `outer(a, one(b))`: `a` is named first, then `b` used, then `a` (parameters.md). What was only to be read or kept may
+// not change in between; a list to change may, `xs.append(grow(xs))`, unless where it lies does.
+bool mayFollowNamed(const Place& a, Use first, const Place& b, Use second) {
+    if (!allowed(a, first) || !allowed(b, second)) {
+        return false;
+    }
+    if (second == Use::look || !overlap(a, b)) {
+        return true;
+    }
+    return second == Use::change && first == Use::change && !(b.sort == Sort::grid && a.sort == Sort::list);
+}
+
+// `one(b)` then `a`, on one line: read left to right, so `a` is what `b` left, unless it was handed over, or `a` is a
+// look at a row of a list whose size changed.
+bool mayFollowUsed(const Place& a, Use first, const Place& b, Use second) {
+    if (!allowed(a, first) || !allowed(b, second)) {
+        return false;
+    }
+    if (second == Use::look || !overlap(a, b)) {
+        return true;
+    }
+    return second == Use::change && !(b.sort == Sort::grid && a.isLook);
+}
+
+// An interface's method, called on one struct that keeps what it is handed and one that only looks.
+void checkInterface(Use first, const std::string& name) {
+    std::vector<Case> cases;
+    for (const Use second : everyUse) {
+        forEachPair([&](const Place& a, const Place& b) {
+            const Called called = calledWith(a, first, b, second);
+            const std::string call =
+                std::format("r := t.{}({}, {})", twoName(first, second, a.sort, b.sort), a.code, b.code);
+            cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after,
+                                 movedBy(a, first, b, second), "t: Takes", {"Keeper(1)", "Looker(1)"}));
+        });
+    }
+    checkEveryCase(name, setup(Calls::interface), cases);
+}
+
+} // namespace
+
+TEST(everyUseBesideAnotherInACall) {
+    std::vector<Case> cases;
+    forEachTwoUses([&](const Place& a, Use first, const Place& b, Use second) {
+        const Called called = calledWith(a, first, b, second);
+        const std::string call = std::format("r := {}({}, {})", twoName(first, second, a.sort, b.sort), a.code, b.code);
+        cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
+    });
+    checkEveryCase("every_use_call", setup(Calls::two), cases);
+}
+
+TEST(everyLookBesideAnotherUseInAnInterfacesMethod) {
+    checkInterface(Use::look, "every_use_interface_look");
+}
+
+TEST(everyKeepBesideAnotherUseInAnInterfacesMethod) {
+    checkInterface(Use::keep, "every_use_interface_keep");
+}
+
+TEST(everyChangeBesideAnotherUseInAnInterfacesMethod) {
+    checkInterface(Use::change, "every_use_interface_change");
+}
+
+// A function's type says look or keep; `mut` isn't decided yet (parameters.md).
+TEST(everyUseBesideAnotherThroughAFunctionsType) {
+    std::vector<Case> cases;
+    forEachTwoUses([&](const Place& a, Use first, const Place& b, Use second) {
+        if (first == Use::change || second == Use::change) {
+            return;
+        }
+        const Called called = calledWith(a, first, b, second);
+        const auto input = [](Use use, Sort sort) { return (use == Use::keep ? "keep " : "") + typeName(sort); };
+        const std::string given = std::format("f: ({}, {}) -> i64", input(first, a.sort), input(second, b.sort));
+        const std::string call = std::format("r := f({}, {})", a.code, b.code);
+        cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second),
+                             given,
+                             {twoName(first, second, a.sort, b.sort), twoName(Use::look, Use::look, a.sort, b.sort)}));
+    });
+    checkEveryCase("every_use_function_type", setup(Calls::two), cases);
+}
+
+TEST(everyUseBesideItsMethodsOwn) {
+    std::vector<Case> cases;
+    forEachTwoUses([&](const Place& a, Use first, const Place& b, Use second) {
+        if (a.sort != Sort::ship || first == Use::keep) {
+            return;
+        }
+        const Called called = calledWith(a, first, b, second);
+        const std::string call =
+            std::format("r := {}.with{}{}{}({})", a.code, useName(first), useName(second), shortName(b.sort), b.code);
+        cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
+    });
+    checkEveryCase("every_use_method", setup(Calls::methods), cases);
+}
+
+TEST(everyUseBeforeACallInsideTheLine) {
+    std::vector<Case> cases;
+    forEachTwoUses([&](const Place& a, Use first, const Place& b, Use second) {
+        Called called;
+        if (mayFollowNamed(a, first, b, second)) {
+            if (second == Use::change) {
+                called.after.change(b);
+            }
+            const int inner = called.after.of(b);
+            if (first == Use::change) {
+                called.after.change(a);
+            }
+            called.answer = called.after.of(a) * 1000 + inner;
+        }
+        const std::string call = std::format("r := outer{}{}({}, {}({}))", useName(first), shortName(a.sort), a.code,
+                                             oneName(second, b.sort), b.code);
+        cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
+    });
+    checkEveryCase("every_use_nested", setup(Calls::one), cases);
+}
+
+TEST(everyUseAfterACallOnTheLine) {
+    std::vector<Case> cases;
+    forEachTwoUses([&](const Place& a, Use first, const Place& b, Use second) {
+        Called called;
+        if (mayFollowUsed(a, first, b, second)) {
+            if (second == Use::change) {
+                called.after.change(b);
+            }
+            const int before = called.after.of(b);
+            if (first == Use::change) {
+                called.after.change(a);
+            }
+            called.answer = before * 1000 + called.after.of(a);
+        }
+        const std::string call =
+            std::format("r := {}({}) * 1000 + {}({})", oneName(second, b.sort), b.code, oneName(first, a.sort), a.code);
+        cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
+    });
+    checkEveryCase("every_use_after", setup(Calls::one), cases);
+}
+
+// Written in a tuple, a list, a struct or an assignment, both are moved (memory.md).
+TEST(everyTwoPlacesPutIntoOneValue) {
+    std::vector<Case> cases;
+    forEachPair([&](const Place& a, const Place& b) {
+        const Called called = calledWith(a, Use::keep, b, Use::keep);
+        const std::vector<std::string> moved = movedBy(a, Use::keep, b, Use::keep);
+        const auto add = [&](const std::string& line, const std::string& first, const std::string& second) {
+            cases.push_back(cell(cases.size(), a, b, line,
+                                 std::format("{} * 1000 + {}", sizeCode(a.sort, first), sizeCode(b.sort, second)),
+                                 called.answer, called.after, moved));
+        };
+        add(std::format("t := ({}, {})", a.code, b.code), "t[0]", "t[1]");
+        add(std::format("t := Both{}{}({}, {})", shortName(a.sort), shortName(b.sort), a.code, b.code), "t.a", "t.b");
+        if (a.sort == b.sort) {
+            add(std::format("t := [{}, {}]", a.code, b.code), "t[0]", "t[1]");
+        }
+        const auto empty = [](Sort sort) { return sort == Sort::ship ? "Ship([], [])" : "[]"; };
+        add(std::format("x: {} = {}\n    y: {} = {}\n    x, y = {}, {}", typeName(a.sort), empty(a.sort),
+                        typeName(b.sort), empty(b.sort), a.code, b.code),
+            "x", "y");
+    });
+    checkEveryCase("every_use_put", setup(Calls::nothing), cases);
+}
+
+// `x, y := a, b`: a whole variable moves, and naming a field or an element looks at it; a look can't be named again
+// (memory.md).
+TEST(everyTwoPlacesNamedOnOneLine) {
+    std::vector<Case> cases;
+    forEachPair([&](const Place& a, const Place& b) {
+        const auto use = [](const Place& place) {
+            return place.path.size() == 1 || place.isLook ? Use::keep : Use::look;
+        };
+        const Called called = calledWith(a, use(a), b, use(b));
+        cases.push_back(cell(cases.size(), a, b, std::format("x, y := {}, {}", a.code, b.code),
+                             std::format("{} * 1000 + {}", sizeCode(a.sort, "x"), sizeCode(b.sort, "y")), called.answer,
+                             called.after, movedBy(a, use(a), b, use(b))));
+    });
+    checkEveryCase("every_use_named", setup(Calls::nothing), cases);
+}
+
+// `one(if yes then a else b)`: only one is used, so they may meet, but kept, both count as moved (memory.md).
+TEST(everyTwoPlacesPickedByAnIf) {
+    std::vector<Case> cases;
+    for (const Use use : {Use::look, Use::keep}) {
+        forEachPair([&](const Place& a, const Place& b) {
+            if (a.sort != b.sort) {
+                return;
+            }
+            for (const bool first : {true, false}) {
+                const Sizes sizes;
+                const bool fine = allowed(a, use) && allowed(b, use);
+                const std::string call =
+                    std::format("r := {}(if {} then {} else {})", oneName(use, a.sort), first, a.code, b.code);
+                cases.push_back(cell(cases.size(), a, b, call, "r",
+                                     fine ? std::optional(sizes.of(first ? a : b)) : std::nullopt, sizes,
+                                     movedBy(a, use, b, use)));
+            }
+        });
+    }
+    checkEveryCase("every_use_picked", setup(Calls::one), cases);
+}

@@ -75,6 +75,7 @@ add_executable(tests
     function_type_blank_test.cpp
     whole_to_decimal_test.cpp
     struct_blank_test.cpp
+    table_cases.cpp
     struct_list_print_test.cpp
     struct_list_test.cpp
     struct_test.cpp
@@ -90,6 +91,7 @@ add_executable(tests
     build_helpers.cpp
     number_types_test.cpp
     every_type_test.cpp
+    every_use_test.cpp
     wrap_test.cpp
     decimal_powers_test.cpp
     maths_functions_test.cpp

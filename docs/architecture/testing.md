@@ -89,6 +89,16 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 - **What it doesn't cover:** edges (overflow, zero, `nan`), as its numbers are 5, -5 and 3; those have tests of their own.
 - **Cost:** operations × types², about 8 s in a debug build.
 
+## Every two uses on one line
+
+`tests/every_use_test.cpp` tries 4790 cases (the user's choice, Dec 15 2026, over random programs with a planted mistake): two places used on one line, each looked at, kept or changed. The places are a struct, its fields, a list, a list of lists, its rows, and looks at them; the lines are calls, an interface's and a struct's methods, calls through a function's type, a call inside another and after another, tuples, lists, structs, assignments, `x, y := a, b` and `if c then a else b`. Each must be refused with a message or print the right sizes, also of what the caller still has.
+
+- **The rulebook is the test's own,** as above. `tests/table_cases.h` checks both tables.
+- **A new rule or kind of line is added here in its own step:** a place to `places`, a use to `Use`, or a `TEST` for the line.
+- **Checked in rounds:** a use after a move is told only in a file with no other mistake, so the cases refused are taken out and the rest checked again, while one is left that should be refused.
+- **What it doesn't cover:** two uses on different lines, loops, recursion, `self` inside its own method, two elements told apart only by the run (`grid[i]`, `grid[j]`), and whether the message is the right one.
+- **Cost:** lines × uses² × places², about 31 s of tests in a debug build, shared by eight helpers; none over 7 s.
+
 ## Random programs
 
 `nice -n 10 python -I tools/random_programs.py [--build debug|release] [--first SEED] [--count N]` makes 1000 small programs that move, copy, swap, change and leave lists in odd mixes, runs each in Caracal on the checked heap and in Python, and compares what they print ([research](../research/RANDOM_PROGRAMS.md)). It is there for a list freed too early, twice or never.
