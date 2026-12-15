@@ -96,7 +96,7 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 - **It builds `caracal.exe` first** (the user's choice, Dec 13 2026, after an old one failed 135 of 1000 programs); 0.1 s when nothing changed, and no program runs after a failed build.
 - **New programs after each commit, the same ones for the same commit:** the first seed is the number of commits times the programs a run.
 - **A failure is cut down** (`smallest`): lines and blocks go while it still fails in the same way, then the rest is shown with both outputs, for the first three. It then becomes an ordinary test.
-- **Each line is written in both languages** (`random_lists.py`), so cutting one cuts it in both. A program Python refuses is the tool's own mistake and stops the run.
+- **Each line is written in both languages** (`random_lists.py`), so cutting one cuts it in both; a block's first line is written without its ending, and `block` adds each language's (`then`, `do` or Python's `:`). A program Python refuses is the tool's own mistake and stops the run.
 - **A new list feature adds its statements** to `random_lists.py` in its own step; a test checks that every kind is made.
 - **A first line that may be written two ways is written both** (`first_line`): each program tosses a coin per function, so `-> look` written and worked out each meet every statement; a test checks both are made.
 - **A statement behind an `if` may never run:** count how often it does, or plant a bug in what it is there for.
