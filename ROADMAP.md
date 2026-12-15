@@ -305,6 +305,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A test that crashes or hangs costs its helper only; the rest of the run goes on
         - [x] Their tests, written first; 147 s to 24: `test-helpers`
     - [ ] The Python tests 8 at once too, after the C++ ones
+        - [x] Their runner's tests, written first: `python-tests-at-once`
 - [ ] Lists, windows and `last`
     - [x] Ownership's open questions that lists needed; each other one stands at the step needing it (OWNERSHIP.md)
         - [x] Decided: memory freed after its last use, visible cleanup at the block's end (memory.md): `decide-cleanup-time`
