@@ -89,3 +89,4 @@ Background only: no decision rests on these.
 | Haskell, OCaml and Pascal's family put the condition first with `then`; C, Julia and Swift's `c ? a : b` put it first; Rust's and Swift's `if` gives a value itself (Dec 13 2026) | CONDITIONAL_VALUES.md, section 5 |
 | BLOCK_HEADERS.md's claims marked *(from memory)*: Elm's `if c then a else b` is an expression only; Mojo ends a block's line with Python's `:` (Dec 15 2026) | BLOCK_HEADERS.md |
 | CHOICE_OF_NOTHING.md's claim marked *(from memory)*: Rust's `if c { f() } else { g() }` and Kotlin's `= if (loud) println(1) else println(0)` compile as a function's body, giving nothing (Dec 15 2026) | CHOICE_OF_NOTHING.md; choices.md |
+| PARALLEL_TESTS.md's claim marked *(from memory)*: CTest starts one process per test (Dec 15 2026) | PARALLEL_TESTS.md, what others do |
