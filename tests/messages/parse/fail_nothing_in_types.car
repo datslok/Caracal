@@ -1,20 +1,40 @@
 # `nothing` goes only after the `->` of a function's type (docs/design/function-values.md).
+# message at 13: misplaced-nothing: a function with no inputs has `()` before its `->` (7)
+# help: write `()`, as in `f: () -> f64`
 noInputs(f: nothing -> f64) := 1
+# message at 19: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
 oneOfTwo(f: (f64, nothing) -> f64) := 1
+# message at 25: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
 inTuple(f: f64 -> (f64, nothing)) := 1
+# message at 23: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
 inBrackets(f: f64 -> (nothing)) := 1
+# message at 17: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
 inList(xs: List[nothing]) := 1
+# message at 14: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
 parameter(x: nothing) := 1
+# message at 23: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
 looked(f: f64 -> look nothing) := 1
-twice(f: f64 -> nothing -> f64) := 1
 # A function's own first line: not decided yet.
+# message at 12: misplaced-nothing: a function that gives nothing has no `->` on its first line (7)
+# help: take out the `-> nothing`
 greet() -> nothing := print(1)
 Shape := interface
+    # message at 19: misplaced-nothing: a function that gives nothing has no `->` on its first line (7)
+    # help: take out the `-> nothing`
     draw(self) -> nothing
+# message at 4: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
 x: nothing = 1
 # Not a value, nor a name.
+# message at 7: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
 print(nothing)
+# message at 6: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
 y := nothing
+# message at 1: expected-name: expected a name before `:=` (7)
+# help: `nothing` is a keyword, so it can't be a name
 nothing := 3
+# message at 11: expected-name: expected a type after `->`, as in `x -> f64` (7)
+# help: `nothing` is a keyword, so it can't be a name
 z := 2 -> nothing
+# message at 1: expected-name: expected a name before `(` (7)
+# help: `nothing` is a keyword, so it can't be a name
 nothing(a) := a

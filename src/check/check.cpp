@@ -327,6 +327,9 @@ TypeRead typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot
     if (context.node(typeRoot).kind == parse::NodeKind::thisType) {
         return context.thisType();
     }
+    if (context.node(typeRoot).kind == parse::NodeKind::nothingType) {
+        return context.program.types.nothingValue();
+    }
     const std::uint32_t begin = shape.subtreeBegin(typeRoot);
     const base::Span span = context.nodeSpan(begin);
     if (context.node(typeRoot).kind == parse::NodeKind::conversion) {
@@ -379,7 +382,8 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
     const lex::TokenIndex arrow = context.node(typeRoot).token;
     program::BuiltType built = {.kind = program::BuiltKind::signature,
                                 .givesLook = context.tokens.tokens[{.value = arrow.value + 1}].kind() ==
-                                             lex::TokenKind::lookKeyword};
+                                             lex::TokenKind::lookKeyword,
+                                .givesNoValue = context.node(typeRoot - 1).kind == parse::NodeKind::nothingType};
     roots.push_back(typeRoot - 1);
     std::optional<ErrorCause> broken;
     for (const std::uint32_t root : roots) {

@@ -11,7 +11,7 @@
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
 | `def test_x():` | `test "a ball speeds up as it falls"`, its body below | tests.md |
 
-**Keywords:** `if then elif else for in while do break continue return and or not true false const mut struct interface private use import from attempt try except raises test shared weak where last by keep look implements ThisType check`, all reserved now (names.md).
+**Keywords:** `if then elif else for in while do break continue return and or not true false const mut struct interface private use import from attempt try except raises test shared weak where last by keep look implements ThisType check nothing`, all reserved now (names.md).
 
 **Built in:** `print wrap len inf nan pi π Interval Range List Ordered sqrt sin cos floor round trunc clamp fastPower i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 bool`, so none can name a variable, a parameter or a function of yours.
 

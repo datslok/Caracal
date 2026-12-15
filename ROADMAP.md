@@ -620,10 +620,11 @@ The top open step is the next one; a change of order is made here first (the use
                     - [x] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
                     - [x] The parser and checker: the line keeps its `keep`; whether a method fits compares it
                     - [x] Repaired: `join(row, row)`, one input kept, read an emptied list; now an error
-            - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does: `nothing-in-function-types`
+            - [x] A function type giving nothing, as a keeping `addMesh(world, mesh)` does: `nothing-in-function-types`
                 - [x] Decided: `f: f64 -> nothing`, and `f: () -> nothing` for no inputs (function-values.md)
-                - [ ] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
-                - [ ] The lexer, parser and checker: the keyword, the type, a call through it giving no value
+                - [x] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
+                - [x] The lexer, parser and checker: the keyword, the type, a call through it giving no value
+            - [ ] The rest of `nothing` in types
                 - [ ] Decide: may a function giving a value be given where `nothing` is asked; refused until then
                 - [ ] Decide: `-> nothing` on a function's own first line, `greet() -> nothing :=`; refused until then
             - [ ] The random programs write it

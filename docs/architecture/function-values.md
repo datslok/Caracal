@@ -8,7 +8,7 @@ How `integrate(x => k * x, 0, 1)` is read, checked and run. Decided in `docs/des
 
 - **`x => value`** is an `unnamedStart`, a `parameters` node holding the inputs, the value, then `unnamedFunction` at the `=>`. The `=>` waits on the expression's stack (`mapsTo`) until the value ends at a comma, a closing bracket or the line's end, so everything after it is the function's.
 - **A `(` starts one** if its `)` is followed by `=>`; the look stops at the next bracket, so no token is looked at by two.
-- **A type** (`parseType`) may be a function's: `f64 -> f64` is the `conversion` node that `->` makes anywhere, `()` before the `->` a `tuple` node with no parts. A `look` right after its `->` makes no node: the checker reads it from the token after the arrow. Nor does a `keep` before an input (`atKeptInput`), taken only in a function's type: its first `keep` looks ahead for the arrow, once a type.
+- **A type** (`parseType`) may be a function's: `f64 -> f64` is the `conversion` node that `->` makes anywhere, `()` before the `->` a `tuple` node with no parts. A `look` right after its `->` makes no node: the checker reads it from the token after the arrow. `nothing` after it is a `nothingType` node, and told anywhere else (`failNothing`). Nor does a `keep` before an input (`atKeptInput`), taken only in a function's type: its first `keep` looks ahead for the arrow, once a type.
 
 ## The value
 
@@ -36,6 +36,7 @@ How `integrate(x => k * x, 0, 1)` is read, checked and run. Decided in `docs/des
 - **The function taking it is checked where it is written,** called or not ([interface-check.md](interface-check.md)), with a stand-in that is any function of that type (`anyFunction`).
 - **`-> look` is part of the type** (`BuiltType::givesLook`, read from the token after the arrow): the stand-in then says `returnsLook`, so its calls hold what [returned-lists.md](returned-lists.md) says. At the call, `signatureFit` refuses a function giving a look for a type without one (`looksOnly`); one giving a new list fits both. A function value given on fits by its type with the look set alike. `signatureLookChecked` tells a look with nothing to look at, and takes it out.
 - **`keep` before an input is part of the type too** (`BuiltType::keeps`, read from the token before the input). At a call through the value, `takeInputs` hands such an argument over (`handOver`): moved into a nameless variable, before the other arguments are read, so `f(xs, xs)` is told. A function that keeps it takes it from there; one that only looks leaves it to be freed after the call. `calledFit` refuses a function keeping what its type only lends.
+- **`-> nothing` is part of the type** (`BuiltType::givesNoValue`, set at a `nothingType` node), its element `BuiltKind::nothing`. A call through the value then gives no value (`Operand::givesNoValue`), so `x := f()` is told, where one giving a `T` that is nothing gives nothing held. The two fit each other: `signatureFit` sets the mark alike.
 - **An unnamed function keeps what its type says** (`keepingAs`): a definition of its own, made once (`madeUnnamed`), as its body then owns that input. `isSameFunction` says the two are one value, so nothing is converted.
 
 ## The warning

@@ -514,21 +514,28 @@ Operand BodyChecker::calledThrough(const Operand& value, std::size_t firstArgume
         }
     }
     std::optional<Type> gives;
+    bool givesNoValue = false;
     if (called.element != Type::nothing) {
         const program::BuiltType signature = context.program.types.shape(called.element);
         if (const std::expected<void, ErrorCause> taken = takeInputs(value, signature, firstArgument); !taken) {
             return Operand::broken(taken.error(), value.span);
         }
         gives = signature.element;
+        givesNoValue = signature.givesNoValue;
     }
     if (called.definition >= firstMathsDefinition) {
         return {.kind = OperandKind::maths,
                 .span = value.span,
                 .id = called.definition - firstMathsDefinition,
-                .gives = gives};
+                .gives = gives,
+                .givesNoValue = givesNoValue};
     }
     const FunctionInfo& function = context.functions[called.definition];
-    Operand callee = {.kind = OperandKind::function, .span = value.span, .id = called.definition, .gives = gives};
+    Operand callee = {.kind = OperandKind::function,
+                      .span = value.span,
+                      .id = called.definition,
+                      .gives = gives,
+                      .givesNoValue = givesNoValue};
     const std::size_t count = operands.size() - firstArgument;
     if (function.isUnnamed) {
         callee.kind = OperandKind::method;
@@ -662,6 +669,7 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
         const std::vector<bool> keeps = had.keeps;
         had.givesLook = wanted.givesLook;
         had.keeps = wanted.keeps;
+        had.givesNoValue = wanted.givesNoValue;
         if (context.program.types.intern(std::move(had)) == signature) {
             // One that only looks fits where `keep` is asked (the user's choice, docs/design/parameters.md), not the
             // other way round.

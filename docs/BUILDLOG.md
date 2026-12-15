@@ -221,3 +221,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The rulebook was wrong once: a look can't be named again, `x := row`, as a message test already said.
 - `once` in `first, second := once, once` is now told as read later on the same line, as in a call.
 - Planted bugs caught: 4 of 4, the original one among them.
+
+### `nothing-in-function-types` (Dec 15 2026)
+
+- `f: f64 -> nothing`, a function that gives nothing back; `()` stays for no inputs. The user first read `() -> nothing` as "becomes nothing", and weighed dropping the arrow for a word or the call's shape before keeping it.
+- Most was there: a `T` could already be nothing. What differs is a call's result, held for a `T` and no value for a written `nothing`, so `x := f()` is an error as `x := greet()` is.
+- A `T` that is nothing and a written `nothing` meet in one copy, `around(f: () -> T, after: () -> nothing)`. First thought of as two types of nothing, then as a mark on the function's type, as `look` is: working out a `T` needed no change.
+- `nothing` was a variable's name in six test files, renamed.
+- Planted bugs caught: 5 of 5.

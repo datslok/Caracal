@@ -29,6 +29,34 @@ print(area(x => x^2, 0, 3), decimals = 2)
 
 Several inputs go in brackets: `(x, y) => x + y`.
 
+## A function that gives nothing back
+
+Some functions do something instead of giving an answer. `show` prints a number and its double, and that is all:
+
+```car
+show(x: f64) := print(x, 2 * x)
+
+each(xs: List[f64], f: f64 -> nothing) :=
+    for x in xs do f(x)
+
+twice(f: () -> nothing) :=
+    f()
+    f()
+
+each([1.0, 2.5], show)
+twice(() => print(42))
+```
+
+```output
+1.0 2.0
+2.5 5.0
+42
+42
+```
+
+- **The arrow reads "gives back",** so `f64 -> nothing` takes a decimal and gives nothing back.
+- **`()`** means no inputs, as in the call `f()`. So `() -> nothing` takes nothing and gives nothing back; it can still print.
+
 ## It keeps what it was made with
 
 An unnamed function can use your variables. Predict what this prints:
