@@ -131,3 +131,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Fixes became simpler: `mut ` or `keep ` goes before the name whether a type is written or not, where `: mut` and `mut ` were two cases.
 - Asked for while there, as the word now comes first: `mut x := 3` (Rust's habit) is told that a variable can always change, with a sure fix; `keep` on a field, once read in silence or told about small values, that a field always keeps what it is given.
 - A fix that promises one message fewer can't move `mut` beside `keep`, where it would be told again: there it is only ever taken out.
+- Planted bugs caught: 6 of 6; a seventh read past the tokens and crashed, so it was replaced.
