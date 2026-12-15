@@ -266,10 +266,12 @@ void BodyChecker::notePartInLooks(const ListPlace& part, FlowEvent::Kind kind, b
 // What the line has named and not used yet, as `xs` in `print(xs, [xs])`, is used after the move.
 void BodyChecker::noteStillRead(const ListPlace& moved) {
     for (const Operand& waiting : operands) {
-        if (!isListVariable(waiting) && !isListPart(waiting)) {
+        // An element too, `grid[0]`, which goes with its list.
+        const std::optional<ListPlace> found = holdsList(waiting) ? placeOfList(waiting) : std::nullopt;
+        if (!found) {
             continue;
         }
-        const ListPlace place = placeOfList(waiting).value();
+        const ListPlace& place = *found;
         if (mayHold(place, moved) || mayHold(moved, place)) {
             flowEvents.push_back({.at = nextInstruction(),
                                   .kind = FlowEvent::Kind::uses,
