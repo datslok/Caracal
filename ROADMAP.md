@@ -625,6 +625,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [ ] Decide: may a function change a variable it captured, and how the overlap rule sees it
         - [ ] Decide: what holds a function that owns a list it captured: moved or copied (memory.md)
     - [ ] Every "isn't built yet" the compiler says read one by one: each on a step here, or asked about
+- [x] An example of the phase's features, `examples/planets.car`: structs, lists, `mut`, `keep`, looks, blanks: `planets-example`
 - [ ] Random numbers: the generator, its seed, fixing it in a test; researched, then decided (the user's choice, Dec 12 2026)
     - [ ] Decide first: the bit operators, `& | ~ << >>`, and exclusive or, which generators are made of
 - [ ] The milestone: the particle box in `examples/`, the leak report empty (heap.md)

@@ -1,0 +1,79 @@
+# A small solar system: every body pulls on every other, and Kepler's law comes out by itself.
+# Astronomers' units: distances in AU (Earth to Sun), time in years, masses in Suns. Then G = 4π².
+
+const G := 4 * π^2
+
+Vec2 := struct
+    x: f64
+    y: f64
+    length(self) := sqrt(self.x^2 + self.y^2)
+
+(a: Vec2) + (b: Vec2) := Vec2(a.x + b.x, a.y + b.y)
+(a: Vec2) - (b: Vec2) := Vec2(a.x - b.x, a.y - b.y)
+(v: Vec2) * (k: f64) := Vec2(v.x * k, v.y * k)
+
+Body := struct
+    mass: f64
+    position: Vec2
+    velocity: Vec2
+    laps: List[f64] = []                  # the time of each finished lap
+    check mass > 0
+
+    move(mut self, dt: f64, time: f64) :=
+        before := self.position.y
+        self.position += self.velocity * dt
+        if before < 0 and self.position.y >= 0 then self.laps.append(time)
+
+# Newton's law: equal and opposite, so both bodies change.
+pull(mut a: Body, mut b: Body, dt: f64) :=
+    gap := b.position - a.position
+    push := gap * (G * dt / gap.length()^3)
+    a.velocity += push * b.mass
+    b.velocity -= push * a.mass
+
+System := struct
+    bodies: List[Body] = []
+    time: f64 = 0.0
+
+    # The system keeps the body it is given, so nothing is copied.
+    add(mut self, keep body: Body) := self.bodies.append(body)
+
+    step(mut self, dt: f64) :=
+        n := len(self.bodies)
+        for i in 0 ..< n do
+            for j in i + 1 ..< n do
+                pull(self.bodies[i], self.bodies[j], dt)
+        self.time += dt
+        for body in mut self.bodies do
+            body.move(dt, self.time)
+
+# A planet starting on the x-axis, at the speed that keeps it on a circle.
+planet(mass: f64, distance: f64) := Body(mass, Vec2(distance, 0), Vec2(0, sqrt(G / distance)))
+
+# The thing in a list that scores highest: a look at it where it lies, not a copy.
+most[T](things: List[T], score: T -> f64) -> look T :=
+    best := 0
+    for i in 1 ..< len(things) do
+        if score(things[i]) > score(things[best]) then best = i
+    return things[best]
+
+system := System()
+system.add(Body(1, Vec2(0, 0), Vec2(0, 0)))       # the Sun
+distances := [0.387, 0.723, 1.0, 1.524, 5.203]    # Mercury, Venus, Earth, Mars, Jupiter
+masses := [1.7e-7, 2.4e-6, 3.0e-6, 3.2e-7, 9.5e-4]
+for i in 0 ..< len(distances) do
+    system.add(planet(masses[i], distances[i]))
+
+while system.time < 12 do
+    system.step(0.0005)
+
+# Each planet's distance, the length of its year as it flew it, and as Kepler says: T² = a³.
+# Jupiter comes in a little early: at a thousandth of the Sun's mass, it makes the Sun itself move.
+table := []
+for i in 0 ..< len(distances) do
+    year := system.bodies[i + 1].laps[0]
+    table.append([distances[i], year, sqrt(distances[i]^3)])
+print(table, decimals = 2, aligned = true)
+
+fastest := most(system.bodies, b => b.velocity.length())
+print(fastest.mass, len(fastest.laps))            # Mercury, and its laps in 12 years
