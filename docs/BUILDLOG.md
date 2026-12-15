@@ -159,3 +159,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `interference.car`: a wave packet through one slit, the other, then both, 3.2 s once built. Probability stays 1 to 12 decimals, time run backwards gives the start back to 1.4e-13, and the two slits mirror each other exactly. A comment saying what each kind of row holds was added, from their README.
 - Their Python checkers stayed out: interference's needs NumPy and SciPy, and so wasn't run; membrane's passed.
 - What they work around was on the roadmap already: `abs` (phase 6), complex numbers, a list of n equal values (phase 4).
+
+### `parallel-tests` (Dec 15 2026)
+
+- The user found the suite slow: 147 s of C++ tests, one at a time on 16 threads. Split over 8 copies of `tests.exe` they take 28 s, over 12 23 s ([PARALLEL_TESTS.md](research/PARALLEL_TESTS.md)); the user chose 8 at once, timing tests alone at the end, one step at a time.
+- First step: `whatAProgramLeavesRunningEndsWithIt` failed side by side, 59 of 80 runs on a loaded machine. Closing a job only tells Windows to end its programs; the test looked at once. It and `theTimeoutStopsTheProgramAndAllItStarted` now wait up to 5 s, far less than the 30 s `ping` runs by itself: 80 of 80 passed.
+- Planted bugs caught: 2 of 2, a job that no longer ends what is left in it, and a timeout ending only the program.

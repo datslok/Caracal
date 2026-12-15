@@ -111,6 +111,7 @@
 | [research/CHOICE_OF_NOTHING.md](research/CHOICE_OF_NOTHING.md) | An `if`/`else` whose sides give nothing, as a function's body: Rust, F#, Kotlin, Scala, Swift |
 | [research/BOOLEANS.md](research/BOOLEANS.md) | True and false: the type's name and values in eight languages, printing, `i1` and `i8` in LLVM |
 | [research/EVERY_TYPE_TEST.md](research/EVERY_TYPE_TEST.md) | Testing every operation on every type: Go's generator, Swift's templates, Csmith |
+| [research/PARALLEL_TESTS.md](research/PARALLEL_TESTS.md) | Running the tests several at once: measured here, gtest-parallel, lit, CTest and nextest, what our tests share |
 | [research/RANDOM_PROGRAMS.md](research/RANDOM_PROGRAMS.md) | Random programs compared with another language's: Csmith, YARPGen, Rustlantis, Dafny's and Wasmtime's runs before a merge |
 | [research/MATHS_FUNCTIONS.md](research/MATHS_FUNCTIONS.md) | Maths functions: rounding ties, decimals to whole numbers, `sqrt` of negatives, `sin` and `cos` correctly rounded and measured, `clamp`, the fast power, imports |
 | [research/NUMBER_TABLES.md](research/NUMBER_TABLES.md) | Numbers in tables: digits after the dot, lined-up columns, how other languages spell both |

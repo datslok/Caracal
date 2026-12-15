@@ -42,6 +42,26 @@ std::vector<std::uint32_t> childrenOf(std::uint32_t processId) {
     return children;
 }
 
+// Far less than the 30 s the tests' ping would run by itself, so one the job let live is still seen.
+constexpr DWORD endingMilliseconds = 5000;
+
+// Whether all the given process started ends soon. Waited for, not looked at once: closing a job only tells Windows to
+// end its processes, and on a busy machine they can still be listed a moment later.
+bool childrenEnd(std::uint32_t processId) {
+    for (const std::uint32_t child : childrenOf(processId)) {
+        HANDLE process = OpenProcess(SYNCHRONIZE, FALSE, child);
+        if (process == nullptr) {
+            continue; // ended since it was listed
+        }
+        const DWORD waited = WaitForSingleObject(process, endingMilliseconds);
+        CloseHandle(process);
+        if (waited != WAIT_OBJECT_0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 } // namespace
 
 TEST(aProgramsExitCodeIsPassedOnWhole) {
@@ -58,7 +78,7 @@ TEST(theTimeoutStopsTheProgramAndAllItStarted) {
     driver::ProgramEnding ending = runCommand(L"ping -n 30 127.0.0.1 > nul", 1000);
     CHECK(ending.timedOut);
     CHECK(ending.processId != 0);
-    CHECK(childrenOf(ending.processId).empty());
+    CHECK(childrenEnd(ending.processId));
 }
 
 // cmd starts ping in the background and ends at once: the job's closing must end ping too.
@@ -66,7 +86,7 @@ TEST(whatAProgramLeavesRunningEndsWithIt) {
     driver::ProgramEnding ending = runCommand(L"start /b ping -n 30 127.0.0.1 > nul");
     CHECK(!ending.timedOut);
     CHECK_EQUAL(ending.exitCode, 0);
-    CHECK(childrenOf(ending.processId).empty());
+    CHECK(childrenEnd(ending.processId));
 }
 
 // Ordinary handles, not inheritable ones: runProgram passes on copies of its own.
