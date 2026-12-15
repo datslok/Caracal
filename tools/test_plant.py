@@ -16,6 +16,7 @@ file: a.cpp
 tests: adds
 
 == wrong sign
+expect: adds sees a difference, not a sum
 --- old
     return a + b;
 --- new
@@ -24,6 +25,7 @@ tests: adds
 == another file
 file: b.cpp
 tests: subtracts twice
+expect: nothing builds
 --- old
 x
 --- new
@@ -36,6 +38,7 @@ class ParseTest(unittest.TestCase):
     def test_a_plant_takes_the_files_defaults_or_its_own(self):
         first, second = plant.parse_plants(PLANTS)
         self.assertEqual((first.name, first.file, first.tests), ("wrong sign", "a.cpp", ("adds",)))
+        self.assertEqual((first.expect, second.expect), ("adds sees a difference, not a sum", "nothing builds"))
         self.assertEqual((first.old, first.new), ("    return a + b;\n", "    return a - b;\n"))
         self.assertEqual((second.file, second.tests), ("b.cpp", ("subtracts", "twice")))
         self.assertEqual((second.old, second.new), ("x\n", ""))
@@ -43,7 +46,9 @@ class ParseTest(unittest.TestCase):
     def test_what_is_missing_or_unknown_is_an_error(self):
         for text in ["", "colour: red\n", "--- old\nx\n", "file: a\n== no tests\n--- old\nx\n--- new\n",
                      "tests: a\n== no file\n--- old\nx\n--- new\n", "file: a\ntests: a\n== no old\n--- new\nx\n",
-                     "file: a\ntests: a\n== no new\n--- old\nx\n"]:
+                     "file: a\ntests: a\n== no new\n--- old\nx\n",
+                     "file: a\ntests: a\n== no expect\n--- old\nx\n--- new\n",
+                     "file: a\ntests: a\nexpect: one for all\n== it\nexpect: x\n--- old\nx\n--- new\n"]:
             with self.subTest(text=text), self.assertRaises(plant.PlantError):
                 plant.parse_plants(text)
 
@@ -105,7 +110,7 @@ class RunTest(unittest.TestCase):
         return (0, "") if words in (("adds",), ("blind",)) else (1, "no test matches")
 
     def run_plants(self, new, tests="adds", old="    return a + b;", added=()):
-        text = f"file: a.cpp\ntests: {tests}\n== it\n--- old\n{old}\n--- new\n{new}\n"
+        text = f"file: a.cpp\ntests: {tests}\n== it\nexpect: adds fails\n--- old\n{old}\n--- new\n{new}\n"
         output = io.StringIO()
         with contextlib.redirect_stdout(output):
             code = plant.run(self.root, plant.parse_plants(text), self.build, self.run_tests, added)
@@ -128,6 +133,7 @@ class RunTest(unittest.TestCase):
         code, output = self.run_plants("    return a - b;", tests="blind")
         self.assertEqual(code, 1)
         self.assertIn("MISSED: it", output)
+        self.assertIn("expected: adds fails", output)
         self.check_restored()
 
     def test_a_plant_that_does_not_build_or_crashes_is_not_caught(self):
@@ -198,7 +204,7 @@ class PythonTestTest(unittest.TestCase):
                 "    def test_one(self):\n"
                 "        self.assertEqual(tool.one(), 1)\n"
                 "unittest.main()\n", encoding="utf-8")
-            text = "file: tool.py\ntests: test_tool.py\n== two\n--- old\n    return 1\n--- new\n    return 2\n"
+            text = "file: tool.py\ntests: test_tool.py\n== two\nexpect: one() is 2\n--- old\n    return 1\n--- new\n    return 2\n"
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
                 code = plant.run(root, plant.parse_plants(text), self.fail, plant.test_runner(root, "debug"))
