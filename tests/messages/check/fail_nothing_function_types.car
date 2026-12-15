@@ -12,20 +12,33 @@ each(x => square(x))
 given(f: f64 -> f64) := each(f)
 double := x => x * 2
 each(double)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => x * 2` works out a value and does nothing with it (10)
 each(x => x * 2)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => x` works out a value and does nothing with it (6)
 each(x => x)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => 2` works out a value and does nothing with it (6)
 each(x => 2)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => square(x) + 1` works out a value and does nothing with it (18)
 each(x => square(x) + 1)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => (square(x), x)` works out a value and does nothing with it (19)
 each(x => (square(x), x))
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => if x > 0 then square(x) else 0` works out a value and does nothing with it (35)
 each(x => if x > 0 then square(x) else 0)
 run[T](x: T, f: T -> nothing) := f(x)
+# message at 8: wrong-argument-type: `f` is a function i64 -> nothing, but `n => n + 1` works out a value and does nothing with it (10)
 run(3, n => n + 1)
 # Nor may it keep what is only lent to it, or take other inputs.
 taken(keep xs: List[f64]) -> List[f64] := xs
 lend(f: List[f64] -> nothing) := f([1.5])
+# message at 6: wrong-argument-type: `f` is a function List[f64] -> nothing, but `taken` keeps `xs`, which is only lent to it (5)
+# help: to hand it over, write `f: keep List[f64] -> nothing`
 lend(taken)
+# message at 6: wrong-argument-type: `f` is a function List[f64] -> nothing, but `square` takes an f64 for `x`, not a List[f64] (6)
 lend(square)
+# message at 42: wrong-argument-type: `f` is a function List[f64] -> nothing, but `f` keeps what is only lent to it (1)
+# help: to hand it over, write `f: keep List[f64] -> nothing`
 lentOn(f: keep List[f64] -> i64) := lend(f)
+# message at 32: wrong-argument-type: `f` is a function f64 -> nothing, but this is a function i64 -> i64 (1)
 wrongOn(f: i64 -> i64) := each(f)
 # The other way round.
 # message at 9: wrong-argument-type: `f` is a function f64 -> f64, but `show` gives nothing, not an f64 (4)

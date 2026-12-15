@@ -151,6 +151,8 @@ each([4.5], x => launch(x + 1))
 double := x => x * 2
 each([4.5], double)
 typed(launch)
+k := 10.0
+typed(x => launch(k * x))
 run(8, untyped)
 either(true, launch)
 )"),
@@ -160,6 +162,8 @@ either(true, launch)
 5.5
 5.5
 4.5
+55.0
+540.0
 8
 7.5
 )");
@@ -176,7 +180,7 @@ grown(keep xs: List[f64]) -> List[f64] :=
     xs.append(9.5)
     print(len(xs))
     return xs
-look(f: List[f64] -> nothing) :=
+view(f: List[f64] -> nothing) :=
     xs := [1.5, 2.5]
     for i in 0 ..< 2 do f(xs)
     print(xs)
@@ -184,11 +188,11 @@ hand(f: keep List[f64] -> nothing) :=
     for i in 0 ..< 2 do
         xs := [1.5, 2.5]
         f(xs)
-lent(f: List[f64] -> look List[f64]) := look(f)
-look(copied)
-look(same)
-look(curve)
-look(xs => copied(xs))
+lent(f: List[f64] -> look List[f64]) := view(f)
+view(copied)
+view(same)
+view(curve)
+view(xs => copied(xs))
 hand(grown)
 hand(same)
 hand(copied)

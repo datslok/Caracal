@@ -170,7 +170,7 @@ bool Context::isSameFunction(const program::BuiltType& from, const program::Buil
     }
     const program::BuiltType& had = program.types.shape(from.element);
     const program::BuiltType& wanted = program.types.shape(to.element);
-    return had.parts == wanted.parts && had.element == wanted.element;
+    return had.parts == wanted.parts && (had.element == wanted.element || wanted.givesNoValue);
 }
 
 // The one made from `origin` with these types and kept inputs, made once, taken as `signature`.
@@ -670,6 +670,8 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
         had.givesLook = wanted.givesLook;
         had.keeps = wanted.keeps;
         had.givesNoValue = wanted.givesNoValue;
+        // Where nothing is asked, any answer is dropped, a look too.
+        had.element = wanted.givesNoValue ? wanted.element : had.element;
         if (context.program.types.intern(std::move(had)) == signature) {
             // One that only looks fits where `keep` is asked (the user's choice, docs/design/parameters.md), not the
             // other way round.
@@ -685,7 +687,7 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
                 lent.misfits.front().keeps = std::move(either);
                 return lent;
             }
-            return givesLook && !wanted.givesLook ? looksOnly(value, signature) : Fit{};
+            return givesLook && !wanted.givesLook && !wanted.givesNoValue ? looksOnly(value, signature) : Fit{};
         }
         return misfit("this is " + describe(value.type));
     }
@@ -701,6 +703,13 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
         return {.unknown = given.unknown.value()};
     }
     const Type gives = *given.type == Type::nothing ? context.program.types.nothingValue() : *given.type;
+    if (wanted.givesNoValue) {
+        // Its answer is dropped, as on a line of its own (the user's choice, docs/design/function-values.md).
+        return !context.program.types.isNothing(gives) && onlyWorksOut(value)
+                   ? misfit(std::format("`{}` works out a value and does nothing with it",
+                                        context.functionName(value.type)))
+                   : Fit{};
+    }
     if (!meets({.kind = OperandKind::value, .type = gives}, wanted.element)) {
         return misfit(std::format("`{}` gives {}, not {}", context.functionName(value.type), describe(*given.type),
                                   describe(wanted.element)));
@@ -719,6 +728,19 @@ std::string withLookWritten(Context& context, Type signature) {
 }
 
 } // namespace
+
+// Whether this is an unnamed function written right here whose body calls nothing, `x => x * 2`: alone on a line, its
+// body would be a mistake too (checkValueUsed). One in a variable may be called on a line, so it may be given.
+bool BodyChecker::onlyWorksOut(const Operand& value) const {
+    const std::uint32_t definition = context.program.types.shape(value.type).definition;
+    if (definition >= firstMathsDefinition || !context.functions[definition].isUnnamed) {
+        return false;
+    }
+    const FunctionInfo& unnamed = context.functions[definition];
+    const base::Position made = unnamed.nameSpan.start;
+    const bool isWrittenHere = value.span.start <= made && made.value < value.span.start.value + value.span.length;
+    return isWrittenHere && context.node(unnamed.nodes.end - 2).kind != parse::NodeKind::call;
+}
 
 // A function giving a look where the written type asks for a list of the caller's own (docs/design/returned-lists.md).
 Fit BodyChecker::looksOnly(const Operand& value, Type signature) {
