@@ -18,12 +18,16 @@ same(ship: Ship) := ship
 # fix maybe: 35 (0) "look "
 tupled(pair: (List[i64], i64)) -> (List[i64], i64) := pair
 orNew(ship: Ship) := if ship.id > 1 then ship else Ship(1, [])
-# message at 24: not-built-yet: `ship` is the caller's, and keeping it, with `keep`, isn't built yet (4)
-# help: copy it: `ship.copy()`
+# message at 24: needs-keep: `around` stores `ship`, so write `ship: keep Ship` (4)
+# help: hand it over: `ship: keep Ship`
+# fix maybe: 14 (0) "keep "
+# help: or store a copy: `ship.copy()`
 # fix maybe: 28 (0) ".copy()"
 around(ship: Ship) := (ship, 1)
-# message at 37: not-built-yet: `points` is the caller's, and keeping it, with `keep`, isn't built yet (6)
-# help: copy it: `points.copy()`
+# message at 37: needs-keep: `built` stores `points`, so write `points: keep List[i64]` (6)
+# help: hand it over: `points: keep List[i64]`
+# fix maybe: 15 (0) "keep "
+# help: or store a copy: `points.copy()`
 # fix maybe: 43 (0) ".copy()"
 built(points: List[i64]) := Ship(1, points)
 shipIn(ships: List[Ship]) := ships[0]

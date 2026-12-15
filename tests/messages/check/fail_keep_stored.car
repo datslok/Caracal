@@ -1,0 +1,70 @@
+# `keep` on a parameter: what is kept is the function's own, and no longer the caller's (docs/design/parameters.md).
+Mesh := struct
+    id: i64
+    points: List[f64]
+
+    # message at 18: not-built-yet: `self: keep` isn't built yet (4)
+    moveTo(self: keep, world: mut World) := world.meshes.append(self)
+World := struct
+    meshes: List[Mesh] = []
+addMesh(world: mut World, mesh: keep Mesh) := world.meshes.append(mesh)
+size(xs: keep List[f64]) -> i64 := len(xs)
+count(f: List[f64] -> i64, xs: List[f64]) -> i64 := f(xs)
+
+# Storing what the caller still has.
+# message at 60: needs-keep: `store` stores `mesh`, so write `mesh: keep Mesh` (4)
+# help: hand it over: `mesh: keep Mesh`
+# fix maybe: 31 (0) "keep "
+# help: or store a copy: `mesh.copy()`
+# fix maybe: 64 (0) ".copy()"
+store(world: mut World, mesh: Mesh) := world.meshes.append(mesh)
+# message at 54: needs-keep: `hand` stores `mesh`, so write `mesh: keep Mesh` (4)
+# help: hand it over: `mesh: keep Mesh`
+# fix maybe: 30 (0) "keep "
+# help: or store a copy: `mesh.copy()`
+# fix maybe: 58 (0) ".copy()"
+hand(world: mut World, mesh: Mesh) := addMesh(world, mesh)
+
+# What is kept is the function's own, so it needs no `mut`, and once stored it is gone.
+# message at 15: misplaced-mut: a kept parameter is the function's own, so it changes with no `mut` (3)
+# help: take out the `mut`
+# fix sure: 15 (4) ""
+both(xs: keep mut List[f64]) := xs.append(1.0)
+twice(world: mut World, mesh: keep Mesh) :=
+    world.meshes.append(mesh)
+    # message at 11: used-after-move: `mesh` was moved into `world.meshes` on line 20, so it can't be used any more (4)
+    # help: to keep both, copy it on line 20: `mesh.copy()`
+    # fix maybe: 20:29 (0) ".copy()"
+    print(mesh)
+# A small value is copied anyway.
+# message at 10: not-built-yet: `keep` on an `f64`, a small value, isn't decided yet (4)
+small(x: keep f64) := x
+
+# The caller hands it over.
+world := World()
+ship := Mesh(1, [1.5])
+addMesh(world, ship)
+# message at 7: used-after-move: `ship` was kept by `addMesh` on line 28, so it can't be used any more (4)
+# help: to keep both, copy it on line 28: `ship.copy()`
+# fix maybe: 28:20 (0) ".copy()"
+print(ship)
+fleet := [Mesh(2, [])]
+# message at 16: moved-out-of-list: `fleet[0]` belongs to the list it is in, so it can't be moved out (8)
+# help: copy it: `fleet[0].copy()`
+# fix maybe: 24 (0) ".copy()"
+addMesh(world, fleet[0])
+seen := fleet[0]
+# message at 16: moved-out-of-list: `seen` only looks at `fleet[0]`, so it can't be moved (4)
+# help: copy it: `seen.copy()`
+# fix maybe: 20 (0) ".copy()"
+addMesh(world, seen)
+spare := Mesh(3, [])
+# message at 33: used-after-move: `spare` was kept by `addMesh` on line 35, in an earlier round of the loop (5)
+# help: to keep both, copy it on line 35: `spare.copy()`
+# fix maybe: 38 (0) ".copy()"
+for i in 0 .. 1: addMesh(world, spare)
+
+# A function keeping what it is given, as a value.
+row := [1.5]
+# message at 7: not-built-yet: `size` keeps `xs`, so as a value it isn't built yet (4)
+count(size, row)
