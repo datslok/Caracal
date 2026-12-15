@@ -85,3 +85,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Never a default above the first plant: one line for all would say nothing about each.
 - Printed under each verdict, so a missed plant shows what was wrongly expected.
 - Planted bugs caught: 3 of 3, each as its `expect:` said.
+
+### `keep-function-types`, decisions only (Dec 15 2026)
+
+- The user chose that a function that only looks fits where `keep` is asked, as Swift lets a borrowing function fit a consuming type (SE-0377, read today).
+- Found while starting to build: `f: keep List[f64] -> i64` could mean "`f` keeps its input" or "the function keeps `f`", and the parser already read it as the second. The user first took brackets for a kept input, then proposed the word before the name: a colon says what something is, not what is done with it. `mut` and `keep` move before the name everywhere, a step of its own before this one goes on.

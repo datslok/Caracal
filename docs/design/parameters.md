@@ -110,5 +110,27 @@ addMesh(world, ship.copy())    # instead: world keeps a copy
 - **Building a struct always keeps what it's given,** with no word written: `Model(mesh = ship)`.
 - **As built (Dec 15 2026, told to the user, not reviewed):** storing a parameter without `keep` is "`store` stores `mesh`, so write `mesh: keep Mesh`" (`needs-keep`), with the fix adding the word and the help `mesh.copy()`; a use after the call is "`ship` was kept by `addMesh` on line 13, so it can't be used any more"; an element, or a look at one, can't be handed over ("`fleet[0]` belongs to the list it is in"); `keep mut` is refused with the fix taking out the `mut`. A blank, `x: keep T`, keeps a list and copies a number. A kept parameter given back, `a = withZero(a)`, or a part of it, `ship.points`, is the caller's own, typed or worked out; beside another input, `if … then kept else b`, the result is a look at `b` (Dec 15 2026). Not built yet, each told: `self: keep`, `keep` in an interface, a function that keeps given as a value, and `keep` on a small type such as `f64`, which waits for its decision ([roadmap](../../ROADMAP.md)).
 - **Rule (the user's, Dec 15 2026): a kept parameter may change inside, with no `mut`,** as it is the function's own: `xs.append(0.0)` before `world.rows.append(xs)`. **Why:** `mut` warns the caller, and the caller no longer has it; Swift's `consuming` and Mojo's `var` work so ([research](../research/OWNERSHIP.md)). Weighed: `xs: keep mut List[f64]`, no exception to "only `mut` changes a parameter", but two words where `mut` protects nobody.
+- **Rule (the user's, Dec 15 2026): `mut` and `keep` go before the parameter's name; after the colon is only its type.** It replaces `x: mut T` and `x: keep T` (Dec 1 and 8), and the brackets chosen earlier that day, `f: (keep List[f64]) -> i64`:
+
+  ```
+  addMesh(mut world: World, keep mesh: Mesh) := world.meshes.append(mesh)
+  moveBy(mut self, d: Vec2) := self.position += d
+  store(mut rows, keep row) := rows.append(row)                  # no types written
+  twice(f: keep List[f64] -> List[f64], xs: List[f64]) := f(f(xs))   # f keeps what it is given
+  onClick(mut button: Button, keep handler: Click -> i64) := ...       # onClick keeps handler itself
+  ```
+
+  In a function's type, `keep` before an input belongs to that input; in an interface it is written as on any parameter. **Why:** a colon says what something *is*, `x: f64`, and `keep` and `mut` say what the function *does* with it, not what it is (the user's reason); `-> look List[f64]` stays, as it says what the result is. No brackets are needed, and no two first lines start alike yet mean different things. It matches `p := mut ps[3]` and `for p in mut ps`, and Mojo's `append(var value: T)` ([research](../research/OWNERSHIP.md)). Weighed: the word after the colon (Swift's `x: consuming T`, Hylo's), kept from Dec 8, but then a function's type needs brackets for a kept input, `f: (keep List[f64]) -> i64`, or `f: keep …` means two things told apart only at the `->`. Against it: Rust's `mut x: T` means a local that may change, and every `mut` and `keep` already written moves (a step of its own, [roadmap](../../ROADMAP.md)).
+- **A function that only looks fits where `keep` is asked (the user's choice, Dec 15 2026):**
+
+  ```
+  count(xs: List[f64]) -> i64 := len(xs)
+  measure(f: keep List[f64] -> i64) :=
+      row := [1.0, 2.0]
+      print(f(row))          # row is handed over; count reads it, and it is freed after the call
+  measure(count)             # fine
+  ```
+
+  A method that only looks fits an interface's method saying `keep` alike. The other way is an error: a function that keeps where the type only lends would take what the caller still has. **Why:** it refuses nothing safe, the caller having given the value up already, as a function giving a new list fits both `-> List` and `-> look List`; Swift lets a borrowing function fit a consuming type too ([SE-0377](https://github.com/swiftlang/swift-evolution/blob/main/proposals/0377-parameter-ownership-modifiers.md)). Weighed: only a function saying `keep` fits, its first line matching the interface's exactly, but `measure(count)` refused for nothing.
 
 **Why:** the first line says the whole promise, look, `mut` or `keep`, and calls read as in Python. A use after the hand-over is an error before the program runs, so the call needs no mark; `addMesh(world, keep ship)`, as Mojo's `^` and C++'s `std::move`, was weighed: the hand-over shows, but every `append` of a big value writes it. Worked out from the body was weighed too: nothing to write, but one changed line inside breaks callers in other files, and an interface has no body. Swift's `consuming` and Hylo's `sink` work as `keep` does ([research](../research/OWNERSHIP.md)).

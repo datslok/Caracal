@@ -591,6 +591,12 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: typed, worked out, in a loop, recursion, a part, beside a look; `-> look` on kept inputs
                 - [x] The checker: a kept parameter is nothing to look at
             - [ ] In interfaces and function types, as `look` is
+                - [x] Decided: a function that only looks fits where `keep` is asked (parameters.md)
+                - [x] Decided: `mut` and `keep` before the name, `keep mesh: Mesh`; after the colon only the type
+                - [ ] Moved everywhere, by a script: code, tests, docs, lessons, cheat sheets; `x: mut T` told with the fix
+                - [ ] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
+                - [ ] In an interface, `add(mut self, keep xs: List[f64])`
+            - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does; `->` needs a result now
             - [ ] The random programs write it
             - [ ] Decide: `keep` on a small type, `x: keep f64`; `self: keep` on a method
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
