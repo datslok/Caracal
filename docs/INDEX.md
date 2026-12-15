@@ -105,6 +105,7 @@
 | [research/LESSONS.md](research/LESSONS.md) | Lessons: how Rust, Go, Gleam, w3schools and Python shape them, how docs' code is tested, PRIMM |
 | [research/BACKEND_WINDOWS.md](research/BACKEND_WINDOWS.md) | LLVM to a Windows .exe with no C library: objects, runtime helpers, lld, determinism, `caracal run`, printing numbers |
 | [research/BLOCK_HEADERS.md](research/BLOCK_HEADERS.md) | How a block's first line ends: Python's colon and its reason, CoffeeScript, F#, Lua, Nim, Ruby |
+| [research/ERROR_HANDLING_FORMS.md](research/ERROR_HANDLING_FORMS.md) | A failing call and its handler: Swift's `do`/`try`, Zig's `catch`, Rust's `?`, Odin, Go, Mojo |
 | [research/BOOLEANS.md](research/BOOLEANS.md) | True and false: the type's name and values in eight languages, printing, `i1` and `i8` in LLVM |
 | [research/EVERY_TYPE_TEST.md](research/EVERY_TYPE_TEST.md) | Testing every operation on every type: Go's generator, Swift's templates, Csmith |
 | [research/RANDOM_PROGRAMS.md](research/RANDOM_PROGRAMS.md) | Random programs compared with another language's: Csmith, YARPGen, Rustlantis, Dafny's and Wasmtime's runs before a merge |
