@@ -176,3 +176,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A run killed halfway left none of its 9 processes behind.
 - A small `interference.car` for the suite, offered before, wasn't needed: the examples' test takes 5 s and starts first.
 - Planted bugs caught: 9 of 9.
+
+### `python-tests-at-once` (Dec 15 2026)
+
+- `tools/run_checks.py` runs the docs and format checks and the Python tests 8 at once, after the C++ tests so no more than 8 run in all: 5 s, where one after another took 27.
+- One test took 8.5 of those 27 s: it checks that failures are told and only three shown, and let the tool cut three made programs down, hundreds of runs each. It now gets programs of two lines; cutting down has tests of its own.
+- Each script writes to a file, not a pipe: a program it left running would hold a pipe open past the timeout.
+- The whole suite takes 35 s with nothing to build, where it took about 3 minutes before `test-helpers`; random programs add their own when needed.
+- Planted bugs caught: 6 of 6.

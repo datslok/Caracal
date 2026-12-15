@@ -1,6 +1,6 @@
 # Testing
 
-Covers: `tests/`, `tools/visible_tests.ps1`, `tools/update_messages.py`, `tools/test_update_messages.py`, `tools/plant.py`, `tools/test_plant.py`, `tools/tests_program.py`, `tools/test_tests_program.py`, `tools/docs_only.py`, `tools/test_docs_only.py`, `tools/random_programs.py`, `tools/random_lists.py`, `tools/test_random_programs.py`
+Covers: `tests/`, `tools/visible_tests.ps1`, `tools/update_messages.py`, `tools/test_update_messages.py`, `tools/plant.py`, `tools/test_plant.py`, `tools/tests_program.py`, `tools/test_tests_program.py`, `tools/run_checks.py`, `tools/test_run_checks.py`, `tools/docs_only.py`, `tools/test_docs_only.py`, `tools/random_programs.py`, `tools/random_lists.py`, `tools/test_random_programs.py`
 
 Our own small test framework, ported from Ocelot's: one program, `tests.exe`, holding every C++ test, with a progress bar on its window. Why our own and not a library: rule 12 allows no outside code but LLVM, and the framework is a few short files (`test.h`, the progress bar, the watchdog).
 
@@ -143,7 +143,7 @@ Every run has a timeout (CLAUDE.md rule 11), built into `tests.exe` so it holds 
 
 - **Why a window:** Claude's shell has no visible console, so a run it starts shows on the user's screen.
 - **Only docs changed: the docs check alone** (the user's choice, Dec 12 2026), no build, no tests, no window. `tools/docs_only.py` decides it from git: every file the branch changed since it left `main`, committed or not, is an `.md` outside `docs/learn/`, whose lessons the C++ tests run and the compiler holds. On `main`, with nothing changed, when git fails, or with `-Arguments`, everything runs. A test that comes to read another doc adds its folder there.
-- **Python tests found, not listed:** a new `test_*.py` runs without being added anywhere; sorted by path (rule 9). It runs the user's Python, the one git's hooks run, not MSYS2's.
+- **Python tests found, not listed** (`tools/run_checks.py`): a new `test_*.py` runs without being added anywhere. They and the two checks run 8 at once, after the C++ tests, their output in the order of their paths (rule 9); a script is stopped after 120 s. It runs the user's Python, the one git's hooks run, not MSYS2's.
 - **On a failure** the window shows the log and stays open 10 s (the user's choice, Dec 8 2026), or until closed; no key closes it, so typing elsewhere cannot.
 - **Below-normal priority,** so a call or a game keeps the CPU while every core builds and tests.
 

@@ -299,12 +299,13 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] A mistake at 10: the plant tool refuses a test the branch added that no word runs (testing.md): `plant-words`
 - [x] The cheat sheet split by topic, `caracal.md` their index; each sheet budgeted and linked (docs-check.md): `split-cheat-sheet`
 - [x] A mistake at 3: a hook refuses a merge or push while files are uncommitted (hooks.md): `clean-merge-hook`
-- [ ] The whole suite side by side, 3 minutes to under 1 (the user's choice, Dec 15 2026; [PARALLEL_TESTS.md](docs/research/PARALLEL_TESTS.md))
+- [x] The whole suite side by side, 3 minutes to under 1 (the user's choice, Dec 15 2026; [PARALLEL_TESTS.md](docs/research/PARALLEL_TESTS.md))
     - [x] A test that looked for an ended program too soon waits for its end: `parallel-tests`
     - [x] `tests.exe` gives its tests to 8 helpers, slowest first; failures in file order; timing tests alone at the end
         - [x] A test that crashes or hangs costs its helper only; the rest of the run goes on
         - [x] Their tests, written first; 147 s to 24: `test-helpers`
-    - [ ] The Python tests 8 at once too, after the C++ ones
+    - [x] The Python tests 8 at once too, after the C++ ones, 27 s to 5
+        - [x] Their runner's tests, written first: `python-tests-at-once`
 - [ ] Lists, windows and `last`
     - [x] Ownership's open questions that lists needed; each other one stands at the step needing it (OWNERSHIP.md)
         - [x] Decided: memory freed after its last use, visible cleanup at the block's end (memory.md): `decide-cleanup-time`

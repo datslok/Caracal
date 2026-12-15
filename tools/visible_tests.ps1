@@ -34,16 +34,6 @@ $folder = Join-Path $root "build\$Build"
 # someone typing elsewhere would close it by accident. Its close button ends it early.
 $failureSeconds = 10
 
-# The Python scripts run after tests.exe: the two checks, then every test_*.py under tools/, found rather than listed
-# so a new test file runs without being added anywhere. Sorted by path, the same order every run (rule 9).
-function Get-PythonScripts {
-    $checks = @("tools/docs_check.py", "tools/format_check.py")
-    $tests = Get-ChildItem -Path "tools" -Recurse -File -Filter "test_*.py" |
-        ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace("\", "/") } |
-        Sort-Object -CaseSensitive
-    return $checks + $tests
-}
-
 # Appends a program's output to the log as plain text. A standard-error line comes as an error record, whose text is
 # its message: "$_" of an empty one would print its type name.
 function Add-ToLog {
@@ -62,13 +52,11 @@ if ($InWindow) {
     Remove-Item $Log -ErrorAction SilentlyContinue
     & (Join-Path $folder "tests.exe") @testArguments 2>&1 | Add-ToLog
     $code = $LASTEXITCODE
-    # Any script failing fails the run; each still runs, so one log shows every failure.
-    foreach ($script in Get-PythonScripts) {
-        "== $script" | Out-File -FilePath $Log -Append -Encoding utf8
-        & $python -I -X utf8 $script 2>&1 | Add-ToLog
-        if ($code -eq 0) {
-            $code = $LASTEXITCODE
-        }
+    # The checks and the Python tests, after the C++ ones, so no more than 8 run at once. They run even after a failure,
+    # so one log shows every one.
+    & $python -I -X utf8 tools/run_checks.py 2>&1 | Add-ToLog
+    if ($code -eq 0) {
+        $code = $LASTEXITCODE
     }
     # Random programs against Python, unless only named tests were asked for. The script itself says when the branch
     # changed nothing that frees memory (the user's choice, Dec 13 2026; docs/architecture/testing.md).

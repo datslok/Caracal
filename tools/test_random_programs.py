@@ -235,8 +235,10 @@ class RunTest(unittest.TestCase):
                 code = random_programs.run_programs(write_stand_in(folder, stand_in), 0, count)
             return code, printed.getvalue()
 
+    # Two lines a program: each failure shown is cut down, and the made ones take hundreds of runs.
     def test_failures_fail_the_run_and_only_the_first_are_shown(self):
-        code, printed = self.run_with("import sys; sys.exit('error: no')", 6)
+        with mock.patch.object(random_lists, "make_program", lambda seed: [line("a = 1"), line(f"print({seed})")]):
+            code, printed = self.run_with("import sys; sys.exit('error: no')", 6)
         self.assertEqual(code, 1)
         self.assertIn("6 of 6", printed)
         self.assertEqual(printed.count("--count 1"), random_programs.MOST_SHOWN)
