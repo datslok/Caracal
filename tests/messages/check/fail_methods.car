@@ -19,11 +19,11 @@ Circle := struct
     # `self` only looks here.
     # message at 21: parameter-cant-change: `self` is a parameter, which can't change (11)
     # help: to change the caller's own, write `mut self`
-    # fix maybe: 16 (0) ": mut"
+    # fix maybe: 12 (0) "mut "
     shrink(self) := self.radius = 0.0
     # message at 36: parameter-cant-change: `grow` changes `self`, a parameter, which can't change (4)
     # help: to change the caller's own, write `mut self`
-    # fix maybe: 18 (0) ": mut"
+    # fix maybe: 14 (0) "mut "
     shrinkBy(self, amount: f64) := self.grow(-amount)
 
 c := Circle(2)
@@ -72,7 +72,7 @@ c.scaled(2).grow(1)
 # message at 22: parameter-cant-change: `grow` changes `q`, a parameter, which can't change (1)
 # help: copy it into a variable first, such as `remaining := q`
 # help: to change the caller's own, write `mut q: Circle`
-# fix maybe: 11 (0) "mut "
+# fix maybe: 8 (0) "mut "
 lookAt(q: Circle) := q.grow(1)
 
 # A field and a method never share a name (the user's rule), nor two methods.

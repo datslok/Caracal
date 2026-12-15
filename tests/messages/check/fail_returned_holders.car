@@ -3,11 +3,11 @@ Ship := struct
     id: i64
     points: List[i64]
     itself(self) := self
-    # message at 33: moved-out-of-list: `self` is already the caller's, but `-> Ship` says `whole` gives one of the caller's own to change (4)
+    # message at 32: moved-out-of-list: `self` is already the caller's, but `-> Ship` says `whole` gives one of the caller's own to change (4)
     # help: copy it: `self.copy()`
-    # fix maybe: 37 (0) ".copy()"
+    # fix maybe: 36 (0) ".copy()"
     # help: or say that it is only to look at: `-> look`
-    # fix maybe: 25 (0) "look "
+    # fix maybe: 24 (0) "look "
     whole(mut self) -> Ship := self
 
 same(ship: Ship) := ship
@@ -20,13 +20,13 @@ tupled(pair: (List[i64], i64)) -> (List[i64], i64) := pair
 orNew(ship: Ship) := if ship.id > 1 then ship else Ship(1, [])
 # message at 24: needs-keep: `around` stores `ship`, so write `keep ship: Ship` (4)
 # help: hand it over: `keep ship: Ship`
-# fix maybe: 14 (0) "keep "
+# fix maybe: 8 (0) "keep "
 # help: or store a copy: `ship.copy()`
 # fix maybe: 28 (0) ".copy()"
 around(ship: Ship) := (ship, 1)
 # message at 37: needs-keep: `built` stores `points`, so write `keep points: List[i64]` (6)
 # help: hand it over: `keep points: List[i64]`
-# fix maybe: 15 (0) "keep "
+# fix maybe: 7 (0) "keep "
 # help: or store a copy: `points.copy()`
 # fix maybe: 43 (0) ".copy()"
 built(points: List[i64]) := Ship(1, points)

@@ -26,7 +26,7 @@ still(b: Ball) -> f64 :=
     # message at 14: parameter-cant-change: `b` is a parameter, which can't change (10)
     # help: copy it into a variable first, such as `remaining := b`
     # help: to change the caller's own, write `mut b: Ball`
-    # fix maybe: 19:10 (0) "mut "
+    # fix maybe: 19:7 (0) "mut "
     v := mut b.velocity
     return 1
 print(still(ball))

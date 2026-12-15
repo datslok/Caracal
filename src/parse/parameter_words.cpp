@@ -1,0 +1,124 @@
+// `mut` and `keep`, what a function does with a parameter: written before its name, `mut x: f64` and `keep mesh: Mesh`
+// (docs/design/parameters.md). Written anywhere else they are told, with the fix.
+
+#include "parse/parser.h"
+
+#include <format>
+
+namespace parse {
+
+namespace {
+
+diagnostics::Kind misplaced(lex::TokenKind word) {
+    return word == lex::TokenKind::mutKeyword ? diagnostics::Kind::misplacedMut : diagnostics::Kind::misplacedKeep;
+}
+
+} // namespace
+
+bool Parser::isParameterWord(lex::TokenKind word) {
+    return word == lex::TokenKind::mutKeyword || word == lex::TokenKind::keepKeyword;
+}
+
+// A word is one only with a name or another word after it: `f(keep)` meant a name.
+Parser::ParameterWords Parser::takeWordsBeforeName() {
+    ParameterWords words;
+    while (isParameterWord(kind())) {
+        const lex::TokenKind next = kindAt(current + 1);
+        std::optional<lex::TokenIndex>& said = words.of(kind());
+        if (said || (next != lex::TokenKind::name && !isParameterWord(next))) {
+            break;
+        }
+        said = here();
+        ++current;
+    }
+    return words;
+}
+
+// `x: mut f64`, the form before Dec 15 2026: told, then read as if written before the name.
+void Parser::takeWordsAfterColon(ParameterWords& words, lex::TokenIndex name) {
+    ParameterWords after;
+    while (isParameterWord(kind())) {
+        if (words.of(kind()) || after.of(kind())) {
+            const std::string_view word = lex::spelling(kind());
+            report(misplaced(kind()), here(), std::format("`{}` already says `{}`", tokenText(name), word),
+                   {withoutWord(here())});
+        } else {
+            after.of(kind()) = here();
+        }
+        ++current;
+    }
+    words.keep = words.keep ? words.keep : after.keep;
+    words.mut = words.mut ? words.mut : after.mut;
+    if (after.keep) {
+        reportAfterColon(*after.keep, name);
+    }
+    // Beside `keep`, `mut` goes away instead of moving.
+    if (after.mut && !words.keep) {
+        reportAfterColon(*after.mut, name);
+    }
+}
+
+void Parser::reportAfterColon(lex::TokenIndex word, lex::TokenIndex name) {
+    const lex::TokenKind wordKind = tokens.tokens[word].kind();
+    const std::string text(lex::spelling(wordKind));
+    const base::Span beforeName = {.start = tokenSpan(name).start, .length = 0};
+    report(misplaced(wordKind), word, std::format("`{}` goes before the parameter's name", text),
+           {{.text = std::format("move it before `{}`", tokenText(name)),
+             .fix = diagnostics::Fix{
+                 .sureness = diagnostics::Sureness::sure,
+                 .edits = {{.span = beforeName, .text = text + " "}, {.span = spanWithSpace(word), .text = ""}}}}});
+}
+
+void Parser::reportKeptNeedsNoMut(lex::TokenIndex mut) {
+    report(diagnostics::Kind::misplacedMut, mut, "a kept parameter is the function's own, so it changes with no `mut`",
+           {withoutWord(mut)});
+}
+
+diagnostics::Help Parser::withoutWord(lex::TokenIndex word) const {
+    return {.text = std::format("take out the `{}`", lex::spelling(tokens.tokens[word].kind())),
+            .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
+                                    .edits = {{.span = spanWithSpace(word), .text = ""}}}};
+}
+
+// What goes with a word taken out: the space after it, or, with nothing after it, as in `x: mut`, its colon.
+base::Span Parser::spanWithSpace(lex::TokenIndex word) const {
+    const base::Span span = tokenSpan(word);
+    const lex::TokenKind next = kindAt(word.value + 1);
+    if (next != lex::TokenKind::comma && next != lex::TokenKind::rightParen && next != lex::TokenKind::equal) {
+        const base::Position end = tokenSpan({.value = word.value + 1}).start;
+        return {.start = span.start, .length = end.value - span.start.value};
+    }
+    const base::Span before = tokenSpan({.value = word.value - 1});
+    const bool afterColon = kindAt(word.value - 1) == lex::TokenKind::colon;
+    const std::uint32_t start = before.start.value + (afterColon ? 0 : before.length);
+    return {.start = {.value = start}, .length = span.start.value + span.length - start};
+}
+
+// A field's line saying `mut` or `keep` at token `word`, before its name or after its colon.
+bool Parser::failIfFieldSays(std::uint32_t word) {
+    if (!isParameterWord(kindAt(word))) {
+        return false;
+    }
+    const bool isMut = kindAt(word) == lex::TokenKind::mutKeyword;
+    failure = report(misplaced(kindAt(word)), {.value = word},
+                     isMut ? "`mut` is for a function's parameters; a field changes as the variable holding it does"
+                           : "`keep` is for a function's parameters; a field always keeps what it is given");
+    return true;
+}
+
+// The same, for a line starting with the word: `mut x: f64`.
+bool Parser::failIfFieldStartsWithWord() {
+    return kindAt(current + 1) == lex::TokenKind::name && kindAt(current + 2) == lex::TokenKind::colon &&
+           failIfFieldSays(current);
+}
+
+// `(mut a: Vec2) + ...`, or `(a: mut Vec2) + ...`.
+void Parser::skipWordOfOperatorSide() {
+    if (isParameterWord(kind())) {
+        const std::string message =
+            std::format("an operator only looks at its sides, so neither is `{}`", lex::spelling(kind()));
+        skipMisplaced(misplaced(kind()), message.c_str());
+    }
+}
+
+} // namespace parse

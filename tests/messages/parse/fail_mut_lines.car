@@ -22,7 +22,7 @@ other: mut f64 = 5.5  # old form
 # help: take out the `mut`
 # fix sure: 1 (4) ""
 mut count := 3
-# message at 20: mut-with-default: `x` is `mut`, so it can't have a default: the function changes the caller's variable (1)
+# message at 18: mut-with-default: `x` is `mut`, so it can't have a default: the function changes the caller's variable (1)
 first(mut x: f64 = 1.0) := x += 1
 # message at 14: mut-with-default: `x` is `mut`, so it can't have a default: the function changes the caller's variable (1)
 second(mut x = 1.0) := x += 1

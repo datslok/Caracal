@@ -34,10 +34,26 @@ Ball := struct
 # fix sure: 14 (4) ""
 sixth(mut x: mut f64) := x += 1  # old form
 # Both words: what is kept is the function's own, so it needs no `mut`.
+# message at 18: misplaced-mut: a kept parameter is the function's own, so it changes with no `mut` (3)
+# help: take out the `mut`
+# fix sure: 18 (4) ""
 seventh(keep xs: mut List[f64]) := xs.append(1.0)  # old form
+# message at 12: misplaced-keep: `keep` goes before the parameter's name (4)
+# help: move it before `xs`
+# fix sure: 8 (0) "keep ", 12 (5) ""
+# message at 17: misplaced-mut: a kept parameter is the function's own, so it changes with no `mut` (3)
+# help: take out the `mut`
+# fix sure: 17 (4) ""
 eighth(xs: keep mut List[f64]) := xs.append(1.0)  # old form
+# message at 7: misplaced-mut: a kept parameter is the function's own, so it changes with no `mut` (3)
+# help: take out the `mut`
+# fix sure: 7 (4) ""
 ninth(mut keep xs: List[f64]) := xs.append(1.0)
+# message at 12: misplaced-mut: a kept parameter is the function's own, so it changes with no `mut` (3)
+# help: take out the `mut`
+# fix sure: 12 (4) ""
 tenth(keep mut xs) := xs.append(1.0)
 Takes := interface
+    # message at 16: not-built-yet: `keep` in an interface isn't built yet (4)
     take(self, keep xs: List[f64])
     give(self, mut xs: List[f64])

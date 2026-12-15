@@ -111,13 +111,13 @@ unchanged(p: Pair) :=
     # message at 5: parameter-cant-change: `p` is a parameter, which can't change (7)
     # help: copy it into a variable first, such as `remaining := p`
     # help: to change the caller's own, write `mut p: Pair`
-    # fix maybe: 71:14 (0) "mut "
+    # fix maybe: 71:11 (0) "mut "
     p.first = p.second
 unchangedToo[T](p: Pair[T]) :=
     # message at 5: parameter-cant-change: `p` is a parameter, which can't change (7)
     # help: copy it into a variable first, such as `remaining := p`
     # help: to change the caller's own, write `mut p: Pair[T]`
-    # fix maybe: 73:20 (0) "mut "
+    # fix maybe: 73:17 (0) "mut "
     p.first = p.second
 plain(Pair(1, 2))
 

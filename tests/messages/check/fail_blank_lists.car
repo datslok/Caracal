@@ -84,7 +84,7 @@ change[T](xs: List[T], x: T) :=
     # message at 5: parameter-cant-change: `xs` is a parameter, which can't change (2)
     # help: copy it into a variable first, such as `remaining := xs.copy()`
     # help: to change the caller's own, write `mut xs: List[T]`
-    # fix maybe: 54:15 (0) "mut "
+    # fix maybe: 54:11 (0) "mut "
     xs.append(x)
 # message at 30: mismatched-types: `xs` is a List[T], but this is a list of whole numbers (3)
 withDefault[T](xs: List[T] = [1]) := len(xs)

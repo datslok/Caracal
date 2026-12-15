@@ -50,12 +50,8 @@ std::optional<std::vector<Insertion>> typesWritten(const Context& context, const
         if (!name) {
             return std::nullopt;
         }
-        // `x` becomes `x: i64`, and `x: mut` becomes `x: mut i64`.
-        const bool isMut = info.parameterMuts[index];
-        const base::Span span =
-            isMut ? context.spanOf({.value = info.parameterTokens[index].value + 2}) : info.parameterSpans[index];
-        insertions.push_back(
-            {.after = {.value = span.start.value + span.length}, .text = (isMut ? " " : ": ") + *name});
+        const base::Span span = info.parameterSpans[index];
+        insertions.push_back({.after = {.value = span.start.value + span.length}, .text = ": " + *name});
     }
     // Inside a default, an unnamed function has parameters of its own.
     int unnamedDepth = 0;

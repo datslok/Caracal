@@ -137,7 +137,7 @@ noNames(mut x: HasSize) := x.grow(by_ = 1.0)
 # message at 22: parameter-cant-change: `grow` changes `x`, a parameter, which can't change (1)
 # help: copy it into a variable first, such as `remaining := x`
 # help: to change the caller's own, write `mut x: HasSize`
-# fix maybe: 10 (0) "mut "
+# fix maybe: 7 (0) "mut "
 noMut(x: HasSize) := x.grow(1)
 
 # A helper with no types written is checked too, its message at its line with a note at the call.

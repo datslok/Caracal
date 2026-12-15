@@ -41,11 +41,11 @@ move(p: Ball) :=
     # message at 5: parameter-cant-change: `p` is a parameter, which can't change (3)
     # help: copy it into a variable first, such as `remaining := p`
     # help: to change the caller's own, write `mut p: Ball`
-    # fix maybe: 25:9 (0) "mut "
+    # fix maybe: 25:6 (0) "mut "
     # message at 10: parameter-cant-change: `p` is a parameter, which can't change (3)
     # help: copy it into a variable first, such as `remaining := p`
     # help: to change the caller's own, write `mut p: Ball`
-    # fix maybe: 25:9 (0) "mut "
+    # fix maybe: 25:6 (0) "mut "
     p.x, p.v = p.v, p.x
 move(ball)
 rows := [[1], [2]]

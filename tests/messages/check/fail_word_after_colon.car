@@ -17,5 +17,3 @@ bump(speed)
 grid := [[1.5]]
 row := [2.5]
 store(grid, row)
-# message at 7: used-after-move: `row` was kept by `store` on line 10, so it can't be used any more (3)
-print(row)

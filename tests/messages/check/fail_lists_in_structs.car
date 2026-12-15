@@ -24,7 +24,7 @@ size(mesh: Mesh) := mesh.id
 keeps(mesh: Mesh) :=
     # message at 13: needs-keep: `keeps` stores `mesh`, so write `keep mesh: Mesh` (4)
     # help: hand it over: `keep mesh: Mesh`
-    # fix maybe: 19:13 (0) "keep "
+    # fix maybe: 19:7 (0) "keep "
     # help: or store a copy: `mesh.copy()`
     # fix maybe: 17 (0) ".copy()"
     mine := mesh

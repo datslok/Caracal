@@ -144,7 +144,7 @@ HasX := interface
 # message at 22: parameter-cant-change: `shape` is a parameter, which can't change (7)
 # help: copy it into a variable first, such as `remaining := shape`
 # help: to change the caller's own, write `mut shape: HasX`
-# fix maybe: 13 (0) "mut "
+# fix maybe: 6 (0) "mut "
 grow(shape: HasX) := shape.x = 1.0
 grow(Twice(1))
 

@@ -576,21 +576,43 @@ void readLender(Context& context, FunctionInfo& info, std::optional<Type> held, 
     info.lends.push_back(static_cast<std::uint32_t>(info.parameterNames.size()));
 }
 
-// Whether the parameter at `token` says `keep`, as in `x: keep List[f64]` (docs/design/parameters.md). What isn't
+// Where the parameter named at `name` says `word`, `mut` or `keep`: before its name, or after its colon, which the
+// parser told and read as if it were before.
+std::optional<lex::TokenIndex> wordOf(const Context& context, lex::TokenIndex name, lex::TokenKind word) {
+    const auto kindAt = [&](std::uint32_t index) { return context.tokens.tokens[{.value = index}].kind(); };
+    const auto isWord = [&](std::uint32_t index) {
+        return kindAt(index) == lex::TokenKind::mutKeyword || kindAt(index) == lex::TokenKind::keepKeyword;
+    };
+    for (std::uint32_t index = name.value; index > 0 && isWord(index - 1); --index) {
+        if (kindAt(index - 1) == word) {
+            return lex::TokenIndex{.value = index - 1};
+        }
+    }
+    if (kindAt(name.value + 1) != lex::TokenKind::colon) {
+        return std::nullopt;
+    }
+    for (std::uint32_t index = name.value + 2; isWord(index); ++index) {
+        if (kindAt(index) == word) {
+            return lex::TokenIndex{.value = index};
+        }
+    }
+    return std::nullopt;
+}
+
+// Whether the parameter at `token` says `keep`, as in `keep x: List[f64]` (docs/design/parameters.md). What isn't
 // built or decided yet is told: a method keeping `self`, and `keep` on a small value, which is copied anyway.
 bool keepWritten(Context& context, FunctionInfo& info, lex::TokenIndex token, std::optional<Type> type) {
-    const lex::TokenIndex word = {.value = token.value + 2};
-    if (context.tokens.tokens[{.value = token.value + 1}].kind() != lex::TokenKind::colon ||
-        context.tokens.tokens[word].kind() != lex::TokenKind::keepKeyword) {
+    const std::optional<lex::TokenIndex> word = wordOf(context, token, lex::TokenKind::keepKeyword);
+    if (!word) {
         return false;
     }
     if (info.methodOf && context.textOf(context.spanOf(token)) == "self") {
         info.selfKeepRefused =
-            context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(word), "`self: keep` isn't built yet");
+            context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(*word), "`keep self` isn't built yet");
         return false;
     }
     if (type && !isBroken(*type) && !context.program.types.holdsList(*type)) {
-        context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(word),
+        context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(*word),
                             std::format("`keep` on {}, a small value, isn't decided yet", context.describe(*type)));
         return false;
     }
@@ -608,9 +630,9 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
     }
     const std::uint32_t nameNode = shape.subtreeBegin(node);
     const lex::TokenIndex token = context.node(nameNode).token;
-    // `x: mut` or `x: mut f64`: the word after the name's colon.
-    const bool isMut = context.tokens.tokens[{.value = token.value + 1}].kind() == lex::TokenKind::colon &&
-                       context.tokens.tokens[{.value = token.value + 2}].kind() == lex::TokenKind::mutKeyword;
+    // Beside `keep`, `mut` is a mistake already told.
+    const bool isMut = wordOf(context, token, lex::TokenKind::mutKeyword).has_value() &&
+                       !wordOf(context, token, lex::TokenKind::keepKeyword);
     // The type annotation's node comes just before the default's subtree, if there is one.
     const std::uint32_t annotation = defaulted ? shape.subtreeBegin(node - 1) - 1 : node - 1;
     const std::optional<std::uint32_t> interface = typed ? interfaceAt(context, info, annotation - 1) : std::nullopt;
