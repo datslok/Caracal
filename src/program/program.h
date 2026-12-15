@@ -323,6 +323,9 @@ struct Function {
     bool fillsDefaults = false;
     // A struct's filler: the lists it is given go into what it builds.
     bool keepsGiven = false;
+    // Which of its parameters say `keep`, in its arguments' order: what the caller gives those is the function's
+    // own (docs/design/parameters.md). Empty when none does.
+    std::vector<bool> keeps = {};
     // The parameters whose lists its result may be, or lie in: those last as long as the result is used.
     std::vector<std::uint32_t> looksInto = {};
     // Its parameters are its first locals, in order.

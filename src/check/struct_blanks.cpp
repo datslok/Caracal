@@ -59,6 +59,7 @@ void Context::giveFields(Type kind) {
     info.parameterSpans = origin.parameterSpans;
     info.parameterTokens = origin.parameterTokens;
     info.parameterMuts = origin.parameterMuts;
+    info.parameterKeeps = origin.parameterKeeps;
     info.parameterTypes.assign(fields.begin(), fields.end());
     info.parameterInterfaces = origin.parameterInterfaces;
     info.parameterSignatures = origin.parameterSignatures;

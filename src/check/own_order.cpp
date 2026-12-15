@@ -22,6 +22,7 @@ std::uint32_t Context::addOrdered(base::NameId name) {
                          .parameterSpans = std::vector<base::Span>(2),
                          .parameterTokens = std::vector<lex::TokenIndex>(2),
                          .parameterMuts = std::vector<bool>(2, false),
+                         .parameterKeeps = std::vector<bool>(2, false),
                          .parameterTypes = {thisType(), thisType()},
                          .parameterInterfaces = std::vector<std::optional<std::uint32_t>>(2),
                          .parameterSignatures = std::vector<std::optional<Type>>(2),

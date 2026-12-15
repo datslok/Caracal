@@ -581,6 +581,14 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Test: some first lines say `look`, others not; an interface and function types ask for it
                 - [x] Functions, the ship's method, an interface and function types written so; the bugs planted
         - [ ] `keep` on a parameter, stored or given back (parameters.md)
+            - [x] Decided: a kept parameter may change inside, with no `mut` (parameters.md)
+            - [x] Stored: the word read, a variable moved in, a new value handed over: `keep-stored`
+                - [x] Tests: the runs, on the checked heap; the mistakes to tell
+                - [x] The parser and checker: the kept parameter the function's own; the call hands it over
+            - [ ] Given back: `f(xs: keep List[f64]) -> List[f64] := xs`, the caller's own
+            - [ ] In interfaces and function types, as `look` is
+            - [ ] The random programs write it
+            - [ ] Decide: `keep` on a small type, `x: keep f64`; `self: keep` on a method
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements
         - [ ] Decide first: the overlap rule for a window beside its list

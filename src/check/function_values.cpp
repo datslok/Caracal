@@ -157,6 +157,7 @@ void Context::addParameter(FunctionInfo& info, base::NameId name, base::Span spa
     info.parameterSpans.push_back(span);
     info.parameterTokens.emplace_back();
     info.parameterMuts.push_back(false);
+    info.parameterKeeps.push_back(false);
     info.parameterTypes.push_back(type);
     info.parameterInterfaces.emplace_back();
     info.parameterSignatures.emplace_back();
@@ -496,6 +497,9 @@ Fit BodyChecker::calledFit(const Operand& value, const std::vector<Type>& inputs
         const std::string_view parameter = context.names.text(called.parameterNames[index]);
         if (called.parameterMuts[index]) {
             return misfit(std::format("`{}` changes `{}`, which a function given here can't", name, parameter));
+        }
+        if (keptBy(called, index)) {
+            return misfit(std::format("`{}` keeps `{}`, which a function given here can't yet", name, parameter));
         }
         if (called.parameterTypes[index] &&
             !takes(called, index, arguments.values[index], *called.parameterTypes[index])) {

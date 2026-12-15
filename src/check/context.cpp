@@ -57,6 +57,21 @@ std::uint32_t Context::makeCheckCopy(std::uint32_t definition, std::vector<progr
     return id;
 }
 
+namespace {
+
+// Which of a copy's parameters say `keep`; a filler's, of those its call gives, in their order.
+std::vector<bool> givenKeeps(const FunctionInfo& info, const std::vector<bool>& given) {
+    std::vector<bool> keeps;
+    for (std::size_t index = 0; index < info.parameterKeeps.size(); ++index) {
+        if (given.empty() || given[index]) {
+            keeps.push_back(info.parameterKeeps[index]);
+        }
+    }
+    return std::ranges::contains(keeps, true) ? keeps : std::vector<bool>{};
+}
+
+} // namespace
+
 // Found among the definition's own copies, or its fillers, so the search grows with how many types and shapes it is
 // called with, not with the program.
 std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
@@ -102,7 +117,8 @@ std::optional<std::uint32_t> Context::copyFor(std::uint32_t definition,
                                            .at = info.nameSpan.start,
                                            .namedByTypes = namedByTypes && !filler,
                                            .fillsDefaults = filler,
-                                           .keepsGiven = filler && info.builds});
+                                           .keepsGiven = filler && info.builds,
+                                           .keeps = givenKeeps(info, given)});
     }
     const auto id = static_cast<std::uint32_t>(copies.size());
     // A filler's mistakes, in a default, are held with a note naming its call even with every type written.

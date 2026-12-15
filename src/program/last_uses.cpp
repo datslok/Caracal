@@ -80,7 +80,9 @@ public:
           live(0) {}
 
     LastUses find() {
-        const bool any = std::ranges::any_of(function.instructions,
+        // A list kept from the caller is the function's own as if made here.
+        const bool any = std::ranges::contains(function.keeps, true) ||
+                         std::ranges::any_of(function.instructions,
                                              [this](const Instruction& instruction) { return makes(instruction); });
         if (!any) {
             return {};
@@ -167,11 +169,19 @@ private:
         case Op::returnValue:
             eachOperand(program, instruction, visit);
             return;
-        case Op::call:
-            if (program.functions[FunctionId{.value = instruction.first}].keepsGiven) {
+        case Op::call: {
+            const Function& called = program.functions[FunctionId{.value = instruction.first}];
+            if (called.keepsGiven) {
                 eachOperand(program, instruction, visit);
+                return;
+            }
+            for (std::uint32_t parameter = 0; parameter < called.keeps.size(); ++parameter) {
+                if (called.keeps[parameter]) {
+                    visit(program.arguments[instruction.second + parameter].value);
+                }
             }
             return;
+        }
         default:
             return;
         }

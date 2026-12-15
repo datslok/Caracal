@@ -1905,16 +1905,17 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const std::optional<Type> parameterType = called.parameterTypes[index];
         const std::optional<Type> written = parameterType ? parameterType : called.parameterPatterns[index];
         const bool isEmpty = written && mayBecome(argument, *written);
-        // A field keeps what it is given; a filler hands on what its call gave it.
-        const bool keeps = called.builds && !filledCalled;
+        // A field, or a `keep` parameter, keeps what it is given; a filler hands on what its call gave it.
+        const bool kept = called.builds || keptBy(called, index);
+        const bool keeps = kept && !filledCalled;
         if (const std::expected<void, ErrorCause> value =
                 isEmpty ? std::expected<void, ErrorCause>{} : isValue(argument);
             !value) {
             note(value.error());
         } else if (const std::optional<ErrorCause> told =
-                       keeps            ? mayOwn(argument, "", parameterType)
-                       : !called.builds ? mayLook(argument, parameterType, called.parameterMuts[index])
-                                        : std::nullopt) {
+                       keeps   ? mayOwn(argument, "", parameterType)
+                       : !kept ? mayLook(argument, parameterType, called.parameterMuts[index])
+                               : std::nullopt) {
             note(*told);
         } else if (!called.brokenSignature && parameterType && !takes(called, index, argument, *parameterType)) {
             note(reportWrongArgument(called, index, argument, *parameterType));
@@ -2006,9 +2007,11 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         return Operand::broken(reportUnknownStruct(*given, callSpan));
     }
     std::vector<bool> muts;
+    std::vector<bool> keeps;
     for (std::size_t index = 0; index < count; ++index) {
         if (arguments.given[index]) {
             muts.push_back(called.parameterMuts[index]);
+            keeps.push_back(keptBy(called, index));
         }
     }
     if (std::ranges::contains(muts, true)) {
@@ -2037,6 +2040,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             values.push_back(addressOf(argument));
         } else if (called.builds) {
             values.push_back(own(argument, key[index], MovedInto::structure, std::string(name)));
+        } else if (keeps[index]) {
+            values.push_back(own(argument, key[index], MovedInto::kept, std::string(name)));
         } else {
             values.push_back(widened(argument, key[index], argument.span));
         }

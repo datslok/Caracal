@@ -914,9 +914,16 @@ bool Parser::parseParameter(std::optional<lex::TokenIndex>& firstDefault) {
     if (typed) {
         const lex::TokenIndex colon = here();
         ++current;
+        // `x: keep` or `x: keep f64`: what it is given is the function's own (docs/design/parameters.md).
         if (kind() == lex::TokenKind::keepKeyword) {
-            fail(diagnostics::Kind::notBuiltYet, "`keep` isn't built yet");
-            return false;
+            if (inside(Opened::interfaceBlock)) {
+                fail(diagnostics::Kind::notBuiltYet, "`keep` in an interface isn't built yet");
+                return false;
+            }
+            ++current;
+            skipMisplacedMut("a kept parameter is the function's own, so it changes with no `mut`");
+            typed = kind() != lex::TokenKind::comma && kind() != lex::TokenKind::rightParen &&
+                    kind() != lex::TokenKind::equal;
         }
         if (kind() == lex::TokenKind::lookKeyword && kindAt(current + 1) == lex::TokenKind::name &&
             !inside(Opened::structBlock)) {

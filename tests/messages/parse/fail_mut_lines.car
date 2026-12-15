@@ -16,8 +16,6 @@ second(x: mut = 1.0) := x += 1
 third(mut x: f64) := x += 1
 # message at 19: expected-closing-bracket: expected `,` or `)` after a parameter (1)
 fourth(x: mut f64 y) := x += 1
-# message at 10: not-built-yet: `keep` isn't built yet (4)
-fifth(x: keep f64) := x
 sixth(x: mut, y: mut) := x += y
 # message at 7: misplaced-mut: a call writes nothing for `mut` (3)
 # help: take out the `mut`

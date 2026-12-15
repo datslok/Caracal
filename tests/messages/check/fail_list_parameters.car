@@ -36,16 +36,20 @@ changeEach(xs: List[f64]) :=
         x += 1
 
 take(xs: List[f64]) :=
-    # message at 11: not-built-yet: `xs` is the caller's, and keeping it, with `keep`, isn't built yet (2)
-    # help: copy it: `xs.copy()`
+    # message at 11: needs-keep: `take` stores `xs`, so write `xs: keep List[f64]` (2)
+    # help: hand it over: `xs: keep List[f64]`
+    # fix maybe: 22:10 (0) "keep "
+    # help: or store a copy: `xs.copy()`
     # fix maybe: 13 (0) ".copy()"
     ys := xs
     print(ys)
 
 put(xs: List[f64]) :=
     grid := [[0.5]]
-    # message at 17: not-built-yet: `xs` is the caller's, and keeping it, with `keep`, isn't built yet (2)
-    # help: copy it: `xs.copy()`
+    # message at 17: needs-keep: `put` stores `xs`, so write `xs: keep List[f64]` (2)
+    # help: hand it over: `xs: keep List[f64]`
+    # fix maybe: 26:9 (0) "keep "
+    # help: or store a copy: `xs.copy()`
     # fix maybe: 19 (0) ".copy()"
     grid.append(xs)
     print(grid)
