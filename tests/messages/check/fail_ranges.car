@@ -23,12 +23,12 @@ count = 0 .. 3 by 1
 box + 1
 # These are fine: a step of any whole type, by its true value; a written end takes the other end's type.
 small: u8 = 9
-for i in small .. 0 by -3:
+for i in small .. 0 by -3 do
     print(i)
 step: u64 = 2
-for i in 0 .. 9 by step:
+for i in 0 .. 9 by step do
     print(i)
-for i in 0 ..< small by small:
+for i in 0 ..< small by small do
     print(i)
 # message at 1: not-built-yet: comparing ranges isn't built yet (10)
 box != box

@@ -53,9 +53,9 @@ print(a, b)
 f(n: i64) :=
     xs := [n]
     ys := xs
-    if n > 1:
+    if n > 1 then
         xs = [10]
-    else:
+    else
         xs = ys.copy()
         ys.append(0)
     print(xs, ys)
@@ -71,7 +71,7 @@ TEST(severalListVariablesChangeAtOnce) {
 b := [3]
 a, b = b, a
 print(a, b)
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     a, b = b, a
 print(a, b)
 c := [9]
@@ -88,30 +88,30 @@ print(a, n)
 TEST(aReplacedListIsFreedOnceOnEveryPath) {
     CHECK_EQUAL(cleanOutput("listReplacePaths", R"(f(n: i64) :=
     xs := [n, 0]
-    if n > 2:
+    if n > 2 then
         xs = [1]
-    elif n == 1:
+    elif n == 1 then
         print(xs[0])
         xs = [2]
         return
     print(len(xs))
     xs = [3]
-for n in 0 .. 3:
+for n in 0 .. 3 do
     f(n)
 temps := [20.0, 80.0]
-for step in 1 .. 3:
+for step in 1 .. 3 do
     next := []
-    for t in temps:
+    for t in temps do
         next.append(t / 2)
     temps = next
 print(temps)
 g(stop: i64) :=
     row: List[i64] = []
-    for i in 0 ..< 4:
-        if i == 2:
+    for i in 0 ..< 4 do
+        if i == 2 then
             continue
         row = [i, i]
-        if i == stop:
+        if i == stop then
             break
         print(row[0])
     print(row)
@@ -120,7 +120,7 @@ g(3)
 g(9)
 h(n: i64) :=
     xs := [0]
-    while len(xs) < n:
+    while len(xs) < n do
         longer := xs.copy()
         longer.append(1)
         xs = longer
@@ -128,8 +128,8 @@ h(n: i64) :=
 h(1)
 h(3)
 newest := [0]
-for i in 0 ..< 2:
-    for j in 0 ..< 2:
+for i in 0 ..< 2 do
+    for j in 0 ..< 2 do
         newest = [i, j]
         print(newest[0] + newest[1])
     print(len(newest))

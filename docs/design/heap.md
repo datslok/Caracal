@@ -20,7 +20,7 @@ Part of [Caracal's design](../DESIGN.md): where lists' elements live, and how a 
 
   ```
   heights := [0.0]          # line 3: reported here
-  for i in 0 ..< 100:
+  for i in 0 ..< 100 do
       heights.append(h)     # line 5: makes bigger blocks, never named
   ```
 

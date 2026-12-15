@@ -44,7 +44,7 @@ Ball := struct
         self.height += self.speed * dt
 
 ball := Ball(height = 20)
-for step in 1 .. 3:
+for step in 1 .. 3 do
     ball.fall(0.1)
     print(ball.height, ball.speed, decimals = 3)
 print(ball.falling())

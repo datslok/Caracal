@@ -68,10 +68,10 @@ ps[1].alive = not ps[1].alive
 ps[0].position = Vec2(7, 8)
 double(ps[0].mass)
 print(ps[1].move(Vec2(1, 1)))
-for i in 0 ..< len(ps):
+for i in 0 ..< len(ps) do
     ps[i].kind += 1
     ps[i].move(Vec2(0, 2))
-for p in ps:
+for p in ps do
     print(p)
 ps[0] = at(5, 6)
 print(ps[0].position.x, ps[0].mass)
@@ -90,17 +90,17 @@ Particle(position = Vec2(x = 4.5, y = 3.25), mass = 4.0, alive = false, kind = 4
 // A full list moves to a bigger block, so an element appended to its own list is copied before the old one is freed.
 TEST(aListOfStructsGrows) {
     const std::string source = particles + R"(ps := []
-for i in 0 ..< 100:
+for i in 0 ..< 100 do
     ps.append(at(i, 1))
 print(len(ps), ps[0].position.x, ps[99].position.x)
 again := [at(8, 2)]
-for i in 0 ..< 10:
+for i in 0 ..< 10 do
     again.append(again[0])
     again[0].mass += 1
 print(len(again), again[0].mass, again[1].mass, again[last].mass, again[last].position.x)
 mass := 0.0
 position := 0.0
-for p in again:
+for p in again do
     mass += p.mass
     position += p.position.x
 print(mass, position)
@@ -169,7 +169,7 @@ named[0].high = 9
 low, high := named[0]
 print(low, high)
 total := 0.0
-for pair in pairs:
+for pair in pairs do
     total += pair[1]
 print(total)
 marks: List[(bool, u8)] = []

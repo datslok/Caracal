@@ -196,14 +196,14 @@ Pair(first = 3.0, second = 5.0) Pair(first = 3.0, second = 5.0) Pair(first = 1.0
 TEST(structBlankWrittenInPlaceIsReturnedAsTheKindItMeets) {
     const ProgramRun run = buildAndRun("structBlankReturned", pair + R"(told(n: i64) -> Pair[f64] := Pair(n, 2)
 later(n: i64) :=
-    if n > 0: return Pair(1, 2)
-    if n == 0: return Pair(1, 2.5)
+    if n > 0 then return Pair(1, 2)
+    if n == 0 then return Pair(1, 2.5)
     return Pair(3, 4)
 typed(n: i64, x: f32) :=
-    if n > 0: return Pair(1, 2)
+    if n > 0 then return Pair(1, 2)
     return Pair(x, x)
 mixed(n: i64) :=
-    if n > 0: return Pair(n, 2.5)
+    if n > 0 then return Pair(n, 2.5)
     return Pair(1, 2)
 print(told(1), later(1), later(0), later(-1))
 print(typed(1, 0.5).first / 3, mixed(4), mixed(0))
@@ -229,7 +229,7 @@ TEST(structBlankWrittenInPlaceLeavesDefaultsOut) {
 whichKind(x) := floor(thirdOf(x) * 1000000000)
 thirdOf(x) := (x / 3) -> f64
 later(n: i64) :=
-    if n > 0: return Counted(1)
+    if n > 0 then return Counted(1)
     return Counted(2.5, count = n)
 c: Counted[f32] = Counted(1)
 d: Counted[f64] = Counted(1, count = 7)

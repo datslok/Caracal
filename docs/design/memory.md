@@ -24,7 +24,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
       t := Timer("simulate")           # prints its time when cleaned up
       samples := randomList(10_000_000)
       average := mean(samples)         # samples' 80 MB freed here
-      for step in 1 .. 1_000_000:
+      for step in 1 .. 1_000_000 do
           ...                          # the loop runs without them
                                        # t prints here, at the block's end
   ```
@@ -33,7 +33,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 - **Rule (the user's, Dec 11 2026): naming an element or field gives a look; `mut` lets it change.** `row := grid[1]` reads the row without copying it, and `row[0] = 99` is an error suggesting `row := mut grid[1]`. Small elements also take the `mut` form: `p := mut ps[3]` and then `p.x += 1` changes the particle in the list. Plain `p := ps[3]` on a small element stays a copy. A copy that is changed and never read again warns, because its changes are lost ("did you mean `p := mut ps[i]`?"). Fields work the same way, `mesh := world.meshes[3]`. While a look is used, its list can't change size, as with a window:
 
   ```
-  for i in 0 ..< len(ps):
+  for i in 0 ..< len(ps) do
       p := mut ps[i]                 # works whether a Particle is big or small
       p.velocity += g * dt
       p.position += p.velocity * dt
@@ -76,9 +76,9 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 - **Rule (the user's, Dec 13 2026): a look named in every branch of an `if` lives on after it, and where one branch has a value of its own, the name only reads after the `if`:**
 
   ```
-  if len(grid) > 0:
+  if len(grid) > 0 then
       row := grid[0]       # looks at the grid's row
-  else:
+  else
       row := [0.0]         # a list of its own
   print(row)               # fine, nothing copied
   row.append(1)            # error: in one branch, row only looks at grid[0]
@@ -103,9 +103,9 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 
   ```
   temps := [20.0, 80.0, 20.0]
-  for step in 1 .. 1000:
+  for step in 1 .. 1000 do
       next := []
-      for t in temps:
+      for t in temps do
           next.append(t * 0.99)      # the old temps is freed once this loop has read it
       temps = next                   # a move: no number is copied
   ```

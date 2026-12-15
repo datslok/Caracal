@@ -12,7 +12,7 @@ TEST(aFunctionChangesAList) {
     v: f64
 
 step(ps: mut List[Particle], dt: f64) :=
-    for p in mut ps:
+    for p in mut ps do
         p.x += p.v * dt
 
 spawn(ps: mut List[Particle], x: f64) :=
@@ -32,7 +32,7 @@ print(ps)
 TEST(aListGrowsAndEmptiesInACall) {
     CHECK_EQUAL(outputAtEveryLimit("listMutGrow", R"(fill(xs: mut List[i64], n: i64) -> i64 :=
     xs.reserve(2)
-    for i in 1 .. n:
+    for i in 1 .. n do
         xs.append(i)
     return len(xs)
 
@@ -58,7 +58,7 @@ print(fill(xs, 2), xs)
 // parameter's, or is settled as by any read.
 TEST(aChangedListsTypeIsFound) {
     CHECK_EQUAL(outputAtEveryLimit("listMutTypes", R"(double(xs: mut) :=
-    for x in mut xs:
+    for x in mut xs do
         x *= 2
 
 add(xs: mut List[f64], x: f64) := xs.append(x)
@@ -82,14 +82,14 @@ print(empty, written)
 // Handed on from one function to the next, and to itself.
 TEST(aChangedListIsHandedOn) {
     CHECK_EQUAL(outputAtEveryLimit("listMutHandedOn", R"(countDown(xs: mut List[i64], n: i64) :=
-    if n == 0:
+    if n == 0 then
         return
     xs.append(n)
     countDown(xs, n - 1)
 
 sum(xs: List[i64]) -> i64 :=
     total := 0
-    for x in xs:
+    for x in xs do
         total += x
     return total
 
@@ -121,14 +121,14 @@ drop(grid: mut List[List[i64]]) :=
     grid.clear()
 
 grow(row: mut List[i64], n: i64) :=
-    for i in 1 .. n:
+    for i in 1 .. n do
         row.append(i)
 
 grid := [[1], [2, 3]]
 change(grid, 7)
 print(grid)
 grow(grid[1], 2)
-for row in mut grid:
+for row in mut grid do
     grow(row, 1)
 first := mut grid[0]
 grow(first, 9)
@@ -155,7 +155,7 @@ ship := Ship(1, [0.5])
 grow(ship.points, ship.points[0])
 print(ship)
 ships := [Ship(2, []), Ship(3, [1])]
-for i in 0 .. 1:
+for i in 0 .. 1 do
     grow(ships[i].points, 4)
 print(ships)
 pair := ([1.5], 2)
@@ -178,16 +178,16 @@ TEST(aChangedListBesideOthers) {
     e: i64 = 5
 
 both(xs: mut List[i64], ys: mut List[i64]) :=
-    for y in ys:
+    for y in ys do
         xs.append(y)
     ys.clear()
 
 addAll(xs: mut List[i64], ys: List[i64]) :=
-    for y in ys:
+    for y in ys do
         xs.append(y)
 
 repeat(wides: mut List[Wide], one: Wide, n: i64) :=
-    for _ in 1 .. n:
+    for _ in 1 .. n do
         wides.append(one)
 
 swapFirst(xs: mut List[i64], n: mut i64) := xs[0], n = n, xs[0]
@@ -227,7 +227,7 @@ TEST(aLineReadsBeforeAListGrows) {
     e: i64 = 5
 
 grow(xs: mut, n: i64) -> i64 :=
-    for _ in 1 .. n:
+    for _ in 1 .. n do
         xs.append(xs[0])
     xs[0] = xs[last]
     return len(xs)
@@ -269,7 +269,7 @@ TEST(methodsAndDefaultsChangeLists) {
         self.amount += 1
 
 pad(xs: mut List[i64], n: i64 = 2, with: i64 = len(xs)) :=
-    for _ in 1 .. n:
+    for _ in 1 .. n do
         xs.append(with)
 
 adder := Adder(5)
@@ -281,7 +281,7 @@ pad(xs, 1)
 pad(xs, with = 0)
 print(xs, adder)
 grid := [[1], [2]]
-for i in 0 .. 1:
+for i in 0 .. 1 do
     picked := if i == 0 then mut grid[0] else mut grid[1]
     pad(picked, 1)
 print(grid)
@@ -302,24 +302,24 @@ TEST(aFunctionGivesANewList) {
 
 keepBig(xs: mut List[i64], least: i64) :=
     next := []
-    for x in xs:
-        if x >= least:
+    for x in xs do
+        if x >= least then
             next.append(x)
     xs = next
 
 cool(temps: mut List[f64], steps: i64) :=
-    for _ in 1 .. steps:
+    for _ in 1 .. steps do
         next := []
-        for t in temps:
+        for t in temps do
             next.append(t / 2)
         temps = next
 
 reset(xs: mut List[i64], n: i64) -> i64 :=
-    if n == 0:
+    if n == 0 then
         return len(xs)
-    if n > 1:
+    if n > 1 then
         xs = []
-    else:
+    else
         xs = [n, xs[0]]
         xs.append(n)
     return len(xs)
@@ -377,9 +377,9 @@ fillOn(xs: mut List[i64], n: i64) :=
 
 turn(grid: mut List[List[i64]]) :=
     turned := []
-    for i in 0 .. 1:
+    for i in 0 .. 1 do
         row := []
-        for old in grid:
+        for old in grid do
             row.append(old[i])
         turned.append(row)
     grid = turned
@@ -388,7 +388,7 @@ turn(grid: mut List[List[i64]]) :=
 grid := [[1, 2], [3, 4], [5, 6]]
 fill(grid[1], 7)
 print(grid)
-for row in mut grid:
+for row in mut grid do
     fillOn(row, len(row))
 turn(grid)
 print(grid)
@@ -449,13 +449,13 @@ TEST(aFunctionMovesTheListOutAndRefillsIt) {
     batch = []
 
 early(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
-    if n == 0:
+    if n == 0 then
         return len(batch)
     taken := batch
-    if n == 1:
+    if n == 1 then
         batch = [n]
         return len(taken)
-    for i in 1 .. n:
+    for i in 1 .. n do
         batch = taken
         batch.append(i)
         taken = batch

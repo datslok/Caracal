@@ -1,9 +1,9 @@
 # A look named in every branch of an `if`: each list it may look into stays as it is until its last use.
 other := [[7.5]]
 grid := [[1.5], [2.5]]
-if len(grid) > 1:
+if len(grid) > 1 then
     picked := mut grid[0]
-else:
+else
     picked := mut other[0]
 # message at 1: looked-into: `picked` still looks into `grid`, so `grid` can't change size here; `picked` is used on line 10 (16)
 # help: do this after the last use of `picked`
@@ -13,9 +13,9 @@ grid.append([1])
 other = [[1]]
 print(picked)
 grid.append([1])
-if len(grid) > 1:
+if len(grid) > 1 then
     row := mut grid[0]
-else:
+else
     row := mut other[0]
 x := mut row[0]
 # message at 1: looked-into: `row` still looks into `grid`, so `grid` can't change size here; `row` is used on line 18 (16)
@@ -28,35 +28,35 @@ grid.append([2])
 row.append(2)
 x += 1
 ball := (1.5, (2.5, 3.5))
-if len(grid) > 1:
+if len(grid) > 1 then
     part := mut ball[1]
-else:
+else
     part := mut ball[1]
 # message at 1: looked-into: `part` still looks into `ball`, so `ball` can't be replaced here; `part` is used on line 26 (4)
 # help: do this after the last use of `part`
 ball = (1.5, (2.5, 3.5))
 part[0] = 1
-if len(grid) > 1:
+if len(grid) > 1 then
     late := mut other[0]
     # message at 5: looked-into: `late` still looks into `other`, so `other` can't change size here; `late` is used on line 32 (17)
     # help: do this after the last use of `late`
     other.append([3])
-else:
+else
     late := mut grid[0]
 print(late)
-if len(grid) > 1:
+if len(grid) > 1 then
     given := [4.5]
     other.append(given)
-else:
+else
     given := grid[0]
 # message at 7: used-after-move: `given` was moved into `other` on line 35, so it can't be used any more (5)
 # help: to keep both, copy it on line 35: `given.copy()`
 # fix maybe: 35:23 (0) ".copy()"
 print(given)
 written := [[0.5]]
-if len(written) > 1:
+if len(written) > 1 then
     halves := [1, 2]
-else:
+else
     halves := written[0]
 # message at 1: looked-into: `halves` still looks into `written`, so `written` can't change size here; `halves` is used on line 45 (15)
 # help: do this after the last use of `halves`

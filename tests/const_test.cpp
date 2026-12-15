@@ -126,8 +126,9 @@ TEST(aFunctionsConstIsItsNumber) {
 // could give it another value.
 TEST(aFunctionsConstIsSeenFromItsLineToItsBlocksEnd) {
     CHECK_EQUAL(messages("f() :=\n    print(g)\n    const g := 1\n"), (Messages{"unknown-name"}));
-    CHECK_EQUAL(messages("x := 1\nif x < 2:\n    const k := 3\n    print(k)\nprint(k)\n"), (Messages{"unknown-name"}));
-    CHECK_EQUAL(messages("x := 1\nif x < 2:\n    const k := 3\nelse:\n    const k := 4\nprint(k)\n"),
+    CHECK_EQUAL(messages("x := 1\nif x < 2 then\n    const k := 3\n    print(k)\nprint(k)\n"),
+                (Messages{"unknown-name"}));
+    CHECK_EQUAL(messages("x := 1\nif x < 2 then\n    const k := 3\nelse\n    const k := 4\nprint(k)\n"),
                 (Messages{"unknown-name"}));
 }
 

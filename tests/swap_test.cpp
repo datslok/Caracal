@@ -40,9 +40,9 @@ print(grid, deep)
 // What a program sorting rows writes, each position a sum.
 TEST(swapSortsRowsByLength) {
     const ProgramRun run = buildAndRun("swapSorts", R"(rows := [[1, 1, 1], [2, 2], [], [4]]
-for turn in 1 .. len(rows):
-    for j in 0 ..< len(rows) - 1:
-        if len(rows[j]) > len(rows[j + 1]):
+for turn in 1 .. len(rows) do
+    for j in 0 ..< len(rows) - 1 do
+        if len(rows[j]) > len(rows[j + 1]) then
             rows[j], rows[j + 1] = rows[j + 1], rows[j]
 print(rows)
 )");
@@ -59,9 +59,9 @@ print(grid, row)
 row, grid[1] = grid[1], row
 row.append(5)
 print(grid, row)
-for step in 0 ..< 3:
+for step in 0 ..< 3 do
     row, grid[step % 2] = grid[step % 2], row
-    if step == 1:
+    if step == 1 then
         row = [step]
 print(grid, row)
 unread := [6]
@@ -94,7 +94,7 @@ print(first, second, grid)
 first, grid[2] = grid[2], first
 print(grid)
 spare := [0]
-for row in mut grid:
+for row in mut grid do
     row, spare = spare, row
 print(grid, spare)
 picked := if len(grid) > 2 then mut grid[0] else mut grid[1]
@@ -125,10 +125,10 @@ TEST(swapExchangesStructsAndFields) {
     rows: List[List[i64]] = []
 ships := [Ship(1, [1]), Ship(2, [2, 2], [[5]]), Ship(3, [])]
 ships[0], ships[1] = ships[1], ships[0]
-for ship in ships:
+for ship in ships do
     print(ship)
 ships[0].points, ships[2].points = ships[2].points, ships[0].points
-for ship in ships:
+for ship in ships do
     print(ship)
 own := Ship(4, [4])
 own, ships[0] = ships[0], own

@@ -5,7 +5,7 @@ A loop does something many times, without writing it out again.
 ## `for`: a counted loop
 
 ```car
-for i in 1 .. 5:
+for i in 1 .. 5 do
     print(i * i)
 ```
 
@@ -26,7 +26,7 @@ When only the number of rounds matters, write `_` instead of a name: `for _ in 1
 ```car
 amount := 1
 years := 0
-while amount < 1000:
+while amount < 1000 do
     amount *= 2
     years += 1
 print(years)
@@ -43,10 +43,10 @@ Something that doubles every year passes a thousand in ten years. A `while` loop
 `break` leaves the loop; `continue` skips to its next round. Predict which numbers this prints:
 
 ```car
-for i in 1 .. 10:
-    if i == 3:
+for i in 1 .. 10 do
+    if i == 3 then
         continue
-    if i > 5:
+    if i > 5 then
         break
     print(i)
 ```

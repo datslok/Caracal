@@ -1,10 +1,10 @@
 half(n: i64) :=
-    if n < 0:
+    if n < 0 then
         return n
     # message at 12: return-types-differ: `half` returns an i64 on line 3 but an f64 on line 4 (5)
     return n / 2
 nothing(n: i64) :=
-    if n < 0:
+    if n < 0 then
         return
     # message at 12: return-types-differ: `nothing` returns nothing on line 7 but an i64 on line 8 (1)
     return n

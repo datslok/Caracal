@@ -10,7 +10,7 @@ Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, mad
 # gravity.car
 fall(ball: mut, dt) := ball.velocity.y -= 9.81 * dt
 
-test "a ball speeds up as it falls":
+test "a ball speeds up as it falls"
     ball := Ball(velocity = Vec2(0, 0))
     fall(ball, 1.0)
     assert ball.velocity.y == -9.81

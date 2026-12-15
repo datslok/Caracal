@@ -3,46 +3,46 @@
 lives: u8 = 3
 small: i8 = -5
 # message at 12: always-true-or-false: always true: a u8 is at most 255 (3)
-if lives < 300:
+if lives < 300 then
     print(1)
 # message at 13: always-true-or-false: always false: a u8 is at least 0 (2)
-if lives == -1:
+if lives == -1 then
     print(2)
 # message at 4: always-true-or-false: always true: a u8 is at most 255 (3)
-if 300 > lives:
+if 300 > lives then
     print(3)
 # message at 12: always-true-or-false: always false: an i8 is at least -128 (4)
-if small < -200:
+if small < -200 then
     print(4)
-if lives < 255:
+if lives < 255 then
     print(5)
 # A written number inside the range warns too when every value answers alike, at either end of the type.
 # message at 13: always-true-or-false: always true: a u8 is at least 0 (1)
-if lives >= 0:
+if lives >= 0 then
     print(6)
 # message at 13: always-true-or-false: always true: a u8 is at most 255 (3)
-if lives <= 255:
+if lives <= 255 then
     print(7)
 # message at 12: always-true-or-false: always false: a u8 is at most 255 (3)
-if lives > 255:
+if lives > 255 then
     print(8)
 # message at 12: always-true-or-false: always false: a u8 is at least 0 (1)
-if lives < 0:
+if lives < 0 then
     print(9)
 # message at 4: always-true-or-false: always true: a u8 is at least 0 (1)
-if 0 <= lives:
+if 0 <= lives then
     print(10)
 # message at 12: always-true-or-false: always false: an i8 is at most 127 (3)
-if small > 127:
+if small > 127 then
     print(11)
 # message at 13: always-true-or-false: always true: a u8 is at least 0 (4)
-if lives >= -0.5:
+if lives >= -0.5 then
     print(12)
-if lives >= 1:
+if lives >= 1 then
     print(13)
-if lives <= 254:
+if lives <= 254 then
     print(14)
-if lives > 0:
+if lives > 0 then
     print(15)
 
 # In a function with a type left out, it warns only when every copy's answer is fixed (docs/design/comparisons.md):

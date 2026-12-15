@@ -48,7 +48,7 @@ refilled() :=
 looped() :=
     ship := Mesh(1, [1.5])
     shapes := [[0.5]]
-    for n in 1 .. 2:
+    for n in 1 .. 2 do
         # message at 23: used-after-move: `ship.points` was moved into `shapes` on line 39, in an earlier round of the loop (11)
         # help: to keep both, copy it on line 39: `ship.points.copy()`
         # fix maybe: 34 (0) ".copy()"
@@ -57,7 +57,7 @@ looped() :=
     print(shapes)
 branched(n: i64) :=
     ship := Mesh(1, [1.5])
-    if n > 1:
+    if n > 1 then
         other := Mesh(2)
         other.points = ship.points
         print(other)

@@ -2,18 +2,18 @@
 inLoops() :=
     zs := [2.5]
     others := [3.5]
-    for z in zs:
+    for z in zs do
         # message at 9: looked-into: `zs` can't be replaced while the loop on line 5 runs over it (2)
         # help: keep the new list in a variable of its own, and replace it after the loop
         zs = [z]
-    for z in zs:
+    for z in zs do
         # message at 18: looked-into: `zs` can't be moved while the loop on line 7 runs over it (2)
         # help: move it after the loop
         # help: or copy it: `others = zs.copy()`
         # fix maybe: 20 (0) ".copy()"
         others = zs
         print(others, z)
-    for z in zs:
+    for z in zs do
         # message at 9: looked-into: `zs` can't be replaced while the loop on line 10 runs over it (2)
         # help: keep the new list in a variable of its own, and replace it after the loop
         zs, others = others, [z]

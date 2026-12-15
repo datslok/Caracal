@@ -26,7 +26,7 @@ Fleet := struct
 TEST(choiceOfRowsOnlyLooks) {
     CHECK_EQUAL(outputAtEveryLimit("choiceLookRows", ships + R"(grid := [[1.5], [2.5, 3.5]]
 fleets := [Fleet(1, [5]), Fleet(2, [6, 7])]
-for n in 0 ..< 3:
+for n in 0 ..< 3 do
     row := if n == 0 then grid[0] else grid[1]
     grid[1][0] += 10
     speeds := if n == 1 then fleets[0].speeds else grid[1]
@@ -45,7 +45,7 @@ print(grid)
 // A row, or a list of its own, freed after the name's last use.
 TEST(choiceOfARowOrAnOwnListOnlyReads) {
     CHECK_EQUAL(outputAtEveryLimit("choiceLookOwn", R"(grid := [[1.5], [2.5]]
-for n in 0 ..< 4:
+for n in 0 ..< 4 do
     given := [n -> f64]
     row := if n < 1 then grid[n] else if n == 1 then [0.5] else if n == 2 then [] else given
     print(n, row)
@@ -55,7 +55,7 @@ for n in 0 ..< 4:
 
 // Whole lists move: the name is a list like any other, which grows, moves on and is freed once.
 TEST(choiceOfWholeListsMovesThem) {
-    CHECK_EQUAL(outputAtEveryLimit("choiceMoves", ships + R"(for n in 0 ..< 3:
+    CHECK_EQUAL(outputAtEveryLimit("choiceMoves", ships + R"(for n in 0 ..< 3 do
     a := [1.5, 2.5]
     b := [n -> f64]
     c: List[f64] = []
@@ -88,7 +88,7 @@ Fleet(id = 3, speeds = [4.0, 6.0])
 // one too, whose numbers lie closer.
 TEST(choiceOfWaitingListsSettlesOnce) {
     CHECK_EQUAL(outputAtEveryLimit("choiceWaits", R"(small: u8 = 200
-for n in 0 ..< 2:
+for n in 0 ..< 2 do
     first := if n == 0 then [] else [1.5]
     second := if n == 0 then [] else []
     second.append(small)
@@ -111,7 +111,7 @@ ship := Ship(3, 30)
 xs := [1.5]
 grid := [[1.5], [2.5]]
 fleet := Fleet(1, [5])
-for n in 0 ..< 3:
+for n in 0 ..< 3 do
     p := if n == 0 then mut ships[0] else if n == 1 then mut ships[1] else mut ships[last]
     p.speed += 1
     v := if n == 0 then mut ship.speed else (if n == 1 then mut boats[0].speed else mut xs[0])
@@ -135,7 +135,7 @@ Ship(name = 4, speed = 10.0) Ship(name = 3, speed = 60.0)
 // Beside a copy the name still reads.
 TEST(choiceOfMutBesideACopyOnlyReads) {
     CHECK_EQUAL(outputAtEveryLimit("choiceMutCopy", R"(xs := [1.5, 2.5]
-for n in 0 ..< 2:
+for n in 0 ..< 2 do
     x := if n == 0 then mut xs[0] else 7.5
     print(x)
     y := if n == 0 then xs[1] else if n == 1 then mut xs[0] else mut xs[1]
@@ -151,7 +151,7 @@ TEST(choiceWithMutChecksThePickedStruct) {
     check radius > 0
 
 balls := [Ball(1), Ball(2)]
-for n in 0 ..< 2:
+for n in 0 ..< 2 do
     r := if n == 0 then mut balls[0].radius else mut balls[1].radius
     r -= 1.5 * (n -> f64)
     print(balls)
@@ -169,10 +169,10 @@ TEST(choiceIsLookedAtWithoutAName) {
 b := [2.5, 3.5]
 grid := [[4], [5, 6, 7.5]]
 ship := Fleet(1, [8])
-for n in 0 ..< 3:
+for n in 0 ..< 3 do
     print(if n == 0 then a else b, len(if n == 1 then grid[1] else a), if n == 2 then [n -> f64] else grid[0])
     total := 0.0
-    for x in if n == 0 then b else if n == 1 then grid[1] else [0.5, 0.25]:
+    for x in if n == 0 then b else if n == 1 then grid[1] else [0.5, 0.25] do
         total += x
     print(total, (if n == 0 then a else b)[0], (if n == 0 then ship else Fleet(2)).speeds)
     print(if n == 0 then [1] else [0.5], (if n == 1 then a else b).copy())
@@ -220,7 +220,7 @@ print(same)
 // A name an earlier `if` left behind may be given a choice.
 TEST(choiceTakesANameLeftByAnIf) {
     CHECK_EQUAL(outputAtEveryLimit("choiceLeftName", R"(xs := [1.5, 2.5]
-if len(xs) > 5:
+if len(xs) > 5 then
     x := 1
 x := if len(xs) == 2 then mut xs[0] else mut xs[1]
 x += 1
@@ -233,7 +233,7 @@ print(xs)
 TEST(choiceIsMovedIntoWhatKeepsIt) {
     CHECK_EQUAL(outputAtEveryLimit("choiceKept", ships + R"(all: List[List[f64]] = []
 newest := [0.5]
-for n in 0 ..< 3:
+for n in 0 ..< 3 do
     a := [1.5]
     b := [2.5]
     ship := Fleet(1, [3])

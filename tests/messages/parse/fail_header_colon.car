@@ -1,0 +1,27 @@
+# Python's `:` ending a block's first line is told with the word that ends it now, and read as that word.
+# message at 9: header-colon: an `if` line ends with `then`, not `:` (1)
+# help: write `then`
+# fix sure: 9 (1) " then"
+if x > 0:  # old form
+    print(1)
+# message at 11: header-colon: an `elif` line ends with `then`, not `:` (1)
+# help: write `then`
+# fix sure: 11 (1) " then"
+elif x < 0:  # old form
+    print(2)
+# message at 5: header-colon: an `else` line needs no `:` (1)
+# help: take out the `:`
+# fix sure: 5 (1) ""
+else:  # old form
+    print(3)
+# A body on the line is read as one.
+# message at 12: header-colon: a `while` line ends with `do`, not `:` (1)
+# help: write `do`
+# fix sure: 12 (1) " do"
+while x < 9: x += 1  # old form
+# With a space before the `:`, none is added.
+# message at 18: header-colon: a `for` line ends with `do`, not `:` (1)
+# help: write `do`
+# fix sure: 18 (1) "do"
+for i in 0 ..< 3 :  # old form
+    print(i)

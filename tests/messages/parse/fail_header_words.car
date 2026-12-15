@@ -1,0 +1,20 @@
+# A forgotten `then` or `do` is reported and taken as written, so the block below is still read.
+# message at 9: expected-then: expected `then` at the end of the `if` line (0)
+# help: add `then`
+# fix sure: 9 (0) " then"
+if x > 0
+    print(1)
+# message at 12: expected-do: expected `do` at the end of the `while` line (0)
+# help: add `do`
+# fix sure: 12 (0) " do"
+while x < 9
+    x += 1
+# message at 17: expected-do: expected `do` at the end of the `for` line (0)
+# help: add `do`
+# fix sure: 17 (0) " do"
+for i in 0 ..< 3
+    print(i)
+# Anything else where the word goes stops the line.
+# message at 6: expected-then: expected `then` at the end of the `if` line (1)
+if x y then
+    print(2)

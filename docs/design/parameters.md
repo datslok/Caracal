@@ -6,7 +6,7 @@ Part of [Caracal's design](../DESIGN.md). What a [function](functions.md) may do
 
 ```
 step(particles: mut List[Particle], dt: f64) :=
-    for p in mut particles:
+    for p in mut particles do
         p.position += p.velocity * dt
 ```
 

@@ -1,7 +1,7 @@
 # Parts of the slice's grammar that wait for later steps.
 # message at 10: not-built-yet: a range with a decimal step or decimal ends isn't built yet (17)
-for t in 0.0 .. 1.0 by 0.1:
+for t in 0.0 .. 1.0 by 0.1 do
     print(t)
 # message at 10: not-built-yet: so far a `for` loop runs over an interval or a range, such as `0 ..< n` (1)
-for _ in 5:
+for _ in 5 do
     print(1)

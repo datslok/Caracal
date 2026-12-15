@@ -407,12 +407,12 @@ TEST(eachLineIsAStatement) {
 // Blocks
 
 TEST(anIfHoldsItsConditionAndBlock) {
-    CHECK_EQUAL(parsed("if x > 0:\n    f()\n    g()\n").tree,
+    CHECK_EQUAL(parsed("if x > 0 then\n    f()\n    g()\n").tree,
                 "(ifStatement (> x 0) (block (expressionStatement (call f)) (expressionStatement (call g))))");
 }
 
 TEST(elifAndElseJoinTheirIf) {
-    const std::string text = "if a:\n    f()\nelif b:\n    g()\nelse:\n    h()\nk()\n";
+    const std::string text = "if a then\n    f()\nelif b then\n    g()\nelse\n    h()\nk()\n";
     const std::string ifPart = "(ifStatement a (block (expressionStatement (call f)))";
     const std::string elifPart = " (elifClause b (block (expressionStatement (call g))))";
     const std::string elsePart = " (elseClause (block (expressionStatement (call h)))))";
@@ -420,81 +420,81 @@ TEST(elifAndElseJoinTheirIf) {
 }
 
 TEST(anIfEndsWhereItsBlockEnds) {
-    CHECK_EQUAL(parsed("if a:\n    f()\ng()\n").tree,
+    CHECK_EQUAL(parsed("if a then\n    f()\ng()\n").tree,
                 "(ifStatement a (block (expressionStatement (call f)))) (expressionStatement (call g))");
 }
 
 TEST(blocksNest) {
-    const std::string text = "if a:\n    if b:\n        f()\ng()\n";
+    const std::string text = "if a then\n    if b then\n        f()\ng()\n";
     CHECK_EQUAL(parsed(text).tree, "(ifStatement a (block (ifStatement b (block (expressionStatement (call f))))))" +
                                        std::string(" (expressionStatement (call g))"));
 }
 
 TEST(anElseAfterANestedIfBelongsToItsOwnLevel) {
-    const std::string text = "if a:\n    if b:\n        f()\nelse:\n    g()\n";
+    const std::string text = "if a then\n    if b then\n        f()\nelse\n    g()\n";
     const std::string inner = "(ifStatement b (block (expressionStatement (call f))))";
     CHECK_EQUAL(parsed(text).tree,
                 "(ifStatement a (block " + inner + ") (elseClause (block (expressionStatement (call g)))))");
 }
 
 TEST(whileAndForLoops) {
-    CHECK_EQUAL(parsed("while i < n:\n    i += 1\n").tree, "(whileStatement (< i n) (block (+= i 1)))");
-    CHECK_EQUAL(parsed("for i in 1 .. n:\n    print(i)\n").tree,
+    CHECK_EQUAL(parsed("while i < n do\n    i += 1\n").tree, "(whileStatement (< i n) (block (+= i 1)))");
+    CHECK_EQUAL(parsed("for i in 1 .. n do\n    print(i)\n").tree,
                 "(forStatement i (.. 1 n) (block (expressionStatement (call print i))))");
 }
 
 // `_` for a loop that only repeats (docs/design/names.md).
 TEST(forLoopsMayIgnoreTheirNumberInTheTree) {
-    CHECK_EQUAL(parsed("for _ in 1 .. n: f()\n").tree,
+    CHECK_EQUAL(parsed("for _ in 1 .. n do f()\n").tree,
                 "(forStatement ignoredPart (.. 1 n) (block (expressionStatement (call f))))");
-    CHECK_EQUAL(parsed("for _ 1 .. n: f()\n").messages, (Messages{"expected-in"}));
+    CHECK_EQUAL(parsed("for _ 1 .. n do f()\n").messages, (Messages{"expected-in"}));
 }
 
 // A body on its header's line is a block of that one line (docs/design/syntax.md).
 TEST(aShortBodyMayShareItsHeadersLine) {
-    CHECK_EQUAL(parsed("if a: f()\ng()\n").tree,
+    CHECK_EQUAL(parsed("if a then f()\ng()\n").tree,
                 "(ifStatement a (block (expressionStatement (call f)))) (expressionStatement (call g))");
-    CHECK_EQUAL(parsed("while i < n: i += 1\n").tree, "(whileStatement (< i n) (block (+= i 1)))");
-    CHECK_EQUAL(parsed("for i in 1 .. n: x := i\n").tree, "(forStatement i (.. 1 n) (block (definition x i)))");
-    CHECK_EQUAL(parsed("for i in 0 <.. n by 2: x := i\n").tree,
+    CHECK_EQUAL(parsed("while i < n do i += 1\n").tree, "(whileStatement (< i n) (block (+= i 1)))");
+    CHECK_EQUAL(parsed("for i in 1 .. n do x := i\n").tree, "(forStatement i (.. 1 n) (block (definition x i)))");
+    CHECK_EQUAL(parsed("for i in 0 <.. n by 2 do x := i\n").tree,
                 "(forStatement i (by (<.. 0 n) 2) (block (definition x i)))");
 }
 
 TEST(clausesMayFollowAOneLineIf) {
-    const std::string text = "if a: return 1\nelif b: break\nelse:\n    continue\n";
+    const std::string text = "if a then return 1\nelif b then break\nelse\n    continue\n";
     CHECK_EQUAL(parsed(text).tree, "(ifStatement a (block (returnValue 1)) (elifClause b (block breakStatement)) " +
                                        std::string("(elseClause (block continueStatement)))"));
-    CHECK_EQUAL(parsed("if a:\n    f()\nelse: return\n").tree,
+    CHECK_EQUAL(parsed("if a then\n    f()\nelse return\n").tree,
                 "(ifStatement a (block (expressionStatement (call f))) (elseClause (block returnNothing)))");
 }
 
 TEST(aOneLineBodyInsideABlock) {
-    CHECK_EQUAL(parsed("f(n) :=\n    if n < 2: return n\n    return n\n").tree,
+    CHECK_EQUAL(parsed("f(n) :=\n    if n < 2 then return n\n    return n\n").tree,
                 "(function f (parameters (parameter n)) (block (ifStatement (< n 2) (block (returnValue n))) " +
                     std::string("(returnValue n)))"));
 }
 
-TEST(aHeaderMayNotFollowAHeadersColon) {
-    const Parsed result = parsed("if a: if b: f()\ng()\nh() := while c: f()\nif a: k() := 1\n");
+TEST(aHeaderMayNotFollowAHeadersWord) {
+    const Parsed result = parsed("if a then if b then f()\ng()\nh() := while c do f()\nif a then k() := 1\n");
     CHECK_EQUAL(result.tree, "errorStatement! (expressionStatement (call g)) invalidDefinition! errorStatement!");
-    CHECK_EQUAL(result.messages, (Messages{"header-after-colon", "header-after-colon", "header-after-colon"}));
+    CHECK_EQUAL(result.messages, (Messages{"header-after-header", "header-after-header", "header-after-header"}));
 }
 
 TEST(aBodyOnTheHeaderLineMayNotHaveABlockBelowToo) {
-    const Parsed result = parsed("if a: f()\n    g()\nh()\n");
+    const Parsed result = parsed("if a then f()\n    g()\nh()\n");
     CHECK_EQUAL(result.tree, "(ifStatement a (block (expressionStatement (call f)))) " +
                                  std::string("(expressionStatement (call g)) (expressionStatement (call h))"));
     CHECK_EQUAL(result.messages, (Messages{"body-and-block"}));
 }
 
 TEST(aBrokenBodyOnTheHeaderLineBreaksTheLine) {
-    const Parsed result = parsed("if a: x := \ng()\n");
+    const Parsed result = parsed("if a then x := \ng()\n");
     CHECK_EQUAL(result.tree, "errorStatement! (expressionStatement (call g))");
     CHECK_EQUAL(result.messages, (Messages{"expected-expression"}));
 }
 
 TEST(semicolonsDontJoinStatements) {
-    CHECK_EQUAL(parsed("if a: f(); g()\n").tree, "errorStatement!");
+    CHECK_EQUAL(parsed("if a then f(); g()\n").tree, "errorStatement!");
 }
 
 // Functions
@@ -511,7 +511,7 @@ TEST(aOneLineFunction) {
 
 TEST(aFunctionWithABlockAndReturnType) {
     const std::string text =
-        "fib(n: i64) -> i64 :=\n    if n < 2:\n        return n\n    return fib(n - 1) + fib(n - 2)\n";
+        "fib(n: i64) -> i64 :=\n    if n < 2 then\n        return n\n    return fib(n - 1) + fib(n - 2)\n";
     const std::string header = "(function fib (parameters (typedParameter n (typeAnnotation i64))) (returnType i64)";
     const std::string condition = " (block (ifStatement (< n 2) (block (returnValue n)))";
     const std::string body = condition + " (returnValue (+ (call fib (- n 1)) (call fib (- n 2))))))";
@@ -575,7 +575,7 @@ TEST(deeplyNestedBlocksParse) {
     const int depth = 2000;
     std::string text;
     for (int level = 0; level < depth; ++level) {
-        text += std::string(level, ' ') + "if a:\n";
+        text += std::string(level, ' ') + "if a then\n";
     }
     text += std::string(depth, ' ') + "f()\n";
     auto front = runFrontEnd(text, Through::parse);
@@ -595,33 +595,40 @@ TEST(parsingGoesOnAtTheNextLine) {
 }
 
 TEST(aBrokenLineInABlockKeepsTheBlock) {
-    const Parsed result = parsed("if a:\n    1 +\n    f()\n");
+    const Parsed result = parsed("if a then\n    1 +\n    f()\n");
     CHECK_EQUAL(result.tree, "(ifStatement a (block errorStatement! (expressionStatement (call f))))");
     CHECK_EQUAL(result.messages, (Messages{"expected-expression"}));
 }
 
 TEST(aBrokenHeaderSkipsItsBlockAndItsOtherClauses) {
-    const Parsed result = parsed("if a +:\n    x y\nelif b:\n    x y\nelse:\n    x y\nh()\n");
+    const Parsed result = parsed("if a + then\n    x y\nelif b then\n    x y\nelse\n    x y\nh()\n");
     CHECK_EQUAL(result.tree, "errorStatement! (expressionStatement (call h))");
     CHECK_EQUAL(result.messages, (Messages{"expected-expression"}));
 }
 
 TEST(aBrokenElifKeepsItsIf) {
-    const Parsed result = parsed("if a:\n    f()\nelif +:\n    x y\nelse:\n    g()\n");
+    const Parsed result = parsed("if a then\n    f()\nelif + then\n    x y\nelse\n    g()\n");
     const std::string elsePart = "(elseClause (block (expressionStatement (call g))))";
     CHECK_EQUAL(result.tree, "(ifStatement a (block (expressionStatement (call f))) errorStatement! " + elsePart + ")");
     CHECK_EQUAL(result.messages, (Messages{"expected-expression"}));
 }
 
-TEST(aForgottenColonIsReportedAndTakenAsWritten) {
+TEST(aForgottenThenOrDoIsReportedAndTakenAsWritten) {
     const Parsed result = parsed("if a\n    f()\nwhile b\n    g()\n");
     CHECK_EQUAL(result.tree, "(ifStatement a (block (expressionStatement (call f)))) " +
                                  std::string("(whileStatement b (block (expressionStatement (call g))))"));
-    CHECK_EQUAL(result.messages, (Messages{"expected-colon", "expected-colon"}));
+    CHECK_EQUAL(result.messages, (Messages{"expected-then", "expected-do"}));
+}
+
+// Python's `:` reads as the word it stands for, so the program's shape is the same.
+TEST(anOldColonIsReportedAndReadAsTheWord) {
+    const Parsed result = parsed("if a:\n    f()\nelse: g()\nfor i in xs:\n    h()\n");
+    CHECK_EQUAL(result.tree, parsed("if a then\n    f()\nelse g()\nfor i in xs do\n    h()\n").tree);
+    CHECK_EQUAL(result.messages, (Messages{"header-colon", "header-colon", "header-colon"}));
 }
 
 TEST(aHeaderWithNoBlockGetsAnEmptyOne) {
-    const Parsed result = parsed("if a:\nf()\n");
+    const Parsed result = parsed("if a then\nf()\n");
     CHECK_EQUAL(result.tree, "(ifStatement a (block!)) (expressionStatement (call f))");
     CHECK_EQUAL(result.messages, (Messages{"expected-block"}));
 }
@@ -634,7 +641,7 @@ TEST(anUnexpectedIndentIsReportedAndItsLinesRead) {
 }
 
 TEST(anElifOrElseWithNoIfIsRefused) {
-    const Parsed result = parsed("elif a:\n    x y\nelse:\n    x y\nf()\n");
+    const Parsed result = parsed("elif a then\n    x y\nelse\n    x y\nf()\n");
     CHECK_EQUAL(result.tree, "errorStatement! errorStatement! (expressionStatement (call f))");
     CHECK_EQUAL(result.messages, (Messages{"misplaced-clause", "misplaced-clause"}));
 }
@@ -654,8 +661,8 @@ TEST(aBrokenFunctionHeaderSkipsItsBody) {
 }
 
 TEST(aForNeedsANameAndIn) {
-    CHECK_EQUAL(parsed("for 1 in x:\n    f()\n").messages, (Messages{"expected-name"}));
-    CHECK_EQUAL(parsed("for i x:\n    f()\n").messages, (Messages{"expected-in"}));
+    CHECK_EQUAL(parsed("for 1 in x do\n    f()\n").messages, (Messages{"expected-name"}));
+    CHECK_EQUAL(parsed("for i x do\n    f()\n").messages, (Messages{"expected-in"}));
 }
 
 TEST(aLexerErrorGivesNoSecondMessage) {

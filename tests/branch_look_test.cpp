@@ -26,12 +26,12 @@ Fleet := struct
 TEST(aPickedElementIsChangedAfterTheIf) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookElement", ships + R"(ships := [Ship(1, 10), Ship(2, 20)]
 boats := [Ship(3, 30)]
-for n in 0 ..< 3:
-    if n == 0:
+for n in 0 ..< 3 do
+    if n == 0 then
         p := mut ships[0]
-    elif n == 1:
+    elif n == 1 then
         p := mut ships[1]
-    else:
+    else
         p := mut boats[last]
     p.speed += 1
     p.name *= 10
@@ -50,12 +50,12 @@ TEST(aPickedFieldOrElementIsChangedAfterTheIf) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookField", ships + R"(ship := Ship(1, 10)
 other := Ship(2, 20)
 xs := [1.5, 2.5]
-for n in 0 ..< 3:
-    if n == 0:
+for n in 0 ..< 3 do
+    if n == 0 then
         v := mut ship.speed
-    elif n == 1:
+    elif n == 1 then
         v := mut other.speed
-    else:
+    else
         v := mut xs[1]
     v *= 2
     print(v)
@@ -71,19 +71,19 @@ Ship(name = 1, speed = 20.0) Ship(name = 2, speed = 40.0) [1.5, 5.0]
 TEST(aPickedRowIsReadOrChangedAfterTheIf) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookRow", ships + R"(grid := [[1.5, 2.5], [3.5]]
 fleet := Fleet(1, [4.5])
-for n in 0 ..< 3:
-    if n < 2:
+for n in 0 ..< 3 do
+    if n < 2 then
         row := grid[n]
-    else:
+    else
         row := fleet.speeds
     total := 0.0
-    for x in row:
+    for x in row do
         total += x
     print(n, row, len(row), total)
-for n in 0 ..< 2:
-    if n == 0:
+for n in 0 ..< 2 do
+    if n == 0 then
         row := mut grid[1]
-    else:
+    else
         row := mut fleet.speeds
     row.append(0.5)
     row[0] = 9
@@ -100,29 +100,29 @@ print(grid, fleet)
 TEST(aListOfItsOwnInOneBranchIsReadAfterTheIf) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookOwn", ships + R"(grid := [[1.5], [2.5]]
 given := [7.5]
-for n in 0 ..< 4:
-    if n < 2:
+for n in 0 ..< 4 do
+    if n < 2 then
         row := grid[n]
-    else:
+    else
         row := [0.5]
         row.append(n -> f64)
     print(n, row)
-if len(grid) > 5:
+if len(grid) > 5 then
     moved := grid[0]
-else:
+else
     moved := given
 print(moved)
 flotilla := [Fleet(4, [5])]
-if len(grid) > 5:
+if len(grid) > 5 then
     fleet := flotilla[0]
-else:
+else
     fleets := [Fleet(2, [3])]
     fleets.append(Fleet(3))
     fleet := fleets[0].copy()
 print(fleet)
-if len(grid) > 5:
+if len(grid) > 5 then
     unused := grid[0]
-else:
+else
     unused := [1.5]
 )"),
                 R"(0 [1.5]
@@ -142,17 +142,17 @@ TEST(aLookIntoAListMadeInOneBranchIsReadAfterTheIf) {
     id: i64
 
 grid := [[1.5]]
-for n in 0 ..< 6:
-    if n % 3 == 0:
+for n in 0 ..< 6 do
+    if n % 3 == 0 then
         made := [[2.5], [n -> f64]]
         row := made[1]
-    elif n % 3 == 1:
+    elif n % 3 == 1 then
         row := grid[0]
-    else:
+    else
         row := [[3.5], [n -> f64, 4.5]][1]
-    if n % 2 == 0:
+    if n % 2 == 0 then
         part := Pair([[n -> f64]], n).rows[0]
-    else:
+    else
         part := grid[0]
     print(n, row, part)
 )"),
@@ -170,22 +170,22 @@ TEST(aListOfItsOwnIsFreedHoweverTheRoundEnds) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookLeft", ships + R"(total(stop: i64) -> f64 :=
     grid := [[1.5], [2.5]]
     sum := 0.0
-    for n in 0 ..< 6:
-        if n % 2 == 0:
+    for n in 0 ..< 6 do
+        if n % 2 == 0 then
             row := [n -> f64, 10]
-        elif n == 3:
+        elif n == 3 then
             row := grid[1]
-        else:
-            if n == 1:
+        else
+            if n == 1 then
                 row := [100.0]
-            else:
+            else
                 row := grid[0]
-        if n == 2: continue
-        if n == stop: return sum + row[0]
-        for x in row:
-            if x > 50: break
+        if n == 2 then continue
+        if n == stop then return sum + row[0]
+        for x in row do
+            if x > 50 then break
             sum += x
-        if n == 4: break
+        if n == 4 then break
     return sum
 print(total(0), total(1), total(3), total(9))
 )"),
@@ -195,12 +195,12 @@ print(total(0), total(1), total(3), total(9))
 
 // The lists looked into are named no more after the `if`, yet last as long as the look.
 TEST(everyListAPickedLookMayLieInLastsAsLong) {
-    CHECK_EQUAL(outputAtEveryLimit("branchLookLasts", ships + R"(for n in 0 ..< 2:
+    CHECK_EQUAL(outputAtEveryLimit("branchLookLasts", ships + R"(for n in 0 ..< 2 do
     first := [[1.5]]
     second := [[2.5]]
-    if n == 0:
+    if n == 0 then
         row := mut first[0]
-    else:
+    else
         row := mut second[0]
     row.append(3.5)
     print(row)
@@ -212,13 +212,13 @@ TEST(everyListAPickedLookMayLieInLastsAsLong) {
 
 TEST(aLookIsPickedInNestedIfs) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookNested", ships + R"(grid := [[1.5], [2.5]]
-for n in 0 ..< 3:
-    if n < 2:
-        if n == 0:
+for n in 0 ..< 3 do
+    if n < 2 then
+        if n == 0 then
             row := grid[0]
-        else:
+        else
             row := [8.5]
-    else:
+    else
         row := grid[1]
     print(n, row)
 )"),
@@ -232,23 +232,23 @@ for n in 0 ..< 3:
 TEST(aPickedLookIsPickedAgain) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookAgain", ships + R"(grid := [[1.5], [2.5], [3.5]]
 fleet := Fleet(1, [4.5])
-for n in 0 ..< 4:
-    if n == 0:
+for n in 0 ..< 4 do
+    if n == 0 then
         row := mut grid[0]
-    else:
-        if n == 1:
+    else
+        if n == 1 then
             row := mut grid[1]
-        else:
-            if n == 2:
+        else
+            if n == 2 then
                 row := mut fleet.speeds
-            else:
+            else
                 row := mut grid[2]
     row.append(n -> f64)
-    for y in mut row:
+    for y in mut row do
         y += 1
-    if n < 2:
+    if n < 2 then
         x := mut row[0]
-    else:
+    else
         x := mut row[last]
     x *= 2
     print(n, row, x)
@@ -274,10 +274,10 @@ faster(ship: mut Ship) -> f64 :=
     return ship.speed
 pair := Pair(Ship(1, 10), Ship(2, 20))
 ships := [Ship(3, 30), Ship(4, 40)]
-for n in 0 ..< 2:
-    if n == 0:
+for n in 0 ..< 2 do
+    if n == 0 then
         p := mut pair.second
-    else:
+    else
         p := mut ships[1]
     print(p, faster(p), p)
     print(p, faster(pair.second), p)
@@ -310,9 +310,9 @@ faster(ship: mut Ship) -> f64 :=
     ship.speed += 1
     return ship.speed
 fours := Fours(Pair(Ship(1, 10), Ship(2, 20)), Pair(Ship(3, 30), Ship(4, 40)))
-if fours.left.first.name > 1:
+if fours.left.first.name > 1 then
     pair := mut fours.left
-else:
+else
     pair := mut fours.right
 print(pair.first, faster(fours.right.first), pair.first)
 )"),
@@ -328,9 +328,9 @@ TEST(aPickedStructIsChecked) {
     check low <= high
 
 spans := [Span(1, 2), Span(3, 4)]
-if len(spans) > 5:
+if len(spans) > 5 then
     s := mut spans[0]
-else:
+else
     s := mut spans[1]
 s.high = 5
 print(s)
@@ -366,16 +366,16 @@ one := Span(1, 0, 5)
 crews := [Crew(2, [Span(3, 0, 5)]), Crew(4, [Span(5, 0, 5)])]
 xs := [0.5]
 print(100)
-for n in 0 ..< 5:
+for n in 0 ..< 5 do
     i := n - 1
-    if n == 0:
+    if n == 0 then
         low := mut one.low
-    elif n < 3:
+    elif n < 3 then
         low := mut crews[i].spans[0].low
-    elif n == 3:
+    elif n == 3 then
         inner := Span(6, 0, 5)
         low := mut inner.low
-    else:
+    else
         low := mut xs[0]
     print(101 + n)
     low = n + 1
@@ -429,17 +429,17 @@ Pair := struct
 
 pairs := [Pair(1, Span(2, 0), Span(3, 0)), Pair(4, Span(5, 0), Span(6, 0))]
 alone := [Span(7, 0)]
-for n in 0 ..< 4:
-    if n % 2 == 0:
+for n in 0 ..< 4 do
+    if n % 2 == 0 then
         pair := mut pairs[0]
-    else:
+    else
         pair := mut pairs[1]
-    if n < 3:
-        if n == 0:
+    if n < 3 then
+        if n == 0 then
             span := mut pair.first
-        else:
+        else
             span := mut pair.second
-    else:
+    else
         span := mut alone[0]
     print(101 + n)
     span.low = n + 1
@@ -476,13 +476,13 @@ Box := struct
     check ends.low <= ends.high
 
 boxes := [Box(Ends(1, 2)), Box(Ends(3, 4))]
-if len(boxes) > 5:
+if len(boxes) > 5 then
     ends := mut boxes[0].ends
-else:
+else
     ends := mut boxes[1].ends
-if len(boxes) > 5:
+if len(boxes) > 5 then
     end := mut ends.low
-else:
+else
     end := mut ends.high
 end = 3.5
 print(boxes[1].ends.high)
@@ -510,15 +510,15 @@ negate(x: mut f64) := x = -x
 
 ships := [Ship([1, 2], 2), Ship([3], 3)]
 free := [[4.0]]
-if len(free) > 5:
+if len(free) > 5 then
     speeds := mut free[0]
-elif len(free) > 3:
+elif len(free) > 3 then
     speeds := mut ships[1].speeds
-else:
+else
     speeds := mut ships[0].speeds
-if len(free) > 5:
+if len(free) > 5 then
     speed := mut free[0][0]
-else:
+else
     speed := mut ships[0].speeds[0]
 )" + change + "\n");
         CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
@@ -541,13 +541,13 @@ called from program.car:21:1
 // One branch looks with `mut`, the other copies: after the `if` the name reads whichever it was.
 TEST(aLookBesideACopyIsReadAfterTheIf) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookCopy", ships + R"(xs := [1.5, 2.5]
-for n in 0 ..< 3:
-    if n == 0:
+for n in 0 ..< 3 do
+    if n == 0 then
         x := mut xs[0]
         x += 10
-    elif n == 1:
+    elif n == 1 then
         x := xs[1]
-    else:
+    else
         x := 0.25
     xs[0] += 1
     xs[1] += 1
@@ -562,10 +562,10 @@ for n in 0 ..< 3:
 // A round that picks a value of its own leaves nothing of the look the round before picked.
 TEST(aValueOfItsOwnEndsTheLastRoundsLook) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookRound", R"(xs := [1.5, 2.5]
-for n in 0 ..< 2:
-    if n == 0:
+for n in 0 ..< 2 do
+    if n == 0 then
         x := mut xs[0]
-    else:
+    else
         x := 7.5
     print(x)
     y := mut xs[1]
@@ -579,9 +579,9 @@ for n in 0 ..< 2:
 TEST(aPickedLookEndsAtItsLastUse) {
     CHECK_EQUAL(outputAtEveryLimit("branchLookEnds", ships + R"(pick(n: i64) -> f64 :=
     xs := [1.5, 2.5]
-    if n == 0:
+    if n == 0 then
         x := mut xs[0]
-    else:
+    else
         x := mut xs[1]
     x += 1
     kept := x

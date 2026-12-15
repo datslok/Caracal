@@ -11,7 +11,7 @@ Mass := struct
 (a: Mass) < (b: Mass) := a.kg < b.kg
 
 biggest[T: Ordered](a: T, b: T) :=
-    if a > b: return a
+    if a > b then return a
     return b
 
 print(biggest(Mass(2), Mass(7)))

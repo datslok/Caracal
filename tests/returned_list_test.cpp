@@ -10,23 +10,23 @@
 TEST(aFunctionGivesBackANewList) {
     CHECK_EQUAL(outputAtEveryLimit("returnedList", R"(makeRow(n) :=
     row := []
-    for i in 0 ..< n: row.append(0.5 * i)
+    for i in 0 ..< n do row.append(0.5 * i)
     return row
 squares(n: i64) -> List[i64] :=
     other := [7, 7]
     found := [other[0]]
-    for i in 1 .. n: found.append(i * i)
+    for i in 1 .. n do found.append(i * i)
     return found
 total(xs: List[f64]) :=
     sum := 0.0
-    for x in xs: sum += x
+    for x in xs do sum += x
     return sum
 
 heights := makeRow(4)
 heights.append(9.0)
 print(heights)
 print(squares(3), len(squares(5)), squares(2)[last], total(makeRow(5)))
-for x in squares(2): print(x)
+for x in squares(2) do print(x)
 makeRow(3)
 twice := squares(1).copy()
 twice.append(0)
@@ -49,11 +49,11 @@ TEST(aReturnedListIsKeptAnywhere) {
 
 upTo(n: i64) :=
     xs: List[i64] = []
-    for i in 1 .. n: xs.append(i)
+    for i in 1 .. n do xs.append(i)
     return xs
 
 xs := upTo(2)
-for n in 1 .. 3:
+for n in 1 .. 3 do
     xs = upTo(n)
     xs.append(0)
 print(xs)
@@ -85,22 +85,22 @@ TEST(aFunctionGivesBackAListFromAnywhere) {
 pick(n: i64) -> List[i64] :=
     xs := [1, 2, 3]
     ys := [10, 20]
-    for x in xs:
-        if x == n: return xs
-        for y in ys:
-            if y == n: return ys
-            if y == n + 1: return [x, y]
-    if n == 50:
+    for x in xs do
+        if x == n then return xs
+        for y in ys do
+            if y == n then return ys
+            if y == n + 1 then return [x, y]
+    if n == 50 then
         zs := xs
         zs.append(50)
         return zs
     ship := Ship(1, [4, 5])
-    if n == 60: return ship.points
-    if n == 70: return if len(xs) > 2 then ys else xs
-    if n == 80: return ([6, 7], 8)[0]
+    if n == 60 then return ship.points
+    if n == 70 then return if len(xs) > 2 then ys else xs
+    if n == 80 then return ([6, 7], 8)[0]
     return xs.copy()
 
-for n in [2, 20, 19, 50, 60, 70, 80, 90]: print(pick(n))
+for n in [2, 20, 19, 50, 60, 70, 80, 90] do print(pick(n))
 )"),
                 R"([1, 2, 3]
 [10, 20]
@@ -119,44 +119,44 @@ TEST(aReturnedListTakesItsTypeFromTheOtherReturns) {
     items: List[T] = []
 
 halves(n) :=
-    if n == 0: return []
-    if n == 1: return [1]
-    if n == 2:
+    if n == 0 then return []
+    if n == 1 then return [1]
+    if n == 2 then
         row := []
         return row
-    if n == 3:
+    if n == 3 then
         row := [3, 3]
         return row
-    if n == 4: return [0.5 * n]
-    if n == 5: return []
+    if n == 4 then return [0.5 * n]
+    if n == 5 then return []
     return [5, 6]
 whole(n) :=
-    if n == 0: return []
+    if n == 0 then return []
     return [n, 2]
 written(n: i64) -> List[f32] :=
-    if n == 0: return []
+    if n == 0 then return []
     row := [1, 2]
     return row
 counts() := [0, 0]
 grid(n) :=
-    if n == 0: return []
-    if n == 1: return [[]]
+    if n == 0 then return []
+    if n == 1 then return [[]]
     return [[1], [0.5]]
 nested(n) :=
-    if n == 0: return []
+    if n == 0 then return []
     return [[1]]
 fromStack(n) :=
     s := Stack()
-    if n == 0: return s.items
+    if n == 0 then return s.items
     s.items.append(1.5)
     return s.items
 later(n) :=
     row := []
-    if n == 0: return row
+    if n == 0 then return row
     row.append(0.5)
     return row
 
-for n in 0 .. 6: print(halves(n))
+for n in 0 .. 6 do print(halves(n))
 print(whole(0), whole(1), written(0), written(1), counts())
 print(grid(0), grid(1), grid(2), later(0), later(1))
 print(nested(0), nested(1), fromStack(0), fromStack(1))
@@ -194,7 +194,7 @@ twice(rule: i64 -> List[i64], n: i64) := len(rule(n)) + rule(n)[0]
 size(xs: List[i64] = made(3)) := len(xs)
 fleet(n: i64) -> List[Ship] :=
     ships := []
-    for i in 1 .. n: ships.append(Ship(i, [i]))
+    for i in 1 .. n do ships.append(Ship(i, [i]))
     return ships
 
 show(Ship(3))
@@ -217,7 +217,7 @@ TEST(methodsOperatorsAndBlanksGiveBackLists) {
 
     doubled(self) :=
         found := []
-        for p in self.points: found.append(2 * p)
+        for p in self.points do found.append(2 * p)
         return found
     taken(self: mut) -> List[i64] :=
         old := [0]
@@ -230,18 +230,18 @@ Vec := struct
 (a: Vec) + (b: Vec) := [a.x, b.x]
 
 down(n: i64) -> List[i64] :=
-    if n == 0: return []
+    if n == 0 then return []
     rest := down(n - 1)
     rest.append(n)
     return rest
 again(n: i64) :=
-    if n == 0: return [0]
+    if n == 0 then return [0]
     rest := again(n - 1)
     rest.append(n)
     return rest
 repeated[T](x: T, n: i64) -> List[T] :=
     xs := []
-    for i in 1 .. n: xs.append(x)
+    for i in 1 .. n do xs.append(x)
     return xs
 apply(f, x) := f(x)
 

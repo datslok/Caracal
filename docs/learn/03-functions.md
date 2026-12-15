@@ -24,11 +24,11 @@ When the calculation takes several lines, they go on their own lines, indented u
 
 ```car
 fib(n: i64) :=
-    if n < 2:
+    if n < 2 then
         return n
     return fib(n - 1) + fib(n - 2)
 
-for i in 0 .. 10:
+for i in 0 .. 10 do
     print(fib(i))
 ```
 
@@ -56,7 +56,7 @@ That `fib` is short but slow: `fib(n)` calls itself twice, each of those twice a
 fib(n: i64) :=
     a := 0
     b := 1
-    for i in 1 .. n:
+    for i in 1 .. n do
         next := a + b
         a = b
         b = next

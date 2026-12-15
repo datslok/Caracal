@@ -92,9 +92,9 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
 
   ```
   evens(n) :=
-      if n == 0: return []           # a List[i64], as the other return says
+      if n == 0 then return []           # a List[i64], as the other return says
       found := []
-      for i in 1 .. n: found.append(2 * i)
+      for i in 1 .. n do found.append(2 * i)
       return found
   ```
 
@@ -131,8 +131,8 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   track(ship) := ship.points
   pick(fleet, i) := fleet[i]
   firstFuelled(fleet) :=
-      for s in fleet:
-          if s.fuel > 5: return s
+      for s in fleet do
+          if s.fuel > 5 then return s
       return fleet[0]
 
   points := track(a)           # looks at a.points
@@ -154,7 +154,7 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   ```
   makeShip(n) :=
       ship := Ship(n, [])
-      for i in 1 .. n: ship.points.append(i)
+      for i in 1 .. n do ship.points.append(i)
       return ship
 
   split(n) := ...  return (small, large)      # two lists: small, large := split(5)

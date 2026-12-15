@@ -18,7 +18,8 @@ namespace {
 // operation it may reorder, as + and *, never -.
 const std::string endless = textLines({"f(n: i64) -> i64 :=", "    return n - f(n + 1)", "print(f(0))"});
 
-const std::string help = "help: a function that calls itself needs a case that stops it, like `if n < 2: return n`\n";
+const std::string help =
+    "help: a function that calls itself needs a case that stops it, like `if n < 2 then return n`\n";
 
 ProgramRun overflowing(const std::string& testName, const pipeline::Settings& settings,
                        const std::string& source = endless) {
@@ -40,7 +41,7 @@ void checkStack(const std::string& errors, const std::string& message) {
 // A function whose variables take 40 KB of stack at -O0, more than the patch kept back for the printer, ending with the
 // given line. All but the last are never written, so only `__chkstk` touches the pages between.
 std::string roomyFunction(const std::string& lastLine) {
-    std::string text = "f(n: i64) -> i64 :=\n    if n < 0:\n        step0 := n\n";
+    std::string text = "f(n: i64) -> i64 :=\n    if n < 0 then\n        step0 := n\n";
     for (int index = 1; index < 5000; ++index) {
         text += "        step" + std::to_string(index) + " := step" + std::to_string(index - 1) + "\n";
     }

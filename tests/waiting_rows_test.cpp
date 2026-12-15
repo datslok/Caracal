@@ -62,7 +62,7 @@ TEST(aWaitingGridTakesTheTypeOfAReplacedRow) {
     print(a)
     c := [[0], [1]]
     c[0] = [7, 8]
-    for i in 0 ..< n:
+    for i in 0 ..< n do
         c.append([i * 0.5, 3])
     print(c)
     d := []
@@ -73,7 +73,7 @@ TEST(aWaitingGridTakesTheTypeOfAReplacedRow) {
     e := [[1]]
     e = [[2.5], [3]]
     print(e)
-    if n > 1:
+    if n > 1 then
         e.append([4])
 fill(2)
 )"),
@@ -188,7 +188,7 @@ grid.append([10, 2])
 grid.append([3, 4])
 print(grid, aligned = true)
 print(grid[0][0] // 4)
-for row in grid:
+for row in grid do
     print(len(row), row[0])
 pairs := [(7, 2)]
 print(pairs[0][0] // pairs[0][1])
@@ -286,9 +286,9 @@ rows.append([3])
 print(rows)
 fill(n: i64) :=
     steps := []
-    for i in 0 ..< n:
+    for i in 0 ..< n do
         steps.append([])
-        for j in 0 ..< i:
+        for j in 0 ..< i do
             steps[last].append(i * 0.5)
     print(steps)
     room := [[1, 2], [3]]

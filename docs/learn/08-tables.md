@@ -7,7 +7,7 @@ You have seen `print` take several values, with a space between them. Two option
 Something is dropped from a tower. Each line shows the time in seconds and how far it has fallen in metres:
 
 ```car
-for i in 1 .. 4:
+for i in 1 .. 4 do
     t := i / 2
     print(t, 9.81 * t^2 / 2, decimals = 2, width = 6)
 ```

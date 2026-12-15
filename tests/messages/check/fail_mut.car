@@ -38,7 +38,7 @@ grow(n)
 grow(b)
 # message at 26: loop-variable-cant-change: `swap` changes `i`, which can't change here: the loop gives it its next value (1)
 # help: give the new value a name of its own, as in `next := i + 1`
-for i in 1 .. 2: swap(n, i)
+for i in 1 .. 2 do swap(n, i)
 
 # The overlap rule: two `mut` parameters never get one value, nor one part of the other.
 # message at 9: mut-overlap: `swap` changes both `a` and `b`, but here both are `x` (1)
@@ -78,6 +78,6 @@ change(n)
 # fix maybe: 13 (0) " i64", 14 (0) " -> i64"
 count(k: mut) :=
     k -= 1
-    if k > 0: return count(k)
+    if k > 0 then return count(k)
     return k
 count(n)

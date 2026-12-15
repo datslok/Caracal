@@ -60,7 +60,7 @@ rows.append(b)
 # fix maybe: 40:14 (0) ".copy()"
 print(b)
 rows[0] = b
-for i in 0 ..< 2:
+for i in 0 ..< 2 do
     # message at 17: used-after-move: `a` was moved into a list on line 38, so it can't be used any more (1)
     # help: to keep both, copy it on line 38: `a.copy()`
     # fix maybe: 38:14 (0) ".copy()"

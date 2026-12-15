@@ -43,9 +43,9 @@ third: f32 = 1 / 3
 t := (small, third, 1 < 2, 0 .. 3)
 print(t[0])
 print(t[1])
-if t[2]:
+if t[2] then
     print(1)
-for i in t[3]:
+for i in t[3] do
     print(i)
 )");
     CHECK_EQUAL(run.output, "255\n0.33333334\n1\n0\n1\n2\n3\n");
@@ -60,7 +60,7 @@ s := r
 r = (5, 6.5)
 print(s)
 total := 0
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     p := (i, i * 2)
     total += p[0] + p[1]
 print(total)
@@ -98,7 +98,7 @@ TEST(unpackingWorksInFunctionsAndLoops) {
     return a + b
 print(sum(3))
 total := 0
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     p, q := (i, i * 10)
     total += p + q
 print(total)
@@ -147,7 +147,7 @@ print(a + b)
 TEST(severalVariablesChangeInLoopsAndFunctions) {
     const ProgramRun run = buildAndRun("tupleSeveralChangeInBodies", R"(fib(n: i64) -> i64 :=
     a, b := 0, 1
-    for i in 0 ..< n:
+    for i in 0 ..< n do
         a, b = b, a + b
     return a
 print(fib(10))
@@ -169,10 +169,10 @@ pair[1][0] = 5
 pair[1][1] *= 2
 print(pair)
 counts := (evens := 0, odds := 0)
-for i in 0 ..< 5:
-    if i % 2 == 0:
+for i in 0 ..< 5 do
+    if i % 2 == 0 then
         counts.evens += i
-    else:
+    else
         counts.odds += i
 print(counts)
 )");
@@ -208,25 +208,25 @@ print(named.y)
 // compares with a named one; comparisons chain.
 TEST(tuplesCompareEqualPartByPart) {
     const ProgramRun run = buildAndRun("tupleEquality", R"(a := (low := 1, high := 2)
-if a == (1, 2):
+if a == (1, 2) then
     print(1)
-if a != (low := 1, high := 3):
+if a != (low := 1, high := 3) then
     print(2)
-if (1, (2, 3.5)) == (1.0, (2, 3.5)):
+if (1, (2, 3.5)) == (1.0, (2, 3.5)) then
     print(3)
 u: u8 = 255
-if (u, -1) == (255, -1):
+if (u, -1) == (255, -1) then
     print(4)
-if (nan, 1) != (nan, 1):
+if (nan, 1) != (nan, 1) then
     print(5)
-if a == (1, 2) == (1.0, 2.0):
+if a == (1, 2) == (1.0, 2.0) then
     print(6)
-if a == (1, 3):
+if a == (1, 3) then
     print(0)
-if a != (1, 2):
+if a != (1, 2) then
     print(0)
 b: (x: f64, y: f64) = (1, 2)
-if (b[0], b[1]) == (a[0], a[1]):
+if (b[0], b[1]) == (a[0], a[1]) then
     print(7)
 )");
     CHECK_EQUAL(run.output, "1\n2\n3\n4\n5\n6\n7\n");
@@ -261,20 +261,20 @@ print(r.high)
 swap(p) := (p[1], p[0])
 print(swap((1, 2.5)))
 solve(d: f64) :=
-    if d < 0: return (nan, nan)
+    if d < 0 then return (nan, nan)
     return (low := -d, high := d)
 print(solve(4))
 print(solve(-1).low)
 sentinel(x: f64) :=
-    if x < 0: return (0, 0)
+    if x < 0 then return (0, 0)
     return (x, 2 * x)
 print(sentinel(-1))
 named(x: f64) :=
-    if x < 0: return (low := 0, high := 0)
+    if x < 0 then return (low := 0, high := 0)
     return (x, x)
 print(named(-1))
 both(x) :=
-    if x < 0: return (0, 1)
+    if x < 0 then return (0, 1)
     return (0.5, 1)
 print(both(-1))
 )");
@@ -286,12 +286,12 @@ print(both(-1))
 // A written tuple returned above a call of itself settles the type, names and all, as a written number does.
 TEST(aReturnedTupleSettlesRecursion) {
     const ProgramRun run = buildAndRun("tupleRecursion", R"(fibPair(n) :=
-    if n == 0: return (0, 1)
+    if n == 0 then return (0, 1)
     a, b := fibPair(n - 1)
     return (b, a + b)
 print(fibPair(10))
 steps(n) :=
-    if n == 0: return (now := 0, next := 1)
+    if n == 0 then return (now := 0, next := 1)
     p := steps(n - 1)
     return (p.next, p.now + p.next)
 print(steps(10).now)

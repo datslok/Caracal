@@ -164,7 +164,7 @@ swapped(w: World) := World(w.second, w.first, count = w.count)
 same(w: World) := w
 inner(w: World) := w.second
 down(w: World, n: i64) -> World :=
-    if n == 0:
+    if n == 0 then
         return w
     return down(swapped(w), n - 1)
 
@@ -191,16 +191,16 @@ World(first = Row(a = 1.0, b = 1.0, c = 1.0, d = 1.0), second = Row(a = 1.0, b =
 // A part is an address inside the struct it lies in, whose place mustn't be used again while the part is.
 TEST(aLargeStructLastsAsLongAsItsParts) {
     const std::string output = outputAtEveryLimit("largeStructParts", world + R"(made(n: i64, a: f64) -> World :=
-    if n > 0:
+    if n > 0 then
         w := made(n - 1, a + 1)
         w.count = 4
         return w
     return World(filled(a), filled(-a))
 rows(r: Row, s: Row, n: i64) -> f64 :=
-    if n > 0:
+    if n > 0 then
         return rows(r, s, n - 1) + 1
     return r.a * 1000 + s.a
-for i in 1 .. 2:
+for i in 1 .. 2 do
     print(rows(made(i, 1).first, made(i, 5).second, 3))
 )");
     CHECK_EQUAL(output, "1997.0\n2996.0\n");
@@ -218,7 +218,7 @@ w := fresh()
 w = World(w.second, w.first)
 print(w.first.a, w.second.a, w == fresh())
 latest := filled(0)
-for i in 1 .. 3:
+for i in 1 .. 3 do
     next := filled(i -> f64)
     next.add(latest)
     latest = next
@@ -257,7 +257,7 @@ z := if x.a > y.a then x else y
 z.a = 50
 x, y = (if y.a > 0 then y else x), (if y.a > 0 then x else y)
 print(x.a, y.a, z.a)
-for i in 0 .. 2:
+for i in 0 .. 2 do
     z = if i == 0 then x else if i == 1 then filled(i) else pick(x, y, false)
     print(z.a, (if i == 0 then x else filled(7)).f)
 print(swapped(x, if x.a > 0 then x else y).a, x.a)

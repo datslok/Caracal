@@ -102,7 +102,7 @@ print(v * n, n * v, v * small)
 print(v / (n + 1))
 v *= n
 print(v, Money(1) * n, Money(1) * small, Money(1) / n)
-for i in 0 .. 1:
+for i in 0 .. 1 do
     print(v + i * Vec2(1, 1))
 )");
     CHECK_EQUAL(run.output, R"(Vec2(x = 3.0, y = 6.0) Vec2(x = 3.0, y = 6.0) Vec2(x = 5.0, y = 10.0)

@@ -54,7 +54,7 @@ TEST(aMessageIsPrintedInRustsShape) {
 
 // Each lesson once a run, under the first message it teaches about (docs/design/errors.md).
 TEST(aLessonIsNamedOnceARun) {
-    Printed printed("a\nb\nif c: d\n");
+    Printed printed("a\nb\nif c then d\n");
     for (const std::uint32_t offset : {0, 2}) {
         printed.collector.report(
             {.kind = diagnostics::Kind::unknownName, .span = printed.span(offset, 1), .message = "no such name"});
@@ -80,7 +80,7 @@ TEST(aHelpWithoutAFixIsOneLine) {
 
 // A tab is shown as four spaces, the width the lexer gives it, and the underline lines up with what is shown.
 TEST(aTabIsShownAsFourSpaces) {
-    Printed printed("if x:\n\tprnt(1)\n");
+    Printed printed("if x then\n\tprnt(1)\n");
     printed.collector.report(
         {.kind = diagnostics::Kind::unknownName, .span = printed.span(7, 4), .message = "`prnt` isn't defined"});
     CHECK(printed.print().find("2 |     prnt(1)\n  |     ^^^^\n") != std::string::npos);
@@ -96,19 +96,19 @@ TEST(theUnderlineCountsCharactersNotBytes) {
     CHECK(output.find("1 | e := \U000003B8\U000000B2 + velocty\n  |           ^^^^^^^\n") != std::string::npos);
 }
 
-// Nothing to underline, as a forgotten `:` at a line's end: one mark where it goes.
+// Nothing to underline, as a forgotten `then` at a line's end: one mark where it goes.
 TEST(anEmptySpanIsMarkedOnce) {
     Printed printed("if x > 0\n");
     printed.collector.report(
-        {.kind = diagnostics::Kind::expectedColon,
+        {.kind = diagnostics::Kind::expectedThen,
          .span = printed.span(8, 0),
-         .message = "expected `:` at the end of the `if` line",
-         .help = {{.text = "add `:`",
+         .message = "expected `then` at the end of the `if` line",
+         .help = {{.text = "add `then`",
                    .fix = diagnostics::Fix{.sureness = diagnostics::Sureness::sure,
-                                           .edits = {{.span = printed.span(8, 0), .text = ":"}}}}}});
+                                           .edits = {{.span = printed.span(8, 0), .text = " then"}}}}}});
     const std::string output = printed.print();
     CHECK(output.find("1 | if x > 0\n  |         ^\n") != std::string::npos);
-    CHECK(output.find("1 | if x > 0:\n  |         +\n") != std::string::npos);
+    CHECK(output.find("1 | if x > 0 then\n  |         +++++\n") != std::string::npos);
 }
 
 // The gutter is as wide as the largest line number shown.

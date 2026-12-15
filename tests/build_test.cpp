@@ -57,7 +57,7 @@ TEST(optimizeChangesTheProgram) {
 // The processor setting reaches LLVM: rounding down a decimal is SSE4.1's roundsd on x86-64-v2, AVX's vroundsd on
 // x86-64-v3, so the machine code differs (docs/design/building.md).
 TEST(theProcessorSettingReachesLLVM) {
-    const std::string source = "a := 7.5\nb := 2.0\nif a // b == 3.0:\n    print(1)\n";
+    const std::string source = "a := 7.5\nb := 2.0\nif a // b == 3.0 then\n    print(1)\n";
     // Unoptimised, as -O2 works the sum out while compiling and leaves no instruction to differ.
     pipeline::Settings settings;
     settings.codegen.optimize = 0;
@@ -73,7 +73,7 @@ TEST(theProcessorSettingReachesLLVM) {
 // The runtime's C++ comes in only as far as the program calls it, internal, and without clang's processor level, so
 // the program's own setting applies to it too (docs/architecture/runtime.md).
 TEST(theRuntimeMergesOnlyWhatIsCalled) {
-    const std::unique_ptr<FrontEnd> front = runFrontEnd("a := 7.5\nb := 2.0\nif a % b == 1.5:\n    print(1)\n");
+    const std::unique_ptr<FrontEnd> front = runFrontEnd("a := 7.5\nb := 2.0\nif a % b == 1.5 then\n    print(1)\n");
     REQUIRE_EQUAL(front->collector.sorted().size(), std::size_t{0});
     llvm::LLVMContext context;
     const lower::LoweredProgram lowered =

@@ -27,7 +27,7 @@ flipped(light: Light, really: bool) -> Light :=
 
 counted(inside: Interval[i64]) -> i64 :=
     n := 0
-    for i in inside:
+    for i in inside do
         n += 1
     return n
 
@@ -42,12 +42,12 @@ print(ready)
 marks := [true, false]
 marks.append(ready)
 marks[1] = not marks[1]
-for mark in marks:
+for mark in marks do
     print(mark)
 print(marks)
 print(counted(0 ..< 3), counted(0 <.. 3), counted(0 .. 3))
 points := 10 .. 0 by -5
-for p in points:
+for p in points do
     print(p, 7 in points)
 )";
 

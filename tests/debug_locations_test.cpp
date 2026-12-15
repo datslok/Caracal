@@ -102,12 +102,12 @@ std::vector<std::string> debugSectionsOf(const std::filesystem::path& executable
 
 // Calls at known places: `fib(n - 1)` at 3:12, `fib(n - 2)` at 3:25, `grow` at 7:32, `fib(i)` at 7:37, `step` at 9:7.
 const std::string callingProgram = R"(fib(n: i64) -> i64 :=
-    if n < 2: return n
+    if n < 2 then return n
     return fib(n - 1) + fib(n - 2)
 grow(x: i64) := x * 1000000007
 step(n: i64) -> i64 :=
     total := 0
-    for i in 0 ..< n: total += grow(fib(i))
+    for i in 0 ..< n do total += grow(fib(i))
     return total
 print(step(10))
 )";

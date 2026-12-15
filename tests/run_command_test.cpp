@@ -162,7 +162,7 @@ TEST(anotherSettingIsAnotherProgram) {
 
 // At -O0 the loop stays a loop: it never ends on its own.
 TEST(theTimeoutEndsTheRunWith124) {
-    const std::filesystem::path folder = folderWithFib("run_timeout", "n := 0\nwhile n >= 0:\n    n = n * 1\n");
+    const std::filesystem::path folder = folderWithFib("run_timeout", "n := 0\nwhile n >= 0 do\n    n = n * 1\n");
     const ProgramRun run = runCaracal(folder, L"run fib.car --set optimize=0 --set timeout=1");
     CHECK_EQUAL(run.exitCode, 124);
     CHECK_EQUAL(run.errors, std::string("caracal: fib.car was stopped after 1 second (--set timeout=1)\n"));

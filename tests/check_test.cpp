@@ -131,7 +131,7 @@ TEST(choiceConvertsEachSideInItsOwnBranch) {
 }
 
 TEST(anIfWithElifAndElseNestsItsBlocks) {
-    CHECK_EQUAL(checked("x := 5\nif x < 0:\n    print(1)\nelif x < 9:\n    print(2)\nelse:\n    print(3)\n"),
+    CHECK_EQUAL(checked("x := 5\nif x < 0 then\n    print(1)\nelif x < 9 then\n    print(2)\nelse\n    print(3)\n"),
                 (Lines{"0: integer i64 5",      "1: writeLocal L0 %0", "2: readLocal i64 L0", "3: integer i64 0",
                        "4: less boolean %2 %3", "5: ifStart %4",       "6: integer i64 1",    "7: print %6",
                        "8: elseStart",          "9: readLocal i64 L0", "10: integer i64 9",   "11: less boolean %9 %10",
@@ -140,37 +140,43 @@ TEST(anIfWithElifAndElseNestsItsBlocks) {
 }
 
 TEST(loopsMarkTheirBlocks) {
-    CHECK_EQUAL(
-        checked("n := 3\nwhile n > 0:\n    n -= 1\n    if n == 1:\n        break\nfor i in 1 .. n:\n" "    continue\n"),
-        (Lines{"0: integer i64 3",
-               "1: writeLocal L0 %0",
-               "2: loopStart",
-               "3: readLocal i64 L0",
-               "4: integer i64 0",
-               "5: greater boolean %3 %4",
-               "6: exitUnless %5",
-               "7: readLocal i64 L0",
-               "8: integer i64 1",
-               "9: subtract i64 %7 %8",
-               "10: writeLocal L0 %9",
-               "11: readLocal i64 L0",
-               "12: integer i64 1",
-               "13: equal boolean %11 %12",
-               "14: ifStart %13",
-               "15: breakLoop",
-               "16: ifEnd",
-               "17: loopEnd",
-               "18: integer i64 1",
-               "19: readLocal i64 L0",
-               "20: makeInterval Interval[i64] %18..%19",
-               "21: forStart i64 L1 %20",
-               "22: continueLoop",
-               "23: loopEnd"}));
+    CHECK_EQUAL(checked(R"(n := 3
+while n > 0 do
+    n -= 1
+    if n == 1 then
+        break
+for i in 1 .. n do
+    continue
+)"),
+                (Lines{"0: integer i64 3",
+                       "1: writeLocal L0 %0",
+                       "2: loopStart",
+                       "3: readLocal i64 L0",
+                       "4: integer i64 0",
+                       "5: greater boolean %3 %4",
+                       "6: exitUnless %5",
+                       "7: readLocal i64 L0",
+                       "8: integer i64 1",
+                       "9: subtract i64 %7 %8",
+                       "10: writeLocal L0 %9",
+                       "11: readLocal i64 L0",
+                       "12: integer i64 1",
+                       "13: equal boolean %11 %12",
+                       "14: ifStart %13",
+                       "15: breakLoop",
+                       "16: ifEnd",
+                       "17: loopEnd",
+                       "18: integer i64 1",
+                       "19: readLocal i64 L0",
+                       "20: makeInterval Interval[i64] %18..%19",
+                       "21: forStart i64 L1 %20",
+                       "22: continueLoop",
+                       "23: loopEnd"}));
 }
 
 // Defined in every branch, `dt` lives on after the `if` as one variable: each branch's local shares one storage.
 TEST(aNameDefinedInEveryBranchIsOneVariable) {
-    auto front = runFrontEnd("if 1 < 2:\n    dt := 1\nelse:\n    dt := 2\nprint(dt)\n");
+    auto front = runFrontEnd("if 1 < 2 then\n    dt := 1\nelse\n    dt := 2\nprint(dt)\n");
     CHECK(front->collector.empty());
     const program::Function& script = front->program.functions[front->program.script];
     REQUIRE_EQUAL(script.locals.size(), 2u);
@@ -180,7 +186,7 @@ TEST(aNameDefinedInEveryBranchIsOneVariable) {
 
 // `half` is used above its definition; its return type comes from its returns, the written 0 taking f64.
 TEST(aReturnTypeIsWorkedOutFromTheReturns) {
-    const std::string text = "x := half(3)\nhalf(n: i64) :=\n    if n < 0:\n        return 0\n    return n / 2\n";
+    const std::string text = "x := half(3)\nhalf(n: i64) :=\n    if n < 0 then\n        return 0\n    return n / 2\n";
     CHECK_EQUAL(checked(text, "half"),
                 (Lines{"0: readLocal i64 L0", "1: integer i64 0", "2: less boolean %0 %1", "3: ifStart %2",
                        "4: decimal f64 0", "5: returnValue f64 %4", "6: ifEnd", "7: readLocal i64 L0",
@@ -250,7 +256,7 @@ TEST(anUncalledUntypedFunctionMakesNoCopy) {
 TEST(aCopyCallsItselfOrAnotherCopy) {
     const std::string text = R"(print(countdown(3))
 countdown(n) -> i64 :=
-    if n < 1:
+    if n < 1 then
         return 0
     return countdown(n - 1) + countdown(n - 0.5)
 )";

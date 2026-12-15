@@ -9,7 +9,7 @@ new(grid: List[List[i64]]) -> look List[i64] := [1]
 second(fleet: List[Ship], i: i64) -> look Ship := fleet[i]
 head[T](xs: List[T]) -> look T := xs[0]
 either(ship: Ship, grid: List[List[i64]], n: i64 = 1) -> look List[i64] :=
-    if n == 0: return grid[0]
+    if n == 0 then return grid[0]
     return ship.points
 Fleet := struct
     name: i64

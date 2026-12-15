@@ -47,7 +47,7 @@ Still := struct
     time(self) := self.x
 
 run(thing: mut Steps, times: i64 = 2) :=
-    for _ in 0 ..< times: thing.step(0.5)
+    for _ in 0 ..< times do thing.step(0.5)
     print(thing.time())
 
 b := Ball(1)
@@ -183,7 +183,7 @@ square(x: Numeric) := x^2 + 1
 quad(x: Numeric) := double(double(x))
 tests(x: Numeric) := (1 == x, x != 1, x == x == 1, (x, 2) == (x, 2))
 early(x: Numeric) :=
-    if x == 0: return 0
+    if x == 0 then return 0
     const one := 1 -> i64
     return x + x
 
@@ -208,7 +208,7 @@ same(shape: HasArea) := shape
 pair(a: HasArea, b: HasArea) := (b, a)
 helper(x) := (x, x.area())
 swapped[T, U](a: T, b: U, again: bool) -> (U, T) :=
-    if again:
+    if again then
         c, d := swapped(b, a, false)
         return (d, c)
     return (b, a)
@@ -260,13 +260,13 @@ Box := struct
     plus[T: Adds](self, x: T, y: T) := (x + y, self.side)
     against(self, other: HasArea) := self.area() - other.area()
 countDown(shape: HasArea, n: i64) :=
-    if n == 0: return shape.area()
+    if n == 0 then return shape.area()
     return countDown(shape, n - 1)
 ping(x: HasArea, n: i64) :=
-    if n == 0: return (x, n)
+    if n == 0 then return (x, n)
     return pong(x, n - 1)
 pong(y, n) :=
-    if n == 0: return (y, n)
+    if n == 0 then return (y, n)
     return ping(y, n - 1)
 made(shape: HasArea) := Box(shape.area()).area() + Box(1).against(shape)
 grown[T: Adds](a: T) := Box(1).plus(a, 1)
@@ -274,8 +274,8 @@ fill(x: HasArea, k = 2, b = Box(k)) := b.against(x) + k
 useFill(x: HasArea) := fill(x) + fill(x, 3) + fill(b = Box(1), x = x)
 total[T: Adds](a: T, n: i64) :=
     sum: T = 0
-    for i in 0 ..< n:
-        if i == 2: continue
+    for i in 0 ..< n do
+        if i == 2 then continue
         sum += a
     return sum
 swap[T](a: mut T, b: mut T) := a, b = b, a

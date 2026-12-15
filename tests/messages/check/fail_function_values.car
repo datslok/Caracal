@@ -125,7 +125,7 @@ g + 1
 # message at 9: mismatched-types: the values after `then` and `else` have one type, but these are the function `sin` and the function `cos` (2)
 pick := if k > 1 then sin else cos
 two(x) :=
-    if x > 0:
+    if x > 0 then
         return sin
     # message at 12: return-types-differ: `two` returns the function `sin` on line 78 but the function `y => y` on line 79 (6)
     return y => y

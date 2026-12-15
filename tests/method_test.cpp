@@ -98,7 +98,7 @@ grow(half)
 print(half)
 span := 0 .. 3
 widen(span)
-for i in span: print(i)
+for i in span do print(i)
 through(a)
 print(a)
 
@@ -107,7 +107,7 @@ grow(x: mut, amount = 1) := x += amount -> u8
 flip(b: mut bool) := b = not b
 widen(r: mut Interval[i64]) := r = 5 .. 6
 through(n: mut i64) :=
-    for _ in 1 .. 3: addOne(n)
+    for _ in 1 .. 3 do addOne(n)
 addOne(n: mut i64) := n += 1
 )",
                                        {});

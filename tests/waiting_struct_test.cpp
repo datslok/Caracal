@@ -72,7 +72,7 @@ Table(keys = [7], values = [0.5])
 // The user's loop: the size is read before anything says what the stack holds.
 TEST(waitingStructIsUsedBeforeItsTypeIsKnown) {
     CHECK_EQUAL(outputAtEveryLimit("waitingStructEarly", stack + R"(s := Stack()
-while s.size() < 3:
+while s.size() < 3 do
     s.push(1.5)
 print(s)
 e := Stack()
@@ -179,26 +179,26 @@ Stack(items = [1, 2, 3])
 
 TEST(waitingStructInBranchesAndFunctions) {
     CHECK_EQUAL(outputAtEveryLimit("waitingStructBranches", stack + R"(pick(n: i64) :=
-    if n == 0:
+    if n == 0 then
         s := Stack()
-    elif n == 1:
+    elif n == 1 then
         s := Stack()
         s.empty()
-    else:
+    else
         s := Stack([0.5])
     s.push(1)
     print(s, s.size())
 
 gather[T](x: T, n: i64) :=
     s := Stack()
-    while s.size() < n:
+    while s.size() < n do
         s.push(x)
     print(s)
 
 both(n: i64) :=
-    if n == 0:
+    if n == 0 then
         s := Stack()
-    else:
+    else
         s := Stack()
     print(s.size())
     s.push(true)
@@ -211,9 +211,9 @@ gather(1.5, 2)
 gather(true, 1)
 both(0)
 both(1)
-for n in 0 ..< 2:
+for n in 0 ..< 2 do
     s := Stack()
-    if n == 1:
+    if n == 1 then
         s.push(2.5)
     print(s)
 )"),
@@ -289,7 +289,7 @@ Sum[T: Adds] := struct
     size(self) -> i64 := len(self.items)
     total(self) -> T :=
         sum := self.items[0]
-        for i in 1 ..< len(self.items):
+        for i in 1 ..< len(self.items) do
             sum = sum + self.items[i]
         return sum
 
@@ -301,7 +301,7 @@ Stack[T] := struct
     twice(self) := 2 * helper(self.size())
     total(self) -> T where T: Adds := self.items[0] + self.items[last]
     grown(self: mut, x: T, n) :=
-        for i in 0 ..< n:
+        for i in 0 ..< n do
             self.push(x)
         return self.size()
 
@@ -335,12 +335,12 @@ rows.append(r)
 rows[0].push(true)
 print(rows)
 
-for i in 0 ..< 2:
+for i in 0 ..< 2 do
     w := Stack()
-    while w.size() < 2:
-        if w.size() == 1:
+    while w.size() < 2 do
+        if w.size() == 1 then
             w.push(2)
-        else:
+        else
             w.push(i)
     print(w)
 )"),

@@ -32,7 +32,7 @@ changeEach(xs: List[f64]) :=
     # help: copy it into a variable first, such as `remaining := xs.copy()`
     # help: to change the caller's own, write `xs: mut List[f64]`
     # fix maybe: 18:16 (0) "mut "
-    for x in mut xs:
+    for x in mut xs do
         x += 1
 
 take(xs: List[f64]) :=
@@ -83,7 +83,7 @@ refuel(ships[0], ships)
 # help: to look at it as it is before the call, copy it: `ships.copy()`
 # fix maybe: 21 (0) ".copy()"
 ships[1].avoid(ships)
-for ship in mut ships:
+for ship in mut ships do
     # message at 16: mut-overlap: `avoid` changes `self` and looks at `others`, but here `ship` is part of `ships` (5)
     # help: to look at it as it is before the call, copy it: `ships.copy()`
     # fix maybe: 21 (0) ".copy()"

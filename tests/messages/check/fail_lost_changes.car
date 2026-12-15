@@ -10,7 +10,7 @@ Ball := struct
     position: Vec2
     mass: f64 = 1.0
 balls := [Ball(Vec2(0, 0)), Ball(Vec2(1, 1))]
-for i in 0 ..< 2:
+for i in 0 ..< 2 do
     b := balls[i]
     # message at 5: lost-change: `b` is a copy, so this change is lost: `b` is never read after it (6)
     # help: did you mean `b := mut balls[i]`? It changes `balls`
@@ -30,7 +30,7 @@ x := xs[0]
 # fix maybe: 21:6 (0) "mut "
 x += 1
 total := xs[0]
-for n in xs:
+for n in xs do
     # message at 5: lost-change: `total` is a copy, so this change is lost: `total` is never read after it (5)
     # help: did you mean `total := mut xs[0]`? It changes `xs`
     # fix maybe: 23:10 (0) "mut "

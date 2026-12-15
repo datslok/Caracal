@@ -151,7 +151,7 @@ stop(b: mut Ball) :=
 
 most(n: i64) -> i64 :=
     xs := [0, 0, 0]
-    for i in 0 ..< 3:
+    for i in 0 ..< 3 do
         x := mut xs[i]
         x += n * i
     return xs[0] + xs[1] + xs[2]
@@ -168,21 +168,21 @@ print(b.velocity.x, b.position.x, pool.ball.velocity.x, most(5))
 
 TEST(aLookLoopChangesEachElement) {
     const std::string source = balls + R"(bs := [ballAt(0), ballAt(5), ballAt(9)]
-for b in mut bs:
+for b in mut bs do
     v := mut b.velocity
     v.y = b.position.x
     b.position.x += 1
-    if b.position.x > 5:
+    if b.position.x > 5 then
         continue
     b.mass = 0
-for b in bs:
+for b in bs do
     print(b.position.x, b.velocity.y, b.mass)
 xs := [1, 2, 3, 4]
-for x in mut xs:
-    if x == 4:
+for x in mut xs do
+    if x == 4 then
         break
     x = x * 10
-    for y in [5, 6]:
+    for y in [5, 6] do
         x += y
 print(xs)
 )";
@@ -266,13 +266,13 @@ print(p.x, p.y, x, ball.position.x)
 // Each ball meets every ball, itself too; a pair loop meets each pair once.
 TEST(aLookLoopRunsInsideAnother) {
     const std::string source = balls + R"(bs := [ballAt(0), ballAt(1), ballAt(2)]
-for a in mut bs:
-    for b in mut bs:
+for a in mut bs do
+    for b in mut bs do
         b.mass += 1
         a.velocity.x += b.mass
     print(a.mass, a.velocity.x)
-for i in 0 ..< len(bs):
-    for j in i + 1 ..< len(bs):
+for i in 0 ..< len(bs) do
+    for j in i + 1 ..< len(bs) do
         a := mut bs[i]
         b := mut bs[j]
         a.velocity.y += b.position.x
@@ -316,13 +316,13 @@ grid := [[1, 2], [3]]
 row := mut grid[0]
 same := mut grid[0]
 other := grid[1]
-for i in 0 ..< 20:
+for i in 0 ..< 20 do
     same.append(i)
 print(len(row), row[last], len(grid[0]), other)
 row = [7]
 print(same, grid)
-for r in mut grid:
-    for s in mut grid:
+for r in mut grid do
+    for s in mut grid do
         s.append(len(r))
 print(grid)
 ships := [Ship(1, [0.5]), Ship(2)]
@@ -353,7 +353,7 @@ TEST(aLookSettlesAWaitingList) {
     const std::string source = R"(waits := [0, 0]
 w := mut waits[0]
 w = 5
-for q in mut waits:
+for q in mut waits do
     q += 1
 print(waits)
 )";
@@ -379,7 +379,7 @@ c.mass = 6
 print(before.mass, c.mass)
 print(c.mass + bump(c.mass), c.mass)
 ones := [ballAt(1)]
-for d in mut ones:
+for d in mut ones do
     print(weigh(d, bump(ones[0].mass)), weigh(ones[0], bump(d.mass)))
 )";
     CHECK_EQUAL(outputAtEveryLimit("lookReadBefore", source), "5.0 1.0 2\n5.0 6.0\n13.0 7.0\n102.0 203.0\n");
@@ -391,14 +391,14 @@ TEST(aListGrowsOnceItsLookIsDone) {
 x := mut xs[0]
 x = 5
 xs.append(3)
-for i in 0 ..< 3:
+for i in 0 ..< 3 do
     y := mut xs[i]
     y += 1
     xs.append(y)
 z := mut xs[0]
-while true:
+while true do
     z += 1
-    if z > 8:
+    if z > 8 then
         xs.append(100)
         break
 print(xs)
@@ -423,7 +423,7 @@ least = 4
 print(least)
 )",
                "3.0\n", "low <= high");
-    checkStops("lookCheckLoop", list + R"(for b in mut bs:
+    checkStops("lookCheckLoop", list + R"(for b in mut bs do
     b.high = 2.5
     print(b.low)
     b.low = 2.6

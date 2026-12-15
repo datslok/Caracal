@@ -50,9 +50,9 @@ velocty = velocity + acceleration * dt   # error: velocty doesn't exist
 - **But a name defined in every branch** of an `if`/`else` or `attempt`/`except`, with the same type, lives on after the block. Defined in only some branches, it's an error to use it afterwards.
 
   ```
-  if fast:
+  if fast then
       dt := 1 / 240
-  else:
+  else
       dt := 1 / 60
   step(world, dt)          # fine: both branches defined dt
   ```
@@ -115,8 +115,8 @@ fall(t: f32) -> f32 :=
 ```
 y := a + b * c         # fine: * first
 z := -x^2              # fine: -(x^2), as in maths
-if a and b or c:       # error: add brackets: (a and b) or c, or a and (b or c)
-if (a and b) or c:     # fine
+if a and b or c then       # error: add brackets: (a and b) or c, or a and (b or c)
+if (a and b) or c then     # fine
 ```
 
 - **Well-known:** maths order, comparisons below arithmetic, `not`, `and`, `or` below those; the exact table is written with the parser ([precedence research](../research/PRECEDENCE.md)).
@@ -166,10 +166,10 @@ The whole table, tightest first; operators on one row mix freely, left to right 
 **Rule (the user's, Dec 1 2026): comparisons chain as in Python, but only when they all point the same way.**
 
 ```
-if 0 < x ≤ 1:          # x in (0, 1]: 0 < x and x ≤ 1
-if xMin ≤ x < xMax:    # fine
-if a == b == c:        # fine: all equal
-if a < b > c:          # error: the comparisons point opposite ways; write a < b and b > c
+if 0 < x ≤ 1 then          # x in (0, 1]: 0 < x and x ≤ 1
+if xMin ≤ x < xMax then    # fine
+if a == b == c then        # fine: all equal
+if a < b > c then          # error: the comparisons point opposite ways; write a < b and b > c
 ```
 
 - **A chain is all `<` and `≤`, all `>` and `≥`, or all `==`;** anything else is an error with that hint. Each middle value is worked out once, as in Python.

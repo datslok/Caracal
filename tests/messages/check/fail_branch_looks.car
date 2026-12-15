@@ -2,9 +2,9 @@
 other := [[7.5]]
 grid := [[1.5], [2.5]]
 xs := [1.5, 2.5]
-if len(xs) > 1:
+if len(xs) > 1 then
     row := grid[0]
-else:
+else
     row := [0.5]
 # message at 1: look-cant-change: `row` can't change after the `if` on line 5: in one branch it only looks at `grid[0]` (3)
 # help: for a list of your own, copy it there: `row := grid[0].copy()`
@@ -18,17 +18,17 @@ row = [1]
 # help: copy it: `row.copy()`
 # fix maybe: 17 (0) ".copy()"
 other.append(row)
-if len(xs) > 1:
+if len(xs) > 1 then
     x := mut xs[0]
-else:
+else
     x := xs[1]
 # message at 1: look-cant-change: `x` can't change after the `if` on line 12: in one branch it is a copy of `xs[1]` (1)
 # help: to change the one picked, write `mut` in every branch: `x := mut xs[1]`
 # fix maybe: 15:10 (0) "mut "
 x = 3
-if len(xs) > 1:
+if len(xs) > 1 then
     y := mut xs[0]
-else:
+else
     y := 0.5
 # message at 1: look-cant-change: `y` can't change after the `if` on line 17: in one branch it is a value of its own (1)
 # help: for a value of your own in every branch, leave out `mut`: `y := xs[0]`

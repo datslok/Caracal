@@ -6,7 +6,7 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 
   ```
   results := []
-  for t in times:
+  for t in times do
       results.append(height(t))    # settles results as List[f64]
   ```
 
@@ -29,9 +29,9 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
   **Named in every branch of an `if`, it waits on after it (the user's choice, Dec 13 2026):** the branches' lists are one list to whatever follows, so any branch, or a line after the `if`, settles its type:
 
   ```
-  if n == 0:
+  if n == 0 then
       w := []
-  else:
+  else
       w := [1, 2]
   w.append(2.5)        # w is a List[f64], whichever branch ran
   ```
@@ -56,7 +56,7 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
 - **Rule (the user's, Dec 12 2026): a loop's variable can't change without `mut`.** `for p in ps: p.x += 1` is an error, "`p` can't change here; write `for p in mut ps` to change the list"; so is `i = 2` inside `for i in 0 ..< n`, which has no list to change. A value to rework gets a name of its own, `y := x / 2`:
 
   ```
-  for x in mut xs:
+  for x in mut xs do
       x = x * 10        # changes the list
   ```
 
@@ -70,11 +70,7 @@ Part of [Caracal's design](../DESIGN.md). A list, `[1.0, 2.0, 3.0]` of type `Lis
   - **Changed inside (Dec 13 2026, told to the user, not reviewed):** `=` at any depth, `points[0].x = 1.5` too, and `append`, `reserve`, `clear` and `shrinkToFit` on a row leave the list waiting. `+=`, `mut` (`row := mut grid[0]`, `for row in mut grid`) and any other use of an element read it, so they settle it. `rows[0].append(1)` before `rows` is given any row is "`rows` is given nothing before this, so its type is unknown here".
   - **Written tuples in one literal** share a type part by part, as the same ones appended do: `[(0, 1.5), (1.5, 0)]` is a `List[(f64, f64)]`.
 - **Lists of lists (Dec 13 2026, told to the user, not reviewed):** `[[1, 2], [2.5]]` is a `List[List[f64]]`, its written rows sharing a type as written numbers do; `[[], [1]]` works; `[[]]` takes a written type, or waits for one. Printed, a row is always on one line however long, a summary past 50 elements; `all = true` and `decimals` reach every row. Moves, looks and copies: [memory](memory.md).
-- **A struct's list of its blank's type (Dec 14 2026, told to the user, not reviewed):** `Stack([1, 2])` is a `Stack[i64]`, `Stack[f64]()` an empty one, and `Stack()` or `Stack([])` takes the type it meets: a written one, `s: Stack[f64] = Stack()`, a parameter's, a field's, a default's, the other elements' in a list, or that of the variable it is given to, `s = Stack()`. A list moved in keeps its type: `halves: Stack[f64] = Stack(wholes)` is an error for a `List[i64]` variable.
-  - **Nothing says it yet:** "nothing says what this `Stack` holds; write it, as in `Stack[f64](...)`", or with several blanks "nothing says what `V` is in this `Table`". So far also `if c then Stack() else Stack()`, in a tuple or a list, and for a plain `T`, `show(Stack())`.
-  - **Waiting, `s := Stack()` (Dec 14 2026, told to the user, not reviewed):** settled by what a method or function is given, `s.push(1.5)`; a parameter's written type; `append` or `=` on a field's list; `s = Stack([1])`; or the other branches of an `if`. Until then `print`, `.copy()`, its own methods and any call not giving back a `T` work. Its defaults and checks run where it is written. `Stack(xs)` with `xs` an empty waiting list makes both wait for one type; with `xs := [1, 2]` it is a `Stack[i64]`, as that line alone says. Two given as one `T`, `merge(a, b)`, wait together.
-    - Messages: "`s` is never given anything, so its type is unknown", or with some blanks known "nothing says what `V` is in `t`"; "`s` is given nothing before this, so its type is unknown here" for `s.top()`, an element, a loop, an operator, or a function asking for an interface or a plain `x`; "`T` in `s` became an i64 on line 3, but this is a decimal". Each with the help "write its type, as in `s: Stack[f64] = Stack()`".
-  - **Holding its own kind,** `kids: Stack[Node]` in `Node`, is "a `Node` holding a list of its own kind isn't built yet"; through a blank held outside a list it is still "without end".
+- **A struct's list of its blank's type,** `Stack([1, 2])` and a waiting `Stack()`: [struct lists](struct-lists.md).
 - **Lists of structs and tuples (Dec 12 2026, told to the user, not reviewed):** `ps[0].x = 3` changes the particle in the list, and so do `ps[0].move(d)` and `double(ps[0].mass)`; the struct's checks run again after it. `points: List[(f64, f64)] = [(0, 0)]` takes the written type. One call changing two elements: [parameters](parameters.md).
 - **Lists in branches (Dec 13 2026, told to the user, not reviewed):** two lists only named alike, not used after the `if`, stay apart where sharing a type would change the numbers written in one: `[1, 2]` beside `[0.5]` prints as it does alone, and the name may be defined anew. Used after it, they are one, and `1` is `1.0` in its own branch too. `[]` beside a look, `row := grid[0]`, takes its type. What has a type already never widens: `[n]` beside `[0.5]` is "`mixed` has a different type in each branch…". With nothing said anywhere, the first branch's `[]` is the one told.
 - **The waiting list's messages (Dec 12 2026, told to the user, not reviewed):** "`results` is never given anything, so its type is unknown" at its name and "`empty` is given nothing before this, so its type is unknown here" at a read, both `list-type-unknown`, with the help "write its type, as in `results: List[f64] = []`"; "`heights` became a List[i64] on line 3, but this is a decimal"; a written number given early that doesn't fit the type settled later, "`300` is too large for a u8", with the help "line 5 makes `small` a List[u8]". A `[]` elsewhere, `len([])`: "this empty list's type is unknown; write it, as in `xs: List[f64] = []`". How it works: [architecture](../architecture/lists.md).

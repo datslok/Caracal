@@ -12,7 +12,7 @@ both := done and not more
 # message at 14: mismatched-types: `flag` is a bool, but this is a whole number (1)
 flag: bool = 1
 # A written `true` is meant: no always-true warning.
-while true:
+while true do
     break
 # The recursion help writes `bool`.
 # message at 1: recursion-needs-return-type: `allSmall` calls itself before any `return` says what it gives, so write its return type after `->` (8)
@@ -22,7 +22,7 @@ while true:
 # help: or move the base case, with its `return` on line 13, above the call
 allSmall(n) :=
     rest := allSmall(n - 1)
-    if n < 0: return true
+    if n < 0 then return true
     return rest and n < 10
 print(allSmall(3))
 # A const holds a bool as it holds a number, yet stays a bool.

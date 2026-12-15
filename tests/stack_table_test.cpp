@@ -101,11 +101,11 @@ std::set<std::string> namedCalls(const std::filesystem::path& executable) {
 // `fib(n - 1)` at 3:12, `fib(n - 2)` at 3:25, `fib(i)` at 6:32, `step` at 8:7. At -O2 step, called once, is inlined
 // into the script's lines.
 const std::string callingProgram = R"(fib(n: i64) -> i64 :=
-    if n < 2: return n
+    if n < 2 then return n
     return fib(n - 1) + fib(n - 2)
 step(n: i64) -> i64 :=
     total := 0
-    for i in 0 ..< n: total += fib(i)
+    for i in 0 ..< n do total += fib(i)
     return total
 print(step(10))
 )";

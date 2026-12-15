@@ -70,13 +70,13 @@ TEST(aListOfStructsFitsInEightyCharacters) {
     THETA: i64
 
 ps: List[(i64, i64)] = []
-for i in 0 ..< 10:
+for i in 0 ..< 10 do
     ps.append((1, 2))
 print(ps)
 ps[9][1] = 22
 print(ps)
 waves := [Wave(1)]
-for i in 0 ..< 5:
+for i in 0 ..< 5 do
     waves.append(Wave(1))
 print(waves)
 )";
@@ -96,14 +96,14 @@ print(waves)
 
 TEST(aLongListOfStructsPrintsAsASummary) {
     const std::string source = R"(ps: List[(i64, i64)] = []
-for i in 1_000_000 ..< 1_000_050:
+for i in 1_000_000 ..< 1_000_050 do
     ps.append((i, i))
 print(ps)
 ps.append((1_000_050, 1_000_050))
 print(ps)
 print(ps, all = true)
 few: List[(i64, i64)] = []
-for i in 0 ..< 51:
+for i in 0 ..< 51 do
     few.append((i, 1))
 print(few)
 )";
@@ -145,7 +145,7 @@ print(o, decimals = 1)
 // Far past one buffer's worth of text: many elements, one element alone, and one name.
 TEST(aListOfStructsLongerThanItsBufferPrintsWhole) {
     const std::string many = outputAtEveryLimit("structListChunks", R"(ps: List[(i64, i64)] = []
-for i in 1000 ..< 3000:
+for i in 1000 ..< 3000 do
     ps.append((i, i))
 print(ps, all = true)
 )");

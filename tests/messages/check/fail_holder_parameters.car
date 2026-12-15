@@ -25,7 +25,7 @@ Ship := struct
         print(other)
     give(self) := self.points
     addAll(self: mut, xs: List[i64]) :=
-        for x in xs: self.points.append(x)
+        for x in xs do self.points.append(x)
     join(self: mut, other: Ship) := self.addAll(other.points)
 
 grow(ship: mut Ship) -> i64 := ship.grow()
@@ -141,19 +141,19 @@ ship.points.append(ship.grow())
 # Changed while a loop runs over a list in it.
 # message at 27: resized-in-loop: `grow` may change the lists in `ship`, but the loop on line 74 runs over `ship.points` (4)
 # help: call `grow` after the loop
-for point in ship.points: ship.grow()
-for point in ship.points: print(ship.total(point))
+for point in ship.points do ship.grow()
+for point in ship.points do print(ship.total(point))
 # message at 36: resized-in-loop: `grow` may change the lists in `ships`, but the loop on line 76 runs over one (8)
 # help: call `grow` after the loop
-for point in ships[0].points: grow(ships[1])
+for point in ships[0].points do grow(ships[1])
 # message at 33: resized-in-loop: `growPair` may change the lists in `pair`, but the loop on line 77 runs over `pair[0]` (4)
 # help: call `growPair` after the loop
-for number in pair[0]: growPair(pair)
+for number in pair[0] do growPair(pair)
 # message at 20: loop-variable-cant-change: `grow` changes `each`, which can't change here: the loop only looks at `ships` (4)
 # help: to change the list, write `for each in mut ships`
 # fix maybe: 13 (0) "mut "
-for each in ships: each.grow()
-for each in mut ships: each.grow()
+for each in ships do each.grow()
+for each in mut ships do each.grow()
 
 # What can't be changed, and what isn't one.
 # message at 1: mut-needs-variable: `grow` changes this, so it needs a variable, or a part of one (7)

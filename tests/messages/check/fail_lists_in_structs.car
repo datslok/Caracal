@@ -96,7 +96,7 @@ other := Mesh(2)
 # help: copy it: `ships[0].copy()`
 # fix maybe: 17 (0) ".copy()"
 other = ships[0]
-for mesh in ships:
+for mesh in ships do
     # message at 5: loop-variable-cant-change: `mesh` can't change here: the loop only looks at `ships` (11)
     # help: to change the list, write `for mesh in mut ships`
     # fix maybe: 52:13 (0) "mut "
@@ -105,7 +105,7 @@ for mesh in ships:
     # help: copy it: `mesh.points.copy()`
     # fix maybe: 28 (0) ".copy()"
     grid.append(mesh.points)
-for point in ship.points:
+for point in ship.points do
     # message at 5: resized-in-loop: `ship.points` can't change size while the loop on line 55 runs over it (21)
     # help: add the new elements to another list, and append them after the loop
     # help: to visit the new elements too, loop by position, as in `while i < len(ship.points)`

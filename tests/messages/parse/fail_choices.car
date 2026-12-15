@@ -104,7 +104,7 @@ pythonSign(x) :=
 # A line that only picks a value.
 if won then 1 else 2
 # message at 12: expected-expression: expected an expression, such as a name or a number (1)
-if won then:
+if won then then
     print(1)
 
 # Fine: signs and powers, calls, brackets, and any condition.
@@ -117,7 +117,7 @@ g := if (if x > 1 then won else false) then 1 else 2
 h := if won
     then 1
     else 2
-if (if won then won else false): print(1)
+if (if won then won else false) then print(1)
 
 # Fine: any operator between `then` and `else`.
 k1 := if won then 10 + x else 0

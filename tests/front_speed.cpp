@@ -27,7 +27,7 @@ std::string generatedFile() {
     text += "\U000003B8 := 0.25\ncount := 3\ntotal := 0.0\n";
     for (int block = 0; block < blocks; ++block) {
         text += std::format("velocity{0} := total + gravity * dt  # one step\n", block);
-        text += "if \U000003B8 \U00002264 0.5e-3 and count != 0x1F:\n";
+        text += "if \U000003B8 \U00002264 0.5e-3 and count != 0x1F then\n";
         text += "    total = f(dt, gravity + \U000003B8, (dt)) + \U000003B8 / 3.25\n";
     }
     return text;

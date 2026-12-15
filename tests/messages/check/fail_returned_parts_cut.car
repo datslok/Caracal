@@ -67,7 +67,7 @@ fleet.lead.points.append(1)
 # help: do this after the last use of `lead`
 kept := [fleet.lead.points]
 print(lead)
-for i in 1 .. 2:
+for i in 1 .. 2 do
     each := track(moved.lead)
     print(each)
     # message at 5: looked-into: `each` still looks into `moved.lead.points`, so `moved.lead.points` can't change size here; `each` is used on line 54 (27)

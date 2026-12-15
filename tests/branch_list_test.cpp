@@ -10,21 +10,21 @@
 
 // `[]` in one branch takes the type another gives it, whichever comes first.
 TEST(anEmptyListTakesAnotherBranchsType) {
-    CHECK_EQUAL(outputAtEveryLimit("branchListEmpty", R"(for n in 0 ..< 3:
-    if n == 0:
+    CHECK_EQUAL(outputAtEveryLimit("branchListEmpty", R"(for n in 0 ..< 3 do
+    if n == 0 then
         w := []
-    elif n == 1:
+    elif n == 1 then
         w := [1.5]
-    else:
+    else
         w := []
         w.append(2)
     print(w, len(w))
     w.append(n)
     print(w)
-for n in 0 ..< 2:
-    if n == 0:
+for n in 0 ..< 2 do
+    if n == 0 then
         rows := [[1, n]]
-    else:
+    else
         rows := []
     rows.append([7])
     print(rows)
@@ -43,34 +43,34 @@ for n in 0 ..< 2:
 // With too little said in every branch, a line after the `if` settles all of them.
 TEST(aLineAfterTheIfSettlesEveryBranchsList) {
     CHECK_EQUAL(outputAtEveryLimit("branchListAfter", R"(b: u8 = 200
-for n in 0 ..< 3:
-    if n == 0:
+for n in 0 ..< 3 do
+    if n == 0 then
         w := []
-    elif n == 1:
+    elif n == 1 then
         w := [0]
-    else:
+    else
         w := [1, 2]
         w.append(3)
         w[0] = 4
     w.append(2.5)
     print(w)
-    if n == 0:
+    if n == 0 then
         bytes := [1, 2]
-    elif n == 1:
+    elif n == 1 then
         bytes := [3]
-    else:
+    else
         bytes := []
     bytes.append(b)
     print(bytes, bytes[last] + 1)
-    if n == 0:
+    if n == 0 then
         both := []
-    else:
+    else
         both := []
     both.append(n == 1)
     print(both)
-    if n == 0:
+    if n == 0 then
         whole := [1]
-    else:
+    else
         whole := [2, 3]
     print(whole)
 )"),
@@ -90,28 +90,28 @@ for n in 0 ..< 3:
 }
 
 TEST(rowsAndTuplesInBranchesAreSettledTogether) {
-    CHECK_EQUAL(outputAtEveryLimit("branchListRows", R"(for n in 0 ..< 3:
-    if n == 0:
+    CHECK_EQUAL(outputAtEveryLimit("branchListRows", R"(for n in 0 ..< 3 do
+    if n == 0 then
         grid := [[0, 1]]
-    elif n == 1:
+    elif n == 1 then
         grid := [[]]
-    else:
+    else
         grid := []
         grid.append([2])
         grid[0].append(3)
     grid.append([2.5])
     print(grid)
-    if n == 0:
+    if n == 0 then
         path := [(0, 1.5)]
-    elif n == 1:
+    elif n == 1 then
         path := [(1, 2)]
-    else:
+    else
         path := []
     path.append((0.5, 3))
     print(path)
-    if n == 0:
+    if n == 0 then
         pairs := [(0, n)]
-    else:
+    else
         pairs := [(n, 0)]
     print(pairs)
 )"),
@@ -129,36 +129,36 @@ TEST(rowsAndTuplesInBranchesAreSettledTogether) {
 
 // Any branch of any depth settles the rest, also where the inner `if`'s lists waited on each other first.
 TEST(listsInNestedIfsAreSettledTogether) {
-    CHECK_EQUAL(outputAtEveryLimit("branchListNested", R"(for n in 0 ..< 4:
-    if n < 2:
-        if n == 0:
+    CHECK_EQUAL(outputAtEveryLimit("branchListNested", R"(for n in 0 ..< 4 do
+    if n < 2 then
+        if n == 0 then
             w := []
-        else:
+        else
             w := [1]
-    else:
-        if n == 2:
+    else
+        if n == 2 then
             w := [2, 3]
-        else:
+        else
             w := []
     w.append(0.5)
     print(w)
-    if n < 2:
-        if n == 0:
+    if n < 2 then
+        if n == 0 then
             v := [1]
-        else:
+        else
             v := [0.5]
-    elif n == 2:
+    elif n == 2 then
         v := [2]
-    else:
+    else
         v := []
     print(v)
-    if n < 2:
-        if n == 0:
+    if n < 2 then
+        if n == 0 then
             u := [1]
-        else:
+        else
             u := []
         u.append(2)
-    else:
+    else
         u := [0.25]
     print(u)
 )"),
@@ -180,14 +180,14 @@ TEST(listsInNestedIfsAreSettledTogether) {
 // A list of its own beside a look takes the type of the list looked at; every place stays protected from the `if` on.
 TEST(aWaitingListBesideALookTakesItsType) {
     CHECK_EQUAL(outputAtEveryLimit("branchListLook", R"(grid := [[1.5], [2.5]]
-for n in 0 ..< 4:
-    if n == 0:
+for n in 0 ..< 4 do
+    if n == 0 then
         row := grid[0]
-    elif n == 1:
+    elif n == 1 then
         row := []
-    elif n == 2:
+    elif n == 2 then
         row := [3, 4]
-    else:
+    else
         row := mut grid[1]
         row.append(5)
     print(row, len(row))
@@ -202,17 +202,17 @@ for n in 0 ..< 4:
 // After the `if` the list moves, is looped over, replaced and looked into as any other, and is freed once.
 TEST(aListFromBranchesIsUsedAsAnyOther) {
     CHECK_EQUAL(outputAtEveryLimit("branchListUsed", R"(total(n: i64) -> f64 :=
-    if n == 0:
+    if n == 0 then
         w := [1, 2]
-    else:
+    else
         w := [0.5]
     sum := 0.0
-    for x in w:
+    for x in w do
         sum += x
-    if n == 1: return sum
-    if n == 2:
+    if n == 1 then return sum
+    if n == 2 then
         w = [8]
-    else:
+    else
         w = []
         w.append(n)
     first := mut w[0]
@@ -230,17 +230,17 @@ print(total(0), total(1), total(2))
 // by itself, and the name may be given anew.
 TEST(listsNotUsedAfterTheIfStayApart) {
     CHECK_EQUAL(outputAtEveryLimit("branchListApart", R"(b: u8 = 7
-for n in 0 ..< 2:
-    if n == 0:
+for n in 0 ..< 2 do
+    if n == 0 then
         w := [1, 300]
         print(w)
-    else:
+    else
         w := [0.5]
         print(w)
-    if n == 0:
+    if n == 0 then
         v := [1, 300]
         print(v)
-    else:
+    else
         v := [b]
         print(v)
     w := n
@@ -259,28 +259,28 @@ for n in 0 ..< 2:
 // would be read or written in steps of the wrong size.
 TEST(aNarrowTypeReachesEveryBranch) {
     CHECK_EQUAL(outputAtEveryLimit("branchListNarrow", R"(b: u8 = 9
-for n in 0 ..< 3:
-    if n == 0:
+for n in 0 ..< 3 do
+    if n == 0 then
         w := [1]
         w.append(2)
-    else:
-        if n == 1:
+    else
+        if n == 1 then
             w := [3]
             w.append(4)
-        else:
+        else
             w := []
             w.append(5)
             w.append(6)
     w.append(b)
     print(w)
-    if n == 0:
+    if n == 0 then
         rows := [[1]]
         rows[0].append(2)
-    else:
-        if n == 1:
+    else
+        if n == 1 then
             rows := [[3]]
             rows[0].append(4)
-        else:
+        else
             rows := [[], [5]]
             rows[0].append(6)
             rows[1].append(7)

@@ -19,10 +19,10 @@ d := c
 c[0] = 1.5
 inBranches(windy: bool) :=
     xs := [1.5]
-    if windy:
+    if windy then
         ys := xs
         print(ys)
-    else:
+    else
         print(xs)
     # message at 11: used-after-move: `xs` was moved to `ys` on line 14, so it can't be used any more (2)
     # help: to keep both, copy it on line 14: `ys := xs.copy()`
@@ -31,7 +31,7 @@ inBranches(windy: bool) :=
 inBranches(true)
 inLoops(n: i64) :=
     xs := [1.5]
-    for i in 0 ..< n:
+    for i in 0 ..< n do
         # message at 15: used-after-move: `xs` was moved to `ys` on line 23, in an earlier round of the loop (2)
         # help: to keep both, copy it on line 23: `ys := xs.copy()`
         # fix maybe: 17 (0) ".copy()"

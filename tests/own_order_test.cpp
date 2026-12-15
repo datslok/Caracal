@@ -75,7 +75,7 @@ TEST(ownOrderFitsTheBuiltInOrdered) {
 (a: Mass) < (b: Mass) := a.kg < b.kg
 
 biggest[T: Ordered](a: T, b: T) :=
-    if a > b: return a
+    if a > b then return a
     return b
 compare[T: Ordered](a: T, b: T) := (a < b, a <= b, a > b, a >= b, a < b < a)
 largest(a, b, c) := biggest(biggest(a, b), c)
@@ -106,7 +106,7 @@ Mass := struct
 
 inOrder[T: AtMost](a: T, b: T, c: T) := a <= b <= c
 size(x: Signed) :=
-    if x >= 0: return x
+    if x >= 0 then return x
     return -x
 between(x: Signed) := 0 < x < 10
 

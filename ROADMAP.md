@@ -533,7 +533,7 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: the runs, on the checked heap; the messages; the random programs
                 - [x] Fix: `print([(n, 0.5), (0.5, 1)])` with `n` whole crashed the compiler
             - [x] In a struct's field, `Stack[T]` holding `items: List[T]`
-                - [x] Decided: `Stack()` waits for its type, as `[]` does (lists.md)
+                - [x] Decided: `Stack()` waits for its type, as `[]` does (struct-lists.md)
                 - [x] Where its type is said, `Stack([1, 2])` or `Stack[f64]()`: `list-in-blank-struct`
                     - [x] Tests: the runs, on the checked heap; the messages; the random programs
                     - [x] Holding its own kind through a blank, `Stack[Node]` in `Node`: told as not built yet

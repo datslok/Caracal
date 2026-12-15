@@ -23,7 +23,7 @@ Stack[T] := struct
     top(self) := self.items[last]
     total(self) -> T where T: Adds :=
         sum := self.items[0]
-        for i in 1 ..< len(self.items):
+        for i in 1 ..< len(self.items) do
             sum = sum + self.items[i]
         return sum
 
@@ -145,10 +145,10 @@ Queue(first = 2.5, rest = [1.0]) Queue(first = 1.0, rest = [0.5]) Queue(first = 
 TEST(blankListFieldCopiedMovedAndHandedOn) {
     CHECK_EQUAL(outputAtEveryLimit("blankListFieldHandedOn", stack + R"(size(s: Stack) := s.size()
 fill[T](s: mut Stack[T], x: T, n: i64) :=
-    for i in 0 ..< n:
+    for i in 0 ..< n do
         s.push(x)
 join[T](s: mut Stack[T], xs: List[T]) :=
-    for x in xs:
+    for x in xs do
         s.push(x)
 both[T](a: Stack[T], b: Stack[T]) := a.size() + b.size()
 (s: Stack[f64]) * (k: f64) := s.items[0] * k
@@ -166,7 +166,7 @@ many := [Stack([1]), Stack([2, 3])]
 many.append(Stack())
 many.append(u)
 many[2].push(8)
-for one in mut many:
+for one in mut many do
     one.push(0)
 print(many)
 list := many[0].copy().items

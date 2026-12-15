@@ -15,7 +15,7 @@ Vec2 := struct
 
 position := Vec2(0, 10)
 velocity := Vec2(2, 0)
-for step in 1 .. 3:
+for step in 1 .. 3 do
     position += velocity * 0.5
 print(position)
 print(-position)

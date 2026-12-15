@@ -9,7 +9,7 @@
 TEST(aFunctionLooksAtAList) {
     CHECK_EQUAL(outputAtEveryLimit("listParameter", R"(mean(xs: List[f64]) -> f64 :=
     total := 0.0
-    for x in xs:
+    for x in xs do
         total += x
     return total / len(xs)
 
@@ -34,7 +34,7 @@ print(mean(moved))
 TEST(aFunctionWithNoTypesLooksAtAList) {
     CHECK_EQUAL(outputAtEveryLimit("listParameterUntyped", R"(total(xs) :=
     sum := xs[0]
-    for i in 1 ..< len(xs):
+    for i in 1 ..< len(xs) do
         sum += xs[i]
     return sum
 
@@ -55,7 +55,7 @@ show([[1], [2, 3]], 2)
 // Handed on from one function to the next, and to itself.
 TEST(aListLookedAtIsHandedOn) {
     CHECK_EQUAL(outputAtEveryLimit("listParameterHandedOn", R"(sumFrom(xs: List[i64], start: i64) -> i64 :=
-    if start == len(xs):
+    if start == len(xs) then
         return 0
     return xs[start] + sumFrom(xs, start + 1)
 
@@ -77,7 +77,7 @@ TEST(aListMadeForACallIsFreedAfterIt) {
 counted(n: i64, xs: List[i64] = [7, 8, 9]) := n + len(xs)
 
 xs := [1.5, 2.5]
-for turn in 1 .. 3:
+for turn in 1 .. 3 do
     print(scaled([turn -> f64, 1]), scaled(xs.copy()), scaled(xs), scaled(xs, 3.0))
 print(counted(1), counted(1, [4]), counted(1, []))
 print(xs)
@@ -118,19 +118,19 @@ TEST(aPartThatIsAListIsLookedAt) {
 
 sum(xs: List[f64]) :=
     total := 0.0
-    for x in xs:
+    for x in xs do
         total += x
     return total
 
 ids(ships: List[Ship]) :=
     total := 0
-    for ship in ships:
+    for ship in ships do
         total += ship.id
     return total
 
 grid := [[1.0, 2.0], [3.0]]
 print(sum(grid[0]), sum(grid[last]))
-for row in grid:
+for row in grid do
     print(sum(row))
 row := grid[0]
 print(sum(row), sum(if len(grid) > 5 then grid[0] else grid[1]))
@@ -152,8 +152,8 @@ print(sum(ship.points), ship)
 TEST(aParameterListIsReadAsAVariableIs) {
     CHECK_EQUAL(outputAtEveryLimit("listParameterInside", R"(longest(grid: List[List[i64]]) -> i64 :=
     most := 0
-    for row in grid:
-        if len(row) > most:
+    for row in grid do
+        if len(row) > most then
             most = len(row)
     return most
 
@@ -187,7 +187,7 @@ TEST(aListBesideAnotherListsElement) {
     hits: i64 = 0
 
     avoid(self: mut, others: List[Ship]) :=
-        for other in others:
+        for other in others do
             self.hits += other.fuel
 
 fill(ship: mut Ship, amounts: List[i64]) -> i64 :=
@@ -199,7 +199,7 @@ show(n: i64, ships: List[Ship]) := print(n, ships)
 ships := [Ship(1), Ship(2)]
 rocks := [Ship(10), Ship(20)]
 ships[0].avoid(rocks)
-for ship in mut ships:
+for ship in mut ships do
     ship.avoid(rocks)
 alone := Ship(5)
 alone.avoid(ships)

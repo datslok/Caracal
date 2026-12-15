@@ -38,7 +38,7 @@ For `Mass`, `Ordered` asks for `(a: Mass) < (b: Mass) -> bool`, so a mass never 
 
 ```
 biggest[T: Ordered](a: T, b: T) :=
-    if a > b: return a
+    if a > b then return a
     return b
 ```
 

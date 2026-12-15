@@ -11,7 +11,7 @@ TEST(aFunctionGivesBackAListItWasGiven) {
     CHECK_EQUAL(outputAtEveryLimit("returnedLook", R"(longest(a, b) := if len(a) > len(b) then a else b
 same[T](x: T) := x
 pick(a: List[i64], b: List[i64], first: bool) :=
-    if first: return a
+    if first then return a
     return b
 
 monday := [1.5, 2.5]
@@ -22,7 +22,7 @@ print(best, best[last], len(best))
 monday.append(0.5)
 tuesday.append(6.5)
 print(monday, tuesday)
-for x in longest(monday, [7.0]): print(x)
+for x in longest(monday, [7.0]) do print(x)
 mine := longest(monday, tuesday).copy()
 mine.append(1.0)
 print(mine, tuesday)
@@ -42,12 +42,12 @@ print(pick([1], [2, 3], true), pick([1], [2, 3], false), same([4]), same(same(mo
 TEST(aFunctionGivesBackAnInputOrANewList) {
     CHECK_EQUAL(outputAtEveryLimit("returnedLookOrNew", R"(orZero(xs) := if len(xs) > 0 then xs else [0.0]
 upTo(xs: List[i64], n: i64) :=
-    if len(xs) >= n: return xs
+    if len(xs) >= n then return xs
     found := xs.copy()
-    while len(found) < n: found.append(len(found))
+    while len(found) < n do found.append(len(found))
     return found
 orEmpty(xs: List[u8], empty: bool) :=
-    if empty: return []
+    if empty then return []
     return xs
 
 speeds := [1.0, 2.0]
@@ -56,9 +56,9 @@ first, second := len(orZero(speeds)), len(orZero(none))
 kept := orZero(speeds)
 new := orZero(none)
 print(kept, new, first, second)
-for n in 1 .. 4:
+for n in 1 .. 4 do
     row := upTo([7, 8], n)
-    if n == 3: continue
+    if n == 3 then continue
     print(row)
 bytes: List[u8] = [1, 2]
 print(orEmpty(bytes, true), orEmpty(bytes, false))
@@ -76,12 +76,12 @@ TEST(aReturnedLookKeepsItsListsAlive) {
     CHECK_EQUAL(outputAtEveryLimit("returnedLookLists", R"(longest(a, b) := if len(a) > len(b) then a else b
 evens(n) :=
     found := []
-    for i in 1 .. n: found.append(2 * i)
+    for i in 1 .. n do found.append(2 * i)
     return found
 longestOf(a, b, c) := longest(longest(a, b), c)
 orTens(xs: List[i64], n: i64) :=
     tens := [10]
-    for i in 2 .. n: tens.append(10 * i)
+    for i in 2 .. n do tens.append(10 * i)
     best := longest(tens, xs)
     print(len(best))
     return best
@@ -119,29 +119,29 @@ TEST(aReturnedLookIsPickedByAnIf) {
     CHECK_EQUAL(outputAtEveryLimit("returnedLookPicked", R"(longest(a, b) := if len(a) > len(b) then a else b
 grid := [[1], [2, 3], [4, 5, 6]]
 xs := [7, 8]
-for n in 0 .. 3:
-    if n == 0:
+for n in 0 .. 3 do
+    if n == 0 then
         row := longest(xs, [9])
-    elif n == 1:
+    elif n == 1 then
         row := [n, n]
-    else:
+    else
         row := grid[n - 1]
     print(row)
-for n in 1 .. 2:
+for n in 1 .. 2 do
     row := if n == 1 then longest(grid[0], xs) else grid[2]
     print(row, if n == 1 then longest(xs, grid[2]) else [n])
 xs.append(0)
 kept(a, b, n) :=
-    if n > 0:
+    if n > 0 then
         row := longest(a, b)
-    else:
+    else
         row := [n]
     return row
 print(kept(xs, [1], 1), kept(xs, [1], 0), xs)
 rows := longest(grid, [[1]])
 one := rows[1]
 print(one, rows)
-for row in longest(grid, [[0]]): print(len(row))
+for row in longest(grid, [[0]]) do print(len(row))
 )"),
                 R"([7, 8]
 [1, 1]
@@ -197,21 +197,21 @@ print(chosen((a, b) => if len(a) > len(b) then a else b, xs, [1]))
 // A function calling itself, where a later call gives back what an earlier one was given.
 TEST(aReturnedLookComesFromAFunctionCallingItself) {
     CHECK_EQUAL(outputAtEveryLimit("returnedLookItself", R"(swapped(a, b, n: i64) :=
-    if n == 0: return a
+    if n == 0 then return a
     return swapped(b, a, n - 1)
 grow(xs: List[i64], n: i64) :=
-    if len(xs) >= n: return xs
+    if len(xs) >= n then return xs
     more := xs.copy()
     more.append(n)
     return grow(more, n)
 padded(xs: List[i64], n: i64) :=
-    if n == 0: return xs
+    if n == 0 then return xs
     return padded([n, n], n - 1)
 late(a: List[i64], b: List[i64], n: i64) :=
-    if n == 0: return a
+    if n == 0 then return a
     rest := late(b, a, n - 1).copy()
     rest.append(n)
-    if len(rest) > 2: return rest
+    if len(rest) > 2 then return rest
     return b
 
 a, b := [1], [2, 2]
@@ -259,22 +259,22 @@ Stack[T] := struct
     items: List[T] = []
 second[T](s: Stack[T], xs: List[i64]) := xs
 orElse(xs: List[i64], other: List[i64] = [9, 9], n: i64 = 2) :=
-    if n == 0: return xs
-    if n == 1: return other
+    if n == 0 then return xs
+    if n == 1 then return other
     return orElse(other, n = n - 1)
 pickRow(grid: List[List[i64]], b: List[i64]) := longest(grid[0], b)
 isEven(a: List[i64], b: List[i64], n: i64) :=
-    if n == 0: return a
+    if n == 0 then return a
     return isOdd(a, b, n - 1).copy()
 isOdd(a: List[i64], b: List[i64], n: i64) :=
-    if n == 0: return b
+    if n == 0 then return b
     return isEven(a, b, n - 1)
 loops(a: List[i64], b: List[i64]) :=
-    for i in 0 .. 3:
+    for i in 0 .. 3 do
         both := longest(a, b)
-        if len(both) > 2: return both
-        for x in both:
-            if x == 7: return [x, i]
+        if len(both) > 2 then return both
+        for x in both do
+            if x == 7 then return [x, i]
     return longest([0], longest(a, [0, 0, 0]))
 
 ship := Ship(1, [1, 2, 3])
@@ -297,7 +297,7 @@ print(pickRow(grid, [6, 6, 6, 6]), grid)
 print(isEven([1], [2], 0), isEven([1], [2], 1), isEven([1], [2], 2))
 print(loops([1, 2, 3], [1]), loops([1], [7]), loops([1], [2]))
 one, n := longest(grid[0], grid[1]), 2
-for x in one: print(x * n)
+for x in one do print(x * n)
 )"),
                 R"([1, 2, 3] Ship(id = 4, points = [1, 2, 3])
 2 true

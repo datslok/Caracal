@@ -93,7 +93,7 @@ TEST(blankInsideATypeWorksWithTheRest) {
 fill[T](t: mut (T, T), x: T) := t = (x, x)
 set[T](p: mut Pair[T], x: T) := p.first = x
 scaled[T: Adds](p: Pair[T], times: i64 = 2) -> T :=
-    if times <= 1: return p.first
+    if times <= 1 then return p.first
     return p.first + scaled(p, times - 1)
 getter[T](p: Pair[T]) := () => p.second
 outer[T](p: Pair[T]) := (inner(p), inner(Pair(p, p)).first, getter(p)())
@@ -148,7 +148,7 @@ single: Triangle[f32] = Triangle((1, 2, 3))
 nested: Nested[f64] = Nested(Pair(1, 2), Entry(3, 4))
 print(single.sides[0] / 3, nested, keyOf(nested))
 later(n: i64) :=
-    if n > 0: return Nested(Pair(1, 2), Entry(3, 4))
+    if n > 0 then return Nested(Pair(1, 2), Entry(3, 4))
     return Nested(Pair(0.5, 2), Entry(3, 4))
 print(later(1).inner, largest(Triangle((7, 8, 9))))
 

@@ -1,0 +1,11 @@
+# A body on its header's line is one simple line, never another header: an `else` below couldn't tell which `if` it joins.
+# message at 11: header-after-header: `if` can't share a line with the `then` before it; start it on the line below, indented (2)
+if a then if b then f()
+else g()
+# message at 11: header-after-header: `while` can't share a line with the `:=` before it; start it on the line below, indented (5)
+step() := while c do f()
+# message at 11: header-after-header: a function can't share a line with the `then` before it; start it on the line below, indented (1)
+if a then k() := 1
+# message at 6: header-after-header: `if` can't share a line with the `else` before it; start it on the line below, indented (2)
+if a then f()
+else if b then g()

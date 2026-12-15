@@ -14,15 +14,15 @@ TEST(aFunctionGivesBackAValueHoldingLists) {
 
 makeShip(n: i64) :=
     ship := Ship(n, [])
-    for i in 1 .. n: ship.points.append(i)
+    for i in 1 .. n do ship.points.append(i)
     return ship
 written(n: i64) -> Ship := Ship(n, [n, n])
 split(n: i64) :=
     small := []
     large := []
-    for i in 1 .. n:
-        if i < 3: small.append(i)
-        else: large.append(i)
+    for i in 1 .. n do
+        if i < 3 then small.append(i)
+        else large.append(i)
     return (small, large)
 counted(n: i64) -> (List[i64], i64) :=
     xs := [n]
@@ -40,7 +40,7 @@ print(pair, makeShip(2).points, len(makeShip(4).points), makeShip(3).points[1], 
 points := makeShip(2).points
 points.append(3)
 print(points)
-for x in written(8).points: print(x)
+for x in written(8).points do print(x)
 makeShip(3)
 )"),
                 R"(Ship(id = 3, points = [1, 2, 3, 9]) Ship(id = 4, points = [4, 4])
@@ -64,11 +64,11 @@ Fleet := struct
 make(n: i64) := Ship(n, [n, n])
 gather(n: i64) :=
     fleet := Fleet(make(0), [])
-    for i in 1 .. n: fleet.ships.append(make(i))
+    for i in 1 .. n do fleet.ships.append(make(i))
     return fleet
 
 ship := make(1)
-for n in 2 .. 3:
+for n in 2 .. 3 do
     ship = make(n)
     ship.points.append(0)
 print(ship)
@@ -103,28 +103,28 @@ Fleet := struct
 pick(n: i64) -> Ship :=
     ship := Ship(1, [1, 2, 3])
     other := Ship(2, [10, 20])
-    for p in ship.points:
-        if p == n: return ship
-        for q in other.points:
-            if q == n: return other
-            if q == n + 1: return Ship(p, [p, q])
-    if n == 50:
+    for p in ship.points do
+        if p == n then return ship
+        for q in other.points do
+            if q == n then return other
+            if q == n + 1 then return Ship(p, [p, q])
+    if n == 50 then
         third := ship
         third.points = [50]
         return third
     fleet := Fleet(Ship(3, [4]), [5])
-    if n == 60: return fleet.flag
-    if n == 70: return if ship.id > 0 then other else ship
-    if n == 80: return Ship(n, other.points)
-    if n == 90: return (ship, 1)[0]
+    if n == 60 then return fleet.flag
+    if n == 70 then return if ship.id > 0 then other else ship
+    if n == 80 then return Ship(n, other.points)
+    if n == 90 then return (ship, 1)[0]
     return ship.copy()
 parts(n: i64) -> (List[i64], Ship) :=
     ship := Ship(1, [1])
     xs := [2, 3]
-    if n == 0: return (ship.points, Ship(0, xs))
+    if n == 0 then return (ship.points, Ship(0, xs))
     return (xs, ship)
 
-for n in [2, 20, 19, 50, 60, 70, 80, 90, 100]: print(pick(n))
+for n in [2, 20, 19, 50, 60, 70, 80, 90, 100] do print(pick(n))
 print(parts(0), parts(1))
 )"),
                 R"(Ship(id = 1, points = [1, 2, 3])
@@ -143,35 +143,35 @@ Ship(id = 1, points = [1, 2, 3])
 // Written numbers, also in a list in a tuple, take the type another `return` gives, before it or after.
 TEST(aReturnedTuplesListsTakeTheirTypeFromTheOtherReturns) {
     CHECK_EQUAL(outputAtEveryLimit("returnedTupleWaits", R"(numbers(n) :=
-    if n == 0: return ([1, 2], 3)
-    if n == 1: return ([0.5], 1)
+    if n == 0 then return ([1, 2], 3)
+    if n == 1 then return ([0.5], 1)
     return ([7], 2.5)
 rows(n) :=
-    if n == 0: return (1, [[1], [2, 3]])
-    if n == 1: return (2, [[0.5], []])
+    if n == 0 then return (1, [[1], [2, 3]])
+    if n == 1 then return (2, [[0.5], []])
     return (3, [[4]])
 points(n) :=
-    if n == 0: return ([(1, 2)], 0)
+    if n == 0 then return ([(1, 2)], 0)
     return ([(0.5, n)], 1)
 named(n: i64) :=
-    if n == 0: return ([1], 2)
+    if n == 0 then return ([1], 2)
     xs := [0.5]
     return (xs, n)
 typed(n: i64) -> (List[f64], i64) :=
-    if n == 0: return ([1, 2], 3)
+    if n == 0 then return ([1, 2], 3)
     return ([0.5], n)
 again(n: i64) :=
-    if n == 0: return ([1], 2)
+    if n == 0 then return ([1], 2)
     xs, count := again(n - 1)
     xs.append(n)
     return (xs, count + 1)
 narrow(n: i64) :=
-    if n == 0: return ([1, 2, 3], [[4, 5]])
+    if n == 0 then return ([1, 2, 3], [[4, 5]])
     bytes: List[u8] = [200]
     nested: List[List[u8]] = [[7]]
     return (bytes, nested)
 
-for n in 0 .. 2: print(numbers(n), rows(n))
+for n in 0 .. 2 do print(numbers(n), rows(n))
 print(points(0), points(1), named(0), named(1), typed(0), typed(1), again(2))
 print(narrow(0), narrow(1))
 )"),
@@ -192,59 +192,59 @@ Pair[T] := struct
     b: T
 
 stack(n) :=
-    if n == 0: return Stack()
-    if n == 1: return Stack([])
+    if n == 0 then return Stack()
+    if n == 1 then return Stack([])
     s := Stack()
-    if n == 2: return s
+    if n == 2 then return s
     s.items.append(1.5)
     return s
 late(n) :=
-    if n > 0: return Stack([n])
+    if n > 0 then return Stack([n])
     return Stack()
 asked(n: i64) -> Stack[f64] :=
     s := Stack()
-    if n == 0: return s
-    if n == 1: return Stack()
+    if n == 0 then return s
+    if n == 1 then return Stack()
     return Stack([1, 2])
 both(n: i64) :=
-    if n == 0: return Pair([1], [2])
+    if n == 0 then return Pair([1], [2])
     return Pair([0.5], [3])
 down(n: i64) :=
-    if n == 0: return Stack()
+    if n == 0 then return Stack()
     rest := down(n - 1)
     rest.items.append(n)
     return rest
 inTuple(n: i64) :=
     s := Stack()
-    if n == 0: return (s, 1)
+    if n == 0 then return (s, 1)
     return (Stack([1.5]), 2.5)
 laterInTuple(n: i64) :=
     s := Stack()
-    if n == 0: return (s, 1)
+    if n == 0 then return (s, 1)
     s.items.append(0.5)
     return (s, 2)
 typedAfter(n: i64) :=
     s := Stack()
-    if n == 0: return (s, 1)
+    if n == 0 then return (s, 1)
     pair := (Stack([n]), n)
     return pair
 first(n: i64) :=
     s := Stack()
-    if n == 0: return s
+    if n == 0 then return s
     s.items.append(n)
     return second(n - 1)
 second(n: i64) :=
-    if n < 1: return Stack([9])
+    if n < 1 then return Stack([9])
     rest := first(n - 1)
     rest.items.append(n)
     return rest
 narrow(n: i64) :=
-    if n == 0: return Stack()
+    if n == 0 then return Stack()
     byte: u8 = 200
-    if n == 1: return Stack([byte, 7])
+    if n == 1 then return Stack([byte, 7])
     return Stack([byte])
 
-for n in 0 .. 3: print(stack(n))
+for n in 0 .. 3 do print(stack(n))
 print(late(0), late(3), asked(0), asked(1), asked(2))
 s := stack(0)
 s.items.append(2)
@@ -275,7 +275,7 @@ TEST(methodsOperatorsAndBlanksGiveBackHolders) {
 
     doubled(self) :=
         found := Ship(self.id)
-        for p in self.points: found.points.append(2 * p)
+        for p in self.points do found.points.append(2 * p)
         return found
     taken(self: mut) -> Ship :=
         old := Ship(0, [0])
@@ -286,7 +286,7 @@ Poly := struct
 
 (a: Poly) + (b: Poly) :=
     sum := a.copy()
-    for i in 0 ..< len(b.terms): sum.terms[i] += b.terms[i]
+    for i in 0 ..< len(b.terms) do sum.terms[i] += b.terms[i]
     return sum
 HasTwin := interface
     twin(self) -> Ship
@@ -301,18 +301,18 @@ Stack[T] := struct
         return next
 
 down(n: i64) -> Ship :=
-    if n == 0: return Ship(0)
+    if n == 0 then return Ship(0)
     rest := down(n - 1)
     rest.points.append(n)
     return rest
 again(n: i64) :=
-    if n == 0: return Ship(0)
+    if n == 0 then return Ship(0)
     rest := again(n - 1)
     rest.id += n
     return rest
 stackOf[T](x: T, n: i64) -> Stack[T] :=
     s := Stack()
-    for i in 1 .. n: s.items.append(x)
+    for i in 1 .. n do s.items.append(x)
     return s
 show(x: HasTwin) := print(x.twin(), x.twin().points[0])
 apply(f, x) := f(x)

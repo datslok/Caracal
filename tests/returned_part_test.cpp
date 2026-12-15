@@ -78,21 +78,21 @@ TEST(aReturnedPartIsFoundOrPickedOrNew) {
     fuel: i64
     points: List[i64]
 fuelled(fleet, n) :=
-    for s in fleet:
-        if s.fuel > n: return s
+    for s in fleet do
+        if s.fuel > n then return s
     return fleet[0]
 orNew(fleet: List[Ship], n) :=
-    for s in fleet:
-        if s.fuel == n: return s
+    for s in fleet do
+        if s.fuel == n then return s
     return Ship(n, [n, n])
 longRow(grid, n) :=
-    for row in grid:
-        if len(row) >= n: return row
+    for row in grid do
+        if len(row) >= n then return row
     return []
 named(grid, i) :=
-    if i > 0:
+    if i > 0 then
         row := grid[i]
-    else:
+    else
         row := [0]
     return row
 refuel(fleet: mut List[Ship], i) :=
@@ -125,12 +125,12 @@ fleet := [Ship(1, [1]), Ship(5, [5]), Ship(9, [9])]
 f := fuelled(fleet, 3)
 fleet[1].points.append(6)
 print(f, fuelled(fleet, 20).points)
-for n in [5, 7]:
+for n in [5, 7] do
     s := orNew(fleet, n)
     fleet[1].fuel = 6
     print(s)
 fleet[1].fuel = 5
-for x in orNew(fleet, 8).points: print(x)
+for x in orNew(fleet, 8).points do print(x)
 grid := [[1], [2, 3]]
 print(longRow(grid, 2), longRow(grid, 1), longRow(grid, 5), named(grid, 1), named(grid, 0))
 r := refuel(fleet, 2)
@@ -170,25 +170,25 @@ Fleet := struct
     lead: Ship
     spare: Ship
 early(ship: Ship, n: i64) :=
-    if n == 0: return [0]
-    if n > 1:
+    if n == 0 then return [0]
+    if n > 1 then
         mine := Ship(n, [n, n])
         return early(mine, n - 1)
     return ship.points
 earlyLead(fleet: Fleet, n: i64) :=
-    if n == 0: return Ship(0, [0])
-    if n > 1:
+    if n == 0 then return Ship(0, [0])
+    if n > 1 then
         mine := Fleet(n, Ship(n, [n]), Ship(n + 1, [n, n]))
         return earlyLead(mine, n - 1)
     return if fleet.name > 2 then fleet.lead else fleet.spare
 search(fleet, n: i64, i: i64) :=
-    if fleet[i].fuel == n or i == len(fleet) - 1: return fleet[i]
+    if fleet[i].fuel == n or i == len(fleet) - 1 then return fleet[i]
     return search(fleet, n, i + 1)
 swapped(fleet: Fleet, x: Ship, n: i64) :=
-    if n == 0: return x
+    if n == 0 then return x
     return swapped(fleet, if n == 1 then fleet.lead else fleet.spare, n - 1)
 last2(xs: List[List[i64]], n: i64) :=
-    if n == 0: return xs[0]
+    if n == 0 then return xs[0]
     more := last2(xs, n - 1).copy()
     more.append(n)
     return more
@@ -229,7 +229,7 @@ world(ws, i) := ws[i]
 made(n) := Ship(n, [n], [n, n])
 fleetOf(n) := [made(n), made(n + 1)]
 addAll(xs: mut List[i64], ys: List[i64]) :=
-    for y in ys: xs.append(y)
+    for y in ys do xs.append(y)
 size(w: World) := w.size
 asked(f, fleet) := f(fleet).fuel
 
@@ -238,17 +238,17 @@ fleet := fleetOf(2)
 addAll(a.spare, track(a))
 addAll(a.points, track(fleet[0]))
 print(a)
-for x in track(a): print(x)
-for i in 0 .. 1:
+for x in track(a) do print(x)
+for i in 0 .. 1 do
     p := pick(fleet, i)
-    if i == 0: continue
+    if i == 0 then continue
     print(p)
 best := if a.fuel > 0 then track(a) else track(fleet[1])
 a.fuel = 0
 print(best)
-if a.fuel > 0:
+if a.fuel > 0 then
     seen := track(a)
-else:
+else
     seen := pick(fleet, 1).spare
 print(seen, pick(fleetOf(7), 1), track(pick(fleetOf(8), 0)))
 kept := pick(fleetOf(5), 1)
@@ -298,20 +298,20 @@ pickPoints(w, i) := pick(w.ships, i).points
 orNew(w, n) := if w.name > n then w.best[0] else Ship(n, [n])
 orNewPoints(w, n) := orNew(w, n).points
 orOne(w, n) :=
-    if w.name > n: return ([1, 2], 0)
+    if w.name > n then return ([1, 2], 0)
     return (w.rows[0].copy(), n)
 isEven(w: World, n: i64) :=
-    if n == 0: return w.rows
+    if n == 0 then return w.rows
     return isOdd(w, n - 1)
 isOdd(w: World, n: i64) :=
-    if n == 0: return w.rows
+    if n == 0 then return w.rows
     return isEven(w, n - 1)
 orNewLater(w, n) :=
-    if w.name > n: return w.best[0]
+    if w.name > n then return w.best[0]
     return Ship(n, [n, 0])
 orNewLaterPoints(w, n) := orNewLater(w, n).points
 orPair(pair: (List[i64], i64), n) :=
-    if n > 0: return ([n, n], 0)
+    if n > 0 then return ([n, n], 0)
     return pair
 orPairPoints(pair, n) := orPair(pair, n)[0]
 second(w: World, i: i64 = 1, extra: List[i64] = [7]) := if i < len(w.ships) then w.ships[i].points else extra
@@ -325,7 +325,7 @@ minePoints(w, n) :=
     return s.points
 total(xs: List[i64]) :=
     sum := 0
-    for x in xs: sum += x
+    for x in xs do sum += x
     return sum
 refuel(ship: mut Ship, n: i64) :=
     ship.fuel += n
@@ -342,8 +342,8 @@ b := bestOf(w)
 refuel(w.best[0], 3)
 refuel(w.ships[0], total(bestPoints(w)))
 print(b, pickPoints(w, 0))
-for i in 0 .. 1:
-    for p in pickPoints(w, i):
+for i in 0 .. 1 do
+    for p in pickPoints(w, i) do
         w.ships[i].fuel += p
 print(w.ships)
 row := cell(w)

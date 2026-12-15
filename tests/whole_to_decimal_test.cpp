@@ -35,7 +35,7 @@ TEST(wholeToDecimalInVariablesAndReturns) {
     y: f64
 
 asDecimal(n: i64) -> f64 :=
-    if n < 0: return -n
+    if n < 0 then return -n
     return n
 
 between(n: i64, x: f64 = n, y: f64 = x + n) := y / 4

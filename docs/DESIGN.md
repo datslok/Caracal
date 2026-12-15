@@ -51,6 +51,7 @@ It has three jobs, and every decision is weighed against all three:
 | [Wrapping](design/wrapping.md) | `wrap(...)`: whole-number sums that go round instead of stopping; written numbers inside it |
 | [Arrays](design/arrays.md) | Whole-array maths, numpy style |
 | [Lists](design/lists.md) | Lists: an empty `[]`, literals, grids |
+| [Struct lists](design/struct-lists.md) | A struct's list of its blank's type: `Stack([1, 2])`, a waiting `Stack()` |
 | [Printing lists](design/list-printing.md) | Short, long and huge lists, lists of structs, a grid's columns lined up |
 | [Structs](design/structs.md) | Structs, methods and interfaces, no inheritance, `private`, reflection |
 | [Checks](design/checks.md) | `check` in a struct: after every build and every change, stopping as `assert` does |

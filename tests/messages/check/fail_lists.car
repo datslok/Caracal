@@ -77,7 +77,7 @@ sumOf(v: List[f64]) := v[0]
 # message at 15: not-built-yet: `in` on a list isn't built yet (2)
 found := 3 in xs
 # A loop reads each element; its list can't change size until the loop ends (the user's rule, docs/design/lists.md).
-for x in xs:
+for x in xs do
     xs[0] = x
     others: List[f64] = []
     others.append(x)
@@ -85,7 +85,7 @@ for x in xs:
     # help: add the new elements to another list, and append them after the loop
     # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
     xs.append(x)
-    for y in [1.0, 2.0]:
+    for y in [1.0, 2.0] do
         # message at 9: resized-in-loop: `xs` can't change size while the loop on line 45 runs over it (10)
         # help: add the new elements to another list, and append them after the loop
         # help: to visit the new elements too, loop by position, as in `while i < len(xs)`
@@ -102,7 +102,7 @@ xs.append(4.0)
 waiting := []
 # message at 10: list-type-unknown: `waiting` is given nothing before this, so its type is unknown here (7)
 # help: write its type, as in `waiting: List[f64] = []`
-for w in waiting:
+for w in waiting do
     print(w)
 # message at 12: number-doesnt-fit: `reserve` takes how many elements, 0 or more, but this is -3 (2)
 xs.reserve(-3)

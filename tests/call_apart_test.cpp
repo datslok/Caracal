@@ -54,9 +54,9 @@ void callStops(const std::string& name, const std::string& script, const std::st
 
 // Lists given beside a part of another, or of the same one.
 const std::string rows = R"(addAll(xs: mut List[i64], ys: List[i64]) :=
-    for y in ys: xs.append(y)
+    for y in ys do xs.append(y)
 join(xs: mut List[i64], ys: mut List[i64]) :=
-    for y in ys: xs.append(y)
+    for y in ys do xs.append(y)
     ys.clear()
 take(xs: mut List[i64], n: mut i64) :=
     xs.append(n)
@@ -127,8 +127,8 @@ trade(fleet[i].position.x, fleet[j].position.x)
 trade(a.position.y, a.velocity.x)
 shift(fleet[i].position, fleet[i].velocity.x)
 print(a.position.x, a.position.y, a.velocity.x, b.position.x)
-for k in 0 ..< len(fleet):
-    for m in k + 1 ..< len(fleet):
+for k in 0 ..< len(fleet) do
+    for m in k + 1 ..< len(fleet) do
         fleet[k].give(fleet[m], 1)
 print(fleet[0].fuel, fleet[1].fuel, fleet[2].fuel)
 grid := [[1.0, 2.0], [3.0, 4.0]]
@@ -164,12 +164,12 @@ TEST(aCallChangingOneElementTwiceStops) {
 
 // A loop's look, or one an `if` picked, is told by its name, as no line says which element it is.
 TEST(aCallChangingOneElementTwiceByNamesStops) {
-    callStops("callSameLoop", "for m in mut fleet:\n    for n in mut fleet: refuel(m, n)\n",
+    callStops("callSameLoop", "for m in mut fleet do\n    for n in mut fleet do refuel(m, n)\n",
               "`refuel` changes both `a` and `b`, but here `m` and `n` are the same place");
     callStops("callSamePicked", R"(m := mut fleet[0]
-if len(fleet) > 2:
+if len(fleet) > 2 then
     n := mut fleet[0]
-else:
+else
     n := mut fleet[1]
 refuel(m, n)
 )",
@@ -236,20 +236,20 @@ bool keepsItsCheck(const std::string& name, const std::string& script, const std
 
 // A loop over pairs, or one skipping `i == j`, pays nothing for the check (measured, docs/BUILDLOG.md).
 TEST(aLoopOverPairsDropsItsCheck) {
-    const std::string grow = "for n in 0 ..< 50: fleet.append(shipAt(n))\n";
-    CHECK(!keepsItsCheck("pairLoop", grow + R"(for i in 0 ..< len(fleet):
-    for j in i + 1 ..< len(fleet):
+    const std::string grow = "for n in 0 ..< 50 do fleet.append(shipAt(n))\n";
+    CHECK(!keepsItsCheck("pairLoop", grow + R"(for i in 0 ..< len(fleet) do
+    for j in i + 1 ..< len(fleet) do
         refuel(fleet[i], fleet[j])
 print(fleet[0].fuel)
 )"));
-    CHECK(!keepsItsCheck("skipLoop", grow + R"(for i in 0 ..< len(fleet):
-    for j in 0 ..< len(fleet):
-        if i != j:
+    CHECK(!keepsItsCheck("skipLoop", grow + R"(for i in 0 ..< len(fleet) do
+    for j in 0 ..< len(fleet) do
+        if i != j then
             refuel(fleet[i], fleet[j])
 print(fleet[0].fuel)
 )"));
-    CHECK(keepsItsCheck("everyLoop", grow + R"(for i in 0 ..< len(fleet):
-    for j in 0 ..< len(fleet):
+    CHECK(keepsItsCheck("everyLoop", grow + R"(for i in 0 ..< len(fleet) do
+    for j in 0 ..< len(fleet) do
         refuel(fleet[i], fleet[j])
 print(fleet[0].fuel)
 )"));
@@ -266,12 +266,12 @@ print(grid)
 row := mut grid[i]
 cell := mut grid[j][0]
 take(row, cell)
-for x in mut grid[j]: count(x, grid[i])
+for x in mut grid[j] do count(x, grid[i])
 print(grid)
 take(cubes[i][1], cubes[j][1][0])
 countAll(cubes[i][0][0], cubes[j])
-for square in mut cubes[j]:
-    for x in mut square: countAll(x, cubes[i])
+for square in mut cubes[j] do
+    for x in mut square do countAll(x, cubes[i])
 print(cubes)
 )";
     CHECK_EQUAL(outputAtEveryLimit("rowsApart", source), R"([[1, 2, 3, 3], [4], [4, 5, 6]]
@@ -297,7 +297,7 @@ TEST(aCallGettingAListAndAPartOfItStops) {
              "`count` changes `n` and looks at `xs`, but here `grid[i][0]` is part of `grid[1]`");
     rowsStop("rowsLook", "i := 1\ncell := mut grid[1][0]\ntake(grid[i], cell)\n",
              "`take` changes both `xs` and `n`, but here `cell` is part of `grid[i]`");
-    rowsStop("rowsLoop", "i := 2\nfor x in mut grid[2]: count(x, grid[i])\n",
+    rowsStop("rowsLoop", "i := 2\nfor x in mut grid[2] do count(x, grid[i])\n",
              "`count` changes `n` and looks at `xs`, but here `x` is part of `grid[i]`");
 }
 
@@ -308,9 +308,9 @@ TEST(aPartOfARowInsideTheListStops) {
     rowsStop("deepLook", "i := 1\nsquare := mut cubes[1]\ncell := mut square[0][0]\ncountAll(cell, cubes[i])\n",
              "`countAll` changes `n` and looks at `square`, but here `cell` is part of `cubes[i]`");
     rowsStop("deepLoop", R"(i := 0
-for square in mut cubes:
-    for row in mut square:
-        for x in mut row: countAll(x, cubes[i])
+for square in mut cubes do
+    for row in mut square do
+        for x in mut row do countAll(x, cubes[i])
 )",
              "`countAll` changes `n` and looks at `square`, but here `x` is part of `cubes[i]`");
 }
@@ -322,9 +322,9 @@ TEST(aPickedListOrPartIsCompared) {
     const std::string source = rows + pickedRow + pickedCell + R"(take(row, grid[1][0])
 addAll(row, grid[1])
 countAll(cell, cubes[1])
-if len(grid) > 5:
+if len(grid) > 5 then
     square := mut cubes[0]
-else:
+else
     square := mut cubes[1]
 inside := mut square[1][0]
 countAll(inside, cubes[0])
@@ -343,9 +343,9 @@ print(grid, cubes)
 take(cubes[0][1], cell)
 )",
              "`take` changes both `xs` and `n`, but here `cell` is part of `cubes[0][1]`");
-    rowsStop("pickedBefore", R"(if len(grid) > 2:
+    rowsStop("pickedBefore", R"(if len(grid) > 2 then
     square := mut cubes[0]
-else:
+else
     square := mut cubes[1]
 cell := mut square[1][0]
 countAll(cell, cubes[0])
@@ -360,13 +360,13 @@ TEST(aPartPickedThroughNamesIsCompared) {
         rows + R"(addRow(square: mut List[List[i64]], row: List[i64]) := square.append(row.copy())
 )";
     const std::string picks = R"(row := cubes[1][0]
-if len(grid) > 5:
+if len(grid) > 5 then
     square := mut cubes[0]
-else:
+else
     square := mut cubes[1]
-if len(grid) > 2:
+if len(grid) > 2 then
     cell := mut square[0][0]
-else:
+else
     cell := mut other[0][0]
 )";
     CHECK_EQUAL(outputAtEveryLimit("namedPicks", functions + picks + R"(countAll(cell, cubes[0])
@@ -395,7 +395,7 @@ fleet := [Ship(1, [1]), Ship(2, [2, 3])]
 count(fleet[0].id, fleet[0].points)
 i := 1
 count(fleet[i].id, fleet[1].points)
-for ship in mut fleet: count(ship.id, fleet[i].points)
+for ship in mut fleet do count(ship.id, fleet[i].points)
 print(fleet)
 )"),
                 "true\n[Ship(id = 5, points = [1, 2]), Ship(id = 6, points = [0, 3])]\n");
@@ -412,16 +412,16 @@ TEST(onlyAListThatMayHoldThePartIsChecked) {
 }
 
 TEST(aLoopOverPairsOfRowsDropsItsCheck) {
-    const std::string grow = "for n in 0 ..< 50: grid.append([n])\n";
-    CHECK(!keepsItsCheck("rowLoop", grow + R"(for i in 0 ..< len(grid):
-    for j in 0 ..< len(grid):
-        if i != j:
+    const std::string grow = "for n in 0 ..< 50 do grid.append([n])\n";
+    CHECK(!keepsItsCheck("rowLoop", grow + R"(for i in 0 ..< len(grid) do
+    for j in 0 ..< len(grid) do
+        if i != j then
             take(grid[i], grid[j][0])
 print(grid[0][0])
 )",
                          rows));
-    CHECK(keepsItsCheck("everyRowLoop", grow + R"(for i in 0 ..< len(grid):
-    for j in 0 ..< len(grid):
+    CHECK(keepsItsCheck("everyRowLoop", grow + R"(for i in 0 ..< len(grid) do
+    for j in 0 ..< len(grid) do
         take(grid[i], grid[j][0])
 print(grid[0][0])
 )",
@@ -440,7 +440,7 @@ nudge(fleet[j], fleet[i].parts[0])
 nudge(fleet[j], fleet[i].at)
 both(fleet[i], fleet[j])
 fleet[i].join(fleet[j])
-for ship in fleet: print(ship.id, ship.at, ship.points, ship.parts, ship.groups)
+for ship in fleet do print(ship.id, ship.at, ship.points, ship.parts, ship.groups)
 p := if i == 0 then mut fleet[0].at else mut fleet[1].parts[0]
 nudge(fleet[j], p)
 ship := if i == 1 then mut fleet[0] else mut fleet[1]
@@ -467,7 +467,7 @@ TEST(aCallGettingAStructHoldingListsAndAPartOfItStops) {
                 "`feed` changes `ship` and looks at `row`, but here `fleet[1].points` is part of `fleet[i]`");
     holdersStop("holderSame", "i := 1\nfleet[i].join(fleet[1])\n",
                 "`join` changes `self` and looks at `other`, but here both are `fleet[1]`");
-    holdersStop("holderLoop", "for ship in mut fleet: take(ship, fleet[0].points[0])\n",
+    holdersStop("holderLoop", "for ship in mut fleet do take(ship, fleet[0].points[0])\n",
                 changesBoth + "`fleet[0].points[0]` is part of `ship`");
 }
 

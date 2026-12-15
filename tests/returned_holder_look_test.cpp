@@ -47,9 +47,9 @@ TEST(aFunctionGivesBackAStructInputOrANewOne) {
     points: List[i64]
 orNew(ship: Ship) := if ship.fuel > 1 then ship else Ship(1, [0])
 upTo(ship: Ship, n: i64) :=
-    if len(ship.points) >= n: return ship
+    if len(ship.points) >= n then return ship
     more := ship.copy()
-    while len(more.points) < n: more.points.append(n)
+    while len(more.points) < n do more.points.append(n)
     return more
 
 a := Ship(3, [1])
@@ -58,9 +58,9 @@ kept := orNew(a)
 new := orNew(empty)
 a.fuel = 4
 print(kept, new, orNew(empty).points, orNew(a).fuel)
-for n in 1 .. 4:
+for n in 1 .. 4 do
     s := upTo(a, n)
-    if n == 3: continue
+    if n == 3 then continue
     print(s)
 orNew(empty)
 print(a, empty)
@@ -91,9 +91,9 @@ either(ship, n) :=
     return if n > 2 then mine else ship
 ofTwo(n: i64) -> Ship := slower(made(n), made(3))
 branches(ship, n) :=
-    if n > 0:
+    if n > 0 then
         best := slower(made(n), ship)
-    else:
+    else
         best := Ship(n, [])
     return best
 
@@ -140,12 +140,12 @@ print(s)
 t := slower(fleet.lead, ships[2])
 fleet.lead.fuel = 1
 print(t, fleet)
-for i in 0 .. 2:
-    if i == 0:
+for i in 0 .. 2 do
+    if i == 0 then
         u := slower(ships[i], fleet.lead)
-    elif i == 1:
+    elif i == 1 then
         u := ships[i]
-    else:
+    else
         u := Ship(i, [i])
     print(u)
 v := if len(ships) > 1 then slower(ships[0], ships[2]) else fleet.lead
@@ -153,8 +153,8 @@ ships[0].fuel = 6
 print(v, slower(if v.fuel > 1 then ships[2] else ships[1], ships[0]))
 points := slower(ships[0], ships[2]).points
 print(points)
-for x in slower(ships[1], ships[2]).points: print(x)
-for ship in ships: print(slower(ship, fleet.lead).fuel)
+for x in slower(ships[1], ships[2]).points do print(x)
+for ship in ships do print(slower(ship, fleet.lead).fuel)
 )"),
                 R"(Ship(fuel = 3, points = [2, 6])
 Ship(fuel = 1, points = [4]) Fleet(name = 1, lead = Ship(fuel = 1, points = [4]))
@@ -234,27 +234,27 @@ TEST(aReturnedStructLookComesFromAFunctionCallingItself) {
     fuel: i64
     points: List[i64]
 swapped(a, b, n: i64) :=
-    if n == 0: return a
+    if n == 0 then return a
     return swapped(b, a, n - 1)
 grow(ship: Ship, n: i64) :=
-    if len(ship.points) >= n: return ship
+    if len(ship.points) >= n then return ship
     more := ship.copy()
     more.points.append(n)
     return grow(more, n)
 early(ship: Ship, n: i64) :=
-    if n == 0: return Ship(0, [0])
-    if n > 1:
+    if n == 0 then return Ship(0, [0])
+    if n > 1 then
         mine := Ship(n, [n, n])
         return early(mine, n - 1)
     return ship
 late(a: Ship, b: Ship, n: i64) :=
-    if n == 0: return a
+    if n == 0 then return a
     rest := late(b, a, n - 1).copy()
     rest.points.append(n)
-    if len(rest.points) > 2: return rest
+    if len(rest.points) > 2 then return rest
     return b
 build(n: i64) :=
-    if n == 0: return Ship(0, [])
+    if n == 0 then return Ship(0, [])
     ship := build(n - 1)
     ship.points.append(n)
     return ship
@@ -279,14 +279,14 @@ Ship(fuel = 0, points = [1, 2, 3])
 // The same for a list: what the call gives is the caller's once, whether it was the function's own or new.
 TEST(aListComesFromACallBeforeAnInputIsGivenBack) {
     CHECK_EQUAL(outputAtEveryLimit("returnedLookEarly", R"(early(xs: List[i64], n: i64) :=
-    if n == 0: return [0]
-    if n > 1:
+    if n == 0 then return [0]
+    if n > 1 then
         mine := [n, n]
         return early(mine, n - 1)
     return xs
 earlyNew(xs: List[i64], n: i64) :=
-    if n == 0: return [0]
-    if n > 1:
+    if n == 0 then return [0]
+    if n > 1 then
         mine := [n]
         return earlyNew(mine, n - 2)
     return xs

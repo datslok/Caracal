@@ -107,7 +107,7 @@ ClowderOS speaks Linux's system calls to the letter, so a Caracal program built 
 
 ```
 moveAll(particles: mut, dt) :=
-    for p in mut particles:
+    for p in mut particles do
         p.position += p.velocity * dt
 
 moveAll(particles, dt)                # on the CPU
