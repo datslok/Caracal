@@ -116,7 +116,7 @@ addMesh(world, ship.copy())    # instead: world keeps a copy
   addMesh(mut world: World, keep mesh: Mesh) := world.meshes.append(mesh)
   moveBy(mut self, d: Vec2) := self.position += d
   store(mut rows, keep row) := rows.append(row)                  # no types written
-  twice(keep f: List[f64] -> List[f64], xs: List[f64]) := f(f(xs))   # f keeps what it is given
+  twice(f: keep List[f64] -> List[f64], keep xs: List[f64]) := f(f(xs))   # f keeps what it is given, so xs is kept too
   onClick(mut button: Button, keep handler: Click -> i64) := ...       # onClick keeps handler itself
   ```
 
@@ -125,7 +125,7 @@ addMesh(world, ship.copy())    # instead: world keeps a copy
 
   ```
   count(xs: List[f64]) -> i64 := len(xs)
-  measure(keep f: List[f64] -> i64) :=
+  measure(f: keep List[f64] -> i64) :=
       row := [1.0, 2.0]
       print(f(row))          # row is handed over; count reads it, and it is freed after the call
   measure(count)             # fine

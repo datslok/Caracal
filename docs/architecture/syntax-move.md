@@ -33,4 +33,6 @@ A line starting with `if`, `elif`, `while` or `for` and a space or bracket, `els
 
 ## What it leaves to a person
 
+A function type's own `keep`, `f: keep List[f64] -> i64` (an arrow in the same parameter), is no old form and stays: `keep f: …` would keep `f` itself.
+
 A body on the line of `except` or `test` (the decision puts it below), and a parameter still holding `mut` or `keep` after its colon once one word moved (`xs: keep mut List[f64]`, a message test). Each is listed with its line, never guessed.

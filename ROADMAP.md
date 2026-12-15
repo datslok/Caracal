@@ -610,6 +610,11 @@ The top open step is the next one; a change of order is made here first (the use
                     - [x] The compiler takes `mut x: T`, `keep x: T`, `mut self`; old place told; script run: `words-before-names`
                     - [x] By hand: prose naming the old forms; the script's check in the docs check: `old-forms-in-prose`
                 - [ ] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
+                    - [x] Decided: an unnamed function never says `keep`, the type taking it does (function-values.md)
+                    - [x] Repaired: the syntax script and two decided examples it had turned round
+                    - [ ] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
+                    - [ ] The parser and checker: the type keeps its `keep`; the call hands its input over
+                    - [ ] Decide: `mut` in a function's type, `f: mut List[f64] -> i64`; refused until then
                 - [ ] In an interface, `add(mut self, keep xs: List[f64])`
             - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does; `->` needs a result now
             - [ ] The random programs write it
