@@ -727,7 +727,32 @@ class EndToEnd(unittest.TestCase):
         self.assertEqual((result.returncode, result.stdout, result.stderr), (0, "", ""))
 
 
-# The session-start check (SessionStart): mistakes at 3 still waiting for the user's answer, shown to both.
+# The commands check: runs that must stay in the foreground.
+class BackgroundRuns(unittest.TestCase):
+    PLANTS = "nice -n 10 python -I tools/plant.py plants.txt"
+    RANDOM = "timeout 590 nice -n 10 python -I tools/random_programs.py --count 300 > build/r.txt"
+
+    # Planting rebuilds the compiler another run may use, and a killed one leaves its bug in (MISTAKES_FIXED.md).
+    def test_plants_and_random_programs_in_the_background_are_blocked(self):
+        for line in [self.PLANTS, self.RANDOM, "cd x && nice -n 10 python -I tools\\plant.py p.txt"]:
+            self.assertIsNotNone(claude_hooks.background_run(line, True), line)
+
+    def test_the_same_in_the_foreground_pass(self):
+        for line in [self.PLANTS, self.RANDOM]:
+            self.assertIsNone(claude_hooks.background_run(line, False), line)
+
+    def test_other_runs_in_the_background_pass(self):
+        for line in ["nice -n 10 cmake --build build/debug", "git status", "grep -n plant.py docs/x.md"]:
+            self.assertIsNone(claude_hooks.background_run(line, True), line)
+
+    def test_the_hook_reads_the_background_flag(self):
+        result = run_hook("commands", {"tool_input": {"command": self.PLANTS, "run_in_background": True}})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("foreground", result.stderr)
+
+
+# The session-start check (SessionStart): mistakes at 3 still waiting for the user's answer, shown to both; a plant
+# left in.
 class UndecidedMistakesAtStart(unittest.TestCase):
     def project(self, mistakes):
         folder = tempfile.TemporaryDirectory()
@@ -751,6 +776,20 @@ class UndecidedMistakesAtStart(unittest.TestCase):
                             "| Stray cat | 3 | Dec 9 2026 | the user approved: a hook |\n")
         result = run_hook("session-start", {}, root)
         self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
+
+    # A plant run killed leaves its bug in the source and its backup on disk: the next session is told first.
+    def test_a_plant_left_in_is_told(self):
+        root = self.project("| Mistake | Count | Last | Fix |\n|---|---|---|---|\n")
+        backup = root / "build" / "plant-backup" / "src" / "check"
+        backup.mkdir(parents=True)
+        (backup / "context.cpp").write_text("x", encoding="utf-8")
+        result = run_hook("session-start", {}, root)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        answer = json.loads(result.stdout)
+        for text in [answer["systemMessage"], answer["hookSpecificOutput"]["additionalContext"]]:
+            self.assertIn("src/check/context.cpp", text)
+            self.assertIn("plant.py --restore", text)
+        self.assertNotIn("Decision needed", answer["systemMessage"])
 
 
 if __name__ == "__main__":
