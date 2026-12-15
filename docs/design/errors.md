@@ -5,13 +5,14 @@ Part of [Caracal's design](../DESIGN.md). Every decision here is the user's, mad
 Errors are **values underneath**: a failing function returns its error, which is as cheap as Whisker's error codes. On top sits Python's shape:
 
 ```
-try:
+attempt
     settings := try loadSettings("sim.cfg")
-except FileNotFound:
+except FileNotFound
     settings := Settings()
 ```
 
-- **`try` before a call marks a line that can fail.** **Rule (the user's): leaving it out is a warning, not an error,** even inside a `try:` block. With it, as above, is best practice and gives no warning.
+- **Rule (the user's choice, Dec 15 2026): `attempt` opens the block whose errors `except` handles; `try` only marks a call.** `try` alone opening a block is an error with the fix `attempt`, and a line starting with `try` is always a marked call. **Why:** each word has one job, so no `try` written twice and `try loadSettings("sim.cfg")` alone can't also read as a one-line block, while the marks still show which lines can fail, as Swift's `do` and `try` do. `attempt … except FileNotFound` reads as a sentence and says the block expects an error. Against it: Python's `try:` habit breaks, and `attempt` can't be a name. Weighed: `try` for both, Python's words but the doubled `try`; no marks inside the block (Python, Mojo), the least to write but the failing lines unseen; the words `do` (Swift's, but alone it looks like a loop's) and `watch` (in games a value followed as it changes) ([research](../research/ERROR_HANDLING_FORMS.md)).
+- **`try` before a call marks a line that can fail.** **Rule (the user's): leaving it out is a warning, not an error,** even inside an `attempt` block. With it, as above, is best practice and gives no warning.
 - **An unhandled error travels up by itself** to the caller, and so on. If it reaches the top, the program stops and says what went wrong and where, as Python does.
 - **Rule (the user's, Dec 1 2026): a public function that can fail says `raises` in its first line,** before `:=`; the compiler works out the rest. Leaving it out is a warning, like a missing `try`. Private functions and functions that can't fail need nothing, and an interface method says it too, since the compiler can't see which struct fills it in:
 

@@ -5,7 +5,7 @@
 | `x = 5` creates | `x := 5` creates, once while it lives; `x = 6` changes; `=` on an unknown name is an error | syntax.md |
 | functions read module globals | functions see the script's `const`s and functions, not its variables | syntax.md |
 | `{"g": 9.81}` | `{"g" => 9.81}`; `{1, 2}` is a set; `:` means "is of type", only that | syntax.md |
-| `if x > 0:`, `for p in ps:` | `if x > 0 then`, `elif … then`, `for p in ps do`, `while c do`; bare `else`, `try`; bare `except E`, `test "name"`, their bodies always below (decided Dec 15; not built yet, the compiler still wants `:`) | syntax.md |
+| `if x > 0:`, `for p in ps:` | `if x > 0 then`, `elif … then`, `for p in ps do`, `while c do`; bare `else`, `attempt` (Python's `try:`, `try` now only marks a call); bare `except E`, `test "name"`, their bodies always below (decided Dec 15; not built yet, the compiler still wants `:`) | syntax.md |
 | a long formula in `( )` | in `( )`, or an indented next line, the operator last or first: `a +`, then `    b`; an `if` line's rest one level deeper than its block; `- p` alone on a line is an error | lines.md |
 | `snake_case`, `MAX_N` | `camelCase`, `PascalCase` types; constants like variables (`const g := 9.81` takes the type it meets, like `9.81`) | names.md, syntax.md |
 | `from x import *` | not allowed; `import x` or `from x import a, b` | modules.md |
@@ -15,7 +15,7 @@
 
 **Built in:** `print wrap len inf nan pi π Interval Range List Ordered sqrt sin cos floor round trunc clamp fastPower i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 bool`, so none can name a variable, a parameter or a function of yours.
 
-**Same as Python:** indentation (spaces only; tabs are errors; no `\` at a line's end), `#` comments, `//` floor division, `%` remainder, `/` real division (also on integers), `if`/`for`/`while`/`try`/`except` (their first line ends differently, above), tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
+**Same as Python:** indentation (spaces only; tabs are errors; no `\` at a line's end), `#` comments, `//` floor division, `%` remainder, `/` real division (also on integers), `if`/`for`/`while`/`except` (their first line ends differently, above), tuples and unpacking, default and named arguments, numpy-style array maths and broadcasting (no dots, unlike Julia; `@` matrix product).
 
 **One-line bodies** as in Python, after a function's `:=` too: `if n < 2 then return n`, `else return 0`, `f(b: mut) := b.x -= 1`; but no `;` joining two instructions on a line (syntax.md). A one-value body needs no `return`, below the `:=` too (lines.md).
 
