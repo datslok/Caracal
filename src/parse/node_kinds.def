@@ -28,6 +28,8 @@ CARACAL_NODE(ignoredPart, 0, ignoredPart)
 CARACAL_NODE(lastPosition, 0, lastPosition)
 // `ThisType` in an interface's line: the type that fits it (docs/design/interfaces.md).
 CARACAL_NODE(thisType, 0, thisType)
+// `nothing` after the `->` of a function's type, `f64 -> nothing` (docs/design/function-values.md).
+CARACAL_NODE(nothingType, 0, nothingType)
 // A line that couldn't be read, its nodes dropped; at its first token.
 CARACAL_NODE(errorStatement, 0, errorStatement)
 // A definition's line that couldn't be read, at the name it defines, so later uses of the name stay silent.

@@ -126,7 +126,7 @@ enum class BuiltKind : std::uint8_t {
     // has it.
     signature,
     // Nothing held as a value, with no parts and no size: what a `T` is when the function given for `f: () -> T` gives
-    // nothing (the user's choice M, docs/design/function-values.md). Written nowhere; named "nothing".
+    // nothing (the user's choice M, docs/design/function-values.md), and what `f: f64 -> nothing` gives.
     nothing,
     // A list of `element`s, `List[f64]` (docs/design/lists.md): where its elements are, how many, and room for how
     // many; the elements live in a block of the program's heap.
@@ -150,6 +150,9 @@ struct BuiltType {
     bool fieldsGiven = false;
     // A function's written type giving a look, `List[f64] -> look List[f64]` (docs/design/returned-lists.md).
     bool givesLook = false;
+    // A function's written type saying `-> nothing`, its element nothing: a call gives no value, where one giving a
+    // `T` that is nothing gives nothing held (docs/design/function-values.md).
+    bool givesNoValue = false;
     // Which of a written function type's inputs say `keep`, `keep List[f64] -> i64`: what is given is handed over
     // (docs/design/parameters.md). Empty when none does.
     std::vector<bool> keeps = {};
@@ -353,6 +356,7 @@ private:
             key.push_back(name.value);
         }
         key.push_back(shape.givesLook ? 1 : 0);
+        key.push_back(shape.givesNoValue ? 1 : 0);
         for (const bool keeps : shape.keeps) {
             key.push_back(keeps ? 1 : 0);
         }

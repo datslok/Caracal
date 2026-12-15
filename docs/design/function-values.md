@@ -37,6 +37,17 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
 
   **Why:** it's the notation on paper, and it matches `x => x^2`, where one input needs no brackets either. Weighed: brackets always, Swift's `(f64) -> f64`. One shape, looking like the call `f(x)`, but the brackets do nothing and maths doesn't write them. The con of no brackets, two arrows on one line, is small: `f`'s own always sits inside the function's brackets.
 
+- **The user's choice, Dec 15 2026: a function's type says `-> nothing` for one that gives nothing back, and `()` for no inputs:**
+
+  ```
+  each(xs: List[f64], f: f64 -> nothing) :=
+      for x in xs do f(x)
+
+  onClick(f: () -> nothing) := f()
+  ```
+
+  The arrow reads "gives back", and an arrow in a type means it's a function. `nothing` becomes a keyword. **Why:** it reads aloud as what it means and the messages already say "`show` gives nothing"; `()` is what `sayHi()`, its call and `() => 4` write for no inputs. Python's `Callable[[int], None]` and Kotlin's `(Int) -> Unit` write the result too. Weighed: `f64 -> ()`, no new word, but `() -> ()` is hard to read; `nothing -> nothing`, no empty brackets, but unlike the function given and readable as one input called nothing; a word in front, `f: function(f64)`, or the call's shape, `f(f64)`, where no `->` means nothing, but neither is maths' f: ℝ → ℝ. Left out: an empty side, `f64 ->` or `-> f64`, as a forgotten type would mean something ([research](../research/BLANKS_IN_FUNCTION_TYPES.md)).
+
 - **The user's choice, Dec 11 2026: a blank in a function's type may stand for "nothing".** With
 
   ```

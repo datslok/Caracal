@@ -9,10 +9,10 @@ inLoops() :=
         ws := zs
         print(ws, z)
 inLoops()
-nothing := []
-# message at 10: list-type-unknown: `nothing` is given nothing before this, so its type is unknown here (7)
-# help: write its type, as in `nothing: List[f64] = []`
-taken := nothing
+emptied := []
+# message at 10: list-type-unknown: `emptied` is given nothing before this, so its type is unknown here (7)
+# help: write its type, as in `emptied: List[f64] = []`
+taken := emptied
 empty := []
 # message at 10: list-type-unknown: `empty` is given nothing before this, so its type is unknown here (5)
 # help: write its type, as in `empty: List[f64] = []`

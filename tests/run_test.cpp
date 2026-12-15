@@ -325,8 +325,8 @@ print(next(), next(1))
 
 // Such a default giving nothing is told once, at the call leaving it out.
 TEST(aDefaultCallingAFunctionGivingNothingIsTold) {
-    const ProgramRun run = buildAndRun("defaultCallsNothing", R"(nothing() := print(1)
-next(x: i64 = nothing()) := x + 1
+    const ProgramRun run = buildAndRun("defaultCallsNothing", R"(shout() := print(1)
+next(x: i64 = shout()) := x + 1
 print(next())
 )",
                                        {"no-value: this call gives no value"});

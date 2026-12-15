@@ -552,6 +552,8 @@ struct Operand {
     bool resizedIsList = true;
     // A callee called through a value with a written type: what the call must give.
     std::optional<program::Type> gives = std::nullopt;
+    // That type says `-> nothing`, so the call gives no value.
+    bool givesNoValue = false;
     // An error's cause: the receipt of the message that made it, or unknown, so it can't be silent without one
     // (docs/research/ERROR_RECEIPTS.md).
     std::optional<ErrorCause> cause = std::nullopt;

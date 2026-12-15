@@ -1,0 +1,63 @@
+# A function's type giving nothing, `f: f64 -> nothing`: what fits it, and its call used as a value
+# (docs/design/function-values.md).
+show(x: f64) := print(x)
+square(x: f64) := x * x
+each(f: f64 -> nothing) := f(1.5)
+measure(f: f64 -> f64) := f(1.5)
+
+# One that gives a value, where nothing is asked for: not decided yet, so refused.
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `square` gives an f64, not nothing (6)
+each(square)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `x => x * 2` gives an f64, not nothing (10)
+each(x => x * 2)
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `sin` gives an f64, not nothing (3)
+each(sin)
+# message at 30: wrong-argument-type: `f` is a function f64 -> nothing, but this is a function f64 -> f64 (1)
+given(f: f64 -> f64) := each(f)
+# The other way round.
+# message at 9: wrong-argument-type: `f` is a function f64 -> f64, but `show` gives nothing, not an f64 (4)
+measure(show)
+# message at 9: wrong-argument-type: `f` is a function f64 -> f64, but `x => print(x)` gives nothing, not an f64 (13)
+measure(x => print(x))
+# message at 44: wrong-argument-type: `f` is a function f64 -> f64, but this is a function f64 -> nothing (1)
+givenNothing(f: f64 -> nothing) := measure(f)
+# The wrong inputs.
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `() => print(1)` takes 0 arguments, not 1 (14)
+each(() => print(1))
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but `(x, y) => print(x)` takes 2 arguments, not 1 (18)
+each((x, y) => print(x))
+# message at 6: wrong-argument-type: `f` is a function f64 -> nothing, but this is a whole number (1)
+each(3)
+
+# Its call gives no value.
+held(f: f64 -> nothing) :=
+    # message at 10: no-value: this call gives no value (6)
+    x := f(1.5)
+    print(x)
+# message at 37: no-value: this call gives no value (6)
+printed(f: f64 -> nothing) := print(f(1.5))
+# message at 29: no-value: this call gives no value (6)
+added(f: f64 -> nothing) := f(1.5) + 1
+# message at 39: mismatched-types: the values after `then` and `else` have one type, but these are nothing and a whole number (2)
+chosen(c: bool, f: f64 -> nothing) := if c then f(1.5) else 2
+# message at 38: mismatched-types: the values after `then` and `else` have one type, but these are a whole number and nothing (2)
+other(c: bool, f: f64 -> nothing) := if c then 2 else f(1.5)
+# message at 39: no-value: this call gives no value (6)
+returned(f: f64 -> nothing) -> f64 := f(1.5)
+# message at 36: wrong-argument-type: `f` takes an f64 here, but this is a bool (4)
+wrongInput(f: f64 -> nothing) := f(true)
+# Beside a `T`, also where the `T` is nothing.
+beside[T](g: () -> T, f: f64 -> nothing) -> T :=
+    # message at 10: no-value: this call gives no value (6)
+    x := f(1.5)
+    return g()
+beside(() => 2, show)
+beside(() => print(1), show)
+untyped(f, g: f64 -> nothing) :=
+    # message at 10: no-value: this call gives no value (6)
+    x := g(1.5)
+    return f
+untyped(1, show)
+# Two arrows: a function giving a function has no type yet.
+# message at 10: not-built-yet: so far a function's type goes only after a parameter's name, as in `f: f64 -> f64` (14)
+twice(f: f64 -> nothing -> f64) := 1

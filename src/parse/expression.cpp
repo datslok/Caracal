@@ -146,6 +146,13 @@ bool Parser::parseOperand(bool& callJustOpened) {
                  "`ThisType` is the type that fits an interface, so only an interface's lines use it",
                  {{.text = "write the type's own name here"}});
             return false;
+        case lex::TokenKind::nothingKeyword:
+            if (afterTypesArrow()) {
+                take(NodeKind::nothingType);
+                return true;
+            }
+            failNothing();
+            return false;
         case lex::TokenKind::ifKeyword:
             if (!parseChoiceIf()) {
                 return false;
@@ -292,7 +299,8 @@ bool Parser::parseBinary(Group group) {
         failKeepInExpression();
         return false;
     }
-    if (group == Group::convert && kind() != lex::TokenKind::name && !givesTuple && !secondLook) {
+    const bool givesNothing = readingType && kind() == lex::TokenKind::nothingKeyword;
+    if (group == Group::convert && kind() != lex::TokenKind::name && !givesTuple && !secondLook && !givesNothing) {
         fail(diagnostics::Kind::expectedName, "expected a type after `->`, as in `x -> f64`");
         return false;
     }
@@ -303,6 +311,27 @@ bool Parser::parseBinary(Group group) {
 bool Parser::endsNoInputs() const {
     return readingType && kindAt(current - 1) == lex::TokenKind::leftParen &&
            kindAt(current + 1) == lex::TokenKind::arrow;
+}
+
+// Right after the `->` inside a function's type, not the one before a function's own return type.
+bool Parser::afterTypesArrow() const {
+    return readingType && current != typeStart && kindAt(current - 1) == lex::TokenKind::arrow;
+}
+
+// `nothing` anywhere but after a function type's `->` (docs/design/function-values.md).
+void Parser::failNothing() {
+    if (readingType && current == typeStart && kindAt(current - 1) == lex::TokenKind::arrow) {
+        fail(diagnostics::Kind::misplacedNothing, "a function that gives nothing has no `->` on its first line",
+             {{.text = "take out the `-> nothing`"}});
+        return;
+    }
+    if (readingType && current == typeStart && kindAt(current + 1) == lex::TokenKind::arrow) {
+        fail(diagnostics::Kind::misplacedNothing, "a function with no inputs has `()` before its `->`",
+             {{.text = "write `()`, as in `f: () -> f64`"}});
+        return;
+    }
+    fail(diagnostics::Kind::misplacedNothing,
+         "`nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing`");
 }
 
 // A type, where a function's, `(f64, f64) -> f64`, may stand (docs/design/function-values.md).

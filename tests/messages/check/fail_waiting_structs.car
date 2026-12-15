@@ -70,10 +70,10 @@ shown := Stack()
 # help: write its type, as in `shown: Stack[f64] = Stack()`
 show(shown)
 
-# message at 1: list-type-unknown: `nothing` is never given anything, so its type is unknown (7)
-# help: write its type, as in `nothing: List[f64] = []`
-nothing := []
-print(Stack(nothing))
+# message at 1: list-type-unknown: `emptied` is never given anything, so its type is unknown (7)
+# help: write its type, as in `emptied: List[f64] = []`
+emptied := []
+print(Stack(emptied))
 
 unused() :=
     # message at 5: list-type-unknown: `inside` is never given anything, so its type is unknown (6)

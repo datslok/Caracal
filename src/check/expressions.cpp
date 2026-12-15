@@ -1694,7 +1694,9 @@ Operand BodyChecker::call(std::uint32_t node) {
                                                      "this can't be called; it isn't a function", std::move(help)));
         break;
     }
-    if (callee.gives && result.kind == OperandKind::nothing && context.program.types.isNothing(*callee.gives)) {
+    if (callee.givesNoValue && result.kind != OperandKind::error) {
+        result = {.kind = OperandKind::nothing};
+    } else if (callee.gives && result.kind == OperandKind::nothing && context.program.types.isNothing(*callee.gives)) {
         // A function giving nothing, called as a `T` that is nothing (docs/design/function-values.md): held.
         result = valueOperand(makeTuple({}, *callee.gives), *callee.gives, span);
     } else if (callee.gives && result.kind != OperandKind::error && !givenLook(result)) {

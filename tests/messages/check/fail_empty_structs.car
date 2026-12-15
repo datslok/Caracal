@@ -21,6 +21,6 @@ Pair[A, B] := struct
     n: i64 = size(Stack())
 # message at 27: list-type-unknown: nothing says what this `Stack` holds; write it, as in `Stack[f64](...)` (7)
 typed := Pair(Stack([1]), Stack())
-nothing := []
-late: Stack[f64] = Stack(nothing)
+emptied := []
+late: Stack[f64] = Stack(emptied)
 make() -> Stack[f64] := Stack()

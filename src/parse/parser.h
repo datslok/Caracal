@@ -227,6 +227,8 @@ private:
     void failBrackets(const Pending& left);
     void failChain(const Pending& left);
     bool endsNoInputs() const;
+    bool afterTypesArrow() const;
+    void failNothing();
     bool parseType();
 
     // choice.cpp
