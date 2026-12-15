@@ -1,6 +1,9 @@
 #include "test.h"
 
+#include "helpers.h"
 #include "progress.h"
+#include "run_plan.h"
+#include "test_result.h"
 #include "watchdog.h"
 
 #include <windows.h>
@@ -13,7 +16,6 @@
 #include <exception>
 #include <fstream>
 #include <iterator>
-#include <optional>
 #include <stdexcept>
 #include <string>
 #include <utility>
@@ -51,8 +53,8 @@ std::vector<Test>& allTests() {
     return tests;
 }
 
-Registrar::Registrar(std::string_view name, TestFunction function, std::string_view file, int line) {
-    allTests().push_back({.name = name, .function = function, .file = file, .line = line});
+Registrar::Registrar(const Test& test) {
+    allTests().push_back(test);
 }
 
 void recordFailure(std::string_view file, int line, std::string_view message) {
@@ -88,17 +90,24 @@ Outcome runTest(const Test& test) {
 
 namespace {
 
-// The tests asked for, in the same order every run (rule 9): files register in no fixed order, so sorted by file and
-// line.
-std::vector<test::Test> selectTests(const std::vector<std::string_view>& wanted) {
-    std::vector<test::Test> tests;
-    for (const test::Test& test : test::allTests()) {
-        if (test::isWanted(test, wanted)) {
-            tests.push_back(test);
-        }
-    }
+// Every test in the same order every run, and in every helper (rule 9): files register in no fixed order, so sorted by
+// file and line.
+std::vector<test::Test> sortedTests() {
+    std::vector<test::Test> tests = test::allTests();
     std::ranges::sort(tests, {}, [](const test::Test& test) { return std::pair(test.file, test.line); });
     return tests;
+}
+
+// The tests asked for, as numbers in the sorted list.
+std::vector<std::size_t> selectTests(const std::vector<test::Test>& tests,
+                                     const std::vector<std::string_view>& wanted) {
+    std::vector<std::size_t> selected;
+    for (std::size_t number = 0; number < tests.size(); ++number) {
+        if (test::isWanted(tests[number], wanted)) {
+            selected.push_back(number);
+        }
+    }
+    return selected;
 }
 
 std::string readFile(const std::string& path) {
@@ -118,44 +127,38 @@ void saveTimes(const std::string& path, test::TestTimes times, const std::vector
     std::ofstream(path, std::ios::binary) << test::formatTestTimes(all);
 }
 
-// Prints a failed test's messages; returns whether it passed.
-bool report(const test::Test& test, const test::Outcome& outcome) {
-    if (outcome.failures.empty()) {
+// What the command line may set; the rest of its words pick tests.
+struct Options {
+    int timeoutSeconds = 10; // A test that runs past this is a hang (CLAUDE.md rule 11); routine tests take seconds.
+    int atOnce = test::defaultAtOnce;
+    bool showTimes = false;
+};
+
+// Takes a flag and the number after it out of the words, the option left as it is when the flag isn't there. False
+// when the number is missing or isn't one.
+bool takeNumber(std::vector<std::string_view>& words, std::string_view flag, int& option) {
+    const auto found = std::ranges::find(words, flag);
+    if (found == words.end()) {
         return true;
     }
-    test::print(std::format("FAILED {}\n", test.name));
-    for (const std::string& failure : outcome.failures) {
-        test::print(std::format("  {}\n", failure));
+    int number = 0;
+    const bool hasValue = found + 1 != words.end();
+    const std::string_view value = hasValue ? *(found + 1) : std::string_view();
+    auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), number);
+    words.erase(found, hasValue ? found + 2 : found + 1);
+    if (!hasValue || error != std::errc{} || end != value.data() + value.size() || number <= 0) {
+        test::print(std::format("{} takes a whole number, more than 0.\n", flag));
+        return false;
     }
-    return false;
+    option = number;
+    return true;
 }
 
-// A test that runs past this is a hang (CLAUDE.md rule 11); routine tests take seconds.
-constexpr int defaultTimeoutSeconds = 10;
+// Each helper ends its own hung test; this is for the run itself, should a helper never answer.
+constexpr int secondsPastATestsLimit = 5;
 
-// --timeout N: the seconds each test may take. Removed from the words; nothing when it is missing or not a number.
-std::optional<int> takeTimeout(std::vector<std::string_view>& words) {
-    const auto flag = std::ranges::find(words, "--timeout");
-    if (flag == words.end()) {
-        return defaultTimeoutSeconds;
-    }
-    int seconds = 0;
-    const bool hasValue = flag + 1 != words.end();
-    const std::string_view value = hasValue ? *(flag + 1) : std::string_view();
-    auto [end, error] = std::from_chars(value.data(), value.data() + value.size(), seconds);
-    words.erase(flag, hasValue ? flag + 2 : flag + 1);
-    if (!hasValue || error != std::errc{} || end != value.data() + value.size() || seconds <= 0) {
-        return std::nullopt;
-    }
-    return seconds;
-}
-
-// What a hang does: names the test, then ends the whole run as a failure. TerminateProcess, as _Exit still lets each
-// library tidy up, and LLVM's then waits for ever for threads Windows has already stopped.
-void endHungRun(std::string_view name, int seconds) {
-    const std::string message =
-        std::format("\nTIMED OUT {} after {} s; the run is stopped (--timeout sets the limit)\n", name, seconds);
-    std::fputs(message.c_str(), stdout);
+void endHungRun(std::string_view last) {
+    std::fputs(std::format("\nTIMED OUT the run, after: {}\n", last).c_str(), stdout);
     std::fflush(stdout);
     TerminateProcess(GetCurrentProcess(), 1);
 }
@@ -165,72 +168,98 @@ double secondsSince(std::chrono::steady_clock::time_point start) {
     return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
 }
 
-} // namespace
-
-// tests.exe [--times] [--timeout seconds] [name...]: runs every test, or those whose names contain one of the given
-// parts, with the progress bar on the window. --times lists the slowest tests after; --timeout is how long one test
-// may take, 10 s by default. Exit code 1 on failure or a hang.
-int main(int argumentCount, char** arguments) {
-    std::vector<std::string_view> wanted(arguments + 1, arguments + argumentCount);
-    bool showTimes = std::erase(wanted, "--times") > 0;
-    const std::optional<int> timeoutSeconds = takeTimeout(wanted);
-    if (!timeoutSeconds) {
-        test::print("--timeout takes a whole number of seconds, more than 0.\n");
-        return 1;
-    }
-    // Never destroyed, so it still watches while the program exits, past main's end.
-    auto* watchdog =
-        new test::Watchdog(std::chrono::seconds(*timeoutSeconds),
-                           [seconds = *timeoutSeconds](std::string_view name) { endHungRun(name, seconds); });
-
-    std::vector<test::Test> tests = selectTests(wanted);
+int runTests(const Options& options, const std::vector<std::string_view>& wanted, const std::string& timesPath) {
+    const std::vector<test::Test> allTests = sortedTests();
+    const std::vector<std::size_t> selected = selectTests(allTests, wanted);
     // A filter that matches nothing is a typo, not a pass.
-    if (tests.empty()) {
+    if (selected.empty()) {
         test::print("No test matches.\n");
         return 1;
     }
-
+    std::vector<test::Test> tests;
     std::vector<std::string_view> names;
-    for (const test::Test& test : tests) {
-        names.push_back(test.name);
+    for (const std::size_t number : selected) {
+        tests.push_back(allTests[number]);
+        names.push_back(allTests[number].name);
     }
-    std::string timesPath = test::timesFilePath(arguments[0]);
-    test::TestTimes lastTimes = test::parseTestTimes(readFile(timesPath));
-    std::vector<double> expected = test::expectedTestSeconds(names, lastTimes);
+    const test::TestTimes lastTimes = test::parseTestTimes(readFile(timesPath));
+    const std::vector<double> expected = test::expectedTestSeconds(names, lastTimes);
 
     test::ProgressState state = {.total = tests.size(), .current = ""};
-    for (double seconds : expected) {
+    for (const double seconds : expected) {
         state.expectedTotal += seconds;
     }
     test::ConsoleProgress progress;
-    std::vector<test::TestTime> thisRun;
-    int failed = 0;
-    auto runStart = std::chrono::steady_clock::now();
+    const auto runStart = std::chrono::steady_clock::now();
+    // Never destroyed, so it still watches while the program exits, past main's end.
+    auto* watchdog = new test::Watchdog(std::chrono::seconds(options.timeoutSeconds + secondsPastATestsLimit),
+                                        [](std::string_view last) { endHungRun(last); });
+    const test::HelperRun run = {
+        .allTests = allTests,
+        .wanted = selected,
+        .timeoutSeconds = options.timeoutSeconds,
+        .onStart =
+            [&](std::size_t position) {
+                watchdog->watch(std::format("{} started", names[position]));
+                state.current = names[position];
+                state.elapsed = secondsSince(runStart);
+                progress.show(state);
+            },
+        .onEnd =
+            [&](std::size_t position, const test::TestResult&) {
+                watchdog->watch(std::format("{} ended", names[position]));
+                state.done++;
+                state.expectedDone += expected[position];
+            },
+    };
+    const std::vector<test::TestResult> results =
+        test::runWithHelpers(run, test::planRun(tests, expected, options.atOnce));
 
-    for (std::size_t index = 0; index < tests.size(); ++index) {
-        state.current = tests[index].name;
-        state.elapsed = secondsSince(runStart);
-        progress.show(state);
-
-        watchdog->watch(std::string(tests[index].name));
-        auto testStart = std::chrono::steady_clock::now();
-        test::Outcome outcome = test::runTest(tests[index]);
-        thisRun.push_back({.name = tests[index].name, .seconds = secondsSince(testStart)});
-        state.done++;
-        state.expectedDone += expected[index];
-        if (!report(tests[index], outcome)) {
-            failed++;
-        }
-    }
-
-    watchdog->watch("finishing the run and exiting");
+    watchdog->watch("the last test, finishing the run and exiting");
     state.elapsed = secondsSince(runStart);
     progress.finish(state);
+    // In the tests' order, whichever ended first (rule 9).
+    std::vector<test::TestTime> thisRun;
+    int failed = 0;
+    for (std::size_t position = 0; position < tests.size(); ++position) {
+        const test::TestResult& result = results[position];
+        test::print(test::resultText(tests[position], result, options.timeoutSeconds));
+        if (!result.passed()) {
+            failed++;
+        }
+        if (result.ending == test::Ending::finished) {
+            thisRun.push_back({.name = names[position], .seconds = result.seconds});
+        }
+    }
     saveTimes(timesPath, lastTimes, thisRun);
-
     test::print(std::format("{} tests, {} failed\n", tests.size(), failed));
-    if (showTimes) {
+    if (options.showTimes) {
         test::print(test::slowestTests(thisRun, 30));
     }
     return failed == 0 ? 0 : 1;
+}
+
+} // namespace
+
+// tests.exe [--times] [--timeout seconds] [--at-once count] [name...]: runs every test, or those whose names contain
+// one of the given parts, with the progress bar on the window. --times lists the slowest tests after; --timeout is how
+// long one test may take; --at-once how many run beside each other. Exit code 1 on a failure, a crash or a hang.
+int main(int argumentCount, char** arguments) {
+    std::vector<std::string_view> words(arguments + 1, arguments + argumentCount);
+    try {
+        if (!words.empty() && words[0] == test::helperFlag) {
+            words.erase(words.begin());
+            return test::runAsHelper(sortedTests(), words);
+        }
+        Options options;
+        options.showTimes = std::erase(words, "--times") > 0;
+        if (!takeNumber(words, "--timeout", options.timeoutSeconds) ||
+            !takeNumber(words, "--at-once", options.atOnce)) {
+            return 1;
+        }
+        return runTests(options, words, test::timesFilePath(arguments[0]));
+    } catch (const std::exception& error) {
+        test::print(std::format("The tests couldn't run: {}\n", error.what()));
+        return 1;
+    }
 }

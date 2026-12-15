@@ -15,6 +15,7 @@ TEST(aFailureShowsWhereWhatAndBothValues) {
 ```
 
 - **`TEST(name)`** registers the test before `main` runs; there is no list to keep in step.
+- **`TEST_ALONE(name)`** is for a test that sleeps and expects something to have happened meanwhile, or not: it runs after the others, beside none.
 - **`CHECK(condition)`, `CHECK_EQUAL(actual, expected)`** record a failure and let the test go on, so one run shows every broken check.
 - **`REQUIRE`, `REQUIRE_EQUAL`** stop the test on failure, for checks later lines depend on (a size before indexing).
 - **Failure messages** give the file, line, the check as written and both values. Integers of mixed signs compare by value, C strings as text, characters as `U+00E9`, code-point strings as `[U+0061 U+FFFD]`, text quoted with its escapes shown.
@@ -41,7 +42,7 @@ expect: clamp(15, 0, 10) gives 0, not 10
 - **`file:` and `tests:`** above the first plant count for all; a plant may give its own under its `==` line. `tests:` is words for `tests.exe`, or Python test files (`tools/test_plant.py`), for which nothing is built.
 - **Each plant says what should change, `expect:`,** under its own `==` line, never above the first; a plant without one is refused, and the line is printed under its verdict. A plant nothing the tests print rests on looks missed, three times by Dec 15 2026 (the user's choice that day, [MISTAKES.md](../MISTAKES.md)).
 - **The old code is whole lines, found exactly once;** checked for every plant before anything is built.
-- **Only a failing test is a catch,** a timeout too. `MISSED`, `BUILD FAILED` and `CRASHED` (an exit with no failed test, mostly a plant that changed a type) fail the run.
+- **Only a failing test is a catch,** a timeout too. `MISSED`, `BUILD FAILED` and `CRASHED` (an exit with no failed test, mostly a plant that changed a type) fail the run; `tests.exe` says `CRASHED`, not `FAILED`, of a test that crashed.
 - **The tests must pass unplanted first,** each set of words by itself: a word matching no test fails its run, which would look like a catch.
 - **Every test the branch added must run:** before anything is built, the tool reads `git diff --merge-base main -- tests` for new `TEST(…)` lines, and the message files' test if one changed; one whose name holds none of the plants' words, capitals aside, stops the run, named (the user's choice, Dec 12 2026, after ten plants looked missed).
 - **Nothing is lost:** the originals are in `build/plant-backup/` during a run. After a killed one the next refuses to start until `python -I tools/plant.py --restore`. The end rebuilds without plants.
@@ -111,14 +112,26 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 | `build/debug/tests.exe` | Every test; exit code 1 on any failure |
 | `tests.exe progress framework` | Only tests whose names contain one of the words, capitals not minded (`const` finds `aConstLeaves`); no match is a failure (a typo, not a pass) |
 | `tests.exe --times` | Afterwards, the 30 slowest tests with their share of the run |
-| `tests.exe --timeout 30` | Lets each test take up to 30 s before the run is stopped as hung; 10 s by default |
+| `tests.exe --timeout 30` | Lets each test take up to 30 s before it is stopped as hung; 10 s by default |
+| `tests.exe --at-once 1` | One test at a time; 8 by default (`defaultAtOnce`, `tests/run_plan.h`) |
 | `build/release/every_f32.exe` | Slow suite, run by hand: every positive f32's shortest digits against `std::to_chars`, on every core (21 s); exit code 1 on any mismatch (`docs/architecture/runtime.md`) |
 
-Tests run sorted by file and line, the same order every run (rule 9). Run `tests.exe` by its path: the times file goes beside the path the program was started by.
+Results print sorted by file and line, the same order every run (rule 9). Run `tests.exe` by its path: the times file goes beside the path the program was started by.
+
+## Eight at once
+
+`tests.exe` runs no test itself: it starts helpers, copies of itself (`tests.exe --helper …`), and gives each a new test whenever it has finished one ([research](../research/PARALLEL_TESTS.md); the user's choice, Dec 15 2026). 1181 tests take 24 s instead of 147.
+
+- **The plan** (`planRun`, `tests/run_plan.h`): slowest first by last run's times, so no long test is left for the end; then the `TEST_ALONE` ones, one at a time. One helper per second of work expected, 8 at most, so a run of a few quick tests starts one.
+- **A crash or a hang costs its own test:** the helper ends with it, the run prints `CRASHED name, exit code 0x…` or `TIMED OUT name after 10 s`, and a new helper takes the next test.
+- **Two pipes each** (`tests/helpers.cpp`): the test's number goes out, its seconds and failures come back (`tests/test_result.h`). The number means the same test in every copy, as all sort them alike. A helper whose pipe closes ends.
+- **A temporary folder each,** `caracal_helpers/<number>` in the user's, set as the helper's `TMP`, so no two write one file. A test still can't rely on another's, or on running before it.
+- **Helpers never outlive the run,** killed or not: they share a job object that closes with it.
+- **Cost:** the run takes the tests' whole time over the helpers, and never less than its slowest test.
 
 ## The timeout
 
-Every run has a timeout (CLAUDE.md rule 11), built into `tests.exe` so it holds however the run is started. A watchdog thread (`tests/watchdog.h`) watches each test in turn, then the run's finishing and its exit; past the limit it prints `TIMED OUT <test> after 10 s` and ends the run with exit code 1, by `TerminateProcess`: `_Exit` still lets each library tidy up, and LLVM's waits for ever there for threads Windows has stopped (`aHungRunThatUsedLlvmEndsAtItsLimit` starts a `tests.exe` that hangs). It is never destroyed, so it still watches after `main` returns.
+Every run has a timeout (CLAUDE.md rule 11), built into `tests.exe` so it holds however the run is started. In each helper a watchdog thread (`tests/watchdog.h`) watches each test in turn, then the helper's exit; past the limit it ends the helper, and the run prints `TIMED OUT <test> after 10 s`. It ends it by `TerminateProcess`: `_Exit` still lets each library tidy up, and LLVM's waits for ever there for threads Windows has stopped (`aHungRunThatUsedLlvmEndsAtItsLimit` starts a `tests.exe` that hangs). It is never destroyed, so it still watches after `main` returns. The run has one too, 5 s longer, for a helper that never answers.
 
 - **What it can't catch:** a hang inside Windows' own end of a process after `main` returns, which stops every other thread first, the watchdog's too. A program that uses lld must call `llvm_shutdown()` before that point, or LLVM's thread pool hangs it there (`docs/architecture/compiling.md`); `tests/build_helpers.cpp` does.
 - **The runtime's shared stand-ins:** `test_heap.h`, a heap on a fake page source that counts every take and give, and a leak report's places table; `fake_stack.h`, a made-up stack walked by stand-ins for Windows' calls and a hand-made stack table.
@@ -136,7 +149,7 @@ Every run has a timeout (CLAUDE.md rule 11), built into `tests.exe` so it holds 
 
 ## The progress bar
 
-`tests.exe` writes a line per test as it starts, so the window scrolls, the last line being the test running:
+`tests.exe` writes a line per test as it starts, so the window scrolls, the last line being the test started last:
 
 ```
 [########----------------------]  27%  10/36  ~1 s left  aNestedRunLeavesTheOuterTestRecording
@@ -155,4 +168,4 @@ Reference pictures, `--save-references` and `--set` (Caracal draws nothing yet),
 
 ## Tests of the framework
 
-`tests/framework_test.cpp` runs small bodies through the framework and checks what they recorded, using `CHECK` and `REQUIRE` only, never `CHECK_EQUAL` (a test of it must not rely on it). `tests/progress_test.cpp` tests the times file, the expected times, the lines and the slowest list; `tests/watchdog_test.cpp` the timeout.
+`tests/framework_test.cpp` runs small bodies through the framework and checks what they recorded, using `CHECK` and `REQUIRE` only, never `CHECK_EQUAL` (a test of it must not rely on it). `tests/progress_test.cpp` tests the times file, the expected times, the lines and the slowest list; `tests/watchdog_test.cpp` the timeout; `tests/test_helpers_test.cpp` the helpers, with runs in which tests crash, hang and fail.
