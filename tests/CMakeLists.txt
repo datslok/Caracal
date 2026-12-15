@@ -59,6 +59,7 @@ add_executable(tests
     returned_look_test.cpp
     returned_part_test.cpp
     written_look_test.cpp
+    keep_function_type_test.cpp
     keep_test.cpp
     waiting_struct_test.cpp
     tuple_test.cpp

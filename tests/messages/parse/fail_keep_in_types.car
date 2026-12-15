@@ -1,0 +1,7 @@
+# `keep` in a type goes only before a function's input (docs/design/parameters.md).
+inside(f: List[keep f64] -> i64) := 1
+brackets(f: keep (List[f64], f64) -> i64) := 1
+answer(f: List[f64] -> keep List[f64]) := 1
+twice(f: keep keep List[f64] -> i64) := 1
+tuple(f: (keep List[f64], f64)) := 1
+deeper(f: ((keep List[f64], f64), f64) -> i64) := 1

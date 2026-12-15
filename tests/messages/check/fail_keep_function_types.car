@@ -1,0 +1,50 @@
+# `keep` in a function's type: what fits it, and what its caller no longer has (docs/design/parameters.md).
+Curve := struct
+    points: List[f64]
+makeCurve(keep xs: List[f64]) -> Curve := Curve(xs)
+shared(xs: List[f64]) := xs
+join(keep xs: List[f64], ys: List[f64]) -> Curve := Curve(xs)
+lend(f: List[f64] -> Curve) -> Curve :=
+    xs := [1.5]
+    return f(xs)
+lendBoth(f: (List[f64], keep List[f64]) -> Curve) -> Curve := f([1.5], [2.5])
+lendBlank[T](f: T -> Curve, x: T) -> Curve := f(x)
+build(f) :=
+    xs := [1.5]
+    return f(xs)
+
+# A function that keeps, where its input is only lent.
+print(lend(makeCurve))
+print(lendBoth(join))
+print(lendBlank(makeCurve, [1.5]))
+# An unnamed one never says `keep`: its type does.
+print(lend(xs => Curve(xs)))
+print(build(xs => Curve(xs)))
+
+# The list is the function's, so its result is no look at it.
+own(f: keep List[f64] -> List[f64]) -> List[f64] := f([1.5])
+print(own(shared))
+
+# Handed over, so not used again.
+useAfter(f: keep List[f64] -> i64) -> i64 :=
+    xs := [1.5]
+    n := f(xs)
+    return n + len(xs)
+inLoop(f: keep List[f64] -> i64) :=
+    xs := [1.5]
+    for i in 0 .. 2 do
+        print(f(xs))
+twoUses(f: (keep List[f64], List[f64]) -> i64) -> i64 :=
+    xs := [1.5]
+    return f(xs, xs)
+# What the caller only lent can't be handed on, nor what lies in a list.
+passOn(f: keep List[f64] -> i64, xs: List[f64]) -> i64 := f(xs)
+element(f: keep List[f64] -> i64) -> i64 :=
+    grid := [[1.5]]
+    return f(grid[0])
+given(f: List[f64] -> i64, g: keep List[f64] -> i64) -> i64 := lentOnly(f) + lentOnly(g)
+lentOnly(f: List[f64] -> i64) -> i64 := f([1.5])
+
+# Nothing to keep, and nothing to look at.
+small(f: keep f64 -> f64) := f(1.5)
+looked(f: keep List[f64] -> look List[f64]) -> i64 := len(f([1.5]))
