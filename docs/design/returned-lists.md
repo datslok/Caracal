@@ -52,7 +52,7 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   - **`-> look T`** looks at a big `T` and copies a small one. Parts' names don't matter: a `(List[i64], i64)` may be given back as `(xs: List[i64], n: i64)`.
   - **Nothing to look at is an error:** "`f64` is small, so it is copied", and "`upTo` is given no `List[i64]`, so it gives a new one".
   - **An input under `-> List[f64]`** gets a second help, "or say that it is only to look at: `-> look`". `look` on a parameter is "a function only looks at what it is given unless it says `mut`", taken out by a sure fix.
-  - **Not yet:** in a function's type (`ROADMAP.md`).
+  - **In a function's type:** below, the user's choice of Dec 15 2026.
 
   In an interface, as built (Dec 15 2026, told to the user, not reviewed):
 
@@ -71,6 +71,18 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   - **Told where the function is written,** called or not, also that a name "still looks into" something, which before waited for a call.
   - **`-> ThisType` and structs with blanks:** `twin(self) := self` copies a `Pair[i64]`, which fits, but only looks at a `Pair[List[i64]]`, which doesn't: told at the call.
   - **A new `T` of the function's own,** `u := t.twin()` then `return u.track()`, depends on the type: handed over if it can be, else told at the call giving that type.
+- **In a function's type, the type is the promise (the user's choice, Dec 15 2026),** as in an interface:
+
+  ```
+  same(xs: List[i64]) -> look List[i64] := xs
+  apply(f: List[i64] -> look List[i64], a: List[i64]) := f(a)      # f(a) may be a, only to read
+  keep(f: List[i64] -> List[i64], a: List[i64]) := f(a)
+
+  print(apply(same, a))      # fine
+  print(keep(same, a))       # error: `same` gives a List[i64] only to look at, not the caller's own
+  ```
+
+  A function giving a new list fits both; with no type written, `apply(f, a) := f(a)`, it is worked out per call as before. **Why:** the first line is the whole promise, as for a function saying `look`: `apply`'s body is checked once where it is written, and a change inside `same` can't break it in silence; Rust's `fn(&T) -> &T` and `fn(&T) -> T` are two types too ([research](../research/RETURNED_LISTS.md)). Weighed: the type giving only the types, the result worked out per function passed, as before; nothing to write, but `look` there would say almost nothing, and a mistake shows inside `apply`, in a copy made for one call.
 - **A new list given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions; it is handed over, no number copied, and is the caller's to change.
 
   ```

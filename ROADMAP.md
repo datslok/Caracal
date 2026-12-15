@@ -572,7 +572,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] In an interface; `-> List[f64]` there refuses a method giving a look: `interface-looks`
                 - [x] Tests: the runs, on the checked heap, and the messages
                 - [x] The checker: what fits, and what is held in a function taking the interface
-            - [ ] In a function's type, `f: List[f64] -> look List[f64]`
+            - [ ] In a function's type, `f: List[f64] -> look List[f64]`; without, a function giving a look is refused
+                - [ ] Tests: the runs, on the checked heap, and the messages
+                - [ ] The checker: the type keeps its `look`; inside, what is held; at the call, what fits
             - [ ] The random programs write it
         - [ ] `keep` on a parameter, stored or given back (parameters.md)
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
