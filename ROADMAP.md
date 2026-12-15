@@ -631,10 +631,10 @@ The top open step is the next one; a change of order is made here first (the use
                     - [x] The checker: any answer fits `nothing`; an unnamed function's body must be a call
                 - [x] Decided: a method giving an answer doesn't fit an interface's line giving nothing (interfaces.md)
                 - [x] Decided: `-> nothing` on a function's own first line, or left out (functions.md)
-                - [ ] Built: `nothing-on-first-lines`
-                    - [ ] Found: `countdown`, giving nothing, couldn't call itself; a block's text says it gives nothing
-                    - [ ] Tests: written and left out, recursion, interfaces; the mistakes to tell
-                    - [ ] The parser and checker
+                - [x] Built: `nothing-on-first-lines`
+                    - [x] Found: `countdown`, giving nothing, couldn't call itself; a block's text says it gives nothing
+                    - [x] Tests: written and left out, recursion, interfaces; the mistakes to tell
+                    - [x] The parser and checker
                 - [ ] Decide: `start(fuel) -> nothing := launch(fuel)` drops the answer, or an error; refused until then
             - [ ] The random programs write it
             - [ ] Decide: `keep` on a small type, `keep x: f64`; `keep self` on a method

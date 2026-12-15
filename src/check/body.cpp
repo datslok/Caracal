@@ -1426,7 +1426,7 @@ void BodyChecker::finishReturns() {
     const bool oneLine = context.node(info->bodyBegin).kind != parse::NodeKind::blockStart;
     if (oneLine) {
         const Operand value = pop();
-        if (value.kind == OperandKind::nothing && !info->returnWritten) {
+        if (value.kind == OperandKind::nothing && (!info->returnWritten || writtenReturn() == Type::nothing)) {
             returnType = Type::nothing;
         } else {
             returnValue(value);

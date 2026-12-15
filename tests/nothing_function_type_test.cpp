@@ -282,9 +282,9 @@ even(n: i64) :=
 odd(n: i64) :=
     print(-n)
     if n > 0 then even(n - 1)
-stepped(n: i64, by: i64 = 2) :=
+stepped(n: i64, step: i64 = 2) :=
     print(n)
-    if n > 0 then stepped(n - by)
+    if n > 0 then stepped(n - step)
 down(n: i64) -> nothing := if n > 0 then down(n - 1) else print(n)
 Ship := struct
     fuel: f64

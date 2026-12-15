@@ -227,7 +227,7 @@ private:
     void failBrackets(const Pending& left);
     void failChain(const Pending& left);
     bool endsNoInputs() const;
-    bool afterTypesArrow() const;
+    bool afterArrow() const;
     void failNothing();
     bool parseType();
 

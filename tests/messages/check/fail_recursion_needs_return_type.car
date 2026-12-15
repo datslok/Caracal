@@ -49,11 +49,13 @@ countdown(n) :=
     if n == 0 then return
     print(n)
 countdown(3)
-down1(n: i64) := if n > 0 then down1(n - 1) else print(n)
+# message at 1: recursion-needs-return-type: `lower` calls itself before any `return` says what it gives, so write its return type after `->` (5)
+# help: write what it gives after `->`: lower(n: i64) -> ... :=
+lower(n: i64) := if n > 0 then lower(n - 1) else print(n)
 # A base case that is itself a mistake says nothing of the type: only the mistake is told.
 stepDown(n) :=
     # message at 27: unknown-name: `q` isn't defined (1)
-    # note at 39:7: n is an i64 in this copy, made by the call (11)
+    # note at 40:7: n is an i64 in this copy, made by the call (11)
     if n == 0 then return q
     return stepDown(n - 1)
 print(stepDown(3))

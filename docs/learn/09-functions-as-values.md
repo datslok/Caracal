@@ -56,6 +56,7 @@ twice(() => print(42))
 
 - **The arrow reads "gives back",** so `f64 -> nothing` takes a decimal and gives nothing back.
 - **`()`** means no inputs, as in the call `f()`. So `() -> nothing` takes nothing and gives nothing back; it can still print.
+- **`show` may say it itself,** `show(x: f64) -> nothing := print(x, 2 * x)`, or leave it out as here.
 - **A function that does give an answer** may be given too: `each` then drops the answer.
 
 ## It keeps what it was made with

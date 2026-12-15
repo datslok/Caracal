@@ -241,3 +241,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - Decided, nothing built: a method giving an answer doesn't fit an interface's line giving nothing, though a function given for `f64 -> nothing` may. The user's reason: the name only finds the method, what it takes and gives must match too.
 - No test held it, so one was added. Planted bugs caught: 1 of 1.
+
+### `nothing-on-first-lines` (Dec 16 2026)
+
+- `greet() -> nothing :=`, or left out: the user's choice, as `-> f64` may be written or left out.
+- Found while asking: a function giving nothing couldn't call itself, unless a bare `return` stood above the call; the message said to write a type that couldn't be written. A block with no `return` of a value now gives nothing from its text, looked at only when it calls itself.
+- First thought of as writing `-> nothing` for every such block, but a body ending in a forgotten `return`, `x * 2` alone, would then get a second message at each call.
+- Left for the user: `start(fuel) -> nothing := launch(fuel)`, refused until decided.
+- Planted bugs caught: 6 of 6.

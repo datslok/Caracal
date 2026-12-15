@@ -2,28 +2,30 @@
 # message at 13: misplaced-nothing: a function with no inputs has `()` before its `->` (7)
 # help: write `()`, as in `f: () -> f64`
 noInputs(f: nothing -> f64) := 1
-# message at 19: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
+# message at 19: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
 oneOfTwo(f: (f64, nothing) -> f64) := 1
-# message at 25: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
+# message at 25: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
 inTuple(f: f64 -> (f64, nothing)) := 1
-# message at 23: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
+# message at 23: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
 inBrackets(f: f64 -> (nothing)) := 1
-# message at 17: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
+# message at 17: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
 inList(xs: List[nothing]) := 1
-# message at 14: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
+# message at 14: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
 parameter(x: nothing) := 1
-# message at 23: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
+# message at 23: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
 looked(f: f64 -> look nothing) := 1
 # A function's own first line may say it, but only by itself.
 greet() -> nothing := print(1)
+# message at 33: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
 lookedAt(xs: List[f64]) -> look nothing := print(xs)
+# message at 12: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
 pair() -> (nothing, f64) := (1, 2.5)
-# message at 4: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
+# message at 4: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
 x: nothing = 1
 # Not a value, nor a name.
-# message at 7: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
+# message at 7: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
 print(nothing)
-# message at 6: misplaced-nothing: `nothing` goes only right after the `->` of a function's type, as in `f: f64 -> nothing` (7)
+# message at 6: misplaced-nothing: `nothing` goes only right after a function's `->`, as in `f: f64 -> nothing` (7)
 y := nothing
 # message at 1: expected-name: expected a name before `:=` (7)
 # help: `nothing` is a keyword, so it can't be a name
