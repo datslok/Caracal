@@ -12,5 +12,6 @@ The user is about to clear the conversation and start fresh. Make that safe, una
 3. **Docs:** every decision made this session is in its `docs/design/` topic file with its date; every finished branch has its `docs/BUILDLOG.md` entry; `ROADMAP.md` ticks what finished and lists what was planned; anything marked *(from memory)* is listed in `docs/research/TO_CHECK.md`; `python -I tools/docs_check.py` passes.
 4. **START HERE memory:** rewrite Claude's progress memory note, not append to it: what's done, the current branch, what's next, any open question or offer the user hasn't answered. Only what the repo can't hold.
 5. **Reply** as a short bulleted checklist: Git, running copies, docs, memory, and what the next session starts with ("say X and I'll pick up").
+    - **The last line, always, says they can type "/clear" now** (the user's rule, Dec 16 2026): VS Code then offers it, and they just press Tab. Nothing comes after it.
 
 Commits are authored by the user only, never with AI attribution.
