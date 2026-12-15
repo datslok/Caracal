@@ -151,3 +151,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - `examples/planets.car`, asked for by the user: five planets and the Sun pulling on each other, each year flown beside Kepler's T² = a³. It uses structs with a `check`, operators, `mut self`, two elements changed in one call, `keep`, a generic function giving back a look, an unnamed function and an aligned table.
 - Jupiter's year is 11.83, not Kepler's 11.87: its pull moves the Sun, and the formula with both masses and the Sun starting at rest gives 11.83 too, as does a step ten times finer.
+
+### `physics-examples` (Dec 15 2026)
+
+- `examples/membrane.car` and `examples/interference.car`, the user's own, written against an adapted Caracal front end with an experimental back end of its own: both ran on the release compiler unchanged, their output the same as the reference files to the last digit.
+- `membrane.car`: a square drum against its exact solution. Doubling the grid cuts the error by 4.06, then 4.016, down to 4.0003, as a second-order method should. 305 million point updates, 1.0 s once built.
+- `interference.car`: a wave packet through one slit, the other, then both, 3.2 s once built. Probability stays 1 to 12 decimals, time run backwards gives the start back to 1.4e-13, and the two slits mirror each other exactly. A comment saying what each kind of row holds was added, from their README.
+- Their Python checkers stayed out: interference's needs NumPy and SciPy, and so wasn't run; membrane's passed.
+- What they work around was on the roadmap already: `abs` (phase 6), complex numbers, a list of n equal values (phase 4).

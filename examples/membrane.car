@@ -1,0 +1,73 @@
+# A square drum with fixed edges. Wave speed and side length are both one.
+# Compare a two-mode vibration with the exact solution at t = 1.
+# The initial velocity is zero. The modes beat at different frequencies.
+
+Mode := struct
+    horizontal: f64
+    vertical: f64
+    amplitude: f64
+
+    value(self, x: f64, y: f64, t: f64) :=
+        k := self.horizontal * π
+        l := self.vertical * π
+        frequency := sqrt(k * k + l * l)
+        return self.amplitude * sin(k * x) * sin(l * y) * cos(frequency * t)
+
+exact(x: f64, y: f64, t: f64) :=
+    low := Mode(1, 1, 1.0)
+    high := Mode(3, 2, 0.35)
+    return low.value(x, y, t) + high.value(x, y, t)
+
+# Pad the interior with a ring of fixed zeros.
+sample(n: i64, shape: (f64, f64) -> f64) :=
+    grid := []
+    grid.reserve((n + 1) * (n + 1))
+    for j in 0 .. n do
+        for i in 0 .. n do
+            height := 0.0
+            if 0 < i < n and 0 < j < n then
+                height = shape(i / n, j / n)
+            grid.append(height)
+    return grid
+
+# Five-point stencil. The factor h^-2 is included in the time step.
+stencil(u: List[f64], p: i64, stride: i64) :=
+    sides := u[p - 1] + u[p + 1]
+    ends := u[p - stride] + u[p + stride]
+    return sides + ends - 4 * u[p]
+
+# Overwrite the older layer. All neighbour reads use the current layer.
+advance(mut older: List[f64], current: List[f64], n: i64, factor: f64) :=
+    stride := n + 1
+    for j in 1 ..< n do
+        for i in 1 ..< n do
+            p := j * stride + i
+            kick := factor * stencil(current, p, stride)
+            older[p] = 2 * current[p] - older[p] + kick
+
+# The discrete L2 error, including the cell area.
+errorNorm(u: List[f64], n: i64) :=
+    total := 0.0
+    for j in 1 ..< n do
+        for i in 1 ..< n do
+            residual := u[j * (n + 1) + i] - exact(i / n, j / n, 1.0)
+            total += residual * residual
+    return sqrt(total) / n
+
+solve(n: i64) :=
+    # dt = h/2. The first step gets half the kick for zero initial velocity.
+    even := sample(n, (x, y) => exact(x, y, 0.0))
+    odd := even.copy()
+    advance(odd, even, n, 0.125)
+    advance(even, odd, n, 0.25)
+    for pair in 1 ..< n do
+        advance(odd, even, n, 0.25)
+        advance(even, odd, n, 0.25)
+    return errorNorm(even, n)
+
+# Each doubling should reduce the error by a factor close to four.
+previous := solve(16)
+for size in [32, 64, 128, 256, 512] do
+    error := solve(size)
+    print(size, error, previous / error, decimals = 10)
+    previous = error
