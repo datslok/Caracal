@@ -98,3 +98,5 @@ Background only: no decision rests on these.
 | RANDOM_PROGRAMS.md's claim marked *(from memory)*: C-Reduce shrinks a failing program while it still fails (Dec 13 2026) | RANDOM_PROGRAMS.md |
 | LOOKS.md on an `if`'s branches, marked *(from memory)*: Rust's `let r;` given `&mut a` in one branch and `&mut b` in the other, both borrowed until its last use; `Cow`, or a second variable, where one branch makes its own (Dec 13 2026) | LOOKS.md |
 | Haskell, OCaml and Pascal's family put the condition first with `then`; C, Julia and Swift's `c ? a : b` put it first; Rust's and Swift's `if` gives a value itself (Dec 13 2026) | CONDITIONAL_VALUES.md, section 5 |
+| BLOCK_HEADERS.md's claims marked *(from memory)*: Elm's `if c then a else b` is an expression only; Mojo ends a block's line with Python's `:` (Dec 15 2026) | BLOCK_HEADERS.md |
+| CHOICE_OF_NOTHING.md's claim marked *(from memory)*: Rust's `if c { f() } else { g() }` and Kotlin's `= if (loud) println(1) else println(0)` compile as a function's body, giving nothing (Dec 15 2026) | CHOICE_OF_NOTHING.md; choices.md |
