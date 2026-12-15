@@ -624,7 +624,7 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Decided: `f: f64 -> nothing`, and `f: () -> nothing` for no inputs (function-values.md)
                 - [x] Tests: the runs, on the checked heap; what fits, and the mistakes to tell
                 - [x] The lexer, parser and checker: the keyword, the type, a call through it giving no value
-            - [ ] The rest of `nothing` in types
+            - [x] The rest of `nothing` in types
                 - [x] Decided: an answer may be dropped, `each(xs, launch)`; `x => x * 2` is an error (function-values.md)
                 - [x] Built: `drop-unasked-answers`
                     - [x] Tests: the runs, a dropped list freed once; what is still refused
@@ -635,7 +635,10 @@ The top open step is the next one; a change of order is made here first (the use
                     - [x] Found: `countdown`, giving nothing, couldn't call itself; a block's text says it gives nothing
                     - [x] Tests: written and left out, recursion, interfaces; the mistakes to tell
                     - [x] The parser and checker
-                - [ ] Decide: `start(fuel) -> nothing := launch(fuel)` drops the answer, or an error; refused until then
+                - [x] Decided: `start(fuel) -> nothing := launch(fuel)` drops the answer, a call's only (functions.md)
+                - [x] Built: `drop-answers-on-one-line`
+                    - [x] Tests: the runs, a dropped list freed once; what is still refused
+                    - [x] The checker: such a body is read as a line of its own
             - [ ] The random programs write it
             - [ ] Decide: `keep` on a small type, `keep x: f64`; `keep self` on a method
             - [ ] Decide: `mut` in a function's type, `f: mut List[f64] -> i64`; refused until then

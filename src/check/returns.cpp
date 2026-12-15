@@ -96,14 +96,8 @@ void BodyChecker::reportGivesNothing(const Operand& value) {
     if (!isEmptyList(value) && !isValue(value)) {
         return;
     }
-    std::vector<diagnostics::Help> help;
-    const auto functionNode = static_cast<std::uint32_t>(info->nodes.end - 1);
-    if (context.node(functionNode - 1).kind == parse::NodeKind::call) {
-        help.push_back({.text = "to drop what the call gives, put it on a line of its own below"});
-    }
     context.report(diagnostics::Kind::mismatchedTypes, value.span,
-                   std::format("`{}` returns nothing, but this is {}", context.nameOf(*info), describeOperand(value)),
-                   std::move(help));
+                   std::format("`{}` returns nothing, but this is {}", context.nameOf(*info), describeOperand(value)));
 }
 
 // A return whose value is a mistake, told: calls of the function, one of itself below too, meet that, not a missing

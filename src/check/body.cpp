@@ -1426,7 +1426,13 @@ void BodyChecker::finishReturns() {
     const bool oneLine = context.node(info->bodyBegin).kind != parse::NodeKind::blockStart;
     if (oneLine) {
         const Operand value = pop();
-        if (value.kind == OperandKind::nothing && (!info->returnWritten || writtenReturn() == Type::nothing)) {
+        const bool saysNothing = info->returnWritten && writtenReturn() == Type::nothing;
+        const auto functionNode = static_cast<std::uint32_t>(info->nodes.end - 1);
+        if (saysNothing && context.node(functionNode - 1).kind == parse::NodeKind::call) {
+            // Its answer is dropped, as on a line of its own (the user's choice, docs/design/functions.md).
+            checkValueUsed(functionNode, value);
+            returnType = Type::nothing;
+        } else if (value.kind == OperandKind::nothing && (!info->returnWritten || saysNothing)) {
             returnType = Type::nothing;
         } else {
             returnValue(value);
