@@ -17,6 +17,7 @@ Answer each step in writing before the next. **Nothing but research notes (`docs
 6. **Present it, then stop:**
    - the restated ask, the contradictions, the plan as bullets (never numbers), what its cost grows with (rule 8), what is left out and why, the smallest first step;
    - a real choice as lettered options with examples, pros, cons and a recommendation, one decision at a time, the first under "Decision needed:";
+   - **each option's example is run through the compiler first,** the way round it offers too; one that can't run yet is marked "not built yet" (the user's choice, Dec 16 2026, after three claims never run);
    - the last line asks for the go.
 7. **Once the user agrees:** record each decision in its topic file with the date, what they chose and nothing added; put the steps on `ROADMAP.md`; build only what they said go to, on its own branch, tests first (`add-test`).
 

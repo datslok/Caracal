@@ -257,3 +257,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found: the old message's help, "put it on a line of its own below", was wrong. One indented line below `:=` is the same one-line body, so it met the same error. The question to the user showed that block as the way out too.
 - Tried by a script: 29 bodies, each on one line and in a block, both taken or both refused every time.
 - Planted bugs caught: 3 of 3, the last only once its test built a struct whose `T` takes a written number.
+
+### `run-option-examples` (Dec 16 2026)
+
+- A line in the `plan-change` skill: each option's example goes through the compiler before the question is sent. The user's choice, at the third claim never run. Not a hook: many examples show what isn't built yet, so a script can't tell a mistake from a plan.
