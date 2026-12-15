@@ -594,7 +594,8 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Decided: a function that only looks fits where `keep` is asked (parameters.md)
                 - [x] Decided: `mut` and `keep` before the name, `keep mesh: Mesh`; after the colon only the type
                 - [x] Decided: `if c then`, `for p in ps do`, `while c do`, bare `else`; no colon (syntax.md)
-                - [ ] Decide: how `except FileNotFound` and `test "name"` end their line
+                - [x] Decided: `except FileNotFound` and `test "name"` end bare, their body below (syntax.md)
+                - [ ] Decide: `try loadSettings(…)` alone on a line, a marked call or a one-line `try` block
                 - [ ] Moved everywhere, by a script, with the colons: code, tests, docs, lessons, sheets; old forms told with fixes
                 - [ ] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
                 - [ ] In an interface, `add(mut self, keep xs: List[f64])`

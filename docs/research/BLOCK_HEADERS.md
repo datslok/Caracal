@@ -24,3 +24,22 @@ The FAQ: "The colon is required primarily to enhance readability (one of the res
 - Functions and structs open their block with no colon: `square(x) := x^2`, `Circle := struct` with its fields indented below.
 - A choice on one line is `if hot then 2 else 0` (syntax.md, Dec 13 2026), while a body on its header's line is `if n < 2: return n` (Dec 2 2026): two spellings of a one-line `if`.
 - About 440 header lines with a colon in 120 files (`.car` and `.md`), counted by grep.
+
+## Error clauses and named tests
+
+Read Dec 15 2026 through a fetching agent; Ruby's and Nim's are its summaries of long pages.
+
+| Language | Error clause | Named test |
+|---|---|---|
+| Python | `except FileNotFoundError:` | none (a function named `test_…`) |
+| Nim | `except IOError:`, body below in every example; one line only in `(try: parseInt("133a") except ValueError: -1)` | |
+| CoffeeScript | `catch error`, no mark; one line `try a() catch error print error finally cleanUp()` | |
+| F# | `with` on its own line, then one arm a line, `:? DivideByZeroException -> …` | |
+| Ruby | `rescue ArgumentError, NameError`, no mark shown; `then` shown for `if` and `when`, not `rescue` | RSpec: `it "does something" do` … `end` |
+| Zig | | `test "expect addOne adds one to 41" {` |
+| Julia | | `@testset "trigonometric identities" begin` … `end` |
+| Lua (busted) | | `it("has tests", function()` … `end)` |
+
+Swift's page could not be read. Sources: [Ruby](https://docs.ruby-lang.org/en/master/syntax/exceptions_rdoc.html), [RSpec](https://rspec.info/features/3-13/rspec-core/example-groups/basic-structure/), [F#](https://learn.microsoft.com/en-us/dotnet/fsharp/language-reference/exception-handling/the-try-with-expression), [Nim](https://nim-lang.org/docs/manual.html), [Zig](https://ziglang.org/documentation/master/#Zig-Test), [Julia](https://docs.julialang.org/en/v1/stdlib/Test/), [busted](https://lunarmodules.github.io/busted/), [CoffeeScript](https://coffeescript.org/).
+
+Found in Caracal: `try` also marks a call that can fail, `settings := try loadSettings("sim.cfg")`, so a `try` block with its body on the same line, `try loadSettings("sim.cfg")`, reads as either.
