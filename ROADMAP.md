@@ -593,7 +593,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [ ] In interfaces and function types, as `look` is
                 - [x] Decided: a function that only looks fits where `keep` is asked (parameters.md)
                 - [x] Decided: `mut` and `keep` before the name, `keep mesh: Mesh`; after the colon only the type
-                - [ ] Moved everywhere, by a script: code, tests, docs, lessons, cheat sheets; `x: mut T` told with the fix
+                - [x] Decided: `if c then`, `for p in ps do`, `while c do`, bare `else`; no colon (syntax.md)
+                - [ ] Decide: how `except FileNotFound` and `test "name"` end their line
+                - [ ] Moved everywhere, by a script, with the colons: code, tests, docs, lessons, sheets; old forms told with fixes
                 - [ ] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
                 - [ ] In an interface, `add(mut self, keep xs: List[f64])`
             - [ ] A function type giving nothing, as a keeping `addMesh(world, mesh)` does; `->` needs a result now
