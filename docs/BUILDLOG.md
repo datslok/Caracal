@@ -90,3 +90,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user chose that a function that only looks fits where `keep` is asked, as Swift lets a borrowing function fit a consuming type (SE-0377, read today).
 - Found while starting to build: `f: keep List[f64] -> i64` could mean "`f` keeps its input" or "the function keeps `f`", and the parser already read it as the second. The user first took brackets for a kept input, then proposed the word before the name: a colon says what something is, not what is done with it. `mut` and `keep` move before the name everywhere, a step of its own before this one goes on.
+
+### `block-header-words`, a decision only (Dec 15 2026)
+
+- The user found the colon ending `if speed > 10:` at odds with `:` meaning "is". Read today: Python's FAQ (the colon for readability, from ABC's tests), CoffeeScript (indentation alone), F# and Lua (`then`, `do`), Nim, Ruby.
+- Chosen: `then` after `if`/`elif`, `do` after `for`/`while`, bare `else` and `try`. `except FileNotFound` and `test "name"` were found to need their own decision. The ~440 header lines move with `mut`/`keep`, so every program changes once.
+- The docs check compares the cheat sheet's keywords with the compiler's, so `do` joins that list when the lexer takes it.
