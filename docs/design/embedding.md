@@ -20,7 +20,7 @@ Part of [Caracal's design](../DESIGN.md). A field written `use body: Body` lends
   ```
   Ball := struct
       use motion: Body
-      step(self: mut, dt: f64) :=          # hides Body's step
+      step(mut self, dt: f64) :=          # hides Body's step
           self.velocity += dt * Vec2(0, -9.81)
           self.motion.step(dt)
 
@@ -50,7 +50,7 @@ Part of [Caracal's design](../DESIGN.md). A field written `use body: Body` lends
       position: Vec2
       velocity: Vec2
 
-  simulate(x: mut Moves, dt: f64) := ...
+  simulate(mut x: Moves, dt: f64) := ...
   simulate(b, 0.01)          # fine: Ball fits Moves
   ```
 

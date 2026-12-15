@@ -22,16 +22,16 @@ Ship := struct
     position: Vec2
     velocity: Vec2
     fuel: f64 = 10
-    give(self: mut, other: mut Ship, much: f64) :=
+    give(mut self, mut other: Ship, much: f64) :=
         self.fuel -= much
         other.fuel += much
 
 shipAt(x: f64) := Ship(Vec2(x, 0), Vec2(1, 0))
-refuel(a: mut Ship, b: mut Ship) :=
+refuel(mut a: Ship, mut b: Ship) :=
     b.fuel += a.fuel
     a.fuel = 0
-trade(a: mut f64, b: mut f64) := a, b = b, a
-shift(v: mut Vec2, x: mut f64) :=
+trade(mut a: f64, mut b: f64) := a, b = b, a
+shift(mut v: Vec2, mut x: f64) :=
     v.y += 1
     x += 2
 fleet := [shipAt(0), shipAt(5), shipAt(9)]
@@ -53,17 +53,17 @@ void callStops(const std::string& name, const std::string& script, const std::st
 }
 
 // Lists given beside a part of another, or of the same one.
-const std::string rows = R"(addAll(xs: mut List[i64], ys: List[i64]) :=
+const std::string rows = R"(addAll(mut xs: List[i64], ys: List[i64]) :=
     for y in ys do xs.append(y)
-join(xs: mut List[i64], ys: mut List[i64]) :=
+join(mut xs: List[i64], mut ys: List[i64]) :=
     for y in ys do xs.append(y)
     ys.clear()
-take(xs: mut List[i64], n: mut i64) :=
+take(mut xs: List[i64], mut n: i64) :=
     xs.append(n)
     n = 0
-give(n: mut i64, xs: mut List[i64]) := take(xs, n)
-count(n: mut i64, xs: List[i64]) := n += len(xs)
-countAll(n: mut i64, square: List[List[i64]]) := n += len(square)
+give(mut n: i64, mut xs: List[i64]) := take(xs, n)
+count(mut n: i64, xs: List[i64]) := n += len(xs)
+countAll(mut n: i64, square: List[List[i64]]) := n += len(square)
 grid := [[1, 2], [3], [4, 5, 6]]
 cubes := [[[1], [2]], [[3], [4]]]
 other := [[7], [8]]
@@ -81,15 +81,15 @@ Ship := struct
     points: List[i64] = [1, 2]
     parts: List[Point] = [Point(1)]
     groups: List[Group] = [Group(1, [(1, [2])])]
-    join(self: mut, other: Ship) := self.id += other.id
-take(ship: mut Ship, n: mut i64) :=
+    join(mut self, other: Ship) := self.id += other.id
+take(mut ship: Ship, mut n: i64) :=
     ship.points.append(n)
     n = 0
-peek(ship: Ship, n: mut i64) := n += len(ship.points)
-lookRow(ship: Ship, row: mut List[i64]) := row.append(ship.id)
-feed(ship: mut Ship, row: List[i64]) := ship.id += len(row)
-nudge(ship: mut Ship, p: mut Point) := p.x += ship.id
-both(a: mut Ship, b: mut Ship) := a.id += b.id
+peek(ship: Ship, mut n: i64) := n += len(ship.points)
+lookRow(ship: Ship, mut row: List[i64]) := row.append(ship.id)
+feed(mut ship: Ship, row: List[i64]) := ship.id += len(row)
+nudge(mut ship: Ship, mut p: Point) := p.x += ship.id
+both(mut a: Ship, mut b: Ship) := a.id += b.id
 fleet := [Ship(1), Ship(2)]
 )";
 
@@ -357,7 +357,7 @@ countAll(cell, cubes[0])
 // before it picked.
 TEST(aPartPickedThroughNamesIsCompared) {
     const std::string functions =
-        rows + R"(addRow(square: mut List[List[i64]], row: List[i64]) := square.append(row.copy())
+        rows + R"(addRow(mut square: List[List[i64]], row: List[i64]) := square.append(row.copy())
 )";
     const std::string picks = R"(row := cubes[1][0]
 if len(grid) > 5 then
@@ -386,7 +386,7 @@ TEST(aListInAFieldIsCompared) {
     const std::string ships = rows + R"(Ship := struct
     id: i64
     points: List[i64]
-move(ships: mut List[Ship], i: i64, j: i64) -> bool :=
+move(mut ships: List[Ship], i: i64, j: i64) -> bool :=
     take(ships[i].points, ships[j].points[0])
     return ships[j].points[0] == 0
 fleet := [Ship(1, [1]), Ship(2, [2, 3])]

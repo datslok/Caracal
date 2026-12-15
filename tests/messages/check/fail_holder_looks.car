@@ -7,16 +7,16 @@ Ship := struct
     at: Point = Point(0)
     points: List[i64] = [1]
 
-    grow(self: mut) := self.points.append(1)
-    store(self: mut, log: mut List[List[i64]]) :=
+    grow(mut self) := self.points.append(1)
+    store(mut self, mut log: List[List[i64]]) :=
         # message at 20: not-refilled: `self.points` is the caller's, so once moved it needs a new list before `store` ends (11)
         # help: give it one, such as an empty one: `self.points = []`
         # help: or keep it, and move a copy: `self.points.copy()`
         # fix maybe: 31 (0) ".copy()"
         log.append(self.points)
 
-grow(ship: mut Ship) := ship.grow()
-growPair(pair: mut (List[i64], i64)) := pair[0].append(1)
+grow(mut ship: Ship) := ship.grow()
+growPair(mut pair: (List[i64], i64)) := pair[0].append(1)
 
 ship := Ship(1)
 ships := [Ship(1), Ship(2)]
@@ -52,14 +52,14 @@ at.x = 3
 print(points, seen)
 
 # The caller's, so each needs a new one on every way out.
-store(ship: mut Ship, log: mut List[List[i64]]) :=
+store(mut ship: Ship, mut log: List[List[i64]]) :=
     # message at 16: not-refilled: `ship.points` is the caller's, so once moved it needs a new list before `store` ends (11)
     # help: give it one, such as an empty one: `ship.points = []`
     # help: or keep it, and move a copy: `ship.points.copy()`
     # fix maybe: 27 (0) ".copy()"
     log.append(ship.points)
     print(ship.id)
-storeAll(ship: mut Ship, log: mut List[Ship]) -> i64 :=
+storeAll(mut ship: Ship, mut log: List[Ship]) -> i64 :=
     # message at 16: not-refilled: `ship` is the caller's, so once moved it needs a new value before the `return` on line 49 (4)
     # help: give it one: `ship = ...`
     # help: or keep it, and move a copy: `ship.copy()`
@@ -69,14 +69,14 @@ storeAll(ship: mut Ship, log: mut List[Ship]) -> i64 :=
         return 1
     ship = Ship(0)
     return 2
-used(ship: mut Ship, log: mut List[Ship]) :=
+used(mut ship: Ship, mut log: List[Ship]) :=
     log.append(ship)
     # message at 11: used-after-move: `ship` was moved into `log` on line 53, so it can't be used any more (7)
     # help: to keep both, copy it on line 53: `ship.copy()`
     # fix maybe: 53:20 (0) ".copy()"
     print(ship.id)
     ship = Ship(0)
-handedOn(ship: mut Ship, log: mut List[List[i64]]) :=
+handedOn(mut ship: Ship, mut log: List[List[i64]]) :=
     log.append(ship.points)
     # message at 5: used-after-move: `ship` is incomplete: `ship.points` was moved into `log` on line 57 (4)
     # help: to keep both, copy it on line 57: `ship.points.copy()`
@@ -84,7 +84,7 @@ handedOn(ship: mut Ship, log: mut List[List[i64]]) :=
     # help: or give it a new one first: `ship.points = ...`
     ship.grow()
     ship.points = []
-partOnly(ship: mut Ship, log: mut List[Ship]) :=
+partOnly(mut ship: Ship, mut log: List[Ship]) :=
     log.append(ship)
     # message at 5: used-after-move: `ship` was moved into `log` on line 61, so it can't be used any more (11)
     # help: to keep both, copy it on line 61: `ship.copy()`

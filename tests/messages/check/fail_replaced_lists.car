@@ -52,7 +52,7 @@ number = []
 fixed(n: i64) :=
     # message at 5: parameter-cant-change: `n` is a parameter, which can't change (1)
     # help: copy it into a variable first, such as `remaining := n`
-    # help: to change the caller's own, write `n: mut i64`
+    # help: to change the caller's own, write `mut n: i64`
     # fix maybe: 33:10 (0) "mut "
     n = []
 fixed(1)

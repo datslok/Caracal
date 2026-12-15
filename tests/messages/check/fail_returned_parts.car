@@ -7,8 +7,8 @@ track(ship) := ship.points
 first(grid) := grid[0]
 pick(fleet, i) := fleet[i]
 longer(ship, row) := if len(row) > 1 then row else ship.trail
-refuel(ship: mut Ship, other: Ship) := ship.fuel += other.fuel
-addAll(xs: mut List[i64], more: List[i64]) :=
+refuel(mut ship: Ship, other: Ship) := ship.fuel += other.fuel
+addAll(mut xs: List[i64], more: List[i64]) :=
     for x in more do xs.append(x)
 
 a := Ship(1, [1], [2])

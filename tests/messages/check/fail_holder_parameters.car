@@ -4,17 +4,17 @@ Ship := struct
     id: i64
     points: List[i64] = []
 
-    grow(self: mut) -> i64 :=
+    grow(mut self) -> i64 :=
         self.points.append(1)
         return len(self.points)
     total(self, n: i64 = 0) := self.id + n
     change(self) :=
         # message at 9: parameter-cant-change: `self` is a parameter, which can't change (11)
-        # help: to change the caller's own, write `self: mut`
+        # help: to change the caller's own, write `mut self`
         # fix maybe: 11:16 (0) ": mut"
         self.points.append(1)
     # message at 19: parameter-cant-change: `grow` changes `self`, a parameter, which can't change (4)
-    # help: to change the caller's own, write `self: mut`
+    # help: to change the caller's own, write `mut self`
     # fix maybe: 14 (0) ": mut"
     hand(self) := self.grow()
     hold(self) :=
@@ -24,30 +24,30 @@ Ship := struct
         other := self
         print(other)
     give(self) := self.points
-    addAll(self: mut, xs: List[i64]) :=
+    addAll(mut self, xs: List[i64]) :=
         for x in xs do self.points.append(x)
-    join(self: mut, other: Ship) := self.addAll(other.points)
+    join(mut self, other: Ship) := self.addAll(other.points)
 
-grow(ship: mut Ship) -> i64 := ship.grow()
+grow(mut ship: Ship) -> i64 := ship.grow()
 show(ship: Ship, n: i64) := print(ship, n)
 # message at 20: parameter-cant-change: `ship` is a parameter, which can't change (11)
 # help: copy it into a variable first, such as `remaining := ship.copy()`
-# help: to change the caller's own, write `ship: mut Ship`
+# help: to change the caller's own, write `mut ship: Ship`
 # fix maybe: 11 (0) "mut "
 add(ship: Ship) := ship.points.append(1)
 # message at 34: parameter-cant-change: `pair` is a parameter, which can't change (7)
 # help: copy it into a variable first, such as `remaining := pair.copy()`
-# help: to change the caller's own, write `pair: mut (List[i64], i64)`
+# help: to change the caller's own, write `mut pair: (List[i64], i64)`
 # fix maybe: 13 (0) "mut "
 addTo(pair: (List[i64], i64)) := pair[0].append(1)
 first(pair: (List[i64], i64)) := pair[0][0]
-growPair(pair: mut (List[i64], i64)) -> i64 :=
+growPair(mut pair: (List[i64], i64)) -> i64 :=
     pair[0].append(1)
     return len(pair[0])
-both(a: mut Ship, b: mut Ship) := a.id = b.id
-setOne(ship: mut Ship, n: mut i64) := n = ship.id
-countIn(ship: Ship, n: mut i64) := n += len(ship.points)
-growAll(ships: mut List[Ship], ship: Ship) := ships.append(ship.copy())
+both(mut a: Ship, mut b: Ship) := a.id = b.id
+setOne(mut ship: Ship, mut n: i64) := n = ship.id
+countIn(ship: Ship, mut n: i64) := n += len(ship.points)
+growAll(mut ships: List[Ship], ship: Ship) := ships.append(ship.copy())
 
 ship := Ship(1, [1])
 ships := [Ship(1), Ship(2, [2])]

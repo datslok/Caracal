@@ -17,7 +17,7 @@ same(xs: List[f64]) := xs
 # help: or say that it is only to look at: `-> look`
 # fix maybe: 27 (0) "look "
 written(xs: List[f64]) -> List[f64] := xs
-changed(xs: mut List[f64]) := xs
+changed(mut xs: List[f64]) := xs
 longest(a: List[f64], b: List[f64]) := if len(a) > len(b) then a else b
 orNew(a: List[f64]) := if len(a) > 1 then a else [1.0]
 blank[T](x: T) := x

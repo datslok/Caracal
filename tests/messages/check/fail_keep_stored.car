@@ -4,43 +4,43 @@ Mesh := struct
     id: i64
     points: List[f64]
 
-    # message at 18: not-built-yet: `self: keep` isn't built yet (4)
-    moveTo(self: keep, world: mut World) := world.meshes.append(self)
+    # message at 18: not-built-yet: `keep self` isn't built yet (4)
+    moveTo(keep self, mut world: World) := world.meshes.append(self)
 World := struct
     meshes: List[Mesh] = []
-addMesh(world: mut World, mesh: keep Mesh) := world.meshes.append(mesh)
-size(xs: keep List[f64]) -> i64 := len(xs)
+addMesh(mut world: World, keep mesh: Mesh) := world.meshes.append(mesh)
+size(keep xs: List[f64]) -> i64 := len(xs)
 count(f: List[f64] -> i64, xs: List[f64]) -> i64 := f(xs)
 
 # Storing what the caller still has.
-# message at 60: needs-keep: `store` stores `mesh`, so write `mesh: keep Mesh` (4)
-# help: hand it over: `mesh: keep Mesh`
+# message at 60: needs-keep: `store` stores `mesh`, so write `keep mesh: Mesh` (4)
+# help: hand it over: `keep mesh: Mesh`
 # fix maybe: 31 (0) "keep "
 # help: or store a copy: `mesh.copy()`
 # fix maybe: 64 (0) ".copy()"
-store(world: mut World, mesh: Mesh) := world.meshes.append(mesh)
-# message at 54: needs-keep: `hand` stores `mesh`, so write `mesh: keep Mesh` (4)
-# help: hand it over: `mesh: keep Mesh`
+store(mut world: World, mesh: Mesh) := world.meshes.append(mesh)
+# message at 54: needs-keep: `hand` stores `mesh`, so write `keep mesh: Mesh` (4)
+# help: hand it over: `keep mesh: Mesh`
 # fix maybe: 30 (0) "keep "
 # help: or store a copy: `mesh.copy()`
 # fix maybe: 58 (0) ".copy()"
-hand(world: mut World, mesh: Mesh) := addMesh(world, mesh)
-# message at 40: needs-keep: `untyped` stores `row`, so write `row: keep` (3)
+hand(mut world: World, mesh: Mesh) := addMesh(world, mesh)
+# message at 40: needs-keep: `untyped` stores `row`, so write `keep row` (3)
 # note at 31:1: rows is a List[List[f64]] and row is a List[f64] in this copy, made by the call (20)
-# help: hand it over: `row: keep`
+# help: hand it over: `keep row`
 # fix maybe: 23 (0) ": keep"
 # help: or store a copy: `row.copy()`
 # fix maybe: 43 (0) ".copy()"
-untyped(rows: mut, row) := rows.append(row)
+untyped(mut rows, row) := rows.append(row)
 
 # What is kept is the function's own, so it needs no `mut`.
-# message at 15: misplaced-mut: a kept parameter is the function's own, so it changes with no `mut` (3)
+# message at 11: misplaced-mut: a kept parameter is the function's own, so it changes with no `mut` (3)
 # help: take out the `mut`
-# fix sure: 15 (4) ""
-both(xs: keep mut List[f64]) := xs.append(1.0)
+# fix sure: 11 (4) ""
+both(keep mut xs: List[f64]) := xs.append(1.0)
 # A small value is copied anyway.
 # message at 10: not-built-yet: `keep` on an f64, a small value, isn't decided yet (4)
-small(x: keep f64) := x
+small(keep x: f64) := x
 
 # The caller hands it over, but not what lies in a list.
 world := World()

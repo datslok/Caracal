@@ -30,7 +30,7 @@ r.low = 20                  # stops: low <= high broken
 A plain function taking the struct as `mut` counts as a change too, checked once when it returns (the user's choice, Dec 11 2026), as a `mut` method is:
 
 ```
-shift(r: mut Range, by: f64) :=
+shift(mut r: Range, by: f64) :=
     r.high += by            # shifting down, high is below low for a moment
     r.low += by
 

@@ -153,16 +153,16 @@ TEST(aMutCallIsCheckedWhenItReturns) {
     low: f64
     high: f64
     check low <= high
-    shift(self: mut, amount: f64) :=
+    shift(mut self, amount: f64) :=
         self.high += amount
         self.low += amount
-    squeeze(self: mut) := self.low = self.high + 1
+    squeeze(mut self) := self.low = self.high + 1
 
-moved(r: mut Bounds, amount: f64) :=
+moved(mut r: Bounds, amount: f64) :=
     r.high += amount
     r.low += amount
 
-breaks(r: mut Bounds) := r.low = 100
+breaks(mut r: Bounds) := r.low = 100
 
 b := Bounds(0, 1)
 b.shift(-5)
@@ -192,7 +192,7 @@ TEST(aVariableInAFunctionIsChecked) {
     radius: f64
     check radius >= 0
 
-shrink(c: mut Circle) := c.radius -= 5
+shrink(mut c: Circle) := c.radius -= 5
 
 Ball := struct
     shape: Circle

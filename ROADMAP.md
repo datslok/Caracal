@@ -600,7 +600,7 @@ The top open step is the next one; a change of order is made here first (the use
                     - [x] The script, tested, run on nothing yet: `syntax-move-script`
                     - [x] The compiler takes `then`, `do`; `do`, `attempt` keywords; `if x:` told with its fix; script run
                     - [x] Decided and built: two calls giving nothing give nothing, `if c then f() else g()` (choices.md)
-                    - [ ] The compiler takes `mut x: T`, `keep x: T`, `mut self`; `x: mut T` told with its fix; script run
+                    - [ ] The compiler takes `mut x: T`, `keep x: T`, `mut self`; old place told; script run: `words-before-names`
                     - [ ] By hand: prose naming the old forms; the script's check in the docs check
                 - [ ] In a function's type, `f: keep List[f64] -> i64`: `keep-function-types`
                 - [ ] In an interface, `add(mut self, keep xs: List[f64])`

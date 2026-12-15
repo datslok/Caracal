@@ -5,7 +5,7 @@ Part of [Caracal's design](../DESIGN.md). What a [function](functions.md) may do
 ## `mut` on parameters
 
 ```
-step(particles: mut List[Particle], dt: f64) :=
+step(mut particles: List[Particle], dt: f64) :=
     for p in mut particles do
         p.position += p.velocity * dt
 ```
@@ -17,7 +17,7 @@ A call never copies its arguments: a parameter is a temporary second name for th
 **Rule (the user's, Dec 1 2026): something passed as `mut` can't also arrive through another parameter of the same call.** Looking is safe to share; changing is safe only alone:
 
 ```
-multiply(a: Matrix, b: Matrix, result: mut Matrix) := ...
+multiply(a: Matrix, b: Matrix, mut result: Matrix) := ...
 multiply(m, m, m)            # error: m is changed through result while read through a
 m2 := multiply(m, m)         # fine
 collide(ps[i], ps[j])        # both mut: checked while running, stops if i == j
@@ -52,7 +52,7 @@ A small value is copied first, as above. `show(grow(xs), xs)` is fine, the chang
 **Rule (the user's, Dec 14 2026): a list may be taken out of a `mut` parameter, if it gets a new one before the function ends:**
 
 ```
-flush(batch: mut List[f64], log: mut List[List[f64]]) :=
+flush(mut batch: List[f64], mut log: List[List[f64]]) :=
     log.append(batch)    # the list moves into log
     batch = []           # a new one for the caller; without this line: an error
 ```
@@ -97,7 +97,7 @@ Every way out must have refilled it: an early `return`, and an error travelling 
 **Rule (the user's, Dec 8 2026): a function that keeps a big value says `keep` on the parameter; the call writes nothing.** Keeping is storing it somewhere that outlives the call:
 
 ```
-addMesh(world: mut World, mesh: keep Mesh) :=
+addMesh(mut world: World, keep mesh: Mesh) :=
     world.meshes.append(mesh)
 
 addMesh(world, ship)           # ship belongs to world now
@@ -116,7 +116,7 @@ addMesh(world, ship.copy())    # instead: world keeps a copy
   addMesh(mut world: World, keep mesh: Mesh) := world.meshes.append(mesh)
   moveBy(mut self, d: Vec2) := self.position += d
   store(mut rows, keep row) := rows.append(row)                  # no types written
-  twice(f: keep List[f64] -> List[f64], xs: List[f64]) := f(f(xs))   # f keeps what it is given
+  twice(keep f: List[f64] -> List[f64], xs: List[f64]) := f(f(xs))   # f keeps what it is given
   onClick(mut button: Button, keep handler: Click -> i64) := ...       # onClick keeps handler itself
   ```
 
@@ -125,7 +125,7 @@ addMesh(world, ship.copy())    # instead: world keeps a copy
 
   ```
   count(xs: List[f64]) -> i64 := len(xs)
-  measure(f: keep List[f64] -> i64) :=
+  measure(keep f: List[f64] -> i64) :=
       row := [1.0, 2.0]
       print(f(row))          # row is handed over; count reads it, and it is freed after the call
   measure(count)             # fine

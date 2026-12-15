@@ -1,0 +1,21 @@
+# `mut` and `keep` after the colon are read as if before the name (docs/design/parameters.md), so a body changing or
+# storing the parameter brings no message of its own.
+# message at 9: misplaced-mut: `mut` goes before the parameter's name (3)
+# help: move it before `x`
+# fix sure: 6 (0) "mut ", 9 (4) ""
+bump(x: mut f64) := x += 1  # old form
+# message at 13: misplaced-mut: `mut` goes before the parameter's name (3)
+# help: move it before `rows`
+# fix sure: 7 (0) "mut ", 11 (5) ""
+# message at 23: misplaced-keep: `keep` goes before the parameter's name (4)
+# help: move it before `row`
+# fix sure: 18 (0) "keep ", 23 (5) ""
+store(rows: mut, row: keep List[f64]) := rows.append(row)  # old form
+
+speed := 5.5
+bump(speed)
+grid := [[1.5]]
+row := [2.5]
+store(grid, row)
+# message at 7: used-after-move: `row` was kept by `store` on line 10, so it can't be used any more (3)
+print(row)

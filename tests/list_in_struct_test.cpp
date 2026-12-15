@@ -462,8 +462,8 @@ print(world)
 
 // Values nothing names, read and looped over, and a look's field given to a `mut` parameter.
 TEST(aStructsListIsReadWhereItIsMade) {
-    CHECK_EQUAL(outputAtEveryLimit("structListFresh", mesh + R"(bump(id: mut i64) := id += 1
-grow(x: mut f64) := x += 1
+    CHECK_EQUAL(outputAtEveryLimit("structListFresh", mesh + R"(bump(mut id: i64) := id += 1
+grow(mut x: f64) := x += 1
 for x in Mesh(1, [3, 4]).points do
     print(x)
 for x in [Mesh(1, [5])][0].points do

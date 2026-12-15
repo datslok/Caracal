@@ -13,7 +13,7 @@ const std::string bodies = R"(Vec2 := struct
 Body := struct
     position: Vec2
     velocity: Vec2
-    step(self: mut, dt: f64) :=
+    step(mut self, dt: f64) :=
         self.position.x += dt * self.velocity.x
         self.position.y += dt * self.velocity.y
     speedSquared(self) := self.velocity.x^2 + self.velocity.y^2
@@ -42,7 +42,7 @@ Ball(motion = Body(position = Vec2(x = 3.0, y = 5.0), velocity = Vec2(x = 1.0, y
     CHECK_EQUAL(run.exitCode, 0);
 }
 
-// A lent method sees only the part; one taking `self: mut` changes the part inside the ball.
+// A lent method sees only the part; one taking `mut self` changes the part inside the ball.
 TEST(aLentMethodIsCalledOnTheBall) {
     const ProgramRun run = buildAndRun("lentMethods", bodies + R"(b := Ball(Body(Vec2(0, 0), Vec2(3, 4)), 0.5)
 print(b.speedSquared())
@@ -51,7 +51,7 @@ print(b.position)
 grow(b)
 print(b.position.x)
 
-grow(c: mut Ball) := c.step(1)
+grow(mut c: Ball) := c.step(1)
 )");
     CHECK_EQUAL(run.output, "25.0\nVec2(x = 1.5, y = 2.0)\n4.5\n");
     CHECK_EQUAL(run.exitCode, 0);

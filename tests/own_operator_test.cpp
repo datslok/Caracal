@@ -51,7 +51,7 @@ TEST(ownOperatorsGivePlusEqualByThemselves) {
     const ProgramRun run = buildAndRun("ownOperatorsChange", vectors + R"(Ball := struct
     position: Vec2
     velocity: Vec2
-    step(self: mut, dt: f64) := self.position += self.velocity * dt
+    step(mut self, dt: f64) := self.position += self.velocity * dt
 
 b := Ball(Vec2(0, 0), Vec2(2, 4))
 b.step(0.5)

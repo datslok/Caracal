@@ -416,7 +416,7 @@ void addSingle(std::vector<Case>& cases, const Value& value) {
 struct Values {
     std::string setup = R"(double(x: i64) := 2 * x
 quiet() := print(0)
-kept(x: mut) := x = x
+kept(mut x) := x = x
 Adds := interface
     (a: ThisType) + (b: ThisType) -> ThisType
 Divides := interface

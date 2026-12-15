@@ -10,7 +10,7 @@ Circle := struct
     position: Vec2
 
     area(self) := pi * self.radius^2
-    moveBy(self: mut, d: Vec2) := self.position += d
+    moveBy(mut self, d: Vec2) := self.position += d
 
 HasArea := interface
     area(self) -> f64
@@ -29,7 +29,7 @@ c.moveBy(Vec2(1, 0))
   Account := struct
       private balance: f64
       private logChange(self, amount: f64) := ...   # a helper only Account uses
-      deposit(self: mut, amount: f64) :=
+      deposit(mut self, amount: f64) :=
           self.balance += amount
           self.logChange(amount)
 

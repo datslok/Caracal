@@ -159,7 +159,7 @@ for row in longest(grid, [[0]]) do print(len(row))
 
 // A `mut` input, a default left out, a method, an operator and an unnamed function.
 TEST(everyKindOfFunctionGivesBackAnInput) {
-    CHECK_EQUAL(outputAtEveryLimit("returnedLookKinds", R"(grown(xs: mut List[i64], n: i64) :=
+    CHECK_EQUAL(outputAtEveryLimit("returnedLookKinds", R"(grown(mut xs: List[i64], n: i64) :=
     xs.append(n)
     return xs
 orElse(xs: List[f64], other: List[f64] = [0.5, 1.5]) := if len(xs) > 0 then xs else other

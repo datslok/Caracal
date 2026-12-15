@@ -172,9 +172,9 @@ Ball := struct
 apply(f, x) := f(x)
 withDefault(x: f64, f: f64 -> f64 = y => x * y, g = sqrt) := f(g(x))
 massOf(b: HasMass) := apply(x => x * b.mass, 2.0)
-addTo(total: mut f64, f) := total += f(total)
-bump(x: mut i64) := x += 1
-change(f, x: mut i64) := f(x)
+addTo(mut total: f64, f) := total += f(total)
+bump(mut x: i64) := x += 1
+change(f, mut x: i64) := f(x)
 scaler[T](k: T) := () => k
 useScaler[T](k: T) := scaler(k)()
 nested(f: f64 -> f64) := apply(x => f(x) + apply(y => f(y) * x, 1.0), 2.0)

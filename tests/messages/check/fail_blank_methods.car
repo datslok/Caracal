@@ -8,7 +8,7 @@ Pair[T] := struct
     second: T
 
     total(self) where T: Adds := self.first + self.second
-    setFirst(self: mut, value: T) := self.first = value
+    setFirst(mut self, value: T) := self.first = value
     # `T` can be anything here, so it may have no `+`; told once, though no call makes it.
     # message at 33: not-asked-for: `T` can be any type, so it may have no `+` (1)
     # help: give `T` a condition before the `:=`, as in `where T: Asks`, with an interface `Asks` holding `(a: ThisType) + (b: ThisType) -> ThisType`

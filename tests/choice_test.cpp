@@ -141,7 +141,7 @@ true
 
 // A variable named before a choice is read before it, and each side's inside it, whatever a call there changes.
 TEST(choiceReadsVariablesWhereTheyStand) {
-    const ProgramRun run = buildAndRun("choiceReads", R"(bump(x: mut i64) :=
+    const ProgramRun run = buildAndRun("choiceReads", R"(bump(mut x: i64) :=
     x += 1
     return x
 x := 1

@@ -1,5 +1,5 @@
 # The caller's list moved out of a `mut` parameter (docs/design/parameters.md): every way out gives it a new one.
-flush(batch: mut List[i64], log: mut List[List[i64]]) :=
+flush(mut batch: List[i64], mut log: List[List[i64]]) :=
     # message at 16: not-refilled: `batch` is the caller's, so once moved it needs a new list before `flush` ends (5)
     # help: give it one, such as an empty one: `batch = []`
     # help: or keep it, and move a copy: `batch.copy()`
@@ -10,9 +10,9 @@ flush(batch: mut List[i64], log: mut List[List[i64]]) :=
 # help: give it one, such as an empty one: `batch = []`
 # help: or keep it, and move a copy: `batch.copy()`
 # fix maybe: 76 (0) ".copy()"
-oneLine(batch: mut List[i64], log: mut List[List[i64]]) := log.append(batch)
+oneLine(mut batch: List[i64], mut log: List[List[i64]]) := log.append(batch)
 
-early(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
+early(mut batch: List[i64], mut log: List[List[i64]], n: i64) -> i64 :=
     # message at 16: not-refilled: `batch` is the caller's, so once moved it needs a new list before the `return` on line 10 (5)
     # help: give it one, such as an empty one: `batch = []`
     # help: or keep it, and move a copy: `batch.copy()`
@@ -23,7 +23,7 @@ early(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
     batch = []
     return 0
 
-nothingBack(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
+nothingBack(mut batch: List[i64], mut log: List[List[i64]], n: i64) :=
     # message at 16: not-refilled: `batch` is the caller's, so once moved it needs a new list before the `return` on line 17 (5)
     # help: give it one, such as an empty one: `batch = []`
     # help: or keep it, and move a copy: `batch.copy()`
@@ -33,7 +33,7 @@ nothingBack(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
         return
     batch = []
 
-oneBranch(batch: mut List[i64], n: i64) :=
+oneBranch(mut batch: List[i64], n: i64) :=
     # message at 14: not-refilled: `batch` is the caller's, so once moved it needs a new list before `oneBranch` ends (5)
     # help: give it one, such as an empty one: `batch = []`
     # help: or keep it, and move a copy: `batch.copy()`
@@ -43,7 +43,7 @@ oneBranch(batch: mut List[i64], n: i64) :=
         batch = [n]
     print(taken)
 
-inLoop(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
+inLoop(mut batch: List[i64], mut log: List[List[i64]], n: i64) :=
     for i in 1 .. n do
         if i == 3 then
             # message at 24: not-refilled: `batch` is the caller's, so once moved it needs a new list before `inLoop` ends (5)
@@ -54,7 +54,7 @@ inLoop(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
             break
     print(log)
 
-eitherOne(a: mut List[i64], b: mut List[i64], log: mut List[List[i64]], n: i64) :=
+eitherOne(mut a: List[i64], mut b: List[i64], mut log: List[List[i64]], n: i64) :=
     # message at 37: not-refilled: `b` is the caller's, so once moved it needs a new list before `eitherOne` ends (1)
     # help: give it one, such as an empty one: `b = []`
     # help: or keep it, and move a copy: `b.copy()`
@@ -63,7 +63,7 @@ eitherOne(a: mut List[i64], b: mut List[i64], log: mut List[List[i64]], n: i64) 
     a = []
 
 # Two ways out without one: the first is told.
-twice(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
+twice(mut batch: List[i64], mut log: List[List[i64]], n: i64) -> i64 :=
     # message at 16: not-refilled: `batch` is the caller's, so once moved it needs a new list before the `return` on line 41 (5)
     # help: give it one, such as an empty one: `batch = []`
     # help: or keep it, and move a copy: `batch.copy()`
@@ -74,7 +74,7 @@ twice(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
     return 0
 
 # Used before it has a new one, as for a variable.
-usedAfter(batch: mut List[i64], log: mut List[List[i64]]) :=
+usedAfter(mut batch: List[i64], mut log: List[List[i64]]) :=
     log.append(batch)
     # message at 5: used-after-move: `batch` was moved into `log` on line 46, so it can't be used any more (5)
     # help: to keep both, copy it on line 46: `batch.copy()`
@@ -82,7 +82,7 @@ usedAfter(batch: mut List[i64], log: mut List[List[i64]]) :=
     batch.append(1)
     batch = []
 
-nextRound(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
+nextRound(mut batch: List[i64], mut log: List[List[i64]], n: i64) :=
     for _ in 1 .. n do
         # message at 20: used-after-move: `batch` was moved into `log` on line 52, in an earlier round of the loop (5)
         # help: to keep both, copy it on line 52: `batch.copy()`
@@ -90,7 +90,7 @@ nextRound(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
         log.append(batch)
     batch = []
 
-lookedInto(rows: mut List[List[i64]]) :=
+lookedInto(mut rows: List[List[i64]]) :=
     row := rows[0]
     # message at 14: looked-into: `row` still looks into `rows`, so `rows` can't be moved here; `row` is used on line 59 (4)
     # help: do this after the last use of `row`
@@ -101,7 +101,7 @@ lookedInto(rows: mut List[List[i64]]) :=
     print(row, taken)
 
 # Fine: refilled on the way that moved it.
-refilled(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
+refilled(mut batch: List[i64], mut log: List[List[i64]], n: i64) -> i64 :=
     if n > 1 then
         log.append(batch)
         batch = [n]
@@ -112,7 +112,7 @@ refilled(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
     return 0
 
 # Fine: the `return` after both `break`s never runs.
-alwaysLeft(batch: mut List[i64], log: mut List[List[i64]], n: i64) :=
+alwaysLeft(mut batch: List[i64], mut log: List[List[i64]], n: i64) :=
     for i in 1 .. n do
         log.append(batch)
         if i == n then

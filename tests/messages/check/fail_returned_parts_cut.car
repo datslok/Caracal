@@ -10,7 +10,7 @@ track(ship) := ship.points
 first(grid) := grid[0]
 pick(fleet, i) := fleet[i]
 leader(fleet: Fleet) := fleet.lead
-grow(ship: mut Ship) := ship.points.append(1)
+grow(mut ship: Ship) := ship.points.append(1)
 
 a := Ship(1, [1], [2])
 points := track(a)
@@ -76,13 +76,13 @@ for i in 1 .. 2 do
     print(each)
 
 # In a function too, up to its `return`.
-front(fleet: mut List[Ship]) :=
+front(mut fleet: List[Ship]) :=
     s := pick(fleet, 0)
     # message at 5: looked-into: `s` still looks into `fleet`, so `fleet` can't change size here; `s` is used on line 60 (29)
     # help: do this after the last use of `s`
     fleet.append(Ship(1, [], []))
     return s
-frontTrail(fleet: mut List[Ship]) :=
+frontTrail(mut fleet: List[Ship]) :=
     s := fleet[0]
     # message at 5: looked-into: `s` still looks into `fleet`, so `fleet` can't change size here; `s` is used on line 64 (13)
     # help: do this after the last use of `s`

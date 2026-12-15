@@ -180,7 +180,7 @@ TEST(everyKindOfFunctionGivesBackAStructInput) {
     itself(self) := self
     over(self, other: Ship) := if self.fuel > other.fuel then self else other
 (a: Ship) * (b: Ship) := if len(a.points) > len(b.points) then a else b
-burn(ship: mut Ship, n: i64) :=
+burn(mut ship: Ship, n: i64) :=
     ship.fuel -= n
     ship.points.append(n)
     return ship
@@ -192,7 +192,7 @@ World := struct
     size: (f64, f64, f64, f64, f64)
     ships: List[Ship]
 larger(a: World, b: World) := if a.size[0] > b.size[0] then a else b
-grow(w: mut World) :=
+grow(mut w: World) :=
     w.size[0] = 9.0
     return 1.0
 added(size: (f64, f64, f64, f64, f64), n: f64) := size[0] + n

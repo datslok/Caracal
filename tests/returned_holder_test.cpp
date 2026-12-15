@@ -277,7 +277,7 @@ TEST(methodsOperatorsAndBlanksGiveBackHolders) {
         found := Ship(self.id)
         for p in self.points do found.points.append(2 * p)
         return found
-    taken(self: mut) -> Ship :=
+    taken(mut self) -> Ship :=
         old := Ship(0, [0])
         old, self = self, old
         return old

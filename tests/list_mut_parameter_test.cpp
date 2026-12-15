@@ -11,11 +11,11 @@ TEST(aFunctionChangesAList) {
     x: f64
     v: f64
 
-step(ps: mut List[Particle], dt: f64) :=
+step(mut ps: List[Particle], dt: f64) :=
     for p in mut ps do
         p.x += p.v * dt
 
-spawn(ps: mut List[Particle], x: f64) :=
+spawn(mut ps: List[Particle], x: f64) :=
     ps.append(Particle(x, 1))
 
 ps := [Particle(0, 2)]
@@ -30,13 +30,13 @@ print(ps)
 
 // Past the room it had, so its elements move, and down to nothing again.
 TEST(aListGrowsAndEmptiesInACall) {
-    CHECK_EQUAL(outputAtEveryLimit("listMutGrow", R"(fill(xs: mut List[i64], n: i64) -> i64 :=
+    CHECK_EQUAL(outputAtEveryLimit("listMutGrow", R"(fill(mut xs: List[i64], n: i64) -> i64 :=
     xs.reserve(2)
     for i in 1 .. n do
         xs.append(i)
     return len(xs)
 
-empty(xs: mut List[i64]) :=
+empty(mut xs: List[i64]) :=
     xs.clear()
     xs.shrinkToFit()
 
@@ -57,11 +57,11 @@ print(fill(xs, 2), xs)
 // With no type written, each type of list gets a copy of the function of its own; a list waiting for its type takes the
 // parameter's, or is settled as by any read.
 TEST(aChangedListsTypeIsFound) {
-    CHECK_EQUAL(outputAtEveryLimit("listMutTypes", R"(double(xs: mut) :=
+    CHECK_EQUAL(outputAtEveryLimit("listMutTypes", R"(double(mut xs) :=
     for x in mut xs do
         x *= 2
 
-add(xs: mut List[f64], x: f64) := xs.append(x)
+add(mut xs: List[f64], x: f64) := xs.append(x)
 
 whole := [1, 2]
 decimals := [0.5]
@@ -81,7 +81,7 @@ print(empty, written)
 
 // Handed on from one function to the next, and to itself.
 TEST(aChangedListIsHandedOn) {
-    CHECK_EQUAL(outputAtEveryLimit("listMutHandedOn", R"(countDown(xs: mut List[i64], n: i64) :=
+    CHECK_EQUAL(outputAtEveryLimit("listMutHandedOn", R"(countDown(mut xs: List[i64], n: i64) :=
     if n == 0 then
         return
     xs.append(n)
@@ -93,7 +93,7 @@ sum(xs: List[i64]) -> i64 :=
         total += x
     return total
 
-twice(xs: mut List[i64], n: i64) -> i64 :=
+twice(mut xs: List[i64], n: i64) -> i64 :=
     countDown(xs, n)
     countDown(xs, n)
     xs[0] = sum(xs)
@@ -108,7 +108,7 @@ print(twice(xs, 3), xs)
 
 // The rows a function puts in, replaces, trades and drops are the caller's grid's.
 TEST(aFunctionChangesRows) {
-    CHECK_EQUAL(outputAtEveryLimit("listMutRows", R"(change(grid: mut List[List[i64]], n: i64) :=
+    CHECK_EQUAL(outputAtEveryLimit("listMutRows", R"(change(mut grid: List[List[i64]], n: i64) :=
     row := [n, n + 1]
     grid.append(row)
     grid[0] = [n]
@@ -117,10 +117,10 @@ TEST(aFunctionChangesRows) {
     last2[0] = 0
     grid[0], grid[1] = grid[1], grid[0]
 
-drop(grid: mut List[List[i64]]) :=
+drop(mut grid: List[List[i64]]) :=
     grid.clear()
 
-grow(row: mut List[i64], n: i64) :=
+grow(mut row: List[i64], n: i64) :=
     for i in 1 .. n do
         row.append(i)
 
@@ -149,7 +149,7 @@ TEST(aFunctionChangesAPartThatIsAList) {
     points: List[f64]
     check len(points) < 9
 
-grow(xs: mut List[f64], x: f64) := xs.append(x)
+grow(mut xs: List[f64], x: f64) := xs.append(x)
 
 ship := Ship(1, [0.5])
 grow(ship.points, ship.points[0])
@@ -177,20 +177,20 @@ TEST(aChangedListBesideOthers) {
     d: i64 = 4
     e: i64 = 5
 
-both(xs: mut List[i64], ys: mut List[i64]) :=
+both(mut xs: List[i64], mut ys: List[i64]) :=
     for y in ys do
         xs.append(y)
     ys.clear()
 
-addAll(xs: mut List[i64], ys: List[i64]) :=
+addAll(mut xs: List[i64], ys: List[i64]) :=
     for y in ys do
         xs.append(y)
 
-repeat(wides: mut List[Wide], one: Wide, n: i64) :=
+repeat(mut wides: List[Wide], one: Wide, n: i64) :=
     for _ in 1 .. n do
         wides.append(one)
 
-swapFirst(xs: mut List[i64], n: mut i64) := xs[0], n = n, xs[0]
+swapFirst(mut xs: List[i64], mut n: i64) := xs[0], n = n, xs[0]
 
 xs := [1]
 ys := [2, 3]
@@ -226,7 +226,7 @@ TEST(aLineReadsBeforeAListGrows) {
     d: i64 = 4
     e: i64 = 5
 
-grow(xs: mut, n: i64) -> i64 :=
+grow(mut xs, n: i64) -> i64 :=
     for _ in 1 .. n do
         xs.append(xs[0])
     xs[0] = xs[last]
@@ -242,7 +242,7 @@ seen := mut wides[1]
 show(seen, grow(wides, 50))
 print(xs[0], grow(xs, 1))
 xs.append(grow(xs, 1))
-twice(xs: mut List[i64], n: i64) := xs.append(n)
+twice(mut xs: List[i64], n: i64) := xs.append(n)
 
 twice(xs, grow(xs, 1))
 print(len(xs), xs[last])
@@ -264,11 +264,11 @@ TEST(methodsAndDefaultsChangeLists) {
     CHECK_EQUAL(outputAtEveryLimit("listMutMethods", R"(Adder := struct
     amount: i64
 
-    put(self: mut, xs: mut List[i64]) :=
+    put(mut self, mut xs: List[i64]) :=
         xs.append(self.amount)
         self.amount += 1
 
-pad(xs: mut List[i64], n: i64 = 2, with: i64 = len(xs)) :=
+pad(mut xs: List[i64], n: i64 = 2, with: i64 = len(xs)) :=
     for _ in 1 .. n do
         xs.append(with)
 
@@ -300,21 +300,21 @@ TEST(aFunctionGivesANewList) {
     d: i64 = 4
     e: i64 = 5
 
-keepBig(xs: mut List[i64], least: i64) :=
+keepBig(mut xs: List[i64], least: i64) :=
     next := []
     for x in xs do
         if x >= least then
             next.append(x)
     xs = next
 
-cool(temps: mut List[f64], steps: i64) :=
+cool(mut temps: List[f64], steps: i64) :=
     for _ in 1 .. steps do
         next := []
         for t in temps do
             next.append(t / 2)
         temps = next
 
-reset(xs: mut List[i64], n: i64) -> i64 :=
+reset(mut xs: List[i64], n: i64) -> i64 :=
     if n == 0 then
         return len(xs)
     if n > 1 then
@@ -324,11 +324,11 @@ reset(xs: mut List[i64], n: i64) -> i64 :=
         xs.append(n)
     return len(xs)
 
-copied(xs: mut, ys) :=
+copied(mut xs, ys) :=
     xs = xs.copy()
     xs = ys.copy()
 
-first(wides: mut List[Wide]) -> i64 :=
+first(mut wides: List[Wide]) -> i64 :=
     wide := Wide(0)
     wide, wides = wides[last], [wides[0]]
     wides = [wide, wides[0]]
@@ -368,14 +368,14 @@ TEST(aFunctionGivesANewListToAPart) {
     points: List[i64]
     check len(points) < 9
 
-fill(xs: mut List[i64], n: i64) :=
+fill(mut xs: List[i64], n: i64) :=
     xs = [n, n]
 
-fillOn(xs: mut List[i64], n: i64) :=
+fillOn(mut xs: List[i64], n: i64) :=
     fill(xs, n)
     xs.append(n)
 
-turn(grid: mut List[List[i64]]) :=
+turn(mut grid: List[List[i64]]) :=
     turned := []
     for i in 0 .. 1 do
         row := []
@@ -406,18 +406,18 @@ Ship(id = 1, points = [4, 4, 4]) [Ship(id = 2, points = []), Ship(id = 3, points
 
 // `a, b = b, a`, also with a list of the function's own: the two exchange, nothing copied or freed.
 TEST(aFunctionTradesLists) {
-    CHECK_EQUAL(outputAtEveryLimit("listMutTrade", R"(trade(a: mut List[i64], b: mut List[i64]) :=
+    CHECK_EQUAL(outputAtEveryLimit("listMutTrade", R"(trade(mut a: List[i64], mut b: List[i64]) :=
     a, b = b, a
 
-flush(batch: mut List[i64], log: mut List[List[i64]]) :=
+flush(mut batch: List[i64], mut log: List[List[i64]]) :=
     full: List[i64] = []
     full, batch = batch, full
     log.append(full)
 
-rowFor(batch: mut List[i64], log: mut List[List[i64]]) :=
+rowFor(mut batch: List[i64], mut log: List[List[i64]]) :=
     batch, log[0] = log[0], batch
 
-both(a: mut List[i64], b: mut List[i64]) :=
+both(mut a: List[i64], mut b: List[i64]) :=
     a, b = [len(b)], [len(a)]
 
 a := [1]
@@ -444,11 +444,11 @@ print(a, b, log)
 
 // `log.append(batch)` then `batch = []`: the caller's list moves away, and the caller has a new one on every way out.
 TEST(aFunctionMovesTheListOutAndRefillsIt) {
-    CHECK_EQUAL(outputAtEveryLimit("listMutMoveOut", R"(flush(batch: mut List[i64], log: mut List[List[i64]]) :=
+    CHECK_EQUAL(outputAtEveryLimit("listMutMoveOut", R"(flush(mut batch: List[i64], mut log: List[List[i64]]) :=
     log.append(batch)
     batch = []
 
-early(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
+early(mut batch: List[i64], mut log: List[List[i64]], n: i64) -> i64 :=
     if n == 0 then
         return len(batch)
     taken := batch
@@ -463,10 +463,10 @@ early(batch: mut List[i64], log: mut List[List[i64]], n: i64) -> i64 :=
     log.append(taken)
     return n
 
-rotate(a: mut List[i64], b: mut List[i64], c: mut List[i64]) :=
+rotate(mut a: List[i64], mut b: List[i64], mut c: List[i64]) :=
     a, b, c = b, c, a
 
-longer(a: mut List[i64], b: mut List[i64], log: mut List[List[i64]]) :=
+longer(mut a: List[i64], mut b: List[i64], mut log: List[List[i64]]) :=
     log.append(if len(a) > len(b) then a else b)
     a = [0]
     b = [0, 0]

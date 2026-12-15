@@ -7,7 +7,7 @@ Ball := struct
 apply(f, x) := f(x)
 at(f: f64 -> f64, x: f64) := f(x)
 both(f: (f64, f64) -> f64) := f(1, 2)
-bump(x: mut i64) := x += 1
+bump(mut x: i64) := x += 1
 positive(x) := x > 0
 show(x) := print(x)
 scaled(x, k = 2) := k * x

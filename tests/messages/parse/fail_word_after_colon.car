@@ -1,0 +1,43 @@
+# `mut` and `keep` after a parameter's colon, where they went before Dec 15 2026: told with the fix, and read as if
+# written before the name (docs/design/parameters.md).
+# message at 10: misplaced-mut: `mut` goes before the parameter's name (3)
+# help: move it before `x`
+# fix sure: 7 (0) "mut ", 10 (4) ""
+first(x: mut f64) := x += 1  # old form
+# message at 11: misplaced-mut: `mut` goes before the parameter's name (3)
+# help: move it before `x`
+# fix sure: 8 (0) "mut ", 9 (5) ""
+second(x: mut, y) := x += y  # old form
+# message at 19: misplaced-keep: `keep` goes before the parameter's name (4)
+# help: move it before `xs`
+# fix sure: 15 (0) "keep ", 19 (5) ""
+third(n: i64, xs: keep List[f64]) := len(xs)  # old form
+# message at 12: misplaced-keep: `keep` goes before the parameter's name (4)
+# help: move it before `xs`
+# fix sure: 8 (0) "keep ", 10 (6) ""
+fourth(xs: keep) := len(xs)  # old form
+# The default is a mistake of its own.
+# message at 10: misplaced-mut: `mut` goes before the parameter's name (3)
+# help: move it before `x`
+# fix sure: 7 (0) "mut ", 10 (4) ""
+# message at 18: mut-with-default: `x` is `mut`, so it can't have a default: the function changes the caller's variable (1)
+fifth(x: mut f64 = 1.0) := x += 1  # old form
+Ball := struct
+    speed: f64
+    # message at 16: misplaced-mut: `mut` goes before the parameter's name (3)
+    # help: move it before `self`
+    # fix sure: 10 (0) "mut ", 14 (5) ""
+    stop(self: mut) := self.speed = 0  # old form
+# Said twice, the second is one too many.
+# message at 14: misplaced-mut: `x` already says `mut` (3)
+# help: take out the `mut`
+# fix sure: 14 (4) ""
+sixth(mut x: mut f64) := x += 1  # old form
+# Both words: what is kept is the function's own, so it needs no `mut`.
+seventh(keep xs: mut List[f64]) := xs.append(1.0)  # old form
+eighth(xs: keep mut List[f64]) := xs.append(1.0)  # old form
+ninth(mut keep xs: List[f64]) := xs.append(1.0)
+tenth(keep mut xs) := xs.append(1.0)
+Takes := interface
+    take(self, keep xs: List[f64])
+    give(self, mut xs: List[f64])

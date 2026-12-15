@@ -219,7 +219,7 @@ TEST(methodsOperatorsAndBlanksGiveBackLists) {
         found := []
         for p in self.points do found.append(2 * p)
         return found
-    taken(self: mut) -> List[i64] :=
+    taken(mut self) -> List[i64] :=
         old := [0]
         old, self.points = self.points, old
         return old

@@ -68,7 +68,7 @@ TEST(aListIsFreedRightAfterItsLastUse) {
 
 // A struct read from a list may be its place there, so the list outlives what uses it; a number read from it is out.
 TEST(aListIsFreedAfterItsElementIsUsed) {
-    const std::string ball = "Ball := struct\n    x: f64\n    grow(self: mut) := self.x += 1\nsize(b: Ball) := b.x\n";
+    const std::string ball = "Ball := struct\n    x: f64\n    grow(mut self) := self.x += 1\nsize(b: Ball) := b.x\n";
     CHECK_EQUAL(frees(ball + "bs := [Ball(1)]\nprint(size(bs[0]))\nprint(7)\n"), (Lines{"7: call f64 size %6 | L0"}));
     CHECK_EQUAL(frees(ball + "bs := [Ball(1)]\nbs[0].grow()\nprint(7)\n"), (Lines{"9: call Ball.grow %8 | L0"}));
     CHECK_EQUAL(frees(ball + "bs := [Ball(1)]\nprint(bs[0].x)\nprint(7)\n"), (Lines{"7: tuplePart f64 %6[0] | L0"}));

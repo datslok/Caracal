@@ -20,11 +20,11 @@ Particle := struct
     mass: f64
     alive: bool = true
     kind: u8 = 3
-    move(self: mut, step: Vec2) -> f64 :=
+    move(mut self, step: Vec2) -> f64 :=
         self.position.x += step.x
         self.position.y += step.y
         return self.position.x
-    take(self: mut, other: Particle) :=
+    take(mut self, other: Particle) :=
         self.mass = 0
         self.mass += other.mass
         self.position = other.position
@@ -32,7 +32,7 @@ Particle := struct
 at(x: f64, mass: f64) := Particle(Vec2(x, 0), mass)
 weight(p: Particle) -> f64 := p.mass * 10
 both(p: Particle, moved: f64) -> f64 := p.position.x * 100 + moved
-double(value: mut f64) := value *= 2
+double(mut value: f64) := value *= 2
 
 )";
 

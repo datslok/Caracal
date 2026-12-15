@@ -106,7 +106,7 @@ ClowderOS speaks Linux's system calls to the letter, so a Caracal program built 
 **Rule (the user's): the same Caracal function can run on the CPU or the GPU, as a goal for a later phase, kept only if it works well.**
 
 ```
-moveAll(particles: mut, dt) :=
+moveAll(mut particles, dt) :=
     for p in mut particles do
         p.position += p.velocity * dt
 

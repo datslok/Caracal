@@ -5,7 +5,7 @@ HasArea := interface
 
 HasSize := interface
     size: f64
-    grow(self: mut, by_: f64)
+    grow(mut self, by_: f64)
 
 Adds := interface
     (a: ThisType) + (b: ThisType) -> ThisType
@@ -121,7 +121,7 @@ condition(a: Numeric) :=
 needsSize(x: HasSize) := x.size
 # message at 37: doesnt-implement: a HasArea doesn't implement `HasSize`: it has no field `size`, and it has no `grow` (5)
 # help: `HasSize` asks for `size: f64`
-# help: `HasSize` asks for `grow(self: mut, by_: f64)`
+# help: `HasSize` asks for `grow(mut self, by_: f64)`
 passes(shape: HasArea) := needsSize(shape)
 passesSame(shape: HasArea) := describe(shape)
 Compares := interface
@@ -133,10 +133,10 @@ passesEqual(shape: HasArea) := needsEqual(shape)
 passesNumber(x: Numeric) := needsEqual((x, 1))
 # message at 35: not-asked-for: each type names `grow`'s parameters itself, so this can't be given by name (3)
 # help: take out `by_ =`
-noNames(x: mut HasSize) := x.grow(by_ = 1.0)
+noNames(mut x: HasSize) := x.grow(by_ = 1.0)
 # message at 22: parameter-cant-change: `grow` changes `x`, a parameter, which can't change (1)
 # help: copy it into a variable first, such as `remaining := x`
-# help: to change the caller's own, write `x: mut HasSize`
+# help: to change the caller's own, write `mut x: HasSize`
 # fix maybe: 10 (0) "mut "
 noMut(x: HasSize) := x.grow(1)
 

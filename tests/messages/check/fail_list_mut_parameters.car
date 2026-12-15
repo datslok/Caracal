@@ -2,9 +2,9 @@
 Ship := struct
     fuel: i64
 
-    refuel(self: mut, n: i64) := self.fuel += n
+    refuel(mut self, n: i64) := self.fuel += n
 
-grow(xs: mut List[i64]) -> i64 :=
+grow(mut xs: List[i64]) -> i64 :=
     xs.append(1)
     return len(xs)
 
@@ -26,7 +26,7 @@ for x in mut xs do
         # help: call `grow` after the loop
         grow(xs)
 
-widen(rows: mut List[List[i64]]) -> i64 :=
+widen(mut rows: List[List[i64]]) -> i64 :=
     rows.append([1])
     return len(rows)
 
@@ -41,17 +41,17 @@ for x in grid[0] do
 row := grid[0]
 
 # One call, two names for one list.
-both(a: mut List[i64], b: mut List[i64]) := a.append(b[0])
+both(mut a: List[i64], mut b: List[i64]) := a.append(b[0])
 
-addAll(a: mut List[i64], b: List[i64]) := a.append(b[0])
+addAll(mut a: List[i64], b: List[i64]) := a.append(b[0])
 
-addRow(rows: mut List[List[i64]], row: List[i64]) := rows.append(row.copy())
+addRow(mut rows: List[List[i64]], row: List[i64]) := rows.append(row.copy())
 
-setRow(row: mut List[i64], rows: List[List[i64]]) := row.append(len(rows))
+setRow(mut row: List[i64], rows: List[List[i64]]) := row.append(len(rows))
 
-changeRow(rows: mut List[List[i64]], row: mut List[i64]) := row.append(len(rows))
+changeRow(mut rows: List[List[i64]], mut row: List[i64]) := row.append(len(rows))
 
-setOne(row: mut List[i64], n: mut i64) := n = len(row)
+setOne(mut row: List[i64], mut n: i64) := n = len(row)
 
 # message at 10: mut-overlap: `both` changes both `a` and `b`, but here both are `xs` (2)
 both(xs, xs)
@@ -89,7 +89,7 @@ addAll(grid[i], grid[i])
 # Read earlier on the line, and then changed.
 show(a: List[i64], n: i64) := print(a, n)
 
-addTo(n: mut i64, m: i64) := n += m
+addTo(mut n: i64, m: i64) := n += m
 
 # message at 15: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
 # help: for the changed list, make the change on a line of its own first
@@ -132,7 +132,7 @@ seen := mut grid[0]
 # help: make the change on a line of its own first
 seen.append(widen(grid))
 ships := [Ship(1)]
-launch(all: mut List[Ship]) -> i64 :=
+launch(mut all: List[Ship]) -> i64 :=
     all.append(Ship(2))
     return len(all)
 
@@ -173,7 +173,7 @@ for line in grid do
 
 # message at 28: parameter-cant-change: `grow` changes `a`, a parameter, which can't change (1)
 # help: copy it into a variable first, such as `remaining := a.copy()`
-# help: to change the caller's own, write `a: mut List[i64]`
+# help: to change the caller's own, write `mut a: List[i64]`
 # fix maybe: 9 (0) "mut "
 only(a: List[i64]) := grow(a)
 
@@ -183,13 +183,13 @@ apply(f: List[i64] -> i64, a: List[i64]) := f(a)
 apply(grow, xs)
 
 # A new list for the caller, `a = [1]`, is fine, but not while a loop runs over the old one.
-replace(a: mut List[i64]) :=
+replace(mut a: List[i64]) :=
     for x in a do
         # message at 9: looked-into: `a` can't be replaced while the loop on line 107 runs over it (1)
         # help: keep the new list in a variable of its own, and replace it after the loop
         a = [x]
 
-misfit(a: mut List[i64]) :=
+misfit(mut a: List[i64]) :=
     # message at 9: mismatched-types: `a` is a List[i64], but this is a list of decimals (5)
     a = [0.5]
     # message at 9: mismatched-types: `a` is a List[i64], but this is a whole number (1)

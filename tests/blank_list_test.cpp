@@ -88,15 +88,15 @@ true 1.0
 }
 
 TEST(blankListChangedByTheFunction) {
-    CHECK_EQUAL(outputAtEveryLimit("blankListChanged", R"(addTwice[T](xs: mut List[T], x: T) :=
+    CHECK_EQUAL(outputAtEveryLimit("blankListChanged", R"(addTwice[T](mut xs: List[T], x: T) :=
     xs.append(x)
     xs.append(x)
 
-turn[T](xs: mut List[T]) :=
+turn[T](mut xs: List[T]) :=
     for i in 0 ..< len(xs) // 2 do
         xs[i], xs[last - i] = xs[last - i], xs[i]
 
-restart[T](xs: mut List[T], x: T) :=
+restart[T](mut xs: List[T], x: T) :=
     old := xs
     xs = [x]
     print(old)
@@ -122,10 +122,10 @@ print(grid)
 
 // A list waiting for its type takes the one the call gives `T`; with nothing else to go on, it is read as it is.
 TEST(blankListSettlesAWaitingList) {
-    CHECK_EQUAL(outputAtEveryLimit("blankListWaiting", R"(add[T](xs: mut List[T], x: T) := xs.append(x)
+    CHECK_EQUAL(outputAtEveryLimit("blankListWaiting", R"(add[T](mut xs: List[T], x: T) := xs.append(x)
 size[T](xs: List[T]) := len(xs)
 both[T](xs: List[T], ys: List[T]) := (xs[0], ys[0])
-addRow[T](rows: mut List[List[T]], x: T) := rows.append([x])
+addRow[T](mut rows: List[List[T]], x: T) := rows.append([x])
 
 results := []
 add(results, 1.5)
@@ -189,7 +189,7 @@ TEST(blankListHandedOn) {
     first: T
     second: T
 
-    give(self, xs: mut List[T]) :=
+    give(self, mut xs: List[T]) :=
         xs.append(self.first)
         xs.append(self.second)
 
@@ -221,7 +221,7 @@ TEST(blankListBesideADefault) {
     writtenWhole -> ThisType
     (a: ThisType) + (b: ThisType) -> ThisType
 
-fill[T: Whole](xs: mut List[T], value: T = 0) := xs.append(value)
+fill[T: Whole](mut xs: List[T], value: T = 0) := xs.append(value)
 sumFrom[T: Whole](xs: List[T], start: T = 1) -> T :=
     added := start
     for x in xs do
@@ -243,9 +243,9 @@ print(waits)
 
 // What a call may do with any list: trade two, change each element, take what an `if` picks.
 TEST(blankListTradedPickedAndLoopedOver) {
-    CHECK_EQUAL(outputAtEveryLimit("blankListTraded", R"(trade[T](a: mut List[T], b: mut List[T]) :=
+    CHECK_EQUAL(outputAtEveryLimit("blankListTraded", R"(trade[T](mut a: List[T], mut b: List[T]) :=
     a, b = b, a
-each[T](xs: mut List[T], f: T -> T) :=
+each[T](mut xs: List[T], f: T -> T) :=
     for x in mut xs do
         x = f(x)
 show[T](xs: List[T], x: T) := print(xs, x)

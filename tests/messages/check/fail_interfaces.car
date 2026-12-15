@@ -3,7 +3,7 @@ HasArea := interface
     area(self) -> f64
 
 Moves := interface
-    move(self: mut, d: f64)
+    move(mut self, d: f64)
     place(self) -> f64
 
 Adds := interface
@@ -42,18 +42,18 @@ Whole := struct
 
 Several := struct
     # message at 16: doesnt-implement: `Several` implements `Moves`, but its `move` takes an i64 for `d`, not an f64, and its `place` takes 1 argument, not 0 (5)
-    # help: `Moves` asks for `move(self: mut, d: f64)`
+    # help: `Moves` asks for `move(mut self, d: f64)`
     # help: `Moves` asks for `place(self) -> f64`
     # message at 23: doesnt-implement: `Several` implements `Adds`, but `+` isn't defined for a Several and a Several (4)
     # help: `Adds` asks for `(a: ThisType) + (b: ThisType) -> ThisType`
     implements Moves, Adds
     x: f64
     move(self, d: i64) := print(d)
-    place(self: mut, more: f64) := self.x = more
+    place(mut self, more: f64) := self.x = more
 
 Changes := struct
     x: f64
-    area(self: mut) -> f64 :=
+    area(mut self) -> f64 :=
         self.x += 1
         return self.x
 
@@ -143,7 +143,7 @@ HasX := interface
     x: f64
 # message at 22: parameter-cant-change: `shape` is a parameter, which can't change (7)
 # help: copy it into a variable first, such as `remaining := shape`
-# help: to change the caller's own, write `shape: mut HasX`
+# help: to change the caller's own, write `mut shape: HasX`
 # fix maybe: 13 (0) "mut "
 grow(shape: HasX) := shape.x = 1.0
 grow(Twice(1))
@@ -203,7 +203,7 @@ Round := struct
 show(Round(1))
 
 # Of two wrong arguments, each is told.
-two(a: HasArea, b: mut HasArea) := print(a.area())
+two(a: HasArea, mut b: HasArea) := print(a.area())
 # message at 5: doesnt-implement: an i64 doesn't implement `HasArea`: it has no `area` (1)
 # help: `HasArea` asks for `area(self) -> f64`
 # message at 8: doesnt-implement: an i64 doesn't implement `HasArea`: it has no `area` (1)

@@ -4,7 +4,7 @@ Span := struct
     high: f64
     check low <= high
 
-both(a: mut f64, b: mut f64) := a, b = b, a
+both(mut a: f64, mut b: f64) := a, b = b, a
 grid := [[1.5], [2.5]]
 xs := [1.5]
 span := Span(1, 2)

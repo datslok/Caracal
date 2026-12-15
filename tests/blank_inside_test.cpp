@@ -86,12 +86,12 @@ print(named(Pair(true, true), 4), swapped(swapped(Pair(Pair(1, 2), Pair(3, 4))))
 
 // With `mut`, defaults, methods, calls of itself, functions given back and generic functions calling each other.
 TEST(blankInsideATypeWorksWithTheRest) {
-    const ProgramRun run = buildAndRun("blankInsideRest", structs + R"(flip(p: mut Pair) :=
+    const ProgramRun run = buildAndRun("blankInsideRest", structs + R"(flip(mut p: Pair) :=
     old := p.first
     p.first = p.second
     p.second = old
-fill[T](t: mut (T, T), x: T) := t = (x, x)
-set[T](p: mut Pair[T], x: T) := p.first = x
+fill[T](mut t: (T, T), x: T) := t = (x, x)
+set[T](mut p: Pair[T], x: T) := p.first = x
 scaled[T: Adds](p: Pair[T], times: i64 = 2) -> T :=
     if times <= 1 then return p.first
     return p.first + scaled(p, times - 1)

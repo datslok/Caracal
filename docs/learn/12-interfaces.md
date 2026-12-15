@@ -81,7 +81,7 @@ Bird := struct
     position: Vec2
     flaps: i64
 
-moveHome(thing: mut HasPosition) := thing.position = Vec2(0, 0)
+moveHome(mut thing: HasPosition) := thing.position = Vec2(0, 0)
 
 ball := Ball(Vec2(3, 4), 0.5)
 bird := Bird(Vec2(10, 7), 2)

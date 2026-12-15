@@ -5,8 +5,8 @@ Mesh := struct
     points: List[f64]
 World := struct
     meshes: List[Mesh] = []
-addMesh(world: mut World, mesh: keep Mesh) := world.meshes.append(mesh)
-twice(world: mut World, mesh: keep Mesh) :=
+addMesh(mut world: World, keep mesh: Mesh) := world.meshes.append(mesh)
+twice(mut world: World, keep mesh: Mesh) :=
     world.meshes.append(mesh)
     # message at 11: used-after-move: `mesh` was moved into `world.meshes` on line 10, so it can't be used any more (4)
     # help: to keep both, copy it on line 10: `mesh.copy()`

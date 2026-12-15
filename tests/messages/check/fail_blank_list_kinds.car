@@ -5,7 +5,7 @@ Adds := interface
 Stack[T] := struct
     items: List[T] = []
 
-    push(self: mut, x: T) := self.items.append(x)
+    push(mut self, x: T) := self.items.append(x)
     total(self) -> T where T: Adds := self.items[0] + self.items[last]
 
 Queue[T] := struct
