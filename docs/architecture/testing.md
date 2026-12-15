@@ -31,6 +31,7 @@ file: src/check/clamp.cpp
 tests: clamp
 
 == the ends swapped
+expect: clamp(15, 0, 10) gives 0, not 10
 --- old
     return low;
 --- new
@@ -38,6 +39,7 @@ tests: clamp
 ```
 
 - **`file:` and `tests:`** above the first plant count for all; a plant may give its own under its `==` line. `tests:` is words for `tests.exe`, or Python test files (`tools/test_plant.py`), for which nothing is built.
+- **Each plant says what should change, `expect:`,** under its own `==` line, never above the first; a plant without one is refused, and the line is printed under its verdict. A plant nothing the tests print rests on looks missed, three times by Dec 15 2026 (the user's choice that day, [MISTAKES.md](../MISTAKES.md)).
 - **The old code is whole lines, found exactly once;** checked for every plant before anything is built.
 - **Only a failing test is a catch,** a timeout too. `MISSED`, `BUILD FAILED` and `CRASHED` (an exit with no failed test, mostly a plant that changed a type) fail the run.
 - **The tests must pass unplanted first,** each set of words by itself: a word matching no test fails its run, which would look like a catch.

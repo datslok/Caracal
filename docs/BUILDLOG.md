@@ -78,3 +78,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Already worked from `keep-stored`: a kept parameter is a variable of the function's own, so giving it back hands it to the caller as any new list is. Eight small programs showed it, typed and worked out, in a loop, by recursion, a part of a kept struct, and beside an input, where the result is a look at that input.
 - One gap: `-> look` with kept inputs alone was accepted. Now "nothing to look at": `holds` keeps `xs`, so it gives back its own.
 - Planted bugs caught: 4 of 5. Missed: taking out the kept list's `noteListMade`, which the run test doesn't rest on; replaced by one not moving the argument in at the call, caught.
+
+### `plant-expect` (Dec 15 2026)
+
+- A mistake at 3: a planted bug that changed nothing the tests print, so it looked missed. The user chose a check over a skill line: each plant's own `expect:` says what should change, or `tools/plant.py` refuses it before building.
+- Never a default above the first plant: one line for all would say nothing about each.
+- Printed under each verdict, so a missed plant shows what was wrongly expected.
+- Planted bugs caught: 3 of 3, each as its `expect:` said.
