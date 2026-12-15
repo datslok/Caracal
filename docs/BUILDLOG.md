@@ -72,3 +72,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `self: keep` was told twice, once on the first line and once where the body kept `self`; now once.
 - Moves are only told in a file with no other mistakes, so their message tests went in a file of their own.
 - Planted bugs caught: 4 of 4. Three run tests, two message files.
+
+### `keep-given-back` (Dec 15 2026)
+
+- Already worked from `keep-stored`: a kept parameter is a variable of the function's own, so giving it back hands it to the caller as any new list is. Eight small programs showed it, typed and worked out, in a loop, by recursion, a part of a kept struct, and beside an input, where the result is a look at that input.
+- One gap: `-> look` with kept inputs alone was accepted. Now "nothing to look at": `holds` keeps `xs`, so it gives back its own.
+- Planted bugs caught: 4 of 5. Missed: taking out the kept list's `noteListMade`, which the run test doesn't rest on; replaced by one not moving the argument in at the call, caught.

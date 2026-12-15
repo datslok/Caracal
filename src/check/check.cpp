@@ -754,6 +754,24 @@ void giveStructBlanks(Context& context, FunctionInfo& info) {
     info.methodOf = context.kindOf(structure, std::move(placeholders));
 }
 
+// Why a written `look` has nothing to look at: the type is small, or no input but a kept one could hold it.
+std::string nothingToLookAt(const Context& context, const FunctionInfo& info, const std::string& type, bool isSmall,
+                            const std::vector<std::string>& keptNames) {
+    if (isSmall) {
+        return std::format("there is nothing to look at: `{}` is small, so it is copied", type);
+    }
+    if (keptNames.empty()) {
+        return std::format("there is nothing to look at: `{}` is given no `{}`, so it gives a new one",
+                           context.nameOf(info), type);
+    }
+    std::string kept;
+    for (std::size_t index = 0; index < keptNames.size(); ++index) {
+        kept += (index == 0 ? "" : index + 1 == keptNames.size() ? " and " : ", ") + keptNames[index];
+    }
+    return std::format("there is nothing to look at: `{}` keeps {}, so it gives back its own", context.nameOf(info),
+                       kept);
+}
+
 // `-> look f64`, or a look where no input holds one. With a blank, or a type left out, a call decides it; in an
 // interface's line, what fits it, as a `ThisType` may hold anything.
 void checkWrittenLook(Context& context, FunctionInfo& info) {
@@ -766,9 +784,16 @@ void checkWrittenLook(Context& context, FunctionInfo& info) {
     const Type returned = *info.writtenReturnType;
     const std::string type = context.program.types.name(returned, context.names,
                                                         static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+    // A kept parameter is the function's own, so given back it is the caller's own too: nothing to look at.
     std::vector<Type> given;
-    for (const std::optional<Type>& parameter : info.parameterTypes) {
-        given.push_back(*parameter);
+    std::vector<std::string> keptNames;
+    for (std::size_t index = 0; index < info.parameterTypes.size(); ++index) {
+        const Type parameter = *info.parameterTypes[index];
+        if (index >= info.parameterKeeps.size() || !info.parameterKeeps[index]) {
+            given.push_back(parameter);
+        } else if (!context.looksAllowed({parameter}, returned).empty()) {
+            keptNames.push_back(std::format("`{}`", context.names.text(info.parameterNames[index])));
+        }
     }
     const bool isSmall = !context.program.types.holdsList(returned);
     const bool isOfThisType = context.withThisType(returned, Type::boolean) != returned;
@@ -780,9 +805,7 @@ void checkWrittenLook(Context& context, FunctionInfo& info) {
     }
     info.returnsLook = false;
     context.report(diagnostics::Kind::misplacedLook, info.returnTypeSpan,
-                   isSmall ? std::format("there is nothing to look at: `{}` is small, so it is copied", type)
-                           : std::format("there is nothing to look at: `{}` is given no `{}`, so it gives a new one",
-                                         context.nameOf(info), type),
+                   nothingToLookAt(context, info, type, isSmall, keptNames),
                    {{.text = std::format("write `-> {}`", type)}});
 }
 
