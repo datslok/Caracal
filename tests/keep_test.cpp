@@ -163,8 +163,8 @@ halvings(keep x: f64) -> i64 :=
         x /= 2
         n += 1
     return n
-moved(keep p: Point, keep by: f64 = 2.0) -> Point :=
-    p.x += by
+moved(keep p: Point, keep step: f64 = 2.0) -> Point :=
+    p.x += step
     return p
 untyped(keep x) :=
     x += 1
@@ -181,7 +181,7 @@ kept(mut ps: List[Point], keep p: Point) :=
 speed := 10.0
 print(halvings(speed), speed)
 p := Point(1.5, 2.5)
-print(moved(p), moved(p, 3.0), moved(by = 4.0, p = p), p)
+print(moved(p), moved(p, 3.0), moved(step = 4.0, p = p), p)
 n := 3
 print(untyped(n), n)
 both(speed, speed)

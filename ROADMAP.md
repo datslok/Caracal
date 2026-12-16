@@ -650,9 +650,9 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] The two places, beside all the others; a function giving back either of two, a new line
                 - [x] Last session's bug planted, and caught
             - [x] Decided: `keep` on a small value is allowed, and copies it (parameters.md)
-            - [ ] Built: `keep-small-values`
-                - [ ] Tests: parameters, interfaces, functions' types, a struct gaining a list
-                - [ ] The checker: `keep` taken on any type; one keeping a small value fits where it is lent
+            - [x] Built: `keep-small-values`
+                - [x] Tests: parameters, interfaces, functions' types, a struct gaining a list
+                - [x] The checker: `keep` taken on any type; one keeping a small value fits where it is lent
             - [ ] Decide: `keep self` on a method
             - [ ] Decide: `mut` in a function's type, `f: mut List[f64] -> i64`; refused until then
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step

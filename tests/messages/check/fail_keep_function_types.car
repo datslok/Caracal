@@ -70,6 +70,13 @@ lookedAt(f: keep List[f64] -> i64) -> i64 :=
     # fix maybe: 20 (0) ".copy()"
     return f(points)
 
+# A number kept is copied, so only the list is named.
+both(keep xs: List[f64], keep n: i64) -> i64 := len(xs) + n
+lentTwo(f: (List[f64], i64) -> i64) -> i64 := f([1.5], 2)
+# message at 15: wrong-argument-type: `f` is a function (List[f64], i64) -> i64, but `both` keeps `xs`, which is only lent to it (4)
+# help: to hand it over, write `f: (keep List[f64], i64) -> i64`
+print(lentTwo(both))
+
 # Nothing to look at.
 # message at 34: misplaced-look: there is nothing to look at: `f` keeps the `List[f64]`, so it gives back its own (4)
 # help: take out the `look`

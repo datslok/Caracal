@@ -360,12 +360,6 @@ TypeRead typeAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot
     }
 }
 
-// `keep` on a value copied anyway.
-void reportSmallKept(Context& context, lex::TokenIndex word, Type type) {
-    context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(word),
-                        std::format("`keep` on {}, a small value, isn't decided yet", context.describe(type)));
-}
-
 // `(f64, i64) -> f64`, a function's type in a first line: its inputs, brackets round several, and what it gives.
 TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typeRoot) {
     const std::uint32_t inputsRoot = shape.subtreeBegin(typeRoot - 1) - 1;
@@ -400,12 +394,8 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
         } else {
             const lex::TokenIndex before = {.value = context.node(shape.subtreeBegin(root)).token.value - 1};
             const bool saysKeep = context.tokens.tokens[before].kind() == lex::TokenKind::keepKeyword;
-            const bool isSmall = !context.mayHoldLists(*type);
-            if (saysKeep && isSmall) {
-                reportSmallKept(context, before, *type);
-            }
             built.parts.push_back(*type);
-            built.keeps.push_back(saysKeep && !isSmall);
+            built.keeps.push_back(saysKeep);
         }
     }
     if (broken) {
@@ -630,9 +620,9 @@ std::optional<lex::TokenIndex> wordOf(const Context& context, lex::TokenIndex na
     return std::nullopt;
 }
 
-// Whether the parameter at `token` says `keep`, as in `keep x: List[f64]` (docs/design/parameters.md). What isn't
-// built or decided yet is told: a method keeping `self`, and `keep` on a small value, which is copied anyway.
-bool keepWritten(Context& context, FunctionInfo& info, lex::TokenIndex token, std::optional<Type> type) {
+// Whether the parameter at `token` says `keep`, as in `keep x: List[f64]`, on any type: a small value is copied (the
+// user's choice, docs/design/parameters.md). A method keeping `self` isn't built yet, and told.
+bool keepWritten(Context& context, FunctionInfo& info, lex::TokenIndex token) {
     const std::optional<lex::TokenIndex> word = wordOf(context, token, lex::TokenKind::keepKeyword);
     if (!word) {
         return false;
@@ -640,12 +630,6 @@ bool keepWritten(Context& context, FunctionInfo& info, lex::TokenIndex token, st
     if (info.methodOf && context.textOf(context.spanOf(token)) == "self") {
         info.selfKeepRefused =
             context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(*word), "`keep self` isn't built yet");
-        return false;
-    }
-    // A `ThisType` may be any type: one holding a list is handed over, a small one copied, as for a `T`.
-    const bool isOfThisType = type && context.withThisType(*type, Type::boolean) != *type;
-    if (type && !isBroken(*type) && !isOfThisType && !context.program.types.holdsList(*type)) {
-        reportSmallKept(context, *word, *type);
         return false;
     }
     return true;
@@ -698,7 +682,7 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
         defaultNodes = parse::NodeRange{.begin = shape.subtreeBegin(node - 1), .end = node};
     }
     context.anyMut = context.anyMut || isMut;
-    const bool isKept = keepWritten(context, info, token, type);
+    const bool isKept = keepWritten(context, info, token);
     if (info.builds && context.tokens.tokens[{.value = token.value - 1}].kind() == lex::TokenKind::useKeyword) {
         readLender(context, info, type ? type : pattern, context.nodeSpan(nameNode));
     }
