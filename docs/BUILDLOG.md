@@ -286,3 +286,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The help for a function keeping a list and a number, `f: (keep List[f64], i64) -> i64`, names only the list.
 - Research: structs in LLVM moved from OWNERSHIP.md, over its budget, to STRUCTS_IN_LLVM.md, unchanged.
 - Planted bugs caught: 4 of 4.
+
+### `research-keep-self` (Dec 16 2026)
+
+- How Swift, Rust and Mojo let a method take its own value, for the decision on `keep self` (OWNERSHIP.md, section 1). Asked, not yet answered.
