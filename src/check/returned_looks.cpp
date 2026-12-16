@@ -159,6 +159,20 @@ std::vector<ListPlace> BodyChecker::looksGivenBy(std::uint32_t called, const std
     return places;
 }
 
+// `made()[0]`, read again from a nameless variable holding the whole list: an element stays in its list, so what may
+// be given back needs the list to last, not the element alone.
+program::InstructionId BodyChecker::readFromKept(program::InstructionId read) {
+    // A copy: what is emitted moves the instructions.
+    program::Instruction step = body().instructions[read];
+    if (step.op != Op::listElement && step.op != Op::tuplePart) {
+        const program::LocalId local = addLocal({}, step.type, LocalRole::variable);
+        emit({.op = Op::writeLocal, .first = local.value, .second = read.value});
+        return emit({.op = Op::readLocal, .type = step.type, .first = local.value});
+    }
+    step.first = readFromKept({.value = step.first}).value;
+    return emit(step);
+}
+
 // A new list given to a function that may give it back gets a variable, as it must last as long as the result.
 void BodyChecker::keepForResult(const std::vector<ListPlace>& given, bool isOpen, const std::vector<Type>& types,
                                 std::vector<Operand>& passed) {
@@ -166,6 +180,10 @@ void BodyChecker::keepForResult(const std::vector<ListPlace>& given, bool isOpen
         Operand& argument = passed[index];
         const bool mayBe = isOpen || std::ranges::contains(given, index, &ListPlace::variable);
         if (!mayBe || !context.mayHoldLists(types[index]) || placeOfList(argument)) {
+            continue;
+        }
+        if (elementPlace(argument)) {
+            argument = valueOperand(readFromKept({.value = argument.id}), argument.type, argument.span);
             continue;
         }
         const program::InstructionId made = own(argument, types[index], MovedInto::definition);

@@ -932,18 +932,20 @@ struct Context {
     std::string describeFunction(program::Type type) const;
     program::Type withSignature(program::Type function, program::Type signature);
     program::Type anyFunction(program::Type signature);
-    // Unnamed functions with other types put in, or inputs kept, by the definition each is made from, the types it uses
-    // and which of its parameters it keeps.
+    // Unnamed functions with other types put in, inputs kept or answer dropped, by the definition each is made from,
+    // the types it uses, which of its parameters it keeps, and whether its answer is dropped.
     struct UnnamedMade {
         std::uint32_t origin;
         std::vector<program::Type> types;
         std::vector<bool> keeps;
+        bool dropsAnswer;
 
         auto operator<=>(const UnnamedMade&) const = default;
     };
     std::map<UnnamedMade, program::Type> functionsMadeFrom = {};
     program::Type madeUnnamed(UnnamedMade wanted, program::Type signature);
     program::Type keepingAs(program::Type function, program::Type signature);
+    bool isGivenToDrop(std::uint32_t unnamed) const;
     bool isSameFunction(const program::BuiltType& from, const program::BuiltType& to) const;
     program::Type replacedInFunction(program::Type type, const std::vector<program::Type>& from,
                                      const std::vector<program::Type>& to);
@@ -1274,6 +1276,7 @@ private:
     Operand callAsked(const FunctionInfo& called, std::vector<Operand> passed, base::Span span);
     Operand lookAtGiven(const std::vector<ListPlace>& given, bool mayBeNew, program::InstructionId result,
                         program::Type type, const std::vector<Operand>& passed, base::Span span);
+    program::InstructionId readFromKept(program::InstructionId read);
     void keepForResult(const std::vector<ListPlace>& given, bool isOpen, const std::vector<program::Type>& types,
                        std::vector<Operand>& passed);
     Operand resultOf(std::uint32_t called, const std::vector<ListPlace>& given, program::InstructionId result,

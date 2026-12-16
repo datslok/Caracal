@@ -20,11 +20,11 @@ MOST_ROWS = 7
 HEADER_ENDS = {"if": " then", "elif": " then", "else": "", "for": " do", "while": " do"}
 
 
-# An expression or a statement in Python: `mut` dropped, an `if` line's `then` a `:`, and an unnamed function of two
-# inputs a lambda.
+# An expression or a statement in Python: `mut` dropped, an `if` line's `then` a `:`, and an unnamed function a lambda.
 def in_python(caracal):
     caracal = re.sub(r"^(\s*(?:el)?if .*?) then ", r"\1: ", caracal)
-    return re.sub(r"\((\w+), (\w+)\) => ", r"lambda \1, \2: ", caracal.replace("mut ", ""))
+    caracal = re.sub(r"\(((?:\w+, \w+)?)\) => ", r"lambda \1: ", caracal.replace("mut ", "")).replace("lambda :", "lambda:")
+    return re.sub(r"(\w+) => ", r"lambda \1: ", caracal)
 
 
 # One line in both languages, and the block under it. A kept line is cut only with its whole block.
@@ -200,6 +200,109 @@ class Maker:
                     self.put("return row")
             self.put("return [n]", kept=True)
 
+    # `-> nothing` written, or left out: an answer is then given, and dropped by what calls it.
+    def may_say_nothing(self, start):
+        return self.first_line(start, f"{start} -> nothing")
+
+    # Functions keeping the list they are given: changed and given back, emptied into another, or stored.
+    def put_keeping_functions(self):
+        with self.block("keepGrown(keep xs: List[i64], n: i64) -> List[i64] :=", "def keepGrown(xs, n):"):
+            with self.block("if n == 5"):
+                self.put("return [n]")
+            with self.block("if n % 3 == 1"):
+                self.put("own := xs")
+                self.put("own.append(n)")
+                self.put("return own")
+            self.put("grow(xs, n)")
+            self.put("print(xs)")
+            self.put("return xs", kept=True)
+        with self.block("keepStored(keep xs: List[i64], n: i64) -> List[List[i64]] :=", "def keepStored(xs, n):"):
+            with self.block("if n % 2 == 0"):
+                self.put("return [[n]]")
+            self.put("rows := [[n]]")
+            self.put("rows.append(xs)")
+            self.put("print(rows)")
+            self.put("return rows", kept=True)
+
+    # Functions taking one that gives nothing, for every row, once, n times, or handing a list over; and functions of
+    # one line whose call gives an answer.
+    def put_dropping_functions(self):
+        with self.block(self.may_say_nothing("forEach(rows: List[List[i64]], act: List[i64] -> nothing)"),
+                        "def forEach(rows, act):"):
+            with self.block("for row in rows"):
+                with self.block("if len(row) == 4"):
+                    self.put("return")
+                self.put("act(row)")
+        self.put(self.may_say_nothing("visit[T](x: T, act: T -> nothing)") + " act(x)", "def visit(x, act): act(x)")
+        with self.block(self.may_say_nothing("often(n: i64, act: () -> nothing)"), "def often(n, act):"):
+            with self.block("for _ in 0 ..< n", "for _ in range(n)"):
+                self.put("act()")
+        with self.block(self.may_say_nothing("handOver(keep xs: List[i64], n: i64, act: (keep List[i64], i64) -> nothing)"),
+                        "def handOver(xs, n, act):"):
+            with self.block("if n == 4"):
+                self.put("return")
+            self.put("act(xs, n)")
+        with self.block(self.may_say_nothing("feed(n: i64, act: (keep List[i64], i64) -> nothing)"),
+                        "def feed(n, act):"):
+            with self.block("for i in 0 ..< n", "for i in range(n)"):
+                self.put("own := made(i)")
+                self.put("own.append(n)")
+                self.put("act(own, i)")
+        self.put(self.may_say_nothing("tell(xs: List[i64])") + " print(len(xs), xs)", "def tell(xs): print(len(xs), xs)")
+        for start, call in [("tossMade(n: i64)", "madeRows(n)"),
+                            ("tossLonger(xs: List[i64], ys: List[i64])", "longer(xs, ys)"),
+                            ("tossOr(xs: List[i64], n: i64)", "orMade(xs, n)"),
+                            ("tossGrown(mut xs: List[i64], n: i64)", "grown(xs, n)"),
+                            ("tossKept(keep xs: List[i64], n: i64)", "keepGrown(xs, n)")]:
+            inputs = re.sub(r": [\w\[\]]+|mut |keep ", "", start)
+            self.put(f"{self.may_say_nothing(start)} {call}", f"def {inputs}: return {call}")
+
+    # What may be given where a list is only looked at, where one is handed over, or where a number is given.
+    def looker(self):
+        n = self.digit()
+        return self.random.choice(["tell", "tell", f"xs => longer(xs, [{n}, 1])", f"xs => orMade(xs, {n})",
+                                   "xs => xs.copy()", f"xs => keepGrown(xs.copy(), {n})",
+                                   f"xs => longer(madeRows({n})[1], xs)", f"xs => tossOr(xs, {n})"])
+
+    def keeper(self):
+        return self.random.choice(["keepGrown", "keepStored", "tossKept", "orMade", "tossOr", "early",
+                                   "(xs, m) => keepGrown(xs, m)", "(xs, m) => keepStored(xs, m + 1)",
+                                   "(xs, m) => tossKept(xs, m)", "(xs, m) => longer(xs, [m])"])
+
+    def giver(self):
+        n = self.digit()
+        return self.random.choice(["made", "madeRows", "tossMade", "m => made(m)", "m => tossMade(m + n)",
+                                   f"m => longer(made(m), [{n}, n])"])
+
+    # Answers nobody asked for, dropped: by a function's type, by a first line saying nothing, or on a line alone. `x`
+    # and `y` are lists; `x` is made anew where it is handed over.
+    def drop_answers(self, x, y):
+        n = self.digit()
+        kind = self.random.randrange(8)
+        if kind == 0:
+            self.put(f"visit({self.random.choice([x, y, f'made({n})'])}, {self.looker()})")
+        elif kind == 1:
+            self.put(f"forEach({self.random.choice([f'madeRows({n})', f'[{x}.copy(), {y}.copy(), [{n}]]'])}, {self.looker()})")
+        elif kind == 2:
+            self.put(f"visit({n}, {self.giver()})")
+        elif kind == 3:
+            call = self.random.choice([f"tossMade({n})", "made(n)", f"longer(made(n), [{n}, 1])",
+                                       f"keepGrown([n, {n}], {n})", f"tossKept(made({n}), n)"])
+            self.put(f"often({n % 4}, () => {call})")
+        elif kind == 4:
+            self.put(f"feed({n % 5}, {self.keeper()})")
+        elif kind == 5:
+            given = self.random.choice([f"{x}.copy()", f"made({n})", f"[{n}]"])
+            self.put(f"handOver({given}, {self.digit()}, {self.keeper()})")
+        elif kind == 6:
+            self.put(self.random.choice([f"handOver({x}, {n}, {self.keeper()})", f"tossKept({x}, {n})",
+                                         f"print(keepStored({x}, {n}))"]))
+            self.put(f"{x} = [{n}, 1]", kept=True)
+        else:
+            self.put(self.random.choice([f"tossMade({n})", f"tossLonger({x}, {y})", f"tossOr({x}, {n})",
+                                         f"tossGrown({x}, {n})", f"tossKept({x}.copy(), {n})",
+                                         f"{x} = keepGrown({y}.copy(), {n})"]))
+
     # What one of `calls` gives, which may be what it was given: read at once, looped over, or held.
     def use_returned(self, measured, calls, changes, numbers=False):
         kind = self.random.choice(["print", "loop", "hold", "hold", "pick", "pick"])
@@ -367,13 +470,15 @@ class ListMaker(Maker):
     GIVEN = ["a", "b", "c"]
     KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "picked",
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned", "returned",
-             "returned", "branch", "branch", "count_up", "repeat", "leave"]
+             "returned", "drop", "drop", "drop", "branch", "branch", "count_up", "repeat", "leave"]
 
     def make(self):
         self.put_looking_functions()
         self.put_changing_functions()
         self.put_giving_functions()
         self.put_returning_functions()
+        self.put_keeping_functions()
+        self.put_dropping_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -451,11 +556,14 @@ class ListMaker(Maker):
             return
         calls = [f"longer({x}, {y})", f"longer({x}, [{n}, 1])", f"longer(made({n}), {y})", f"orMade({x}, {n})",
                  f"turned({x}, {y}, {n % 4})", f"longer({x}, orMade({y}, {n}))", f"orMade(longer({x}, {y}), {n})",
-                 f"early({x}, {n})"]
+                 f"early({x}, {n})", f"longer(madeRows({n})[0], {x})", f"orMade(madeRows({n})[1], {n})"]
         if self.chance(0.2):
             self.put(f"{self.any_list()} = {self.random.choice(calls)}.copy()")
             return
         self.use_returned(z, calls, changes, numbers=True)
+
+    def drop(self):
+        self.drop_answers(*self.two_lists())
 
     def local(self):
         x, y = self.two_lists()
@@ -505,13 +613,16 @@ class GridMaker(Maker):
              "move", "swap", "swap_rows", "swap_rows", "clear", "new", "show", "show", "show_aligned", "change_list",
              "cell", "row_in_literal", "read_literal",
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned_row",
-             "returned_row", "returned_row", "returned_grid", "returned_grid", "branch", "count_up", "repeat", "leave"]
+             "returned_row", "returned_row", "returned_grid", "returned_grid", "drop", "drop", "drop", "branch",
+             "count_up", "repeat", "leave"]
 
     def make(self):
         self.put_looking_functions()
         self.put_changing_functions()
         self.put_giving_functions()
         self.put_returning_functions()
+        self.put_keeping_functions()
+        self.put_dropping_functions()
         self.put("trade(mut a: i64, mut b: i64) := a, b = b, a", "pass")
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("g := [[n, 2], [3]]")
@@ -528,6 +639,23 @@ class GridMaker(Maker):
 
     def row(self):
         return self.random.choice("ab")
+
+    # A grid's rows too, and the grid itself.
+    def drop(self):
+        g, n, i = self.grid(), self.digit(), self.digit() % 3
+        if self.chance(0.5):
+            self.drop_answers(*self.random.sample("ab", 2))
+        elif self.chance(0.5):
+            self.put(f"forEach({g}, {self.looker()})")
+        elif self.chance(0.5):
+            self.put(f"visit({g}, " + self.random.choice([
+                "rows => rows.copy()", f"rows => longer(rows, [[{n}]])", "totals", f"rows => firstLong(rows, {n % 4})",
+                f"rows => forEach(rows, {self.looker()})"]) + ")")
+        else:
+            with self.with_row(g, i):
+                self.put(self.random.choice([f"handOver({g}[{i}].copy(), {n}, {self.keeper()})",
+                                             f"visit({g}[{i}], {self.looker()})", f"tossGrown({g}[{i}], {n})",
+                                             f"tossLonger({g}[{i}], {g}[0])"]))
 
     # The block runs only if row i is there.
     def with_row(self, grid, i):
@@ -968,7 +1096,7 @@ class HolderMaker(Maker):
              "count_up", "repeat", "leave", "use_stack", "use_stack", "use_stacks",
              "waiting_stack", "waiting_stack", "given_back", "given_back", "given_back", "returned_ship",
              "returned_ship", "returned_ship", "returned_points", "returned_points", "returned_points", "returned_pair",
-             "returned_stack"]
+             "returned_stack", "drop", "drop", "drop_ships", "drop_ships", "drop_ships"]
 
     def make(self):
         with self.block("Stack[T] := struct", "if True:"):
@@ -1008,6 +1136,9 @@ class HolderMaker(Maker):
         self.put_returning_functions()
         self.put_holder_returning_functions()
         self.put_asking_functions()
+        self.put_keeping_functions()
+        self.put_dropping_functions()
+        self.put_ship_dropping_functions()
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -1185,6 +1316,68 @@ class HolderMaker(Maker):
             self.put("own.append(n)")
             self.put("return own", kept=True)
 
+    # The same for whole ships, handed over, a part of one given back, or only looked at.
+    def put_ship_dropping_functions(self):
+        with self.block("keepShip(keep ship: Ship, n: i64) -> Ship :=", "def keepShip(ship, n):"):
+            with self.block("if n % 3 == 0"):
+                self.put("return Ship(n, [n], [[n]])")
+            self.put("refit(ship, n)")
+            self.put("print(ship)")
+            self.put("return ship", kept=True)
+        with self.block("keepPoints(keep ship: Ship, n: i64) -> List[i64] :=", "def keepPoints(ship, n):"):
+            with self.block("if n % 4 == 1"):
+                self.put("ship.points = [n]")
+            self.put("return ship.points", kept=True)
+        with self.block(self.may_say_nothing("handShip(keep ship: Ship, n: i64, act: (keep Ship, i64) -> nothing)"),
+                        "def handShip(ship, n, act):"):
+            with self.block("if n == 4"):
+                self.put("return")
+            self.put("act(ship, n)")
+        with self.block(self.may_say_nothing("eachShip(ships: List[Ship], act: Ship -> nothing)"),
+                        "def eachShip(ships, act):"):
+            with self.block("for ship in ships"):
+                self.put("act(ship)")
+        self.put(self.may_say_nothing("tossShip(n: i64)") + " madeShip(n)", "def tossShip(n): return madeShip(n)")
+        self.put(self.may_say_nothing("tossPoints(ship: Ship)") + " pointsOf(ship)",
+                 "def tossPoints(ship): return pointsOf(ship)")
+
+    def ship_looker(self):
+        n = self.digit()
+        return self.random.choice(["pointsOf", "tossPoints", "weigh", f"ship => shipOr(ship, {n})",
+                                   "ship => ship.copy()", "ship => pointsOf(ship.copy())", "ship => print(ship)", f"ship => rowOf(ship, {n % 4})",
+                                   f"ship => keepPoints(ship.copy(), {n})", "ship => ship.track()"])
+
+    def ship_keeper(self):
+        return self.random.choice(["keepShip", "keepPoints", "shipOr", "rowOf", "(ship, m) => keepShip(ship, m)",
+                                   "(ship, m) => keepPoints(ship, m)", "(ship, m) => tossPoints(ship)"])
+
+    def drop(self):
+        self.drop_answers(*self.random.sample(["a", "b", "s.points", "u.points"], 2))
+
+    def drop_ships(self):
+        s, n, i = self.ship(), self.digit(), self.digit() % 3
+        kind = self.random.randrange(7)
+        if kind == 0:
+            self.put(f"visit({s}, {self.ship_looker()})")
+        elif kind == 1:
+            self.put(f"eachShip({self.random.choice(['fleet', f'madeFleet({n})'])}, {self.ship_looker()})")
+        elif kind == 2:
+            self.put(f"visit({n}, {self.random.choice(['madeShip', 'madePair', 'madeStack', 'tossShip', 'madeFleet', 'm => madeShip(m + n)'])})")
+        elif kind == 3:
+            self.put(f"handShip({self.random.choice([f'{s}.copy()', f'madeShip({n})'])}, {n}, {self.ship_keeper()})")
+        elif kind == 4:
+            self.put(f"handShip({s}, {n}, {self.ship_keeper()})")
+            self.put(f"{s} = Ship({n}, [{n}])", kept=True)
+        elif kind == 5:
+            with self.in_fleet(i):
+                self.put(self.random.choice([f"visit(fleet[{i}], {self.ship_looker()})", f"tossPoints(fleet[{i}])",
+                                             f"handShip(fleet[{i}].copy(), {n}, {self.ship_keeper()})"]))
+        else:
+            self.put(self.random.choice([f"tossShip({n})", f"tossPoints({s})", "visit(p, firstOf)",
+                                         f"visit(k, pile => taller(pile, Stack([{n}])))", "visit(k, itemsOf)",
+                                         f"visit(p, q => longerPair(q, madePair({n})))",
+                                         f"visit({s}, ship => visit(ship.points, {self.looker()}))"]))
+
     # The fleet is often empty, so half the statements do without it: its lines are left out.
     @contextlib.contextmanager
     def with_fleet_or_not(self, i):
@@ -1229,7 +1422,8 @@ class HolderMaker(Maker):
                             f"trackOf({s})", f"trackOf(fleet[{i}])", f"longestTrack(fleet, {n % 4})",
                             f"apply(orMade, {a}, {n})", f"apply((xs, m) => xs, {a}, {n})",
                             f"apply((xs, m) => [m, len(xs)], {s}.points, {n})", f"onShip(rowOf, {u}, {n % 4})",
-                            f"onShip(eitherPoints, {s}, {n})", f"onShip((ship, m) => ship.points, fleet[{i}], {n})"])
+                            f"longer(madeRows({n})[1], {a})", f"rowOf(madeFleet({n})[1], {n % 4})",
+                            f"pointsOf(lighter(madeFleet({n})[0], {s}))", f"onShip(eitherPoints, {s}, {n})", f"onShip((ship, m) => ship.points, fleet[{i}], {n})"])
             if self.chance(0.2):
                 self.put(self.random.choice([f"addAll({b}, {self.random.choice(calls)})",
                                              f"{s}.points = {self.random.choice(calls)}.copy()"]))

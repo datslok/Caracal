@@ -107,7 +107,10 @@ class RunTest(unittest.TestCase):
             return 3, "LLVM ERROR"
         if words == ("adds",) and b"a - b" in text:
             return 1, "FAILED adds"
-        return (0, "") if words in (("adds",), ("blind",)) else (1, "no test matches")
+        if words == ("tools/random_programs.py",) and b"a - b" in text:
+            return 1, "== exit code 101: a block freed twice\nf(1)\n\n3 of 1000 random programs failed, the first 3 shown"
+        known = [("adds",), ("blind",), ("tools/random_programs.py",)]
+        return (0, "") if words in known else (1, "no test matches")
 
     def run_plants(self, new, tests="adds", old="    return a + b;", added=()):
         text = f"file: a.cpp\ntests: {tests}\n== it\nexpect: adds fails\n--- old\n{old}\n--- new\n{new}\n"
@@ -128,6 +131,14 @@ class RunTest(unittest.TestCase):
         self.assertIn(b"a - b", self.builds[1])
         self.assertEqual(self.builds[-1], ORIGINAL)
         self.check_restored()
+
+    # What the programs failed with is shown, as a compiler that crashed fails them too.
+    def test_failing_random_programs_are_a_catch(self):
+        code, output = self.run_plants("    return a - b;", tests="tools/random_programs.py")
+        self.assertEqual(code, 0)
+        self.assertIn("CAUGHT: it", output)
+        self.assertIn("== exit code 101: a block freed twice", output)
+        self.assertIn("3 of 1000 random programs failed", output)
 
     def test_a_missed_plant_fails_the_run(self):
         code, output = self.run_plants("    return a - b;", tests="blind")
