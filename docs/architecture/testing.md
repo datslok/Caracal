@@ -91,13 +91,13 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 
 ## Every two uses on one line
 
-`tests/every_use_test.cpp` tries 4790 cases (the user's choice, Dec 15 2026, over random programs with a planted mistake): two places used on one line, each looked at, kept or changed. The places are a struct, its fields, a list, a list of lists, its rows, and looks at them; the lines are calls, an interface's and a struct's methods, calls through a function's type, a call inside another and after another, tuples, lists, structs, assignments, `x, y := a, b` and `if c then a else b`. Each must be refused with a message or print the right sizes, also of what the caller still has.
+`tests/every_use_test.cpp` tries 7326 cases (the user's choice, Dec 15 2026, over random programs with a planted mistake): two places used on one line, each looked at, kept or changed. The places are a struct, its fields, a list, a list of lists, its rows, looks at them, and parts of values with no name, `made()[0]` and `madeShip().points` (the user's choice, Dec 16 2026); the lines are calls, an interface's and a struct's methods, calls through a function's type, a call inside another and after another, tuples, lists, structs, assignments, `x, y := a, b`, `if c then a else b` and a function giving back either of the two. Each must be refused with a message or print the right sizes, also of what the caller still has.
 
 - **The rulebook is the test's own,** as above. `tests/table_cases.h` checks both tables.
 - **A new rule or kind of line is added here in its own step:** a place to `places`, a use to `Use`, or a `TEST` for the line.
 - **Checked in rounds:** a use after a move is told only in a file with no other mistake, so the cases refused are taken out and the rest checked again, while one is left that should be refused.
 - **What it doesn't cover:** two uses on different lines, loops, recursion, `self` inside its own method, two elements told apart only by the run (`grid[i]`, `grid[j]`), and whether the message is the right one.
-- **Cost:** lines × uses² × places², about 31 s of tests in a debug build, shared by eight helpers; none over 7 s.
+- **Cost:** lines × uses² × places², about 48 s of tests in a debug build, 9 s beside each other; none over 7 s alone.
 
 ## Random programs
 

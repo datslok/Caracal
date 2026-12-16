@@ -270,3 +270,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A program accepted before is now refused, rightly: `f(xs) := longer(made()[0], xs)` gave back a row of a list that ends with `f`, and printed freed memory.
 - The plant tool called failed random programs "CRASHED", checked by hand until now; it takes them as a catch.
 - Planted bugs caught: 6 of 6, four of them by the random programs, both bugs above among them. 6000 programs print what Python prints.
+
+### `every-use-nameless` (Dec 16 2026)
+
+- `made()[0]` and `madeShip().points`, parts of values with no name, join the test of every two uses on one line: the user's choice, after such a row was freed twice. 7326 cases, up from 4790.
+- No new bug: the compiler agreed with the rulebook on every case, the first time.
+- The two places alone couldn't have caught that bug: it needs a function that may give back what it was given, and the table had none. `either(first, a, b)` is now a line of its own, its answer used at once or named.
+- Planted bugs caught: 3 of 3, that bug among them, by the new line only.

@@ -12,7 +12,8 @@
 
 /*
  * Every two uses of a list on one line (docs/architecture/testing.md): each pair of places, a variable, a field, an
- * element or a look at one, used in every kind of line, is either refused with a message or gives the right answer.
+ * element, a look at one or a part of a value with no name, used in every kind of line, is either refused with a
+ * message or gives the right answer.
  * What is right comes from the rules below, written from docs/design/parameters.md and memory.md, not from the
  * compiler.
  */
@@ -38,6 +39,8 @@ struct Place {
     // A look changes what it looks at only if it says `mut` (memory.md).
     bool mayChange = true;
     bool isLook = false;
+    // The size of a part of a value with no name, made anew each time it is written.
+    std::optional<int> madeSize = std::nullopt;
 };
 
 const std::vector<Place> places = {
@@ -68,6 +71,17 @@ const std::vector<Place> places = {
      .named = "open := mut grid[0]",
      .mayMove = false,
      .isLook = true},
+    {.code = "madeShip().points",
+     .sort = Sort::list,
+     .path = {"madeShip()", "points"},
+     .mayChange = false,
+     .madeSize = 6},
+    {.code = "made()[0]",
+     .sort = Sort::list,
+     .path = {"made()", "0"},
+     .mayMove = false,
+     .mayChange = false,
+     .madeSize = 7},
 };
 
 // Whether `whole` is the place or holds it.
@@ -76,7 +90,7 @@ bool holds(const Place& whole, const Place& part) {
 }
 
 bool overlap(const Place& a, const Place& b) {
-    return holds(a, b) || holds(b, a);
+    return !a.madeSize && (holds(a, b) || holds(b, a));
 }
 
 bool allowed(const Place& place, Use use) {
@@ -91,6 +105,9 @@ struct Sizes {
     std::vector<int> rows = {5, 1};
 
     int of(const Place& place) const {
+        if (place.madeSize) {
+            return *place.madeSize;
+        }
         switch (place.sort) {
         case Sort::ship:
             return points * 10 + extra;
@@ -187,8 +204,9 @@ void forEachTwoSorts(Add add) {
     }
 }
 
-// What a table's cases call: functions of two places, an interface's methods, a ship's, or functions of one place.
-enum class Calls { two, interface, methods, one, nothing };
+// What a table's cases call: functions of two places, an interface's methods, a ship's, functions of one place, or
+// functions giving back either of two.
+enum class Calls { two, interface, methods, one, either, nothing };
 
 std::string shipMethods() {
     std::string text;
@@ -247,12 +265,25 @@ std::string functionsOfTwo(bool asInterface) {
     return asInterface ? asked + keeper + looker : functions;
 }
 
+// `eitherList(first, a, b)`, giving back a look at `a` or `b`.
+std::string functionsGivingBack() {
+    std::string text;
+    for (const Sort sort : everySort) {
+        const std::string type = typeName(sort);
+        text += std::format("either{}(first: bool, a: {}, b: {}) -> look {} :=\n", shortName(sort), type, type, type);
+        text += "    if first then return a\n    return b\n";
+    }
+    return text;
+}
+
 std::string setup(Calls calls) {
     std::string text = "Ship := struct\n    points: List[f64]\n    extra: List[f64]\n";
     text += calls == Calls::methods ? shipMethods() : "";
     text += R"(sizeShip(x: Ship) -> i64 := len(x.points) * 10 + len(x.extra)
 sizeList(x: List[f64]) -> i64 := len(x)
 sizeGrid(x: List[List[f64]]) -> i64 := len(x) * 100 + len(x[0]) * 10 + len(x[1])
+made() -> List[List[f64]] := [[1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5], [8.5]]
+madeShip() -> Ship := Ship([1.5, 2.5, 3.5, 4.5, 5.5, 6.5], [7.5])
 )";
     switch (calls) {
     case Calls::two:
@@ -260,6 +291,8 @@ sizeGrid(x: List[List[f64]]) -> i64 := len(x) * 100 + len(x[0]) * 10 + len(x[1])
         return text + functionsOfTwo(calls == Calls::interface);
     case Calls::one:
         return text + functionsOfOne();
+    case Calls::either:
+        return text + functionsGivingBack();
     case Calls::methods:
         return text;
     case Calls::nothing:
@@ -566,4 +599,25 @@ TEST(everyTwoPlacesPickedByAnIf) {
         });
     }
     checkEveryCase("every_use_picked", setup(Calls::one), cases);
+}
+
+// `either(true, a, b)` gives back a look at one of them, used on the line or named: both last as long as it does, with
+// a name or without (returned-lists.md).
+TEST(everyTwoPlacesGivenToAFunctionGivingOneBack) {
+    std::vector<Case> cases;
+    forEachPair([&](const Place& a, const Place& b) {
+        if (a.sort != b.sort) {
+            return;
+        }
+        for (const bool first : {true, false}) {
+            const Sizes sizes;
+            const std::string call = std::format("either{}({}, {}, {})", shortName(a.sort), first, a.code, b.code);
+            const auto add = [&](const std::string& line, const std::string& result) {
+                cases.push_back(cell(cases.size(), a, b, line, result, sizes.of(first ? a : b), sizes, {}));
+            };
+            add("r := " + sizeCode(a.sort, call), "r");
+            add("x := " + call, sizeCode(a.sort, "x"));
+        }
+    });
+    checkEveryCase("every_use_given_back", setup(Calls::either), cases);
 }
