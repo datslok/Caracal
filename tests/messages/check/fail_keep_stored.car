@@ -38,9 +38,11 @@ untyped(mut rows, row) := rows.append(row)
 # help: take out the `mut`
 # fix sure: 11 (4) ""
 both(keep mut xs: List[f64]) := xs.append(1.0)
-# A small value is copied anyway.
-# message at 7: not-built-yet: `keep` on an f64, a small value, isn't decided yet (4)
-small(keep x: f64) := x
+# A small value too.
+# message at 12: misplaced-mut: a kept parameter is the function's own, so it changes with no `mut` (3)
+# help: take out the `mut`
+# fix sure: 12 (4) ""
+small(keep mut x: f64) := x
 
 # The caller hands it over, but not what lies in a list.
 world := World()

@@ -649,7 +649,11 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] The every-use test tries values with no name, `made()[0]` (the user's choice): `every-use-nameless`
                 - [x] The two places, beside all the others; a function giving back either of two, a new line
                 - [x] Last session's bug planted, and caught
-            - [ ] Decide: `keep` on a small type, `keep x: f64`; `keep self` on a method
+            - [x] Decided: `keep` on a small value is allowed, and copies it (parameters.md)
+            - [ ] Built: `keep-small-values`
+                - [ ] Tests: parameters, interfaces, functions' types, a struct gaining a list
+                - [ ] The checker: `keep` taken on any type; one keeping a small value fits where it is lent
+            - [ ] Decide: `keep self` on a method
             - [ ] Decide: `mut` in a function's type, `f: mut List[f64] -> i64`; refused until then
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements

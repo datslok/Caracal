@@ -21,6 +21,7 @@ Sources: [E0382](https://doc.rust-lang.org/error_codes/E0382.html), [SE-0377][37
 - **Inferred:** Nim can infer `sink`, "a limited form", off unless `--sinkInference:on`, its algorithm "currently undocumented" ([Nim][nim]). Swift's optimizer does it where it sees the code, but not for public functions or protocol methods, where the convention is part of the contract ([SE-0377][377]).
 - **Inside:** a kept value is the function's own, so Swift and Mojo let it change; Nim's "doesn't have to be" kept, so `put(table, key, value)` can drop a key already there.
   - Checked Dec 15 2026: Swift, "Inside of a function or closure body, `consuming` parameters may be mutated" ([SE-0377][377]); Mojo, a `var` argument gives "unique mutable access to that value", and one not handed on "is destroyed at the end of the function" ([ownership][mojo-own]). Nim's page says nothing on changing a `sink` parameter, nor on `sink int`; neither does Mojo's on `var` with an `Int`.
+  - On a value copied anyway (Dec 16 2026): Mojo's `var` takes one, the function gets a copy "without the transfer sigil", and the caller's stays, as its `String` example prints ([ownership][mojo-own]). Swift's modifiers may go on copyable types, where adding or removing one has "minimal impact on source-level API"; `consuming` on one only stops silent copies inside ([SE-0377][377]). Neither refuses it. Rust warns on one such hand-over, `drop(x)` of an `i32`: it "does nothing" ([lint](https://doc.rust-lang.org/rustc/lints/listing/warn-by-default.html#dropping-copy-types)).
 - **In types and protocols** (Dec 15 2026): Swift writes `(consuming Foo) -> Void`; a function value converts, and a protocol's method is met, with any convention for copyable types, but for noncopyable ones "the convention must match exactly" ([SE-0377][377]). Mojo's traits page is silent.
 - **Constructors:** Swift's `init`s and setters consume by default, as they "are more likely to use their parameters to construct or update another value" ([SE-0377][377]). Nim treats building an object "as a function call where the function has `sink` parameters". Hylo's tuples ([bindings](https://docs.hylo-lang.org/language-tour/bindings)) and Rust's structs *(from memory)* take theirs over too.
 
@@ -112,24 +113,7 @@ Sources: [E0382](https://doc.rust-lang.org/error_codes/E0382.html), [SE-0377][37
 
 ## 7. In LLVM
 
-- **Fields, not whole structs:** "Avoid creating values of aggregate types … only load and store individual fields"; returning several in registers is fine. Allocas go in the entry block, as SROA and mem2reg look only there ([PerformanceTips](https://llvm.org/docs/Frontend/PerformanceTips.html)). So a struct is an `alloca`, a field a `getelementptr`, a copy `llvm.memcpy`.
-- **Attributes** ([LangRef](https://llvm.org/docs/LangRef.html#parameter-attributes)):
-
-| Attribute | Says | Use |
-|---|---|---|
-| `noalias` | memory *modified* during the call is reached only through this pointer, other threads included; else undefined behaviour | `mut` parameters; also looks, since two looks at one value modify nothing |
-| `readonly` | no write through this pointer (another may write) | looks |
-| `captures(none)` | the pointer isn't kept | every borrow |
-| `dereferenceable(n)` | n bytes may be read early | every borrow of known size |
-| `sret(T)` | the result is written here; returns `void` | large results |
-| `byval(T)` | a hidden copy is made for the callee | C's calling rules, not ours |
-
-- **Rust does this:** `&T` gets `noalias readonly`, `&mut T` `noalias`, both left off where changes from elsewhere are allowed (`UnsafeCell`) ([abi.rs](https://github.com/rust-lang/rust/blob/main/compiler/rustc_ty_utils/src/abi.rs)). So a missed overlap is a miscompiled program, not just a stale value.
-- **`x = f(x)`:** `sret` pointing at `x` while `f` looks at `x` is Zig's trap. A fresh slot, then a move, is always right; writing straight into `x` needs proof that no argument reaches it.
-- **Copying without a C library:** `llvm.memcpy` may become a call to `memcpy` ([measured](BACKEND_WINDOWS.md)). Source and target "must either be equal or non-overlapping", so our `memcpy` must accept the same address twice. `llvm.memcpy.inline` never calls out; in C++ the length is a constant ([Clang](https://clang.llvm.org/docs/LanguageExtensions.html#guaranteed-inlined-copy)).
-- **A `memcpy` that calls itself:** LLVM turns a copying loop into `memcpy`. The pass skips functions named `memset`, `memcpy`, `strlen` and `wcslen`, **not `memmove`** ([LoopIdiomRecognize](https://github.com/llvm/llvm-project/blob/main/llvm/lib/Transforms/Scalar/LoopIdiomRecognize.cpp)), nor a helper under another name. The attribute `no-builtins` turns it off in any function (`TargetLibraryInfo.h`); `-ffreestanding`, which builds `src/runtime/memory.cpp`, sets it *(from memory)*.
-- **Field order:** Swift keeps the written order ([TypeLayout](https://github.com/swiftlang/swift/blob/main/docs/ABI/TypeLayout.rst)), as C must. Rust promises none unless `repr(C)` ([layout](https://doc.rust-lang.org/reference/type-layout.html#the-rust-representation)), Zig none unless `extern` ([docs](https://ziglang.org/documentation/master/#struct)). `(u8, f64, u8)` takes 24 bytes as written, 16 sorted by size.
-- **Comparing:** field by field, never `memcmp`: padding holds anything, `0.0 == -0.0`, and `nan != nan`.
+In a file of its own: [structs in LLVM](STRUCTS_IN_LLVM.md).
 
 ## What it leaves Caracal to decide
 
