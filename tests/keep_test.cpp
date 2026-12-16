@@ -151,3 +151,114 @@ print(z, y)
 [2.0, 3.0] [2.0, 3.0]
 )");
 }
+
+// A small value kept is copied: the caller still has it, and the function may change its own (the user's choice).
+TEST(aSmallValueIsKeptAsACopy) {
+    CHECK_EQUAL(outputAtEveryLimit("keepSmall", R"(Point := struct
+    x: f64
+    y: f64
+halvings(keep x: f64) -> i64 :=
+    n := 0
+    while x > 1 do
+        x /= 2
+        n += 1
+    return n
+moved(keep p: Point, keep step: f64 = 2.0) -> Point :=
+    p.x += step
+    return p
+untyped(keep x) :=
+    x += 1
+    return x
+both(mut a: f64, keep b: f64) :=
+    b += 1
+    a += b
+kept(mut ps: List[Point], keep p: Point) :=
+    ps.append(p)
+    p.x = 0.0
+    ps[0].y = 9.0
+    print(p)
+
+speed := 10.0
+print(halvings(speed), speed)
+p := Point(1.5, 2.5)
+print(moved(p), moved(p, 3.0), moved(step = 4.0, p = p), p)
+n := 3
+print(untyped(n), n)
+both(speed, speed)
+print(speed)
+ps := [p]
+kept(ps, ps[0])
+print(ps)
+)"),
+                R"(4 10.0
+Point(x = 3.5, y = 2.5) Point(x = 4.5, y = 2.5) Point(x = 5.5, y = 2.5) Point(x = 1.5, y = 2.5)
+4 3
+21.0
+Point(x = 0.0, y = 2.5)
+[Point(x = 1.5, y = 9.0), Point(x = 1.5, y = 2.5)]
+)");
+}
+
+// The reason it is allowed: whether a struct is big may not be known in advance, so the same function takes both.
+TEST(aStructGainingAListIsKeptByTheSameFunction) {
+    const std::string functions = R"(add(mut ps: List[Particle], keep p: Particle) := ps.append(p)
+
+ps: List[Particle] = []
+)";
+    CHECK_EQUAL(
+        outputAtEveryLimit("keepBeforeList", "Particle := struct\n    x: f64\n" + functions + R"(p := Particle(1.5)
+add(ps, p)
+print(ps, p)
+)"),
+        "[Particle(x = 1.5)] Particle(x = 1.5)\n");
+    CHECK_EQUAL(outputAtEveryLimit("keepAfterList", "Particle := struct\n    x: f64\n    trail: List[f64]\n" +
+                                                        functions +
+                                                        R"(p := Particle(1.5, [0.5])
+add(ps, p)
+print(ps)
+)"),
+                "[Particle(x = 1.5, trail = [0.5])]\n");
+}
+
+// Nothing is taken from the caller, so a function keeping a small value fits where it is only lent, and the other way
+// round: in a function's type, given on, with a blank, and in an interface.
+TEST(aSmallValueKeptFitsWhereItIsLent) {
+    CHECK_EQUAL(outputAtEveryLimit("keepSmallFits", R"(Holds := interface
+    put(mut self, keep x: f64)
+    set(mut self, x: f64)
+Cell := struct
+    implements Holds
+    x: f64
+    put(mut self, x: f64) := self.x = x
+    set(mut self, keep x: f64) :=
+        x += 1
+        self.x = x
+fill(mut h: Holds, x: f64) :=
+    h.put(x)
+    print(x)
+    h.set(x)
+half(keep x: f64) -> f64 :=
+    x /= 2
+    return x
+third(x: f64) -> f64 := x / 3
+same[T](keep x: T) -> T := x
+lent(f: f64 -> f64, x: f64) -> f64 := f(x) + x
+kept(f: keep f64 -> f64, x: f64) -> f64 := f(x) + x
+onward(f: keep f64 -> f64, x: f64) -> f64 := lent(f, x)
+back(f: f64 -> f64, x: f64) -> f64 := kept(f, x)
+blank[T](f: keep T -> T, x: T) -> T := f(x)
+
+cell := Cell(0.0)
+fill(cell, 6.0)
+print(cell)
+print(lent(half, 6.0), kept(half, 6.0), onward(half, 6.0), back(half, 6.0), blank(half, 6.0))
+print(lent(third, 6.0), kept(third, 6.0), onward(third, 6.0), back(third, 6.0), blank(third, 6.0))
+print(lent(same, 6.0), kept(same, 6.0), kept(x => x * 2, 6.0))
+)"),
+                R"(6.0
+Cell(x = 7.0)
+9.0 9.0 9.0 9.0 3.0
+8.0 8.0 8.0 8.0 2.0
+12.0 12.0 18.0
+)");
+}

@@ -77,7 +77,8 @@
 | [research/CONDITIONAL_VALUES.md](research/CONDITIONAL_VALUES.md) | `if c then a else b`: which comes first, how far each side reaches, several in a row, the two types, what runs |
 | [research/UNFINISHED_LINES.md](research/UNFINISHED_LINES.md) | A long line going on to the next without brackets: the operator last or first, a forgotten indent |
 | [research/FUNCTION_VALUES.md](research/FUNCTION_VALUES.md) | Functions as values, `x => x^2`: what a captured variable means, kept or only called, cost, syntax |
-| [research/OWNERSHIP.md](research/OWNERSHIP.md) | Ownership in detail: keeping an argument, when values are freed, moves, passing, the `mut` overlap rule, structs in LLVM |
+| [research/OWNERSHIP.md](research/OWNERSHIP.md) | Ownership in detail: keeping an argument, when values are freed, moves, passing, the `mut` overlap rule |
+| [research/STRUCTS_IN_LLVM.md](research/STRUCTS_IN_LLVM.md) | Structs in LLVM: fields, attributes such as `noalias`, copying without a C library, field order |
 | [research/LIST_PARAMETERS.md](research/LIST_PARAMETERS.md) | Lists passed to functions: moved out of a `mut` parameter, looked at and changed inside one call |
 | [research/RETURNED_LISTS.md](research/RETURNED_LISTS.md) | A function giving back one of its big inputs, `biggest(a, b)`, in six languages: a look, a copy or an error |
 | [research/CONSTANTS.md](research/CONSTANTS.md) | The type a `const` has: Go's, Odin's and Zig's untyped constants |

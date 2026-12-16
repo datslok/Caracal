@@ -627,10 +627,12 @@ Fit BodyChecker::calledFit(const Operand& value, const program::BuiltType& wante
         if (called.parameterMuts[index]) {
             return misfit(std::format("`{}` changes `{}`, which a function given here can't", name, parameter));
         }
-        if (keptBy(called, index) && !wanted.keepsInput(index - unwritten)) {
+        // A small value is copied, so keeping one takes nothing that is only lent.
+        if (keptBy(called, index) && !wanted.keepsInput(index - unwritten) && holdsList(arguments.values[index])) {
             Fit lent = misfit(std::format("`{}` keeps `{}`, which is only lent to it", name, parameter));
             for (std::size_t input = 0; input < inputs.size(); ++input) {
-                lent.misfits.front().keeps.push_back(wanted.keepsInput(input) || keptBy(called, input + unwritten));
+                const bool takes = keptBy(called, input + unwritten) && context.program.types.holdsList(inputs[input]);
+                lent.misfits.front().keeps.push_back(wanted.keepsInput(input) || takes);
             }
             return lent;
         }
@@ -699,7 +701,8 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
             for (std::size_t input = 0; input < either.size(); ++input) {
                 const bool kept = input < keeps.size() && keeps[input];
                 either[input] = kept || wanted.keepsInput(input);
-                keepsLent = keepsLent || (kept && !wanted.keepsInput(input));
+                keepsLent =
+                    keepsLent || (kept && !wanted.keepsInput(input) && context.mayHoldLists(wanted.parts[input]));
             }
             if (keepsLent) {
                 Fit lent = misfit(std::format("`{}` keeps what is only lent to it", context.textOf(value.span)));

@@ -277,3 +277,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - No new bug: the compiler agreed with the rulebook on every case, the first time.
 - The two places alone couldn't have caught that bug: it needs a function that may give back what it was given, and the table had none. `either(first, a, b)` is now a line of its own, its answer used at once or named.
 - Planted bugs caught: 3 of 3, that bug among them, by the new line only.
+
+### `keep-small-values` (Dec 16 2026)
+
+- `keep p: Particle` is allowed whether `Particle` holds a list or not: the user's choice, as you can't always know in advance. A small one is copied.
+- Mostly taking a refusal out: `keep x: T` already copied a number, so the rest of the path was there.
+- One rule had to follow: a function keeping a small value fits where a function's type only lends it, as it takes nothing. Interfaces did this already; functions' types refused it, for a `keep x: T` given a number too.
+- The help for a function keeping a list and a number, `f: (keep List[f64], i64) -> i64`, names only the list.
+- Research: structs in LLVM moved from OWNERSHIP.md, over its budget, to STRUCTS_IN_LLVM.md, unchanged.
+- Planted bugs caught: 4 of 4.

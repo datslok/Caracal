@@ -2,7 +2,7 @@
 
 Covers: `src/lower/types.h`, `src/lower/types.cpp`, `src/lower/large_values.h`, `src/lower/large_values.cpp`, `tests/large_struct_test.cpp`
 
-How a large tuple or struct is passed, given back and copied. Nothing in Caracal shows it: a program prints the same whatever the limits. The research: [OWNERSHIP.md](../research/OWNERSHIP.md), sections 4 and 7.
+How a large tuple or struct is passed, given back and copied. Nothing in Caracal shows it: a program prints the same whatever the limits. The research: [OWNERSHIP.md](../research/OWNERSHIP.md), section 4, and [structs in LLVM](../research/STRUCTS_IN_LLVM.md).
 
 - **Large** is past 32 bytes (`largestValueBytes`) or 8 numbers (`largestValueNumbers`), both settings. Below, a value is LLVM's own, its numbers in registers. `Types` works each type out once, so a struct's fields aren't walked at every instruction.
 - **A large value is an address.** Reading a variable or a part of one gives where it lies; a call hands that on, so a look costs the same whatever the size. A copy into a variable is one `llvm.memcpy`.

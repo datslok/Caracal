@@ -89,10 +89,7 @@ print(puts(Pair(1), Pair(2)))
 # help: `Puts` asks for `put(self, other: ThisType) -> i64`
 print(puts(Pair([1]), Pair([2])))
 
-# Nothing to keep, and one not built yet.
-Small := interface
-    # message at 19: not-built-yet: `keep` on an f64, a small value, isn't decided yet (4)
-    put(mut self, keep x: f64)
+# Not built yet.
 Ends := interface
     # message at 9: not-built-yet: `keep self` isn't built yet (4)
     end(keep self)
