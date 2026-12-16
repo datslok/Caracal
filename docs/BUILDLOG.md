@@ -261,3 +261,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `run-option-examples` (Dec 16 2026)
 
 - A line in the `plan-change` skill: each option's example goes through the compiler before the question is sent. The user's choice, at the third claim never run. Not a hook: many examples show what isn't built yet, so a script can't tell a mistake from a plan.
+
+### `random-nothing-types` (Dec 16 2026)
+
+- The random programs give named and unnamed functions to types like `f: List[i64] -> nothing` and `f: (keep Ship, i64) -> nothing`, and drop answers on first lines, each said or left out by a coin. `keep` had never been in them; now lists and ships are handed over, changed, stored and given back.
+- Found by the first 150 programs: `ship => pointsOf(ship)` refused where nothing is asked, as its answer "may lie in a list that ends". Such a function now says `-> nothing` in silence.
+- Found while narrowing that down, worse and in `main` since Dec 14: `print(longer(made()[0], [1]))`, a row of a list with no name given to a function that may give it back, was freed twice. A part of a struct with no name was right all along. The random programs had no nameless rows either; now they do, and catch it.
+- A program accepted before is now refused, rightly: `f(xs) := longer(made()[0], xs)` gave back a row of a list that ends with `f`, and printed freed memory.
+- The plant tool called failed random programs "CRASHED", checked by hand until now; it takes them as a catch.
+- Planted bugs caught: 6 of 6, four of them by the random programs, both bugs above among them. 6000 programs print what Python prints.

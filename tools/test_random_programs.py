@@ -49,7 +49,7 @@ class MakingTest(unittest.TestCase):
         self.assertNotEqual(random_lists.make_program(0), random_lists.make_program(3))
 
     def test_the_three_kinds_take_turns(self):
-        self.assertNotIn("g :=", texts(random_lists.make_program(0)))
+        self.assertNotIn(" g :=", texts(random_lists.make_program(0)))
         self.assertIn("g := [[n, 2], [3]]", texts(random_lists.make_program(1)))
         self.assertIn("Ship := struct", texts(random_lists.make_program(2)))
 

@@ -114,6 +114,10 @@ def restore(root):
     print(f"{len(files)} file(s) put back")
 
 
+# What says that a test failed: tests.exe's word, unittest's, and the random programs' report.
+FAILURE_MARKS = ["FAILED", "FAIL:", "ERROR:", "TIMED OUT", "== exit code", "random programs failed"]
+
+
 def lines_with(output, marks):
     return "".join(f"\n    {line.strip()}" for line in
                    [line for line in output.splitlines() if any(mark in line for mark in marks)][:MOST_LINES])
@@ -129,7 +133,7 @@ def verdict(plant, build, run_tests):
     code, output = run_tests(plant.tests)
     if code == 0:
         return "MISSED", ""
-    failures = lines_with(output, ["FAILED", "FAIL:", "ERROR:", "TIMED OUT"])
+    failures = lines_with(output, FAILURE_MARKS)
     return ("CAUGHT", failures) if failures else ("CRASHED", f" (exit code {code})")
 
 
