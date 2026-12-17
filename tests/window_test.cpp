@@ -317,3 +317,126 @@ u[1 .. 3][i] = 0
     CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
     CHECK(run.errors.starts_with(runtimeError("index 3 is out of range for a list of length 3", 3, 10)));
 }
+
+// Writing into a window overwrites its elements, the list keeping its size (the user's rules, Dec 17 2026): a list of
+// the same length, a list variable moved in, `=` on a named `mut` window, one value filling it, an empty window.
+TEST(aListWrittenIntoAWindowOverwritesIt) {
+    CHECK_EQUAL(outputAtEveryLimit("windowWrites", R"(u := [1, 2, 3, 4, 5, 6]
+u[1 .. 3] = [7, 8, 9]
+print(u)
+v := [10, 11]
+u[4 ..] = v
+print(u)
+part := mut u[.. 1]
+part = [0, 0]
+print(u, part)
+u[1 .. 3] = 0
+print(u, len(u))
+f := [1.5, 2.5, 3.5]
+f[0 .. 1] = 2
+f[2 ..] = [4]
+print(f)
+u[6 ..] = []
+u[6 ..] = 5
+print(u)
+)"),
+                R"([1, 7, 8, 9, 5, 6]
+[1, 7, 8, 9, 10, 11]
+[0, 0, 8, 9, 10, 11] [0, 0]
+[0, 0, 0, 0, 10, 11] 6
+[2.0, 2.0, 4.0]
+[0, 0, 0, 0, 10, 11]
+)");
+}
+
+// A window of the same list may overlap the one written, the result as if it were copied first (the user's rule, Dec
+// 17 2026), either way round; through a window of a window, in a loop and a branch, in a function given the list or a
+// window, and in one calling itself.
+TEST(aWindowWrittenIntoAnOverlappingOneShiftsTheList) {
+    CHECK_EQUAL(outputAtEveryLimit("windowShifts", R"(u := [1, 2, 3, 4, 5, 6]
+u[0 .. 2] = u[1 .. 3]
+print(u)
+w := [1, 2, 3, 4, 5, 6]
+w[1 .. 3] = w[0 .. 2]
+print(w)
+inner := mut w[2 ..]
+inner[0 .. 1] = inner[2 .. 3]
+print(w)
+for i in 0 .. 1 do
+    if i == 0 then
+        u[i .. i + 1] = [9, 9]
+    else
+        u[last - 1 ..] = u[.. 1]
+print(u)
+shift(mut xs: List[i64], n: i64) :=
+    if n > 0 then
+        xs[.. last - 1] = xs[1 ..]
+        shift(xs, n - 1)
+t := [1, 2, 3, 4, 5]
+shift(t, 2)
+shift(t[.. 2], 1)
+print(t)
+)"),
+                R"([2, 3, 4, 4, 5, 6]
+[1, 1, 2, 3, 5, 6]
+[1, 1, 5, 6, 5, 6]
+[9, 9, 4, 4, 9, 9]
+[4, 5, 5, 5, 5]
+)");
+}
+
+// Lists written into a window of rows move in, the rows they overwrite freed; every program runs on a checked heap.
+// One small value fills a window of structs.
+TEST(rowsWrittenIntoAWindowMoveIn) {
+    CHECK_EQUAL(outputAtEveryLimit("windowRows", R"(grid := [[1, 2], [3, 4], [5, 6]]
+grid[0 .. 1] = [[7], [8, 9, 10]]
+print(grid)
+rows := [[0], []]
+grid[1 ..] = rows
+print(grid)
+P := struct
+    x: f64
+    y: f64
+ps := [P(1, 2), P(3, 4), P(5, 6)]
+ps[1 ..] = P(0, 0)
+print(ps[0].x, ps[1].y, ps[2].x)
+)"),
+                R"([[7], [8, 9, 10], [5, 6]]
+[[7], [0], []]
+1.0 0.0 0.0
+)");
+}
+
+// A length that only the running program knows is checked as it writes, stopping at the `=`.
+TEST(aListOfAnotherLengthWrittenIntoAWindowStopsTheProgram) {
+    const std::vector<std::pair<std::string, std::string>> cases = {
+        {"u[1 .. k] = [7, 8]", "the window holds 3 elements, but the list written in has 2"},
+        {"u[0 .. 1] = v", "the window holds 2 elements, but the list written in has 3"},
+        {"u[..] = v", "the window holds 5 elements, but the list written in has 3"},
+        {"u[3 ..] = u[k - 3 ..]", "the window holds 2 elements, but the list written in has 5"},
+    };
+    int number = 0;
+    for (const auto& [line, message] : cases) {
+        const ProgramRun run = buildAndRun("windowWriteLength" + std::to_string(number++),
+                                           "u := [10, 20, 30, 40, 50]\nk := 3\nv := [1, 2, 3]\n" + line + "\n");
+        CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+        CHECK(run.errors.starts_with(runtimeError(message, 4, static_cast<int>(line.find('=')) + 1)));
+    }
+}
+
+// A write into a window is a change to its list, so the struct holding the list is checked after it.
+TEST(aWriteIntoAWindowRunsItsHoldersCheck) {
+    const ProgramRun run = buildAndRun("windowWriteCheck", R"(Ship := struct
+    speeds: List[i64]
+    check speeds[0] >= 0
+
+ship := Ship([1, 2, 3])
+ship.speeds[1 ..] = -1
+ship.speeds[.. 1] = [-1, 0]
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(run.errors, R"(error at run time: check failed: speeds[0] >= 0
+ --> program.car:3:11 in Ship.check
+called from program.car:7:1
+)");
+}

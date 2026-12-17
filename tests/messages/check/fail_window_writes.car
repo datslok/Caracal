@@ -1,0 +1,32 @@
+# Writing into a window (docs/design/intervals.md): same length, told while compiling where the line writes both;
+# a list variable moves in; elements of a list can't move out of it; one big value can't fill a window.
+u := [1, 2, 3, 4, 5, 6]
+# message at 13: window-length-mismatch: the window holds 3 elements, but the list written in has 2 (6)
+u[1 .. 3] = [7, 8]
+# message at 13: window-length-mismatch: the window holds 2 elements, but the list written in has 3 (13)
+u[4 .. 5] = u[0 .. 2]
+part := u[1 .. 3]
+# message at 1: look-cant-change: `part` can't change here: it only looks at `u[1 .. 3]` (4)
+# help: to change `u[1 .. 3]` itself, write `part := mut u[1 .. 3]`
+# fix maybe: 6:9 (0) "mut "
+# help: for a list of your own, copy it: `part := u[1 .. 3].copy()`
+part = [7, 8, 9]
+print(part)
+# message at 13: mismatched-types: the window holds i64, but this is a List[f64] (10)
+u[0 .. 1] = [1.5, 2.5]
+v := [7, 8]
+u[0 .. 1] = v
+# message at 7: used-after-move: `v` was moved into `u[0 .. 1]` on line 13, so it can't be used any more (1)
+# help: to keep `v`, write `v.copy()`
+# fix maybe: 13:14 (0) ".copy()"
+print(v)
+grid := [[1, 2], [3, 4], [5, 6]]
+# message at 16: moved-out-of-list: `grid[1 .. 2]` belongs to the list it is in, so it can't be moved out (12)
+# help: copy it: `grid[1 .. 2].copy()`
+# fix maybe: 28 (0) ".copy()"
+grid[0 .. 1] = grid[1 .. 2]
+row := [0, 0]
+# message at 16: window-fill-copies: filling `grid[0 .. 1]` with `row` would copy it into each place; a big value is copied only with `.copy()` (3)
+# help: write a list of the rows, or fill it in a loop: `for r in mut grid[0 .. 1] do r = row.copy()`
+grid[0 .. 1] = row
+print(grid)
