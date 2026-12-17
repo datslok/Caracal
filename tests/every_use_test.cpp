@@ -462,20 +462,38 @@ Called calledWith(const Place& a, Use first, const Place& b, Use second) {
     return called;
 }
 
+// A table too slow for one test is checked in parts, each taking every `tableParts`-th first place, so each part stays
+// under the runner's 10 s (docs/architecture/testing.md) and all grow alike as places are added.
+constexpr int tableParts = 3;
+
+struct Part {
+    int index = 0;
+    int count = 1;
+};
+
+const Part whole = {};
+
+std::string partName(const std::string& table, Part part) {
+    return part.count == 1 ? table : std::format("{}_{}", table, part.index + 1);
+}
+
 template <typename Add>
-void forEachPair(Add add) {
-    for (const Place& a : places) {
+void forEachPair(Add add, Part part = whole) {
+    for (std::size_t first = 0; first < places.size(); ++first) {
+        if (static_cast<int>(first % part.count) != part.index) {
+            continue;
+        }
         for (const Place& b : places) {
-            add(a, b);
+            add(places[first], b);
         }
     }
 }
 
 template <typename Add>
-void forEachTwoUses(Add add) {
+void forEachTwoUses(Add add, Part part = whole) {
     for (const Use first : everyUse) {
         for (const Use second : everyUse) {
-            forEachPair([&](const Place& a, const Place& b) { add(a, first, b, second); });
+            forEachPair([&](const Place& a, const Place& b) { add(a, first, b, second); }, part);
         }
     }
 }
@@ -505,60 +523,162 @@ bool mayFollowUsed(const Place& a, Use first, const Place& b, Use second) {
 }
 
 // An interface's method, called on one struct that keeps what it is handed and one that only looks.
-void checkInterface(Use first, const std::string& name) {
+void checkInterface(Use first, const std::string& name, Part part = whole) {
     std::vector<Case> cases;
     for (const Use second : everyUse) {
-        forEachPair([&](const Place& a, const Place& b) {
+        forEachPair(
+            [&](const Place& a, const Place& b) {
+                const Called called = calledWith(a, first, b, second);
+                const std::string call =
+                    std::format("r := t.{}({}, {})", twoName(first, second, a.sort, b.sort), a.code, b.code);
+                cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after,
+                                     movedBy(a, first, b, second), "t: Takes", {"Keeper(1)", "Looker(1)"}));
+            },
+            part);
+    }
+    checkEveryCase(partName(name, part), setup(Calls::interface), cases);
+}
+
+void checkCalls(Part part) {
+    std::vector<Case> cases;
+    forEachTwoUses(
+        [&](const Place& a, Use first, const Place& b, Use second) {
             const Called called = calledWith(a, first, b, second);
             const std::string call =
-                std::format("r := t.{}({}, {})", twoName(first, second, a.sort, b.sort), a.code, b.code);
-            cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after,
-                                 movedBy(a, first, b, second), "t: Takes", {"Keeper(1)", "Looker(1)"}));
-        });
-    }
-    checkEveryCase(name, setup(Calls::interface), cases);
+                std::format("r := {}({}, {})", twoName(first, second, a.sort, b.sort), a.code, b.code);
+            cases.push_back(
+                cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
+        },
+        part);
+    checkEveryCase(partName("every_use_call", part), setup(Calls::two), cases);
+}
+
+void checkLooksInAnInterface(Part part) {
+    checkInterface(Use::look, "every_use_interface_look", part);
+}
+
+void checkChangesInAnInterface(Part part) {
+    checkInterface(Use::change, "every_use_interface_change", part);
+}
+
+// A function's type says look or keep; `mut` isn't decided yet (parameters.md).
+void checkFunctionTypes(Part part) {
+    std::vector<Case> cases;
+    forEachTwoUses(
+        [&](const Place& a, Use first, const Place& b, Use second) {
+            if (first == Use::change || second == Use::change) {
+                return;
+            }
+            const Called called = calledWith(a, first, b, second);
+            const auto input = [](Use use, Sort sort) { return (use == Use::keep ? "keep " : "") + typeName(sort); };
+            const std::string given = std::format("f: ({}, {}) -> i64", input(first, a.sort), input(second, b.sort));
+            const std::string call = std::format("r := f({}, {})", a.code, b.code);
+            cases.push_back(
+                cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second), given,
+                     {twoName(first, second, a.sort, b.sort), twoName(Use::look, Use::look, a.sort, b.sort)}));
+        },
+        part);
+    checkEveryCase(partName("every_use_function_type", part), setup(Calls::two), cases);
+}
+
+// `outer(a, one(b))`.
+void checkCallsInside(Part part) {
+    std::vector<Case> cases;
+    forEachTwoUses(
+        [&](const Place& a, Use first, const Place& b, Use second) {
+            Called called;
+            if (mayFollowNamed(a, first, b, second)) {
+                if (second == Use::change) {
+                    called.after.change(b);
+                }
+                const int inner = called.after.of(b);
+                if (first == Use::change) {
+                    called.after.change(a);
+                }
+                called.answer = called.after.of(a) * 1000 + inner;
+            }
+            const std::string call = std::format("r := outer{}{}({}, {}({}))", useName(first), shortName(a.sort),
+                                                 a.code, oneName(second, b.sort), b.code);
+            cases.push_back(
+                cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
+        },
+        part);
+    checkEveryCase(partName("every_use_nested", part), setup(Calls::one), cases);
+}
+
+// `one(b) * 1000 + one(a)`.
+void checkCallsAfter(Part part) {
+    std::vector<Case> cases;
+    forEachTwoUses(
+        [&](const Place& a, Use first, const Place& b, Use second) {
+            Called called;
+            if (mayFollowUsed(a, first, b, second)) {
+                if (second == Use::change) {
+                    called.after.change(b);
+                }
+                const int before = called.after.of(b);
+                if (first == Use::change) {
+                    called.after.change(a);
+                }
+                called.answer = before * 1000 + called.after.of(a);
+            }
+            const std::string call = std::format("r := {}({}) * 1000 + {}({})", oneName(second, b.sort), b.code,
+                                                 oneName(first, a.sort), a.code);
+            cases.push_back(
+                cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
+        },
+        part);
+    checkEveryCase(partName("every_use_after", part), setup(Calls::one), cases);
+}
+
+// `either(true, a, b)` gives back a look at one of them, used on the line or named: both last as long as it does, with
+// a name or without (returned-lists.md).
+void checkGivenBack(Part part) {
+    std::vector<Case> cases;
+    forEachPair(
+        [&](const Place& a, const Place& b) {
+            if (a.sort != b.sort) {
+                return;
+            }
+            for (const bool first : {true, false}) {
+                const Sizes sizes;
+                const std::string call = std::format("either{}({}, {}, {})", shortName(a.sort), first, a.code, b.code);
+                const auto add = [&](const std::string& line, const std::string& result) {
+                    cases.push_back(cell(cases.size(), a, b, line, result, sizes.of(first ? a : b), sizes, {}));
+                };
+                add("r := " + sizeCode(a.sort, call), "r");
+                add("x := " + call, sizeCode(a.sort, "x"));
+            }
+        },
+        part);
+    checkEveryCase(partName("every_use_given_back", part), setup(Calls::either), cases);
 }
 
 } // namespace
 
-TEST(everyUseBesideAnotherInACall) {
-    std::vector<Case> cases;
-    forEachTwoUses([&](const Place& a, Use first, const Place& b, Use second) {
-        const Called called = calledWith(a, first, b, second);
-        const std::string call = std::format("r := {}({}, {})", twoName(first, second, a.sort, b.sort), a.code, b.code);
-        cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
-    });
-    checkEveryCase("every_use_call", setup(Calls::two), cases);
-}
+// One test a part of a table (`tableParts`), so the runner checks the parts beside each other.
+static_assert(tableParts == 3, "one TEST a part below");
+#define TESTS_IN_PARTS(name, check)                                                                                    \
+    TEST(name##Part1) {                                                                                                \
+        check({.index = 0, .count = tableParts});                                                                      \
+    }                                                                                                                  \
+    TEST(name##Part2) {                                                                                                \
+        check({.index = 1, .count = tableParts});                                                                      \
+    }                                                                                                                  \
+    TEST(name##Part3) {                                                                                                \
+        check({.index = 2, .count = tableParts});                                                                      \
+    }
 
-TEST(everyLookBesideAnotherUseInAnInterfacesMethod) {
-    checkInterface(Use::look, "every_use_interface_look");
-}
+TESTS_IN_PARTS(everyUseBesideAnotherInACall, checkCalls)
+TESTS_IN_PARTS(everyLookBesideAnotherUseInAnInterfacesMethod, checkLooksInAnInterface)
+TESTS_IN_PARTS(everyChangeBesideAnotherUseInAnInterfacesMethod, checkChangesInAnInterface)
+TESTS_IN_PARTS(everyUseBesideAnotherThroughAFunctionsType, checkFunctionTypes)
+TESTS_IN_PARTS(everyUseBeforeACallInsideTheLine, checkCallsInside)
+TESTS_IN_PARTS(everyUseAfterACallOnTheLine, checkCallsAfter)
+TESTS_IN_PARTS(everyTwoPlacesGivenToAFunctionGivingOneBack, checkGivenBack)
 
 TEST(everyKeepBesideAnotherUseInAnInterfacesMethod) {
     checkInterface(Use::keep, "every_use_interface_keep");
-}
-
-TEST(everyChangeBesideAnotherUseInAnInterfacesMethod) {
-    checkInterface(Use::change, "every_use_interface_change");
-}
-
-// A function's type says look or keep; `mut` isn't decided yet (parameters.md).
-TEST(everyUseBesideAnotherThroughAFunctionsType) {
-    std::vector<Case> cases;
-    forEachTwoUses([&](const Place& a, Use first, const Place& b, Use second) {
-        if (first == Use::change || second == Use::change) {
-            return;
-        }
-        const Called called = calledWith(a, first, b, second);
-        const auto input = [](Use use, Sort sort) { return (use == Use::keep ? "keep " : "") + typeName(sort); };
-        const std::string given = std::format("f: ({}, {}) -> i64", input(first, a.sort), input(second, b.sort));
-        const std::string call = std::format("r := f({}, {})", a.code, b.code);
-        cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second),
-                             given,
-                             {twoName(first, second, a.sort, b.sort), twoName(Use::look, Use::look, a.sort, b.sort)}));
-    });
-    checkEveryCase("every_use_function_type", setup(Calls::two), cases);
 }
 
 TEST(everyUseBesideItsMethodsOwn) {
@@ -573,48 +693,6 @@ TEST(everyUseBesideItsMethodsOwn) {
         cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
     });
     checkEveryCase("every_use_method", setup(Calls::methods), cases);
-}
-
-TEST(everyUseBeforeACallInsideTheLine) {
-    std::vector<Case> cases;
-    forEachTwoUses([&](const Place& a, Use first, const Place& b, Use second) {
-        Called called;
-        if (mayFollowNamed(a, first, b, second)) {
-            if (second == Use::change) {
-                called.after.change(b);
-            }
-            const int inner = called.after.of(b);
-            if (first == Use::change) {
-                called.after.change(a);
-            }
-            called.answer = called.after.of(a) * 1000 + inner;
-        }
-        const std::string call = std::format("r := outer{}{}({}, {}({}))", useName(first), shortName(a.sort), a.code,
-                                             oneName(second, b.sort), b.code);
-        cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
-    });
-    checkEveryCase("every_use_nested", setup(Calls::one), cases);
-}
-
-TEST(everyUseAfterACallOnTheLine) {
-    std::vector<Case> cases;
-    forEachTwoUses([&](const Place& a, Use first, const Place& b, Use second) {
-        Called called;
-        if (mayFollowUsed(a, first, b, second)) {
-            if (second == Use::change) {
-                called.after.change(b);
-            }
-            const int before = called.after.of(b);
-            if (first == Use::change) {
-                called.after.change(a);
-            }
-            called.answer = before * 1000 + called.after.of(a);
-        }
-        const std::string call =
-            std::format("r := {}({}) * 1000 + {}({})", oneName(second, b.sort), b.code, oneName(first, a.sort), a.code);
-        cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
-    });
-    checkEveryCase("every_use_after", setup(Calls::one), cases);
 }
 
 // Written in a tuple, a list, a struct or an assignment, both are moved (memory.md).
@@ -699,25 +777,4 @@ TEST(everyTwoPlacesPickedByAnIf) {
         });
     }
     checkEveryCase("every_use_picked", setup(Calls::one), cases);
-}
-
-// `either(true, a, b)` gives back a look at one of them, used on the line or named: both last as long as it does, with
-// a name or without (returned-lists.md).
-TEST(everyTwoPlacesGivenToAFunctionGivingOneBack) {
-    std::vector<Case> cases;
-    forEachPair([&](const Place& a, const Place& b) {
-        if (a.sort != b.sort) {
-            return;
-        }
-        for (const bool first : {true, false}) {
-            const Sizes sizes;
-            const std::string call = std::format("either{}({}, {}, {})", shortName(a.sort), first, a.code, b.code);
-            const auto add = [&](const std::string& line, const std::string& result) {
-                cases.push_back(cell(cases.size(), a, b, line, result, sizes.of(first ? a : b), sizes, {}));
-            };
-            add("r := " + sizeCode(a.sort, call), "r");
-            add("x := " + call, sizeCode(a.sort, "x"));
-        }
-    });
-    checkEveryCase("every_use_given_back", setup(Calls::either), cases);
 }
