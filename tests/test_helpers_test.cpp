@@ -185,6 +185,13 @@ TEST(aRecordedStepIsReadBackWithItsTime) {
     CHECK_EQUAL(test::recordedStep(freshFolder("noStepRecorded")), "");
 }
 
+// Once a program the tests run has ended, a hang after it is the test's own again.
+TEST(aProgramsEndGivesTheStepBackToTheTest) {
+    test::recordStep("something else");
+    runCaracal(freshFolder("stepAfterAProgram"), L"--version");
+    CHECK(test::recordedStep(std::filesystem::temp_directory_path()).ends_with(" for: the test's own code"));
+}
+
 // Two helpers writing into one folder would delete each other's files.
 TEST(aHelperHasATemporaryFolderOfItsOwn) {
     const std::filesystem::path folder = std::filesystem::temp_directory_path();

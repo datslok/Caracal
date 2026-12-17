@@ -79,3 +79,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The `decisions` Stop hook reads the session's transcript: the last reply's text (Claude Code's `last_assistant_message` when given) and whether a `Skill` call or a typed `/plan-change` loaded the skill. It stops once (`stop_hook_active` lets the next stop through), so it never loops.
 - Checked on this session's real transcript: it passes, as `plan-change` was loaded.
 - Planted bugs caught: 1 of 1 (the skill never asked for: 3 tests failed).
+
+### `stall-record` (Dec 17 2026)
+
+- The stall seen three times: `aListNamedInNestedIfsIsFreedOnce`'s files in `caracal_helpers/1` showed both builds and the plain run done by 08:21:56.981, and the optimised program's output file opened at 56.982 and left empty. Its own 4 s limit never fired, so the wait was outside it: Windows starting the program, or the kill's wait with no limit.
+- No crash report and no Defender event then; 240 programs started 8 at a time, half never seen before, took 46 ms at most. So the cause can't be seen yet, and the next stall now says which wait it was.
+- `driver::ProgramStart::onWait` tells each wait; the tests record it in `step.txt`, which the run reads for a `TIMED OUT` line.
+- `commandInterpreter()` moved to `tests/process_helpers.h` for `misbehavingWait`.
+- Planted bugs caught: 6 of 6.

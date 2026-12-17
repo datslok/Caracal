@@ -1,5 +1,6 @@
 #include "helpers.h"
 
+#include "step_record.h"
 #include "watchdog.h"
 
 #include <windows.h>
@@ -24,6 +25,16 @@ namespace {
 
 // A helper that stopped its own hung test ends with this, as caracal run does after its timeout.
 constexpr unsigned long timedOutExitCode = 124;
+
+// A helper's own temporary folder, as the run sees it and as the helper makes it before moving in.
+std::filesystem::path helperFolder(std::string_view number) {
+    return std::filesystem::temp_directory_path() / "caracal_helpers" / number;
+}
+
+// The step a helper recorded before it was killed (step_record.h).
+std::string helpersLastStep(std::size_t number) {
+    return recordedStep(helperFolder(std::to_string(number)));
+}
 
 struct HandleCloser {
     void operator()(HANDLE handle) const {
@@ -121,6 +132,9 @@ public:
         // pipe open after a crash, and the run would wait for ever.
         static std::mutex starting;
         const std::lock_guard lock(starting);
+        // An earlier run's step would be told for a helper that hangs before its first test.
+        std::error_code ignored;
+        std::filesystem::remove(helperFolder(std::to_string(number)) / stepFileName, ignored);
         Pipe requestPipe = pipeWhoseHelper(HelperEnd::reads);
         Pipe replyPipe = pipeWhoseHelper(HelperEnd::writes);
         const std::wstring program = thisProgram();
@@ -220,6 +234,9 @@ private:
                 // The helper ended during the test; the next test gets a new one.
                 result.exitCode = helper->finish();
                 result.ending = result.exitCode == timedOutExitCode ? Ending::timedOut : Ending::crashed;
+                if (result.ending == Ending::timedOut) {
+                    result.lastStep = helpersLastStep(number);
+                }
                 helper.reset();
             }
             const std::lock_guard lock(mutex);
@@ -274,7 +291,7 @@ OwnedHandle inheritedPipe(std::string_view word) {
 // Everything this helper and what it starts call temporary goes in a folder of its own, so two helpers never write
 // one file. Windows reads TMP first.
 void useOwnTemporaryFolder(std::string_view number) {
-    const std::filesystem::path folder = std::filesystem::temp_directory_path() / "caracal_helpers" / number;
+    const std::filesystem::path folder = helperFolder(number);
     std::filesystem::create_directories(folder);
     SetEnvironmentVariableW(L"TMP", folder.c_str());
     SetEnvironmentVariableW(L"TEMP", folder.c_str());
@@ -307,6 +324,7 @@ int runAsHelper(const std::vector<Test>& allTests, const std::vector<std::string
     while (readWhole(requests.get(), &number, sizeof(number))) {
         const Test& test = allTests.at(number);
         watchdog->watch(std::string(test.name));
+        recordStep(testsOwnCode);
         const auto start = std::chrono::steady_clock::now();
         const Outcome outcome = runTest(test);
         const double seconds = std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();

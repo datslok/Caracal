@@ -64,6 +64,7 @@ A problem prints as `caracal: ...` on the error stream, every one of them, not o
 
 - **A job object** with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`: the program starts suspended, joins the job, then runs. Whatever it starts joins too, and all of it ends when the job's handle closes: when the run is over, or when caracal itself is killed (rule 11).
 - **The timeout** (`timeoutMilliseconds`, 0 for none) is the wait's limit; past it the whole job is ended, and the ending says `timedOut`.
+- **`onWait`**, when given, is told before each wait what is waited for ("Windows to start fib.exe", "fib.exe to end", "fib.exe to end after it was stopped at its limit"): the tests record it, so a hung test says where (`docs/architecture/testing.md`); `caracal run` leaves it empty.
 - **Ctrl-C is the program's:** while waiting, caracal's console handler answers Ctrl-C and Ctrl-Break as handled, so caracal lives on and reports how the program ended (Cargo's and Odin's way); closing the console still ends both.
 - **Standard streams:** copies of caracal's own, or of the handles given, made inheritable and passed in Windows' inherit list, so the program gets those three and no other handle caracal holds (a cache lock, a test's file).
 - **The exit code is kept whole,** 32 bits; `crashName` names Windows' crash codes from Windows' header ntstatus.h (`STATUS_ACCESS_VIOLATION` for `0xC0000005`), as Cargo does.
