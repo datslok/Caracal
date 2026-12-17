@@ -14,6 +14,7 @@ Background only: no decision rests on these.
 | C#'s `as` sits at the comparisons' level of precedence (Dec 4 2026) | PRECEDENCE.md, where a conversion binds |
 | Nobody in the Julia project claims its GC for frame-timed games | COMPARE_JULIA_NIM.md, Julia's lessons |
 | Nim has no official REPL; INim (third party) and the experimental `nim secret` | COMPARE_JULIA_NIM.md, Nim's REPL |
+| numpy finds overlapping arrays while running and copies one; Swift's exclusivity counts an element's access as the whole array's (Dec 17 2026) | RANGES.md, two windows of one list in a call |
 | Every Mojo number type is a `SIMD` vector of width 1 | COMPARE_MOJO_CODON.md, arrays |
 | Mojo's GPU code runs on NVIDIA and AMD | COMPARE_MOJO_CODON.md, GPU (twice) |
 | Mojo's `owned` argument convention became `var` | COMPARE_MOJO_CODON.md, argument names |
