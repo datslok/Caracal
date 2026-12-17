@@ -270,6 +270,33 @@ def refused_before(command_line):
             f"The refusal was: {first} Look at what it changed, then send this again.")
 
 
+# Whether a path is the repo's: relative, or absolute under the project folder (C:/x or Git Bash's /c/x).
+def in_repo(path):
+    path = path.strip("\"'").replace("\\", "/").lower()
+    drive = re.match(r"/([a-z])/", path)
+    if drive is not None:
+        path = f"{drive.group(1)}:/{path[3:]}"
+    if not re.match(r"[a-z]:/|/", path):
+        return True
+    root = str(project_root()).replace("\\", "/").lower().rstrip("/")
+    return path == root or path.startswith(root + "/")
+
+
+# Why a command line must not run, or None: sed changing a repo file in place. sed says nothing when its text isn't
+# found, nine times a test ran unchanged or a file broke (docs/MISTAKES_FIXED.md); Edit refuses instead.
+def sed_in_place(command_line):
+    for command in commands_run(command_line):
+        if command.program != "sed":
+            continue
+        words = command.words[1:]
+        in_place = any(re.fullmatch(r"-[a-zA-Z]*i.*|--in-place(=.*)?", word) for word in words)
+        files = [word for word in words if not word.startswith("-") and word != '""']
+        if in_place and any(in_repo(word) for word in files):
+            return ("sed -i changes nothing in silence when its text isn't found: change the repo's files with Edit, "
+                    "which refuses text it doesn't find exactly once.")
+    return None
+
+
 # Why a command line must not run, or None: a heredoc whose body holds a backslash. The Bash tool turns \n in a
 # heredoc's body into a real line break, which broke escapes three times (docs/MISTAKES.md).
 def heredoc_backslash(command_line):
@@ -334,7 +361,7 @@ def backup_outside(command_line):
     for command in commands_run(command_line):
         if any(is_outside(path) for path in written_paths(command)):
             return ("Temporary files and backups go in the scratchpad (the system prompt names it), never /tmp or "
-                    "above the repo: write there, or plant and undo the bug with sed or Edit.")
+                    "above the repo: write there, or plant and undo the bug with Edit.")
     return None
 
 
@@ -540,26 +567,11 @@ def main_branch_problem(command_line, branch, merging):
     return None
 
 
-# Whether `sed -i` edits ROADMAP.md before the line's first commit, joined to it by a chain of &&: the hook runs before
-# the line, so the edit isn't on disk yet (docs/MISTAKES.md). The file is a word of the command, never quoted text.
-def roadmap_edited_before_commit(command_line):
-    edited = False
-    for command in commands_run(command_line):
-        if not command.after_success:
-            edited = False
-        subcommand = git_subcommand(command)
-        if subcommand is not None and subcommand[0] == "commit":
-            return edited
-        if command.program == "sed" and "-i" in command.words and "ROADMAP.md" in command.words:
-            edited = True
-    return False
-
-
 # Why a commit on a feature branch skips the roadmap, or None. Each step's commit ticks or rewrites its line, and new
 # work goes on the roadmap before its code (CLAUDE.md rule 2), so code changed without ROADMAP.md is blocked. Merges
 # bring commits that passed already; main has its own check (main_branch_problem).
-def roadmap_problem(changed, branch, merging, roadmap_edited=False):
-    if branch == "main" or merging or roadmap_edited or "ROADMAP.md" in changed:
+def roadmap_problem(changed, branch, merging):
+    if branch == "main" or merging or "ROADMAP.md" in changed:
         return None
     code = [path for path in changed if is_described_code(path, ())]
     if not code:
@@ -748,7 +760,7 @@ def check_commands(event):
     if held is not None:
         block(held)
     problem = (background_run(command_line, in_background) or forbidden_flags(command_line) or
-               untagged_run(command_line) or heredoc_backslash(command_line) or backup_outside(command_line) or
+               untagged_run(command_line) or heredoc_backslash(command_line) or sed_in_place(command_line) or backup_outside(command_line) or
                discarding_in_chain(command_line) or normal_priority_run(command_line) or piped_suite(command_line) or
                tests_after_failed_build(command_line))
     subcommands = [name for name, _ in git_subcommands(command_line)]
@@ -758,8 +770,7 @@ def check_commands(event):
         problem = main_branch_problem(command_line, branch, merging)
         if problem is None and "commit" in subcommands:
             committing_on = commit_branch(command_line, branch)
-            problem = (roadmap_problem(changed_paths(), committing_on, merging,
-                                       roadmap_edited_before_commit(command_line))
+            problem = (roadmap_problem(changed_paths(), committing_on, merging)
                        or tests_first_problem(changed_paths(), committing_on, merging, branch_changes(), command_line))
     if problem is None and ("merge" in subcommands or "push" in subcommands):
         problem = uncommitted_problem(command_line, changed_paths())
