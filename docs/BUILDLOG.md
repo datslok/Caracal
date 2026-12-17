@@ -182,3 +182,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Three of the row's four cases moved to the fixed file; the failed `sed` stays, at 1.
 - Found at its own merge: a hook test calling the commands check inside its process left a real mark, which held back the commit; the merge sent beside it ran, as holding back used the mark up. The tests now mark a folder of their own; the user chose D: a held step marks 5 s, so steps sent together are all held. Two calls sent together ran 0.14 s apart; the 5 s rests on that.
 - Planted bugs caught: 2 of 2 in the mark, 3 of 3 in the hold-back and the tests' own folder.
+
+### `relative-program-hook` (Dec 17 2026)
+
+- A mistake at 9, asked again under `mistakes-ask-again`: scripts written by hand started `build/debug/tests.exe` by its relative path, which Windows won't start; `tools/tests_program.py` already covered the tools. The user approved a hook.
+- The `build-files` check now also reads a `.py` being written: one that uses `subprocess` and quotes a relative program path with `/` (`build/...`, or `.../x.exe`) is refused, unless that line makes it absolute (`abspath`, `resolve()`) or only prints it.
+- Left out: backslash paths and bare names, which Windows does start; a script run inline (`python -c`), not written to a file.
+- Found while committing: a held commit resent within 5 s is held again, since each hold marks 5 s; three resends were held before the mark was read. Waiting past 5 s works, as designed.
+- Planted bugs caught: 1 of 1 (the full-path exemption turned off).
