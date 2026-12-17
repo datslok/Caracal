@@ -336,6 +336,9 @@ std::string BodyChecker::nameOfParts(Type type, std::span<const std::uint32_t> p
 // The local to change a list by, a variable's own or a look at a list inside one, `grid[0].append(1)`; or why it
 // can't change size here, told.
 std::expected<std::uint32_t, ErrorCause> BodyChecker::listToChange(const Operand& list, base::Span call) {
+    if (const std::optional<ErrorCause> told = refuseWindowChange(list, true)) {
+        return std::unexpected(*told);
+    }
     const std::expected<std::uint32_t, ErrorCause> variable = changeableLocal(list, false);
     if (!variable) {
         return variable;

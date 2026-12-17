@@ -1941,8 +1941,14 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             if (!taken) {
                 note(taken.error());
             } else if (called.parameterMuts[index]) {
-                if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(argument, false, name);
-                    !changed) {
+                if (windowLook(argument) != nullptr) {
+                    note(context.reportError(
+                        diagnostics::Kind::notBuiltYet, argument.span,
+                        std::format("giving a window to a function that changes it, as `{}` is, isn't built yet",
+                                    context.textOf(argument.span))));
+                } else if (const std::expected<std::uint32_t, ErrorCause> changed =
+                               changeableLocal(argument, false, name);
+                           !changed) {
                     note(changed.error());
                 } else if (const std::optional<ErrorCause> told =
                                holdsList(argument) ? refuseGivenInLoop(argument, name) : std::nullopt) {

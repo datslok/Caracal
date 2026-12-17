@@ -1155,6 +1155,9 @@ private:
         bool mayBeNew = true;
         // A window into its one place, `u[1 .. 3]`, made by no call.
         bool isWindow = false;
+        // A window's list as written, and whether the window may change it: unnamed in a change, or named with `mut`.
+        Operand list = {};
+        bool changes = false;
     };
     // What a list about to be returned may be: an input or a part of one, and the function's own or a part of it, in no
     // list.
@@ -1442,6 +1445,11 @@ private:
     // windows.cpp: windows into a list, `u[1 .. 3]`.
     Operand window(const Operand& list, const Operand& ends, ElementUse use, base::Position at, base::Span span);
     bool isWindowEnds(const std::vector<Operand>& inside) const;
+    GivenLook* windowLook(const Operand& value);
+    std::optional<Operand> windowChanging(std::uint32_t local, base::Span span);
+    bool nameChangingWindow(const Operand& binding, const Operand& value);
+    std::optional<ErrorCause> refuseWindowChange(const Operand& target, bool resizes);
+    diagnostics::Reported reportWindowReplaced(base::Span span);
     program::InstructionId listLength(const Operand& list);
     Operand listMethodNamed(std::uint32_t node, const Operand& list, base::Span span);
     Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);

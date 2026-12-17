@@ -2,6 +2,9 @@
 
 #include "build_helpers.h"
 
+#include <format>
+#include <string>
+
 // Windows into a list, `u[1 .. 3]` (docs/design/intervals.md, memory.md): no number copied, read where they lie. Every
 // program runs on a checked heap, which finds a list freed twice or read after it was freed. Messages:
 // tests/messages/check/fail_windows.car and tests/messages/parse/fail_windows.car.
@@ -94,4 +97,87 @@ print(u[0 .. top])
     CHECK_EQUAL(huge.exitCode, runtimeErrorExitCode);
     CHECK(huge.errors.starts_with(
         runtimeError("slice 0 .. 18446744073709551615 is out of range for a list of length 5", 3, 8)));
+}
+
+// A window has its list's permissions: unnamed it changes the list, named it does with `mut` (the user's rule, Dec 17
+// 2026); a window into a window, a loop over one, a row grown through one, a parameter given `mut`.
+TEST(aWindowChangesItsList) {
+    CHECK_EQUAL(outputAtEveryLimit("windowChanges", R"(u := [10, 20, 30, 40, 50]
+u[1 .. 3][0] = 99
+u[1 ..][last] += 5
+print(u)
+part := mut u[1 .. 3]
+part[1] = 7
+part[2] *= 2
+print(u, part)
+for x in mut part do x += 1
+print(u)
+inner := mut part[1 ..]
+inner[0] = 0
+print(u)
+grid := [[1, 2, 3], [4, 5, 6]]
+grid[1][1 ..][0] = 50
+rows := mut grid[0 ..< 1]
+rows[0][0] = 10
+rows[0].append(4)
+print(grid)
+change(mut xs: List[i64]) :=
+    xs[1 .. 2][0] = -1
+    w := mut xs[..]
+    w[0] = -2
+change(u)
+print(u)
+for x in mut u[3 ..] do x = 0
+print(u)
+P := struct
+    x: i64
+ps := [P(1), P(2), P(3)]
+ps[1 ..][0].x = 20
+w := mut ps[1 ..]
+p := mut w[1]
+p.x = 30
+print(ps[1].x, ps[2].x)
+)"),
+                R"([10, 99, 30, 40, 55]
+[10, 99, 7, 80, 55] [99, 7, 80]
+[10, 100, 8, 81, 55]
+[10, 100, 0, 81, 55]
+[[10, 2, 3, 4], [4, 50, 6]]
+[-2, -1, 0, 81, 55]
+[-2, -1, 0, 0, 0]
+20 30
+)");
+}
+
+// A change through a window is a change to its list, so the struct holding the list is checked after it.
+TEST(aChangeThroughAWindowRunsItsHoldersCheck) {
+    const auto errorsOf = [](const std::string& name, const std::string& change) {
+        const ProgramRun run = buildAndRun(name, R"(Ship := struct
+    speeds: List[i64]
+    check speeds[0] >= 0
+
+ship := Ship([1, 2, 3])
+)" + change + "\n");
+        CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+        return run.errors;
+    };
+    const auto failed = [](int line) {
+        return std::format(R"(error at run time: check failed: speeds[0] >= 0
+ --> program.car:3:11 in Ship.check
+called from program.car:{}:1
+)",
+                           line);
+    };
+    CHECK_EQUAL(errorsOf("windowCheckUnnamed", "ship.speeds[0 .. 1][0] = -1"), failed(6));
+    CHECK_EQUAL(errorsOf("windowCheckNamed", "part := mut ship.speeds[..]\npart[0] = -1"), failed(7));
+}
+
+// A position is checked against the window, not the list around it.
+TEST(aChangeOutsideAWindowStopsTheProgram) {
+    const ProgramRun run = buildAndRun("windowChangeOutside", R"(u := [10, 20, 30, 40, 50]
+i := 3
+u[1 .. 3][i] = 0
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with(runtimeError("index 3 is out of range for a list of length 3", 3, 10)));
 }
