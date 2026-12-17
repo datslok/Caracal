@@ -11,6 +11,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -83,6 +84,11 @@ CARACAL_PROGRAM = "caracal.exe"
 
 # Runs every test and check.
 SUITE_SCRIPT = "visible_tests.ps1"
+
+# A call a PreToolUse hook refused leaves its reason here, under the project's root, for this long: a step sent beside
+# it in the same message comes seconds later (the user's choice A, Dec 17 2026; docs/MISTAKES_FIXED.md).
+REFUSED_MARK = "build/hook-refused.txt"
+REFUSED_MARK_SECONDS = 600
 
 # Programs that start another program in the background, named as one of their words.
 STARTERS = {"start-process", "saps", "start"}
@@ -201,12 +207,58 @@ def tests_after_failed_build(command_line):
 # off the line that failed; done three times (docs/MISTAKES_FIXED.md).
 def piped_suite(command_line):
     for command in commands_run(command_line):
-        starts_it = (command.program.lstrip("({") in ("powershell", "pwsh") or
-                     command.program.lstrip("({") == SUITE_SCRIPT)
-        if command.piped and starts_it and SUITE_SCRIPT in command.text:
+        if command.piped and runs_suite(command):
             return (f"A pipe hides the suite's exit code and may cut off a failure: 'powershell -File "
                     f"tools/{SUITE_SCRIPT} > build/suite.txt; echo \"exit $?\"', then search that file for FAILED.")
     return None
+
+
+# Whether a command starts the whole suite, not only names its script.
+def runs_suite(command):
+    program = command.program.lstrip("({")
+    return (program in ("powershell", "pwsh") or program == SUITE_SCRIPT) and SUITE_SCRIPT in command.text
+
+
+# Whether a command line takes a step that needs every call before it to have worked: a commit, merge, push,
+# `git stash pop` or the suite.
+def holds_back(command_line):
+    for name, words in git_subcommands(command_line):
+        if name in ("commit", "merge", "push") or (name == "stash" and words[:1] == ["pop"]):
+            return True
+    return any(runs_suite(command) for command in commands_run(command_line))
+
+
+def project_root():
+    return Path(os.environ.get("CLAUDE_PROJECT_DIR") or REPO_ROOT)
+
+
+# Blocks a call before it runs, and leaves the reason for the step that may have been sent beside it.
+def refuse(reason):
+    mark = project_root() / REFUSED_MARK
+    try:
+        mark.parent.mkdir(parents=True, exist_ok=True)
+        mark.write_text(reason, encoding="utf-8")
+    except OSError:
+        pass
+    block(reason)
+
+
+# Why a step must wait, or None: a call a hook refused shortly before, whose reason is used up by telling it.
+def refused_before(command_line):
+    if not holds_back(command_line):
+        return None
+    mark = project_root() / REFUSED_MARK
+    try:
+        recent = time.time() - mark.stat().st_mtime <= REFUSED_MARK_SECONDS
+        reason = mark.read_text(encoding="utf-8").strip()
+        mark.unlink()
+    except OSError:
+        return None
+    if not recent:
+        return None
+    return ("A call a hook refused shortly before this one may be one this step needs, so it is held back once. "
+            f"The refusal was: {reason.splitlines()[0] if reason else '(no reason given)'} Look at what it changed, "
+            "then send this again.")
 
 
 # Why a command line must not run, or None: a heredoc whose body holds a backslash. The Bash tool turns \n in a
@@ -665,6 +717,9 @@ def commit_reminders():
 def check_commands(event):
     command_line = event.get("tool_input", {}).get("command", "")
     in_background = bool(event.get("tool_input", {}).get("run_in_background"))
+    held = refused_before(command_line)
+    if held is not None:
+        block(held)
     problem = (background_run(command_line, in_background) or forbidden_flags(command_line) or
                untagged_run(command_line) or heredoc_backslash(command_line) or backup_outside(command_line) or
                discarding_in_chain(command_line) or normal_priority_run(command_line) or piped_suite(command_line) or
@@ -682,7 +737,7 @@ def check_commands(event):
     if problem is None and ("merge" in subcommands or "push" in subcommands):
         problem = uncommitted_problem(command_line, changed_paths())
     if problem is not None:
-        block(problem)
+        refuse(problem)
     question = slow_run(command_line)
     if question is not None:
         ask(question)
@@ -698,7 +753,7 @@ def check_build_files(event):
     text = tool_input.get("new_string") or tool_input.get("content") or ""
     problem = forbidden_flags_in_build_file(tool_input.get("file_path", ""), text)
     if problem is not None:
-        block(problem)
+        refuse(problem)
 
 
 # The format hook (PostToolUse, Edit and Write): formats a just-written C++ file in place with the repo's
@@ -706,7 +761,7 @@ def check_build_files(event):
 def check_format(event):
     path = Path(event.get("tool_input", {}).get("file_path", ""))
     # The project's root, not the event's cwd: that is the shell's folder after a cd.
-    root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or REPO_ROOT)
+    root = project_root()
     if not path.is_file() or not wants_format(path, root):
         return
     program = clang_format()
@@ -733,7 +788,7 @@ def block_split_words(paths, root):
 # a script's edit skips the Edit hook (MISTAKES.md). clang-format rewrites only files it changes, so its cost grows
 # with what changed, not with the repo.
 def check_changed_format(event):
-    root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or REPO_ROOT)
+    root = project_root()
     listed = []
     for arguments in [["diff", "HEAD", "--name-only"], ["ls-files", "--others", "--exclude-standard"]]:
         result = subprocess.run(["git", "-C", str(root), *arguments], capture_output=True, encoding="utf-8",
@@ -840,7 +895,7 @@ def left_plants(root):
 # answer, told to Claude
 # and shown to the user, so a proposal can't sit unseen in a table (docs/MISTAKES_FIXED.md).
 def check_session_start(event):
-    root = Path(os.environ.get("CLAUDE_PROJECT_DIR") or REPO_ROOT)
+    root = project_root()
     told = []
     planted = left_plants(root)
     if planted:
