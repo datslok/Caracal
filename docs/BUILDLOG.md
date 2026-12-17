@@ -248,3 +248,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A change note for large values (`large_values.cpp`) was written, then dropped: no line can read a struct before a window write and use it after, once the one-line form is refused. That step needs it back.
 - A moved list's error was hidden in the message file by the body's other errors, as for any list; given its own file.
 - Planted bugs caught: 8 of 8 after the large-value plant was dropped with its code (the copy's ends swapped, one-way length checks while running and compiling, old rows or the given block not freed, the fill starting at 1, the one-line form let through).
+
+### `every-use-targets` (Dec 17 2026)
+
+- The fix approved at 3 for refusals lifted on one way only: every two places changed by one line, `a, b = x, y`, 144 cases from tuples.md's rules (once a line, nothing inside a list replaced beside it, no change through a look that reads or a value with no name).
+- Passed at once: the places so far had no such gap. Windows join the places next, the gap `window-writes` found.
+- Planted bugs caught: 2 of 2 (a place changed twice let through, an element changed beside its list let through).
