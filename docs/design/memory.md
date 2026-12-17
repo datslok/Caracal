@@ -140,7 +140,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   - A default list is each struct's own. One that is another field's, `high: List[f64] = low`, is an error with the fix `low.copy()`.
   - A `check` may read a struct's lists, and runs after any change inside them, so changing another field of an incomplete struct with a `check` is an error.
   - [Given back](returned-lists.md) by functions too. Not built yet, and said so: `==`, and a tree (`Node` holding a `List[Node]`). `([], 1)` needs the list's type written before it.
-- **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it, except a [look at what it was given](returned-lists.md). To keep a value, a parameter says [`keep`](parameters.md). That one rule removes most of Rust's difficulty: there are no lifetime annotations.
+- **A borrow never outlives the function it's made in.** A function can borrow a value while it runs but can't keep it, store it in a struct or return it, except a [look at what it was given](returned-lists.md), or a part of what it may change. To keep a value, a parameter says [`keep`](parameters.md). That one rule removes most of Rust's difficulty: there are no lifetime annotations.
 - **Rule (the user's, Dec 1 2026): a slice is a window, not a copy.** `part := u[1 .. 3]` copies no numbers; it remembers where in `u` it starts and how long it is, so reading or changing `part` reads or changes `u`. A window lasts until its last use, and until then `u` can't change size:
 
   ```

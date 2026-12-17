@@ -132,6 +132,12 @@ The same type slices arrays in Rust (`&v[1..3]`, *(unconfirmed)*), Swift (any `R
 - **Caracal today, for elements** (run here): `addTo(grid[0], grid[i])` runs and `addTo(grid[1], grid[i])` stops while running, "`addTo` changes `a` and looks at `b`, but here both are `grid[1]`"; a named look beside its list, `row := grid[1]` then `addRow(grid, row)`, is refused while compiling, "here `row` is part of `grid`".
 - *(from memory)* numpy finds overlapping arrays while running and copies one first; Swift's exclusivity treats any access to an element as an access to the whole array.
 
+**A function giving back a window to change (Dec 17 2026):**
+
+- **Rust allows it** (run here): `fn row(cells: &mut [f64], width: usize, i: usize) -> &mut [f64] { &mut cells[i * width..(i + 1) * width] }`; `row(&mut cells, 3, 1)[0] = 5.0` and `for x in row(&mut cells, 3, 0) { *x += 1.0; }` give `[1.0, 1.0, 1.0, 5.0, 0.0, 0.0]`. While `r := row(...)` is used, reading `cells` is refused: "cannot borrow `cells` as immutable because it is also borrowed as mutable". One borrowed input, so no lifetime is written.
+- **Mojo allows it, the origin written:** "you **must** provide an origin specifier for a ref return value", as `-> ref[self] String` or `-> ref[a, b] String`; `ref name = list[2]` then `name += "?"` changes the list ([lifetimes](https://mojolang.org/docs/manual/values/lifetimes)).
+- **Hylo** yields `inout` from subscripts instead of returning ([COMPARE_SWIFT_RUST.md](COMPARE_SWIFT_RUST.md)); **Swift** adds `MutableSpan` (SE-0467).
+
 ## What it means for Caracal
 
 - **Normalise when made** (Kotlin, Julia): store `first` and `last` as the elements truly reached, so `0 <..< 10` is 1 to 9 and `0 .. 10 by 3` ends at 9. Then `in`, equality, printing and length need no flags, and Groovy's lost-flag bugs can't happen: the open ends are gone once the range exists.
