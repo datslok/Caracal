@@ -368,6 +368,24 @@ def forbidden_flags_in_build_file(path, text):
     return None
 
 
+# A quoted relative path with / to a program: Windows won't start one (docs/MISTAKES_FIXED.md).
+RELATIVE_PROGRAM = re.compile(r"""["'](?:\./)?(?:build/[^"']*|[^"':]*/[^"'/:]*\.exe)["']""")
+
+
+# Why text must not be written to a file, or None: a Python script that starts a program by a relative path with /,
+# outside a line that makes it absolute.
+def relative_program_in_script(path, text):
+    if not path.endswith(".py") or "subprocess" not in text:
+        return None
+    for line in text.splitlines():
+        found = RELATIVE_PROGRAM.search(line)
+        if found is None or "abspath" in line or "resolve()" in line or line.lstrip().startswith("print("):
+            continue
+        return (f"{found.group(0)} is a relative path with /, which Windows won't start: give the full path "
+                f"(os.path.abspath), or start it through tools/tests_program.py.")
+    return None
+
+
 # Whether a command runs caracal: as its program, or as the program a starter starts.
 def runs_caracal(command):
     if command.program == "caracal":
@@ -756,11 +774,12 @@ def check_commands(event):
             remind(reminder)
 
 
-# The build-files check (PreToolUse, Edit and Write): the text an edit would put in a build file.
+# The build-files check (PreToolUse, Edit and Write): the text an edit would put in a build file or a Python script.
 def check_build_files(event):
     tool_input = event.get("tool_input", {})
     text = tool_input.get("new_string") or tool_input.get("content") or ""
-    problem = forbidden_flags_in_build_file(tool_input.get("file_path", ""), text)
+    path = tool_input.get("file_path", "")
+    problem = forbidden_flags_in_build_file(path, text) or relative_program_in_script(path, text)
     if problem is not None:
         refuse(problem)
 
