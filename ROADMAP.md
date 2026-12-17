@@ -675,7 +675,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: an empty slice checks its ends, `u[7 .. 6]` stops (intervals.md): `decide-empty-slices`
         - [x] Decided: two windows of one list by position, as elements (intervals.md): `decide-window-overlap`
         - [x] Decided: given `mut u`, a part given back may be changed, `middle(u)[0] = 99` (returned-lists.md): `decide-returned-windows`
-        - [ ] Decide: how the first line says it gives back a part to change, as `-> look` does
+        - [x] Decided: the first line says `-> mut List[i64]`, as `-> look` (returned-lists.md): `decide-mut-return`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
