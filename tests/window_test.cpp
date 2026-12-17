@@ -150,7 +150,7 @@ print(ps[1].x, ps[2].x)
 }
 
 // A window goes to a function that changes its numbers as a list does (the user's rule, Dec 17 2026): named with `mut`,
-// handed on, given to the function itself, through a default's filler, empty, a row's window.
+// handed on, given to the function itself, through a default's filler, empty, used after the call, a row's window.
 TEST(aWindowGoesToAFunctionThatChangesIt) {
     CHECK_EQUAL(outputAtEveryLimit("windowGiven", R"(double(mut xs: List[i64]) :=
     for x in mut xs do x *= 2
@@ -175,6 +175,10 @@ down(u, 3)
 print(u)
 scale(u[3 ..])
 print(u)
+w := mut u[0 .. 1]
+double(w)
+w[0] = 0
+print(u)
 grid := [[1, 2], [3, 4, 5]]
 double(grid[1][1 ..])
 print(grid)
@@ -183,7 +187,46 @@ print(grid)
 [2, 8, 24, 16, 20]
 [1, 7, 23, 16, 20]
 [1, 7, 23, 48, 60]
+[0, 14, 23, 48, 60]
 [[1, 2], [3, 8, 10]]
+)");
+}
+
+// A window an `if` picked changes the list of the side that ran, `mut` on each side (docs/design/memory.md): on one
+// line and in a long `if`, two lists, through a loop, a function, a window of it, beside a whole row.
+TEST(aWindowAnIfPickedChangesItsList) {
+    CHECK_EQUAL(outputAtEveryLimit("windowPicked", R"(double(mut xs: List[i64]) :=
+    for x in mut xs do x *= 2
+show(c: bool) :=
+    u := [10, 20, 30, 40, 50]
+    v := [1, 2, 3]
+    part := if c then mut u[0 .. 1] else mut v[1 ..]
+    part[0] = 99
+    part[last] += 1
+    for x in mut part do x *= 2
+    double(part)
+    inner := mut part[1 ..]
+    inner[0] = 7
+    print(u, v)
+    if c then
+        side := mut u[3 ..]
+    else
+        side := mut v[.. 0]
+    side[0] = -1
+    print(u, v)
+    grid := [[1, 2, 3], [4, 5, 6]]
+    row := if c then mut grid[0][1 ..] else mut grid[1]
+    row[0] = 0
+    print(grid)
+show(true)
+show(false)
+)"),
+                R"([396, 7, 30, 40, 50] [1, 2, 3]
+[396, 7, 30, -1, 50] [1, 2, 3]
+[[1, 0, 3], [4, 5, 6]]
+[10, 20, 30, 40, 50] [1, 396, 7]
+[10, 20, 30, 40, 50] [-1, 396, 7]
+[[1, 2, 3], [0, 5, 6]]
 )");
 }
 
@@ -306,6 +349,10 @@ called from program.car:{}:1
     };
     CHECK_EQUAL(errorsOf("windowCheckUnnamed", "ship.speeds[0 .. 1][0] = -1"), failed(6));
     CHECK_EQUAL(errorsOf("windowCheckNamed", "part := mut ship.speeds[..]\npart[0] = -1"), failed(7));
+    CHECK_EQUAL(
+        errorsOf("windowCheckPicked",
+                 "n := 1\npart := if n > 0 then mut ship.speeds[0 .. 1] else mut ship.speeds[1 ..]\npart[0] = -1"),
+        failed(8));
 }
 
 // A position is checked against the window, not the list around it.

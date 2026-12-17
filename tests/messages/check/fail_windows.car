@@ -51,5 +51,15 @@ made() := [1, 2, 3]
 made()[1 ..][0] = 5
 n := 1
 picked := if n > 0 then mut u[0 .. 1] else mut u[2 .. 3]
-# message at 1: not-built-yet: changing a list through a window an `if` picked, as `picked` is, isn't built yet (9)
 picked[0] = 5
+# message at 1: window-cant-resize: `picked` may be a window into `u`, so it can't change size (6)
+picked.append(5)
+# message at 6: window-cant-resize: `grow` adds to `xs`, but `picked` may be a window, which can't change size (6)
+# note at 10:28: `grow` adds to it here (12)
+# help: for a list of its own, copy it: `picked.copy()`
+# fix maybe: 12 (0) ".copy()"
+grow(picked)
+# message at 1: not-built-yet: writing into a window an `if` picked, as `picked` is, isn't built yet (6)
+picked = [1, 2]
+# message at 1: not-built-yet: writing into a window beside other changes on one line isn't built yet; give it a line of its own (6)
+picked, n = [1, 2], 2
