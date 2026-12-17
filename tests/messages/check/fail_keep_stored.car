@@ -33,7 +33,7 @@ store(mut world: World, mesh: Mesh) := world.meshes.append(mesh)
 # fix maybe: 58 (0) ".copy()"
 hand(mut world: World, mesh: Mesh) := addMesh(world, mesh)
 # message at 39: needs-keep: `untyped` stores `row`, so write `keep row` (3)
-# note at 31:1: rows is a List[List[f64]] and row is a List[f64] in this copy, made by the call (20)
+# note at 37:1: rows is a List[List[f64]] and row is a List[f64] in this copy, made by the call (20)
 # help: hand it over: `keep row`
 # fix maybe: 19 (0) "keep "
 # help: or store a copy: `row.copy()`

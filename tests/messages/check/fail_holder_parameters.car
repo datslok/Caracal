@@ -18,8 +18,10 @@ Ship := struct
     # fix maybe: 10 (0) "mut "
     hand(self) := self.grow()
     hold(self) :=
-        # message at 18: not-built-yet: `self` is the caller's, and keeping it, with `keep`, isn't built yet (4)
-        # help: copy it: `self.copy()`
+        # message at 18: needs-keep: `hold` stores `self`, so write `keep self` (4)
+        # help: hand it over: `keep self`
+        # fix maybe: 14:10 (0) "keep "
+        # help: or store a copy: `self.copy()`
         # fix maybe: 22 (0) ".copy()"
         other := self
         print(other)

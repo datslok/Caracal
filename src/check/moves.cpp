@@ -105,11 +105,7 @@ diagnostics::Reported BodyChecker::reportParameterMoved(const Operand& list) {
     }
     const base::NameId parameter = body().locals[program::LocalId{.value = list.placeLocal.value_or(list.id)}].name;
     const auto found = std::ranges::find(info->parameterNames, parameter);
-    const bool isSelf = info->methodOf && context.names.text(parameter) == "self";
-    if (isSelf && info->selfKeepRefused) {
-        return *info->selfKeepRefused;
-    }
-    if (found == info->parameterNames.end() || isSelf) {
+    if (found == info->parameterNames.end()) {
         return context.reportError(
             diagnostics::Kind::notBuiltYet, list.span,
             std::format("`{}` is the caller's, and keeping it, with `keep`, isn't built yet", name), {help});

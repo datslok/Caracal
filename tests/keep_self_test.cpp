@@ -29,8 +29,8 @@ other.dock(fleet)
 Ship(6.0, []).dock(fleet)
 print(fleet)
 Ship(1.0, [7.5, 8.5]).burn()
-last := Ship(2.0, [9.5])
-last.sink()
+spare := Ship(2.0, [9.5])
+spare.sink()
 )"),
                 R"(10.0
 [1.5, 2.5, 3.5]
