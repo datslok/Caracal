@@ -299,11 +299,16 @@ std::string BodyChecker::sayMeeting(const Operand& left, const Operand& right) {
 // call only looks at.
 void BodyChecker::checkAllApart(const std::vector<ApartPair>& pairs, std::vector<Operand> passed,
                                 std::vector<program::InstructionId> addresses, const std::vector<bool>& muts) {
+    // An element only looked at beside a window is compared by where it lies too, as in any other pair.
+    std::vector<bool> lookedAt(passed.size(), false);
+    for (const ApartPair& pair : pairs) {
+        for (const auto& [index, other] : {std::pair{pair.first, pair.second}, std::pair{pair.second, pair.first}}) {
+            lookedAt[index] =
+                lookedAt[index] || (!muts[index] && (!pair.isWindows || isElementBeside(passed[index], passed[other])));
+        }
+    }
     for (std::size_t index = 0; index < passed.size(); ++index) {
-        const bool isLookedAt = !muts[index] && std::ranges::any_of(pairs, [&](const ApartPair& pair) {
-            return !pair.isWindows && (pair.first == index || pair.second == index);
-        });
-        if (isLookedAt) {
+        if (lookedAt[index]) {
             passed[index] = whereItLies(passed[index]);
             addresses[index] = addressOf(passed[index]);
         }
