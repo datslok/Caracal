@@ -1,0 +1,4 @@
+# An end left out of a window goes with `..` (docs/design/intervals.md).
+u := [10, 20, 30, 40, 50]
+print(u[1 ..<])
+print(u[<.. 3])

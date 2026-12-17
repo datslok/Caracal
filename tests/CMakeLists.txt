@@ -47,6 +47,7 @@ add_executable(tests
     list_in_struct_test.cpp
     list_print_test.cpp
     look_test.cpp
+    window_test.cpp
     call_apart_test.cpp
     branch_list_test.cpp
     branch_look_test.cpp
