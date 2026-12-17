@@ -2,8 +2,11 @@
 
 #include "build_helpers.h"
 
+#include <algorithm>
 #include <format>
 #include <string>
+#include <tuple>
+#include <vector>
 
 // Windows into a list, `u[1 .. 3]` (docs/design/intervals.md, memory.md): no number copied, read where they lie. Every
 // program runs on a checked heap, which finds a list freed twice or read after it was freed. Messages:
@@ -377,6 +380,61 @@ TEST(anElementInsideAWindowStopsTheProgram) {
     CHECK_EQUAL(looked.exitCode, runtimeErrorExitCode);
     CHECK(looked.errors.starts_with(
         runtimeError("`count` changes `n` and looks at `xs`, but here `u[4]` is part of `u[3 .. k]`", 8, 13)));
+}
+
+const std::string elementAndPicked = R"(both(mut xs: List[i64], mut x: i64) :=
+    for y in mut xs do y += x
+    x = 0
+count(mut n: i64, xs: List[i64]) :=
+    for x in xs do n += x
+firstOf(mut rows: List[List[i64]], row: List[i64]) :=
+    rows[0][0] = row[0]
+)";
+
+// An element beside a window an `if` picked, changed or only looked at, is compared where it lies while running, as
+// beside a lone window; a row looked at beside a window of rows too, picked or not.
+TEST(anElementOutsideAWindowAnIfPickedGoesBesideIt) {
+    CHECK_EQUAL(outputAtEveryLimit("elementBesidePicked", elementAndPicked + R"(show(c: bool, k: i64) :=
+    grid := [[1, 2], [3, 4], [5, 6]]
+    other := [[7], [8]]
+    firstOf(grid[0 .. 1], grid[k])
+    rows := if c then mut grid[0 .. 1] else mut other[..]
+    firstOf(rows, grid[k])
+    print(grid, other)
+    u := [1, 2, 3, 4, 5, 6]
+    v := [10, 20]
+    part := if c then mut u[0 .. 1] else mut v[..]
+    both(part, u[k + 2])
+    count(u[k], part)
+    print(u, v)
+show(true, 2)
+show(false, 2)
+)"),
+                R"([[5, 2], [3, 4], [5, 6]] [[7], [8]]
+[6, 7, 16, 4, 0, 6] [10, 20]
+[[5, 2], [3, 4], [5, 6]] [[5], [8]]
+[1, 2, 43, 4, 0, 6] [15, 25]
+)");
+}
+
+// Inside the window that ran, it stops the program before the call.
+TEST(anElementInsideAWindowAnIfPickedStopsTheProgram) {
+    const std::string lists = "grid := [[1, 2], [3, 4], [5, 6]]\nu := [1, 2, 3, 4, 5, 6]\nn, i := 1, 1\n";
+    const std::string picked = "part := if n > 0 then mut u[0 .. 1] else mut u[3 ..]\n";
+    const std::vector<std::tuple<std::string, std::string, int>> cases = {
+        {"firstOf(grid[0 .. 1], grid[i])",
+         "`firstOf` changes `rows` and looks at `row`, but here `grid[i]` is part of `grid[0 .. 1]`", 23},
+        {picked + "both(part, u[i])", "`both` changes both `xs` and `x`, but here `u[i]` is part of `part`", 12},
+        {picked + "count(u[i], part)", "`count` changes `n` and looks at `xs`, but here `u[i]` is part of `part`", 13},
+    };
+    int number = 0;
+    for (const auto& [lines, message, column] : cases) {
+        const ProgramRun run =
+            buildAndRun("elementInPicked" + std::to_string(number++), elementAndPicked + lists + lines + "\n");
+        CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+        const int line = 11 + static_cast<int>(std::ranges::count(lines, '\n'));
+        CHECK(run.errors.starts_with(runtimeError(message, line, column)));
+    }
 }
 
 // A change through a window is a change to its list, so the struct holding the list is checked after it.

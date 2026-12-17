@@ -713,6 +713,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] `part = [7, 8]` and `part = 0` written in on windows only, refused on a mix
                 - [x] Tests: two lists, a long `if`, rows, lengths told or checked, a holder's check; a mix's `[0 ..]`
             - [ ] Beside another argument, compared while running; nothing a side lies in resized while used
+                - [x] Tests: an element changed or read beside it, a row read beside a window of rows (crashed)
         - [x] Windows given to functions: one that grows refused, two windows of a list apart by position
             - [x] Given: `double(u[0 .. 2])`; a grower refused, calls deep too, each line named: `windows-to-functions`
                 - [x] Tests: a window changed by a function, handed on, recursive, a filler; refusals' messages
