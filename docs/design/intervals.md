@@ -162,6 +162,22 @@ addTo(u, u[3 .. 5])           # error: `u[3 .. 5]` is part of `u`
 
 **Why:** splitting a list and working one part from another is common in simulations, and nothing is copied; one rule for elements and windows. Against it: a program may stop while running, at two comparisons a call when the compiler can't tell. Weighed: Rust's, never two windows of one list in such a call, every problem found while compiling but `.copy()` of half a list to get round it; numpy's quiet copy breaks the rule that big values copy only with `.copy()` ([research](../research/RANGES.md)).
 
+**Rule (the user's, Dec 17 2026): a window can't be given to a function that grows its input; the compiler reads the function to tell.** A function that only changes the numbers takes a window as it takes a list:
+
+```
+grow(mut xs: List[i64]) := xs.append(0)
+double(mut xs: List[i64]) :=
+    for x in mut xs do x *= 2
+
+u := [1, 2, 3, 4, 5]
+double(u[0 .. 2])             # fine: u is [2, 4, 6, 4, 5]
+grow(u[0 .. 2])               # error: `grow` adds to `xs`, but `u[0 .. 2]` is a window, which can't change size
+part := u[0 .. 2].copy()
+grow(part)                    # fine: part is [1, 2, 3, 0], u unchanged
+```
+
+**Why:** nothing new to write, and every function already written keeps working; a function's return is worked out from its body the same way when no type is written. Against it: an `append` added to `grow` later breaks a call elsewhere, the message naming its line. Weighed: a word on the first line, `grow(resize xs: List[i64])`, plain `mut` then only changing numbers, so the first line is the whole promise (Rust's `&mut [T]` against `&mut Vec<T>`, Zig's and Mojo's two types), but a new word in every function that appends. Go lets it through, its `append` overwriting the list's next element ([research](../research/RANGES.md)). A function value or interface has no body to read: decided when built.
+
 **Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< len(t)`, `u[2 ..]`, `u[.. last - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
 
 **Why `..`:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).
