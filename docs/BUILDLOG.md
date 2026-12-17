@@ -190,3 +190,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Left out: backslash paths and bare names, which Windows does start; a script run inline (`python -c`), not written to a file.
 - Found while committing: a held commit resent within 5 s is held again, since each hold marks 5 s; three resends were held before the mark was read. Waiting past 5 s works, as designed.
 - Planted bugs caught: 1 of 1 (the full-path exemption turned off).
+
+### `refuse-sed-in-place` (Dec 17 2026)
+
+- A mistake at 9, asked again: a find-and-replace that changed nothing, or the wrong text, in silence, mostly `sed -i`. The user chose A, as recommended: the `commands` hook refuses `sed -i` (`-Ei`, `-i.bak`, `--in-place`) on any file in the repo; Edit refuses text it doesn't find exactly once, and the format and build-files hooks see what it writes. Weighed: B, the same plus `tools/replace.py` for many files at once, all or nothing, which would skip those hooks.
+- A file outside the repo, the scratchpad's, may still be changed by `sed -i`; Git Bash's `/e/...` paths count as the drive's.
+- The roadmap check's `sed -i … ROADMAP.md && git commit` case went: `sed -i` can't edit the roadmap now.
+- The row split: its 7 `sed` and guessed-text cases moved to the fixed file; a script stopped halfway, 2, stays, its rule to find every old text before writing any file.
+- The tests' first scratch path, under a user's home folder, was caught by the personal check at commit; they use `D:/scratch`.
+- Planted bugs caught: 2 of 2 (`-i` not recognised; every path taken as outside the repo).

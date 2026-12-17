@@ -346,6 +346,27 @@ class Heredocs(unittest.TestCase):
             self.assertIsNone(claude_hooks.heredoc_backslash(line), line)
 
 
+class SedInPlace(unittest.TestCase):
+    # sed changes nothing in silence when its text isn't found; Edit refuses (docs/MISTAKES_FIXED.md, count 9).
+    def test_in_place_on_the_repos_files_is_blocked(self):
+        root = str(claude_hooks.project_root()).replace("\\", "/")
+        for line in ["sed -i 's/a/b/' src/x.cpp", "nice -n 10 sed -Ei 's/a|b/c/' ROADMAP.md && git commit -m x",
+                     "sed -i.bak -e 's/a/b/' tools/x.py", "sed --in-place 's/a/b/' docs/a.md",
+                     f"sed -i 's/a/b/' {root}/src/x.cpp", "sed -ni '3p' build/x.txt",
+                     "sed -i 's/a/b/' D:/scratch/a.txt src/x.cpp"]:
+            self.assertIsNotNone(claude_hooks.sed_in_place(line), line)
+
+    # The refusal names what to do instead.
+    def test_refusal_says_how(self):
+        self.assertIn("Edit", claude_hooks.sed_in_place("sed -i 's/a/b/' src/x.cpp"))
+
+    # sed that only reads passes, and so does an edit of a file outside the repo, the scratchpad's.
+    def test_others_pass(self):
+        for line in ["sed -n '1,20p' src/x.cpp", "sed 's/a/b/' src/x.cpp > D:/scratch/y.cpp",
+                     "sed -i 's/a/b/' D:/scratch/a.txt", "grep -i x src/x.cpp", "git commit -m 'sed -i x'"]:
+            self.assertIsNone(claude_hooks.sed_in_place(line), line)
+
+
 class DiscardingCommands(unittest.TestCase):
     # A command that throws work away, slipped into a chain, three times so far (docs/MISTAKES.md): it must run alone.
     def test_discarding_in_a_chain_is_blocked(self):
@@ -472,19 +493,6 @@ class RoadmapLine(unittest.TestCase):
         self.assertIsNone(claude_hooks.roadmap_problem(["tools/x.py"], "lexer", True))
         self.assertIsNone(claude_hooks.roadmap_problem(["tools/x.py"], "main", False))
 
-    # The hook runs before the line, so a tick by `sed -i` earlier in it counts, through a chain of && only, which
-    # stops if the edit failed (docs/MISTAKES.md, count 3).
-    def test_a_roadmap_edit_earlier_in_the_line_counts(self):
-        for line in ["sed -i 's/- \\[ \\] x/- [x] x/' ROADMAP.md && git add -A && git commit -m 'x'",
-                     "sed -i -e 's/a/b/' ROADMAP.md docs/BUILDLOG.md && git commit -m x"]:
-            self.assertTrue(claude_hooks.roadmap_edited_before_commit(line), line)
-            self.assertIsNone(claude_hooks.roadmap_problem(["tools/x.py"], "lexer", False, True), line)
-
-    def test_a_roadmap_edit_counts_only_by_sed_i_joined_by_and(self):
-        for line in ["sed -i 's/a/b/' ROADMAP.md; git commit -m x", "grep x ROADMAP.md && git commit -m x",
-                     "sed 's/a/b/' ROADMAP.md && git commit -m x", "sed -i 's/ROADMAP.md/b/' a.txt && git commit -m x",
-                     "git commit -m x && sed -i 's/a/b/' ROADMAP.md", "git commit -m 'ticks ROADMAP.md'"]:
-            self.assertFalse(claude_hooks.roadmap_edited_before_commit(line), line)
 
 
 class VanishedFacts(unittest.TestCase):
@@ -891,6 +899,12 @@ class EndToEnd(unittest.TestCase):
         result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": "python - <<'EOF'\n'\\n'\nEOF"}})
         self.assertEqual(result.returncode, 2)
         self.assertIn("heredoc", result.stderr)
+
+    # sed changing a repo file in place is blocked through the commands check.
+    def test_sed_in_place_blocks(self):
+        result = run_hook("commands", {"tool_name": "Bash", "tool_input": {"command": "sed -i 's/a/b/' src/x.cpp"}})
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("Edit", result.stderr)
 
     # The Stop hook with none of Claude's runs going lets Claude stop, silently.
     def test_stop_with_nothing_running_passes(self):
