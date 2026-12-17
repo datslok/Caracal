@@ -1,0 +1,27 @@
+# `mut` in a function's type: what fits it, and what its calls may give (docs/design/function-values.md).
+push(mut ps: List[f64]) -> nothing := ps.append(1.5)
+lend(f: List[f64] -> nothing) -> nothing :=
+    xs := [1.5]
+    f(xs)
+
+# A function that changes, where its input is only lent.
+# message at 6: wrong-argument-type: `f` is a function List[f64] -> nothing, but `push` changes `ps`, which is only lent to it (4)
+# help: to let it change it, write `f: mut List[f64] -> nothing`
+lend(push)
+
+# What a call through `f` gives must be able to change, as for a named function.
+lentTo(f: mut List[f64] -> nothing, xs: List[f64]) -> nothing :=
+    # message at 7: parameter-cant-change: `f` changes `xs`, a parameter, which can't change (2)
+    # help: copy it into a variable first, such as `remaining := xs.copy()`
+    # help: to change the caller's own, write `mut xs: List[f64]`
+    # fix maybe: 11:37 (0) "mut "
+    f(xs)
+given(f: mut List[f64] -> nothing) -> nothing :=
+    # message at 7: mut-needs-variable: `f` changes this, so it needs a variable, or a part of one (5)
+    f([1.5])
+twice(f: (mut List[f64], List[f64]) -> nothing) -> nothing :=
+    xs := [1.5]
+    # message at 10: mut-overlap: `f` changes its first input and looks at its second, but here both are `xs` (2)
+    # help: to look at it as it is before the call, copy it: `xs.copy()`
+    # fix sure: 13 (0) ".copy()"
+    f(xs, xs)

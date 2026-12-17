@@ -665,7 +665,7 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] The docs' old-form check takes it as the type's own, as `keep`: `decide-mut-in-function-types`
             - [x] Decided: a function that only looks, `count`, fits where `mut` is asked: `decide-look-fits-mut`
             - [ ] Built: `mut-in-function-types`
-                - [ ] Tests: changed through `step(ps)`; the overlap rule at its call; one changing where only lent
+                - [x] Tests: changed through `step(ps)`; the overlap rule at its call; one changing where only lent
                 - [ ] The parser and checker take it; the random programs write it
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements

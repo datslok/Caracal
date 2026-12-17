@@ -61,6 +61,7 @@ add_executable(tests
     returned_part_test.cpp
     written_look_test.cpp
     keep_function_type_test.cpp
+    mut_function_type_test.cpp
     nothing_function_type_test.cpp
     keep_interface_test.cpp
     keep_test.cpp
