@@ -668,7 +668,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [ ] Built: `mut-in-function-types`
                 - [x] Tests: changed through `step(ps)`; the overlap rule at its call; one changing where only lent
                 - [x] The parser and checker take it; a call through `f` told as `f`'s, its inputs "its first input"
-                - [ ] The random programs write it
+                - [ ] The random programs write it: `stepOne`, `stepAll`, `stepWith`, `fly` take changing functions
+                    - [x] Test: each given a named changer, a named looker and unnamed changers; seen failing
+                    - [ ] The steppers written, in every maker; the bugs planted
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements
         - [ ] Decide first: the overlap rule for a window beside its list
