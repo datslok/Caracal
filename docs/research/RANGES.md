@@ -113,6 +113,19 @@ Counting down needs a negative step, which an unsigned type can't hold. Checked 
 
 The same type slices arrays in Rust (`&v[1..3]`, *(unconfirmed)*), Swift (any `RangeExpression`; a slice keeps the original positions), Julia (`v[2:end]`, `end` becoming `lastindex(v)`, *(unconfirmed)*) and Nim (`x[a .. ^b]`).
 
+**An empty slice's ends (Dec 17 2026),** on a list of five, `u = [1, 2, 3, 4, 5]`:
+
+| Slice (Python's or Rust's ends) | Python | Rust | Go | Julia |
+|---|---|---|---|---|
+| empty at the end, `u[5:5]` / `5..5` | `[]` | empty | empty | empty |
+| empty past the end, `u[7:6]` / `7..6` | `[]` | stops | stops | empty |
+| start past end inside, `3..2` | `[]` | stops | stops | empty |
+| end past the list, `u[2:10]` | `[3, 4, 5]`, cut short | stops | stops | stops |
+
+- **Python and Rust were run** (Python 3.14, rustc on this machine): Rust says "range start index 7 out of range for slice of length 5" and "slice index starts at 3 but ends at 2".
+- **Go:** "the indices are in range if 0 <= low <= high <= len(a)", else "a run-time panic occurs" ([spec, Slice expressions](https://go.dev/ref/spec#Slice_expressions)).
+- **Julia:** `checkindex(::Type{Bool}, inds::AbstractUnitRange, i::AbstractRange) = isempty(i) | (checkindex(Bool, inds, first(i)) & checkindex(Bool, inds, last(i)))`: any empty range passes, its ends unchecked ([abstractarray.jl](https://github.com/JuliaLang/julia/blob/master/base/abstractarray.jl)). Julia's `..` includes its end, as Caracal's does, so its common empty slice is `v[1:0]`.
+
 ## What it means for Caracal
 
 - **Normalise when made** (Kotlin, Julia): store `first` and `last` as the elements truly reached, so `0 <..< 10` is 1 to 9 and `0 .. 10 by 3` ends at 9. Then `in`, equality, printing and length need no flags, and Groovy's lost-flag bugs can't happen: the open ends are gone once the range exists.

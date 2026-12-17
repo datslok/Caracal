@@ -138,6 +138,18 @@ The heat equation's inside points, i = 1, …, N − 1, with their neighbours: `
 
 **There is no `first`** (the user's choice, Dec 8 2026): counting always starts at 0, so the first position is known, while the last isn't when the length isn't (the user's reason). Weighed: `u[first]`, a pair with `last`, but it would be a second way to write `u[0]` and take the commonest name of the three, 507 variables in the same count.
 
+**Rule (the user's, Dec 17 2026): a slice's ends are checked even when it is empty; it may start at most one past the end.** On five elements, `u[5 .. 4]` is empty and `u[7 .. 6]` stops the program, "position 7 is past the list of 5", as `u[7]` does:
+
+```
+u := [10, 20, 30, 40, 50]
+u[3 .. 2]                     # []: start past its end, empty
+u[5 .. 4]                     # []: one past the end, nothing left
+u[0 .. n - 1]                 # n = 0: [], as u[0 .. -1]
+u[7 .. 6]                     # error: position 7 is past the list of 5
+```
+
+**Why:** a position far outside the list is usually a mistake, and is caught on its line even when its slice is empty, the promise `u[7]` and the ban on negative positions already make. Against it: a slice two or more past the end needs an `if`. Weighed: Julia's and Python's, letting any empty slice through, `u[i + 2 .. last]` then working at the end with no `if`; Rust and Go check as chosen ([research](../research/RANGES.md)).
+
 **Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< len(t)`, `u[2 ..]`, `u[.. last - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
 
 **Why `..`:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).

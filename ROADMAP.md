@@ -672,7 +672,7 @@ The top open step is the next one; a change of order is made here first (the use
                     - [x] Test: each given a named changer, a named looker and unnamed changers; seen failing
                     - [x] The steppers written, in every maker; the bugs planted
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
-        - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements
+        - [x] Decided: an empty slice checks its ends, `u[7 .. 6]` stops (intervals.md): `decide-empty-slices`
         - [ ] Decide first: the overlap rule for a window beside its list
         - [ ] Decide: a function giving back a window into its input, `row(grid, i)`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
