@@ -697,10 +697,11 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Changing through a window, `u[1 .. 3][0] = 99`, with `u`'s permissions: `change-windows`
             - [x] Tests: unnamed, `part := mut u[1 .. 3]`, a loop, a parameter, a struct's check; size and whole refused
             - [x] The checker: a window that may change goes through to its list; `window-cant-resize`
-        - [ ] Decide: `part = [7, 8, 9]` and `u[1 .. 3] = [7, 8, 9]`, a window's elements replaced at once
+        - [x] Decide: `part = [7, 8, 9]` and `u[1 .. 3] = [7, 8, 9]`, a window's elements replaced at once
             - [x] Decided: `u[1 .. 3] = [7, 8, 9]` overwrites, same length, no resizing (intervals.md): `decide-window-writes`
             - [x] Decided: `part = [7, 8, 9]` with `part := mut u[1 .. 3]` writes into `u` (intervals.md): `decide-window-writes-2`
-            - [ ] Decide: `u[1 .. 3] = 0`, one number for all
+            - [x] Decided: `u[1 .. 3] = 0` fills the window (intervals.md): `decide-window-fill`
+        - [ ] Writing into a window: `u[1 .. 3] = [7, 8, 9]`, `part = [7, 8, 9]`, `u[1 .. 3] = 0`; lengths checked
         - [ ] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`
         - [x] Windows given to functions: one that grows refused, two windows of a list apart by position
             - [x] Given: `double(u[0 .. 2])`; a grower refused, calls deep too, each line named: `windows-to-functions`
