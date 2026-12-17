@@ -97,7 +97,8 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 - **A new rule or kind of line is added here in its own step:** a place to `places`, a use to `Use`, or a `TEST` for the line.
 - **Checked in rounds:** a use after a move is told only in a file with no other mistake, so the cases refused are taken out and the rest checked again, while one is left that should be refused.
 - **What it doesn't cover:** two uses on different lines, loops, recursion, `self` inside its own method, two elements told apart only by the run (`grid[i]`, `grid[j]`), and whether the message is the right one.
-- **Cost:** lines × uses² × places², about 48 s of tests in a debug build, 9 s beside each other; none over 7 s alone.
+- **In parts:** a table too slow for one test is checked in `tableParts` tests, each taking every third first place, `everyUseBesideAnotherInACallPart1` to `Part3`, so the runner runs them beside each other.
+- **Cost:** lines × uses² × places², about 48 s of tests in a debug build; 27 tests, none over 4 s run together (Dec 18 2026).
 
 ## Random programs
 
