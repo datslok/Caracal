@@ -540,7 +540,7 @@ class ListMaker(Maker):
         x, y = self.two_lists()
         self.put(self.random.choice([
             f"grow({x}, {self.digit()})",
-            f"print({x}[0] + grow({x}, {self.digit()}), {x})",
+            f"if len({x}) > 0 then print({x}[0] + grow({x}, {self.digit()}), {x})",
             f"{x}.append(grow({x}, {self.digit()}) + grow({y}, 1))",
         ]))
 
@@ -576,9 +576,10 @@ class ListMaker(Maker):
     def show(self):
         self.put(f"print({self.any_list()})")
 
+    # Any list may be empty: a stepper may have cleared it (`xs => xs.clear()`).
     def read(self):
         x = self.any_list()
-        self.put(f"print(len({x}) + {x}[0])")
+        self.put(f"if len({x}) > 0 then print(len({x}) + {x}[0])")
 
     # Given to a function that only looks: a variable, a list with no name, and several at once.
     def pass_on(self):

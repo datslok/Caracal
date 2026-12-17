@@ -138,3 +138,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A Python script, not PowerShell, reads ninja's `[n/total]` lines, so its formatting is unit tested and the window gets one bar line per file, drawn on `CONOUT$` as `tests.exe` draws its own; everything else goes to the log, so warnings are still in the printed log.
 - The bar's width is written twice, C++ and Python; a test reads `tests/progress.cpp` and compares, so they can't drift.
 - Planted bugs caught: 5 of 5.
+
+### `random-empty-read` (Dec 17 2026)
+
+- The user's first run with the build bar ran the random programs, and the maker wrote one Python refused (seed 1612569): `stepOne(c, xs => xs.clear())` emptied a list that a later line read at `[0]`. A bug in the maker from `mut-in-function-types`, not the compiler.
+- Both unguarded reads of `a`, `b` or `c` now stand behind `if len(x) > 0 then`; the seed's program is a test, which also refuses either read unguarded. Planted bugs caught: 2 of 2.
