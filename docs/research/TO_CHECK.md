@@ -54,3 +54,4 @@ Those the other research files make: [TO_CHECK_RESEARCH.md](TO_CHECK_RESEARCH.md
 | numpy gives `inf` for `5.0 // 0.0` and `nan` for `5.0 % 0.0` (Dec 15 2026) | numbers.md, dividing by zero |
 | Rust writes a function type changing its input `fn(&mut Vec<f64>) -> i64`; how Mojo writes `mut` inside a `def(...)` type was not found (Dec 17 2026, from memory) | FUNCTION_VALUES.md, function-values.md |
 | Zig grows a list with `std.ArrayList`, a slice `[]T` never growing; Rust's `&mut [T]` can't `push` while `&mut Vec<T>` can, inferred from the docs, not run (Dec 17 2026, from memory) | RANGES.md, a window given to a function that grows; intervals.md |
+| numpy's `part = u[1:4]` and Go's `part := u[1:4]` change `u` through `part` with no word saying so; Rust needs `&mut u[1..4]` (Dec 17 2026, from memory) | intervals.md, a named window changes its list only with `mut` |
