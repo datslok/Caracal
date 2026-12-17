@@ -199,3 +199,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The row split: its 7 `sed` and guessed-text cases moved to the fixed file; a script stopped halfway, 2, stays, its rule to find every old text before writing any file.
 - The tests' first scratch path, under a user's home folder, was caught by the personal check at commit; they use `D:/scratch`.
 - Planted bugs caught: 2 of 2 (`-i` not recognised; every path taken as outside the repo).
+
+### `stash-list-not-discarding` (Dec 17 2026)
+
+- The discarding check took every `git stash` for one that throws work away, so `git stash list` in a chain was refused, and the push after it held back once (found merging `relative-program-hook`). `list` and `show`, which only read, now pass.
+- Seen failing first: the new test's two lines were refused before the fix.

@@ -312,7 +312,7 @@ The top open step is the next one; a change of order is made here first (the use
     - [x] A step beside a held-back one held too, a held step marking 5 s (the user's choice D): a merge got through
 - [x] A mistake at 9: a Python script written that starts a program by a relative path with `/` is refused (hooks.md): `relative-program-hook`
 - [x] A mistake at 9: `sed -i` on a repo file is refused, Edit says when its text isn't found (hooks.md): `refuse-sed-in-place`
-- [x] `git stash list` and `git stash show` pass in a chain: they only read (hooks.md): `stash-list-not-discarding`
+- [x] `git stash list` and `git stash show` pass in a chain, as they only read (hooks.md): `stash-list-not-discarding`
 - [x] A tests.exe started by a test draws no bar on the window, `--no-bar`; an unknown option refused: `quiet-nested-runs`
 - [x] The random programs read `a[0]` only if `a` isn't empty, as `xs => xs.clear()` may empty it: `random-empty-read`
 - [x] The build shown in the test window, a bar as the tests' (the user's choice, Dec 17 2026; testing.md): `build-progress`
