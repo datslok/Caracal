@@ -154,6 +154,16 @@ As built (Dec 17 2026, told to the user, not reviewed): the stop says "slice 7 .
 
 **Rule (the user's, Dec 17 2026): a named window changes its list only when named with `mut`,** as an element: `part := u[1 .. 3]` only reads, and `part[0] = 99` is an error with the fix `part := mut u[1 .. 3]`. Unnamed, `u[1 .. 3][0] = 99` changes `u`. **Why:** one rule for every named part, a name only reads and `mut` lets it change; a plain name changing freely would look like a value of its own, a copy, while each change went into `u` (the user's reason). Weighed: no `mut`, as numpy and Go *(from memory)*, three letters shorter. As built (Dec 17 2026, told to the user, not reviewed): `part.append(1)` is `window-cant-resize`, "`part` is a window into `u`, so it can't change size"; `part = [7, 8, 9]` and `u[1 .. 3] = [7, 8, 9]` are `not-built-yet`.
 
+**Rule (the user's, Dec 17 2026): writing a list into a window overwrites its elements; the list keeps its size.** Its length must match the window's:
+
+```
+u := [1, 2, 3, 4, 5, 6]
+u[1 .. 3] = [7, 8, 9]     # u is [1, 7, 8, 9, 5, 6]
+u[1 .. 3] = [7, 8]        # error: 3 places, 2 numbers
+```
+
+**Why:** a window never changes size, as decided above, so the line means the same named or not. numpy and Rust's `copy_from_slice` do the same, a different length refused (run). Weighed: Python's, the list growing or shrinking, `u[1 .. 3] = [7]` giving `[1, 7, 5, 6]`, a Python habit and a stretch deleted in one line; resizing may be a method of its own later ([research](../research/RANGES.md)).
+
 **Rule (the user's, Dec 17 2026): two windows into one list may go into a call that changes one, if they share no position,** as two elements may ([parameters](parameters.md), the overlap rule). A window beside its whole list is refused, as `row := grid[1]` beside `grid` is:
 
 ```
