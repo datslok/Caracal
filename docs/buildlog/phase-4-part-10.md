@@ -1,0 +1,103 @@
+# Build log: phase 4, ownership and structs, part 10
+
+Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, what was measured, and what was tried and dropped. Phase 4's entries from `nothing-on-first-lines` to `mut-in-function-types`, Dec 16 to 17 2026.
+
+### `nothing-on-first-lines` (Dec 16 2026)
+
+- `greet() -> nothing :=`, or left out: the user's choice, as `-> f64` may be written or left out.
+- Found while asking: a function giving nothing couldn't call itself, unless a bare `return` stood above the call; the message said to write a type that couldn't be written. A block with no `return` of a value now gives nothing from its text, looked at only when it calls itself.
+- First thought of as writing `-> nothing` for every such block, but a body ending in a forgotten `return`, `x * 2` alone, would then get a second message at each call.
+- Left for the user: `start(fuel) -> nothing := launch(fuel)`, refused until decided.
+- Planted bugs caught: 7 of 7.
+
+### `drop-answers-on-one-line` (Dec 16 2026)
+
+- `start(fuel) -> nothing := launch(fuel)` drops the answer: the user's choice. C# has this very rule, for calls only.
+- Small: such a body goes through the check of a line alone.
+- Found: the old message's help, "put it on a line of its own below", was wrong. One indented line below `:=` is the same one-line body, so it met the same error. The question to the user showed that block as the way out too.
+- Tried by a script: 29 bodies, each on one line and in a block, both taken or both refused every time.
+- Planted bugs caught: 3 of 3, the last only once its test built a struct whose `T` takes a written number.
+
+### `run-option-examples` (Dec 16 2026)
+
+- A line in the `plan-change` skill: each option's example goes through the compiler before the question is sent. The user's choice, at the third claim never run. Not a hook: many examples show what isn't built yet, so a script can't tell a mistake from a plan.
+
+### `random-nothing-types` (Dec 16 2026)
+
+- The random programs give named and unnamed functions to types like `f: List[i64] -> nothing` and `f: (keep Ship, i64) -> nothing`, and drop answers on first lines, each said or left out by a coin. `keep` had never been in them; now lists and ships are handed over, changed, stored and given back.
+- Found by the first 150 programs: `ship => pointsOf(ship)` refused where nothing is asked, as its answer "may lie in a list that ends". Such a function now says `-> nothing` in silence.
+- Found while narrowing that down, worse and in `main` since Dec 14: `print(longer(made()[0], [1]))`, a row of a list with no name given to a function that may give it back, was freed twice. A part of a struct with no name was right all along. The random programs had no nameless rows either; now they do, and catch it.
+- A program accepted before is now refused, rightly: `f(xs) := longer(made()[0], xs)` gave back a row of a list that ends with `f`, and printed freed memory.
+- The plant tool called failed random programs "CRASHED", checked by hand until now; it takes them as a catch.
+- Planted bugs caught: 6 of 6, four of them by the random programs, both bugs above among them. 6000 programs print what Python prints.
+
+### `every-use-nameless` (Dec 16 2026)
+
+- `made()[0]` and `madeShip().points`, parts of values with no name, join the test of every two uses on one line: the user's choice, after such a row was freed twice. 7326 cases, up from 4790.
+- No new bug: the compiler agreed with the rulebook on every case, the first time.
+- The two places alone couldn't have caught that bug: it needs a function that may give back what it was given, and the table had none. `either(first, a, b)` is now a line of its own, its answer used at once or named.
+- Planted bugs caught: 3 of 3, that bug among them, by the new line only.
+
+### `keep-small-values` (Dec 16 2026)
+
+- `keep p: Particle` is allowed whether `Particle` holds a list or not: the user's choice, as you can't always know in advance. A small one is copied.
+- Mostly taking a refusal out: `keep x: T` already copied a number, so the rest of the path was there.
+- One rule had to follow: a function keeping a small value fits where a function's type only lends it, as it takes nothing. Interfaces did this already; functions' types refused it, for a `keep x: T` given a number too.
+- The help for a function keeping a list and a number, `f: (keep List[f64], i64) -> i64`, names only the list.
+- Research: structs in LLVM moved from OWNERSHIP.md, over its budget, to STRUCTS_IN_LLVM.md, unchanged.
+- Planted bugs caught: 4 of 4.
+
+### `research-keep-self` (Dec 16 2026)
+
+- How Swift, Rust and Mojo let a method take its own value, for the decision on `keep self` (OWNERSHIP.md, section 1). Asked, not yet answered.
+
+### `decision-hook` (Dec 17 2026)
+
+- A mistake at 3: an option worse in every case offered (last, "no" to `keep self`). CLAUDE.md rule 1 already said so and was broken anyway, so a line in a skill alone would not do: nothing made the skill load.
+- The `decisions` Stop hook reads the session's transcript: the last reply's text (Claude Code's `last_assistant_message` when given) and whether a `Skill` call or a typed `/plan-change` loaded the skill. It stops once (`stop_hook_active` lets the next stop through), so it never loops.
+- Checked on this session's real transcript: it passes, as `plan-change` was loaded.
+- Planted bugs caught: 1 of 1 (the skill never asked for: 3 tests failed).
+
+### `stall-record` (Dec 17 2026)
+
+- The stall seen three times: `aListNamedInNestedIfsIsFreedOnce`'s files in `caracal_helpers/1` showed both builds and the plain run done by 08:21:56.981, and the optimised program's output file opened at 56.982 and left empty. Its own 4 s limit never fired, so the wait was outside it: Windows starting the program, or the kill's wait with no limit.
+- No crash report and no Defender event then; 240 programs started 8 at a time, half never seen before, took 46 ms at most. So the cause can't be seen yet, and the next stall now says which wait it was.
+- `driver::ProgramStart::onWait` tells each wait; the tests record it in `step.txt`, which the run reads for a `TIMED OUT` line.
+- `commandInterpreter()` moved to `tests/process_helpers.h` for `misbehavingWait`.
+- Planted bugs caught: 7 of 7.
+
+### `warm-up-caracal` (Dec 17 2026)
+
+- The first suite run after `stall-record`'s rebuild timed out 8 tests, all "waiting for: caracal.exe to end", started within 1.5 s. A copy of `caracal.exe` with 64 bytes appended, so never seen, run 8 at once: 3.84 s the first time, 0.02 s the next, three times out of three.
+- `tests.exe` now runs registered set-ups before its helpers; the one there runs `caracal.exe --version`.
+- Checked the real way: 64 bytes appended to the release `caracal.exe`, then the whole suite: 1222 tests, none timed out.
+- Planted bugs caught: 1 of 1.
+
+### `keep-self` (Dec 17 2026)
+
+- `scrap(keep self)`, the user's go: `self` was already the first parameter, so it was mostly taking out the refusal; calls, moves, interfaces and blanks needed nothing new.
+- Two messages followed: storing `self` without `keep` said "keeping it isn't built yet", now "write `keep self`"; an interface lending `self` helped "ask for `keep self: ThisType`", now "ask for `keep self`".
+- The random programs' ships have `scrap` and `dock`, used up from a variable, a copy, the fleet and a new ship.
+- parameters.md went over its 20 KB: what was weighed for where `mut` and `keep` go moved to OWNERSHIP.md, and a message quoted twice became a reference.
+- Planted bugs caught: 5 of 5; Python's `dock` plant only by 1 random program of 1000, as a docked ship's rows are often empty.
+
+### `decide-mut-in-function-types` (Dec 17 2026)
+
+- `step: mut List[f64] -> nothing` allowed (the user's A): a stepper written as a direct call is; the other way, `keep` and `ps = step(ps)`, ran today but is longer.
+- The docs' old-form check read the decision's own example as `x: mut T`: it knew only `keep` could be a function type's own. Its test failed first, then it passed.
+- Research: Swift's `(inout T) -> U` checked (SE-0031); how Mojo writes `mut` inside a `def(...)` type not found.
+
+### `decide-look-fits-mut` (Dec 17 2026)
+
+- A function that only looks fits where `mut` is asked (the user's A), as with `keep`; their reason: `mut` is a permission, not a duty.
+
+### `mut-in-function-types` (Dec 17 2026)
+
+- `step: mut List[f64] -> nothing` built: the type holds which inputs say `mut` (`BuiltType::muts`), beside `keep`'s; a looking function fits, a changing one fits only there, an unnamed one changes what the type says.
+- A call through `step` leaves its argument the place it names, so the named-call checks apply unchanged: a parameter that can't change, a value that is no place, the overlap rule.
+- Surprise: the checker read `step: mut …` as the old `x: mut T` form, `step` itself `mut`; `keep` had the same hole, harmless as keeping a function value only copies it. The parser's `isFunctionType` is now shared with the checker.
+- Surprise: a stand-in's inputs have no names, so the overlap message read `if` (the empty name); they are now "its first input", and the stand-in has the parameter's name, `f`.
+- Two older messages improved: "`bump` changes `x`, which is only lent to it", with the help writing `mut` in the type.
+- The random programs write it: `stepOne`, `stepAll` (over a grid's rows, `for row in mut rows`), `stepWith` and the ship's `fly`, given `bump` or `grow` (changing), `tell` or `pointsOf` (looking) and unnamed changers, `xs => xs.append(3)`. No bug found: 1000 programs print what Python prints.
+- Its test first missed cases by chance at 200 programs a maker; it now reads 500, about 5 s more.
+- Planted bugs caught: 7 of 7 by the tests; of 4 more, the random programs caught 3 (an unnamed function not changing, the argument copied, a named changer refused). The 4th, a stand-in's input not `mut`, changes only a message: the message tests caught it.
