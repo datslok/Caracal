@@ -22,6 +22,16 @@ import claude_hooks  # noqa: E402
 SCRIPT = HOOKS_FOLDER / "claude_hooks.py"
 REPO_ROOT = HOOKS_FOLDER.parents[1]
 
+# Checks called inside this process take their project's root from here: a folder of the tests' own, so a refusal's
+# mark never lands in the repo's build folder.
+TESTS_PROJECT = tempfile.TemporaryDirectory()
+os.environ["CLAUDE_PROJECT_DIR"] = TESTS_PROJECT.name
+
+
+# A refusal's mark left by a check called in this process, taken away so it holds back no later test's step.
+def clear_mark():
+    (Path(TESTS_PROJECT.name) / claude_hooks.REFUSED_MARK).unlink(missing_ok=True)
+
 
 # Runs the hook script as Claude Code does: the check's name as argument, the event as JSON on stdin, the project's
 # root in CLAUDE_PROJECT_DIR when given.
@@ -295,6 +305,8 @@ class UncommittedFiles(unittest.TestCase):
     # The commands check asks it of the files changed now, for a push alone too.
     def test_the_commands_check_asks(self):
         for line in ["git push origin main", "git merge x"]:
+            self.addCleanup(clear_mark)
+            clear_mark()
             with unittest.mock.patch.object(claude_hooks, "changed_paths", return_value=["a.md"]), \
                     unittest.mock.patch.object(claude_hooks, "git", return_value="feature"), \
                     unittest.mock.patch("sys.stderr", new_callable=io.StringIO) as stderr, \
@@ -798,6 +810,15 @@ class RefusedBefore(unittest.TestCase):
             self.assertTrue(claude_hooks.holds_back(line), line)
         for line in ["git status", "git stash", "ls", "git log --oneline -1", "cat tools/visible_tests.ps1"]:
             self.assertFalse(claude_hooks.holds_back(line), line)
+
+    # A check called inside the tests' own process marks a folder of the tests' own, never the repo's, whose mark
+    # would hold back Claude's next commit.
+    def test_a_refusal_inside_the_tests_marks_no_repo(self):
+        self.addCleanup(clear_mark)
+        with unittest.mock.patch("sys.stderr", new_callable=io.StringIO), self.assertRaises(SystemExit):
+            claude_hooks.refuse("a test's refusal")
+        self.assertNotEqual(claude_hooks.project_root().resolve(), REPO_ROOT.resolve())
+        self.assertFalse((REPO_ROOT / claude_hooks.REFUSED_MARK).exists())
 
 
 class EndToEnd(unittest.TestCase):
