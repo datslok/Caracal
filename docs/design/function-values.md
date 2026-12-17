@@ -91,6 +91,22 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
   ```
 
   With `f`'s type left out, `build(f)`, storing `xs` is an error saying to write that type, or to give a named function. **Why:** one place says it, `f`'s type, and the call stays easy to read. Weighed: `build(keep xs => Curve(xs))`, which works without a type on `f`, but looks as if `build` were handed a variable `xs`. Allowing it later breaks no program.
+- **The user's choice, Dec 17 2026: a function's type may say `mut` before an input,** so a function given may change it, as one called directly does:
+
+  ```
+  push(mut ps: List[f64]) -> nothing :=
+      for p in mut ps do p += 1.0
+
+  run(step: mut List[f64] -> nothing, mut ps: List[f64]) -> nothing :=
+      step(ps)
+      step(ps)
+
+  ps := [0.0, 5.0]
+  run(push, ps)
+  print(ps)        # [2.0, 7.0]
+  ```
+
+  **Why:** a stepper is written as it would be called directly, `mut` meaning the same everywhere, and it costs nothing while running: `run` gets a copy per function given, so `step(ps)` is a direct call. Swift's `(inout T) -> U` is the same ([research](../research/FUNCTION_VALUES.md)). Weighed: never, the stepper taking the list with `keep` and giving it back, `ps = step(ps)`, so every change shows, but each stepper is longer and written unlike a direct call. Whether a function that only looks fits where `mut` is asked is decided on its own.
 
 **As built** (Claude's choices, Dec 8 2026, following the rules above):
 

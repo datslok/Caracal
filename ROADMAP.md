@@ -662,6 +662,7 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] The checker: `keep self` taken; storing `self` without it says "write `keep self`"
                 - [x] The random programs write ships that scrap themselves
             - [x] Decided: `mut` in a function's type, `step: mut List[f64] -> nothing` (function-values.md)
+                - [x] The docs' old-form check takes it as the type's own, as `keep`: `decide-mut-in-function-types`
             - [ ] Decide: a function that only looks, `count`, given where `mut` is asked
             - [ ] Built: `mut-in-function-types`
                 - [ ] Tests: changed through `step(ps)`; the overlap rule at its call; one changing where only lent

@@ -107,10 +107,8 @@ def move_header(lines, first, escaped_quotes, problems):
     return number + 1
 
 
-def keeps_input(code, match):
-    """Whether the word is a function type's own, as in `f: keep List[f64] -> i64`: an arrow in the same parameter."""
-    if match.group("word") != "keep":
-        return False
+def belongs_to_input(code, match):
+    """Whether the word is a function type's own, as in `f: keep List[f64] -> i64` or `step: mut List[f64] -> nothing`: an arrow in the same parameter."""
     depth = 0
     for column in range(match.end(), len(code)):
         character = code[column]
@@ -132,7 +130,7 @@ def move_parameters_in(line, number, escaped_quotes, problems):
     pieces = []
     last = 0
     for match in PARAMETER.finditer(code):
-        if keeps_input(code, match):
+        if belongs_to_input(code, match):
             continue
         name, word = match.group(1), match.group(2)
         following = code[match.end():]
@@ -141,7 +139,7 @@ def move_parameters_in(line, number, escaped_quotes, problems):
         pieces.append(f"{word} {name}: " if typed else f"{word} {name}" + (" " if following[:1] == "=" else ""))
         last = match.end()
     moved = "".join(pieces) + code[last:]
-    if any(not keeps_input(moved, match) for match in LEFT_AFTER_COLON.finditer(moved)):
+    if any(not belongs_to_input(moved, match) for match in LEFT_AFTER_COLON.finditer(moved)):
         problems.append((number, "a parameter still has `mut` or `keep` after its colon"))
     return moved + line[len(code):]
 
