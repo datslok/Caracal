@@ -724,9 +724,10 @@ class Decisions(unittest.TestCase):
         code, _ = self.check([assistant_text("Decision needed: keep self?"), assistant_text("Built and merged.")])
         self.assertEqual(code, 0)
 
-    # A mistake at 3 is not a design decision, and a reply with no question passes.
+    # A mistake at 3, or asked again past its fix, is not a design decision, and a reply with no question passes.
     def test_mistake_at_3_and_plain_replies_pass(self):
-        for text in ["Decision needed: mistake at 3. Add a line to the skill?", "All tests pass."]:
+        for text in ["Decision needed: mistake at 3. Add a line to the skill?",
+                     "Decision needed: mistake at 11. Another line?", "All tests pass."]:
             code, _ = self.check([assistant_text(text)])
             self.assertEqual(code, 0, text)
 
