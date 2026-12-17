@@ -102,3 +102,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The random programs' ships have `scrap` and `dock`, used up from a variable, a copy, the fleet and a new ship.
 - parameters.md went over its 20 KB: what was weighed for where `mut` and `keep` go moved to OWNERSHIP.md, and a message quoted twice became a reference.
 - Planted bugs caught: 5 of 5; Python's `dock` plant only by 1 random program of 1000, as a docked ship's rows are often empty.
+
+### `decide-mut-in-function-types` (Dec 17 2026)
+
+- `step: mut List[f64] -> nothing` allowed (the user's A): a stepper written as a direct call is; the other way, `keep` and `ps = step(ps)`, ran today but is longer.
+- The docs' old-form check read the decision's own example as `x: mut T`: it knew only `keep` could be a function type's own. Its test failed first, then it passed.
+- Research: Swift's `(inout T) -> U` checked (SE-0031); how Mojo writes `mut` inside a `def(...)` type not found.

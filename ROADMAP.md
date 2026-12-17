@@ -661,7 +661,12 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: looked at, changed, used up and handed on; a use after it; interfaces, blanks, a lent `self`
                 - [x] The checker: `keep self` taken; storing `self` without it says "write `keep self`"
                 - [x] The random programs write ships that scrap themselves
-            - [ ] Decide: `mut` in a function's type, `f: mut List[f64] -> i64`; refused until then
+            - [x] Decided: `mut` in a function's type, `step: mut List[f64] -> nothing` (function-values.md)
+                - [x] The docs' old-form check takes it as the type's own, as `keep`: `decide-mut-in-function-types`
+            - [ ] Decide: a function that only looks, `count`, given where `mut` is asked
+            - [ ] Built: `mut-in-function-types`
+                - [ ] Tests: changed through `step(ps)`; the overlap rule at its call; one changing where only lent
+                - [ ] The parser and checker take it; the random programs write it
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements
         - [ ] Decide first: the overlap rule for a window beside its list

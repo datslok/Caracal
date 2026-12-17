@@ -101,6 +101,13 @@ class ParameterTest(unittest.TestCase):
         moved, problems = move_syntax.move_text(text, "car", PARAMETERS)
         self.assertEqual((moved, problems), (text, []))
 
+    # `step: mut List[f64] -> nothing`: `step` may change its list (function-values.md, Dec 17 2026).
+    def test_a_function_type_s_mut_stays(self):
+        text = "run(step: mut List[f64] -> nothing, mut ps: List[f64]) :=\n"
+        moved, problems = move_syntax.move_text(text, "car", PARAMETERS)
+        self.assertEqual((moved, problems), (text, []))
+        self.assertEqual(move_syntax.old_forms(text, "car"), [])
+
     def test_an_arrow_after_the_parameter_is_not_its_type_s(self):
         self.assertEqual(car("size(xs: keep List[f64]) -> i64 :=\nuse(xs: keep List[f64], f: f64 -> f64) :=\n",
                              PARAMETERS),
