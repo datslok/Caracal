@@ -1,6 +1,6 @@
 # Testing
 
-Covers: `tests/`, `tools/visible_tests.ps1`, `tools/update_messages.py`, `tools/test_update_messages.py`, `tools/plant.py`, `tools/test_plant.py`, `tools/tests_program.py`, `tools/test_tests_program.py`, `tools/run_checks.py`, `tools/test_run_checks.py`, `tools/docs_only.py`, `tools/test_docs_only.py`, `tools/random_programs.py`, `tools/random_lists.py`, `tools/test_random_programs.py`
+Covers: `tests/`, `tools/visible_tests.ps1`, `tools/build_progress.py`, `tools/test_build_progress.py`, `tools/update_messages.py`, `tools/test_update_messages.py`, `tools/plant.py`, `tools/test_plant.py`, `tools/tests_program.py`, `tools/test_tests_program.py`, `tools/run_checks.py`, `tools/test_run_checks.py`, `tools/docs_only.py`, `tools/test_docs_only.py`, `tools/random_programs.py`, `tools/random_lists.py`, `tools/test_random_programs.py`
 
 Our own small test framework, ported from Ocelot's: one program, `tests.exe`, holding every C++ test, with a progress bar on its window. Why our own and not a library: rule 12 allows no outside code but LLVM, and the framework is a few short files (`test.h`, the progress bar, the watchdog).
 
@@ -135,7 +135,7 @@ How `tests.exe` runs the tests in helpers, eight at once, and ends a hung one: [
 
 ## Everything at once, in a window
 
-`powershell -File tools/visible_tests.ps1 [-Build release|debug] [-Arguments "--times name ..."]` builds (configuring the preset first on a fresh clone), then opens a window of its own that runs `tests.exe` with its progress bar, the docs and format checks and every `tools/**/test_*.py`. It prints the log afterwards and exits 1 if anything failed.
+`powershell -File tools/visible_tests.ps1 [-Build release|debug] [-Arguments "--times name ..."]` configures the preset first on a fresh clone, then opens a window of its own that builds and runs `tests.exe`, each with its progress bar, the docs and format checks and every `tools/**/test_*.py`. It prints the log afterwards and exits 1 if anything failed.
 
 - **Why a window:** Claude's shell has no visible console, so a run it starts shows on the user's screen.
 - **Only docs changed: the docs check alone** (the user's choice, Dec 12 2026), no build, no tests, no window. `tools/docs_only.py` decides it from git: every file the branch changed since it left `main`, committed or not, is an `.md` outside `docs/learn/`, whose lessons the C++ tests run and the compiler holds. On `main`, with nothing changed, when git fails, or with `-Arguments`, everything runs. A test that comes to read another doc adds its folder there.
@@ -156,6 +156,7 @@ How `tests.exe` runs the tests in helpers, eight at once, and ends a hung one: [
 - **Saved after each run:** this run's times replace last run's; tests not run this time keep theirs, so a filtered run loses nothing. Bad lines in the file are skipped.
 - **Drawn on the window itself** (`CONOUT$`), not on standard output, so the results can go to a log while the bar shows. With no window it is not drawn.
 - **Logic and drawing apart:** `tests/progress.cpp` builds the lines as strings (unit tested); `ConsoleProgress` only writes them.
+- **The build's bar before it** (the user's choice, Dec 17 2026, over ninja's own lines): `tools/build_progress.py` runs ninja in the window and turns each counted line into one of these, by count, `[#######-----...]  25%  10/40  building check/windows.cpp`, drawn on `CONOUT$` too; a compiler's warnings and errors go to the log, and a failed build runs nothing after it. Its width is the tests' `progressBarWidth`, which a test compares.
 - **The runner's own clock:** it times tests with `std::chrono` directly, as timing tests is not the compiler; rule 9's clock interface is for `src/`.
 
 ## What Ocelot has that Caracal left out
