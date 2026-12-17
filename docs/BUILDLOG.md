@@ -181,3 +181,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `runs_suite` now names the suite's start once, for the piped-suite check and this one.
 - Three of the row's four cases moved to the fixed file; the failed `sed` stays, at 1.
 - Found at its own merge: a hook test calling the commands check inside its process left a real mark, which held back the commit; the merge sent beside it ran, as holding back used the mark up. The tests now mark a folder of their own; the user chose D: a held step marks 5 s, so steps sent together are all held. Two calls sent together ran 0.14 s apart; the 5 s rests on that.
+- Planted bugs caught: 2 of 2 in the mark, 3 of 3 in the hold-back and the tests' own folder.
