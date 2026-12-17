@@ -150,6 +150,18 @@ u[7 .. 6]                     # error: position 7 is past the list of 5
 
 **Why:** a position far outside the list is usually a mistake, and is caught on its line even when its slice is empty, the promise `u[7]` and the ban on negative positions already make. Against it: a slice two or more past the end needs an `if`. Weighed: Julia's and Python's, letting any empty slice through, `u[i + 2 .. last]` then working at the end with no `if`; Rust and Go check as chosen ([research](../research/RANGES.md)).
 
+**Rule (the user's, Dec 17 2026): two windows into one list may go into a call that changes one, if they share no position,** as two elements may ([parameters](parameters.md), the overlap rule). A window beside its whole list is refused, as `row := grid[1]` beside `grid` is:
+
+```
+u := [1, 2, 3, 4, 5, 6]
+addTo(u[0 .. 2], u[3 .. 5])   # fine: changes 1, 2, 3, reads 4, 5, 6
+addTo(u[0 .. 3], u[2 .. 5])   # error: both hold positions 2 and 3
+addTo(u[0 .. k], u[j .. last])  # checked while running: stops only if k >= j
+addTo(u, u[3 .. 5])           # error: `u[3 .. 5]` is part of `u`
+```
+
+**Why:** splitting a list and working one part from another is common in simulations, and nothing is copied; one rule for elements and windows. Against it: a program may stop while running, at two comparisons a call when the compiler can't tell. Weighed: Rust's, never two windows of one list in such a call, every problem found while compiling but `.copy()` of half a list to get round it; numpy's quiet copy breaks the rule that big values copy only with `.copy()` ([research](../research/RANGES.md)).
+
 **Rule (the user's): `..` and `..<` have a space on each side** wherever something stands there: `1 .. n`, `0 ..< len(t)`, `u[2 ..]`, `u[.. last - 2]`. The formatter writes it that way; a bare `..` stands alone (`grid[.., 0]`).
 
 **Why `..`:** it's how maths fills in numbers (1, 2, …, n), it makes loops and slices the same idea, and it leaves `:` to mean "is of type" (and the end of an `if`/`for`/`while` line).

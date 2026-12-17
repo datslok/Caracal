@@ -673,7 +673,7 @@ The top open step is the next one; a change of order is made here first (the use
                     - [x] The steppers written, in every maker; the bugs planted
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [x] Decided: an empty slice checks its ends, `u[7 .. 6]` stops (intervals.md): `decide-empty-slices`
-        - [ ] Decide first: the overlap rule for a window beside its list
+        - [x] Decided: two windows of one list by position, as elements (intervals.md): `decide-window-overlap`
         - [ ] Decide: a function giving back a window into its input, `row(grid, i)`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
