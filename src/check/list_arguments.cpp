@@ -300,12 +300,15 @@ void BodyChecker::noteListsChangedUnread(const OrderedArguments& arguments, cons
 }
 
 // A list with the changed place in it is no longer as the line read it. Where the changed place is a list, its elements
-// may have moved, so neither it nor what lies in it can be used as it was looked up.
+// may have moved, so neither it nor what lies in it can be used as it was looked up. A window is compared by the list
+// it lies in, as in a call (window_apart.cpp): `grid[0][3 .. 4]` beside a change to `grid[1]` never meets it.
 void BodyChecker::noteChangedUnread(Operand& waiting, const Operand& changed) {
-    if (holdsList(waiting) && !waiting.changedBy && lyingInList(changed, waiting) != Meeting::never) {
+    const GivenLook* window = windowLook(waiting);
+    const Operand& read = window ? window->list : waiting;
+    if (holdsList(waiting) && !waiting.changedBy && lyingInList(changed, read) != Meeting::never) {
         waiting.changedBy = changed.span;
     }
-    if (!holdsList(changed) || waiting.placeLost || lyingInList(waiting, changed) == Meeting::never) {
+    if (!holdsList(changed) || waiting.placeLost || lyingInList(read, changed) == Meeting::never) {
         return;
     }
     waiting.resizedBy = changed.span;
