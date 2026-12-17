@@ -52,3 +52,4 @@ Those the other research files make: [TO_CHECK_RESEARCH.md](TO_CHECK_RESEARCH.md
 | Hylo's `let row = grid[1]` looks and its `inout` changes the element in place; Julia's `f(p::Pair)` takes a `Pair` of any types, and its `+(a::P{T}, b::P{T}) where T` names `T` only at the end (Dec 9 2026, from memory) | DESIGN.md, "Still open"; structs.md |
 | Rust lets a method of a generic type have a `where` of its own (Dec 9 2026, from memory) | structs.md |
 | numpy gives `inf` for `5.0 // 0.0` and `nan` for `5.0 % 0.0` (Dec 15 2026) | numbers.md, dividing by zero |
+| Rust writes a function type changing its input `fn(&mut Vec<f64>) -> i64`; how Mojo writes `mut` inside a `def(...)` type was not found (Dec 17 2026, from memory) | FUNCTION_VALUES.md, function-values.md |

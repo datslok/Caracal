@@ -179,7 +179,8 @@ only(a: List[i64]) := grow(a)
 
 apply(f: List[i64] -> i64, a: List[i64]) := f(a)
 
-# message at 7: wrong-argument-type: `f` is a function List[i64] -> i64, but `grow` changes `xs`, which a function given here can't (4)
+# message at 7: wrong-argument-type: `f` is a function List[i64] -> i64, but `grow` changes `xs`, which is only lent to it (4)
+# help: to let it change it, write `f: mut List[i64] -> i64`
 apply(grow, xs)
 
 # A new list for the caller, `a = [1]`, is fine, but not while a loop runs over the old one.

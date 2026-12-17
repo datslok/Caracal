@@ -156,9 +156,16 @@ struct BuiltType {
     // Which of a written function type's inputs say `keep`, `keep List[f64] -> i64`: what is given is handed over
     // (docs/design/parameters.md). Empty when none does.
     std::vector<bool> keeps = {};
+    // Which say `mut`, `mut List[f64] -> nothing`: the function given may change it (docs/design/function-values.md).
+    // Empty when none does.
+    std::vector<bool> muts = {};
 
     bool keepsInput(std::size_t input) const {
         return input < keeps.size() && keeps[input];
+    }
+
+    bool mutsInput(std::size_t input) const {
+        return input < muts.size() && muts[input];
     }
 };
 
@@ -280,7 +287,10 @@ public:
             std::string text = bare ? "" : "(";
             for (std::size_t part = 0; part < built.parts.size(); ++part) {
                 text += part == 0 ? "" : ", ";
-                text += (built.keepsInput(part) ? "keep " : "") + name(built.parts[part], partNames, tupleDepth);
+                text += (built.keepsInput(part)  ? "keep "
+                         : built.mutsInput(part) ? "mut "
+                                                 : "") +
+                        name(built.parts[part], partNames, tupleDepth);
             }
             text += bare ? " -> " : ") -> ";
             return text + (built.givesLook ? "look " : "") + name(built.element, partNames, tupleDepth);
@@ -357,8 +367,13 @@ private:
         }
         key.push_back(shape.givesLook ? 1 : 0);
         key.push_back(shape.givesNoValue ? 1 : 0);
+        // Its length first, so the `mut`s after it are never read as `keep`s.
+        key.push_back(static_cast<std::uint32_t>(shape.keeps.size()));
         for (const bool keeps : shape.keeps) {
             key.push_back(keeps ? 1 : 0);
+        }
+        for (const bool muts : shape.muts) {
+            key.push_back(muts ? 1 : 0);
         }
         return key;
     }

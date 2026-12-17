@@ -110,6 +110,7 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 - **Each line is written in both languages** (`random_lists.py`), so cutting one cuts it in both; a block's first line is written without its ending, and `block` adds each language's (`then`, `do` or Python's `:`). A program Python refuses is the tool's own mistake and stops the run.
 - **A new list feature adds its statements** to `random_lists.py` in its own step; a test checks that every kind is made.
 - **A first line that may be written two ways is written both** (`first_line`): each program tosses a coin per function, so `-> look` written and worked out each meet every statement; a test checks both are made.
+- **A test checks what a function's type is given:** named and unnamed functions where it asks for nothing; changing and looking ones where it says `mut`. A case the programs make rarely needs more seeds in the test, not luck.
 - **A statement behind an `if` may never run:** count how often it does, or plant a bug in what it is there for.
 - **Correct programs only,** so a missing error is never found here; the message tests are for those.
 - **Its programs never reach the user's cache:** they get one of their own, deleted with them.

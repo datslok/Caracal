@@ -1,6 +1,7 @@
 #include "check/check.h"
 
 #include "check/checker.h"
+#include "parse/parse.h"
 #include "parse/precedence.h"
 
 #include <algorithm>
@@ -392,10 +393,15 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
         if (!type) {
             broken = broken.value_or(type.error());
         } else {
+            // `keep mut`, told by the parser, is read as `keep`.
             const lex::TokenIndex before = {.value = context.node(shape.subtreeBegin(root)).token.value - 1};
-            const bool saysKeep = context.tokens.tokens[before].kind() == lex::TokenKind::keepKeyword;
+            const lex::TokenKind said = context.tokens.tokens[before].kind();
+            const bool afterKeep =
+                context.tokens.tokens[{.value = before.value - 1}].kind() == lex::TokenKind::keepKeyword;
+            const bool saysMut = said == lex::TokenKind::mutKeyword;
             built.parts.push_back(*type);
-            built.keeps.push_back(saysKeep);
+            built.keeps.push_back(said == lex::TokenKind::keepKeyword || (saysMut && afterKeep));
+            built.muts.push_back(saysMut && !afterKeep);
         }
     }
     if (broken) {
@@ -404,8 +410,12 @@ TypeRead signatureAt(Context& context, const TreeShape& shape, std::uint32_t typ
     built.element = built.parts.back();
     built.parts.pop_back();
     built.keeps.pop_back();
+    built.muts.pop_back();
     if (!std::ranges::contains(built.keeps, true)) {
         built.keeps.clear();
+    }
+    if (!std::ranges::contains(built.muts, true)) {
+        built.muts.clear();
     }
     return context.program.types.intern(std::move(built));
 }
@@ -598,7 +608,7 @@ void readLender(Context& context, FunctionInfo& info, std::optional<Type> held, 
 }
 
 // Where the parameter named at `name` says `word`, `mut` or `keep`: before its name, or after its colon, which the
-// parser told and read as if it were before.
+// parser told and read as if it were before. In a function's type, those after the colon are its input's.
 std::optional<lex::TokenIndex> wordOf(const Context& context, lex::TokenIndex name, lex::TokenKind word) {
     const auto kindAt = [&](std::uint32_t index) { return context.tokens.tokens[{.value = index}].kind(); };
     const auto isWord = [&](std::uint32_t index) {
@@ -609,7 +619,7 @@ std::optional<lex::TokenIndex> wordOf(const Context& context, lex::TokenIndex na
             return lex::TokenIndex{.value = index - 1};
         }
     }
-    if (kindAt(name.value + 1) != lex::TokenKind::colon) {
+    if (kindAt(name.value + 1) != lex::TokenKind::colon || parse::isFunctionType(context.tokens, name.value + 2)) {
         return std::nullopt;
     }
     for (std::uint32_t index = name.value + 2; isWord(index); ++index) {

@@ -80,12 +80,13 @@ class MakingTest(unittest.TestCase):
     # Each first line that may say `-> nothing` says it in some programs and not in others, in every maker; and each
     # function type giving nothing is given named and unnamed functions.
     def test_answers_are_dropped_in_every_way(self):
-        takers = {"feed", "forEach", "handOver", "often", "visit", "eachShip", "handShip"}
-        shared = ["feed", "forEach", "handOver", "often", "tell", "tossGrown", "tossKept", "tossLonger", "tossMade",
-                  "tossOr", "visit"]
-        ships = ["eachShip", "handShip", "tossPoints", "tossShip"]
+        takers = {"feed", "forEach", "handOver", "often", "visit", "eachShip", "handShip", "stepOne", "stepAll",
+                  "stepWith", "fly"}
+        shared = ["bump", "feed", "forEach", "handOver", "often", "stepAll", "stepOne", "stepWith", "tell",
+                  "tossGrown", "tossKept", "tossLonger", "tossMade", "tossOr", "visit"]
+        ships = ["eachShip", "fly", "handShip", "tossPoints", "tossShip"]
         for maker, expected in [(0, shared), (1, shared), (2, shared + ships)]:
-            made = [texts(random_lists.make_program(seed)).splitlines() for seed in range(maker, 600, 3)]
+            made = [texts(random_lists.make_program(seed)).splitlines() for seed in range(maker, 1500, 3)]
             for name in expected:
                 firsts = {") -> nothing :=" in text for lines in made for text in lines
                           if re.match(rf"{name}\W", text) and ":=" in text}
@@ -94,6 +95,20 @@ class MakingTest(unittest.TestCase):
                 # `often` calls what takes no inputs, so only unnamed ones are given.
                 given = {"=>" in text for lines in made for text in lines if re.match(rf" +{name}\(", text)}
                 self.assertEqual(given, {True} if name == "often" else {True, False}, name)
+
+    # Where a function's type says `mut`, a named function changing its input is given, one only looking, and unnamed
+    # ones changing it, in every maker; a ship too in the holder's (function-values.md).
+    def test_changing_function_types_are_given_changers_and_lookers(self):
+        lists = {"stepOne": [", bump)", ", tell)", "xs => xs.append("],
+                 "stepAll": [", bump)", ", tell)", "xs => xs.append("],
+                 "stepWith": [", grow)", "(xs, m) => xs.append(m)"]}
+        for maker in range(3):
+            calls = [text.strip() for seed in range(maker, 1500, 3)
+                     for text in texts(random_lists.make_program(seed)).splitlines()]
+            for name, wanted in [*lists.items(), *([("fly", [", pointsOf)", "ship => refit("])] if maker == 2 else [])]:
+                given = [text for text in calls if text.startswith(f"{name}(")]
+                for piece in wanted:
+                    self.assertTrue(any(piece in text for text in given), (maker, name, piece))
 
     def test_unnamed_functions_are_lambdas_in_python(self):
         self.assertEqual(random_lists.in_python("visit(a, xs => xs.copy())"), "visit(a, lambda xs: xs.copy())")

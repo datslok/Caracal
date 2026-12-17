@@ -164,6 +164,20 @@ bool Parser::parseOperand(bool& callJustOpened) {
                 skipMisplacedMut("a call writes nothing for `mut`");
                 continue;
             }
+            if (readingType) {
+                // The checker reads it from the token before the input (docs/design/function-values.md).
+                if (kindAt(current - 1) == lex::TokenKind::keepKeyword && atFunctionInput(current - 1)) {
+                    skipMisplaced(diagnostics::Kind::misplacedMut,
+                                  "a kept input is the function's own, so it changes with no `mut`");
+                    continue;
+                }
+                if (atFunctionInput(current)) {
+                    ++current;
+                    continue;
+                }
+                failMutInType();
+                return false;
+            }
             if (takesSideMut()) {
                 continue;
             }
@@ -172,7 +186,7 @@ bool Parser::parseOperand(bool& callJustOpened) {
             return false;
         case lex::TokenKind::keepKeyword:
             // The checker reads it from the token before the input (docs/design/parameters.md).
-            if (atKeptInput()) {
+            if (atFunctionInput(current)) {
                 ++current;
                 continue;
             }
@@ -297,6 +311,10 @@ bool Parser::parseBinary(Group group) {
     const bool secondLook = readingType && kind() == lex::TokenKind::lookKeyword;
     if (group == Group::convert && readingType && kind() == lex::TokenKind::keepKeyword) {
         failKeepInExpression();
+        return false;
+    }
+    if (group == Group::convert && readingType && kind() == lex::TokenKind::mutKeyword) {
+        failMutInType();
         return false;
     }
     const bool givesNothing = readingType && kind() == lex::TokenKind::nothingKeyword;

@@ -1,6 +1,7 @@
 #include "check/checker.h"
 
 #include <algorithm>
+#include <array>
 #include <format>
 #include <vector>
 
@@ -61,14 +62,14 @@ Type Context::withSignature(Type function, Type signature) {
 }
 
 // Any function of a written type, for checking a function taking one where it is written: only its types are known.
-Type Context::anyFunction(Type signature) {
-    const auto [known, isNew] = anyFunctions.try_emplace(signature, Type::nothing);
+// It has the name of the parameter taking it, so a call through it is told as `f`'s; its inputs have none.
+Type Context::anyFunction(Type signature, base::NameId parameter) {
+    const auto [known, isNew] = anyFunctions.try_emplace({signature, parameter}, Type::nothing);
     if (isNew) {
         const program::BuiltType wanted = program.types.shape(signature);
-        FunctionInfo asked = {.written = program.types.name(signature, names),
-                              .isAsked = true,
+        FunctionInfo asked = {.isAsked = true,
                               .nodes = {},
-                              .name = {},
+                              .name = parameter,
                               .nameSpan = {},
                               .returnWritten = true,
                               .returnsLook = wanted.givesLook,
@@ -76,6 +77,7 @@ Type Context::anyFunction(Type signature) {
         for (const Type input : wanted.parts) {
             addParameter(asked, {}, {}, input);
             asked.parameterKeeps.back() = wanted.keepsInput(asked.parameterKeeps.size() - 1);
+            asked.parameterMuts.back() = wanted.mutsInput(asked.parameterMuts.size() - 1);
         }
         const Type any = program.types.intern(
             {.kind = program::BuiltKind::function, .definition = static_cast<std::uint32_t>(functions.size())});
@@ -84,6 +86,17 @@ Type Context::anyFunction(Type signature) {
         known->second = withSignature(any, signature);
     }
     return known->second;
+}
+
+// A parameter as a message names it: `xs`, or for an input of a function's type, which has no name, "its first
+// input".
+std::string Context::inputName(const FunctionInfo& info, std::size_t parameter) const {
+    if (info.parameterNames[parameter] != base::NameId{}) {
+        return std::format("`{}`", names.text(info.parameterNames[parameter]));
+    }
+    static constexpr std::array<std::string_view, 5> ordinals = {"first", "second", "third", "fourth", "fifth"};
+    return parameter < ordinals.size() ? std::format("its {} input", ordinals[parameter])
+                                       : std::format("its input {}", parameter + 1);
 }
 
 // The types an unnamed function's body rests on: of each variable it kept, then of each `T` and const.
@@ -117,13 +130,15 @@ Type Context::replacedInFunction(Type type, const std::vector<Type>& from, const
     return madeUnnamed({.origin = origin,
                         .types = std::move(types),
                         .keeps = functions[value.definition].parameterKeeps,
+                        .muts = functions[value.definition].parameterMuts,
                         .dropsAnswer = functions[value.definition].returnWritten},
                        value.element);
 }
 
-// An unnamed function keeps what the type it is taken as says it keeps, never saying so itself, and drops its call's
-// answer where that asks for nothing, as if it said `-> nothing` (the user's choices, docs/design/function-values.md):
-// a definition of its own, as its body then owns that input or gives nothing. Any other as it is.
+// An unnamed function keeps and changes what the type it is taken as says, never saying so itself, and drops its
+// call's answer where that asks for nothing, as if it said `-> nothing` (the user's choices,
+// docs/design/function-values.md): a definition of its own, as its body then owns or changes that input or gives
+// nothing. Any other as it is.
 Type Context::keepingAs(Type function, Type signature) {
     const std::uint32_t definition = program.types.shape(function).definition;
     if (signature == Type::nothing || definition >= firstMathsDefinition || !functions[definition].isUnnamed) {
@@ -132,20 +147,24 @@ Type Context::keepingAs(Type function, Type signature) {
     const program::BuiltType& wanted = program.types.shape(signature);
     // The first parameter is the function value itself.
     std::vector<bool> keeps(functions[definition].parameterKeeps.size());
+    std::vector<bool> muts(keeps.size());
     if (keeps.size() != wanted.parts.size() + 1) {
         return function;
     }
     for (std::size_t input = 0; input < wanted.parts.size(); ++input) {
         keeps[input + 1] = wanted.keepsInput(input);
+        muts[input + 1] = wanted.mutsInput(input);
     }
     const bool dropsAnswer =
         wanted.givesNoValue && node(functions[definition].nodes.end - 2).kind == parse::NodeKind::call;
-    if (keeps == functions[definition].parameterKeeps && dropsAnswer == functions[definition].returnWritten) {
+    if (keeps == functions[definition].parameterKeeps && muts == functions[definition].parameterMuts &&
+        dropsAnswer == functions[definition].returnWritten) {
         return function;
     }
     return madeUnnamed({.origin = functions[definition].madeFrom.value_or(definition),
                         .types = typesUsed(functions[definition]),
                         .keeps = std::move(keeps),
+                        .muts = std::move(muts),
                         .dropsAnswer = dropsAnswer},
                        Type::nothing);
 }
@@ -153,7 +172,8 @@ Type Context::keepingAs(Type function, Type signature) {
 // Whether a definition dropping its answer was made from this one. Grows with the definitions made from it.
 bool Context::isGivenToDrop(std::uint32_t unnamed) const {
     const auto madeOf = [&](std::uint32_t origin) {
-        return functionsMadeFrom.lower_bound({.origin = origin, .types = {}, .keeps = {}, .dropsAnswer = false});
+        return functionsMadeFrom.lower_bound(
+            {.origin = origin, .types = {}, .keeps = {}, .muts = {}, .dropsAnswer = false});
     };
     return std::any_of(madeOf(unnamed), madeOf(unnamed + 1), [](const auto& made) { return made.first.dropsAnswer; });
 }
@@ -197,7 +217,7 @@ Type Context::madeUnnamed(UnnamedMade wanted, Type signature) {
     const std::uint32_t origin = wanted.origin;
     const std::vector<Type>& types = wanted.types;
     if (types == typesUsed(functions[origin]) && wanted.keeps == functions[origin].parameterKeeps &&
-        !wanted.dropsAnswer) {
+        wanted.muts == functions[origin].parameterMuts && !wanted.dropsAnswer) {
         return taken(*functions[origin].parameterTypes.front());
     }
     if (const auto known = functionsMadeFrom.find(wanted); known != functionsMadeFrom.end()) {
@@ -208,6 +228,7 @@ Type Context::madeUnnamed(UnnamedMade wanted, Type signature) {
     made.copies.clear();
     made.failedWhereWritten = std::nullopt;
     made.parameterKeeps = wanted.keeps;
+    made.parameterMuts = wanted.muts;
     if (wanted.dropsAnswer) {
         made.returnWritten = true;
         made.writtenReturnType = Type::nothing;
@@ -500,6 +521,9 @@ std::expected<void, ErrorCause> BodyChecker::takeInputs(const Operand& value, co
     }
     for (std::size_t index = 0; index < count; ++index) {
         const Operand argument = operands[firstArgument + index];
+        if (signature.mutsInput(index)) {
+            continue;
+        }
         if (!signature.keepsInput(index) || !holdsList(argument)) {
             operands[firstArgument + index] =
                 valueOperand(widened(argument, inputs[index], argument.span), inputs[index], argument.span);
@@ -624,8 +648,13 @@ Fit BodyChecker::calledFit(const Operand& value, const program::BuiltType& wante
     }
     for (std::size_t index = unwritten; index < arguments.values.size(); ++index) {
         const std::string_view parameter = context.names.text(called.parameterNames[index]);
-        if (called.parameterMuts[index]) {
-            return misfit(std::format("`{}` changes `{}`, which a function given here can't", name, parameter));
+        // One that only looks fits where `mut` is asked (the user's choice, docs/design/function-values.md).
+        if (called.parameterMuts[index] && !wanted.mutsInput(index - unwritten)) {
+            Fit lent = misfit(std::format("`{}` changes `{}`, which is only lent to it", name, parameter));
+            for (std::size_t input = 0; input < inputs.size(); ++input) {
+                lent.misfits.front().muts.push_back(wanted.mutsInput(input) || called.parameterMuts[input + unwritten]);
+            }
+            return lent;
         }
         // A small value is copied, so keeping one takes nothing that is only lent.
         if (keptBy(called, index) && !wanted.keepsInput(index - unwritten) && holdsList(arguments.values[index])) {
@@ -688,8 +717,10 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
         program::BuiltType had = context.program.types.shape(function.element);
         const bool givesLook = had.givesLook;
         const std::vector<bool> keeps = had.keeps;
+        const std::vector<bool> muts = had.muts;
         had.givesLook = wanted.givesLook;
         had.keeps = wanted.keeps;
+        had.muts = wanted.muts;
         had.givesNoValue = wanted.givesNoValue;
         // Where nothing is asked, any answer is dropped, a look too.
         had.element = wanted.givesNoValue ? wanted.element : had.element;
@@ -707,6 +738,19 @@ Fit BodyChecker::signatureFit(const Operand& value, Type signature) {
             if (keepsLent) {
                 Fit lent = misfit(std::format("`{}` keeps what is only lent to it", context.textOf(value.span)));
                 lent.misfits.front().keeps = std::move(either);
+                return lent;
+            }
+            // One that may change fits only where `mut` is asked.
+            std::vector<bool> eitherMut(wanted.parts.size());
+            bool changesLent = false;
+            for (std::size_t input = 0; input < eitherMut.size(); ++input) {
+                const bool changed = input < muts.size() && muts[input];
+                eitherMut[input] = changed || wanted.mutsInput(input);
+                changesLent = changesLent || (changed && !wanted.mutsInput(input));
+            }
+            if (changesLent) {
+                Fit lent = misfit(std::format("`{}` changes what is only lent to it", context.textOf(value.span)));
+                lent.misfits.front().muts = std::move(eitherMut);
                 return lent;
             }
             return givesLook && !wanted.givesLook && !wanted.givesNoValue ? looksOnly(value, signature) : Fit{};
@@ -781,6 +825,14 @@ static std::string withKeepsWritten(Context& context, Type signature, const std:
                                       static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
 }
 
+// What to write for a function changing what its type only lends, `f: mut List[f64] -> nothing`.
+static std::string withMutsWritten(Context& context, Type signature, const std::vector<bool>& muts) {
+    program::BuiltType changing = context.program.types.shape(signature);
+    changing.muts = muts;
+    return context.program.types.name(context.program.types.intern(std::move(changing)), context.names,
+                                      static_cast<std::size_t>(context.checkOptions.maxTypeDepth));
+}
+
 // The same, told if it doesn't fit; `parameter` is the one taking it, its type `written` where it holds a blank.
 std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& value, Type signature,
                                                               base::NameId parameter, std::optional<Type> written) {
@@ -796,6 +848,10 @@ std::expected<void, ErrorCause> BodyChecker::takenBySignature(const Operand& val
         if (!misfit.keeps.empty()) {
             help.push_back({.text = std::format("to hand it over, write `{}: {}`", name,
                                                 withKeepsWritten(context, written.value_or(signature), misfit.keeps))});
+        }
+        if (!misfit.muts.empty()) {
+            help.push_back({.text = std::format("to let it change it, write `{}: {}`", name,
+                                                withMutsWritten(context, written.value_or(signature), misfit.muts))});
         }
         return std::unexpected(context.reportError(
             diagnostics::Kind::wrongArgumentType, value.span,

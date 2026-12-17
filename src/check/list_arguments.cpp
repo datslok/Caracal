@@ -241,9 +241,8 @@ std::expected<std::vector<ApartPair>, ErrorCause> BodyChecker::listsLookedAtApar
     for (const Given& change : changed) {
         for (const Given& list : lists) {
             const std::string start =
-                std::format("`{}` changes `{}` and looks at `{}`, but here ", context.nameOf(called),
-                            context.names.text(called.parameterNames[change.parameter]),
-                            context.names.text(called.parameterNames[list.parameter]));
+                std::format("`{}` changes {} and looks at {}, but here ", context.nameOf(called),
+                            context.inputName(called, change.parameter), context.inputName(called, list.parameter));
             const std::vector<diagnostics::Help> help = {
                 copyOfLookedAt("to look at it as it is before the call, copy it", *list.argument)};
             const bool isSame = change.argument->type == list.argument->type;
