@@ -77,7 +77,6 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
   - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
   - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
-- *Slices:* how a function's first line says it gives back a part to change, as `-> look` says a part to read (decided Dec 17 2026 that it may, [returned lists](design/returned-lists.md))
 - *Comparing and sorting:* whether `xs == ys` gives one true or false, or one per element as numpy's does; `xs > 0` too ([arrays](design/arrays.md))
 - *Comparing and sorting:* `<` on tuples: dictionary order or every part smaller ([tuples](design/tuples.md)); lists and arrays alike
 - *Comparing and sorting:* the function comparing two tuples' values whatever their names: its name, and whether nested tuples count ([tuples](design/tuples.md))

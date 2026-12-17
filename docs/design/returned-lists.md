@@ -98,7 +98,15 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   middle(u)[0] = 99          # u is now [1, 99, 3, 4, 5]
   ```
 
-  While it is held in a name, `m := middle(u)`, `u` is used no other way until `m`'s last use, as with `row := mut grid[1]`. **Why:** the formula for a part, "the inside of the grid", "row `i`", is written once and used both to read and to change; given `mut`, the first line already says the function may touch `u` (the user's reason). A slice is already a window, so `u[1 .. 3][0] = 99` changes `u` with no function. Weighed: only looks given back, nothing new to check, but the formula copied by hand wherever it changes. Rust (`-> &mut [f64]`, run) and Mojo (`-> ref[self]`) allow it ([research](../research/RANGES.md)). How the first line says it, as `-> look` does, is still open.
+  While it is held in a name, `m := middle(u)`, `u` is used no other way until `m`'s last use, as with `row := mut grid[1]`. **Why:** the formula for a part, "the inside of the grid", "row `i`", is written once and used both to read and to change; given `mut`, the first line already says the function may touch `u` (the user's reason). A slice is already a window, so `u[1 .. 3][0] = 99` changes `u` with no function. Weighed: only looks given back, nothing new to check, but the formula copied by hand wherever it changes. Rust (`-> &mut [f64]`, run) and Mojo (`-> ref[self]`) allow it ([research](../research/RANGES.md)).
+- **Rule (the user's, Dec 17 2026): a written return type says `-> mut` when the part given back can be changed,** as `-> look` says it only reads; with no type written, it is worked out:
+
+  ```
+  middle(mut u: List[i64]) -> mut List[i64] := u[1 .. 3]     # can be changed
+  middle(mut u: List[i64]) -> look List[i64] := u[1 .. 3]    # only read, though u is mut
+  ```
+
+  **Why:** `mut` already means "may change" in parameters and function types, so the line reads as it works, and it can still promise only a look. Weighed: `-> look` turning changeable by itself when the input is `mut` (Mojo's way), nothing new, but `look` would then sometimes mean "you can change it"; Rust writes `-> &mut [T]` against `-> &[T]`. Leaving it unwritten was out: a function's type or an interface has no body to work it out from.
 - **A new list given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions; it is handed over, no number copied, and is the caller's to change.
 
   ```
