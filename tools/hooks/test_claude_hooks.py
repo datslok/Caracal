@@ -683,6 +683,69 @@ class ClaudesRuns(unittest.TestCase):
             claude_hooks.check_runs({})
 
 
+def assistant_text(text):
+    return {"type": "assistant", "message": {"content": [{"type": "text", "text": text}]}}
+
+
+def skill_call(name):
+    return {"type": "assistant",
+            "message": {"content": [{"type": "tool_use", "name": "Skill", "input": {"skill": name}}]}}
+
+
+class Decisions(unittest.TestCase):
+    # Runs the decisions check on a transcript of the given entries; the exit code and stderr.
+    def check(self, entries, **event):
+        with tempfile.TemporaryDirectory() as folder:
+            transcript = Path(folder) / "session.jsonl"
+            transcript.write_text("\n".join(json.dumps(entry) for entry in entries) + "\n", encoding="utf-8")
+            result = run_hook("decisions", dict(event, transcript_path=str(transcript)))
+        return result.returncode, result.stderr
+
+    # A question for the user's decision, with plan-change never loaded this session, keeps the turn going.
+    def test_decision_without_plan_change_is_stopped(self):
+        code, reason = self.check([assistant_text("Decision needed: may a method use up its own value?")])
+        self.assertEqual(code, 2)
+        self.assertIn("plan-change", reason)
+
+    # The skill loaded earlier in the session, by Claude or by the user's /plan-change, lets it through.
+    def test_decision_after_plan_change_passes(self):
+        typed = {"type": "user", "message": {"content": "<command-name>/plan-change</command-name>"}}
+        for loaded in [skill_call("plan-change"), typed]:
+            code, _ = self.check([loaded, assistant_text("Decision needed: keep self?")])
+            self.assertEqual(code, 0, loaded)
+
+    # Another skill loaded does not count.
+    def test_other_skill_does_not_count(self):
+        code, _ = self.check([skill_call("merge-branch"), assistant_text("Decision needed: keep self?")])
+        self.assertEqual(code, 2)
+
+    # Only the last reply counts: an old question already passed or was stopped.
+    def test_only_the_last_reply_counts(self):
+        code, _ = self.check([assistant_text("Decision needed: keep self?"), assistant_text("Built and merged.")])
+        self.assertEqual(code, 0)
+
+    # A mistake at 3 is not a design decision, and a reply with no question passes.
+    def test_mistake_at_3_and_plain_replies_pass(self):
+        for text in ["Decision needed: mistake at 3. Add a line to the skill?", "All tests pass."]:
+            code, _ = self.check([assistant_text(text)])
+            self.assertEqual(code, 0, text)
+
+    # Claude Code's own copy of the last reply is read first when the event has one.
+    def test_last_message_from_the_event(self):
+        code, _ = self.check([assistant_text("All tests pass.")], last_assistant_message="Decision needed: keep self?")
+        self.assertEqual(code, 2)
+
+    # Stopped once already, the turn may end: the hook never loops.
+    def test_never_stops_twice(self):
+        code, _ = self.check([assistant_text("Decision needed: keep self?")], stop_hook_active=True)
+        self.assertEqual(code, 0)
+
+    # No transcript to read: nothing to check.
+    def test_missing_transcript_passes(self):
+        result = run_hook("decisions", {"transcript_path": "no/such/file.jsonl"})
+        self.assertEqual(result.returncode, 0)
+
+
 class EndToEnd(unittest.TestCase):
     # A routine command passes silently: exit 0, nothing on stdout.
     def test_routine_command_passes(self):

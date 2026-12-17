@@ -85,6 +85,7 @@ Milestone ✔: a projectile simulation printing a table (`examples/projectile.ca
 - [x] Two more at count: a roadmap tick by `sed -i` before the commit counts; `tests.exe` ignores capitals: `roadmap-hook-and-test-filter`
 - [x] One more at count: a backup copied into `/tmp` or above the repo is blocked: `backup-hook`
 - [x] Two more at count: C++ files a command changed are formatted; a word split across string literals refused: `format-hooks`
+- [ ] One more at count: a "Decision needed:" reply is stopped until `plan-change` was loaded that session: `decision-hook`
 - [x] Builds and tests at low priority, checked by a hook; `timeout` no longer hides a program: `low-priority-runs`
 - [x] `merge-branch` skill and a stricter `new-session`, from ClowderOS; roadmap items merge unasked: `merge-and-session-skills`
 - [x] The number rules researched and decided ([NUMBER_RULES.md](docs/research/NUMBER_RULES.md)): `research-number-rules`, `decide-*`
