@@ -706,7 +706,14 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Tests: each form, a list moved in, overlapping windows, wrong lengths written or while running
             - [x] The checker's two instructions, write and fill; lowering's `memmove` and loop; the length check
         - [ ] A window written beside other changes on one line, `u[1 ..], n = [7, 8], 5`; large_values must see it
-        - [ ] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`
+        - [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`
+            - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)
+            - [x] Elements changed, `part[0] = 99`, a function changing numbers, never grown; each side's list changed
+                - [x] Tests: one line and a long `if`, two lists, a loop, a check; a lone window used after `double(w)`
+            - [x] `part = [7, 8]` and `part = 0` written in on windows only, refused on a mix
+                - [x] Tests: two lists, a long `if`, rows, lengths told or checked, a holder's check; a mix's `[0 ..]`
+            - [x] Beside another argument, compared while running; nothing a side lies in resized while used
+                - [x] Tests: an element changed or read beside it, a row read beside a window of rows (crashed)
         - [x] Windows given to functions: one that grows refused, two windows of a list apart by position
             - [x] Given: `double(u[0 .. 2])`; a grower refused, calls deep too, each line named: `windows-to-functions`
                 - [x] Tests: a window changed by a function, handed on, recursive, a filler; refusals' messages

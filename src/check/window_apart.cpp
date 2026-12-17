@@ -20,9 +20,10 @@ bool BodyChecker::isWindowPair(const Operand& one, const Operand& other) {
     return isElementBeside(one, other) || isElementBeside(other, one);
 }
 
-// `u[4]` or a look named at it, beside a window of the element's type; not a loop's look, which no position names.
+// `u[4]` or a look named at it, beside a window of the element's type, or one an `if` picked on every side; not a
+// loop's look, which no position names.
 bool BodyChecker::isElementBeside(const Operand& element, const Operand& window) {
-    return windowLook(window) && context.program.types.shape(window.type).element == element.type &&
+    return !windowsOf(window).empty() && context.program.types.shape(window.type).element == element.type &&
            elementOf(element).has_value();
 }
 
@@ -118,7 +119,14 @@ std::optional<std::int64_t> BodyChecker::writtenWhole(program::InstructionId val
 std::expected<bool, ErrorCause> BodyChecker::elementMayMeet(const std::string& start, const Operand& element,
                                                             const Operand& window, base::Span later,
                                                             std::vector<diagnostics::Help> help) {
-    const GivenLook& look = *windowLook(window);
+    const GivenLook* lone = windowLook(window);
+    if (lone == nullptr) {
+        // An `if` picked it: which side ran, only the running program knows.
+        return std::ranges::any_of(windowsOf(window), [&](const GivenLook* side) {
+            return lyingInList(element, side->list) != Meeting::never;
+        });
+    }
+    const GivenLook& look = *lone;
     const Meeting lists = lyingInList(element, look.list);
     if (lists == Meeting::never) {
         return false;

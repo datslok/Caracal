@@ -1161,6 +1161,10 @@ void BodyChecker::assign(std::uint32_t node) {
         writeIntoWindow(node, target, std::move(value));
         return;
     }
+    if (replacesList && pickedWindow(target)) {
+        writeIntoPickedWindow(node, target, std::move(value));
+        return;
+    }
     const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;
     const bool namesConst = context.node(targetRoot).kind == parse::NodeKind::name &&
                             context.scopes.find(context.nameAt(targetRoot)).kind == BindingKind::constant;

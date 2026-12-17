@@ -62,3 +62,13 @@ else
 # help: do this after the last use of `halves`
 written.clear()
 print(halves)
+us := [10, 20, 30]
+ws := [[1, 2, 3]]
+held := if len(us) > 1 then mut us[0 .. 1] else mut ws[0][1 ..]
+# message at 1: looked-into: `held` still looks into `us`, so `us` can't change size here; `held` is used on line 51 (13)
+# help: do this after the last use of `held`
+us.append(60)
+# message at 1: looked-into: `held` still looks into a list inside `ws`, so no list there can be replaced here; `held` is used on line 51 (5)
+# help: do this after the last use of `held`
+ws[0] = [4, 5]
+held[0] = 9

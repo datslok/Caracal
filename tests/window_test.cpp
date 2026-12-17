@@ -2,8 +2,11 @@
 
 #include "build_helpers.h"
 
+#include <algorithm>
 #include <format>
 #include <string>
+#include <tuple>
+#include <vector>
 
 // Windows into a list, `u[1 .. 3]` (docs/design/intervals.md, memory.md): no number copied, read where they lie. Every
 // program runs on a checked heap, which finds a list freed twice or read after it was freed. Messages:
@@ -150,7 +153,7 @@ print(ps[1].x, ps[2].x)
 }
 
 // A window goes to a function that changes its numbers as a list does (the user's rule, Dec 17 2026): named with `mut`,
-// handed on, given to the function itself, through a default's filler, empty, a row's window.
+// handed on, given to the function itself, through a default's filler, empty, used after the call, a row's window.
 TEST(aWindowGoesToAFunctionThatChangesIt) {
     CHECK_EQUAL(outputAtEveryLimit("windowGiven", R"(double(mut xs: List[i64]) :=
     for x in mut xs do x *= 2
@@ -175,6 +178,10 @@ down(u, 3)
 print(u)
 scale(u[3 ..])
 print(u)
+w := mut u[0 .. 1]
+double(w)
+w[0] = 0
+print(u)
 grid := [[1, 2], [3, 4, 5]]
 double(grid[1][1 ..])
 print(grid)
@@ -183,8 +190,98 @@ print(grid)
 [2, 8, 24, 16, 20]
 [1, 7, 23, 16, 20]
 [1, 7, 23, 48, 60]
+[0, 14, 23, 48, 60]
 [[1, 2], [3, 8, 10]]
 )");
+}
+
+// A window an `if` picked changes the list of the side that ran, `mut` on each side (docs/design/memory.md): on one
+// line and in a long `if`, two lists, through a loop, a function, a window of it, beside a whole row.
+TEST(aWindowAnIfPickedChangesItsList) {
+    CHECK_EQUAL(outputAtEveryLimit("windowPicked", R"(double(mut xs: List[i64]) :=
+    for x in mut xs do x *= 2
+show(c: bool) :=
+    u := [10, 20, 30, 40, 50]
+    v := [1, 2, 3]
+    part := if c then mut u[0 .. 1] else mut v[1 ..]
+    part[0] = 99
+    part[last] += 1
+    for x in mut part do x *= 2
+    double(part)
+    inner := mut part[1 ..]
+    inner[0] = 7
+    print(u, v)
+    if c then
+        side := mut u[3 ..]
+    else
+        side := mut v[.. 0]
+    side[0] = -1
+    print(u, v)
+    grid := [[1, 2, 3], [4, 5, 6]]
+    row := if c then mut grid[0][1 ..] else mut grid[1]
+    row[0] = 0
+    print(grid)
+show(true)
+show(false)
+)"),
+                R"([396, 7, 30, 40, 50] [1, 2, 3]
+[396, 7, 30, -1, 50] [1, 2, 3]
+[[1, 0, 3], [4, 5, 6]]
+[10, 20, 30, 40, 50] [1, 396, 7]
+[10, 20, 30, 40, 50] [-1, 396, 7]
+[[1, 2, 3], [0, 5, 6]]
+)");
+}
+
+// A list or one value written into a window an `if` picked overwrites the side that ran (the user's rule, Dec 17
+// 2026): two lists, a long `if`, rows moving in on a checked heap; a mix with a whole list written through `[0 ..]`.
+TEST(aListWrittenIntoAWindowAnIfPickedOverwritesIt) {
+    CHECK_EQUAL(outputAtEveryLimit("windowPickedWrites", R"(show(c: bool) :=
+    u := [10, 20, 30, 40, 50]
+    v := [1, 2, 3]
+    part := if c then mut u[0 .. 1] else mut v[1 ..]
+    part = [7, 8]
+    print(u, v, part)
+    part = 0
+    print(u, v)
+    if c then
+        side := mut u[3 ..]
+    else
+        side := mut v[.. 1]
+    side = [5, 6]
+    print(u, v)
+    grid := [[1, 2], [3, 4], [5]]
+    rows := if c then mut grid[0 .. 1] else mut grid[1 ..]
+    rows = [[9], [8, 7]]
+    print(grid)
+    mixed := if c then mut u[3 ..] else mut grid[2]
+    mixed[0 ..] = [4, 4]
+    print(u, grid)
+show(true)
+show(false)
+)"),
+                R"([7, 8, 30, 40, 50] [1, 2, 3] [7, 8]
+[0, 0, 30, 40, 50] [1, 2, 3]
+[0, 0, 30, 5, 6] [1, 2, 3]
+[[9], [8, 7], [5]]
+[0, 0, 30, 4, 4] [[9], [8, 7], [5]]
+[10, 20, 30, 40, 50] [1, 7, 8] [7, 8]
+[10, 20, 30, 40, 50] [1, 0, 0]
+[10, 20, 30, 40, 50] [5, 6, 0]
+[[1, 2], [9], [8, 7]]
+[10, 20, 30, 40, 50] [[1, 2], [9], [4, 4]]
+)");
+}
+
+// The side that ran is the window whose length a write is checked against.
+TEST(aListOfAnotherLengthWrittenIntoAWindowAnIfPickedStopsTheProgram) {
+    const ProgramRun run = buildAndRun("windowPickedWriteLength", R"(u := [10, 20, 30, 40, 50]
+n := 1
+part := if n > 0 then mut u[0 .. 1] else mut u[2 ..]
+part = [7, 8, 9]
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with(runtimeError("the window holds 2 elements, but the list written in has 3", 4, 6)));
 }
 
 // Two windows of one list may go to a call that changes one if they share no position (the user's rule, Dec 17 2026):
@@ -285,6 +382,61 @@ TEST(anElementInsideAWindowStopsTheProgram) {
         runtimeError("`count` changes `n` and looks at `xs`, but here `u[4]` is part of `u[3 .. k]`", 8, 13)));
 }
 
+const std::string elementAndPicked = R"(both(mut xs: List[i64], mut x: i64) :=
+    for y in mut xs do y += x
+    x = 0
+count(mut n: i64, xs: List[i64]) :=
+    for x in xs do n += x
+firstOf(mut rows: List[List[i64]], row: List[i64]) :=
+    rows[0][0] = row[0]
+)";
+
+// An element beside a window an `if` picked, changed or only looked at, is compared where it lies while running, as
+// beside a lone window; a row looked at beside a window of rows too, picked or not.
+TEST(anElementOutsideAWindowAnIfPickedGoesBesideIt) {
+    CHECK_EQUAL(outputAtEveryLimit("elementBesidePicked", elementAndPicked + R"(show(c: bool, k: i64) :=
+    grid := [[1, 2], [3, 4], [5, 6]]
+    other := [[7], [8]]
+    firstOf(grid[0 .. 1], grid[k])
+    rows := if c then mut grid[0 .. 1] else mut other[..]
+    firstOf(rows, grid[k])
+    print(grid, other)
+    u := [1, 2, 3, 4, 5, 6]
+    v := [10, 20]
+    part := if c then mut u[0 .. 1] else mut v[..]
+    both(part, u[k + 2])
+    count(u[k], part)
+    print(u, v)
+show(true, 2)
+show(false, 2)
+)"),
+                R"([[5, 2], [3, 4], [5, 6]] [[7], [8]]
+[6, 7, 16, 4, 0, 6] [10, 20]
+[[5, 2], [3, 4], [5, 6]] [[5], [8]]
+[1, 2, 43, 4, 0, 6] [15, 25]
+)");
+}
+
+// Inside the window that ran, it stops the program before the call.
+TEST(anElementInsideAWindowAnIfPickedStopsTheProgram) {
+    const std::string lists = "grid := [[1, 2], [3, 4], [5, 6]]\nu := [1, 2, 3, 4, 5, 6]\nn, i := 1, 1\n";
+    const std::string picked = "part := if n > 0 then mut u[0 .. 1] else mut u[3 ..]\n";
+    const std::vector<std::tuple<std::string, std::string, int>> cases = {
+        {"firstOf(grid[0 .. 1], grid[i])",
+         "`firstOf` changes `rows` and looks at `row`, but here `grid[i]` is part of `grid[0 .. 1]`", 23},
+        {picked + "both(part, u[i])", "`both` changes both `xs` and `x`, but here `u[i]` is part of `part`", 12},
+        {picked + "count(u[i], part)", "`count` changes `n` and looks at `xs`, but here `u[i]` is part of `part`", 13},
+    };
+    int number = 0;
+    for (const auto& [lines, message, column] : cases) {
+        const ProgramRun run =
+            buildAndRun("elementInPicked" + std::to_string(number++), elementAndPicked + lists + lines + "\n");
+        CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+        const int line = 11 + static_cast<int>(std::ranges::count(lines, '\n'));
+        CHECK(run.errors.starts_with(runtimeError(message, line, column)));
+    }
+}
+
 // A change through a window is a change to its list, so the struct holding the list is checked after it.
 TEST(aChangeThroughAWindowRunsItsHoldersCheck) {
     const auto errorsOf = [](const std::string& name, const std::string& change) {
@@ -306,6 +458,17 @@ called from program.car:{}:1
     };
     CHECK_EQUAL(errorsOf("windowCheckUnnamed", "ship.speeds[0 .. 1][0] = -1"), failed(6));
     CHECK_EQUAL(errorsOf("windowCheckNamed", "part := mut ship.speeds[..]\npart[0] = -1"), failed(7));
+    CHECK_EQUAL(
+        errorsOf("windowCheckPicked",
+                 "n := 1\npart := if n > 0 then mut ship.speeds[0 .. 1] else mut ship.speeds[1 ..]\npart[0] = -1"),
+        failed(8));
+    CHECK_EQUAL(
+        errorsOf("windowWriteCheckPicked",
+                 "n := 1\npart := if n > 0 then mut ship.speeds[0 .. 1] else mut ship.speeds[1 ..]\npart = [-1, 0]"),
+        failed(8));
+    CHECK_EQUAL(errorsOf("windowFillCheckPicked",
+                         "n := 1\npart := if n > 0 then mut ship.speeds[0 .. 1] else mut ship.speeds[1 ..]\npart = -1"),
+                failed(8));
 }
 
 // A position is checked against the window, not the list around it.

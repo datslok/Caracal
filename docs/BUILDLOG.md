@@ -261,3 +261,14 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found: `outer(grid[0][3 .. 4], grow(grid[1]))` refused, "changes `grid[1]` after `grid[0][3 .. 4]` was read". The read-before-change check compared the window itself, which holds no position; it now compares the window's list, as the call check does.
 - The test failed before the fix and passes after; the largest table now takes about 8.7 s, from 6.6.
 - Seen, not fixed: a window kept or put in a tuple says "`other[0 .. 1]` may be `other`, so it can't be moved", wording made for an `if`'s pick.
+
+### `if-picked-windows` (Dec 17 2026)
+
+- A window an `if` picked, `part := if c then mut u[0 .. 1] else mut v[1 ..]`, changes the list of the side that ran: elements, a loop, a function changing numbers, `part = [7, 8]` and `part = 0`; never grown, "`part` may be a window into `u`".
+- The user chose an error for `=` on a pick of a window and a whole list, `part[0 ..] = [7, 8]` offered as the fix: one meaning a line.
+- Lengths: told while compiling when no side's written length fits, "holds 2 or 3 elements"; otherwise checked while running against the side that ran.
+- An element beside a picked window, changed or read, is compared while running, as beside a lone window; it was refused, "may be part of `part`".
+- Found probing: a row only read beside a window of rows, `firstOf(grid[0 .. 1], grid[k])`, crashed LLVM since `element-beside-window`: the check got the row's value, not its address. Fixed; the crash was hidden behind the refusal above.
+- Fixed on the way: a lone `mut` window used after `double(w)` was refused; the `mut mut` fix; a crash beside a list of its own.
+- Plants: 7, 5 and 3 caught; the address fix can't be planted without the crash, which is no catch.
+- Seen, not fixed: the five largest every-use tables, 7-8 s alone, go past their 10 s when run together, before this branch too.

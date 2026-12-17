@@ -113,8 +113,8 @@ diagnostics::Diagnostic cantResize(const Context& context, const WindowGiven& gi
          .span = resized.at});
     return {.kind = diagnostics::Kind::windowCantResize,
             .span = given.argument,
-            .message = std::format("`{}` {}, but `{}` is a window, which can't change size",
-                                   functionOf(context, given.to.copy), does, window),
+            .message = std::format("`{}` {}, but `{}` {} a window, which can't change size",
+                                   functionOf(context, given.to.copy), does, window, given.isPicked ? "may be" : "is"),
             .notes = std::move(notes),
             .help = {copyInstead(std::format("for a list of its own, copy it: `{}.copy()`", window), given.argument)}};
 }
@@ -144,8 +144,9 @@ void BodyChecker::noteWindowCalls(const FunctionInfo& called, const OrderedArgum
         if (!called.parameterMuts[index] || !context.program.types.isList(argument.type)) {
             continue;
         }
-        if (windowLook(argument) != nullptr) {
-            context.windowCalls.given.push_back({.to = to, .argument = argument.span});
+        const bool isPicked = pickedWindow(argument) != nullptr;
+        if (windowLook(argument) != nullptr || isPicked) {
+            context.windowCalls.given.push_back({.to = to, .argument = argument.span, .isPicked = isPicked});
         } else if (copy && argument.kind == OperandKind::local && argument.id < parameterCount()) {
             context.windowCalls.handed.push_back(
                 {.from = {.copy = *copy, .parameter = argument.id}, .to = to, .at = callSpan});
