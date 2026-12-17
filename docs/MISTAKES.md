@@ -11,6 +11,7 @@ What can still go wrong in Claude's work on Caracal, since only remembering prev
 
 | Mistake | Count | Last | What prevents it |
 |---|---|---|---|
+| A stale suite log read as the run's: the suite's output went to `build/suite-out.txt` by `>`, but `build/suite.txt`, two hours old, was searched and its "1236 tests, 0 failed" taken in; caught as the count was below the last run's 1239 | 1 | Dec 17 2026 | Read the file the run just wrote; check its time against the run's, and its test count against the last run's plus the tests added |
 | A ROADMAP line added below a step's own line, between it and its indented substeps, so they read as the new step's (`relative-program-hook` under `refused-step-hook`); seen before committing | 1 | Dec 17 2026 | A line added after a step: put it after the step's last indented substep |
 | A commit the hook held back resent within 5 s of the hold, so each resend was held again, three times (a held step marks 5 s); the third was stopped and the mark read | 1 | Dec 17 2026 | After a hold, look (a call of its own) and let 5 s pass before resending |
 | A new way to change a list in the random programs broke what other lines relied on: `xs => xs.clear()` as a stepper (`mut-in-function-types`) could empty `a`, `b` or `c`, which `read` and a form of `give_to_change` indexed at `[0]` unguarded; Python refused seed 1612569, a session later | 1 | Dec 17 2026 | A new way to change or empty a list in `tools/random_lists.py`: grep the maker for unguarded `[0]` reads of the lists it reaches; a seed Python refuses is a test |
