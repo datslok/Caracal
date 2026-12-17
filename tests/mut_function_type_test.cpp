@@ -35,6 +35,8 @@ print(ps)
 run(count, ps)
 run(xs => len(xs), ps)
 print(ps)
+run(xs => grow(xs), ps)
+print(ps)
 ship := Ship(10.0)
 fly(burn, ship)
 print(ship)
@@ -43,6 +45,7 @@ print(twice(bump))
                 R"([2.5, 7.5]
 [2.5, 7.5, 9.5, 9.5]
 [2.5, 7.5, 9.5, 9.5]
+[2.5, 7.5, 9.5, 9.5, 9.5, 9.5]
 Ship(fuel = 7.5)
 3
 )");

@@ -115,6 +115,14 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
   ```
 
   The other way is an error: a function that changes its input where the type only lends. **Why (the user's):** `mut` is a permission, not something the function has to do; one that does less than it may never harms the caller. Weighed: only a function saying `mut` fits, its first line matching the type word for word, but `run(count, ps)` refused for nothing, needing a wrapper.
+- **The user's choice, Dec 17 2026: an unnamed function may change its input where the type of the parameter taking it says `mut`,** as it keeps one where that says `keep`:
+
+  ```
+  run(step: mut List[f64] -> nothing, mut ps: List[f64]) -> nothing := step(ps)
+  run(xs => grow(xs), ps)      # xs is ps, so ps changes
+  ```
+
+  **Why:** a short stepper fits on the line using it, and `mut` works as `keep` does. Weighed: only a named function changes anything, so `x => ...` always only works something out, but that breaks with `keep`.
 
 **As built** (Claude's choices, Dec 8 2026, following the rules above):
 
