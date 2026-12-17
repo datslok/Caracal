@@ -152,6 +152,8 @@ u[7 .. 6]                     # error: position 7 is past the list of 5
 
 As built (Dec 17 2026, told to the user, not reviewed): the stop says "slice 7 .. 6 is out of range for a list of length 5", the ends as written; an empty slice's end may be -1 at the earliest, so `u[0 .. -1]` and `u[4 .. 1]` are `[]` and `u[0 .. -2]` stops. An end is left out only beside `..`: `u[..< 2]` and `u[3 <..]` are taken, `u[2 ..<]` and `u[<.. 3]` refused, "an end left out of a window goes with `..`".
 
+**Rule (the user's, Dec 17 2026): a named window changes its list only when named with `mut`,** as an element: `part := u[1 .. 3]` only reads, and `part[0] = 99` is an error with the fix `part := mut u[1 .. 3]`. Unnamed, `u[1 .. 3][0] = 99` changes `u`. **Why:** one rule for every named part, a name only reads and `mut` lets it change; a plain name changing freely would look like a value of its own, a copy, while each change went into `u` (the user's reason). Weighed: no `mut`, as numpy and Go *(from memory)*, three letters shorter.
+
 **Rule (the user's, Dec 17 2026): two windows into one list may go into a call that changes one, if they share no position,** as two elements may ([parameters](parameters.md), the overlap rule). A window beside its whole list is refused, as `row := grid[1]` beside `grid` is:
 
 ```
