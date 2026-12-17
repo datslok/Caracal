@@ -762,10 +762,10 @@ def check_runs(event):
               f"check Get-Process caracal (CLAUDE.md rule 11).")
 
 
-# A question for the user's design decision opens a reply so (CLAUDE.md, "Docs"); a mistake at 3 is asked alike, but
-# is no design decision.
+# A question for the user's design decision opens a reply so (CLAUDE.md, "Docs"); a mistake at 3, or asked again at
+# a later count, is asked alike, but is no design decision.
 DECISION = "Decision needed:"
-MISTAKE_DECISION = "Decision needed: mistake at 3"
+MISTAKE_DECISION = re.compile(r"Decision needed: mistake at \d+")
 
 
 # The transcript's entries, one JSON object a line; a line that can't be read is skipped.
@@ -821,7 +821,7 @@ def check_decisions(event):
         return
     entries = transcript_entries(event.get("transcript_path", ""))
     reply = last_reply(event, entries)
-    if DECISION not in reply.replace(MISTAKE_DECISION, ""):
+    if DECISION not in MISTAKE_DECISION.sub("", reply):
         return
     if not plan_change_loaded(entries):
         block("This reply asks a 'Decision needed:' question, but the plan-change skill wasn't loaded this session. "
@@ -848,8 +848,9 @@ def check_session_start(event):
                     "--restore', which puts back " + ", ".join(planted) + ".")
     undecided = docs_check.undecided_mistakes(root)
     if undecided:
-        told.append("Decision needed: mistakes at 3 with no fix decided. Ask the user about each, one at a time, as "
-                    "its own question headed 'Decision needed: mistake at 3':\n" +
+        told.append("Decision needed: mistakes at 3 or more with cases since the user's last answer. Ask the user "
+                    "about each, one at a time, as its own question headed 'Decision needed: mistake at N', N its "
+                    "count:\n" +
                     "\n".join(f"- {line}" for line in undecided))
     if not told:
         return

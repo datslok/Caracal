@@ -82,10 +82,13 @@ USERS_DECISION = re.compile(r"[Tt]he user's [a-z ]+, (Jan|Feb|Mar|Apr|May|Jun|Ju
 # A timing ("16 ms", "60 fps"): measured, it belongs in the build log; a budget may stay.
 MEASUREMENT = re.compile(r"\b\d+(\.\d+)? ?(ms|us|fps|FPS)\b")
 
-# Where Claude's mistakes are counted; at this count Claude asks the user for a fix, and the line records the answer.
+# Where Claude's mistakes are counted; at this count Claude asks the user for a fix, and the line records the answer
+# with the count it was given at, "at 4 the user approved" or "the user declined at 4". An answer holds for its count
+# only: each case after it asks again (the user's rule, Dec 17 2026).
 MISTAKES_FILE = "docs/MISTAKES.md"
 MISTAKE_PROPOSAL_COUNT = 3
-USERS_ANSWER = re.compile(r"the user (approved|declined)", re.IGNORECASE)
+USERS_ANSWER = re.compile(r"\bat (\d+),? the user (?:approved|declined|chose)\b|\bthe user (?:approved|declined|chose) at (\d+)\b",
+                          re.IGNORECASE)
 
 # Each error value's kind, the file of its one maker, and the maker, which takes a receipt
 # (docs/research/ERROR_RECEIPTS.md).
@@ -625,8 +628,11 @@ def undecided_mistakes(root):
         cells = [cell.strip() for cell in line.strip().strip("|").split("|")]
         if len(cells) < 4 or not cells[1].isdigit() or int(cells[1]) < MISTAKE_PROPOSAL_COUNT:
             continue
-        if USERS_ANSWER.search(cells[-1]) is None:
+        answered = [int(at or later) for at, later in USERS_ANSWER.findall(cells[-1])]
+        if not answered:
             found.append(f"{MISTAKES_FILE}:{number}, count {cells[1]}: {cells[0]}")
+        elif int(cells[1]) > max(answered):
+            found.append(f"{MISTAKES_FILE}:{number}, count {cells[1]}, last answered at {max(answered)}: {cells[0]}")
     return found
 
 
