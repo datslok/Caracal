@@ -147,6 +147,9 @@ public:
     // "… index 5 is out of range for a list of length 3", the index widened to an i64 and read with its own sign.
     void indexOutOfRange(llvm::IRBuilder<>& builder, llvm::Value* index, bool isSigned, llvm::Value* length,
                          std::string_view place);
+    // "… slice 7 .. 6 is out of range for a list of length 5", the ends widened to i64s and read with their sign.
+    void windowOutOfRange(llvm::IRBuilder<>& builder, llvm::Value* start, llvm::Value* end, bool isSigned,
+                          llvm::Value* openStart, llvm::Value* openEnd, llvm::Value* length, std::string_view place);
     // "… `reserve` takes how many elements, 0 or more, but this is -3", the count an i64.
     void negativeCount(llvm::IRBuilder<>& builder, llvm::Value* count, std::string_view place);
     // "… check failed: low <= high", the struct's condition as written (docs/design/checks.md).
@@ -220,6 +223,8 @@ private:
     llvm::Function* cellWriter(const std::string& kind, llvm::ArrayRef<llvm::Type*> parameters);
     // A run-time error's function: cold, never returning, defined by its body.
     llvm::Function* errorFunction(const char* name, llvm::ArrayRef<llvm::Type*> parameters);
+    std::pair<llvm::Value*, llvm::Value*> intervalForm(llvm::IRBuilder<>& builder, llvm::Value* openStart,
+                                                       llvm::Value* openEnd);
     // Text kept in the program, each distinct text once.
     llvm::Constant* text(std::string_view bytes);
     void writeText(llvm::IRBuilder<>& builder, std::string_view bytes);
@@ -281,6 +286,7 @@ private:
     llvm::Function* placeError = nullptr;
     llvm::Function* elementError = nullptr;
     llvm::Function* indexError = nullptr;
+    llvm::Function* windowError = nullptr;
     llvm::Function* countError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
     llvm::Function* outputTextWriter = nullptr;

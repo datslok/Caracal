@@ -1153,6 +1153,8 @@ private:
         std::vector<std::string> arguments = {};
         // Whether it may be none of them.
         bool mayBeNew = true;
+        // A window into its one place, `u[1 .. 3]`, made by no call.
+        bool isWindow = false;
     };
     // What a list about to be returned may be: an input or a part of one, and the function's own or a part of it, in no
     // list.
@@ -1437,6 +1439,9 @@ private:
     diagnostics::Reported reportElementClash(const std::vector<Operand>& elements);
     Operand listElement(const Operand& list, const std::vector<Operand>& inside, base::Position at, base::Span span);
     Operand lastPosition(base::Span span);
+    // windows.cpp: windows into a list, `u[1 .. 3]`.
+    Operand window(const Operand& list, const Operand& ends, ElementUse use, base::Position at, base::Span span);
+    bool isWindowEnds(const std::vector<Operand>& inside) const;
     program::InstructionId listLength(const Operand& list);
     Operand listMethodNamed(std::uint32_t node, const Operand& list, base::Span span);
     Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);

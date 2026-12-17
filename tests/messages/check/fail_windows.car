@@ -1,7 +1,20 @@
 # Windows into a list (docs/design/intervals.md): whole ends, and no step or change through one yet.
 u := [10, 20, 30, 40, 50]
+# message at 9: mismatched-types: a window's ends are whole numbers, but this is an Interval[f64] (10)
+# help: make them whole with `floor`, `round` or `trunc`
 print(u[0.5 .. 2.5])
+# message at 9: not-built-yet: a window with a step, as in `u[0 .. 4 by 2]`, isn't built yet (11)
 print(u[0 .. 4 by 2])
 part := u[1 .. 3]
+# message at 1: not-built-yet: changing a list through a window, as `part` is, isn't built yet (7)
 part[0] = 9
+print(part)
+# message at 1: not-built-yet: changing a list through a window, as in `u[1 .. 3][0] = 99`, isn't built yet (9)
+u[1 .. 3][0] = 9
+# message at 1: not-built-yet: changing a list through a window, as `part` is, isn't built yet (4)
+part.append(60)
+print(part)
+grow(mut xs: List[i64]) := xs.append(0)
+# message at 6: not-built-yet: changing a list through a window, as `part` is, isn't built yet (4)
+grow(part)
 print(part)

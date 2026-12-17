@@ -1,14 +1,20 @@
 # A list keeps its size, and isn't replaced, while a window into it is used (docs/design/memory.md).
 u := [10, 20, 30, 40, 50]
 part := u[1 .. 3]
+# message at 1: looked-into: `part` still looks into `u`, so `u` can't change size here; `part` is used on line 5 (12)
+# help: do this after the last use of `part`
 u.append(60)
 print(part)
 
 window := u[1 .. 3]
+# message at 1: looked-into: `window` still looks into `u`, so `u` can't be replaced here; `window` is used on line 9 (1)
+# help: do this after the last use of `window`
 u = [1, 2]
 print(window)
 
 grid := [[1, 2], [3, 4]]
 row := grid[0][1 ..]
+# message at 1: looked-into: `row` still looks into a list inside `grid`, so no list there can change size here; `row` is used on line 14 (17)
+# help: do this after the last use of `row`
 grid[0].append(5)
 print(row)

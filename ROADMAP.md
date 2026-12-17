@@ -678,6 +678,13 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: the first line says `-> mut List[i64]`, as `-> look` (returned-lists.md): `decide-mut-return`
         - [x] Decided: a window can't go to a function that grows it, told from its body (intervals.md): `decide-growing-windows`
         - [ ] Decide when built: a function value or interface given a window, with no body to read
+        - [ ] Reading a window: `u[1 .. 3]`, `u[2 ..]`, `u[.. 1]`, `last`; printed, looped, `len`; its ends checked: `read-windows`
+            - [ ] Tests: read, empty, outside its list, a whole-number end, the list kept its size meanwhile
+            - [ ] The parser's open ends; the checker's window, a look at its list; lowering's start, count, no room
+        - [ ] Changing through a window, `u[1 .. 3][0] = 99`, with `u`'s permissions
+        - [ ] Windows given to functions: one that grows refused, two windows of a list apart by position
+        - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
+        - [ ] The random programs write windows
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)

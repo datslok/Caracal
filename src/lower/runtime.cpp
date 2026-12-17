@@ -793,6 +793,19 @@ void Runtime::emptyClamp(llvm::IRBuilder<>& builder, llvm::Value* start, llvm::V
                    function->getArg(static_cast<unsigned>(form + 3)));
         stop(body);
     }
+    std::vector<llvm::Value*> arguments = {start, end};
+    if (!decimal) {
+        arguments.push_back(builder.getInt1(!program::isUnsigned(element)));
+    }
+    const auto [form, formLength] = intervalForm(builder, openStart, openEnd);
+    arguments.push_back(form);
+    arguments.push_back(formLength);
+    callError(builder, function, arguments, place);
+}
+
+// An interval's operator with a space each side, ` .. ` or one with a `<`, and its length, picked while running.
+std::pair<llvm::Value*, llvm::Value*> Runtime::intervalForm(llvm::IRBuilder<>& builder, llvm::Value* openStart,
+                                                            llvm::Value* openEnd) {
     const auto picked = [&](std::string_view open, std::string_view closed, llvm::Value* isOpen) {
         return std::pair{builder.CreateSelect(isOpen, text(open), text(closed)),
                          builder.CreateSelect(isOpen, builder.getInt32(static_cast<std::uint32_t>(open.size())),
@@ -800,13 +813,37 @@ void Runtime::emptyClamp(llvm::IRBuilder<>& builder, llvm::Value* start, llvm::V
     };
     const auto [leftOut, leftOutLength] = picked(" <..< ", " <.. ", openEnd);
     const auto [keptIn, keptInLength] = picked(" ..< ", " .. ", openEnd);
-    std::vector<llvm::Value*> arguments = {start, end};
-    if (!decimal) {
-        arguments.push_back(builder.getInt1(!program::isUnsigned(element)));
+    return {builder.CreateSelect(openStart, leftOut, keptIn),
+            builder.CreateSelect(openStart, leftOutLength, keptInLength)};
+}
+
+/*
+ * caracal.windowOutOfRange(start, end, isSigned, form, formLength, length, place, placeLength): "… slice 7 .. 6 is out
+ * of range for a list of length 5", the ends as written, each widened to an i64.
+ */
+void Runtime::windowOutOfRange(llvm::IRBuilder<>& builder, llvm::Value* start, llvm::Value* end, bool isSigned,
+                               llvm::Value* openStart, llvm::Value* openEnd, llvm::Value* length,
+                               std::string_view place) {
+    if (!windowError) {
+        llvm::Type* i64 = builder.getInt64Ty();
+        llvm::Type* i32 = builder.getInt32Ty();
+        llvm::Type* pointer = builder.getPtrTy();
+        windowError =
+            errorFunction("caracal.windowOutOfRange", {i64, i64, builder.getInt1Ty(), pointer, i32, i64, pointer, i32});
+        llvm::IRBuilder<> body(&windowError->getEntryBlock());
+        llvm::Value* stream = windows.streamNumber(body, Stream::error);
+        writeText(body, std::string(errorStart) + "slice ");
+        body.CreateCall(writeInteger(), {stream, windowError->getArg(0), body.getFalse(), windowError->getArg(2)});
+        writeText(body, windowError->getArg(3), windowError->getArg(4));
+        body.CreateCall(writeInteger(), {stream, windowError->getArg(1), body.getFalse(), windowError->getArg(2)});
+        writeText(body, " is out of range for a list of length ");
+        body.CreateCall(writeInteger(), {stream, windowError->getArg(5), body.getFalse(), body.getTrue()});
+        writeText(body, "\n");
+        printStack(body, windowError->getArg(6), windowError->getArg(7));
+        stop(body);
     }
-    arguments.push_back(builder.CreateSelect(openStart, leftOut, keptIn));
-    arguments.push_back(builder.CreateSelect(openStart, leftOutLength, keptInLength));
-    callError(builder, function, arguments, place);
+    const auto [form, formLength] = intervalForm(builder, openStart, openEnd);
+    callError(builder, windowError, {start, end, builder.getInt1(isSigned), form, formLength, length}, place);
 }
 
 // name(place, placeLength).

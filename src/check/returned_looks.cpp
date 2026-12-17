@@ -310,6 +310,10 @@ std::string BodyChecker::describeGiven(const GivenLook& look) const {
 // `best.append(5.0)`: `changer` is the function given it, if any.
 diagnostics::Reported BodyChecker::reportGivenLook(std::uint32_t local, base::Span span, std::string_view changer) {
     const std::string_view name = nameOfLocal(local);
+    if (givenLooks.at(local).isWindow) {
+        return context.reportError(diagnostics::Kind::notBuiltYet, span,
+                                   std::format("changing a list through a window, as `{}` is, isn't built yet", name));
+    }
     const std::string given = describeGiven(givenLooks.at(local));
     const std::string_view what = context.program.types.isList(typeOfLocal(local)) ? "a list" : "one";
     return context.reportError(diagnostics::Kind::lookCantChange, span,

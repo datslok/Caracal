@@ -460,7 +460,11 @@ void BodyChecker::visit(std::uint32_t node) {
         operands.push_back(list(span));
         return;
     case parse::NodeKind::lastPosition:
+    case parse::NodeKind::noEnd:
         operands.push_back(lastPosition(span));
+        return;
+    case parse::NodeKind::noStart:
+        operands.push_back({.kind = OperandKind::wholeNumber, .span = span, .whole = base::BigInteger(0)});
         return;
     case parse::NodeKind::index:
         operands.push_back(index(span, elementUse(node)));

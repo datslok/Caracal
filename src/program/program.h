@@ -200,6 +200,10 @@ enum class Op : std::uint8_t {
     // The element of the list `first` at the position `second`, a whole number of any type; one outside the list
     // stops the program at `at`, the `[` (docs/design/errors.md). The instruction's type is the element's.
     listElement,
+    // A window into the list `first`, `u[1 .. 3]`: its elements from the interval `second`'s start to its end, a whole
+    // number type's, with no room, so it frees nothing (docs/design/intervals.md). Its start may be one past the
+    // list's end and its end at -1, for an empty window; any other end outside stops the program at `at`.
+    listWindow,
     // Writes `third` into the list `first` at the position `second`, checked as listElement is, at `at`. A list there
     // is
     // freed, and `third` is the list's from then on, as an element given to makeList or appendToList is.

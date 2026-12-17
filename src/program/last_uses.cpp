@@ -259,6 +259,7 @@ private:
         case Op::addressOf:
             return ofLocal(instruction.first);
         case Op::listElement:
+        case Op::listWindow:
         case Op::tuplePart:
             return itemsOfValue[instruction.first];
         case Op::choiceEnd: {

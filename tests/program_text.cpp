@@ -19,6 +19,8 @@ const char* opName(Op op) {
         return "listLength";
     case Op::listElement:
         return "listElement";
+    case Op::listWindow:
+        return "listWindow";
     case Op::setListElement:
         return "setListElement";
     case Op::lookAtElement:
