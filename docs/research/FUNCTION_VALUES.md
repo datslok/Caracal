@@ -57,6 +57,7 @@ scale(1.0)          # 2.0, the k of then, or 10.0, the k of now?
 - **A copy per function passed in fits what is built:** `integrate(f, a, b)` leaves `f`'s type out, so it already gets a copy per type of `f`; a function's own type makes `f(x)` a direct call. The cost grows with the different functions passed in, none while running.
 - **A copied small capture can't dangle,** has no loop trap and needs no overlap rule, the hole in DESIGN.md's "Still open".
 - **A big capture needn't be copied:** for one call it can be looked at, `integrate(t => heights[t], …)`; a function that is kept would take the list over, or ask for `.copy()`.
+- **A changing input in a function's type** (checked Dec 17 2026): Swift writes `(inout T) -> U` ([SE-0031][se31]); Mojo writes a convention such as `mut` before an argument, and its `def(...)` type gives types without names ([functions][mojo-f]); how `mut` goes inside one was not found. Rust's is `fn(&mut Vec<f64>) -> i64` *(from memory)*. With a copy per function passed in, `step(ps)` is a direct call either way.
 - **Script variables:** a named function doesn't see them, since it may be called above their line. An unnamed one is made at its own line, when they are set, so it can.
 
 ## Open questions, in the order they're needed
@@ -85,3 +86,5 @@ Decided so far: [functions as values](../design/function-values.md).
 [rs-p]: https://doc.rust-lang.org/reference/types/function-pointer.html
 [rs-b]: https://doc.rust-lang.org/book/ch13-01-closures.html
 [cs]: https://learn.microsoft.com/en-us/dotnet/csharp/language-reference/operators/lambda-expressions
+[se31]: https://github.com/swiftlang/swift-evolution/blob/main/proposals/0031-adjusting-inout-declarations.md
+[mojo-f]: https://mojolang.org/docs/manual/functions/
