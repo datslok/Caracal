@@ -775,6 +775,12 @@ class RefusedBefore(unittest.TestCase):
     def command(self, line):
         return {"tool_name": "Bash", "tool_input": {"command": line}}
 
+    def age_mark(self, root, seconds):
+        mark = root / claude_hooks.REFUSED_MARK
+        old = mark.stat().st_mtime - seconds
+        os.utime(mark, (old, old))
+
+    # Sent again after a look, which takes longer than the short window of a held step, it runs.
     def test_the_step_after_a_refusal_is_refused_once(self):
         root = self.project()
         self.assertEqual(run_hook("commands", self.REFUSED, root).returncode, 2)
@@ -782,7 +788,19 @@ class RefusedBefore(unittest.TestCase):
         self.assertEqual(stopped.returncode, 2)
         self.assertIn("refused", stopped.stderr)
         self.assertIn("heredoc", stopped.stderr)
+        self.age_mark(root, claude_hooks.HELD_MARK_SECONDS + 1)
         self.assertEqual(run_hook("commands", self.command("git stash pop"), root).returncode, 0)
+
+    # Steps sent together come a fraction of a second apart: each beside a held one is held too (the user's choice D,
+    # Dec 17 2026), as a merge sent beside a held commit once ran.
+    def test_a_step_beside_a_held_one_is_held_too(self):
+        root = self.project()
+        run_hook("commands", self.REFUSED, root)
+        self.assertEqual(run_hook("commands", self.command("git commit -m x"), root).returncode, 2)
+        beside = run_hook("commands", self.command("git merge --no-ff b"), root)
+        self.assertEqual(beside.returncode, 2)
+        self.assertIn("heredoc", beside.stderr)
+        self.assertEqual(run_hook("commands", self.command("git push origin main"), root).returncode, 2)
 
     def test_a_refused_edit_counts_too(self):
         root = self.project()
@@ -799,9 +817,7 @@ class RefusedBefore(unittest.TestCase):
     def test_an_old_refusal_is_forgotten(self):
         root = self.project()
         run_hook("commands", self.REFUSED, root)
-        mark = root / claude_hooks.REFUSED_MARK
-        old = mark.stat().st_mtime - claude_hooks.REFUSED_MARK_SECONDS - 60
-        os.utime(mark, (old, old))
+        self.age_mark(root, claude_hooks.REFUSED_MARK_SECONDS + 60)
         self.assertEqual(run_hook("commands", self.command("git stash pop"), root).returncode, 0)
 
     def test_the_steps_it_holds_back(self):
