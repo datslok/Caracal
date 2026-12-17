@@ -126,6 +126,12 @@ The same type slices arrays in Rust (`&v[1..3]`, *(unconfirmed)*), Swift (any `R
 - **Go:** "the indices are in range if 0 <= low <= high <= len(a)", else "a run-time panic occurs" ([spec, Slice expressions](https://go.dev/ref/spec#Slice_expressions)).
 - **Julia:** `checkindex(::Type{Bool}, inds::AbstractUnitRange, i::AbstractRange) = isempty(i) | (checkindex(Bool, inds, first(i)) & checkindex(Bool, inds, last(i)))`: any empty range passes, its ends unchecked ([abstractarray.jl](https://github.com/JuliaLang/julia/blob/master/base/abstractarray.jl)). Julia's `..` includes its end, as Caracal's does, so its common empty slice is `v[1:0]`.
 
+**Two windows into one list in a call, one changed (Dec 17 2026):**
+
+- **Rust refuses it, even apart** (run here): `add_to(&mut u[0..3], &u[3..6])` is "cannot borrow `u` as immutable because it is also borrowed as mutable", with the help "use `.split_at_mut(position)` to obtain two mutable non-overlapping sub-slices"; `let (left, right) = u.split_at_mut(3); add_to(left, right)` runs, giving `[5, 6, 7, 4, 5, 6]`.
+- **Caracal today, for elements** (run here): `addTo(grid[0], grid[i])` runs and `addTo(grid[1], grid[i])` stops while running, "`addTo` changes `a` and looks at `b`, but here both are `grid[1]`"; a named look beside its list, `row := grid[1]` then `addRow(grid, row)`, is refused while compiling, "here `row` is part of `grid`".
+- *(from memory)* numpy finds overlapping arrays while running and copies one first; Swift's exclusivity treats any access to an element as an access to the whole array.
+
 ## What it means for Caracal
 
 - **Normalise when made** (Kotlin, Julia): store `first` and `last` as the elements truly reached, so `0 <..< 10` is 1 to 9 and `0 .. 10 by 3` ends at 9. Then `in`, equality, printing and length need no flags, and Groovy's lost-flag bugs can't happen: the open ends are gone once the range exists.
