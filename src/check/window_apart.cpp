@@ -11,9 +11,19 @@ namespace check {
 
 using program::Op;
 
-// A window beside another of its type, or beside a list of its type: compared by position.
+// A window beside another of its type, beside a list of its type, or beside an element read by position: compared by
+// position.
 bool BodyChecker::isWindowPair(const Operand& one, const Operand& other) {
-    return (windowLook(one) || windowLook(other)) && one.type == other.type && holdsList(one);
+    if (one.type == other.type) {
+        return (windowLook(one) || windowLook(other)) && holdsList(one);
+    }
+    return isElementBeside(one, other) || isElementBeside(other, one);
+}
+
+// `u[4]` or a look named at it, beside a window of the element's type; not a loop's look, which no position names.
+bool BodyChecker::isElementBeside(const Operand& element, const Operand& window) {
+    return windowLook(window) && context.program.types.shape(window.type).element == element.type &&
+           elementOf(element).has_value();
 }
 
 /*
@@ -26,6 +36,11 @@ std::expected<bool, ErrorCause> BodyChecker::windowsMayMeet(const std::string& s
     const bool inOrder = one.span.start.value < other.span.start.value;
     const Operand& first = inOrder ? one : other;
     const Operand& second = inOrder ? other : one;
+    if (first.type != second.type) {
+        const bool elementFirst = isElementBeside(first, second);
+        return elementMayMeet(start, elementFirst ? first : second, elementFirst ? second : first, second.span,
+                              std::move(help));
+    }
     const GivenLook* firstWindow = windowLook(first);
     const GivenLook* secondWindow = windowLook(second);
     const Operand& firstList = firstWindow ? firstWindow->list : first;
@@ -77,34 +92,79 @@ WrittenWindowEnds BodyChecker::writtenEndsOf(const GivenLook& window) {
         return {};
     }
     const auto written = [&](std::uint32_t end, bool open, std::int64_t step) -> std::optional<std::int64_t> {
-        const program::Instruction& value = body().instructions[program::InstructionId{.value = end}];
-        if (value.op != Op::integer) {
+        const std::optional<std::int64_t> number = writtenWhole({.value = end});
+        const bool atEdge = number && (*number == std::numeric_limits<std::int64_t>::max() ||
+                                       *number == std::numeric_limits<std::int64_t>::min());
+        if (!number || (open && atEdge)) {
             return std::nullopt;
         }
-        const std::int64_t number = context.program.integers[{.value = value.first}];
-        // An unsigned end past the i64s is kept as its bits.
-        const bool fits = number >= 0 || program::isSigned(value.type);
-        const bool atEdge =
-            number == std::numeric_limits<std::int64_t>::max() || number == std::numeric_limits<std::int64_t>::min();
-        if (!fits || (open && atEdge)) {
-            return std::nullopt;
-        }
-        return open ? number + step : number;
+        return open ? *number + step : *number;
     };
     return {.first = written(interval.first, interval.openStart, 1),
             .last = written(interval.second, interval.openEnd, -1)};
 }
 
-// Stops the program before the call if the two windows, or a window and a list, hold one element.
-void BodyChecker::checkWindowsApart(const ApartPair& pair, const std::vector<Operand>& passed) {
+// A position or an end written as a number; an unsigned one past the i64s, kept as its bits, is left to the run.
+std::optional<std::int64_t> BodyChecker::writtenWhole(program::InstructionId value) {
+    const program::Instruction& read = body().instructions[value];
+    if (read.op != Op::integer) {
+        return std::nullopt;
+    }
+    const std::int64_t number = context.program.integers[{.value = read.first}];
+    return number >= 0 || program::isSigned(read.type) ? std::optional(number) : std::nullopt;
+}
+
+// `both(u[0 .. 2], u[4])`: told by the position against the ends where all three are written, as two windows are.
+std::expected<bool, ErrorCause> BodyChecker::elementMayMeet(const std::string& start, const Operand& element,
+                                                            const Operand& window, base::Span later,
+                                                            std::vector<diagnostics::Help> help) {
+    const GivenLook& look = *windowLook(window);
+    const Meeting lists = lyingInList(element, look.list);
+    if (lists == Meeting::never) {
+        return false;
+    }
+    if (lists == Meeting::maybe || windowLook(look.list)) {
+        return true;
+    }
+    const std::optional<std::int64_t> position = writtenWhole(elementOf(element)->position);
+    const WrittenWindowEnds ends = writtenEndsOf(look);
+    const auto before = [](std::optional<std::int64_t> left, std::optional<std::int64_t> right) {
+        return left && right && *left < *right;
+    };
+    if (before(position, ends.first) || before(ends.last, position) || before(ends.last, ends.first)) {
+        return false;
+    }
+    if (!position || !ends.first || !ends.last) {
+        return true;
+    }
+    return std::unexpected(context.reportError(
+        diagnostics::Kind::mutOverlap, later,
+        start + std::format("`{}` is part of `{}`", context.textOf(element.span), context.textOf(window.span)),
+        std::move(help)));
+}
+
+// Stops the program before the call if the two windows, a window and a list, or a window and an element, share one.
+// An element given to be changed is passed where it lies, its address.
+void BodyChecker::checkWindowsApart(const ApartPair& pair, const std::vector<Operand>& passed,
+                                    const std::vector<program::InstructionId>& addresses) {
     const Operand& first = passed[pair.first];
     const Operand& second = passed[pair.second];
-    context.program.apartChecks.push_back(
-        {.before = std::format("{}`{}` and `{}` overlap", pair.start, context.textOf(first.span),
-                               context.textOf(second.span))});
+    const bool isElementPair = first.type != second.type;
+    const bool windowFirst = isElementPair && context.program.types.isList(first.type) &&
+                             context.program.types.shape(first.type).element == second.type;
+    const auto valueOf = [&](std::size_t index) {
+        const bool isElement = isElementPair && (index == pair.first) != windowFirst;
+        return isElement ? addresses[index] : materialize(passed[index], passed[index].type);
+    };
+    const Operand& window = windowFirst ? first : second;
+    const Operand& element = windowFirst ? second : first;
+    const std::string said =
+        isElementPair ? std::format("`{}` is part of `{}`", context.textOf(element.span), context.textOf(window.span))
+                      : std::format("`{}` and `{}` overlap", context.textOf(first.span), context.textOf(second.span));
+    context.program.apartChecks.push_back({.before = pair.start + said});
     emit({.op = Op::checkWindowsApart,
-          .first = materialize(first, first.type).value,
-          .second = materialize(second, second.type).value,
+          .first = valueOf(pair.first).value,
+          .second = valueOf(pair.second).value,
           .third = static_cast<std::uint32_t>(context.program.apartChecks.size() - 1),
           .at = second.span.start});
 }

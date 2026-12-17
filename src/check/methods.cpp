@@ -310,7 +310,7 @@ void BodyChecker::checkAllApart(const std::vector<ApartPair>& pairs, std::vector
     }
     for (const ApartPair& pair : pairs) {
         if (pair.isWindows) {
-            checkWindowsApart(pair, passed);
+            checkWindowsApart(pair, passed, addresses);
         } else if (pair.isPart) {
             checkPartApart(pair, passed, addresses);
         } else {

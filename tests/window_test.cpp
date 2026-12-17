@@ -242,6 +242,49 @@ k, j := 3, 2
         runtimeError("`swapParts` changes both `xs` and `ys`, but here `u[j ..]` and `u[1 .. k]` overlap", 10, 20)));
 }
 
+const std::string elementAndWindow = R"(both(mut xs: List[i64], mut x: i64) :=
+    for y in mut xs do y += x
+    x = 0
+count(mut n: i64, xs: List[i64]) :=
+    for x in xs do n += x
+u := [1, 2, 3, 4, 5, 6]
+)";
+
+// An element changed beside a window of its list, as two windows are: fine outside it, told while compiling where the
+// position and the ends are written, else checked while running.
+TEST(anElementOutsideAWindowGoesBesideIt) {
+    CHECK_EQUAL(outputAtEveryLimit("elementBesideWindow", elementAndWindow + R"(both(u[0 .. 2], u[4])
+count(u[5], u[0 .. 2])
+print(u)
+i, k := 3, 1
+both(u[0 .. k], u[i])
+m := mut u[5]
+both(u[k + 1 .. 2], m)
+count(u[i], u[.. 1])
+print(u)
+both(u[4 .. 5], u[0])
+print(u)
+)"),
+                R"([6, 7, 8, 4, 0, 27]
+[10, 11, 35, 21, 0, 0]
+[0, 11, 35, 21, 10, 10]
+)");
+}
+
+// Where only the running program knows the position or the ends, an element inside the window stops it.
+TEST(anElementInsideAWindowStopsTheProgram) {
+    const ProgramRun changed =
+        buildAndRun("elementInWindowChanged", elementAndWindow + "i := 1\nboth(u[0 .. 2], u[i])\n");
+    CHECK_EQUAL(changed.exitCode, runtimeErrorExitCode);
+    CHECK(changed.errors.starts_with(
+        runtimeError("`both` changes both `xs` and `x`, but here `u[i]` is part of `u[0 .. 2]`", 8, 17)));
+    const ProgramRun looked =
+        buildAndRun("elementInWindowLooked", elementAndWindow + "k := 5\ncount(u[4], u[3 .. k])\n");
+    CHECK_EQUAL(looked.exitCode, runtimeErrorExitCode);
+    CHECK(looked.errors.starts_with(
+        runtimeError("`count` changes `n` and looks at `xs`, but here `u[4]` is part of `u[3 .. k]`", 8, 13)));
+}
+
 // A change through a window is a change to its list, so the struct holding the list is checked after it.
 TEST(aChangeThroughAWindowRunsItsHoldersCheck) {
     const auto errorsOf = [](const std::string& name, const std::string& change) {

@@ -546,18 +546,26 @@ void BodyLowerer::checkApart(const program::Instruction& instruction) {
     enter(fine);
 }
 
-// Two lists' elements meet if each block starts before the other ends; an empty block, its start its end, meets none.
+// Two blocks meet if each starts before the other ends; an empty block, its start its end, meets none. A list's block
+// is its elements; an element's, beside a list of its type, is the one it fills.
 void BodyLowerer::checkWindowsApart(const program::Instruction& instruction) {
-    const auto block = [&](std::uint32_t value) {
+    const Type firstType = typeOfValue(instruction.first);
+    const Type secondType = typeOfValue(instruction.second);
+    const auto block = [&](std::uint32_t value, Type other) {
+        const Type type = typeOfValue(value);
+        if (type != other && !(parts.program.types.isList(type) && parts.program.types.shape(type).element == other)) {
+            llvm::Value* start = valueOf(value);
+            return std::pair{start, builder.CreateConstInBoundsGEP1_64(parts.types.inMemory(type), start, 1)};
+        }
         llvm::Value* list = valueOf(value);
-        const Type element = parts.program.types.shape(typeOfValue(value)).element;
+        const Type element = parts.program.types.shape(type).element;
         llvm::Value* start = builder.CreateExtractValue(list, 0);
         llvm::Value* end =
             builder.CreateInBoundsGEP(parts.types.inMemory(element), start, builder.CreateExtractValue(list, 1));
         return std::pair{start, end};
     };
-    const auto [leftStart, leftEnd] = block(instruction.first);
-    const auto [rightStart, rightEnd] = block(instruction.second);
+    const auto [leftStart, leftEnd] = block(instruction.first, secondType);
+    const auto [rightStart, rightEnd] = block(instruction.second, firstType);
     llvm::Value* bothHoldSome =
         builder.CreateAnd(builder.CreateICmpULT(leftStart, leftEnd), builder.CreateICmpULT(rightStart, rightEnd));
     llvm::Value* crossing =

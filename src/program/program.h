@@ -112,7 +112,8 @@ enum class Op : std::uint8_t {
     // one lies in the other; `third` is the message in Program::apartChecks. Gives nothing.
     checkApart,
     // Stops the program at `at` if the lists `first` and `second`, a window at least, hold one element: compared by
-    // where their elements lie, so an empty one meets none. `third` is the message in Program::apartChecks.
+    // where their elements lie, so an empty one meets none. Beside a window, one may be an addressOf one of its
+    // elements' type, a place it may hold. `third` is the message in Program::apartChecks.
     checkWindowsApart,
     // The places `first` and `second`, each an addressOf of one type, exchange what they hold: no list is copied or
     // freed, and one place named twice stays as it is. Gives nothing.

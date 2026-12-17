@@ -1497,8 +1497,14 @@ private:
     bool isWindowPair(const Operand& one, const Operand& other);
     std::expected<bool, ErrorCause> windowsMayMeet(const std::string& start, const Operand& one, const Operand& other,
                                                    std::vector<diagnostics::Help> help);
+    bool isElementBeside(const Operand& element, const Operand& window);
+    std::expected<bool, ErrorCause> elementMayMeet(const std::string& start, const Operand& element,
+                                                   const Operand& window, base::Span later,
+                                                   std::vector<diagnostics::Help> help);
     WrittenWindowEnds writtenEndsOf(const GivenLook& window);
-    void checkWindowsApart(const ApartPair& pair, const std::vector<Operand>& passed);
+    std::optional<std::int64_t> writtenWhole(program::InstructionId value);
+    void checkWindowsApart(const ApartPair& pair, const std::vector<Operand>& passed,
+                           const std::vector<program::InstructionId>& addresses);
     // window_calls.cpp: windows given to functions that change them.
     void noteWindowCalls(const FunctionInfo& called, const OrderedArguments& arguments, std::uint32_t made,
                          base::Span callSpan);
