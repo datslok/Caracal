@@ -39,6 +39,15 @@ Searched Dec 13 2026 for `p := mut ps[0]` in one branch, `p := mut ps[1]` in the
 - **Hylo:** a subscript may `yield &a` in one branch and `yield &b` in the other ([home page][hylo-home]).
 - **Swift:** the pitch for `inout` names leaves conditional ones out, for "some additional complexity" ([pitch][swift-inout]).
 
+## A window or a whole list, picked by an `if`
+
+Dec 17 2026, for `part := if c then mut u[0 .. 1] else mut grid[1]`. All *(from memory)*.
+
+- **Rust:** `if c { &mut u[0..2] } else { &mut grid[1][..] }` makes both sides a `&mut [i32]`, a slice: elements change, nothing grows (`push` needs `&mut Vec`, so the mix can't). A slice can't be assigned whole; `copy_from_slice` overwrites and panics at a different length.
+- **numpy:** `part = u[0:2] if c else b` holds either; `part[:] = ...` overwrites whichever, the same length or broadcast; plain `part = ...` only renames.
+- **Swift:** an `ArraySlice` is a value, copied on write, so a change never reaches `u`; there is no such look.
+- So no language lets one `=` overwrite on one side and replace on the other: Rust and numpy both take the window's meaning for the mix.
+
 [ada]: https://ada-lang.io/docs/arm/AA-6/AA-6.4
 [didset]: https://forums.swift.org/t/inout-behavious/58920
 [staticcheck]: https://staticcheck.io/docs/checks

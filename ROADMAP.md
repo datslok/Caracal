@@ -707,6 +707,10 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] The checker's two instructions, write and fill; lowering's `memmove` and loop; the length check
         - [ ] A window written beside other changes on one line, `u[1 ..], n = [7, 8], 5`; large_values must see it
         - [ ] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`
+            - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)
+            - [ ] Elements changed, `part[0] = 99`, a function changing numbers; each side's list counts as changed
+            - [ ] Never grown; `part = [7, 8]` and `part = 0` written in on windows only, refused on a mix
+            - [ ] Beside another argument, compared while running; nothing a side lies in resized while used
         - [x] Windows given to functions: one that grows refused, two windows of a list apart by position
             - [x] Given: `double(u[0 .. 2])`; a grower refused, calls deep too, each line named: `windows-to-functions`
                 - [x] Tests: a window changed by a function, handed on, recursive, a filler; refusals' messages

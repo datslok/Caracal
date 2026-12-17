@@ -175,6 +175,8 @@ part = [7, 8, 9]          # u is [1, 7, 8, 9, 5, 6]
 
 **Why:** `mut` means one thing everywhere: `=` on a `mut` look reaches the list. Weighed: numpy's, `part` becoming a list of its own and `u` unchanged, the name free for a new list; windows would then be the one look whose `=` doesn't reach the list.
 
+**Rule (the user's, Dec 17 2026): `=` on a name an `if` picked, a window on one side and a whole list on the other, is an error:** with `part := if c then mut u[0 .. 1] else mut grid[1]`, `part = [7, 8]` would overwrite one and replace the other; `part[0 ..] = [7, 8]` overwrites either. **Why:** told while compiling, one meaning a line. Weighed: Rust's and numpy's, overwriting both; each side its own way ([research](../research/LOOKS.md)).
+
 **Rule (the user's, Dec 17 2026): one number written into a window fills it,** as numpy's: `u[1 .. 3] = 0` makes `u` `[1, 0, 0, 0, 5, 6]`. **Why:** the shortest, and it fits the numpy-style whole-array maths ([arrays](arrays.md)), where one number already goes with a whole list. Weighed: Rust's `u[1 .. 3].fill(0)`, `=` then always taking a list of the same length, so a number written where a list was meant is caught. Julia's `.=` was left out with its dots. Neither is faster: both are one loop, known while compiling *(reasoned, not measured)*.
 
 **Rule (the user's, Dec 17 2026): two windows into one list may go into a call that changes one, if they share no position,** as two elements may ([parameters](parameters.md), the overlap rule). A window beside its whole list is refused, as `row := grid[1]` beside `grid` is:
