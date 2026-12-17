@@ -305,7 +305,7 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] A mistake at 10: the plant tool refuses a test the branch added that no word runs (testing.md): `plant-words`
 - [x] The cheat sheet split by topic, `caracal.md` their index; each sheet budgeted and linked (docs-check.md): `split-cheat-sheet`
 - [x] A mistake at 3: a hook refuses a merge or push while files are uncommitted (hooks.md): `clean-merge-hook`
-- [ ] A mistake at 6: the suite refuses a `main` level with GitHub and unchanged, `-Anyway` to run (testing.md): `suite-nothing-new`
+- [x] A mistake at 6: the suite refuses a `main` level with GitHub and unchanged, `-Anyway` to run (testing.md): `suite-nothing-new`
 - [x] A tests.exe started by a test draws no bar on the window, `--no-bar`; an unknown option refused: `quiet-nested-runs`
 - [x] The random programs read `a[0]` only if `a` isn't empty, as `xs => xs.clear()` may empty it: `random-empty-read`
 - [x] The build shown in the test window, a bar as the tests' (the user's choice, Dec 17 2026; testing.md): `build-progress`

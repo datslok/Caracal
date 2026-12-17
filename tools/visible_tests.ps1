@@ -3,13 +3,14 @@
 # Python tests, the checks and the random programs (if needed); prints what they wrote and exits with their code. On a
 # failure the window shows what failed and stays open until closed or 10 seconds pass (never forever: a run Claude
 # started would hang).
-#   powershell -File tools/visible_tests.ps1 [-Build release|debug] [-Arguments "--times name ..."]
+#   powershell -File tools/visible_tests.ps1 [-Build release|debug] [-Arguments "--times name ..."] [-Anyway]
 # A branch that changed only docs gets the docs check alone (tools/docs_only.py).
 # -InWindow and -Log are this script's own, for the part that runs inside the window.
 param(
     [ValidateSet("release", "debug")] [string]$Build = "release",
     [string]$Arguments = "",
     [switch]$InWindow,
+    [switch]$Anyway,
     [string]$Log = ""
 )
 
@@ -82,6 +83,16 @@ if ($InWindow) {
         Start-Sleep -Seconds $failureSeconds
     }
     exit $code
+}
+
+# On a main level with GitHub and unchanged, a run tests nothing new: mostly one sent beside a commit that was refused
+# (the user's choice, Dec 17 2026, a mistake at 6). -Anyway runs it, as to watch a run on purpose.
+if (-not $Anyway) {
+    & $python -I -B -X utf8 tools/docs_only.py --nothing-new
+    if ($LASTEXITCODE -eq 0) {
+        Write-Host "main is as on GitHub and unchanged: nothing new to test. To run anyway, add -Anyway."
+        exit 1
+    }
 }
 
 # Only docs changed on this branch: no test reads them, so the docs check alone says enough (the user's choice,
