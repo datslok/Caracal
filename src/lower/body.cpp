@@ -334,6 +334,12 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return read(instruction.type, elementAddress(instruction.first, instruction.second, instruction.at));
     case Op::listWindow:
         return listWindow(instruction);
+    case Op::writeWindow:
+        writeWindow(instruction);
+        return nullptr;
+    case Op::fillWindow:
+        fillWindow(instruction);
+        return nullptr;
     case Op::setListElement:
         storeKept(instruction.third, elementAddress(instruction.first, instruction.second, instruction.at));
         return nullptr;
@@ -1276,6 +1282,48 @@ llvm::Value* BodyLowerer::listWindow(const program::Instruction& instruction) {
     llvm::Value* window = builder.CreateInsertValue(list, elements, 0);
     window = builder.CreateInsertValue(window, count, 1);
     return builder.CreateInsertValue(window, builder.getInt64(0), 2);
+}
+
+// The lengths compared, the window's old elements freed, then one `memmove`, which is right when a window of the same
+// list overlaps it; the given list's block freed after, its elements now the window's.
+void BodyLowerer::writeWindow(const program::Instruction& instruction) {
+    llvm::Value* window = valueOf(instruction.first);
+    llvm::Value* given = valueOf(instruction.second);
+    const Type listType = typeOfValue(instruction.first);
+    llvm::Value* length = builder.CreateExtractValue(window, 1);
+    llvm::Value* givenLength = builder.CreateExtractValue(given, 1);
+    llvm::BasicBlock* fine = startFailure(builder.CreateICmpNE(length, givenLength));
+    parts.runtime.windowLengthMismatch(builder, length, givenLength, place(instruction.at));
+    enter(fine);
+    parts.listFreeing.freeInside(builder, window, listType);
+    llvm::Type* element = parts.types.inMemory(parts.program.types.shape(listType).element);
+    const llvm::DataLayout& layout = target->getDataLayout();
+    const llvm::Align alignment = layout.getABITypeAlign(element);
+    llvm::Value* bytes = builder.CreateNUWMul(length, builder.getInt64(layout.getTypeAllocSize(element)));
+    builder.CreateMemMove(builder.CreateExtractValue(window, 0), alignment, builder.CreateExtractValue(given, 0),
+                          alignment, bytes);
+    parts.listFreeing.freeEmptied(builder, given, typeOfValue(instruction.second));
+}
+
+// The value stored into each element in turn.
+void BodyLowerer::fillWindow(const program::Instruction& instruction) {
+    llvm::Value* window = valueOf(instruction.first);
+    llvm::Value* value = valueOf(instruction.second);
+    const Type element = parts.program.types.shape(typeOfValue(instruction.first)).element;
+    llvm::Value* elements = builder.CreateExtractValue(window, 0);
+    llvm::Value* length = builder.CreateExtractValue(window, 1);
+    llvm::BasicBlock* before = builder.GetInsertBlock();
+    llvm::BasicBlock* loop = newBlock("fill");
+    llvm::BasicBlock* filled = newBlock("filled");
+    builder.CreateCondBr(builder.CreateICmpEQ(length, builder.getInt64(0)), filled, loop);
+    enter(loop);
+    llvm::PHINode* position = builder.CreatePHI(builder.getInt64Ty(), 2);
+    position->addIncoming(builder.getInt64(0), before);
+    store(value, element, builder.CreateInBoundsGEP(parts.types.inMemory(element), elements, position));
+    llvm::Value* next = builder.CreateNUWAdd(position, builder.getInt64(1));
+    position->addIncoming(next, builder.GetInsertBlock());
+    builder.CreateCondBr(builder.CreateICmpEQ(next, length), filled, loop);
+    enter(filled);
 }
 
 // The value goes after the last element; a full list's room is doubled first, by a call off the usual path, which

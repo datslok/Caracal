@@ -13,11 +13,7 @@ using program::Type;
 
 // `u[1 .. 3]`: its ends whole numbers of any type, checked against the length when the program runs. Unnamed in a
 // change, `u[1 .. 3][0] = 99`, it may change its list.
-Operand BodyChecker::window(const Operand& list, const Operand& ends, ElementUse use, base::Position at,
-                            base::Span span) {
-    if (use == ElementUse::replaced) {
-        return Operand::broken(reportWindowReplaced(span), span);
-    }
+Operand BodyChecker::window(const Operand& list, const Operand& ends, base::Position at, base::Span span) {
     const program::BuiltType& shape = context.program.types.shape(ends.type);
     if (shape.kind == program::BuiltKind::range) {
         return Operand::broken(context.reportError(diagnostics::Kind::notBuiltYet, ends.span,
@@ -84,24 +80,127 @@ bool BodyChecker::nameChangingWindow(const Operand& binding, const Operand& valu
     return true;
 }
 
-// A window never changes size, and its elements are replaced one at a time; giving one to a function that changes it
-// is the next step (ROADMAP.md). None if the target is no window.
-std::optional<ErrorCause> BodyChecker::refuseWindowChange(const Operand& target, bool resizes) {
+// A window never changes size. None if the target is no window.
+std::optional<ErrorCause> BodyChecker::refuseWindowResized(const Operand& target) {
     const GivenLook* window = windowLook(target);
     if (window == nullptr) {
         return std::nullopt;
     }
-    if (resizes) {
-        return context.reportError(diagnostics::Kind::windowCantResize, target.span,
-                                   std::format("`{}` is a window into `{}`, so it can't change size",
-                                               context.textOf(target.span), context.textOf(window->list.span)));
-    }
-    return reportWindowReplaced(target.span);
+    return context.reportError(diagnostics::Kind::windowCantResize, target.span,
+                               std::format("`{}` is a window into `{}`, so it can't change size",
+                                           context.textOf(target.span), context.textOf(window->list.span)));
 }
 
-diagnostics::Reported BodyChecker::reportWindowReplaced(base::Span span) {
-    return context.reportError(diagnostics::Kind::notBuiltYet, span,
-                               "replacing a window's elements all at once isn't built yet; change them one by one");
+// `u[1 .. 3] = [7, 8, 9]` and `part = [7, 8, 9]` overwrite the window's elements, the list keeping its size; one value
+// of its element type, `u[1 .. 3] = 0`, fills it (the user's rules, docs/design/intervals.md).
+void BodyChecker::writeIntoWindow(std::uint32_t node, const Operand& target, Operand value) {
+    if (!changeableLocal(target, false)) {
+        return;
+    }
+    const bool givesList = value.kind == OperandKind::writtenList ||
+                           (typeOf(value) && context.program.types.isList(value.type) && meets(value, target.type));
+    if (givesList) {
+        writeListIntoWindow(target, std::move(value), context.nodeSpan(node).start);
+        return;
+    }
+    fillWindow(target, value);
+}
+
+// The given list moves in, its elements the window's; a window of the same list is read in place, as if copied first
+// where the two overlap. A list of lists' rows belong to it, so none is read from a window of one.
+void BodyChecker::writeListIntoWindow(const Operand& target, Operand value, base::Position at) {
+    const std::string name(context.textOf(target.span));
+    settleMeeting(target.type, value, value.span);
+    const bool readsWindow = windowLook(value) != nullptr;
+    if ((!mayBecome(value, target.type) && !isValue(value)) ||
+        (!readsWindow && mayOwn(value, name + " =", target.type))) {
+        return;
+    }
+    if (!meets(value, target.type)) {
+        reportMisfit(value, target.type, target.span,
+                     std::format("`{}` is {}, but this is {}", name, describe(target.type), describeOperand(value)));
+        return;
+    }
+    const std::optional<std::int64_t> windowLength = writtenLength(target);
+    const std::optional<std::int64_t> givenLength = writtenLength(value);
+    if (windowLength && givenLength && *windowLength != *givenLength) {
+        context.reportError(
+            diagnostics::Kind::windowLengthMismatch, value.span,
+            std::format("the window holds {} elements, but the list written in has {}", *windowLength, *givenLength));
+        return;
+    }
+    const bool holdsRows = context.program.types.holdsList(context.program.types.shape(target.type).element);
+    std::optional<ListPlace> rows = placeOfList(windowLook(target)->list);
+    if (holdsRows && rows) {
+        rows->path.push_back(ListPlace::anElement);
+        if (refuseIfReplacedInLoop(*rows, target.span)) {
+            return;
+        }
+    }
+    if (holdsRows && readsWindow) {
+        const std::string_view rowsName = context.textOf(value.span);
+        context.reportError(diagnostics::Kind::movedOutOfList, value.span,
+                            std::format("the elements of `{}` belong to `{}`, so they can't be moved out", rowsName,
+                                        context.textOf(windowLook(value)->list.span)),
+                            {copyInstead(std::format("copy them: `{}.copy()`", rowsName), value.span)});
+        return;
+    }
+    const program::InstructionId given =
+        readsWindow ? materialize(value, target.type) : own(value, target.type, MovedInto::assignment, name);
+    const program::InstructionId window = materialize(target, target.type);
+    emit({.op = Op::writeWindow, .first = window.value, .second = given.value, .at = at});
+    if (holdsRows && rows) {
+        cutLooksInto(*rows, FlowEvent::By::replaced, target.span);
+    }
+    checkHolder(target, target.span);
+}
+
+// One value written into each element; one holding a list would be copied into each, which only `.copy()` does.
+void BodyChecker::fillWindow(const Operand& target, const Operand& value) {
+    const Type element = context.program.types.shape(target.type).element;
+    const std::string_view name = context.textOf(target.span);
+    if (!isValue(value) && !mayBecome(value, element)) {
+        return;
+    }
+    if (!meets(value, element)) {
+        reportMisfit(value, element, target.span,
+                     std::format("`{}` holds {}, but this is {}", name, describe(element), describeOperand(value)));
+        return;
+    }
+    if (context.program.types.holdsList(element)) {
+        const std::string_view given = context.textOf(value.span);
+        context.reportError(
+            diagnostics::Kind::windowFillCopies, value.span,
+            std::format(
+                "filling `{}` with `{}` would copy it into each place, but a big value is copied only by `.copy()`",
+                name, given),
+            {{.text = std::format("write a list of them, or fill it in a loop: `for x in mut {} do x = {}.copy()`",
+                                  name, given)}});
+        return;
+    }
+    const program::InstructionId filled = widened(value, element, value.span);
+    const program::InstructionId window = materialize(target, target.type);
+    emit({.op = Op::fillWindow, .first = window.value, .second = filled.value});
+    checkHolder(target, target.span);
+}
+
+// A window's length or a list's, where the line writes it.
+std::optional<std::int64_t> BodyChecker::writtenLength(const Operand& value) {
+    if (value.kind == OperandKind::writtenList) {
+        return static_cast<std::int64_t>(value.writtenParts.size());
+    }
+    if (const GivenLook* window = windowLook(value)) {
+        const WrittenWindowEnds ends = writtenEndsOf(*window);
+        if (!ends.first || !ends.last) {
+            return std::nullopt;
+        }
+        return std::max<std::int64_t>(*ends.last - *ends.first + 1, 0);
+    }
+    if (value.kind != OperandKind::value) {
+        return std::nullopt;
+    }
+    const program::Instruction& made = body().instructions[program::InstructionId{.value = value.id}];
+    return made.op == Op::makeList ? std::optional<std::int64_t>(made.second) : std::nullopt;
 }
 
 // Whether `[ ]` holds an interval or a range, a window's ends, rather than a position.

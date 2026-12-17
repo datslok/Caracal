@@ -160,6 +160,9 @@ private:
         case Op::setListElement:
             visit(instruction.third);
             return;
+        case Op::writeWindow:
+            visit(instruction.second);
+            return;
         case Op::handOver:
             // A new list straight from a call goes on to the caller.
             visit(instruction.first);

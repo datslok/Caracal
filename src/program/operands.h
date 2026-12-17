@@ -85,6 +85,8 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::inRange:
     case Op::listElement:
     case Op::listWindow:
+    case Op::writeWindow:
+    case Op::fillWindow:
     case Op::swapPlaces:
     case Op::checkWindowsApart:
         visit(instruction.first);

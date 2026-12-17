@@ -846,6 +846,26 @@ void Runtime::windowOutOfRange(llvm::IRBuilder<>& builder, llvm::Value* start, l
     callError(builder, windowError, {start, end, builder.getInt1(isSigned), form, formLength, length}, place);
 }
 
+// caracal.windowLengthMismatch(windowLength, givenLength, place, placeLength).
+void Runtime::windowLengthMismatch(llvm::IRBuilder<>& builder, llvm::Value* windowLength, llvm::Value* givenLength,
+                                   std::string_view place) {
+    if (!windowLengthError) {
+        llvm::Type* i64 = builder.getInt64Ty();
+        windowLengthError =
+            errorFunction("caracal.windowLengthMismatch", {i64, i64, builder.getPtrTy(), builder.getInt32Ty()});
+        llvm::IRBuilder<> body(&windowLengthError->getEntryBlock());
+        llvm::Value* stream = windows.streamNumber(body, Stream::error);
+        writeText(body, std::string(errorStart) + "the window holds ");
+        body.CreateCall(writeInteger(), {stream, windowLengthError->getArg(0), body.getFalse(), body.getTrue()});
+        writeText(body, " elements, but the list written in has ");
+        body.CreateCall(writeInteger(), {stream, windowLengthError->getArg(1), body.getFalse(), body.getTrue()});
+        writeText(body, "\n");
+        printStack(body, windowLengthError->getArg(2), windowLengthError->getArg(3));
+        stop(body);
+    }
+    callError(builder, windowLengthError, {windowLength, givenLength}, place);
+}
+
 // name(place, placeLength).
 void Runtime::plainError(llvm::IRBuilder<>& builder, llvm::Function*& function, const char* name,
                          std::string_view message, std::string_view place) {

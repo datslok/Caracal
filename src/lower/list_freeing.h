@@ -27,8 +27,11 @@ public:
     void free(llvm::IRBuilder<>& builder, llvm::Value* value, program::Type type);
     // Only the lists inside a list's elements, as `clear` does, its own block kept.
     void freeInside(llvm::IRBuilder<>& builder, llvm::Value* list, program::Type type);
+    // Only a list's own block, its elements moved out; nothing for one with no room, a window.
+    void freeEmptied(llvm::IRBuilder<>& builder, llvm::Value* list, program::Type type);
 
 private:
+    void freeBlock(llvm::IRBuilder<>& builder, llvm::Value* list, program::Type type, bool withInside);
     llvm::Function* functionOf(program::Type type);
     llvm::Function* madeForElements(program::Type list);
     llvm::Function* madeForParts(program::Type type);

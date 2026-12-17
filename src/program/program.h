@@ -208,6 +208,13 @@ enum class Op : std::uint8_t {
     // number type's, with no room, so it frees nothing (docs/design/intervals.md). Its start may be one past the
     // list's end and its end at -1, for an empty window; any other end outside stops the program at `at`.
     listWindow,
+    // `u[1 .. 3] = [7, 8, 9]`: the elements of the list `second` moved into the window `first`, as if copied first when
+    // the two overlap (docs/design/intervals.md); its own block then freed, and the window's old elements. Lengths
+    // that differ stop the program at `at`, the `=`.
+    writeWindow,
+    // `u[1 .. 3] = 0`: the value `second`, of the window `first`'s element type and holding no list, written into each
+    // of its elements.
+    fillWindow,
     // Writes `third` into the list `first` at the position `second`, checked as listElement is, at `at`. A list there
     // is
     // freed, and `third` is the list's from then on, as an element given to makeList or appendToList is.
