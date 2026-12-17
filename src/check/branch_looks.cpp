@@ -15,8 +15,10 @@ using program::Type;
 
 // The name after the `if`, `branches` being each branch's.
 Binding BodyChecker::pickLook(base::NameId name, base::Position ifAt, const std::vector<Binding>& branches) {
+    // A `mut` window changes its list as a `mut` element or field does.
     const bool changes = std::ranges::all_of(branches, [&](const Binding& branch) {
-        return looks.contains(branch.id) && roles[branch.id] == LocalRole::variable;
+        const bool changesItsList = windowChanging(branch.id, {}).has_value();
+        return looks.contains(branch.id) && (roles[branch.id] == LocalRole::variable || changesItsList);
     });
     const Binding& first = branches.front();
     const program::LocalId picked =
@@ -100,10 +102,14 @@ diagnostics::Reported BodyChecker::reportPickedLook(std::uint32_t local, base::S
         const auto found = std::ranges::find_if(branches, matches);
         return found == branches.end() ? std::nullopt : std::optional(*found);
     };
-    const auto reads = find([&](std::uint32_t branch) { return roles[branch] == LocalRole::look; });
+    // A `mut` window is a look that changes its list.
+    const auto changesList = [&](std::uint32_t branch) { return windowChanging(branch, {}).has_value(); };
+    const auto reads =
+        find([&](std::uint32_t branch) { return roles[branch] == LocalRole::look && !changesList(branch); });
     const auto copied = find([&](std::uint32_t branch) { return copies.contains(branch); });
-    const auto changes =
-        find([&](std::uint32_t branch) { return looks.contains(branch) && roles[branch] == LocalRole::variable; });
+    const auto changes = find([&](std::uint32_t branch) {
+        return looks.contains(branch) && (roles[branch] == LocalRole::variable || changesList(branch));
+    });
     const bool allLook = std::ranges::all_of(branches, [&](std::uint32_t branch) { return looks.contains(branch); });
     const auto before = [](base::Position at) { return base::Span{.start = at, .length = 0}; };
     const PickedLook& picked = pickedLooks.at(local);
@@ -178,7 +184,11 @@ void BodyChecker::checkPicked(std::uint32_t local, base::Span at) {
         return;
     }
     for (const std::uint32_t branch : pickedFrom(local)) {
-        const Place place = looks.at(branch);
+        // A window lies where its list does.
+        const std::optional<Operand> windowed = windowChanging(branch, at);
+        const Operand lies = windowed ? whereItLies(*windowed) : Operand{};
+        const Place place =
+            windowed ? Place{.local = lies.placeLocal.value_or(lies.id), .path = lies.placePath} : looks.at(branch);
         if (!liesInChecked(place, at)) {
             continue;
         }

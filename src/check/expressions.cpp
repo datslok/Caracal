@@ -2077,7 +2077,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const Operand& argument = passed[index];
         if (muts[index]) {
             const std::uint32_t changed = argument.placeLocal.value_or(argument.id);
-            if (holdsList(argument)) {
+            if (holdsList(argument) && !isWindowOfNumbers(argument)) {
                 cutLooksInto(placeOfList(argument).value(), FlowEvent::By::given, argument.span, name,
                              context.program.types.isList(argument.type));
             }

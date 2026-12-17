@@ -19,7 +19,7 @@ using program::Type;
 void BodyChecker::defineLook(const Operand& binding, const Operand& value, base::Position mutAt) {
     statementReturns(false);
     const base::NameId name{.value = binding.id};
-    if (!mayDefine(name, binding.span, nullptr) || nameChangingWindow(binding, value)) {
+    if (!mayDefine(name, binding.span, nullptr) || nameChangingWindow(binding, value, mutAt)) {
         return;
     }
     const base::Position at = binding.span.start;
@@ -73,14 +73,6 @@ void BodyChecker::defineRow(const Operand& binding, const Operand& value, std::o
 // A look without `mut` only reads.
 diagnostics::Reported BodyChecker::reportLook(std::uint32_t local, base::Span span, std::string_view changer) {
     if (pickedLooks.contains(local)) {
-        const bool picksWindow = std::ranges::any_of(
-            pickedFrom(local), [&](std::uint32_t branch) { return windowChanging(branch, span).has_value(); });
-        if (picksWindow) {
-            return context.reportError(
-                diagnostics::Kind::notBuiltYet, span,
-                std::format("changing a list through a window an `if` picked, as `{}` is, isn't built yet",
-                            context.names.text(body().locals[program::LocalId{.value = local}].name)));
-        }
         return reportPickedLook(local, span, changer);
     }
     if (givenLooks.contains(local) && !givenLooks.at(local).isWindow) {

@@ -1161,6 +1161,12 @@ void BodyChecker::assign(std::uint32_t node) {
         writeIntoWindow(node, target, std::move(value));
         return;
     }
+    if (replacesList && pickedWindow(target)) {
+        context.reportError(diagnostics::Kind::notBuiltYet, target.span,
+                            std::format("writing into a window an `if` picked, as `{}` is, isn't built yet",
+                                        context.textOf(target.span)));
+        return;
+    }
     const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;
     const bool namesConst = context.node(targetRoot).kind == parse::NodeKind::name &&
                             context.scopes.find(context.nameAt(targetRoot)).kind == BindingKind::constant;

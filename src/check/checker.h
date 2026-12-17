@@ -738,6 +738,8 @@ struct ParameterHanded {
 struct WindowGiven {
     ListParameter to;
     base::Span argument;
+    // An `if` picked it, a window on one side at least.
+    bool isPicked = false;
 };
 // Settled once every body is checked, so a call may come before the body, or be inside it, calling itself.
 struct WindowCalls {
@@ -1489,8 +1491,10 @@ private:
     Operand window(const Operand& list, const Operand& ends, base::Position at, base::Span span);
     bool isWindowEnds(const std::vector<Operand>& inside) const;
     GivenLook* windowLook(const Operand& value);
+    bool isWindowOfNumbers(const Operand& value);
+    const GivenLook* pickedWindow(const Operand& value);
     std::optional<Operand> windowChanging(std::uint32_t local, base::Span span);
-    bool nameChangingWindow(const Operand& binding, const Operand& value);
+    bool nameChangingWindow(const Operand& binding, const Operand& value, base::Position mutAt);
     std::optional<ErrorCause> refuseWindowResized(const Operand& target);
     void writeIntoWindow(std::uint32_t node, const Operand& target, Operand value);
     void writeListIntoWindow(const Operand& target, Operand value, base::Position at);

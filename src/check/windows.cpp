@@ -1,5 +1,6 @@
 #include "check/checker.h"
 
+#include <algorithm>
 #include <format>
 
 // Windows into a list, `u[1 .. 3]` (docs/design/intervals.md, memory.md): no number copied. A window is a look at its
@@ -49,6 +50,19 @@ BodyChecker::GivenLook* BodyChecker::windowLook(const Operand& value) {
     return found != givenLooks.end() && found->second.isWindow ? &found->second : nullptr;
 }
 
+// A window, or one an `if` picked on every side, holding no lists: a function it is given can't move its elements, as
+// one that would grow it is refused (window_calls.cpp).
+bool BodyChecker::isWindowOfNumbers(const Operand& value) {
+    if (value.kind != OperandKind::local ||
+        context.program.types.holdsList(context.program.types.shape(value.type).element)) {
+        return false;
+    }
+    return std::ranges::all_of(pickedFrom(value.id), [&](std::uint32_t branch) {
+        const auto found = givenLooks.find(branch);
+        return found != givenLooks.end() && found->second.isWindow;
+    });
+}
+
 // The list a window changes, standing where the change is written; none if it only reads. One with no name is only
 // ever changed where it is written, `u[1 .. 3][0] = 99`.
 std::optional<Operand> BodyChecker::windowChanging(std::uint32_t local, base::Span span) {
@@ -63,8 +77,8 @@ std::optional<Operand> BodyChecker::windowChanging(std::uint32_t local, base::Sp
 }
 
 // `part := mut u[1 .. 3]`: the window changes `u`, if `u` may change (the user's rule, docs/design/intervals.md).
-// False if the value is no window.
-bool BodyChecker::nameChangingWindow(const Operand& binding, const Operand& value) {
+// False if the value is no window. `mutAt`, where `mut` is written, is for a fix leaving it out.
+bool BodyChecker::nameChangingWindow(const Operand& binding, const Operand& value, base::Position mutAt) {
     GivenLook* window = windowLook(value);
     if (window == nullptr || !unnamedChoices.contains(value.id)) {
         return false;
@@ -76,19 +90,38 @@ bool BodyChecker::nameChangingWindow(const Operand& binding, const Operand& valu
         return true;
     }
     window->changes = true;
+    lookedParts.at(value.id).mutAt = mutAt;
     nameGivenLook(binding, value, std::nullopt);
     return true;
 }
 
-// A window never changes size. None if the target is no window.
+// The first side of an `if` that picked a window; none if no side is one.
+const BodyChecker::GivenLook* BodyChecker::pickedWindow(const Operand& value) {
+    if (value.kind != OperandKind::local || !pickedLooks.contains(value.id)) {
+        return nullptr;
+    }
+    for (const std::uint32_t branch : pickedFrom(value.id)) {
+        if (const auto found = givenLooks.find(branch); found != givenLooks.end() && found->second.isWindow) {
+            return &found->second;
+        }
+    }
+    return nullptr;
+}
+
+// A window never changes size, nor what an `if` picked with a window on one side. None if the target is neither.
 std::optional<ErrorCause> BodyChecker::refuseWindowResized(const Operand& target) {
     const GivenLook* window = windowLook(target);
-    if (window == nullptr) {
+    const GivenLook* picked = window == nullptr ? pickedWindow(target) : nullptr;
+    if (window == nullptr && picked == nullptr) {
         return std::nullopt;
     }
+    const std::string_view name = context.textOf(target.span);
     return context.reportError(diagnostics::Kind::windowCantResize, target.span,
-                               std::format("`{}` is a window into `{}`, so it can't change size",
-                                           context.textOf(target.span), context.textOf(window->list.span)));
+                               window != nullptr
+                                   ? std::format("`{}` is a window into `{}`, so it can't change size", name,
+                                                 context.textOf(window->list.span))
+                                   : std::format("`{}` may be a window into `{}`, so it can't change size", name,
+                                                 context.textOf(picked->list.span)));
 }
 
 // `u[1 .. 3] = [7, 8, 9]` and `part = [7, 8, 9]` overwrite the window's elements, the list keeping its size; one value

@@ -138,7 +138,7 @@ void BodyChecker::changePlace(const Operand& named, bool namesConst, const Opera
     if (named.kind == OperandKind::error) {
         return;
     }
-    if (windowLook(named)) {
+    if (windowLook(named) || pickedWindow(named)) {
         const std::string message = "writing into a window beside other changes on one line isn't built yet";
         context.report(diagnostics::Kind::notBuiltYet, named.span, message + "; give it a line of its own");
         return;
