@@ -11,14 +11,12 @@ namespace check {
 using program::Op;
 using program::Type;
 
-// `u[1 .. 3]`: its ends whole numbers of any type, checked against the length when the program runs.
+// `u[1 .. 3]`: its ends whole numbers of any type, checked against the length when the program runs. Unnamed in a
+// change, `u[1 .. 3][0] = 99`, it may change its list.
 Operand BodyChecker::window(const Operand& list, const Operand& ends, ElementUse use, base::Position at,
                             base::Span span) {
-    if (use != ElementUse::read) {
-        return Operand::broken(
-            context.reportError(diagnostics::Kind::notBuiltYet, span,
-                                "changing a list through a window, as in `u[1 .. 3][0] = 99`, isn't built yet"),
-            span);
+    if (use == ElementUse::replaced) {
+        return Operand::broken(reportWindowReplaced(span), span);
     }
     const program::BuiltType& shape = context.program.types.shape(ends.type);
     if (shape.kind == program::BuiltKind::range) {
@@ -41,8 +39,68 @@ Operand BodyChecker::window(const Operand& list, const Operand& ends, ElementUse
     const program::InstructionId made =
         emit({.op = Op::listWindow, .type = list.type, .first = listValue.value, .second = interval.value, .at = at});
     const Operand look = lookAtGiven(given, false, made, list.type, passed, span);
-    givenLooks.at(look.id).isWindow = true;
+    GivenLook& windowed = givenLooks.at(look.id);
+    windowed.isWindow = true;
+    windowed.list = list;
+    lookedParts.at(look.id).holder = changeableHolder(list);
     return look;
+}
+
+// The window a value is, if it is one.
+BodyChecker::GivenLook* BodyChecker::windowLook(const Operand& value) {
+    const auto found = value.kind == OperandKind::local ? givenLooks.find(value.id) : givenLooks.end();
+    return found != givenLooks.end() && found->second.isWindow ? &found->second : nullptr;
+}
+
+// The list a window changes, standing where the change is written; none if it only reads. One with no name is only
+// ever changed where it is written, `u[1 .. 3][0] = 99`.
+std::optional<Operand> BodyChecker::windowChanging(std::uint32_t local, base::Span span) {
+    const auto found = givenLooks.find(local);
+    const bool changes = found != givenLooks.end() && (found->second.changes || unnamedChoices.contains(local));
+    if (!changes || !found->second.isWindow) {
+        return std::nullopt;
+    }
+    Operand list = found->second.list;
+    list.span = span;
+    return list;
+}
+
+// `part := mut u[1 .. 3]`: the window changes `u`, if `u` may change (the user's rule, docs/design/intervals.md).
+// False if the value is no window.
+bool BodyChecker::nameChangingWindow(const Operand& binding, const Operand& value) {
+    GivenLook* window = windowLook(value);
+    if (window == nullptr || !unnamedChoices.contains(value.id)) {
+        return false;
+    }
+    Operand list = window->list;
+    list.span = value.span;
+    if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(list, false); !changed) {
+        newBrokenLocal({.value = binding.id}, Type::nothing, binding.span.start, changed.error());
+        return true;
+    }
+    window->changes = true;
+    nameGivenLook(binding, value, std::nullopt);
+    return true;
+}
+
+// A window never changes size, and its elements are replaced one at a time; giving one to a function that changes it
+// is the next step (ROADMAP.md). None if the target is no window.
+std::optional<ErrorCause> BodyChecker::refuseWindowChange(const Operand& target, bool resizes) {
+    const GivenLook* window = windowLook(target);
+    if (window == nullptr) {
+        return std::nullopt;
+    }
+    if (resizes) {
+        return context.reportError(diagnostics::Kind::windowCantResize, target.span,
+                                   std::format("`{}` is a window into `{}`, so it can't change size",
+                                               context.textOf(target.span), context.textOf(window->list.span)));
+    }
+    return reportWindowReplaced(target.span);
+}
+
+diagnostics::Reported BodyChecker::reportWindowReplaced(base::Span span) {
+    return context.reportError(diagnostics::Kind::notBuiltYet, span,
+                               "replacing a window's elements all at once isn't built yet; change them one by one");
 }
 
 // Whether `[ ]` holds an interval or a range, a window's ends, rather than a position.

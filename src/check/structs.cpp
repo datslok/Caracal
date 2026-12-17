@@ -221,6 +221,12 @@ void BodyChecker::checkHolder(const Operand& list, base::Span at) {
         return;
     }
     const Operand place = whereItLies(list);
+    if (place.kind == OperandKind::local) {
+        if (const std::optional<Operand> windowed = windowChanging(place.id, at)) {
+            checkHolder(*windowed, at);
+            return;
+        }
+    }
     if (place.kind == OperandKind::local || place.placeLocal) {
         checkChanged(place.placeLocal.value_or(place.id), place.placePath, false, at);
     }

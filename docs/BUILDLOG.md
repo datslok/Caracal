@@ -30,7 +30,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found while asking: a function giving nothing couldn't call itself, unless a bare `return` stood above the call; the message said to write a type that couldn't be written. A block with no `return` of a value now gives nothing from its text, looked at only when it calls itself.
 - First thought of as writing `-> nothing` for every such block, but a body ending in a forgotten `return`, `x * 2` alone, would then get a second message at each call.
 - Left for the user: `start(fuel) -> nothing := launch(fuel)`, refused until decided.
-- Planted bugs caught: 6 of 6.
+- Planted bugs caught: 7 of 7.
 
 ### `drop-answers-on-one-line` (Dec 16 2026)
 
@@ -86,7 +86,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - No crash report and no Defender event then; 240 programs started 8 at a time, half never seen before, took 46 ms at most. So the cause can't be seen yet, and the next stall now says which wait it was.
 - `driver::ProgramStart::onWait` tells each wait; the tests record it in `step.txt`, which the run reads for a `TIMED OUT` line.
 - `commandInterpreter()` moved to `tests/process_helpers.h` for `misbehavingWait`.
-- Planted bugs caught: 6 of 6.
+- Planted bugs caught: 7 of 7.
 
 ### `warm-up-caracal` (Dec 17 2026)
 
@@ -129,7 +129,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Reading a window, `u[1 .. 3]`, the first slice step, the user's go. A window is a look at its list exactly as a call's result is one at an argument, so `lookAtGiven` gave it the size rule, the list kept alive and the `looked-into` messages with nothing new; the new parts are the open ends, `isWindowEnds` and `listWindow`.
 - Ends worked out in 128 bits, so a u64's `top <.. top` can't wrap; the stop prints the ends as written, its form picked while running, shared with the clamp's message (`intervalForm`).
 - The decision left an empty slice's earliest end open: built as -1, so `u[0 .. n - 1]` works at `n = 0` and `u[0 .. -2]` stops, told to the user.
-- Changing through a window says `not-built-yet` for now, `part.append(1)` too, until the next substeps.
+- Changing through a window said `not-built-yet`, `part.append(1)` too, until `change-windows`.
 - Planted bugs caught: 11 of 11; one more was dropped before running, as it would have crashed the checker rather than fail a test.
 
 ### `build-progress` (Dec 17 2026)
@@ -156,3 +156,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A mistake at 6, the user's choice A: the suite, sent beside a branch-and-commit a hook refused, ran whole on a clean `main`. `visible_tests.ps1` now asks `docs_only.py --nothing-new` first: on `main`, nothing uncommitted, `HEAD` as `origin/main`, it says so and exits 1; `-Anyway` runs it.
 - Beside `docs_only.py`, which already decides from git what the suite needs; anything git can't tell counts as something new, so the guard never stops a run it should allow.
 - Tested on a throwaway repo pushed to a bare one standing for GitHub; planted bugs caught: 3 of 3.
+
+### `change-windows` (Dec 17 2026)
+
+- Changing through a window, after the user's choice B (`decide-mut-windows`): a named window changes its list only with `mut`, as an element does. The window keeps its list as written; `changeableLocal` hands the question to it, so every permission the list has, a parameter's, a look's, a list with no name's, is the window's with no new message.
+- An unnamed window counts as changing wherever a change targets it: `+=` reads its element, so the use passed down said `read`, and the first try refused `u[1 ..][last] += 5`.
+- The first `refuseWindowChange` refused replacing any target that wasn't a plain variable, `ship.points = ...` too; six message files caught it.
+- Left `not-built-yet`: `part = [...]` and `u[1 .. 3] = [...]`, a window given to a function that changes it (the next substep), and one an `if` picked: tried by hand, it said "only looks" with a fix writing `mut mut`, as an `if`'s picked places know no window.
+- Planted bugs caught: 7 of 7.

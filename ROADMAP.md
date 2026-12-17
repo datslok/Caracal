@@ -686,9 +686,11 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Reading a window: `u[1 .. 3]`, `u[2 ..]`, `u[.. 1]`, `last`; printed, looped, `len`; its ends checked: `read-windows`
             - [x] Tests: read, empty, outside its list, a whole-number end, the list kept its size meanwhile
             - [x] The parser's open ends; the checker's window, a look at its list; lowering's start, count, no room
-        - [ ] Changing through a window, `u[1 .. 3][0] = 99`, with `u`'s permissions
+        - [x] Changing through a window, `u[1 .. 3][0] = 99`, with `u`'s permissions: `change-windows`
             - [x] Tests: unnamed, `part := mut u[1 .. 3]`, a loop, a parameter, a struct's check; size and whole refused
-            - [ ] The checker: a window that may change goes through to its list; `window-cant-resize`
+            - [x] The checker: a window that may change goes through to its list; `window-cant-resize`
+        - [ ] Decide: `part = [7, 8, 9]` and `u[1 .. 3] = [7, 8, 9]`, a window's elements replaced at once
+        - [ ] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`
         - [ ] Windows given to functions: one that grows refused, two windows of a list apart by position
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
         - [ ] The random programs write windows

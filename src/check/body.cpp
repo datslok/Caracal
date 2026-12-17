@@ -1157,6 +1157,9 @@ void BodyChecker::assign(std::uint32_t node) {
         assignElement(node, target, *element, value);
         return;
     }
+    if (replacesList && refuseWindowChange(target, false)) {
+        return;
+    }
     const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;
     const bool namesConst = context.node(targetRoot).kind == parse::NodeKind::name &&
                             context.scopes.find(context.nameAt(targetRoot)).kind == BindingKind::constant;
@@ -1241,6 +1244,11 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
     // An element changes as its list does.
     if (const std::optional<ElementPlace> element = elementPlace(target)) {
         return changeableLocal(holderOf(*element, target.span), false, changer);
+    }
+    // A window changing its list, named or not, may change what the list's own permissions allow.
+    if (const std::optional<Operand> list =
+            target.kind == OperandKind::local ? windowChanging(target.id, target.span) : std::nullopt) {
+        return changeableLocal(*list, false, changer);
     }
     // A part of a variable's tuple or struct changes as the variable does (the user's rule, docs/design/tuples.md).
     const bool isPart = target.placeLocal.has_value();
