@@ -16,6 +16,17 @@
 // (never the user's) and its own folder to run from.
 namespace {
 
+constexpr const wchar_t* warmedVariable = L"CARACAL_TESTS_WARMED";
+
+// A caracal.exe Windows has never seen waits about 4 s on its first run while it is checked, 8 runs at once alike
+// (docs/architecture/test-runner.md): run once before the helpers, that wait falls in no test's 10 s.
+void warmUpCaracal() {
+    runCaracal(freshFolder("warmUpCaracal"), L"--version");
+    SetEnvironmentVariableW(warmedVariable, L"1");
+}
+
+const test::SetUp warmUp(warmUpCaracal);
+
 void write(const std::filesystem::path& path, const std::string& text) {
     std::ofstream file(path, std::ios::binary | std::ios::trunc);
     file << text;
@@ -59,6 +70,11 @@ const std::string runtimeErrorProgram = "zero := 0\nprint(1 // zero)\n";
 const std::string typoProgram = "fib := 1\nprint(fibb)\n";
 
 } // namespace
+
+// The helpers inherit the environment the run set before starting them.
+TEST(caracalWasRunOnceBeforeTheHelpers) {
+    CHECK(GetEnvironmentVariableW(warmedVariable, nullptr, 0) != 0);
+}
 
 TEST(aRunPrintsWhatTheProgramPrints) {
     const std::filesystem::path folder = folderWithFib("run_prints", "print(42)\n");

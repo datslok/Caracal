@@ -57,6 +57,15 @@ Registrar::Registrar(const Test& test) {
     allTests().push_back(test);
 }
 
+std::vector<SetUpFunction>& allSetUps() {
+    static std::vector<SetUpFunction> setUps;
+    return setUps;
+}
+
+SetUp::SetUp(SetUpFunction function) {
+    allSetUps().push_back(function);
+}
+
 void recordFailure(std::string_view file, int line, std::string_view message) {
     if (currentOutcome == nullptr) {
         throw std::logic_error("a check ran outside a test");
