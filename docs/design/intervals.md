@@ -164,6 +164,8 @@ u[1 .. 3] = [7, 8]        # error: 3 places, 2 numbers
 
 **Why:** a window never changes size, as decided above, so the line means the same named or not. numpy and Rust's `copy_from_slice` do the same, a different length refused (run). Weighed: Python's, the list growing or shrinking, `u[1 .. 3] = [7]` giving `[1, 7, 5, 6]`, a Python habit and a stretch deleted in one line; resizing may be a method of its own later ([research](../research/RANGES.md)).
 
+**Rule (the user's, Dec 17 2026): a window of the same list written in may overlap; the result is as if it were copied first.** `u[0 .. 2] = u[1 .. 3]` makes `u` `[2, 3, 4, 4, 5, 6]`. Nothing is copied twice: the numbers move once, from whichever end never reads one already overwritten (C's `memmove`). **Why:** shifting part of a list along is one line, and the compiler writes the copy itself, so no overlap can break it. numpy does the same, Rust's `copy_within` too (run). Weighed: Rust's refusal, matching the call rule for two windows, which guards a function's body, not a copy the compiler writes.
+
 **Rule (the user's, Dec 17 2026): `=` on a named `mut` window writes into its list,** as on any `mut` look (`m := mut u[1]` then `m = 50` changes `u`):
 
 ```

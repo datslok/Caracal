@@ -701,7 +701,10 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Decided: `u[1 .. 3] = [7, 8, 9]` overwrites, same length, no resizing (intervals.md): `decide-window-writes`
             - [x] Decided: `part = [7, 8, 9]` with `part := mut u[1 .. 3]` writes into `u` (intervals.md): `decide-window-writes-2`
             - [x] Decided: `u[1 .. 3] = 0` fills the window (intervals.md): `decide-window-fill`
+            - [x] Decided: `u[0 .. 2] = u[1 .. 3]` may overlap, as if copied first (intervals.md): `plan-window-writes`
         - [ ] Writing into a window: `u[1 .. 3] = [7, 8, 9]`, `part = [7, 8, 9]`, `u[1 .. 3] = 0`; lengths checked
+            - [ ] Tests: each form, a list moved in, overlapping windows, wrong lengths written or while running
+            - [ ] The checker's two instructions, write and fill; lowering's `memmove` and loop; the length check
         - [ ] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`
         - [x] Windows given to functions: one that grows refused, two windows of a list apart by position
             - [x] Given: `double(u[0 .. 2])`; a grower refused, calls deep too, each line named: `windows-to-functions`

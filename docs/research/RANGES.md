@@ -157,6 +157,7 @@ The same type slices arrays in Rust (`&v[1..3]`, *(unconfirmed)*), Swift (any `R
 | Go | `copy(dst, src)` | "the number of elements copied is the minimum of `len(src)` and `len(dst)`", no error ([spec](https://go.dev/ref/spec#Appending_and_copying_slices)) | none |
 
 - **A name for the slice:** Python's `p = u[1:4]` is a copy, so `p[:] = ...` leaves `u` alone; numpy's `w[:] = [7, 8, 9]` writes into `v`, but `w = np.array(...)` only points `w` elsewhere, `v` unchanged (run).
+- **A window of the same list written in, overlapping** (Dec 17 2026): numpy 2.5 (run) gives the result as if the right side were copied first, either way round: `u[0:3] = u[1:4]` gives `[2, 3, 4, 4, 5, 6]`, `u[1:4] = u[0:3]` gives `[1, 1, 2, 3, 5, 6]`. Rust (run) refuses `u[0..3].copy_from_slice(&u[1..4])`, "cannot borrow `u` as immutable because it is also borrowed as mutable", with the help `split_at_mut`; its method for it, `u.copy_within(1..4, 0)`, gives `[2, 3, 4, 4, 5, 6]` as numpy. C's `memmove` is the same copy, safe when the two overlap.
 - *(from memory)* Swift's `a[1...3] = [7]` replaces the range and may change the length, as Python's; Fortran's `u(2:4) = [7, 8, 9]` needs conformable shapes.
 
 ## What it means for Caracal
