@@ -38,7 +38,8 @@ TestResult parseResult(std::string_view text) {
 
 std::string resultText(const Test& test, const TestResult& result, int timeoutSeconds) {
     if (result.ending == Ending::timedOut) {
-        return std::format("TIMED OUT {} after {} s\n", test.name, timeoutSeconds);
+        const std::string waiting = result.lastStep.empty() ? "" : "; " + result.lastStep;
+        return std::format("TIMED OUT {} after {} s{}\n", test.name, timeoutSeconds, waiting);
     }
     // Its own word: the plant tool counts FAILED as a caught bug, and a crash is no catch (tools/plant.py).
     if (result.ending == Ending::crashed) {

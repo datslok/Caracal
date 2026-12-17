@@ -159,12 +159,21 @@ Started startSuspended(const ProgramStart& start) {
     return started;
 }
 
+// Tells whoever asked what is about to be waited for: "program.exe to end".
+void tellWait(const ProgramStart& start, std::string_view what) {
+    if (start.onWait) {
+        start.onWait(start.program.filename().string() + std::string(what));
+    }
+}
+
 // Waits for the program; a timeout ends the whole job. Ctrl-C meanwhile is the program's: caracal ignores it.
-bool waitTimedOut(HANDLE job, HANDLE process, int timeoutMilliseconds) {
+bool waitTimedOut(HANDLE job, HANDLE process, const ProgramStart& start) {
     SetConsoleCtrlHandler(consoleHandler, TRUE);
-    const DWORD limit = timeoutMilliseconds > 0 ? static_cast<DWORD>(timeoutMilliseconds) : INFINITE;
+    const DWORD limit = start.timeoutMilliseconds > 0 ? static_cast<DWORD>(start.timeoutMilliseconds) : INFINITE;
+    tellWait(start, " to end");
     const bool timedOut = WaitForSingleObject(process, limit) == WAIT_TIMEOUT;
     if (timedOut) {
+        tellWait(start, " to end after it was stopped at its limit");
         TerminateJobObject(job, 1);
         WaitForSingleObject(process, INFINITE);
     }
@@ -180,6 +189,9 @@ ProgramEnding runProgram(const ProgramStart& start) {
         return {.startProblem = "can't make a job object to run " + pathText(start.program) +
                                 " in: " + windowsError(GetLastError())};
     }
+    if (start.onWait) {
+        start.onWait("Windows to start " + start.program.filename().string());
+    }
     Started started = startSuspended(start);
     if (!started.problem.empty()) {
         return {.startProblem = started.problem};
@@ -193,7 +205,7 @@ ProgramEnding runProgram(const ProgramStart& start) {
     }
     ResumeThread(thread.get());
     ProgramEnding ending = {.processId = started.process.dwProcessId};
-    ending.timedOut = waitTimedOut(job.get(), process.get(), start.timeoutMilliseconds);
+    ending.timedOut = waitTimedOut(job.get(), process.get(), start);
     DWORD exitCode = 0;
     GetExitCodeProcess(process.get(), &exitCode);
     ending.exitCode = exitCode;

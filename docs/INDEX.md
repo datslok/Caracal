@@ -123,6 +123,7 @@
 | [architecture/docs-check.md](architecture/docs-check.md) | How the docs check works: budgets, paths, the index, layers, the clock, repeats |
 | [architecture/build.md](architecture/build.md) | How the compiler is built: CMake, Ninja, the presets, the tools' versions |
 | [architecture/testing.md](architecture/testing.md) | How the tests work: the framework, running them, `visible_tests.ps1`, the progress bar |
+| [architecture/test-runner.md](architecture/test-runner.md) | How `tests.exe` runs tests in helpers, eight at once, and what a timed-out one was waiting for |
 | [architecture/command-line.md](architecture/command-line.md) | How caracal reads its command line: --set, aliases, the settings visitor |
 | [architecture/foundations.md](architecture/foundations.md) | How the compiler's foundations work: indices, interning, positions, source files, messages |
 | [architecture/compiling.md](architecture/compiling.md) | How a .car file becomes an .exe: the lexer, parser, checker, lowering, LLVM and lld |

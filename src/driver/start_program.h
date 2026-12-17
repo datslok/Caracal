@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <optional>
 #include <string>
 #include <string_view>
@@ -20,6 +21,9 @@ struct ProgramStart {
     // Where its standard output and standard error go, as Windows handles; null passes on caracal's own.
     void* output = nullptr;
     void* errors = nullptr;
+    // Told what is waited for before each wait: Windows starting it, its end, its end once stopped at the limit. The
+    // tests record it, so a hung test says where (tests/step_record.h); caracal run leaves it empty.
+    std::function<void(std::string_view)> onWait = {};
 };
 
 // How a started program ended.

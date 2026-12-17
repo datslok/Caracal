@@ -1,6 +1,7 @@
 #include "process_helpers.h"
 
 #include "driver/start_program.h"
+#include "step_record.h"
 
 #include <windows.h>
 
@@ -29,8 +30,12 @@ ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseco
     const std::filesystem::path errorsPath = std::filesystem::path(program).replace_extension(".errors.txt");
     HANDLE output = createdFile(outputPath);
     HANDLE errors = createdFile(errorsPath);
-    const driver::ProgramEnding ending = driver::runProgram(
-        {.program = program, .timeoutMilliseconds = timeoutMilliseconds, .output = output, .errors = errors});
+    const driver::ProgramEnding ending = driver::runProgram({.program = program,
+                                                             .timeoutMilliseconds = timeoutMilliseconds,
+                                                             .output = output,
+                                                             .errors = errors,
+                                                             .onWait = test::recordStep});
+    test::recordStep(test::testsOwnCode);
     CloseHandle(output);
     CloseHandle(errors);
     if (!ending.startProblem.empty()) {
@@ -51,13 +56,21 @@ ProgramRun runCaracal(const std::filesystem::path& folder, const std::wstring& w
                                                              .workingFolder = folder,
                                                              .timeoutMilliseconds = 60000,
                                                              .output = output,
-                                                             .errors = errors});
+                                                             .errors = errors,
+                                                             .onWait = test::recordStep});
+    test::recordStep(test::testsOwnCode);
     CloseHandle(output);
     CloseHandle(errors);
     return {.output = bytesOf(folder / "caracal.output.txt"),
             .errors = bytesOf(folder / "caracal.errors.txt"),
             .exitCode = ending.exitCode,
             .timedOut = ending.timedOut};
+}
+
+std::filesystem::path commandInterpreter() {
+    std::wstring folder(MAX_PATH, L'\0');
+    folder.resize(GetSystemDirectoryW(folder.data(), MAX_PATH));
+    return std::filesystem::path(folder) / "cmd.exe";
 }
 
 std::filesystem::path freshFolder(const std::string& name) {

@@ -38,6 +38,10 @@ ProgramRun runProgram(const std::filesystem::path& program, int timeoutMilliseco
 // the folder, never the user's cache.
 ProgramRun runCaracal(const std::filesystem::path& folder, const std::wstring& words);
 
+// Windows' own command interpreter: it exits with any code asked and starts programs of its own, which no Caracal
+// program can do yet.
+std::filesystem::path commandInterpreter();
+
 // A fresh, empty folder under the system's temporary folder, for one test's files.
 std::filesystem::path freshFolder(const std::string& name);
 
