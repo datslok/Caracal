@@ -568,6 +568,9 @@ struct Operand {
 
 // The help that writes `.copy()` after the list at `list` (moves.cpp).
 diagnostics::Help copyInstead(std::string text, base::Span list);
+// window_calls.cpp: each window given to a function that changes its size, told once every body is checked.
+struct Context;
+void settleWindowCalls(Context& context);
 // embedding.cpp: "`a`, `b` or `c`"
 std::string eitherOf(const std::vector<std::string>& choices);
 std::string listedOr(const std::vector<std::string>& choices);
@@ -713,6 +716,35 @@ struct ElementLook {
     program::InstructionId position;
     base::Span written;
 };
+// A `mut` list parameter of a copy, by its number among the copy's own (a filler's are the given ones).
+struct ListParameter {
+    std::uint32_t copy;
+    std::uint32_t parameter;
+    auto operator<=>(const ListParameter&) const = default;
+};
+// What a body does to a `mut` list parameter that a window, which keeps its size, can't take (window_calls.cpp).
+enum class SizeChange : std::uint8_t { adds, empties, changesRoom, replaces };
+struct ParameterResized {
+    ListParameter parameter;
+    SizeChange change;
+    base::Span at;
+};
+// The parameter given whole to another function's `mut` one, at that call.
+struct ParameterHanded {
+    ListParameter from;
+    ListParameter to;
+    base::Span at;
+};
+struct WindowGiven {
+    ListParameter to;
+    base::Span argument;
+};
+// Settled once every body is checked, so a call may come before the body, or be inside it, calling itself.
+struct WindowCalls {
+    std::vector<ParameterResized> resized = {};
+    std::vector<ParameterHanded> handed = {};
+    std::vector<WindowGiven> given = {};
+};
 // Two arguments of a call, by their order there, that only the running program can tell apart (methods.cpp).
 struct ApartPair {
     std::size_t first;
@@ -782,6 +814,8 @@ struct Context {
     std::vector<CopyInfo> copies;
     // The copies whose bodies are open, the one being checked last, each paused at a call of the next.
     std::vector<std::uint32_t> openBodies;
+    // Windows given to functions that change them, and what each body does to its lists' sizes (window_calls.cpp).
+    WindowCalls windowCalls = {};
     // Calls of a definition with a copy still open, from one definition (the script: none) to another, already
     // reported: one message for each pair.
     std::vector<ToldRecursion> reportedRecursion;
@@ -1239,7 +1273,7 @@ private:
     std::string nameOfParts(program::Type type, std::span<const std::uint32_t> path) const;
     std::uint32_t lookAt(const Operand& value);
     std::span<const std::uint32_t> pathAt(std::uint32_t start) const;
-    std::expected<std::uint32_t, ErrorCause> listToChange(const Operand& list, base::Span call);
+    std::expected<std::uint32_t, ErrorCause> listToChange(const Operand& list, base::Span call, SizeChange change);
     void replaceListElement(std::uint32_t node, const Operand& target, const ElementPlace& place, Operand value);
     std::optional<program::InstructionId> listForElement(const Operand& target, Operand value);
     std::expected<std::optional<program::InstructionId>, ErrorCause> givenToWaiting(Operand& element,
@@ -1450,6 +1484,10 @@ private:
     bool nameChangingWindow(const Operand& binding, const Operand& value);
     std::optional<ErrorCause> refuseWindowChange(const Operand& target, bool resizes);
     diagnostics::Reported reportWindowReplaced(base::Span span);
+    // window_calls.cpp: windows given to functions that change them.
+    void noteWindowCalls(const FunctionInfo& called, const OrderedArguments& arguments, std::uint32_t made,
+                         base::Span callSpan);
+    void noteSizeChange(const Operand& list, SizeChange change, base::Span at);
     program::InstructionId listLength(const Operand& list);
     Operand listMethodNamed(std::uint32_t node, const Operand& list, base::Span span);
     Operand callListMethod(const Operand& callee, const std::vector<Operand>& arguments, base::Span span);

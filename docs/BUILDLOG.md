@@ -212,3 +212,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - B: a rule in MISTAKES.md: before a row is asked again, search the build log and roadmap since its last answer for a fix already chosen.
 - Left out: watching for "Decision needed: mistake at N" questions, as the Dec 16 answer came through a design question, which it wouldn't have seen.
 - Planted bugs caught: 1 of 1 (a fix no row names passed).
+
+### `windows-to-functions` (Dec 17 2026)
+
+- A window goes to a `mut` list parameter as a list does: lowering needed nothing new, the window already being the list's three numbers with no room.
+- Refused when the function changes its list's size: `append`, `clear`, `reserve`, `shrinkToFit`, or handing it whole to one that does, however deep. Each body records what it does to its `mut` list parameters; the calls giving windows are settled once every body is checked (`settleWindowCalls`), so recursion, `down(xs[1 ..], n - 1)`, and a call above its body both work.
+- A breadth-first walk back from the lines that change a size gives each parameter its nearest reason, so the notes follow the shortest chain of calls; its cost grows with the calls handing a list on, each followed once.
+- Found while testing: a default's filler showed in the notes, "`growBy` gives it to `growBy`"; the notes now pass over fillers, never seen elsewhere either.
+- Replacing the list whole, `xs = [1, 2]`, stays `not-built-yet` for a window, waiting on the open `part = [7, 8, 9]` decision.
+- Left out: a window given inside a function nothing calls, its types left out, isn't refused: that body is checked with no copies, so its calls name none.
+- Planted bugs caught: 7 of 7 (a hand-on never followed, replacing taken as resizing, a filler seen, windows never recorded, a chain's notes reversed, a body's own size change missed, every window's message after the first dropped).

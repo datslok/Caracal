@@ -161,11 +161,12 @@ down(mut xs: List[i64], n: i64) :=
     if n > 0 then
         xs[0] -= 1
         down(xs[1 ..], n - 1)
-scale(mut xs: List[i64], by: i64 = 3) :=
-    for x in mut xs do x *= by
+scale(mut xs: List[i64], times: i64 = 3) :=
+    for x in mut xs do x *= times
 u := [1, 2, 3, 4, 5]
 double(u[0 .. 2])
-double(u[2 .. 1])
+k := 1
+double(u[2 .. k])
 print(u)
 part := mut u[1 ..]
 twice(part)

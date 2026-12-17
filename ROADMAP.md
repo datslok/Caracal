@@ -700,9 +700,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [ ] Decide: `part = [7, 8, 9]` and `u[1 .. 3] = [7, 8, 9]`, a window's elements replaced at once
         - [ ] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`
         - [ ] Windows given to functions: one that grows refused, two windows of a list apart by position
-            - [ ] Given: `double(u[0 .. 2])`; a grower refused, calls deep too, each line named: `windows-to-functions`
-                - [ ] Tests: a window changed by a function, handed on, recursive, a filler; refusals' messages
-                - [ ] The checker: what each body does to a `mut` list's size, settled once all are checked
+            - [x] Given: `double(u[0 .. 2])`; a grower refused, calls deep too, each line named: `windows-to-functions`
+                - [x] Tests: a window changed by a function, handed on, recursive, a filler; refusals' messages
+                - [x] The checker: what each body does to a `mut` list's size, settled once all are checked
             - [ ] Two windows of a list apart by position: while compiling when the ends are written, else while running
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
         - [ ] The random programs write windows
