@@ -108,3 +108,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `step: mut List[f64] -> nothing` allowed (the user's A): a stepper written as a direct call is; the other way, `keep` and `ps = step(ps)`, ran today but is longer.
 - The docs' old-form check read the decision's own example as `x: mut T`: it knew only `keep` could be a function type's own. Its test failed first, then it passed.
 - Research: Swift's `(inout T) -> U` checked (SE-0031); how Mojo writes `mut` inside a `def(...)` type not found.
+
+### `decide-look-fits-mut` (Dec 17 2026)
+
+- A function that only looks fits where `mut` is asked (the user's A), as with `keep`; their reason: `mut` is a permission, not a duty.
