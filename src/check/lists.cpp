@@ -337,7 +337,7 @@ std::string BodyChecker::nameOfParts(Type type, std::span<const std::uint32_t> p
 // can't change size here, told.
 std::expected<std::uint32_t, ErrorCause> BodyChecker::listToChange(const Operand& list, base::Span call,
                                                                    SizeChange change) {
-    if (const std::optional<ErrorCause> told = refuseWindowChange(list, true)) {
+    if (const std::optional<ErrorCause> told = refuseWindowResized(list)) {
         return std::unexpected(*told);
     }
     const std::expected<std::uint32_t, ErrorCause> variable = changeableLocal(list, false);

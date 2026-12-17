@@ -21,6 +21,10 @@ const char* opName(Op op) {
         return "listElement";
     case Op::listWindow:
         return "listWindow";
+    case Op::writeWindow:
+        return "writeWindow";
+    case Op::fillWindow:
+        return "fillWindow";
     case Op::setListElement:
         return "setListElement";
     case Op::lookAtElement:

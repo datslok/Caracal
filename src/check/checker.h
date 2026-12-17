@@ -1486,13 +1486,16 @@ private:
     Operand listElement(const Operand& list, const std::vector<Operand>& inside, base::Position at, base::Span span);
     Operand lastPosition(base::Span span);
     // windows.cpp: windows into a list, `u[1 .. 3]`.
-    Operand window(const Operand& list, const Operand& ends, ElementUse use, base::Position at, base::Span span);
+    Operand window(const Operand& list, const Operand& ends, base::Position at, base::Span span);
     bool isWindowEnds(const std::vector<Operand>& inside) const;
     GivenLook* windowLook(const Operand& value);
     std::optional<Operand> windowChanging(std::uint32_t local, base::Span span);
     bool nameChangingWindow(const Operand& binding, const Operand& value);
-    std::optional<ErrorCause> refuseWindowChange(const Operand& target, bool resizes);
-    diagnostics::Reported reportWindowReplaced(base::Span span);
+    std::optional<ErrorCause> refuseWindowResized(const Operand& target);
+    void writeIntoWindow(std::uint32_t node, const Operand& target, Operand value);
+    void writeListIntoWindow(const Operand& target, Operand value, base::Position at);
+    void fillWindow(const Operand& target, const Operand& value);
+    std::optional<std::int64_t> writtenLength(const Operand& value);
     // window_apart.cpp: two windows of a list given to one call that changes one.
     bool isWindowPair(const Operand& one, const Operand& other);
     std::expected<bool, ErrorCause> windowsMayMeet(const std::string& start, const Operand& one, const Operand& other,

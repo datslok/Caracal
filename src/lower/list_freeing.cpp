@@ -13,15 +13,28 @@ void ListFreeing::free(llvm::IRBuilder<>& builder, llvm::Value* value, Type type
         builder.CreateCall(functionOf(type), {value});
         return;
     }
+    freeBlock(builder, value, type, true);
+}
+
+void ListFreeing::freeEmptied(llvm::IRBuilder<>& builder, llvm::Value* list, Type type) {
+    if (frees) {
+        freeBlock(builder, list, type, false);
+    }
+}
+
+// A list's block if it has room, the lists inside its elements first when `withInside`.
+void ListFreeing::freeBlock(llvm::IRBuilder<>& builder, llvm::Value* list, Type type, bool withInside) {
     llvm::Function* function = builder.GetInsertBlock()->getParent();
-    llvm::Value* room = builder.CreateExtractValue(value, 2);
+    llvm::Value* room = builder.CreateExtractValue(list, 2);
     auto* free = llvm::BasicBlock::Create(module.getContext(), "free", function);
     auto* freed = llvm::BasicBlock::Create(module.getContext(), "freed", function);
     builder.CreateCondBr(builder.CreateICmpEQ(room, builder.getInt64(0)), freed, free);
     builder.SetInsertPoint(free);
-    freeInside(builder, value, type);
+    if (withInside) {
+        freeInside(builder, list, type);
+    }
     const std::uint64_t elementBytes = types.bytes(table.shape(type).element);
-    runtime.freeBlock(builder, builder.CreateExtractValue(value, 0),
+    runtime.freeBlock(builder, builder.CreateExtractValue(list, 0),
                       builder.CreateNUWMul(room, builder.getInt64(elementBytes)));
     builder.CreateBr(freed);
     builder.SetInsertPoint(freed);

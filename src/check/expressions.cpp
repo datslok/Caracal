@@ -1588,7 +1588,7 @@ Operand BodyChecker::index(base::Span closeSpan, ElementUse use) {
             return Operand::broken(reportUnknownStruct(elementType, span), span);
         }
         if (isWindowEnds(inside)) {
-            return window(base, inside.front(), use, opening, span);
+            return window(base, inside.front(), opening, span);
         }
         const Operand element = listElement(base, inside, opening, span);
         noteChangedElement(element);

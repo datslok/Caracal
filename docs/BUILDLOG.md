@@ -239,3 +239,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The run-time check is the windows' own (`checkWindowsApart`), its element side one element long; a list and an element of its type differ in type, so lowering tells them apart with no flag.
 - A look named at an element, `m := mut u[5]`, counts as its position; a loop's look names none and keeps "may be part of".
 - Planted bugs caught: 4 of 4 (an element pair not taken by position, a written element inside let through, a position before the window not seen as apart, an element's block taken as empty while running). A test of a position before the window was added before planting, as none had it.
+
+### `window-writes` (Dec 17 2026)
+
+- `u[1 .. 3] = [7, 8, 9]`, `part = [7, 8, 9]` on a `mut` window and `u[1 .. 3] = 0` built as decided; the overlap, `u[0 .. 2] = u[1 .. 3]`, asked first: the user chose numpy's result, one `memmove`.
+- Which it is goes by the value: a list of the window's type, or `[...]`, is written in; anything else fills. So `grid[0 .. 1] = row` is a fill of rows, refused (`window-fill-copies`) since each place would need its own copy.
+- Found: lifting the `not-built-yet` in `window` also let `u[1 ..], n = [7, 8, 9], 5` through another path, which replaced `u` whole, giving `[7, 8, 9]`. Refused again there, on the roadmap as a step of its own.
+- A change note for large values (`large_values.cpp`) was written, then dropped: no line can read a struct before a window write and use it after, once the one-line form is refused. That step needs it back.
+- A moved list's error was hidden in the message file by the body's other errors, as for any list; given its own file.
+- Planted bugs caught: 8 of 8 after the large-value plant was dropped with its code (the copy's ends swapped, one-way length checks while running and compiling, old rows or the given block not freed, the fill starting at 1, the one-line form let through).

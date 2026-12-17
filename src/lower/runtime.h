@@ -150,6 +150,9 @@ public:
     // "… slice 7 .. 6 is out of range for a list of length 5", the ends widened to i64s and read with their sign.
     void windowOutOfRange(llvm::IRBuilder<>& builder, llvm::Value* start, llvm::Value* end, bool isSigned,
                           llvm::Value* openStart, llvm::Value* openEnd, llvm::Value* length, std::string_view place);
+    // "… the window holds 3 elements, but the list written in has 2", both i64s.
+    void windowLengthMismatch(llvm::IRBuilder<>& builder, llvm::Value* windowLength, llvm::Value* givenLength,
+                              std::string_view place);
     // "… `reserve` takes how many elements, 0 or more, but this is -3", the count an i64.
     void negativeCount(llvm::IRBuilder<>& builder, llvm::Value* count, std::string_view place);
     // "… check failed: low <= high", the struct's condition as written (docs/design/checks.md).
@@ -287,6 +290,7 @@ private:
     llvm::Function* elementError = nullptr;
     llvm::Function* indexError = nullptr;
     llvm::Function* windowError = nullptr;
+    llvm::Function* windowLengthError = nullptr;
     llvm::Function* countError = nullptr;
     llvm::Function* errorTextWriter = nullptr;
     llvm::Function* outputTextWriter = nullptr;

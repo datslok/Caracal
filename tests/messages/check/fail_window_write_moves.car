@@ -1,0 +1,9 @@
+# A list written into a window moves in, as one given to an element does (docs/design/intervals.md). Alone in its file:
+# a body's other errors would hide it.
+u := [1, 2, 3, 4, 5, 6]
+v := [7, 8]
+u[0 .. 1] = v
+# message at 7: used-after-move: `v` was moved to `u[0 .. 1]` on line 5, so it can't be used any more (1)
+# help: to keep both, copy it on line 5: `u[0 .. 1] = v.copy()`
+# fix maybe: 5:14 (0) ".copy()"
+print(v)

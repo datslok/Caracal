@@ -386,7 +386,7 @@ print(t)
 }
 
 // Lists written into a window of rows move in, the rows they overwrite freed; every program runs on a checked heap.
-// One small value fills a window of structs.
+// One small value fills a window of structs; a struct copied out of it before keeps its numbers, at every limit.
 TEST(rowsWrittenIntoAWindowMoveIn) {
     CHECK_EQUAL(outputAtEveryLimit("windowRows", R"(grid := [[1, 2], [3, 4], [5, 6]]
 grid[0 .. 1] = [[7], [8, 9, 10]]
@@ -398,12 +398,17 @@ P := struct
     x: f64
     y: f64
 ps := [P(1, 2), P(3, 4), P(5, 6)]
+p := ps[1]
 ps[1 ..] = P(0, 0)
-print(ps[0].x, ps[1].y, ps[2].x)
+print(ps[0].x, ps[1].y, ps[2].x, p.x)
+q := ps[0]
+ps[.. 0] = [P(9, 9)]
+print(ps[0].x, q.x)
 )"),
                 R"([[7], [8, 9, 10], [5, 6]]
 [[7], [0], []]
-1.0 0.0 0.0
+1.0 0.0 0.0 3.0
+9.0 1.0
 )");
 }
 
