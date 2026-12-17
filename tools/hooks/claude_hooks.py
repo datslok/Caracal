@@ -762,6 +762,72 @@ def check_runs(event):
               f"check Get-Process caracal (CLAUDE.md rule 11).")
 
 
+# A question for the user's design decision opens a reply so (CLAUDE.md, "Docs"); a mistake at 3 is asked alike, but
+# is no design decision.
+DECISION = "Decision needed:"
+MISTAKE_DECISION = "Decision needed: mistake at 3"
+
+
+# The transcript's entries, one JSON object a line; a line that can't be read is skipped.
+def transcript_entries(path):
+    try:
+        lines = Path(path).read_text(encoding="utf-8", errors="replace").splitlines()
+    except OSError:
+        return []
+    entries = []
+    for line in lines:
+        try:
+            entries.append(json.loads(line))
+        except json.JSONDecodeError:
+            continue
+    return entries
+
+
+def message_blocks(entry):
+    content = (entry.get("message") or {}).get("content")
+    return content if isinstance(content, list) else []
+
+
+# The text of Claude's last reply that has any: the event's own copy when Claude Code gives one.
+def last_reply(event, entries):
+    if isinstance(event.get("last_assistant_message"), str):
+        return event["last_assistant_message"]
+    for entry in reversed(entries):
+        if entry.get("type") != "assistant":
+            continue
+        texts = [block.get("text", "") for block in message_blocks(entry) if block.get("type") == "text"]
+        if texts:
+            return "\n".join(texts)
+    return ""
+
+
+# Whether plan-change was loaded this session: called by Claude, or typed by the user as /plan-change.
+def plan_change_loaded(entries):
+    for entry in entries:
+        content = (entry.get("message") or {}).get("content")
+        if entry.get("type") == "user" and isinstance(content, str) and "<command-name>/plan-change" in content:
+            return True
+        for block in message_blocks(entry):
+            if block.get("type") == "tool_use" and block.get("name") == "Skill" and \
+                    (block.get("input") or {}).get("skill") == "plan-change":
+                return True
+    return False
+
+
+# The decisions check (Stop): a design question asked with plan-change never loaded this session keeps the turn going
+# once, so its options are checked first (MISTAKES_FIXED.md: an option worse in every case, offered three times).
+def check_decisions(event):
+    if event.get("stop_hook_active"):
+        return
+    entries = transcript_entries(event.get("transcript_path", ""))
+    reply = last_reply(event, entries)
+    if DECISION not in reply.replace(MISTAKE_DECISION, ""):
+        return
+    if not plan_change_loaded(entries):
+        block("This reply asks a 'Decision needed:' question, but the plan-change skill wasn't loaded this session. "
+              "Load it, check each option has a pro the others lack (leave out any that has none), then ask again.")
+
+
 # The source files a killed plant run left planted: the plant tool's backups, there only while a plant is in.
 def left_plants(root):
     backup = root / plant.BACKUP
@@ -793,7 +859,8 @@ def check_session_start(event):
 
 
 CHECKS = {"commands": check_commands, "build-files": check_build_files, "format": check_format,
-          "changed-format": check_changed_format, "runs": check_runs, "session-start": check_session_start}
+          "changed-format": check_changed_format, "runs": check_runs, "decisions": check_decisions,
+          "session-start": check_session_start}
 
 
 # The hook event Claude Code writes on stdin. utf-8-sig: a PowerShell pipe puts a byte-order mark first.
