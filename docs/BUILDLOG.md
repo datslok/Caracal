@@ -254,3 +254,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The fix approved at 3 for refusals lifted on one way only: every two places changed by one line, `a, b = x, y`, 144 cases from tuples.md's rules (once a line, nothing inside a list replaced beside it, no change through a look that reads or a value with no name).
 - Passed at once: the places so far had no such gap. Windows join the places next, the gap `window-writes` found.
 - Planted bugs caught: 2 of 2 (a place changed twice let through, an element changed beside its list let through).
+
+### `every-use-windows` (Dec 17 2026)
+
+- Three windows join the every-use places, `other[0 .. 1]`, `grid[0][3 .. 4]` and `part := mut other[2 ..]`: 11754 cases, from 7470. Rules added: windows meet by position, never move, never grow; a named look breaks when the list it lies in grows (`row` in `grid`, `part` in `other`), not when the list it looks at does (`seen`).
+- Found: `outer(grid[0][3 .. 4], grow(grid[1]))` refused, "changes `grid[1]` after `grid[0][3 .. 4]` was read". The read-before-change check compared the window itself, which holds no position; it now compares the window's list, as the call check does.
+- The test failed before the fix and passes after; the largest table now takes about 8.7 s, from 6.6.
+- Seen, not fixed: a window kept or put in a tuple says "`other[0 .. 1]` may be `other`, so it can't be moved", wording made for an `if`'s pick.
