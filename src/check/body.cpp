@@ -1169,6 +1169,7 @@ void BodyChecker::assign(std::uint32_t node) {
     }
     const Place place = {.local = *changed, .path = target.placePath};
     if (replacesList) {
+        noteSizeChange(target, SizeChange::replaces, target.span);
         if (const std::optional<GivenList> given = givenList(place, target, std::move(value))) {
             writeTo(place, given->value);
             noteListGiven(place, target.span, given->movedFrom == *changed);

@@ -149,6 +149,44 @@ print(ps[1].x, ps[2].x)
 )");
 }
 
+// A window goes to a function that changes its numbers as a list does (the user's rule, Dec 17 2026): named with `mut`,
+// handed on, given to the function itself, through a default's filler, empty, a row's window.
+TEST(aWindowGoesToAFunctionThatChangesIt) {
+    CHECK_EQUAL(outputAtEveryLimit("windowGiven", R"(double(mut xs: List[i64]) :=
+    for x in mut xs do x *= 2
+twice(mut xs: List[i64]) :=
+    double(xs)
+    double(xs[1 ..])
+down(mut xs: List[i64], n: i64) :=
+    if n > 0 then
+        xs[0] -= 1
+        down(xs[1 ..], n - 1)
+scale(mut xs: List[i64], times: i64 = 3) :=
+    for x in mut xs do x *= times
+u := [1, 2, 3, 4, 5]
+double(u[0 .. 2])
+k := 1
+double(u[2 .. k])
+print(u)
+part := mut u[1 ..]
+twice(part)
+print(u)
+down(u, 3)
+print(u)
+scale(u[3 ..])
+print(u)
+grid := [[1, 2], [3, 4, 5]]
+double(grid[1][1 ..])
+print(grid)
+)"),
+                R"([2, 4, 6, 4, 5]
+[2, 8, 24, 16, 20]
+[1, 7, 23, 16, 20]
+[1, 7, 23, 48, 60]
+[[1, 2], [3, 8, 10]]
+)");
+}
+
 // A change through a window is a change to its list, so the struct holding the list is checked after it.
 TEST(aChangeThroughAWindowRunsItsHoldersCheck) {
     const auto errorsOf = [](const std::string& name, const std::string& change) {

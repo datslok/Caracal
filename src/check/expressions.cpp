@@ -1941,14 +1941,8 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             if (!taken) {
                 note(taken.error());
             } else if (called.parameterMuts[index]) {
-                if (windowLook(argument) != nullptr) {
-                    note(context.reportError(
-                        diagnostics::Kind::notBuiltYet, argument.span,
-                        std::format("giving a window to a function that changes it, as `{}` is, isn't built yet",
-                                    context.textOf(argument.span))));
-                } else if (const std::expected<std::uint32_t, ErrorCause> changed =
-                               changeableLocal(argument, false, name);
-                           !changed) {
+                if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(argument, false, name);
+                    !changed) {
                     note(changed.error());
                 } else if (const std::optional<ErrorCause> told =
                                holdsList(argument) ? refuseGivenInLoop(argument, name) : std::nullopt) {
@@ -2021,6 +2015,9 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     }
     if (isOfUnknownType(*given)) {
         return Operand::broken(reportUnknownStruct(*given, callSpan));
+    }
+    if (made && !broken) {
+        noteWindowCalls(called, arguments, *made, callSpan);
     }
     std::vector<bool> muts;
     std::vector<bool> keeps;

@@ -17,7 +17,10 @@ part.append(60)
 print(part)
 grow(mut xs: List[i64]) := xs.append(0)
 whole := mut u[..]
-# message at 6: not-built-yet: giving a window to a function that changes it, as `whole` is, isn't built yet (5)
+# message at 6: window-cant-resize: `grow` adds to `xs`, but `whole` is a window, which can't change size (5)
+# note at 10:28: `grow` adds to it here (12)
+# help: for a list of its own, copy it: `whole.copy()`
+# fix maybe: 11 (0) ".copy()"
 grow(whole)
 # message at 1: not-built-yet: replacing a window's elements all at once isn't built yet; change them one by one (5)
 whole = [1, 2, 3, 4, 5]

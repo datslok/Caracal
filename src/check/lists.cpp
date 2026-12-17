@@ -335,7 +335,8 @@ std::string BodyChecker::nameOfParts(Type type, std::span<const std::uint32_t> p
 
 // The local to change a list by, a variable's own or a look at a list inside one, `grid[0].append(1)`; or why it
 // can't change size here, told.
-std::expected<std::uint32_t, ErrorCause> BodyChecker::listToChange(const Operand& list, base::Span call) {
+std::expected<std::uint32_t, ErrorCause> BodyChecker::listToChange(const Operand& list, base::Span call,
+                                                                   SizeChange change) {
     if (const std::optional<ErrorCause> told = refuseWindowChange(list, true)) {
         return std::unexpected(*told);
     }
@@ -346,6 +347,7 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::listToChange(const Operand
     if (const std::expected<void, ErrorCause> fine = refuseIfLooped(placeOfList(list).value(), call); !fine) {
         return std::unexpected(fine.error());
     }
+    noteSizeChange(list, change, call);
     return list.kind == OperandKind::local ? *variable : lookAt(list);
 }
 
@@ -548,7 +550,7 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
     }
     const Operand& list = callee.writtenParts.front();
     Operand value = arguments.front();
-    const std::expected<std::uint32_t, ErrorCause> local = listToChange(list, span);
+    const std::expected<std::uint32_t, ErrorCause> local = listToChange(list, span, SizeChange::adds);
     if (!local) {
         return Operand::broken(local.error());
     }
@@ -595,7 +597,8 @@ Operand BodyChecker::callReserve(const Operand& callee, const std::vector<Operan
     if (const std::expected<void, ErrorCause> fine = unnamedArguments("reserve", callee, arguments, 1); !fine) {
         return Operand::broken(fine.error());
     }
-    const std::expected<std::uint32_t, ErrorCause> local = listToChange(callee.writtenParts.front(), span);
+    const std::expected<std::uint32_t, ErrorCause> local =
+        listToChange(callee.writtenParts.front(), span, SizeChange::changesRoom);
     if (!local) {
         return Operand::broken(local.error());
     }
@@ -637,7 +640,8 @@ Operand BodyChecker::callRoomMethod(const Operand& callee, const std::vector<Ope
     if (const std::expected<void, ErrorCause> fine = unnamedArguments(nameOf(method), callee, arguments, 0); !fine) {
         return Operand::broken(fine.error());
     }
-    const std::expected<std::uint32_t, ErrorCause> local = listToChange(callee.writtenParts.front(), span);
+    const std::expected<std::uint32_t, ErrorCause> local = listToChange(
+        callee.writtenParts.front(), span, method == ListMethod::clear ? SizeChange::empties : SizeChange::changesRoom);
     if (!local) {
         return Operand::broken(local.error());
     }
