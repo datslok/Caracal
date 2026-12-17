@@ -87,3 +87,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `driver::ProgramStart::onWait` tells each wait; the tests record it in `step.txt`, which the run reads for a `TIMED OUT` line.
 - `commandInterpreter()` moved to `tests/process_helpers.h` for `misbehavingWait`.
 - Planted bugs caught: 6 of 6.
+
+### `warm-up-caracal` (Dec 17 2026)
+
+- The first suite run after `stall-record`'s rebuild timed out 8 tests, all "waiting for: caracal.exe to end", started within 1.5 s. A copy of `caracal.exe` with 64 bytes appended, so never seen, run 8 at once: 3.84 s the first time, 0.02 s the next, three times out of three.
+- `tests.exe` now runs registered set-ups before its helpers; the one there runs `caracal.exe --version`.
+- Checked the real way: 64 bytes appended to the release `caracal.exe`, then the whole suite: 1222 tests, none timed out.
+- Planted bugs caught: 1 of 1.

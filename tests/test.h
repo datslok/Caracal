@@ -35,6 +35,15 @@ struct Registrar {
     Registrar(const Test& test);
 };
 
+// Run once by the run, before it starts its helpers, which inherit what one sets in the environment
+// (docs/architecture/test-runner.md). A global SetUp registers one, as Registrar does a test.
+using SetUpFunction = void (*)();
+std::vector<SetUpFunction>& allSetUps();
+
+struct SetUp {
+    SetUp(SetUpFunction function);
+};
+
 // Thrown by a failed REQUIRE to stop the current test; the runner catches it and goes on to the next.
 struct RequireFailed {};
 

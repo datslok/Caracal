@@ -57,6 +57,15 @@ Registrar::Registrar(const Test& test) {
     allTests().push_back(test);
 }
 
+std::vector<SetUpFunction>& allSetUps() {
+    static std::vector<SetUpFunction> setUps;
+    return setUps;
+}
+
+SetUp::SetUp(SetUpFunction function) {
+    allSetUps().push_back(function);
+}
+
 void recordFailure(std::string_view file, int line, std::string_view message) {
     if (currentOutcome == nullptr) {
         throw std::logic_error("a check ran outside a test");
@@ -191,6 +200,9 @@ int runTests(const Options& options, const std::vector<std::string_view>& wanted
     }
     test::ConsoleProgress progress;
     const auto runStart = std::chrono::steady_clock::now();
+    for (const test::SetUpFunction setUp : test::allSetUps()) {
+        setUp();
+    }
     // Never destroyed, so it still watches while the program exits, past main's end.
     auto* watchdog = new test::Watchdog(std::chrono::seconds(options.timeoutSeconds + secondsPastATestsLimit),
                                         [](std::string_view last) { endHungRun(last); });
