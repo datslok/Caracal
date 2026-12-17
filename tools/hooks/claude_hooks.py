@@ -312,6 +312,9 @@ def discards_work(command):
     if command.program != "git" or len(command.words) < 2:
         return False
     action = command.words[1]
+    # `git stash list` and `git stash show` only read.
+    if action == "stash" and len(command.words) > 2 and command.words[2] in ("list", "show"):
+        return False
     return (action in ("restore", "stash", "clean") or (action == "checkout" and "--" in command.words) or
             (action == "reset" and "--hard" in command.words))
 
