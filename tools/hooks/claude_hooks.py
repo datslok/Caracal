@@ -86,9 +86,12 @@ CARACAL_PROGRAM = "caracal.exe"
 SUITE_SCRIPT = "visible_tests.ps1"
 
 # A call a PreToolUse hook refused leaves its reason here, under the project's root, for this long: a step sent beside
-# it in the same message comes seconds later (the user's choice A, Dec 17 2026; docs/MISTAKES_FIXED.md).
+# it in the same message comes seconds later (the user's choice A, Dec 17 2026; docs/MISTAKES_FIXED.md). A step held
+# back marks it again for a short while, so a step sent beside that one is held too, while a resend after a look runs
+# (the user's choice D): calls sent together ran 0.14 s apart, measured Dec 17 2026.
 REFUSED_MARK = "build/hook-refused.txt"
 REFUSED_MARK_SECONDS = 600
+HELD_MARK_SECONDS = 5
 
 # Programs that start another program in the background, named as one of their words.
 STARTERS = {"start-process", "saps", "start"}
@@ -232,33 +235,39 @@ def project_root():
     return Path(os.environ.get("CLAUDE_PROJECT_DIR") or REPO_ROOT)
 
 
-# Blocks a call before it runs, and leaves the reason for the step that may have been sent beside it.
-def refuse(reason):
+# The mark's first line says what left it, "refused" or "held"; the rest is the refusal's reason.
+def leave_mark(kind, reason):
     mark = project_root() / REFUSED_MARK
     try:
         mark.parent.mkdir(parents=True, exist_ok=True)
-        mark.write_text(reason, encoding="utf-8")
+        mark.write_text(f"{kind}\n{reason}", encoding="utf-8")
     except OSError:
         pass
+
+
+# Blocks a call before it runs, and leaves the reason for the step that may have been sent beside it.
+def refuse(reason):
+    leave_mark("refused", reason)
     block(reason)
 
 
-# Why a step must wait, or None: a call a hook refused shortly before, whose reason is used up by telling it.
+# Why a step must wait, or None: a call a hook refused shortly before, or a step held back just before, sent beside it.
 def refused_before(command_line):
     if not holds_back(command_line):
         return None
     mark = project_root() / REFUSED_MARK
     try:
-        recent = time.time() - mark.stat().st_mtime <= REFUSED_MARK_SECONDS
-        reason = mark.read_text(encoding="utf-8").strip()
-        mark.unlink()
+        age = time.time() - mark.stat().st_mtime
+        kind, _, reason = mark.read_text(encoding="utf-8").partition("\n")
     except OSError:
         return None
-    if not recent:
+    if age > (HELD_MARK_SECONDS if kind == "held" else REFUSED_MARK_SECONDS):
+        mark.unlink(missing_ok=True)
         return None
+    leave_mark("held", reason)
+    first = reason.strip().splitlines()[0] if reason.strip() else "(no reason given)"
     return ("A call a hook refused shortly before this one may be one this step needs, so it is held back once. "
-            f"The refusal was: {reason.splitlines()[0] if reason else '(no reason given)'} Look at what it changed, "
-            "then send this again.")
+            f"The refusal was: {first} Look at what it changed, then send this again.")
 
 
 # Why a command line must not run, or None: a heredoc whose body holds a backslash. The Bash tool turns \n in a
