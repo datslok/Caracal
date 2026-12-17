@@ -138,6 +138,14 @@ The same type slices arrays in Rust (`&v[1..3]`, *(unconfirmed)*), Swift (any `R
 - **Mojo allows it, the origin written:** "you **must** provide an origin specifier for a ref return value", as `-> ref[self] String` or `-> ref[a, b] String`; `ref name = list[2]` then `name += "?"` changes the list ([lifetimes](https://mojolang.org/docs/manual/values/lifetimes)).
 - **Hylo** yields `inout` from subscripts instead of returning ([COMPARE_SWIFT_RUST.md](COMPARE_SWIFT_RUST.md)); **Swift** adds `MutableSpan` (SE-0467).
 
+**A window given to a function that grows its input (Dec 17 2026):** what a window is made of, and who may append.
+
+- **Rust:** a slice reference stores its length beside the pointer, "twice the size of pointers to Sized types" ([slice](https://doc.rust-lang.org/std/primitive.slice.html)); a `Vec` adds its capacity. `push` is `Vec`'s, so `&mut [T]` (change elements) and `&mut Vec<T>` (may grow) are two parameter types *(the split inferred from the docs, not run)*.
+- **Zig:** a slice is a pointer and a length, `[]T` or `[]const T`, copied without its elements ([zig.guide](https://zig.guide/language-basics/slices)); growing is `std.ArrayList`'s *(from memory)*.
+- **Mojo:** `Span` is "a non-owning view of contiguous data", a pointer and a length, with its mutability and origin in its type ([Span](https://docs.modular.com/mojo/std/memory/span/Span)); `List` grows.
+- **Go, one type for both:** a slice is pointer, length and capacity; `append` writes into the shared array while there is capacity, so appending to `u[0:2]` overwrites `u[2]`, seen by every other slice; the fix is the full slice expression `u[0:2:2]`, capacity cut so append must copy ([Go blog](https://go.dev/blog/slices-intro), [osinet](https://osinet.fr/go/en/articles/understanding-slices/)).
+- **Caracal today:** a list is where, how many and room ([lists.md](../design/lists.md)); a look given back is already the three numbers with room 0, freeing nothing ([returned-lists](../architecture/returned-lists.md)). A window fits the same form: its start, its length, room 0. A call with a `mut` list counts as a change of size whatever the function does ([lists](../architecture/lists.md)), so `addTo(u[0 .. 2], u[3 .. 5])` needs the checker to know which functions only change elements.
+
 ## What it means for Caracal
 
 - **Normalise when made** (Kotlin, Julia): store `first` and `last` as the elements truly reached, so `0 <..< 10` is 1 to 9 and `0 .. 10 by 3` ends at 9. Then `in`, equality, printing and length need no flags, and Groovy's lost-flag bugs can't happen: the open ends are gone once the range exists.
