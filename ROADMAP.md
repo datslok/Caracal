@@ -722,6 +722,8 @@ The top open step is the next one; a change of order is made here first (the use
         - [ ] every_use_test: places as targets, `a, b = x, y`, and windows among the places (a fix approved at 3)
             - [x] Every two places changed on one line, `a, b = x, y`: `every-use-targets`
             - [ ] Windows among the places: `other[0 .. 1]`, a row's window, a named `mut` one
+                - [x] The places added; one case refused wrongly, `outer(grid[0][3 .. 4], grow(grid[1]))`
+                - [ ] A window read before a change on its line compared by the list it lies in, as in a call
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)

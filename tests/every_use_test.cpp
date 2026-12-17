@@ -12,10 +12,10 @@
 
 /*
  * Every two uses of a list on one line (docs/architecture/testing.md): each pair of places, a variable, a field, an
- * element, a look at one or a part of a value with no name, used in every kind of line, is either refused with a
- * message or gives the right answer.
- * What is right comes from the rules below, written from docs/design/parameters.md and memory.md, not from the
- * compiler.
+ * element, a window, a look at one or a part of a value with no name, used in every kind of line, is either refused
+ * with a message or gives the right answer.
+ * What is right comes from the rules below, written from docs/design/parameters.md, memory.md and intervals.md, not
+ * from the compiler.
  */
 namespace {
 
@@ -41,6 +41,8 @@ struct Place {
     bool isLook = false;
     // The size of a part of a value with no name, made anew each time it is written.
     std::optional<int> madeSize = std::nullopt;
+    // A window's first and last positions: it never changes size (intervals.md).
+    std::optional<std::pair<int, int>> window = std::nullopt;
 };
 
 const std::vector<Place> places = {
@@ -82,6 +84,27 @@ const std::vector<Place> places = {
      .mayMove = false,
      .mayChange = false,
      .madeSize = 7},
+    // Windows: each part of its list, so never moved, and never grown by the functions here, which all append.
+    {.code = "other[0 .. 1]",
+     .sort = Sort::list,
+     .path = {"other", "0 .. 1"},
+     .mayMove = false,
+     .mayChange = false,
+     .window = std::pair{0, 1}},
+    {.code = "grid[0][3 .. 4]",
+     .sort = Sort::list,
+     .path = {"grid", "0", "3 .. 4"},
+     .mayMove = false,
+     .mayChange = false,
+     .window = std::pair{3, 4}},
+    {.code = "part",
+     .sort = Sort::list,
+     .path = {"other", "2 .."},
+     .named = "part := mut other[2 ..]",
+     .mayMove = false,
+     .mayChange = false,
+     .isLook = true,
+     .window = std::pair{2, 2}},
 };
 
 // Whether `whole` is the place or holds it.
@@ -89,8 +112,29 @@ bool holds(const Place& whole, const Place& part) {
     return whole.path.size() <= part.path.size() && std::equal(whole.path.begin(), whole.path.end(), part.path.begin());
 }
 
+// Two windows of one list meet when they share a position (intervals.md).
+bool windowsMeet(const Place& a, const Place& b) {
+    return a.window && b.window && std::equal(a.path.begin(), a.path.end() - 1, b.path.begin(), b.path.end() - 1) &&
+           a.window->first <= b.window->second && b.window->first <= a.window->second;
+}
+
 bool overlap(const Place& a, const Place& b) {
-    return !a.madeSize && (holds(a, b) || holds(b, a));
+    return !a.madeSize && (holds(a, b) || holds(b, a) || windowsMeet(a, b));
+}
+
+// The path of the list a change of `place` grows: a ship's points, a grid itself, or the list.
+std::vector<std::string> grownBy(const Place& place) {
+    if (place.sort == Sort::ship) {
+        return {place.path.front(), "points"};
+    }
+    return place.path;
+}
+
+// A named look stops being usable when the list it lies in grows: `row` in `grid`, `part` in `other` (memory.md). A
+// look at the grown list itself, `seen` at `ship.points`, still is.
+bool brokenBy(const Place& look, const Place& changed) {
+    const std::vector<std::string> grown = grownBy(changed);
+    return look.isLook && grown.size() < look.path.size() && std::equal(grown.begin(), grown.end(), look.path.begin());
 }
 
 bool allowed(const Place& place, Use use) {
@@ -107,6 +151,9 @@ struct Sizes {
     int of(const Place& place) const {
         if (place.madeSize) {
             return *place.madeSize;
+        }
+        if (place.window) {
+            return place.window->second - place.window->first + 1;
         }
         switch (place.sort) {
         case Sort::ship:
@@ -454,7 +501,7 @@ bool mayFollowUsed(const Place& a, Use first, const Place& b, Use second) {
     if (second == Use::look || !overlap(a, b)) {
         return true;
     }
-    return second == Use::change && !(b.sort == Sort::grid && a.isLook);
+    return second == Use::change && !brokenBy(a, b);
 }
 
 // An interface's method, called on one struct that keeps what it is handed and one that only looks.
@@ -596,6 +643,7 @@ TEST(everyTwoPlacesPutIntoOneValue) {
 
 // `a, b = x, y` with the places on the left (tuples.md): each changes at most once a line, so two that hold one another
 // are refused, and a look only reading or a part of a value with no name can't change; else each gets its new value.
+// A window written beside another change isn't built yet (ROADMAP), so refused as `mayChange` says.
 TEST(everyTwoPlacesChangedOnOneLine) {
     std::vector<Case> cases;
     forEachPair([&](const Place& a, const Place& b) {
