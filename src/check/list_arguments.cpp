@@ -245,6 +245,17 @@ std::expected<std::vector<ApartPair>, ErrorCause> BodyChecker::listsLookedAtApar
                             context.inputName(called, change.parameter), context.inputName(called, list.parameter));
             const std::vector<diagnostics::Help> help = {
                 copyOfLookedAt("to look at it as it is before the call, copy it", *list.argument)};
+            if (isWindowPair(*change.argument, *list.argument)) {
+                const auto meet = windowsMayMeet(start, *change.argument, *list.argument, help);
+                if (!meet) {
+                    return std::unexpected(meet.error());
+                }
+                if (*meet) {
+                    const auto [first, second] = std::minmax(list.at, change.at);
+                    mayMeet.push_back({.first = first, .second = second, .start = start, .isWindows = true});
+                }
+                continue;
+            }
             const bool isSame = change.argument->type == list.argument->type;
             const auto isIn = listAndPartMayMeet(start, *list.argument, *change.argument, help);
             const auto holds =

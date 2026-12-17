@@ -397,6 +397,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::checkApart:
         checkApart(instruction);
         return nullptr;
+    case Op::checkWindowsApart:
+        checkWindowsApart(instruction);
+        return nullptr;
     case Op::swapPlaces:
         swapPlaces(instruction);
         return nullptr;
@@ -540,6 +543,27 @@ void BodyLowerer::checkApart(const program::Instruction& instruction) {
     } else {
         parts.runtime.samePlace(builder, check.before, place(instruction.at));
     }
+    enter(fine);
+}
+
+// Two lists' elements meet if each block starts before the other ends; an empty block, its start its end, meets none.
+void BodyLowerer::checkWindowsApart(const program::Instruction& instruction) {
+    const auto block = [&](std::uint32_t value) {
+        llvm::Value* list = valueOf(value);
+        const Type element = parts.program.types.shape(typeOfValue(value)).element;
+        llvm::Value* start = builder.CreateExtractValue(list, 0);
+        llvm::Value* end =
+            builder.CreateInBoundsGEP(parts.types.inMemory(element), start, builder.CreateExtractValue(list, 1));
+        return std::pair{start, end};
+    };
+    const auto [leftStart, leftEnd] = block(instruction.first);
+    const auto [rightStart, rightEnd] = block(instruction.second);
+    llvm::Value* bothHoldSome =
+        builder.CreateAnd(builder.CreateICmpULT(leftStart, leftEnd), builder.CreateICmpULT(rightStart, rightEnd));
+    llvm::Value* crossing =
+        builder.CreateAnd(builder.CreateICmpULT(leftStart, rightEnd), builder.CreateICmpULT(rightStart, leftEnd));
+    llvm::BasicBlock* fine = startFailure(builder.CreateAnd(bothHoldSome, crossing));
+    parts.runtime.samePlace(builder, parts.program.apartChecks[instruction.third].before, place(instruction.at));
     enter(fine);
 }
 

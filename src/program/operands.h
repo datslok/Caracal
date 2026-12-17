@@ -86,6 +86,7 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::listElement:
     case Op::listWindow:
     case Op::swapPlaces:
+    case Op::checkWindowsApart:
         visit(instruction.first);
         visit(instruction.second);
         return;

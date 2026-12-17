@@ -23,10 +23,10 @@ addTo(u[3 .. 5], u)
 # message at 22: mut-overlap: `swapParts` changes both `xs` and `ys`, but here `u[1 .. 2]` and `u[2 .. 4]` both hold `u[2]` (9)
 swapParts(u[1 .. 2], u[2 .. 4])
 # Ends left out of the shared part are as maths has them.
-# message at 24: mut-overlap: `swapParts` changes both `xs` and `ys`, but here `u[0 ..< 3]` and `u[1 <.. 4]` both hold `u[2]` (10)
+# message at 23: mut-overlap: `swapParts` changes both `xs` and `ys`, but here `u[0 ..< 3]` and `u[1 <.. 4]` both hold `u[2]` (10)
 swapParts(u[0 ..< 3], u[1 <.. 4])
 # A window beside its whole list is refused whatever its ends.
 k := 2
-# message at 14: mut-overlap: `swapParts` changes both `xs` and `ys`, but here `u[k ..]` is part of `u` (6)
+# message at 14: mut-overlap: `swapParts` changes both `xs` and `ys`, but here `u[k ..]` is part of `u` (7)
 swapParts(u, u[k ..])
 print(u)

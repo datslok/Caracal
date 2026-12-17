@@ -38,6 +38,7 @@ add_library(check STATIC
     waiting_structs.cpp
     windows.cpp
     window_calls.cpp
+    window_apart.cpp
     list_arguments.cpp
     struct_blanks.cpp
     structs.cpp

@@ -42,6 +42,7 @@ Operand BodyChecker::window(const Operand& list, const Operand& ends, ElementUse
     GivenLook& windowed = givenLooks.at(look.id);
     windowed.isWindow = true;
     windowed.list = list;
+    windowed.ends = interval;
     lookedParts.at(look.id).holder = changeableHolder(list);
     return look;
 }

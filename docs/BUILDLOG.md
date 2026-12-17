@@ -222,3 +222,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Replacing the list whole, `xs = [1, 2]`, stays `not-built-yet` for a window, waiting on the open `part = [7, 8, 9]` decision.
 - Left out: a window given inside a function nothing calls, its types left out, isn't refused: that body is checked with no copies, so its calls name none.
 - Planted bugs caught: 7 of 7 (a hand-on never followed, replacing taken as resizing, a filler seen, windows never recorded, a chain's notes reversed, a body's own size change missed, every window's message after the first dropped).
+
+### `windows-apart` (Dec 17 2026)
+
+- Two windows of one list in a call that changes one, `addTo(u[0 .. 2], u[3 .. 5])`, are compared by position, as the rule of Dec 17 says; before, every such pair was refused, "`u[3 .. 5]` may be `u[0 .. 2]`", the window being a look given back with no place of its own.
+- Found while testing: two `mut` windows, `swapParts(u[0 .. 3], u[2 .. 5])`, went through unchecked: their run-time check compared where the two looks were kept, never the same. Now compared as any window pair.
+- Written ends, `noStart` as 0 and a `<` counted in, decide while compiling; `last`, a variable or an interval held in one waits for the run, two comparisons of where each window's elements lie (`checkWindowsApart`). An empty window holds nothing, so it never stops a call.
+- A window beside its whole list is refused whatever its ends, "`u[3 .. 5]` is part of `u`", replacing "may be `u`".
+- A window of a window lies at a position of its list the line doesn't show, so it always waits for the run.
+- Left for a step of its own: an element beside a window of its list, `both(u[0 .. 2], u[4])`, is still refused as "may be part of"; windows aren't yet among the places in tests/every_use_test.cpp.
+- Planted bugs caught: 6 of 6 (an empty window meeting, windows never meeting while running, written ends never apart, a `<` not counted, a window beside its whole list let through, two `mut` windows not compared); one plant first crashed the checker on its own, rewritten.

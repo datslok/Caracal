@@ -753,6 +753,13 @@ struct ApartPair {
     std::string start;
     // The second may lie in the list the first is, through lists of its own.
     bool isPart = false;
+    // One at least is a window: compared by where their elements lie, not where the lists do.
+    bool isWindows = false;
+};
+// A window's first and last positions, where the line writes them as numbers.
+struct WrittenWindowEnds {
+    std::optional<std::int64_t> first = std::nullopt;
+    std::optional<std::int64_t> last = std::nullopt;
 };
 // Whether two values, or two places, are one.
 enum class Meeting : std::uint8_t { never, always, maybe };
@@ -1191,6 +1198,8 @@ private:
         bool isWindow = false;
         // A window's list as written, and whether the window may change it: unnamed in a change, or named with `mut`.
         Operand list = {};
+        // A window's interval, its ends.
+        program::InstructionId ends = {};
         bool changes = false;
     };
     // What a list about to be returned may be: an input or a part of one, and the function's own or a part of it, in no
@@ -1484,6 +1493,12 @@ private:
     bool nameChangingWindow(const Operand& binding, const Operand& value);
     std::optional<ErrorCause> refuseWindowChange(const Operand& target, bool resizes);
     diagnostics::Reported reportWindowReplaced(base::Span span);
+    // window_apart.cpp: two windows of a list given to one call that changes one.
+    bool isWindowPair(const Operand& one, const Operand& other);
+    std::expected<bool, ErrorCause> windowsMayMeet(const std::string& start, const Operand& one, const Operand& other,
+                                                   std::vector<diagnostics::Help> help);
+    WrittenWindowEnds writtenEndsOf(const GivenLook& window);
+    void checkWindowsApart(const ApartPair& pair, const std::vector<Operand>& passed);
     // window_calls.cpp: windows given to functions that change them.
     void noteWindowCalls(const FunctionInfo& called, const OrderedArguments& arguments, std::uint32_t made,
                          base::Span callSpan);
