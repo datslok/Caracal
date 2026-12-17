@@ -558,7 +558,7 @@ The top open step is the next one; a change of order is made here first (the use
                     - [x] The random programs make them
         - [x] Decided: `f(a, grow(a))` is an error for a big `a`, as `f` reads it first (parameters.md): `list-parameters`
         - [x] Decided: a list may be moved out of a `mut` parameter that gets a new one (parameters.md): `list-parameters`
-    - [ ] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)
+    - [x] A list returned from a function, `makeRow(n)`; `keep` on a parameter (memory.md, parameters.md)
         - [x] Decided: a function may give back a big input, as a look (returned-lists.md): `returned-lists`
         - [x] Decided: a written return type says when it is a look, `-> look List[f64]` (returned-lists.md)
         - [x] A new list given back, `makeRow(n)`, by functions, methods and operators; freed by the caller
@@ -595,7 +595,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] The random programs write it: `random-written-looks`
                 - [x] Test: some first lines say `look`, others not; an interface and function types ask for it
                 - [x] Functions, the ship's method, an interface and function types written so; the bugs planted
-        - [ ] `keep` on a parameter, stored or given back (parameters.md)
+        - [x] `keep` on a parameter, stored or given back (parameters.md)
             - [x] Decided: a kept parameter may change inside, with no `mut` (parameters.md)
             - [x] Stored: the word read, a variable moved in, a new value handed over: `keep-stored`
                 - [x] Tests: the runs, on the checked heap; the mistakes to tell
