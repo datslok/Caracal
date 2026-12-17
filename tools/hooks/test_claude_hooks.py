@@ -837,7 +837,7 @@ class UndecidedMistakesAtStart(unittest.TestCase):
 
     def test_none_undecided_says_nothing(self):
         root = self.project("| Mistake | Count | Last | Fix |\n|---|---|---|---|\n"
-                            "| Stray cat | 3 | Dec 9 2026 | the user approved: a hook |\n")
+                            "| Stray cat | 3 | Dec 9 2026 | at 3 the user approved: a hook |\n")
         result = run_hook("session-start", {}, root)
         self.assertEqual((result.returncode, result.stdout), (0, ""), result.stderr)
 

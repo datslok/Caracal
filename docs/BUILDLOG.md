@@ -164,3 +164,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The first `refuseWindowChange` refused replacing any target that wasn't a plain variable, `ship.points = ...` too; six message files caught it.
 - Left `not-built-yet`: `part = [...]` and `u[1 .. 3] = [...]`, a window given to a function that changes it (the next substep), and one an `if` picked: tried by hand, it said "only looks" with a fix writing `mut mut`, as an `if`'s picked places know no window.
 - Planted bugs caught: 7 of 7.
+
+### `mistakes-ask-again` (Dec 17 2026)
+
+- The user asked why a row stood at 4 after its fix at 3: the session-start check let any "the user approved" end a row's question, so a fix stopping only some cases silenced it for good. Six rows had grown past such a fix, one to 11.
+- The user's rule: an answer holds for the count it was given at. The check reads each answer's count, "at 4 the user approved" or "the user approved at 4", and shows a row whose count is past the highest; "chose" counts as an answer. One answer written with no count was found approved at 4 in the history and given it.
+- The decisions hook takes "Decision needed: mistake at N" at any count as no design question.
+- Seven rows wait now, each to be asked on its own.
