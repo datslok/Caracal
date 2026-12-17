@@ -28,7 +28,7 @@ class OnlyDocsTest(unittest.TestCase):
 
 
 # Each test gets a repo of its own: one commit on main, then a branch.
-class ChangedFilesTest(unittest.TestCase):
+class RepoTest(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
@@ -51,6 +51,8 @@ class ChangedFilesTest(unittest.TestCase):
         self.git("add", "-A")
         self.git("commit", "-q", "-m", "change")
 
+
+class ChangedFilesTest(RepoTest):
     def test_every_commit_of_the_branch_counts(self):
         self.write("code.cpp", "two")
         self.commit()
@@ -87,6 +89,41 @@ class ChangedFilesTest(unittest.TestCase):
     def test_outside_a_repo_nothing_is_known(self):
         with tempfile.TemporaryDirectory() as folder:
             self.assertEqual(docs_only.changed_files(Path(folder)), [])
+
+
+# A repo whose main is pushed to a bare one standing for GitHub (the user's choice, Dec 17 2026).
+class NothingNewTest(RepoTest):
+    def setUp(self):
+        super().setUp()
+        hub = tempfile.TemporaryDirectory()
+        self.addCleanup(hub.cleanup)
+        subprocess.run(["git", "init", "-q", "--bare", hub.name], check=True, capture_output=True, timeout=30)
+        self.git("checkout", "-q", "main")
+        self.git("remote", "add", "origin", hub.name)
+        self.git("push", "-q", "origin", "main")
+
+    def test_main_level_with_github_and_unchanged_has_nothing_new(self):
+        self.assertTrue(docs_only.nothing_new(self.root))
+
+    def test_a_change_not_committed_is_new(self):
+        self.write("README.md", "two")
+        self.assertFalse(docs_only.nothing_new(self.root))
+        self.git("checkout", "-q", "README.md")
+        self.write("added.cpp", "new")
+        self.assertFalse(docs_only.nothing_new(self.root))
+
+    def test_a_commit_not_pushed_is_new(self):
+        self.write("README.md", "two")
+        self.commit()
+        self.assertFalse(docs_only.nothing_new(self.root))
+
+    def test_another_branch_is_new_even_when_level(self):
+        self.git("checkout", "-q", "feature")
+        self.assertFalse(docs_only.nothing_new(self.root))
+
+    def test_without_github_nothing_is_known(self):
+        self.git("remote", "remove", "origin")
+        self.assertFalse(docs_only.nothing_new(self.root))
 
 
 if __name__ == "__main__":

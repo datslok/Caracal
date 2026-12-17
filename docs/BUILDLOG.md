@@ -150,3 +150,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `--no-bar` turns it off; the three now start through one helper, `runNestedTests`, which always passes it, so their copied starting code went too.
 - The first test passed before the change: an unknown `--no-bar` was quietly taken as a test-name filter. So `tests.exe` now refuses any `--` word it doesn't know, which the test can see, and which also catches a misspelt `--timout`.
 - Whether the bar is drawn can't be seen by a test (the window's own screen); the plants check the option reaches the nested run and is taken. Planted bugs caught: 3 of 3.
+
+### `suite-nothing-new` (Dec 17 2026)
+
+- A mistake at 6, the user's choice A: the suite, sent beside a branch-and-commit a hook refused, ran whole on a clean `main`. `visible_tests.ps1` now asks `docs_only.py --nothing-new` first: on `main`, nothing uncommitted, `HEAD` as `origin/main`, it says so and exits 1; `-Anyway` runs it.
+- Beside `docs_only.py`, which already decides from git what the suite needs; anything git can't tell counts as something new, so the guard never stops a run it should allow.
+- Tested on a throwaway repo pushed to a bare one standing for GitHub; planted bugs caught: 3 of 3.

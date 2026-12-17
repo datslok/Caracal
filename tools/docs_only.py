@@ -1,5 +1,6 @@
 """Tells tools/visible_tests.ps1 whether a branch changed only docs, so the docs check is enough (the user's choice,
-Dec 12 2026; docs/architecture/testing.md): python -I tools/docs_only.py, exit code 0 when it did.
+Dec 12 2026; docs/architecture/testing.md): python -I tools/docs_only.py, exit code 0 when it did. With --nothing-new,
+whether there is anything to test at all.
 
 Anything unclear counts as needing the whole suite.
 """
@@ -44,5 +45,20 @@ def only_docs(paths):
     return bool(paths) and all(path.endswith(".md") and not path.startswith(TESTED_DOCS) for path in paths)
 
 
+# On main, nothing changed, nothing new to push: a run tests what GitHub already holds, mostly a run sent beside a
+# commit that was refused (the user's choice, Dec 17 2026, a mistake at 6). False whenever it can't be told.
+def nothing_new(root):
+    branch = git_output(root, "branch", "--show-current")
+    status = git_output(root, "status", "--porcelain")
+    here = git_output(root, "rev-parse", "HEAD")
+    pushed = git_output(root, "rev-parse", f"origin/{MAIN_BRANCH}")
+    if None in (branch, status, here, pushed):
+        return False
+    return branch.strip() == MAIN_BRANCH and status == "" and here == pushed
+
+
+# No argument: exit code 0 when the branch changed only docs. --nothing-new: 0 when there is nothing new to test.
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--nothing-new"]:
+        sys.exit(0 if nothing_new(Path.cwd()) else 1)
     sys.exit(0 if only_docs(changed_files(Path.cwd())) else 1)
