@@ -681,6 +681,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Decided: given `mut u`, a part given back may be changed, `middle(u)[0] = 99` (returned-lists.md): `decide-returned-windows`
         - [x] Decided: the first line says `-> mut List[i64]`, as `-> look` (returned-lists.md): `decide-mut-return`
         - [x] Decided: a window can't go to a function that grows it, told from its body (intervals.md): `decide-growing-windows`
+        - [x] Decided: a named window changes its list only with `mut`, `part := mut u[1 .. 3]` (memory.md): `decide-mut-windows`
         - [ ] Decide when built: a function value or interface given a window, with no body to read
         - [x] Reading a window: `u[1 .. 3]`, `u[2 ..]`, `u[.. 1]`, `last`; printed, looped, `len`; its ends checked: `read-windows`
             - [x] Tests: read, empty, outside its list, a whole-number end, the list kept its size meanwhile
