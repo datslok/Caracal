@@ -131,3 +131,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The decision left an empty slice's earliest end open: built as -1, so `u[0 .. n - 1]` works at `n = 0` and `u[0 .. -2]` stops, told to the user.
 - Changing through a window says `not-built-yet` for now, `part.append(1)` too, until the next substeps.
 - Planted bugs caught: 11 of 11; one more was dropped before running, as it would have crashed the checker rather than fail a test.
+
+### `build-progress` (Dec 17 2026)
+
+- The user asked to see the build in the test window, as it is part of the run and takes a while; they chose the tests' bar over ninja's own lines. The build moved from the hidden shell into the window.
+- A Python script, not PowerShell, reads ninja's `[n/total]` lines, so its formatting is unit tested and the window gets one bar line per file, drawn on `CONOUT$` as `tests.exe` draws its own; everything else goes to the log, so warnings are still in the printed log.
+- The bar's width is written twice, C++ and Python; a test reads `tests/progress.cpp` and compares, so they can't drift.
+- Planted bugs caught: 5 of 5.
