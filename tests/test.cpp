@@ -200,6 +200,9 @@ int runTests(const Options& options, const std::vector<std::string_view>& wanted
     }
     test::ConsoleProgress progress;
     const auto runStart = std::chrono::steady_clock::now();
+    for (const test::SetUpFunction setUp : test::allSetUps()) {
+        setUp();
+    }
     // Never destroyed, so it still watches while the program exits, past main's end.
     auto* watchdog = new test::Watchdog(std::chrono::seconds(options.timeoutSeconds + secondsPastATestsLimit),
                                         [](std::string_view last) { endHungRun(last); });
