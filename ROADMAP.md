@@ -707,6 +707,8 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: apart, overlapping, a window beside its whole list, two `mut` windows, ends left out
                 - [x] The checker compares written ends; else a run-time check of where the two windows' elements lie
             - [ ] An element beside a window of its list, `f(u[0 .. 2], u[4])`: by position too, not "may be part of"
+                - [x] Tests: apart and inside, written or while running, a named look at the element, looked-at windows
+                - [ ] The checker compares a written position with the ends; else the run checks where the element lies
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
         - [ ] The random programs write windows
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step

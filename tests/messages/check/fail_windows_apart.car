@@ -7,6 +7,10 @@ swapParts(mut xs: List[i64], mut ys: List[i64]) :=
         kept := xs[i]
         xs[i] = ys[i]
         ys[i] = kept
+both(mut xs: List[i64], mut x: i64) :=
+    for y in mut xs do y += x
+count(mut n: i64, xs: List[i64]) :=
+    for x in xs do n += x
 u := [1, 2, 3, 4, 5, 6]
 # message at 18: mut-overlap: `addTo` changes `xs` and looks at `ys`, but here `u[0 .. 3]` and `u[2 .. 5]` both hold `u[2 .. 3]` (9)
 # help: to look at it as it is before the call, copy it: `u[2 .. 5].copy()`
@@ -29,4 +33,14 @@ swapParts(u[0 ..< 3], u[1 <.. 4])
 k := 2
 # message at 14: mut-overlap: `swapParts` changes both `xs` and `ys`, but here `u[k ..]` is part of `u` (7)
 swapParts(u, u[k ..])
+# An element changed beside a window it lies in, as two windows are.
+# message at 17: mut-overlap: `both` changes both `xs` and `x`, but here `u[1]` is part of `u[0 .. 2]` (4)
+both(u[0 .. 2], u[1])
+# message at 13: mut-overlap: `count` changes `n` and looks at `xs`, but here `u[4]` is part of `u[3 .. 5]` (9)
+# help: to look at it as it is before the call, copy it: `u[3 .. 5].copy()`
+# fix maybe: 22 (0) ".copy()"
+count(u[4], u[3 .. 5])
+m := mut u[2]
+# message at 17: mut-overlap: `both` changes both `xs` and `x`, but here `m` is part of `u[1 .. 3]` (1)
+both(u[1 .. 3], m)
 print(u)
