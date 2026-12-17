@@ -112,3 +112,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-look-fits-mut` (Dec 17 2026)
 
 - A function that only looks fits where `mut` is asked (the user's A), as with `keep`; their reason: `mut` is a permission, not a duty.
+
+### `mut-in-function-types` (Dec 17 2026)
+
+- `step: mut List[f64] -> nothing` built: the type holds which inputs say `mut` (`BuiltType::muts`), beside `keep`'s; a looking function fits, a changing one fits only there, an unnamed one changes what the type says.
+- A call through `step` leaves its argument the place it names, so the named-call checks apply unchanged: a parameter that can't change, a value that is no place, the overlap rule.
+- Surprise: the checker read `step: mut …` as the old `x: mut T` form, `step` itself `mut`; `keep` had the same hole, harmless as keeping a function value only copies it. The parser's `isFunctionType` is now shared with the checker.
+- Surprise: a stand-in's inputs have no names, so the overlap message read `if` (the empty name); they are now "its first input", and the stand-in has the parameter's name, `f`.
+- Two older messages improved: "`bump` changes `x`, which is only lent to it", with the help writing `mut` in the type.
+- Planted bugs caught: 7 of 7.

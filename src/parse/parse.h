@@ -32,4 +32,8 @@ struct NodeRange {
 };
 std::vector<NodeRange> topLevelStatements(const Tree& tree);
 
+// Whether the type starting at token `start` is a function's: an arrow outside brackets, before the parameter ends.
+// Its `mut` and `keep` are its inputs', `f: mut List[f64] -> nothing`, never the parameter's.
+bool isFunctionType(const lex::TokenizedFile& tokens, std::uint32_t start);
+
 } // namespace parse

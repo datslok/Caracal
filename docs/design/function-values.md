@@ -114,7 +114,7 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
   run(count, ps)       # fine: count only reads ps
   ```
 
-  The other way is an error: a function that changes its input where the type only lends. **Why (the user's):** `mut` is a permission, not something the function has to do; one that does less than it may never harms the caller. Weighed: only a function saying `mut` fits, its first line matching the type word for word, but `run(count, ps)` refused for nothing, needing a wrapper.
+  The other way is an error: a function that changes its input where the type only lends. As built (Dec 17 2026, told to the user, not reviewed): "`f` is a function List[f64] -> nothing, but `push` changes `ps`, which is only lent to it", with the help "to let it change it, write `f: mut List[f64] -> nothing`"; a call through `f` is told as a named one's, `f(xs, xs)` as "`f` changes its first input and looks at its second input". **Why (the user's):** `mut` is a permission, not something the function has to do; one that does less than it may never harms the caller. Weighed: only a function saying `mut` fits, its first line matching the type word for word, but `run(count, ps)` refused for nothing, needing a wrapper.
 - **The user's choice, Dec 17 2026: an unnamed function may change its input where the type of the parameter taking it says `mut`,** as it keeps one where that says `keep`:
 
   ```

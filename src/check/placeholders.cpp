@@ -186,7 +186,7 @@ void Context::givePlaceholders() {
                 continue;
             }
             if (signatures[index]) {
-                standIns.push_back(anyFunction(*signatures[index]));
+                standIns.push_back(anyFunction(*signatures[index], functions[id].parameterNames[index]));
                 continue;
             }
             if (!taken[index]) {

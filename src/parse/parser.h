@@ -165,8 +165,9 @@ private:
     ParameterWords takeWordsBeforeName();
     void takeWordsAfterColon(ParameterWords& words, lex::TokenIndex name);
     bool isFunctionType(std::uint32_t start) const;
-    bool atKeptInput();
+    bool atFunctionInput(std::uint32_t word);
     void failKeepInExpression();
+    void failMutInType();
     void reportAfterColon(lex::TokenIndex word, lex::TokenIndex name);
     void reportKeptNeedsNoMut(lex::TokenIndex mut);
     diagnostics::Help withoutWord(lex::TokenIndex word) const;

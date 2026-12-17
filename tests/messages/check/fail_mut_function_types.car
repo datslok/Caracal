@@ -21,7 +21,16 @@ given(f: mut List[f64] -> nothing) -> nothing :=
     f([1.5])
 twice(f: (mut List[f64], List[f64]) -> nothing) -> nothing :=
     xs := [1.5]
-    # message at 10: mut-overlap: `f` changes its first input and looks at its second, but here both are `xs` (2)
+    # message at 11: mut-overlap: `f` changes its first input and looks at its second input, but here both are `xs` (2)
     # help: to look at it as it is before the call, copy it: `xs.copy()`
-    # fix sure: 13 (0) ".copy()"
+    # fix maybe: 13 (0) ".copy()"
     f(xs, xs)
+bothChange(f: (mut List[f64], mut List[f64]) -> nothing) -> nothing :=
+    xs := [1.5]
+    # message at 11: mut-overlap: `f` changes both its first input and its second input, but here both are `xs` (2)
+    f(xs, xs)
+
+# A function value that may change, given on where its input is only lent.
+# message at 56: wrong-argument-type: `f` is a function List[f64] -> nothing, but `f` changes what is only lent to it (1)
+# help: to let it change it, write `f: mut List[f64] -> nothing`
+onward(f: mut List[f64] -> nothing) -> nothing := lend(f)

@@ -34,8 +34,12 @@ Parser::ParameterWords Parser::takeWordsBeforeName() {
     return words;
 }
 
-// Whether the type starting at token `start` is a function's: an arrow outside brackets, before the parameter ends.
 bool Parser::isFunctionType(std::uint32_t start) const {
+    return parse::isFunctionType(tokens, start);
+}
+
+bool isFunctionType(const lex::TokenizedFile& tokens, std::uint32_t start) {
+    const auto kindAt = [&](std::uint32_t index) { return tokens.tokens[lex::TokenIndex{.value = index}].kind(); };
     std::uint32_t depth = 0;
     for (std::uint32_t token = start;; ++token) {
         switch (kindAt(token)) {
@@ -70,13 +74,18 @@ bool Parser::isFunctionType(std::uint32_t start) const {
     }
 }
 
-// At a `keep` before an input of a function's type: `keep List[f64] -> i64`, `(keep List[f64], f64) -> i64`.
-bool Parser::atKeptInput() {
-    if (!readingType || kindAt(current + 1) != lex::TokenKind::name) {
+// At a `keep` or `mut` before an input of a function's type: `keep List[f64] -> i64`, `(mut List[f64], f64) -> i64`.
+// A `mut` after a `keep` is told on its own.
+bool Parser::atFunctionInput(std::uint32_t word) {
+    std::uint32_t next = word + 1;
+    if (kindAt(word) == lex::TokenKind::keepKeyword && kindAt(next) == lex::TokenKind::mutKeyword) {
+        ++next;
+    }
+    if (!readingType || kindAt(next) != lex::TokenKind::name) {
         return false;
     }
     const bool isInput = pending.empty()
-                             ? current == typeStart
+                             ? word == typeStart
                              : pending.back().kind == Pending::Kind::paren && pending.back().token.value == typeStart;
     if (!isInput) {
         return false;
@@ -101,14 +110,15 @@ void Parser::failKeepInExpression() {
     fail(diagnostics::Kind::expectedExpression, "expected an expression, such as a name or a number");
 }
 
+void Parser::failMutInType() {
+    fail(diagnostics::Kind::misplacedMut,
+         "in a type, `mut` goes right before an input of a function's, as in `f: (mut List[f64], f64) -> nothing`");
+}
+
 // `x: mut f64`, the form before Dec 15 2026: told, then read as if written before the name. In a function's type the
-// word is its input's, `f: keep List[f64] -> i64`, and stays.
+// word is its input's, `f: keep List[f64] -> i64` or `f: mut List[f64] -> nothing`, and stays.
 void Parser::takeWordsAfterColon(ParameterWords& words, lex::TokenIndex name) {
     if (isFunctionType(current)) {
-        if (kind() == lex::TokenKind::mutKeyword) {
-            report(diagnostics::Kind::notBuiltYet, here(), "`mut` in a function's type isn't decided yet");
-            ++current;
-        }
         return;
     }
     ParameterWords after;

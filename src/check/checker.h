@@ -216,6 +216,8 @@ struct Misfit {
     std::string hint = "";
     // A function keeping an input only lent to it: the inputs its type would have to say `keep` for.
     std::vector<bool> keeps = {};
+    // One changing an input only lent to it: the inputs its type would have to say `mut` for.
+    std::vector<bool> muts = {};
     // Only this kind lacks it, `Pair[List[i64]]` where a `Pair[f64]` fits, so it isn't told at an `implements` line.
     bool isOfKind = false;
 };
@@ -924,18 +926,20 @@ struct Context {
     // An interface's name where a type or a value goes.
     diagnostics::Reported reportInterfaceAsType(base::Span span);
 
-    // function_values.cpp: functions as values; `anyFunctions` by their written types.
-    std::map<program::Type, program::Type> anyFunctions = {};
+    // function_values.cpp: functions as values; `anyFunctions` by their written types and the parameter's name.
+    std::map<std::pair<program::Type, base::NameId>, program::Type> anyFunctions = {};
     std::string_view functionName(program::Type function) const;
     std::string describeFunction(program::Type type) const;
     program::Type withSignature(program::Type function, program::Type signature);
-    program::Type anyFunction(program::Type signature);
-    // Unnamed functions with other types put in, inputs kept or answer dropped, by the definition each is made from,
-    // the types it uses, which of its parameters it keeps, and whether its answer is dropped.
+    program::Type anyFunction(program::Type signature, base::NameId parameter);
+    std::string inputName(const FunctionInfo& info, std::size_t parameter) const;
+    // Unnamed functions with other types put in, inputs kept or changed or answer dropped, by the definition each is
+    // made from, the types it uses, which of its parameters it keeps and changes, and whether its answer is dropped.
     struct UnnamedMade {
         std::uint32_t origin;
         std::vector<program::Type> types;
         std::vector<bool> keeps;
+        std::vector<bool> muts;
         bool dropsAnswer;
 
         auto operator<=>(const UnnamedMade&) const = default;

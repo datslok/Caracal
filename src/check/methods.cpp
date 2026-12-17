@@ -124,9 +124,9 @@ std::expected<std::vector<ApartPair>, ErrorCause> BodyChecker::mutArgumentsApart
             if (meet == Meeting::never && !oneIsPart) {
                 continue;
             }
-            std::string start = std::format("`{}` changes both `{}` and `{}`, but here ", context.nameOf(called),
-                                            context.names.text(called.parameterNames[earlier.parameter]),
-                                            context.names.text(called.parameterNames[index]));
+            std::string start =
+                std::format("`{}` changes both {} and {}, but here ", context.nameOf(called),
+                            context.inputName(called, earlier.parameter), context.inputName(called, index));
             if (oneIsPart) {
                 const auto isIn = listAndPartMayMeet(start, other, argument, {});
                 const auto holds = isIn ? listAndPartMayMeet(start, argument, other, {}) : isIn;
