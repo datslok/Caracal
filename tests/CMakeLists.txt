@@ -4,6 +4,7 @@ add_library(test_framework STATIC
     helpers.cpp
     progress.cpp
     run_plan.cpp
+    step_record.cpp
     test_result.cpp
     watchdog.cpp
 )
@@ -150,5 +151,5 @@ target_link_libraries(every_f32 PRIVATE runtime)
 
 # Compile time stage by stage, best of ten builds of each example, run by hand on a release build at each phase's
 # end (docs/architecture/compiling.md); not a test.
-add_executable(compile_speed compile_speed.cpp process_helpers.cpp)
+add_executable(compile_speed compile_speed.cpp process_helpers.cpp step_record.cpp)
 target_link_libraries(compile_speed PRIVATE driver)

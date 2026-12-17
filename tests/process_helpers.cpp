@@ -60,6 +60,12 @@ ProgramRun runCaracal(const std::filesystem::path& folder, const std::wstring& w
             .timedOut = ending.timedOut};
 }
 
+std::filesystem::path commandInterpreter() {
+    std::wstring folder(MAX_PATH, L'\0');
+    folder.resize(GetSystemDirectoryW(folder.data(), MAX_PATH));
+    return std::filesystem::path(folder) / "cmd.exe";
+}
+
 std::filesystem::path freshFolder(const std::string& name) {
     const std::filesystem::path folder = std::filesystem::temp_directory_path() / "caracal_tests" / name;
     std::filesystem::remove_all(folder);

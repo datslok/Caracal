@@ -3,6 +3,7 @@
 #include "driver/start_program.h"
 #include "process_helpers.h"
 #include "run_plan.h"
+#include "step_record.h"
 #include "test_result.h"
 
 #include <windows.h>
@@ -101,11 +102,17 @@ TEST(eachWayATestEndsHasItsOwnWord) {
     CHECK_EQUAL(test::resultText(test, {}, 10), "");
     CHECK_EQUAL(test::resultText(test, {.failures = {"a.cpp:1: no"}}, 10), "FAILED adds\n  a.cpp:1: no\n");
     CHECK_EQUAL(test::resultText(test, {.ending = test::Ending::timedOut}, 10), "TIMED OUT adds after 10 s\n");
+    // With what it was waiting for, when its helper recorded it.
+    CHECK_EQUAL(test::resultText(test,
+                                 {.ending = test::Ending::timedOut,
+                                  .lastStep = "waiting since 08:21:56.982 for: program.exe to end"},
+                                 10),
+                "TIMED OUT adds after 10 s; waiting since 08:21:56.982 for: program.exe to end\n");
     CHECK_EQUAL(test::resultText(test, {.ending = test::Ending::crashed, .exitCode = 0xC0000005}, 10),
                 "CRASHED adds, exit code 0xC0000005\n");
 }
 
-// The next four pass at once, except in the tests.exe the tests after them start.
+// The next five pass at once, except in the tests.exe the tests after them start.
 TEST(misbehavingCrash) {
     if (asked()) {
         TerminateProcess(GetCurrentProcess(), 0xC0000005);
@@ -115,6 +122,15 @@ TEST(misbehavingCrash) {
 TEST(misbehavingHang) {
     if (asked()) {
         std::this_thread::sleep_for(std::chrono::hours(1));
+    }
+}
+
+// Hangs in a program's run, ping's 30 s, as the stall seen three times did.
+TEST(misbehavingWait) {
+    if (asked()) {
+        driver::runProgram({.program = commandInterpreter(),
+                            .arguments = L"/c ping -n 30 127.0.0.1 > nul",
+                            .onWait = test::recordStep});
     }
 }
 
@@ -131,13 +147,18 @@ TEST(aCrashOrAHangCostsItsOwnTestOnly) {
     CHECK(!run.ending.timedOut);
     CHECK_EQUAL(run.ending.exitCode, 1);
     const std::size_t crash = run.output.find("CRASHED misbehavingCrash, exit code 0xC0000005");
-    const std::size_t hang = run.output.find("TIMED OUT misbehavingHang after 1 s");
+    const std::size_t hang = run.output.find("TIMED OUT misbehavingHang after 1 s; waiting since ");
+    const std::size_t wait = run.output.find("TIMED OUT misbehavingWait after 1 s; waiting since ");
     const std::size_t failure = run.output.find("FAILED misbehavingFailure");
     CHECK(failure != std::string::npos);
     // In the order of their file, whichever ended first.
     CHECK(crash < hang);
-    CHECK(hang < failure);
-    CHECK(run.output.find("4 tests, 3 failed") != std::string::npos);
+    CHECK(hang < wait);
+    CHECK(wait < failure);
+    // Each says what it was waiting for: its own code, or the program it ran.
+    CHECK(run.output.find(" for: the test's own code", hang) < wait);
+    CHECK(run.output.find(" for: cmd.exe to end", wait) < failure);
+    CHECK(run.output.find("5 tests, 4 failed") != std::string::npos);
     CHECK(run.output.find("misbehavingNot") == std::string::npos);
 }
 
@@ -145,13 +166,23 @@ TEST(oneHelperAtATimeFindsTheSame) {
     const NestedRun run = runMisbehaving("misbehaving_one", L"--at-once 1 --timeout 1 misbehaving");
     CHECK(!run.ending.timedOut);
     CHECK_EQUAL(run.ending.exitCode, 1);
-    CHECK(run.output.find("4 tests, 3 failed") != std::string::npos);
+    CHECK(run.output.find("5 tests, 4 failed") != std::string::npos);
 }
 
 TEST(anOptionWithNoNumberIsRefused) {
     const NestedRun run = runMisbehaving("misbehaving_option", L"--at-once misbehavingNot");
     CHECK_EQUAL(run.ending.exitCode, 1);
     CHECK_EQUAL(run.output, "--at-once takes a whole number, more than 0.\r\n");
+}
+
+// The step a test waits for is kept in a file, so the run can still read it once the helper is killed.
+TEST(aRecordedStepIsReadBackWithItsTime) {
+    test::recordStep("program.exe to end");
+    const std::string step = test::recordedStep(std::filesystem::temp_directory_path());
+    CHECK(step.starts_with("waiting since "));
+    CHECK(step.ends_with(" for: program.exe to end"));
+    CHECK_EQUAL(step.size(), std::string_view("waiting since 08:21:56.982 for: program.exe to end").size());
+    CHECK_EQUAL(test::recordedStep(freshFolder("noStepRecorded")), "");
 }
 
 // Two helpers writing into one folder would delete each other's files.

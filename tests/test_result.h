@@ -20,6 +20,7 @@ struct TestResult {
     double seconds = 0.0;
     unsigned long exitCode = 0; // of the helper, when the test crashed it
     std::vector<std::string> failures = {};
+    std::string lastStep = {}; // what a timed-out test was waiting for, as its helper recorded it (step_record.h)
 
     bool passed() const {
         return ending == Ending::finished && failures.empty();

@@ -14,14 +14,6 @@
 
 namespace {
 
-// Windows' own command interpreter: it exits with any code asked and starts programs of its own, which no Caracal
-// program can do yet.
-std::filesystem::path commandInterpreter() {
-    std::wstring folder(MAX_PATH, L'\0');
-    folder.resize(GetSystemDirectoryW(folder.data(), MAX_PATH));
-    return std::filesystem::path(folder) / "cmd.exe";
-}
-
 driver::ProgramEnding runCommand(const std::wstring& command, int timeoutMilliseconds = 10000) {
     return driver::runProgram(
         {.program = commandInterpreter(), .arguments = L"/c " + command, .timeoutMilliseconds = timeoutMilliseconds});
@@ -79,6 +71,22 @@ TEST(theTimeoutStopsTheProgramAndAllItStarted) {
     CHECK(ending.timedOut);
     CHECK(ending.processId != 0);
     CHECK(childrenEnd(ending.processId));
+}
+
+// Each wait is told before it starts, so a test that hangs can say which one it hung in (tests/step_record.h).
+TEST(eachWaitIsToldBeforeItStarts) {
+    std::vector<std::string> waits;
+    const auto tell = [&](std::string_view what) { waits.emplace_back(what); };
+    driver::runProgram(
+        {.program = commandInterpreter(), .arguments = L"/c exit 7", .timeoutMilliseconds = 10000, .onWait = tell});
+    CHECK_EQUAL(waits, (std::vector<std::string>{"Windows to start cmd.exe", "cmd.exe to end"}));
+    waits.clear();
+    driver::runProgram({.program = commandInterpreter(),
+                        .arguments = L"/c ping -n 30 127.0.0.1 > nul",
+                        .timeoutMilliseconds = 1000,
+                        .onWait = tell});
+    CHECK_EQUAL(waits, (std::vector<std::string>{"Windows to start cmd.exe", "cmd.exe to end",
+                                                 "cmd.exe to end after it was stopped at its limit"}));
 }
 
 // cmd starts ping in the background and ends at once: the job's closing must end ping too.
