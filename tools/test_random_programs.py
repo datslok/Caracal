@@ -138,7 +138,7 @@ class MakingTest(unittest.TestCase):
     def test_no_element_is_read_from_a_list_a_stepper_may_have_emptied(self):
         self.assertIsInstance(random_programs.python_output(random_lists.make_program(1612569)), str)
         lines = random_programs.program_text(random_lists.make_program(1612569), "caracal")
-        self.assertNotRegex(lines, r"print\(len\((\w)\) \+ \1\[0\]\)")
+        self.assertNotRegex(lines, r"(?m)^\s*print\((?:len\(\w\) \+ )?\w\[0\]")
 
     def test_blocks_are_indented_in_both_languages(self):
         lines = [Line("f(n: i64) :=", "def f(n):", [Line("a := 1", "a = 1")])]
