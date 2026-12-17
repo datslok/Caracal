@@ -39,6 +39,26 @@ It prints the time, how far the ball has flown and how high it is:
 
 The last line is where the ball landed, beside where the formula v² sin(2θ) / g says it should. They agree, which is always a relief.
 
+## Why Caracal?
+
+What would a programming language look like if we designed it from first principles today, free to reconsider decisions made decades ago?
+
+Caracal starts with the way a physicist works. Write down a model, run a small experiment, then see what happens when you scale it up. The goal is to keep the equations recognisable and let the same code grow from an afternoon experiment into a fast native simulation.
+
+Here's how two bodies pull on each other in the [solar system example](examples/planets.car):
+
+```
+pull(mut a: Body, mut b: Body, dt: f64) :=
+    gap := b.position - a.position
+    push := gap * (G * dt / gap.length()^3)
+    a.velocity += push * b.mass
+    b.velocity -= push * a.mass
+```
+
+You can see the physics in the last two lines. Each body accelerates towards the other in proportion to the other's mass. You can also see what the function may change before reading a single equation. Both bodies are marked `mut`. The time step is read-only.
+
+That's the design we're aiming for throughout Caracal. Make the important decisions visible, give the compiler the work it can reliably do for you, and let a few rules carry a long way.
+
 ## What makes it different
 
 - **Written like maths:** `x := 5` says "x is defined as 5", and `square(x) := x²` is f(x) ≔ x². `1 .. n` counts 1, 2, …, n, and `0 < x ≤ 1`, `x ∈ 0 .. 10`, `√(x)` and `θ` mean what they mean on paper. Every symbol has a plain way to type it: `<=`, `in`, `sqrt`.
