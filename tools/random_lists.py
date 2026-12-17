@@ -256,6 +256,51 @@ class Maker:
                             ("tossKept(keep xs: List[i64], n: i64)", "keepGrown(xs, n)")]:
             inputs = re.sub(r": [\w\[\]]+|mut |keep ", "", start)
             self.put(f"{self.may_say_nothing(start)} {call}", f"def {inputs}: return {call}")
+        self.put_stepping_functions()
+
+    # Functions given one that may change what it is given, `mut` in its type, for one list, every row, or twice.
+    def put_stepping_functions(self):
+        with self.block(self.may_say_nothing("bump(mut xs: List[i64])"), "def bump(xs):"):
+            with self.block("for x in mut xs", "for i in range(len(xs))"):
+                self.put("x += 1", "xs[i] += 1")
+        self.put(self.may_say_nothing("stepOne(mut xs: List[i64], step: mut List[i64] -> nothing)") + " step(xs)",
+                 "def stepOne(xs, step): step(xs)")
+        with self.block(self.may_say_nothing("stepAll(mut rows: List[List[i64]], step: mut List[i64] -> nothing)"),
+                        "def stepAll(rows, step):"):
+            with self.block("for row in mut rows", "for row in rows"):
+                self.put("stepOne(row, step)")
+        with self.block(self.may_say_nothing("stepWith(mut xs: List[i64], n: i64, "
+                                             "step: (mut List[i64], i64) -> nothing)"),
+                        "def stepWith(xs, n, step):"):
+            self.put("step(xs, n)")
+            with self.block("if n % 2 == 0"):
+                self.put("step(xs, n + 1)")
+
+    # What may be given where a function's type says `mut`: one that changes its input, or one that only looks.
+    def stepper(self):
+        n = self.digit()
+        return self.random.choice(["bump", "tell", f"xs => xs.append({n})", f"xs => grow(xs, {n})",
+                                   f"xs => addAll(xs, [{n}, 1])", "xs => xs.clear()", f"xs => tossGrown(xs, {n})"])
+
+    def two_stepper(self):
+        return self.random.choice(["grow", "tossGrown", "(xs, m) => xs.append(m)", "(xs, m) => grow(xs, m + 1)",
+                                   "(xs, m) => tell(xs)"])
+
+    # Lists changed through a function given; `x` and `y` are lists, `rows` a list of them or None.
+    def step_lists(self, x, y, rows=None):
+        n = self.digit()
+        kind = self.random.randrange(3)
+        if kind == 0:
+            self.put(f"stepOne({x}, {self.stepper()})")
+        elif kind == 1:
+            self.put(f"stepWith({x}, {n}, {self.two_stepper()})")
+        else:
+            if rows is None:
+                rows = self.new_name("rows")
+                self.put(f"{rows} := [{y}.copy(), [{n}]]")
+            self.put(f"stepAll({rows}, {self.stepper()})")
+            self.put(f"print({rows})")
+        self.put(f"print({x})")
 
     # What may be given where a list is only looked at, where one is handed over, or where a number is given.
     def looker(self):
@@ -470,7 +515,7 @@ class ListMaker(Maker):
     GIVEN = ["a", "b", "c"]
     KINDS = ["new", "new", "copy", "move", "move", "swap", "turn", "append", "show", "show", "read", "local", "picked",
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned", "returned",
-             "returned", "drop", "drop", "drop", "branch", "branch", "count_up", "repeat", "leave"]
+             "returned", "drop", "drop", "drop", "branch", "branch", "count_up", "repeat", "leave", "step", "step"]
 
     def make(self):
         self.put_looking_functions()
@@ -501,6 +546,9 @@ class ListMaker(Maker):
 
     def two_lists(self):
         return self.random.sample("abc", 2)
+
+    def step(self):
+        self.step_lists(*self.two_lists())
 
     def new(self):
         n = self.digit()
@@ -614,7 +662,7 @@ class GridMaker(Maker):
              "cell", "row_in_literal", "read_literal",
              "choose", "keep_choice", "pass_on", "pass_on", "give_to_change", "give_to_change", "returned_row",
              "returned_row", "returned_row", "returned_grid", "returned_grid", "drop", "drop", "drop", "branch",
-             "count_up", "repeat", "leave"]
+             "count_up", "repeat", "leave", "step", "step"]
 
     def make(self):
         self.put_looking_functions()
@@ -656,6 +704,20 @@ class GridMaker(Maker):
                 self.put(self.random.choice([f"handOver({g}[{i}].copy(), {n}, {self.keeper()})",
                                              f"visit({g}[{i}], {self.looker()})", f"tossGrown({g}[{i}], {n})",
                                              f"tossLonger({g}[{i}], {g}[0])"]))
+
+    # Rows changed through a function given: one, every row of a grid, or a list beside it.
+    def step(self):
+        g, i = self.grid(), self.digit() % 3
+        kind = self.random.randrange(3)
+        if kind == 0:
+            self.step_lists(*self.random.sample("ab", 2), rows=g)
+        elif kind == 1:
+            self.put(f"stepAll({g}, {self.stepper()})")
+            self.put(f"print({g})")
+        else:
+            with self.with_row(g, i):
+                self.put(f"stepOne({g}[{i}], {self.stepper()})")
+            self.put(f"print({g})")
 
     # The block runs only if row i is there.
     def with_row(self, grid, i):
@@ -1097,7 +1159,8 @@ class HolderMaker(Maker):
              "count_up", "repeat", "leave", "use_stack", "use_stack", "use_stacks",
              "waiting_stack", "waiting_stack", "given_back", "given_back", "given_back", "returned_ship",
              "returned_ship", "returned_ship", "returned_points", "returned_points", "returned_points", "returned_pair",
-             "returned_stack", "drop", "drop", "drop_ships", "drop_ships", "drop_ships"]
+             "returned_stack", "drop", "drop", "drop_ships", "drop_ships", "drop_ships",
+             "step", "step"]
 
     def make(self):
         with self.block("Stack[T] := struct", "if True:"):
@@ -1146,6 +1209,8 @@ class HolderMaker(Maker):
         self.put_keeping_functions()
         self.put_dropping_functions()
         self.put_ship_dropping_functions()
+        self.put(self.may_say_nothing("fly(mut ship: Ship, step: mut Ship -> nothing)") + " step(ship)",
+                 "def fly(ship, step): step(ship)")
         with self.block("f(n: i64) :=", "def f(n):"):
             self.put("a := [n, 2]")
             self.put("b := [3]")
@@ -1360,6 +1425,16 @@ class HolderMaker(Maker):
 
     def drop(self):
         self.drop_answers(*self.random.sample(["a", "b", "s.points", "u.points"], 2))
+
+    # A ship's lists, or the ship itself, changed through a function given.
+    def step(self):
+        if self.chance(0.5):
+            self.step_lists(*self.random.sample(["a", "b", "s.points", "u.points"], 2))
+            return
+        s, n = self.ship(), self.digit()
+        self.put(f"fly({s}, " + self.random.choice([self.ship_looker(), f"ship => refit(ship, {n})",
+                                                     f"ship => ship.points.append({n})", f"ship => ship.load({n})"]) + ")")
+        self.put(f"print({s})")
 
     def drop_ships(self):
         s, n, i = self.ship(), self.digit(), self.digit() % 3

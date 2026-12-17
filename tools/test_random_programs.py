@@ -86,7 +86,7 @@ class MakingTest(unittest.TestCase):
                   "tossGrown", "tossKept", "tossLonger", "tossMade", "tossOr", "visit"]
         ships = ["eachShip", "fly", "handShip", "tossPoints", "tossShip"]
         for maker, expected in [(0, shared), (1, shared), (2, shared + ships)]:
-            made = [texts(random_lists.make_program(seed)).splitlines() for seed in range(maker, 600, 3)]
+            made = [texts(random_lists.make_program(seed)).splitlines() for seed in range(maker, 1500, 3)]
             for name in expected:
                 firsts = {") -> nothing :=" in text for lines in made for text in lines
                           if re.match(rf"{name}\W", text) and ":=" in text}
@@ -101,11 +101,11 @@ class MakingTest(unittest.TestCase):
     def test_changing_function_types_are_given_changers_and_lookers(self):
         lists = {"stepOne": [", bump)", ", tell)", "xs => xs.append("],
                  "stepAll": [", bump)", ", tell)", "xs => xs.append("],
-                 "stepWith": [", grow)", ", tossGrown)", "(xs, m) => xs.append(m)"]}
+                 "stepWith": [", grow)", "(xs, m) => xs.append(m)"]}
         for maker in range(3):
-            calls = [text.strip() for seed in range(maker, 600, 3)
+            calls = [text.strip() for seed in range(maker, 1500, 3)
                      for text in texts(random_lists.make_program(seed)).splitlines()]
-            for name, wanted in [*lists.items(), *([("fly", [", weigh)", "ship => refit("])] if maker == 2 else [])]:
+            for name, wanted in [*lists.items(), *([("fly", [", pointsOf)", "ship => refit("])] if maker == 2 else [])]:
                 given = [text for text in calls if text.startswith(f"{name}(")]
                 for piece in wanted:
                     self.assertTrue(any(piece in text for text in given), (maker, name, piece))

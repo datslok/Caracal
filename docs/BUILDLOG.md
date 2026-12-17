@@ -120,4 +120,6 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Surprise: the checker read `step: mut …` as the old `x: mut T` form, `step` itself `mut`; `keep` had the same hole, harmless as keeping a function value only copies it. The parser's `isFunctionType` is now shared with the checker.
 - Surprise: a stand-in's inputs have no names, so the overlap message read `if` (the empty name); they are now "its first input", and the stand-in has the parameter's name, `f`.
 - Two older messages improved: "`bump` changes `x`, which is only lent to it", with the help writing `mut` in the type.
-- Planted bugs caught: 7 of 7.
+- The random programs write it: `stepOne`, `stepAll` (over a grid's rows, `for row in mut rows`), `stepWith` and the ship's `fly`, given `bump` or `grow` (changing), `tell` or `pointsOf` (looking) and unnamed changers, `xs => xs.append(3)`. No bug found: 1000 programs print what Python prints.
+- Its test first missed cases by chance at 200 programs a maker; it now reads 500, about 5 s more.
+- Planted bugs caught: 7 of 7 by the tests; of 4 more, the random programs caught 3 (an unnamed function not changing, the argument copied, a named changer refused). The 4th, a stand-in's input not `mut`, changes only a message: the message tests caught it.
