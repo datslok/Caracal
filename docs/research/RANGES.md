@@ -146,6 +146,19 @@ The same type slices arrays in Rust (`&v[1..3]`, *(unconfirmed)*), Swift (any `R
 - **Go, one type for both:** a slice is pointer, length and capacity; `append` writes into the shared array while there is capacity, so appending to `u[0:2]` overwrites `u[2]`, seen by every other slice; the fix is the full slice expression `u[0:2:2]`, capacity cut so append must copy ([Go blog](https://go.dev/blog/slices-intro), [osinet](https://osinet.fr/go/en/articles/understanding-slices/)).
 - **Caracal today:** a list is where, how many and room ([lists.md](../design/lists.md)); a look given back is already the three numbers with room 0, freeing nothing ([returned-lists](../architecture/returned-lists.md)). A window fits the same form: its start, its length, room 0. A call with a `mut` list counts as a change of size whatever the function does ([lists](../architecture/lists.md)), so `addTo(u[0 .. 2], u[3 .. 5])` needs the checker to know which functions only change elements.
 
+**Writing a whole list into a slice, `u[1 .. 3] = [7, 8, 9]` (Dec 17 2026):** on `u = [1, 2, 3, 4, 5, 6]`.
+
+| Language | Same length | Other length | One number |
+|---|---|---|---|
+| Python (run) | `u[1:4] = [7, 8, 9]` gives `[1, 7, 8, 9, 5, 6]` | `u[1:4] = [7]` shrinks the list, `[1, 7, 5, 6]` | refused |
+| numpy (run, 2.5) | copies in | "could not broadcast input array from shape (2,) into shape (3,)" | `v[1:4] = 0` fills |
+| Rust (run) | `u[1..4].copy_from_slice(&[7, 8, 9])` | panics, "source slice length (2) does not match destination slice length (3)"; `u.splice(1..4, [7])` resizes, a method of its own | `u[1..3].fill(0)` |
+| Julia | "the right hand side `X` must also be an array with the same shape ... or a vector with the same number of elements" | an error | "`.=` may be used to broadcast `X`" ([arrays](https://docs.julialang.org/en/v1/manual/arrays/), "Indexed Assignment") |
+| Go | `copy(dst, src)` | "the number of elements copied is the minimum of `len(src)` and `len(dst)`", no error ([spec](https://go.dev/ref/spec#Appending_and_copying_slices)) | none |
+
+- **A name for the slice:** Python's `p = u[1:4]` is a copy, so `p[:] = ...` leaves `u` alone; numpy's `w[:] = [7, 8, 9]` writes into `v`, but `w = np.array(...)` only points `w` elsewhere, `v` unchanged (run).
+- *(from memory)* Swift's `a[1...3] = [7]` replaces the range and may change the length, as Python's; Fortran's `u(2:4) = [7, 8, 9]` needs conformable shapes.
+
 ## What it means for Caracal
 
 - **Normalise when made** (Kotlin, Julia): store `first` and `last` as the elements truly reached, so `0 <..< 10` is 1 to 9 and `0 .. 10 by 3` ends at 9. Then `in`, equality, printing and length need no flags, and Groovy's lost-flag bugs can't happen: the open ends are gone once the range exists.
