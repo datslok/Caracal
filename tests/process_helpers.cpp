@@ -111,3 +111,23 @@ std::string bytesOf(const std::filesystem::path& path) {
     std::ifstream file(path, std::ios::binary);
     return {std::istreambuf_iterator<char>(file), std::istreambuf_iterator<char>()};
 }
+
+std::wstring nestedTestsArguments(const std::wstring& words) {
+    return L"--no-bar " + words;
+}
+
+NestedRun runNestedTests(const NestedStart& start) {
+    const std::filesystem::path outputPath = freshFolder(start.folder) / "output.txt";
+    HANDLE output = createdFile(outputPath);
+    SetEnvironmentVariableW(start.variable, L"1");
+    NestedRun run = {.ending = driver::runProgram({.program = testsProgramFolder() / "tests.exe",
+                                                   .arguments = nestedTestsArguments(start.words),
+                                                   .timeoutMilliseconds = start.timeoutMilliseconds,
+                                                   .output = output,
+                                                   .errors = output}),
+                     .output = ""};
+    SetEnvironmentVariableW(start.variable, nullptr);
+    CloseHandle(output);
+    run.output = bytesOf(outputPath);
+    return run;
+}

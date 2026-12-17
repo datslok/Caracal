@@ -1,5 +1,7 @@
 #pragma once
 
+#include "driver/start_program.h"
+
 #include <filesystem>
 #include <initializer_list>
 #include <string>
@@ -56,3 +58,21 @@ std::vector<std::filesystem::path> sortedFiles(const std::filesystem::path& fold
 
 // A file's bytes as they are; empty when it can't be read.
 std::string bytesOf(const std::filesystem::path& path);
+
+// A tests.exe started by a test, its tests told by one variable to misbehave, its output and errors in one file. It
+// draws no bar: the run around it draws its own on the same window.
+struct NestedStart {
+    std::string folder;
+    std::wstring words;
+    const wchar_t* variable;
+    int timeoutMilliseconds;
+};
+
+struct NestedRun {
+    driver::ProgramEnding ending;
+    std::string output;
+};
+
+// The words a nested tests.exe is started with: these, and `--no-bar`.
+std::wstring nestedTestsArguments(const std::wstring& words);
+NestedRun runNestedTests(const NestedStart& start);
