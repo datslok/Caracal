@@ -742,6 +742,33 @@ class UndecidedMistakes(RepoTest):
         self.assertIn("Proposed only", output.getvalue())
 
 
+class MistakeFixNames(RepoTest):
+    ROADMAP = ("# Roadmap\n\n"
+               "- [x] A mistake at 3: a hook against it (hooks.md): `named-fix`\n"
+               "- [x] A mistake at count: one in the fixed file: `fixed-fix`\n"
+               "    - [x] A mistake at 4: a substep's fix: `lost-fix`\n"
+               "- [ ] A mistake at 5: not built yet: `planned-fix`\n"
+               "- [x] Lists grow: `growing-lists`\n")
+    MISTAKES = "| Mistake | Count | Last | What |\n|---|---|---|---|\n| One | 3 | Dec 9 2026 | at 3 the user approved (`named-fix`) |\n"
+    FIXED = "| Mistake | Count | Last | What |\n|---|---|---|---|\n| Two | 4 | Dec 9 2026 | a hook (`fixed-fix`) |\n"
+
+    # A ticked mistake fix whose branch no row of either file names: its answer may never have been written in.
+    def test_a_fix_no_row_names_is_a_problem(self):
+        root = self.repo({"ROADMAP.md": self.ROADMAP, "docs/MISTAKES.md": self.MISTAKES,
+                          "docs/MISTAKES_FIXED.md": self.FIXED})
+        self.assertOneProblem(docs_check.check_mistake_fix_names(root), "ROADMAP.md:5", "`lost-fix`")
+
+    def test_named_fixes_pass(self):
+        roadmap = self.ROADMAP.replace("    - [x] A mistake at 4: a substep's fix: `lost-fix`\n", "")
+        root = self.repo({"ROADMAP.md": roadmap, "docs/MISTAKES.md": self.MISTAKES, "docs/MISTAKES_FIXED.md": self.FIXED})
+        self.assertEqual(docs_check.check_mistake_fix_names(root), [])
+
+    def test_it_runs_with_the_other_checks(self):
+        root = self.repo({"ROADMAP.md": self.ROADMAP, "docs/MISTAKES.md": self.MISTAKES,
+                          "docs/MISTAKES_FIXED.md": self.FIXED})
+        self.assertTrue(any("`lost-fix`" in problem for problem in docs_check.all_problems(root)))
+
+
 if __name__ == "__main__":
     # The report on stdout: PowerShell 5.1 wraps a program's stderr in error records, which clutter the suite's log.
     unittest.main(testRunner=unittest.TextTestRunner(stream=sys.stdout))

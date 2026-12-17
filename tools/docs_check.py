@@ -533,7 +533,30 @@ def all_problems(root):
             + check_readme_lessons(root) + check_cheat_sheets(root) + check_taken_names(root)
             + check_paths(root)
             + check_index(root) + check_coverage(root) + check_layers(root) + check_os_clock(root)
-            + check_error_values(root) + check_repeats(root) + check_old_forms(root))
+            + check_error_values(root) + check_repeats(root) + check_old_forms(root)
+            + check_mistake_fix_names(root))
+
+
+# A ticked roadmap line fixing a mistake, and its branch: "- [x] A mistake at 9: ...: `branch`".
+MISTAKE_FIX_LINE = re.compile(r"^\s*- \[x\] A mistake at [^:]*:.*`([a-z0-9-]+)`\s*$")
+MISTAKES_FIXED_FILE = "docs/MISTAKES_FIXED.md"
+
+
+# Each mistake fix built is named by a row of either mistake file, so the user's answer that chose it was written in;
+# one answered on Dec 16 2026 never was (docs/MISTAKES.md's rules).
+def check_mistake_fix_names(root):
+    roadmap = root / "ROADMAP.md"
+    if not roadmap.exists():
+        return []
+    rows = "".join((root / name).read_text(encoding="utf-8") for name in (MISTAKES_FILE, MISTAKES_FIXED_FILE)
+                   if (root / name).exists())
+    problems = []
+    for number, line in enumerate(roadmap.read_text(encoding="utf-8").splitlines(), start=1):
+        fix = MISTAKE_FIX_LINE.match(line)
+        if fix is not None and f"`{fix.group(1)}`" not in rows:
+            problems.append(f"ROADMAP.md:{number}: the mistake fix `{fix.group(1)}` is named by no row of "
+                            f"{MISTAKES_FILE} or {MISTAKES_FIXED_FILE}: write the user's answer into its row")
+    return problems
 
 
 # ---- The docs report (warnings, never a failure) ----
