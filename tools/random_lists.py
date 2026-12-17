@@ -1093,6 +1093,7 @@ class HolderMaker(Maker):
              "each_two_ships", "copy_fleet",
              "pass_on", "pass_on", "clear_fleet", "change_pair", "unpack_pair", "copy_pair", "fresh", "local", "choose",
              "keep_choice", "give_to_change", "give_to_change", "give_ship", "give_ship", "give_two_ships", "branch",
+             "scrap_ship", "scrap_ship",
              "count_up", "repeat", "leave", "use_stack", "use_stack", "use_stacks",
              "waiting_stack", "waiting_stack", "given_back", "given_back", "given_back", "returned_ship",
              "returned_ship", "returned_ship", "returned_points", "returned_points", "returned_points", "returned_pair",
@@ -1112,6 +1113,12 @@ class HolderMaker(Maker):
             self.put("weight(self) -> i64 := weigh(self)", "pass")
             self.put("load(mut self, n: i64) -> i64 := refit(self, n)", "pass")
             self.put(self.first_line("track(self)", "track(self) -> look List[i64]") + " self.points", "pass")
+            # Methods using up their own ship: changed, then a part of it given back, or itself handed on.
+            with self.block(self.first_line("scrap(keep self, n: i64)", "scrap(keep self, n: i64) -> List[i64]"),
+                            "if True:"):
+                self.put("self.points.append(n + len(self.rows))", "pass")
+                self.put("return self.points", "pass")
+            self.put("dock(keep self, mut ships: List[Ship]) := ships.append(self)", "pass")
         self.put_looking_functions()
         with self.block("allPoints(ships: List[Ship]) -> i64 :=", "def allPoints(ships):"):
             self.put("added := 0")
@@ -1831,6 +1838,25 @@ class HolderMaker(Maker):
                 self.put(f"print(grow(fleet[0].points, {n}), len(fleet))")
 
     # A whole ship given to a function or one of its methods: a variable's, one in the fleet, one with no name.
+    # A ship using itself up, `keep self`: a variable's, made anew after; a copy, the original kept; one with no name.
+    def scrap_ship(self):
+        s, n, a, i = self.ship(), self.digit(), self.row(), self.digit() % 3
+        kind = self.random.randrange(5)
+        if kind == 0:
+            self.put(f"{a} = {s}.scrap({n})")
+            self.put(f"{s} = Ship({n}, [{n}])", kept=True)
+        elif kind == 1:
+            with self.block(f"if len(fleet) < {MOST_ROWS}"):
+                self.put(f"{s}.dock(fleet)")
+                self.put(f"{s} = Ship({n}, [{n}])", kept=True)
+        elif kind == 2:
+            self.put(f"print({s}.copy().scrap({n}), {s})")
+        elif kind == 3:
+            self.put(f"print(madeShip({n}).scrap({n}), Ship({n}, {a}.copy(), [[{n}]]).scrap({n}))")
+        else:
+            with self.in_fleet(i):
+                self.put(f"print(fleet[{i}].copy().scrap({n}), fleet[{i}])")
+
     def give_ship(self):
         n, s, i, a = self.digit(), self.ship(), self.digit() % 3, self.row()
         self.put(self.random.choice([

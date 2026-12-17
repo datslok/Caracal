@@ -94,3 +94,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `tests.exe` now runs registered set-ups before its helpers; the one there runs `caracal.exe --version`.
 - Checked the real way: 64 bytes appended to the release `caracal.exe`, then the whole suite: 1222 tests, none timed out.
 - Planted bugs caught: 1 of 1.
+
+### `keep-self` (Dec 17 2026)
+
+- `scrap(keep self)`, the user's go: `self` was already the first parameter, so it was mostly taking out the refusal; calls, moves, interfaces and blanks needed nothing new.
+- Two messages followed: storing `self` without `keep` said "keeping it isn't built yet", now "write `keep self`"; an interface lending `self` helped "ask for `keep self: ThisType`", now "ask for `keep self`".
+- The random programs' ships have `scrap` and `dock`, used up from a variable, a copy, the fleet and a new ship.
+- parameters.md went over its 20 KB: what was weighed for where `mut` and `keep` go moved to OWNERSHIP.md, and a message quoted twice became a reference.
+- Planted bugs caught: 5 of 5; Python's `dock` plant only by 1 random program of 1000, as a docked ship's rows are often empty.

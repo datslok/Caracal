@@ -657,10 +657,10 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: parameters, interfaces, functions' types, a struct gaining a list
                 - [x] The checker: `keep` taken on any type; one keeping a small value fits where it is lent
             - [x] Decided: `keep self` on a method, `ship.scrap()` (parameters.md)
-            - [ ] Built: `keep-self`
+            - [x] Built: `keep-self`
                 - [x] Tests: looked at, changed, used up and handed on; a use after it; interfaces, blanks, a lent `self`
                 - [x] The checker: `keep self` taken; storing `self` without it says "write `keep self`"
-                - [ ] The random programs write ships that scrap themselves
+                - [x] The random programs write ships that scrap themselves
             - [ ] Decide: `mut` in a function's type, `f: mut List[f64] -> i64`; refused until then
     - [ ] Slices, `part := u[1 .. 3]`, a window into a list (intervals.md, memory.md); decided, had no step
         - [ ] Decide first: whether an empty slice checks its ends, `u[7 .. 6]` on five elements
