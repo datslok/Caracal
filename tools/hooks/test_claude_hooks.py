@@ -383,7 +383,7 @@ class DiscardingCommands(unittest.TestCase):
     def test_alone_or_harmless_passes(self):
         for line in ["git checkout -- src/a.cpp", "git stash", "git restore a.cpp",
                      "git checkout -q main && git merge x", "git commit -qm 'undo with git checkout -- x' && git log", "git status && git diff",
-                     "git reset HEAD~1 && git status"]:
+                     "git reset HEAD~1 && git status", "git status && git stash list", "ls; git stash show -p"]:
             self.assertIsNone(claude_hooks.discarding_in_chain(line), line)
 
 
