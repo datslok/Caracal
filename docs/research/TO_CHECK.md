@@ -53,3 +53,4 @@ Those the other research files make: [TO_CHECK_RESEARCH.md](TO_CHECK_RESEARCH.md
 | Rust lets a method of a generic type have a `where` of its own (Dec 9 2026, from memory) | structs.md |
 | numpy gives `inf` for `5.0 // 0.0` and `nan` for `5.0 % 0.0` (Dec 15 2026) | numbers.md, dividing by zero |
 | Rust writes a function type changing its input `fn(&mut Vec<f64>) -> i64`; how Mojo writes `mut` inside a `def(...)` type was not found (Dec 17 2026, from memory) | FUNCTION_VALUES.md, function-values.md |
+| Zig grows a list with `std.ArrayList`, a slice `[]T` never growing; Rust's `&mut [T]` can't `push` while `&mut Vec<T>` can, inferred from the docs, not run (Dec 17 2026, from memory) | RANGES.md, a window given to a function that grows; intervals.md |
