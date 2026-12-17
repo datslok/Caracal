@@ -88,6 +88,17 @@ Part of [Caracal's design](../DESIGN.md). What a function gives back when it is 
   - **Refused at the call** for a function written, worked out, unnamed (`xs => xs`) or given on (`g`, a parameter whose type says `look`): "`f` is a function List[i64] -> List[i64], but `same` gives a List[i64] only to look at, not the caller's own", help "if looking is enough, write `f: List[i64] -> look List[i64]`"; with a blank, `f: T -> look T`.
   - **Inside, called or not,** `f(b)` holds every input of `f`'s the type allows, as a call of a function saying `look` does: "`p` can't change here: it may be `b`".
   - **Nothing to look at** is told as for a function: "`i64` is small, so it is copied", "`f` is given no `List[i64]`, so it gives a new one", help "take out the `look`".
+- **Rule (the user's, Dec 17 2026): a part of what a function may change can be changed through what it gives back.** Given `mut u`, a window or element of `u` it gives back is a way into `u`, not only a look:
+
+  ```
+  middle(mut u: List[i64]) := u[1 .. 3]
+
+  u := [1, 2, 3, 4, 5]
+  print(middle(u))           # [2, 3, 4]
+  middle(u)[0] = 99          # u is now [1, 99, 3, 4, 5]
+  ```
+
+  While it is held in a name, `m := middle(u)`, `u` is used no other way until `m`'s last use, as with `row := mut grid[1]`. **Why:** the formula for a part, "the inside of the grid", "row `i`", is written once and used both to read and to change; given `mut`, the first line already says the function may touch `u` (the user's reason). A slice is already a window, so `u[1 .. 3][0] = 99` changes `u` with no function. Weighed: only looks given back, nothing new to check, but the formula copied by hand wherever it changes. Rust (`-> &mut [f64]`, run) and Mojo (`-> ref[self]`) allow it ([research](../research/RANGES.md)). How the first line says it, as `-> look` does, is still open.
 - **A new list given back, as built (Dec 14 2026, told to the user, not reviewed):** by functions, methods, own operators and unnamed functions; it is handed over, no number copied, and is the caller's to change.
 
   ```
