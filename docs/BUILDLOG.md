@@ -171,3 +171,4 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user's rule: an answer holds for the count it was given at. The check reads each answer's count, "at 4 the user approved" or "the user approved at 4", and shows a row whose count is past the highest; "chose" counts as an answer. One answer written with no count was found approved at 4 in the history and given it.
 - The decisions hook takes "Decision needed: mistake at N" at any count as no design question.
 - Seven rows wait now, each to be asked on its own.
+- Planted bugs caught: 2 of 2.
