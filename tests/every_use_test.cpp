@@ -139,7 +139,38 @@ struct Sizes {
             ++rows[place.path.back() == "0" ? 0 : 1];
         }
     }
+
+    // `place = newValue(sort, length)`: a list of that length, a ship of that many points and one extra, a grid of
+    // two rows, the first that long.
+    void replace(const Place& place, int length) {
+        if (place.sort == Sort::ship) {
+            points = length;
+            extra = 1;
+        } else if (place.sort == Sort::grid) {
+            rows = {length, 1};
+        } else if (place.path.front() == "other") {
+            other = length;
+        } else if (place.path.back() == "points") {
+            points = length;
+        } else if (place.path.back() == "extra") {
+            extra = length;
+        } else {
+            rows[place.path.back() == "0" ? 0 : 1] = length;
+        }
+    }
 };
+
+// A new value for a place of this sort, as `replace` sees it.
+std::string newValue(Sort sort, int length) {
+    std::string list = "[";
+    for (int element = 0; element < length; ++element) {
+        list += element == 0 ? "0.5" : ", 0.5";
+    }
+    list += "]";
+    return sort == Sort::ship   ? std::format("Ship({}, [0.5])", list)
+           : sort == Sort::grid ? std::format("[{}, [0.5]]", list)
+                                : list;
+}
 
 std::string typeName(Sort sort) {
     return sort == Sort::ship ? "Ship" : sort == Sort::list ? "List[f64]" : "List[List[f64]]";
@@ -561,6 +592,27 @@ TEST(everyTwoPlacesPutIntoOneValue) {
             "x", "y");
     });
     checkEveryCase("every_use_put", setup(Calls::nothing), cases);
+}
+
+// `a, b = x, y` with the places on the left (tuples.md): each changes at most once a line, so two that hold one another
+// are refused, and a look only reading or a part of a value with no name can't change; else each gets its new value.
+TEST(everyTwoPlacesChangedOnOneLine) {
+    std::vector<Case> cases;
+    forEachPair([&](const Place& a, const Place& b) {
+        const int firstLength = 6;
+        const int secondLength = 8;
+        Sizes after;
+        std::optional<int> answer;
+        if (allowed(a, Use::change) && allowed(b, Use::change) && !overlap(a, b)) {
+            after.replace(a, firstLength);
+            after.replace(b, secondLength);
+            answer = 0;
+        }
+        const std::string line = std::format("{}, {} = {}, {}", a.code, b.code, newValue(a.sort, firstLength),
+                                             newValue(b.sort, secondLength));
+        cases.push_back(cell(cases.size(), a, b, line, "0", answer, after, {}));
+    });
+    checkEveryCase("every_use_changed", setup(Calls::nothing), cases);
 }
 
 // `x, y := a, b`: a whole variable moves, and naming a field or an element looks at it; a look can't be named again
