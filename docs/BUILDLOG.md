@@ -172,3 +172,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The decisions hook takes "Decision needed: mistake at N" at any count as no design question.
 - Seven rows wait now, each to be asked on its own.
 - Planted bugs caught: 2 of 2.
+
+### `refused-step-hook` (Dec 17 2026)
+
+- The first mistake asked again under `mistakes-ask-again`, at 4: a step sent beside a call a hook refused. The user chose A: a refusal before a call runs (`commands`, `build-files`) leaves its reason in `build/hook-refused.txt`; the next commit, merge, push, `git stash pop` or suite run within 10 minutes is held back once, the reason told, and the mark used up.
+- Weighed: a commit only alone in its message, which also catches a failed `sed` but slows every step; declining.
+- The hooks' own tests now give every hook run a fresh project folder, so a test's refusal never marks the repo's build folder.
+- `runs_suite` now names the suite's start once, for the piped-suite check and this one.
+- Three of the row's four cases moved to the fixed file; the failed `sed` stays, at 1.
+- Found at its own merge: a hook test calling the commands check inside its process left a real mark, which held back the commit; the merge sent beside it ran, as holding back used the mark up. The tests now mark a folder of their own; the user chose D: a held step marks 5 s, so steps sent together are all held. Two calls sent together ran 0.14 s apart; the 5 s rests on that.
+- Planted bugs caught: 2 of 2 in the mark, 3 of 3 in the hold-back and the tests' own folder.

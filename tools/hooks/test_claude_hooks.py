@@ -22,13 +22,26 @@ import claude_hooks  # noqa: E402
 SCRIPT = HOOKS_FOLDER / "claude_hooks.py"
 REPO_ROOT = HOOKS_FOLDER.parents[1]
 
+# Checks called inside this process take their project's root from here: a folder of the tests' own, so a refusal's
+# mark never lands in the repo's build folder.
+TESTS_PROJECT = tempfile.TemporaryDirectory()
+os.environ["CLAUDE_PROJECT_DIR"] = TESTS_PROJECT.name
+
+
+# A refusal's mark left by a check called in this process, taken away so it holds back no later test's step.
+def clear_mark():
+    (Path(TESTS_PROJECT.name) / claude_hooks.REFUSED_MARK).unlink(missing_ok=True)
+
 
 # Runs the hook script as Claude Code does: the check's name as argument, the event as JSON on stdin, the project's
 # root in CLAUDE_PROJECT_DIR when given.
+# A hook run in a project folder of its own, a fresh empty one unless given, so a refusal's mark never reaches the
+# repo's own build folder.
 def run_hook(check, event, project=None):
-    environment = dict(os.environ, CLAUDE_PROJECT_DIR=str(project)) if project is not None else None
-    return subprocess.run([sys.executable, "-I", str(SCRIPT), check], input=json.dumps(event), capture_output=True,
-                          text=True, encoding="utf-8", timeout=60, env=environment)
+    with tempfile.TemporaryDirectory() as fresh:
+        environment = dict(os.environ, CLAUDE_PROJECT_DIR=str(project if project is not None else fresh))
+        return subprocess.run([sys.executable, "-I", str(SCRIPT), check], input=json.dumps(event),
+                              capture_output=True, text=True, encoding="utf-8", timeout=60, env=environment)
 
 
 class ReadingTheEvent(unittest.TestCase):
@@ -292,6 +305,8 @@ class UncommittedFiles(unittest.TestCase):
     # The commands check asks it of the files changed now, for a push alone too.
     def test_the_commands_check_asks(self):
         for line in ["git push origin main", "git merge x"]:
+            self.addCleanup(clear_mark)
+            clear_mark()
             with unittest.mock.patch.object(claude_hooks, "changed_paths", return_value=["a.md"]), \
                     unittest.mock.patch.object(claude_hooks, "git", return_value="feature"), \
                     unittest.mock.patch("sys.stderr", new_callable=io.StringIO) as stderr, \
@@ -745,6 +760,81 @@ class Decisions(unittest.TestCase):
     def test_missing_transcript_passes(self):
         result = run_hook("decisions", {"transcript_path": "no/such/file.jsonl"})
         self.assertEqual(result.returncode, 0)
+
+
+# A step sent beside a call a hook refused would run without it (MISTAKES_FIXED.md): the next commit, merge, push,
+# `git stash pop` or suite run is refused once, so Claude looks first (the user's choice A, Dec 17 2026).
+class RefusedBefore(unittest.TestCase):
+    REFUSED = {"tool_name": "Bash", "tool_input": {"command": "python - <<'EOF'\n'\\n'\nEOF"}}
+
+    def project(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        return Path(folder.name)
+
+    def command(self, line):
+        return {"tool_name": "Bash", "tool_input": {"command": line}}
+
+    def age_mark(self, root, seconds):
+        mark = root / claude_hooks.REFUSED_MARK
+        old = mark.stat().st_mtime - seconds
+        os.utime(mark, (old, old))
+
+    # Sent again after a look, which takes longer than the short window of a held step, it runs.
+    def test_the_step_after_a_refusal_is_refused_once(self):
+        root = self.project()
+        self.assertEqual(run_hook("commands", self.REFUSED, root).returncode, 2)
+        stopped = run_hook("commands", self.command("git stash pop"), root)
+        self.assertEqual(stopped.returncode, 2)
+        self.assertIn("refused", stopped.stderr)
+        self.assertIn("heredoc", stopped.stderr)
+        self.age_mark(root, claude_hooks.HELD_MARK_SECONDS + 1)
+        self.assertEqual(run_hook("commands", self.command("git stash pop"), root).returncode, 0)
+
+    # Steps sent together come a fraction of a second apart: each beside a held one is held too (the user's choice D,
+    # Dec 17 2026), as a merge sent beside a held commit once ran.
+    def test_a_step_beside_a_held_one_is_held_too(self):
+        root = self.project()
+        run_hook("commands", self.REFUSED, root)
+        self.assertEqual(run_hook("commands", self.command("git commit -m x"), root).returncode, 2)
+        beside = run_hook("commands", self.command("git merge --no-ff b"), root)
+        self.assertEqual(beside.returncode, 2)
+        self.assertIn("heredoc", beside.stderr)
+        self.assertEqual(run_hook("commands", self.command("git push origin main"), root).returncode, 2)
+
+    def test_a_refused_edit_counts_too(self):
+        root = self.project()
+        edit = {"tool_name": "Edit", "tool_input": {"file_path": "E:/r/CMakePresets.json", "new_string": "-DNDEBUG"}}
+        self.assertEqual(run_hook("build-files", edit, root).returncode, 2)
+        self.assertEqual(run_hook("commands", self.command("git stash pop"), root).returncode, 2)
+
+    def test_other_commands_leave_the_mark_for_the_step(self):
+        root = self.project()
+        run_hook("commands", self.REFUSED, root)
+        self.assertEqual(run_hook("commands", self.command("ls"), root).returncode, 0)
+        self.assertEqual(run_hook("commands", self.command("git stash pop"), root).returncode, 2)
+
+    def test_an_old_refusal_is_forgotten(self):
+        root = self.project()
+        run_hook("commands", self.REFUSED, root)
+        self.age_mark(root, claude_hooks.REFUSED_MARK_SECONDS + 60)
+        self.assertEqual(run_hook("commands", self.command("git stash pop"), root).returncode, 0)
+
+    def test_the_steps_it_holds_back(self):
+        for line in ["git commit -m x", "git add a && git commit -m x", "git merge --no-ff b", "git push origin main",
+                     "git stash pop", "powershell -File tools/visible_tests.ps1 > build/suite.txt"]:
+            self.assertTrue(claude_hooks.holds_back(line), line)
+        for line in ["git status", "git stash", "ls", "git log --oneline -1", "cat tools/visible_tests.ps1"]:
+            self.assertFalse(claude_hooks.holds_back(line), line)
+
+    # A check called inside the tests' own process marks a folder of the tests' own, never the repo's, whose mark
+    # would hold back Claude's next commit.
+    def test_a_refusal_inside_the_tests_marks_no_repo(self):
+        self.addCleanup(clear_mark)
+        with unittest.mock.patch("sys.stderr", new_callable=io.StringIO), self.assertRaises(SystemExit):
+            claude_hooks.refuse("a test's refusal")
+        self.assertNotEqual(claude_hooks.project_root().resolve(), REPO_ROOT.resolve())
+        self.assertFalse((REPO_ROOT / claude_hooks.REFUSED_MARK).exists())
 
 
 class EndToEnd(unittest.TestCase):
