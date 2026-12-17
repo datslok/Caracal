@@ -704,6 +704,8 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: a window changed by a function, handed on, recursive, a filler; refusals' messages
                 - [x] The checker: what each body does to a `mut` list's size, settled once all are checked
             - [ ] Two windows of a list apart by position: while compiling when the ends are written, else while running
+                - [x] Tests: apart, overlapping, a window beside its whole list, two `mut` windows, ends left out
+                - [ ] The checker compares written ends; else a run-time check of where the two windows' elements lie
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
         - [ ] The random programs write windows
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step

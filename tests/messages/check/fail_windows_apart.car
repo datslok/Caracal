@@ -1,0 +1,32 @@
+# Two windows of one list given to a call that changes one (docs/design/intervals.md): refused while compiling when
+# their written ends share a position, or one is the whole list; else compared as the program runs.
+addTo(mut xs: List[i64], ys: List[i64]) :=
+    for i in 0 ..< len(xs) do xs[i] += ys[i]
+swapParts(mut xs: List[i64], mut ys: List[i64]) :=
+    for i in 0 ..< len(xs) do
+        kept := xs[i]
+        xs[i] = ys[i]
+        ys[i] = kept
+u := [1, 2, 3, 4, 5, 6]
+# message at 18: mut-overlap: `addTo` changes `xs` and looks at `ys`, but here `u[0 .. 3]` and `u[2 .. 5]` both hold `u[2 .. 3]` (9)
+# help: to look at it as it is before the call, copy it: `u[2 .. 5].copy()`
+# fix maybe: 27 (0) ".copy()"
+addTo(u[0 .. 3], u[2 .. 5])
+# message at 10: mut-overlap: `addTo` changes `xs` and looks at `ys`, but here `u[3 .. 5]` is part of `u` (9)
+# help: to look at it as it is before the call, copy it: `u[3 .. 5].copy()`
+# fix maybe: 19 (0) ".copy()"
+addTo(u, u[3 .. 5])
+# message at 18: mut-overlap: `addTo` changes `xs` and looks at `ys`, but here `u[3 .. 5]` is part of `u` (1)
+# help: to look at it as it is before the call, copy it: `u.copy()`
+# fix maybe: 19 (0) ".copy()"
+addTo(u[3 .. 5], u)
+# message at 22: mut-overlap: `swapParts` changes both `xs` and `ys`, but here `u[1 .. 2]` and `u[2 .. 4]` both hold `u[2]` (9)
+swapParts(u[1 .. 2], u[2 .. 4])
+# Ends left out of the shared part are as maths has them.
+# message at 24: mut-overlap: `swapParts` changes both `xs` and `ys`, but here `u[0 ..< 3]` and `u[1 <.. 4]` both hold `u[2]` (10)
+swapParts(u[0 ..< 3], u[1 <.. 4])
+# A window beside its whole list is refused whatever its ends.
+k := 2
+# message at 14: mut-overlap: `swapParts` changes both `xs` and `ys`, but here `u[k ..]` is part of `u` (6)
+swapParts(u, u[k ..])
+print(u)
