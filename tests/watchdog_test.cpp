@@ -55,20 +55,13 @@ TEST(thisOneHangsIfAsked) {
 // The thread pool once kept a hung tests.exe from ending: Windows had stopped its threads, and the exit waited for
 // them for ever.
 TEST(aHungRunThatUsedLlvmEndsAtItsLimit) {
-    const std::filesystem::path outputPath = freshFolder("hung_run") / "output.txt";
-    HANDLE output = CreateFileW(outputPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
-                                FILE_ATTRIBUTE_NORMAL, nullptr);
-    SetEnvironmentVariableW(hangVariable, L"1");
-    const driver::ProgramEnding ending = driver::runProgram({.program = testsProgramFolder() / "tests.exe",
-                                                             .arguments = L"--timeout 1 thisOneHangsIfAsked",
-                                                             .timeoutMilliseconds = 5000,
-                                                             .output = output,
-                                                             .errors = output});
-    SetEnvironmentVariableW(hangVariable, nullptr);
-    CloseHandle(output);
-    CHECK(!ending.timedOut);
-    CHECK_EQUAL(ending.exitCode, 1);
-    CHECK(bytesOf(outputPath).find("TIMED OUT thisOneHangsIfAsked after 1 s") != std::string::npos);
+    const NestedRun run = runNestedTests({.folder = "hung_run",
+                                          .words = L"--timeout 1 thisOneHangsIfAsked",
+                                          .variable = hangVariable,
+                                          .timeoutMilliseconds = 5000});
+    CHECK(!run.ending.timedOut);
+    CHECK_EQUAL(run.ending.exitCode, 1);
+    CHECK(run.output.find("TIMED OUT thisOneHangsIfAsked after 1 s") != std::string::npos);
 }
 
 TEST_ALONE(aWatchedTaskThatOverrunsIsReportedOnce) {

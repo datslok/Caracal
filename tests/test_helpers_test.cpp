@@ -36,29 +36,26 @@ bool asked() {
     return GetEnvironmentVariableW(misbehaveVariable, nullptr, 0) != 0;
 }
 
-struct NestedRun {
-    driver::ProgramEnding ending;
-    std::string output;
-};
-
 NestedRun runMisbehaving(const std::string& folder, const std::wstring& words) {
-    const std::filesystem::path outputPath = freshFolder(folder) / "output.txt";
-    HANDLE output = CreateFileW(outputPath.c_str(), GENERIC_WRITE, FILE_SHARE_READ, nullptr, CREATE_ALWAYS,
-                                FILE_ATTRIBUTE_NORMAL, nullptr);
-    SetEnvironmentVariableW(misbehaveVariable, L"1");
-    NestedRun run = {.ending = driver::runProgram({.program = testsProgramFolder() / "tests.exe",
-                                                   .arguments = words,
-                                                   .timeoutMilliseconds = 8000,
-                                                   .output = output,
-                                                   .errors = output}),
-                     .output = ""};
-    SetEnvironmentVariableW(misbehaveVariable, nullptr);
-    CloseHandle(output);
-    run.output = bytesOf(outputPath);
-    return run;
+    return runNestedTests(
+        {.folder = folder, .words = words, .variable = misbehaveVariable, .timeoutMilliseconds = 8000});
 }
 
 } // namespace
+
+// The run around it draws the bar on the same window; a nested one's lines would land among its own.
+TEST(aNestedRunDrawsNoBar) {
+    CHECK(nestedTestsArguments(L"--timeout 1 misbehaving") == L"--no-bar --timeout 1 misbehaving");
+    const NestedRun run = runMisbehaving("misbehaving_bar", L"misbehavingNot");
+    CHECK_EQUAL(run.ending.exitCode, 0);
+}
+
+// A misspelt option would otherwise pick tests by its name and match none of them, quietly.
+TEST(anUnknownOptionIsRefused) {
+    const NestedRun run = runMisbehaving("misbehaving_unknown", L"--timout 1 misbehavingNot");
+    CHECK_EQUAL(run.ending.exitCode, 1);
+    CHECK(run.output.contains("`--timout` isn't an option of tests.exe"));
+}
 
 TEST(theSlowestTestsStartFirst) {
     const std::vector<test::Phase> phases = test::planRun(testsNamed({"a", "b", "c", "d"}), {1.0, 5.0, 0.5, 5.0}, 8);

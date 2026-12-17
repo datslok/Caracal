@@ -141,6 +141,8 @@ struct Options {
     int timeoutSeconds = 10; // A test that runs past this is a hang (CLAUDE.md rule 11); routine tests take seconds.
     int atOnce = test::defaultAtOnce;
     bool showTimes = false;
+    // Off for a tests.exe a test starts: the run around it draws its own bar on the same window.
+    bool drawsBar = true;
 };
 
 // Takes a flag and the number after it out of the words, the option left as it is when the flag isn't there. False
@@ -198,7 +200,7 @@ int runTests(const Options& options, const std::vector<std::string_view>& wanted
     for (const double seconds : expected) {
         state.expectedTotal += seconds;
     }
-    test::ConsoleProgress progress;
+    test::ConsoleProgress progress(options.drawsBar);
     const auto runStart = std::chrono::steady_clock::now();
     for (const test::SetUpFunction setUp : test::allSetUps()) {
         setUp();
@@ -253,9 +255,10 @@ int runTests(const Options& options, const std::vector<std::string_view>& wanted
 
 } // namespace
 
-// tests.exe [--times] [--timeout seconds] [--at-once count] [name...]: runs every test, or those whose names contain
-// one of the given parts, with the progress bar on the window. --times lists the slowest tests after; --timeout is how
-// long one test may take; --at-once how many run beside each other. Exit code 1 on a failure, a crash or a hang.
+// tests.exe [--times] [--timeout seconds] [--at-once count] [--no-bar] [name...]: runs every test, or those whose names
+// contain one of the given parts, with the progress bar on the window. --times lists the slowest tests after; --timeout
+// is how long one test may take; --at-once how many run beside each other; --no-bar draws no bar, for a run a test
+// starts. Any other `--` word is refused. Exit code 1 on a failure, a crash or a hang.
 int main(int argumentCount, char** arguments) {
     std::vector<std::string_view> words(arguments + 1, arguments + argumentCount);
     try {
@@ -265,9 +268,17 @@ int main(int argumentCount, char** arguments) {
         }
         Options options;
         options.showTimes = std::erase(words, "--times") > 0;
+        options.drawsBar = std::erase(words, "--no-bar") == 0;
         if (!takeNumber(words, "--timeout", options.timeoutSeconds) ||
             !takeNumber(words, "--at-once", options.atOnce)) {
             return 1;
+        }
+        // A misspelt option would otherwise pick tests by its name, matching none.
+        for (const std::string_view word : words) {
+            if (word.starts_with("--")) {
+                test::print(std::format("`{}` isn't an option of tests.exe\n", word));
+                return 1;
+            }
         }
         return runTests(options, words, test::timesFilePath(arguments[0]));
     } catch (const std::exception& error) {
