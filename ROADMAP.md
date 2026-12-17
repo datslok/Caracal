@@ -699,16 +699,16 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] The checker: a window that may change goes through to its list; `window-cant-resize`
         - [ ] Decide: `part = [7, 8, 9]` and `u[1 .. 3] = [7, 8, 9]`, a window's elements replaced at once
         - [ ] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`
-        - [ ] Windows given to functions: one that grows refused, two windows of a list apart by position
+        - [x] Windows given to functions: one that grows refused, two windows of a list apart by position
             - [x] Given: `double(u[0 .. 2])`; a grower refused, calls deep too, each line named: `windows-to-functions`
                 - [x] Tests: a window changed by a function, handed on, recursive, a filler; refusals' messages
                 - [x] The checker: what each body does to a `mut` list's size, settled once all are checked
             - [x] Two windows of a list apart by position: while compiling when the ends are written, else while running: `windows-apart`
                 - [x] Tests: apart, overlapping, a window beside its whole list, two `mut` windows, ends left out
                 - [x] The checker compares written ends; else a run-time check of where the two windows' elements lie
-            - [ ] An element beside a window of its list, `f(u[0 .. 2], u[4])`: by position too, not "may be part of"
+            - [x] An element beside a window of its list, `f(u[0 .. 2], u[4])`: by position too: `element-beside-window`
                 - [x] Tests: apart and inside, written or while running, a named look at the element, looked-at windows
-                - [ ] The checker compares a written position with the ends; else the run checks where the element lies
+                - [x] The checker compares a written position with the ends; else the run checks where the element lies
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
         - [ ] The random programs write windows
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step

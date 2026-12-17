@@ -232,3 +232,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A window of a window lies at a position of its list the line doesn't show, so it always waits for the run.
 - Left for a step of its own: an element beside a window of its list, `both(u[0 .. 2], u[4])`, is still refused as "may be part of"; windows aren't yet among the places in tests/every_use_test.cpp.
 - Planted bugs caught: 6 of 6 (an empty window meeting, windows never meeting while running, written ends never apart, a `<` not counted, a window beside its whole list let through, two `mut` windows not compared); one plant first crashed the checker on its own, rewritten.
+
+### `element-beside-window` (Dec 17 2026)
+
+- An element changed beside a window of its list, `both(u[0 .. 2], u[4])`, was refused as "`u[4]` may be part of `u[0 .. 2]`"; now told by position, as two windows are: a written position against written ends while compiling, else the element's address against the window's block while running.
+- The run-time check is the windows' own (`checkWindowsApart`), its element side one element long; a list and an element of its type differ in type, so lowering tells them apart with no flag.
+- A look named at an element, `m := mut u[5]`, counts as its position; a loop's look names none and keeps "may be part of".
+- Planted bugs caught: 4 of 4 (an element pair not taken by position, a written element inside let through, a position before the window not seen as apart, an element's block taken as empty while running). A test of a position before the window was added before planting, as none had it.
