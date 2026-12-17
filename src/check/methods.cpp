@@ -119,6 +119,19 @@ std::expected<std::vector<ApartPair>, ErrorCause> BodyChecker::mutArgumentsApart
         const Operand& argument = arguments.values[at];
         for (const Changed& earlier : changed) {
             const Operand& other = arguments.values[earlier.argument];
+            if (isWindowPair(other, argument)) {
+                const std::string start =
+                    std::format("`{}` changes both {} and {}, but here ", context.nameOf(called),
+                                context.inputName(called, earlier.parameter), context.inputName(called, index));
+                const auto meet = windowsMayMeet(start, other, argument, {});
+                if (!meet) {
+                    return std::unexpected(meet.error());
+                }
+                if (*meet) {
+                    mayMeet.push_back({.first = earlier.argument, .second = at, .start = start, .isWindows = true});
+                }
+                continue;
+            }
             const bool oneIsPart = other.type != argument.type && (holdsList(other) || holdsList(argument));
             const Meeting meet = oneIsPart ? Meeting::never : meeting(other, argument);
             if (meet == Meeting::never && !oneIsPart) {
@@ -288,7 +301,7 @@ void BodyChecker::checkAllApart(const std::vector<ApartPair>& pairs, std::vector
                                 std::vector<program::InstructionId> addresses, const std::vector<bool>& muts) {
     for (std::size_t index = 0; index < passed.size(); ++index) {
         const bool isLookedAt = !muts[index] && std::ranges::any_of(pairs, [&](const ApartPair& pair) {
-            return pair.first == index || pair.second == index;
+            return !pair.isWindows && (pair.first == index || pair.second == index);
         });
         if (isLookedAt) {
             passed[index] = whereItLies(passed[index]);
@@ -296,7 +309,9 @@ void BodyChecker::checkAllApart(const std::vector<ApartPair>& pairs, std::vector
         }
     }
     for (const ApartPair& pair : pairs) {
-        if (pair.isPart) {
+        if (pair.isWindows) {
+            checkWindowsApart(pair, passed);
+        } else if (pair.isPart) {
             checkPartApart(pair, passed, addresses);
         } else {
             checkApart(pair, passed, addresses);

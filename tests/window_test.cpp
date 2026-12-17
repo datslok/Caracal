@@ -187,6 +187,61 @@ print(grid)
 )");
 }
 
+// Two windows of one list may go to a call that changes one if they share no position (the user's rule, Dec 17 2026):
+// told while compiling where the ends are written, else compared while running; an empty window holds no position.
+TEST(twoWindowsOfAListApartGoToOneCall) {
+    CHECK_EQUAL(outputAtEveryLimit("windowsApart", R"(addTo(mut xs: List[i64], ys: List[i64]) :=
+    for i in 0 ..< len(xs) do xs[i] += ys[i]
+swapParts(mut xs: List[i64], mut ys: List[i64]) :=
+    for i in 0 ..< len(xs) do
+        kept := xs[i]
+        xs[i] = ys[i]
+        ys[i] = kept
+u := [1, 2, 3, 4, 5, 6]
+addTo(u[0 .. 2], u[3 .. 5])
+print(u)
+swapParts(u[3 ..], u[..< 3])
+print(u)
+k, j := 1, 2
+addTo(u[0 .. k], u[j .. last])
+print(u)
+swapParts(u[j .. k], u[1 .. 3])
+v := [10, 20]
+addTo(v[0 .. 1], u[0 .. 1])
+part := mut u[1 .. 4]
+addTo(part[0 .. 1], u[4 .. 5])
+swapParts(u[..< 1], u[4 <.. 5])
+print(u, v)
+)"),
+                R"([5, 7, 9, 4, 5, 6]
+[4, 5, 6, 5, 7, 9]
+[10, 10, 6, 5, 7, 9]
+[9, 17, 15, 5, 7, 10] [20, 30]
+)");
+}
+
+// Where only the running program knows the ends, two windows sharing a position stop it before the call.
+TEST(twoWindowsOfAListOverlappingStopTheProgram) {
+    const std::string functions = R"(addTo(mut xs: List[i64], ys: List[i64]) :=
+    for i in 0 ..< len(xs) do xs[i] += ys[i]
+swapParts(mut xs: List[i64], mut ys: List[i64]) :=
+    for i in 0 ..< len(xs) do
+        kept := xs[i]
+        xs[i] = ys[i]
+        ys[i] = kept
+u := [1, 2, 3, 4, 5, 6]
+k, j := 3, 2
+)";
+    const ProgramRun looked = buildAndRun("windowsOverlapLooked", functions + "addTo(u[0 .. k], u[j .. last])\n");
+    CHECK_EQUAL(looked.exitCode, runtimeErrorExitCode);
+    CHECK(looked.errors.starts_with(runtimeError(
+        "`addTo` changes `xs` and looks at `ys`, but here `u[0 .. k]` and `u[j .. last]` overlap", 10, 18)));
+    const ProgramRun changed = buildAndRun("windowsOverlapChanged", functions + "swapParts(u[j ..], u[1 .. k])\n");
+    CHECK_EQUAL(changed.exitCode, runtimeErrorExitCode);
+    CHECK(changed.errors.starts_with(
+        runtimeError("`swapParts` changes both `xs` and `ys`, but here `u[j ..]` and `u[1 .. k]` overlap", 10, 20)));
+}
+
 // A change through a window is a change to its list, so the struct holding the list is checked after it.
 TEST(aChangeThroughAWindowRunsItsHoldersCheck) {
     const auto errorsOf = [](const std::string& name, const std::string& change) {

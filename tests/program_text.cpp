@@ -31,6 +31,8 @@ const char* opName(Op op) {
         return "lookAtResult";
     case Op::swapPlaces:
         return "swapPlaces";
+    case Op::checkWindowsApart:
+        return "checkWindowsApart";
     case Op::appendToList:
         return "appendToList";
     case Op::reserveList:
