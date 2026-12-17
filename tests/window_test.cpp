@@ -230,6 +230,57 @@ show(false)
 )");
 }
 
+// A list or one value written into a window an `if` picked overwrites the side that ran (the user's rule, Dec 17
+// 2026): two lists, a long `if`, rows moving in on a checked heap; a mix with a whole list written through `[0 ..]`.
+TEST(aListWrittenIntoAWindowAnIfPickedOverwritesIt) {
+    CHECK_EQUAL(outputAtEveryLimit("windowPickedWrites", R"(show(c: bool) :=
+    u := [10, 20, 30, 40, 50]
+    v := [1, 2, 3]
+    part := if c then mut u[0 .. 1] else mut v[1 ..]
+    part = [7, 8]
+    print(u, v, part)
+    part = 0
+    print(u, v)
+    if c then
+        side := mut u[3 ..]
+    else
+        side := mut v[.. 1]
+    side = [5, 6]
+    print(u, v)
+    grid := [[1, 2], [3, 4], [5]]
+    rows := if c then mut grid[0 .. 1] else mut grid[1 ..]
+    rows = [[9], [8, 7]]
+    print(grid)
+    mixed := if c then mut u[2 ..] else mut v
+    mixed[0 ..] = [4, 4, 4]
+    print(u, v)
+show(true)
+show(false)
+)"),
+                R"([7, 8, 30, 40, 50] [1, 2, 3] [7, 8]
+[0, 0, 30, 40, 50] [1, 2, 3]
+[0, 0, 30, 5, 6] [1, 2, 3]
+[[9], [8, 7], [5]]
+[0, 0, 4, 4, 4] [1, 2, 3]
+[10, 20, 30, 40, 50] [1, 7, 8] [7, 8]
+[10, 20, 30, 40, 50] [1, 0, 0]
+[10, 20, 30, 40, 50] [5, 6, 0]
+[[1, 2], [9], [8, 7]]
+[10, 20, 30, 40, 50] [4, 4, 4]
+)");
+}
+
+// The side that ran is the window whose length a write is checked against.
+TEST(aListOfAnotherLengthWrittenIntoAWindowAnIfPickedStopsTheProgram) {
+    const ProgramRun run = buildAndRun("windowPickedWriteLength", R"(u := [10, 20, 30, 40, 50]
+n := 1
+part := if n > 0 then mut u[0 .. 1] else mut u[2 ..]
+part = [7, 8, 9]
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK(run.errors.starts_with(runtimeError("the window holds 2 elements, but the list written in has 3", 4, 6)));
+}
+
 // Two windows of one list may go to a call that changes one if they share no position (the user's rule, Dec 17 2026):
 // told while compiling where the ends are written, else compared while running; an empty window holds no position.
 TEST(twoWindowsOfAListApartGoToOneCall) {
@@ -353,6 +404,13 @@ called from program.car:{}:1
         errorsOf("windowCheckPicked",
                  "n := 1\npart := if n > 0 then mut ship.speeds[0 .. 1] else mut ship.speeds[1 ..]\npart[0] = -1"),
         failed(8));
+    CHECK_EQUAL(
+        errorsOf("windowWriteCheckPicked",
+                 "n := 1\npart := if n > 0 then mut ship.speeds[0 .. 1] else mut ship.speeds[1 ..]\npart = [-1, 0]"),
+        failed(8));
+    CHECK_EQUAL(errorsOf("windowFillCheckPicked",
+                         "n := 1\npart := if n > 0 then mut ship.speeds[0 .. 1] else mut ship.speeds[1 ..]\npart = -1"),
+                failed(8));
 }
 
 // A position is checked against the window, not the list around it.
