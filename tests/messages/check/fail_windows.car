@@ -1,20 +1,50 @@
-# Windows into a list (docs/design/intervals.md): whole ends, and no step or change through one yet.
+# Windows into a list (docs/design/intervals.md): whole ends, no step; a change only through a window that may change.
 u := [10, 20, 30, 40, 50]
-# message at 9: mismatched-types: a window's ends are whole numbers, but this is an Interval[f64] (10)
+# message at 9: mismatched-types: a window's ends are whole numbers, but this is an Interval[f64] (2)
 # help: make them whole with `floor`, `round` or `trunc`
 print(u[0.5 .. 2.5])
-# message at 9: not-built-yet: a window with a step, as in `u[0 .. 4 by 2]`, isn't built yet (11)
+# message at 9: not-built-yet: a window with a step, as in `u[0 .. 4 by 2]`, isn't built yet (3)
 print(u[0 .. 4 by 2])
 part := u[1 .. 3]
-# message at 1: not-built-yet: changing a list through a window, as `part` is, isn't built yet (7)
+# message at 1: look-cant-change: `part` can't change here: it only looks at `u[1 .. 3]` (5)
+# help: to change `u[1 .. 3]` itself, write `part := mut u[1 .. 3]`
+# fix maybe: 4:9 (0) "mut "
+# help: for a list of your own, copy it: `part := u[1 .. 3].copy()`
 part[0] = 9
 print(part)
-# message at 1: not-built-yet: changing a list through a window, as in `u[1 .. 3][0] = 99`, isn't built yet (9)
-u[1 .. 3][0] = 9
-# message at 1: not-built-yet: changing a list through a window, as `part` is, isn't built yet (4)
+# message at 1: window-cant-resize: `part` is a window into `u`, so it can't change size (7)
 part.append(60)
 print(part)
 grow(mut xs: List[i64]) := xs.append(0)
-# message at 6: not-built-yet: changing a list through a window, as `part` is, isn't built yet (4)
-grow(part)
-print(part)
+whole := mut u[..]
+# message at 6: not-built-yet: giving a window to a function that changes it, as `whole` is, isn't built yet (11)
+grow(whole)
+# message at 1: not-built-yet: replacing a window's elements all at once isn't built yet; change them one by one (12)
+whole = [1, 2, 3, 4, 5]
+# message at 1: not-built-yet: replacing a window's elements all at once isn't built yet; change them one by one (13)
+u[1 .. 3] = [7, 8, 9]
+print(whole)
+sum(xs: List[i64]) :=
+    # message at 5: parameter-cant-change: `xs` is a parameter, which can't change (16)
+    # help: copy it into a variable first, such as `remaining := xs.copy()`
+    # help: to change the caller's own, write `mut xs: List[i64]`
+    # fix maybe: 15:5 (0) "mut "
+    xs[0 .. 1][0] = 5
+    # message at 15: parameter-cant-change: `xs` is a parameter, which can't change (17)
+    # help: copy it into a variable first, such as `remaining := xs.copy()`
+    # help: to change the caller's own, write `mut xs: List[i64]`
+    # fix maybe: 15:5 (0) "mut "
+    w := mut xs[..]
+    return len(xs) + len(w)
+print(sum(u))
+grid := [[1, 2], [3]]
+row := grid[0]
+# message at 1: look-cant-change: `row` can't change here: it only looks at `grid[0]` (23)
+# help: to change `grid[0]` itself, write `row := mut grid[0]`
+# fix maybe: 22:8 (0) "mut "
+# help: for a list of your own, copy it: `row := grid[0].copy()`
+row[0 .. 1][0] = 5
+print(row)
+made() := [1, 2, 3]
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (26)
+made()[1 ..][0] = 5

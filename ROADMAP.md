@@ -687,6 +687,8 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Tests: read, empty, outside its list, a whole-number end, the list kept its size meanwhile
             - [x] The parser's open ends; the checker's window, a look at its list; lowering's start, count, no room
         - [ ] Changing through a window, `u[1 .. 3][0] = 99`, with `u`'s permissions
+            - [x] Tests: unnamed, `part := mut u[1 .. 3]`, a loop, a parameter, a struct's check; size and whole refused
+            - [ ] The checker: a window that may change goes through to its list; `window-cant-resize`
         - [ ] Windows given to functions: one that grows refused, two windows of a list apart by position
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
         - [ ] The random programs write windows
