@@ -4,8 +4,15 @@ Mesh := struct
     id: i64
     points: List[f64]
 
-    # message at 12: not-built-yet: `keep self` isn't built yet (4)
     moveTo(keep self, mut world: World) := world.meshes.append(self)
+    scrap(keep self) -> i64 := len(self.points)
+    # A method storing `self` keeps it too, said as on any parameter.
+    # message at 57: needs-keep: `dock` stores `self`, so write `keep self` (4)
+    # help: hand it over: `keep self`
+    # fix maybe: 10 (0) "keep "
+    # help: or store a copy: `self.copy()`
+    # fix maybe: 61 (0) ".copy()"
+    dock(self, mut world: World) := world.meshes.append(self)
 World := struct
     meshes: List[Mesh] = []
 addMesh(mut world: World, keep mesh: Mesh) := world.meshes.append(mesh)
@@ -26,12 +33,19 @@ store(mut world: World, mesh: Mesh) := world.meshes.append(mesh)
 # fix maybe: 58 (0) ".copy()"
 hand(mut world: World, mesh: Mesh) := addMesh(world, mesh)
 # message at 39: needs-keep: `untyped` stores `row`, so write `keep row` (3)
-# note at 31:1: rows is a List[List[f64]] and row is a List[f64] in this copy, made by the call (20)
+# note at 37:1: rows is a List[List[f64]] and row is a List[f64] in this copy, made by the call (20)
 # help: hand it over: `keep row`
 # fix maybe: 19 (0) "keep "
 # help: or store a copy: `row.copy()`
 # fix maybe: 42 (0) ".copy()"
 untyped(mut rows, row) := rows.append(row)
+# A method keeping `self`, called on what is only lent.
+# message at 28: needs-keep: `lent` stores `ship`, so write `keep ship: Mesh` (4)
+# help: hand it over: `keep ship: Mesh`
+# fix maybe: 6 (0) "keep "
+# help: or store a copy: `ship.copy()`
+# fix maybe: 32 (0) ".copy()"
+lent(ship: Mesh) -> i64 := ship.scrap()
 
 # What is kept is the function's own, so it needs no `mut`.
 # message at 11: misplaced-mut: a kept parameter is the function's own, so it changes with no `mut` (3)
@@ -56,6 +70,10 @@ seen := fleet[0]
 # help: copy it: `seen.copy()`
 # fix maybe: 20 (0) ".copy()"
 addMesh(world, seen)
+# message at 1: moved-out-of-list: `fleet[0]` belongs to the list it is in, so it can't be moved out (8)
+# help: copy it: `fleet[0].copy()`
+# fix maybe: 9 (0) ".copy()"
+fleet[0].scrap()
 grid := [[1.5]]
 untyped(grid, [2.5])
 

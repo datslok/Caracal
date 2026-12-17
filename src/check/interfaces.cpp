@@ -352,14 +352,16 @@ void BodyChecker::checkMethodAsked(const FunctionInfo& asked, Type actual, base:
         // docs/design/parameters.md).
         if (keptBy(method, index) && !keptBy(asked, index) && context.program.types.holdsList(wanted)) {
             const Type lent = *asked.parameterTypes[index];
-            fit.misfits.push_back(
-                {.asked = &asked,
-                 .why = std::format("its `{}` keeps `{}`, which is only lent to it", name, parameter),
-                 .hint = std::format(
-                     "to hand it over, ask for `keep {}: {}`", context.names.text(asked.parameterNames[index]),
-                     context.program.types.name(lent, context.names,
-                                                static_cast<std::size_t>(context.checkOptions.maxTypeDepth))),
-                 .isOfKind = bigOnlyForKind(lent, actual)});
+            const std::string asking =
+                index == 0 ? "keep self"
+                           : std::format(
+                                 "keep {}: {}", context.names.text(asked.parameterNames[index]),
+                                 context.program.types.name(
+                                     lent, context.names, static_cast<std::size_t>(context.checkOptions.maxTypeDepth)));
+            fit.misfits.push_back({.asked = &asked,
+                                   .why = std::format("its `{}` keeps `{}`, which is only lent to it", name, parameter),
+                                   .hint = std::format("to hand it over, ask for `{}`", asking),
+                                   .isOfKind = bigOnlyForKind(lent, actual)});
             return;
         }
         const std::optional<Type> taken = method.parameterTypes[index];

@@ -620,21 +620,6 @@ std::optional<lex::TokenIndex> wordOf(const Context& context, lex::TokenIndex na
     return std::nullopt;
 }
 
-// Whether the parameter at `token` says `keep`, as in `keep x: List[f64]`, on any type: a small value is copied (the
-// user's choice, docs/design/parameters.md). A method keeping `self` isn't built yet, and told.
-bool keepWritten(Context& context, FunctionInfo& info, lex::TokenIndex token) {
-    const std::optional<lex::TokenIndex> word = wordOf(context, token, lex::TokenKind::keepKeyword);
-    if (!word) {
-        return false;
-    }
-    if (info.methodOf && context.textOf(context.spanOf(token)) == "self") {
-        info.selfKeepRefused =
-            context.reportError(diagnostics::Kind::notBuiltYet, context.spanOf(*word), "`keep self` isn't built yet");
-        return false;
-    }
-    return true;
-}
-
 // Reads the node if it is a parameter, or a struct's field; whether it was one.
 bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info, std::uint32_t node) {
     const parse::NodeKind kind = context.node(node).kind;
@@ -682,7 +667,8 @@ bool readParameter(Context& context, const TreeShape& shape, FunctionInfo& info,
         defaultNodes = parse::NodeRange{.begin = shape.subtreeBegin(node - 1), .end = node};
     }
     context.anyMut = context.anyMut || isMut;
-    const bool isKept = keepWritten(context, info, token);
+    // `keep` is taken on any type, a small value copied, and on `self` (the user's choices, parameters.md).
+    const bool isKept = wordOf(context, token, lex::TokenKind::keepKeyword).has_value();
     if (info.builds && context.tokens.tokens[{.value = token.value - 1}].kind() == lex::TokenKind::useKeyword) {
         readLender(context, info, type ? type : pattern, context.nodeSpan(nameNode));
     }

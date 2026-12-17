@@ -170,8 +170,6 @@ struct FunctionInfo {
     bool bound = false;
     // Its copies, in the order made, each a CopyInfo.
     std::vector<std::uint32_t> copies = {};
-    // `keep self` told as not built yet: what the body then keeps of `self` is that mistake, not another.
-    std::optional<diagnostics::Reported> selfKeepRefused = std::nullopt;
     // Its fillers (CopyInfo::given), apart: a filler's body is its defaults, never the definition's own.
     std::vector<std::uint32_t> fillers = {};
 

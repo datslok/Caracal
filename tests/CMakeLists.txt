@@ -64,6 +64,7 @@ add_executable(tests
     nothing_function_type_test.cpp
     keep_interface_test.cpp
     keep_test.cpp
+    keep_self_test.cpp
     waiting_struct_test.cpp
     tuple_test.cpp
     interface_test.cpp
