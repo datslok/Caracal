@@ -112,9 +112,11 @@ constexpr int progressBarWidth = 30;
 
 // "CONOUT$" is Windows' name for the window's own screen: opened as a plain file, so no OS header is needed here.
 // Linux will use "/dev/tty" in its phase.
-ConsoleProgress::ConsoleProgress() {
+ConsoleProgress::ConsoleProgress(bool drawn) {
 #ifdef _WIN32
-    console = std::fopen("CONOUT$", "w");
+    if (drawn) {
+        console = std::fopen("CONOUT$", "w");
+    }
 #endif
 }
 

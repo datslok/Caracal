@@ -143,3 +143,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The user's first run with the build bar ran the random programs, and the maker wrote one Python refused (seed 1612569): `stepOne(c, xs => xs.clear())` emptied a list that a later line read at `[0]`. A bug in the maker from `mut-in-function-types`, not the compiler.
 - Both unguarded reads of `a`, `b` or `c` now stand behind `if len(x) > 0 then`; the seed's program is a test, which also refuses either read unguarded. Planted bugs caught: 2 of 2.
+
+### `quiet-nested-runs` (Dec 17 2026)
+
+- The user saw stray bars in the test window, `0/5 misbehavingCrash` among `5/1231`: three framework tests start a `tests.exe` of their own, which drew its bar on the same window. Since `parallel-tests`, Dec 15.
+- `--no-bar` turns it off; the three now start through one helper, `runNestedTests`, which always passes it, so their copied starting code went too.
+- The first test passed before the change: an unknown `--no-bar` was quietly taken as a test-name filter. So `tests.exe` now refuses any `--` word it doesn't know, which the test can see, and which also catches a misspelt `--timout`.
+- Whether the bar is drawn can't be seen by a test (the window's own screen); the plants check the option reaches the nested run and is taken. Planted bugs caught: 3 of 3.

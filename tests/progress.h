@@ -53,7 +53,7 @@ std::string slowestTests(std::vector<TestTime> times, std::size_t count);
 // log. With no window (CI, or not on Windows) it shows nothing.
 class ConsoleProgress {
 public:
-    ConsoleProgress();
+    explicit ConsoleProgress(bool drawn);
     ~ConsoleProgress();
     ConsoleProgress(const ConsoleProgress&) = delete;
     ConsoleProgress& operator=(const ConsoleProgress&) = delete;

@@ -125,6 +125,7 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 | `tests.exe --times` | Afterwards, the 30 slowest tests with their share of the run |
 | `tests.exe --timeout 30` | Lets each test take up to 30 s before it is stopped as hung; 10 s by default |
 | `tests.exe --at-once 1` | One test at a time; 8 by default (`defaultAtOnce`, `tests/run_plan.h`) |
+| `tests.exe --no-bar` | No bar on the window: for a `tests.exe` a test starts (`runNestedTests`, `tests/process_helpers.h`), whose lines would land among the run's own. Any other word starting `--` is refused, a misspelt option otherwise picking no test |
 | `build/release/every_f32.exe` | Slow suite, run by hand: every positive f32's shortest digits against `std::to_chars`, on every core (21 s); exit code 1 on any mismatch (`docs/architecture/runtime.md`) |
 
 Results print sorted by file and line, the same order every run (rule 9). Run `tests.exe` by its path: the times file goes beside the path the program was started by.
