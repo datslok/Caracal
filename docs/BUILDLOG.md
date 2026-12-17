@@ -204,3 +204,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - The discarding check took every `git stash` for one that throws work away, so `git stash list` in a chain was refused, and the push after it held back once (found merging `relative-program-hook`). `list` and `show`, which only read, now pass.
 - Seen failing first: the new test's two lines were refused before the fix.
+
+### `mistake-fix-names` (Dec 17 2026)
+
+- The user asked what keeps the mistake system working; the gap found that day: their Dec 16 answer for "a new rule never tried beside others" (`every-use-nameless`) was never written into its row, so the session-start check asked again. They chose both A and B, as recommended.
+- A: the docs check fails when a ticked roadmap line `A mistake at N: …` ends in a branch no row of either mistake file names. Its first run found one: `run-option-examples`, whose row held the answer but not the branch.
+- B: a rule in MISTAKES.md: before a row is asked again, search the build log and roadmap since its last answer for a fix already chosen.
+- Left out: watching for "Decision needed: mistake at N" questions, as the Dec 16 answer came through a design question, which it wouldn't have seen.
+- Planted bugs caught: 1 of 1 (a fix no row names passed).
