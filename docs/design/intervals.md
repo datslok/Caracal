@@ -150,6 +150,8 @@ u[7 .. 6]                     # error: position 7 is past the list of 5
 
 **Why:** a position far outside the list is usually a mistake, and is caught on its line even when its slice is empty, the promise `u[7]` and the ban on negative positions already make. Against it: a slice two or more past the end needs an `if`. Weighed: Julia's and Python's, letting any empty slice through, `u[i + 2 .. last]` then working at the end with no `if`; Rust and Go check as chosen ([research](../research/RANGES.md)).
 
+As built (Dec 17 2026, told to the user, not reviewed): the stop says "slice 7 .. 6 is out of range for a list of length 5", the ends as written; an empty slice's end may be -1 at the earliest, so `u[0 .. -1]` and `u[4 .. 1]` are `[]` and `u[0 .. -2]` stops. An end is left out only beside `..`: `u[..< 2]` and `u[3 <..]` are taken, `u[2 ..<]` and `u[<.. 3]` refused, "an end left out of a window goes with `..`".
+
 **Rule (the user's, Dec 17 2026): two windows into one list may go into a call that changes one, if they share no position,** as two elements may ([parameters](parameters.md), the overlap rule). A window beside its whole list is refused, as `row := grid[1]` beside `grid` is:
 
 ```

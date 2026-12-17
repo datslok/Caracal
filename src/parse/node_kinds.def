@@ -26,6 +26,9 @@ CARACAL_NODE(targetName, 0, targetName)
 CARACAL_NODE(ignoredPart, 0, ignoredPart)
 // `last` inside an index's `[ ]`: the last position of what is indexed (docs/design/intervals.md).
 CARACAL_NODE(lastPosition, 0, lastPosition)
+// An end left out of a window, `u[.. 1]` and `u[2 ..]`: its token is the `..`.
+CARACAL_NODE(noStart, 0, noStart)
+CARACAL_NODE(noEnd, 0, noEnd)
 // `ThisType` in an interface's line: the type that fits it (docs/design/interfaces.md).
 CARACAL_NODE(thisType, 0, thisType)
 // `nothing` after the `->` of a function's type, `f64 -> nothing` (docs/design/function-values.md).

@@ -36,6 +36,7 @@ add_library(check STATIC
     tree_shape.cpp
     waiting_lists.cpp
     waiting_structs.cpp
+    windows.cpp
     list_arguments.cpp
     struct_blanks.cpp
     structs.cpp

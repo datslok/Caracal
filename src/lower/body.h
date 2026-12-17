@@ -160,6 +160,7 @@ private:
     void copyListsAt(llvm::Value* place, program::Type type, const program::Instruction& copying);
     std::string madeWhat(program::Type type, base::Position at);
     llvm::Value* elementAddress(std::uint32_t list, std::uint32_t position, base::Position at);
+    llvm::Value* listWindow(const program::Instruction& instruction);
     void appendToList(const program::Instruction& instruction);
     llvm::Constant* listNote(const program::Instruction& instruction);
     llvm::Constant* listNote(program::Type listType, base::Position at);

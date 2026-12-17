@@ -224,6 +224,8 @@ private:
     void addTop();
     void addOperators();
     bool insideBrackets() const;
+    bool leavesOutEnd() const;
+    bool takeOpenEnd(NodeKind nodeKind, lex::TokenIndex range, bool refused);
     void failUnclosed();
     void failBrackets(const Pending& left);
     void failChain(const Pending& left);

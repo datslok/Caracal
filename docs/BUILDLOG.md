@@ -123,3 +123,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The random programs write it: `stepOne`, `stepAll` (over a grid's rows, `for row in mut rows`), `stepWith` and the ship's `fly`, given `bump` or `grow` (changing), `tell` or `pointsOf` (looking) and unnamed changers, `xs => xs.append(3)`. No bug found: 1000 programs print what Python prints.
 - Its test first missed cases by chance at 200 programs a maker; it now reads 500, about 5 s more.
 - Planted bugs caught: 7 of 7 by the tests; of 4 more, the random programs caught 3 (an unnamed function not changing, the argument copied, a named changer refused). The 4th, a stand-in's input not `mut`, changes only a message: the message tests caught it.
+
+### `read-windows` (Dec 17 2026)
+
+- Reading a window, `u[1 .. 3]`, the first slice step, the user's go. A window is a look at its list exactly as a call's result is one at an argument, so `lookAtGiven` gave it the size rule, the list kept alive and the `looked-into` messages with nothing new; the new parts are the open ends, `isWindowEnds` and `listWindow`.
+- Ends worked out in 128 bits, so a u64's `top <.. top` can't wrap; the stop prints the ends as written, its form picked while running, shared with the clamp's message (`intervalForm`).
+- The decision left an empty slice's earliest end open: built as -1, so `u[0 .. n - 1]` works at `n = 0` and `u[0 .. -2]` stops, told to the user.
+- Changing through a window says `not-built-yet` for now, `part.append(1)` too, until the next substeps.
+- Planted bugs caught: 11 of 11; one more was dropped before running, as it would have crashed the checker rather than fail a test.

@@ -225,6 +225,21 @@ bool Parser::parseOperand(bool& callJustOpened) {
                 pending.pop_back();
                 return true;
             }
+            if (leavesOutEnd()) {
+                return takeOpenEnd(NodeKind::noEnd, lex::TokenIndex{.value = current - 1},
+                                   kindAt(current - 1) == lex::TokenKind::dotDotLess ||
+                                       kindAt(current - 1) == lex::TokenKind::lessDotDotLess);
+            }
+            break;
+        case lex::TokenKind::dotDot:
+        case lex::TokenKind::dotDotLess:
+        case lex::TokenKind::lessDotDot:
+        case lex::TokenKind::lessDotDotLess:
+            if (kindAt(current - 1) == lex::TokenKind::leftSquare && !pending.empty() &&
+                pending.back().kind == Pending::Kind::index) {
+                return takeOpenEnd(NodeKind::noStart, here(),
+                                   kind() == lex::TokenKind::lessDotDot || kind() == lex::TokenKind::lessDotDotLess);
+            }
             break;
         case lex::TokenKind::lastKeyword:
             if (std::ranges::any_of(pending, [](const Pending& entry) { return entry.kind == Pending::Kind::index; })) {
@@ -473,6 +488,30 @@ void Parser::addOperators() {
 
 bool Parser::insideBrackets() const {
     return std::ranges::any_of(pending, isBracket);
+}
+
+// `u[2 ..]`: a range's operator just before the `]` of an index.
+bool Parser::leavesOutEnd() const {
+    const lex::TokenKind before = kindAt(current - 1);
+    const bool afterRange = before == lex::TokenKind::dotDot || before == lex::TokenKind::dotDotLess ||
+                            before == lex::TokenKind::lessDotDot || before == lex::TokenKind::lessDotDotLess;
+    const auto innermost = std::find_if(pending.rbegin(), pending.rend(), isBracket);
+    return afterRange && innermost != pending.rend() && innermost->kind == Pending::Kind::index;
+}
+
+// An end left out of a window, on its range's token. Only `..` leaves one out: `u[2 ..<]` would stop before an end
+// nobody wrote (docs/design/intervals.md).
+bool Parser::takeOpenEnd(NodeKind nodeKind, lex::TokenIndex range, bool refused) {
+    if (!refused) {
+        add(nodeKind, range);
+        return true;
+    }
+    if (!failure) {
+        failure = report(diagnostics::Kind::windowOpenEnd, range,
+                         "an end left out of a window goes with `..`, as in `u[2 ..]` and `u[.. 1]`",
+                         {{.text = "write the end, or `..` to go all the way"}});
+    }
+    return false;
 }
 
 void Parser::failUnclosed() {

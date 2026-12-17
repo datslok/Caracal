@@ -332,6 +332,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
         return builder.CreateExtractValue(valueOf(instruction.first), 1);
     case Op::listElement:
         return read(instruction.type, elementAddress(instruction.first, instruction.second, instruction.at));
+    case Op::listWindow:
+        return listWindow(instruction);
     case Op::setListElement:
         storeKept(instruction.third, elementAddress(instruction.first, instruction.second, instruction.at));
         return nullptr;
@@ -1199,6 +1201,49 @@ llvm::Value* BodyLowerer::elementAddress(std::uint32_t listValue, std::uint32_t 
     enter(fine);
     const Type element = parts.program.types.shape(typeOfValue(listValue)).element;
     return builder.CreateInBoundsGEP(parts.types.inMemory(element), builder.CreateExtractValue(list, 0), index);
+}
+
+/*
+ * A window, `u[1 .. 3]` (docs/design/intervals.md): where its first element lies, how many, and no room, so freeing it
+ * does nothing. Worked out in 128 bits, so no end of any whole type wraps, `top <.. top` of a u64 too. It may start one
+ * past the list's end and end at -1, one before the first, for an empty window; any end beyond stops the program.
+ */
+llvm::Value* BodyLowerer::listWindow(const program::Instruction& instruction) {
+    llvm::Value* list = valueOf(instruction.first);
+    llvm::Value* interval = valueOf(instruction.second);
+    const Type endType = parts.program.types.shape(typeOfValue(instruction.second)).element;
+    llvm::Type* wide = builder.getInt128Ty();
+    const auto widenedTo = [&](llvm::Value* value, llvm::Type* type) {
+        return isUnsigned(endType) ? builder.CreateZExt(value, type) : builder.CreateSExt(value, type);
+    };
+    llvm::Value* writtenStart = builder.CreateExtractValue(interval, 0);
+    llvm::Value* writtenEnd = builder.CreateExtractValue(interval, 1);
+    llvm::Value* openStart = builder.CreateTrunc(builder.CreateExtractValue(interval, 2), builder.getInt1Ty());
+    llvm::Value* openEnd = builder.CreateTrunc(builder.CreateExtractValue(interval, 3), builder.getInt1Ty());
+    llvm::Value* start = builder.CreateAdd(widenedTo(writtenStart, wide), builder.CreateZExt(openStart, wide));
+    // One past its last element.
+    llvm::Value* past = builder.CreateSub(builder.CreateAdd(widenedTo(writtenEnd, wide), builder.getIntN(128, 1)),
+                                          builder.CreateZExt(openEnd, wide));
+    llvm::Value* length = builder.CreateExtractValue(list, 1);
+    llvm::Value* wideLength = builder.CreateZExt(length, wide);
+    // Unsigned, so a negative end is past any length too.
+    llvm::Value* outside =
+        builder.CreateOr(builder.CreateICmpUGT(start, wideLength), builder.CreateICmpUGT(past, wideLength));
+    llvm::BasicBlock* fine = startFailure(outside);
+    parts.runtime.windowOutOfRange(builder, widenedTo(writtenStart, builder.getInt64Ty()),
+                                   widenedTo(writtenEnd, builder.getInt64Ty()), !isUnsigned(endType), openStart,
+                                   openEnd, length, place(instruction.at));
+    enter(fine);
+    llvm::Value* first = builder.CreateTrunc(start, builder.getInt64Ty());
+    llvm::Value* count = builder.CreateSelect(builder.CreateICmpUGT(past, start),
+                                              builder.CreateTrunc(builder.CreateSub(past, start), builder.getInt64Ty()),
+                                              builder.getInt64(0));
+    const Type element = parts.program.types.shape(typeOfValue(instruction.first)).element;
+    llvm::Value* elements =
+        builder.CreateInBoundsGEP(parts.types.inMemory(element), builder.CreateExtractValue(list, 0), first);
+    llvm::Value* window = builder.CreateInsertValue(list, elements, 0);
+    window = builder.CreateInsertValue(window, count, 1);
+    return builder.CreateInsertValue(window, builder.getInt64(0), 2);
 }
 
 // The value goes after the last element; a full list's room is doubled first, by a call off the usual path, which
