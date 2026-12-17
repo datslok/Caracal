@@ -137,6 +137,21 @@ class ForbiddenFlags(unittest.TestCase):
             "E:/r/CMakeLists.txt", "# Never -DNDEBUG or -ffast-math (they break the tests).\n"))
         self.assertIsNone(claude_hooks.forbidden_flags_in_build_file("E:/r/docs/a.md", "Never -ffast-math.\n"))
 
+    # A Python script starting a program by a relative path is blocked; a full path or the shared helper passes.
+    def test_relative_program_in_script(self):
+        starts = "import subprocess\n"
+        for line in ['subprocess.run(["build/debug/tests.exe", "--filter", "x"])',
+                     "subprocess.run(['./build/release/caracal.exe', 'run'])",
+                     'TESTS = "build/debug/tests.exe"', 'subprocess.Popen(["build/debug/caracal"])']:
+            self.assertIsNotNone(claude_hooks.relative_program_in_script("C:/s/try.py", starts + line), line)
+        for line in ['subprocess.run([os.path.abspath("build/debug/tests.exe")])',
+                     'subprocess.run([str(Path("build/debug/tests.exe").resolve())])',
+                     'subprocess.run(["E:/Code/r/build/debug/tests.exe"])', 'print("build/debug/tests.exe")']:
+            self.assertIsNone(claude_hooks.relative_program_in_script("C:/s/try.py", starts + line), line)
+        self.assertIsNone(claude_hooks.relative_program_in_script("C:/s/try.py", 'print("build/debug/tests.exe")'))
+        self.assertIsNone(claude_hooks.relative_program_in_script(
+            "C:/s/notes.md", starts + 'subprocess.run(["build/debug/tests.exe"])'))
+
 
 class SlowRuns(unittest.TestCase):
     # Nothing is slow yet: the list starts empty, and with it nothing asks.
@@ -856,6 +871,14 @@ class EndToEnd(unittest.TestCase):
         result = run_hook("build-files", event)
         self.assertEqual(result.returncode, 2)
         self.assertIn("CMakePresets.json", result.stderr)
+
+    # A script written to start tests.exe by a relative path is blocked through the same check.
+    def test_relative_program_write_blocks(self):
+        event = {"tool_name": "Write", "tool_input": {"file_path": "C:/s/try.py", "content":
+                                                      'import subprocess\nsubprocess.run(["build/debug/tests.exe"])\n'}}
+        result = run_hook("build-files", event)
+        self.assertEqual(result.returncode, 2)
+        self.assertIn("tests_program.py", result.stderr)
 
     # Claude running caracal without the tag is blocked through the commands check.
     def test_untagged_run_blocks(self):
