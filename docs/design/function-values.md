@@ -106,7 +106,15 @@ Part of [Caracal's design](../DESIGN.md). Handing a [function](functions.md) to 
   print(ps)        # [2.0, 7.0]
   ```
 
-  **Why:** a stepper is written as it would be called directly, `mut` meaning the same everywhere, and it costs nothing while running: `run` gets a copy per function given, so `step(ps)` is a direct call. Swift's `(inout T) -> U` is the same ([research](../research/FUNCTION_VALUES.md)). Weighed: never, the stepper taking the list with `keep` and giving it back, `ps = step(ps)`, so every change shows, but each stepper is longer and written unlike a direct call. Whether a function that only looks fits where `mut` is asked is decided on its own.
+  **Why:** a stepper is written as it would be called directly, `mut` meaning the same everywhere, and it costs nothing while running: `run` gets a copy per function given, so `step(ps)` is a direct call. Swift's `(inout T) -> U` is the same ([research](../research/FUNCTION_VALUES.md)). Weighed: never, the stepper taking the list with `keep` and giving it back, `ps = step(ps)`, so every change shows, but each stepper is longer and written unlike a direct call.
+- **The user's choice, Dec 17 2026: a function that only looks fits where `mut` is asked,** as where `keep` is (parameters.md):
+
+  ```
+  count(xs: List[f64]) -> i64 := len(xs)
+  run(count, ps)       # fine: count only reads ps
+  ```
+
+  The other way is an error: a function that changes its input where the type only lends. **Why (the user's):** `mut` is a permission, not something the function has to do; one that does less than it may never harms the caller. Weighed: only a function saying `mut` fits, its first line matching the type word for word, but `run(count, ps)` refused for nothing, needing a wrapper.
 
 **As built** (Claude's choices, Dec 8 2026, following the rules above):
 
