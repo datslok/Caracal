@@ -77,7 +77,6 @@ Each question stands on the [roadmap](../ROADMAP.md) as a "Decide" line at the s
   - *Functions as values, `shared`, arrays:* "big" is defined by lists, dictionaries, sets and text, so functions that own what they captured, `shared` fields and large fixed-size arrays aren't placed
   - *Phase 5, a type's own cleanup:* a struct holding only a file handle would be copied silently and closed twice
   - *Phase 7, notebooks:* "never used again" can't be known in a REPL or notebook, where a later cell may use `a` after `b := a`
-- *`keep`* on a method's own value, `keep self` ([parameters](design/parameters.md))
 - *`mut` in a function's type,* `f: mut List[f64] -> i64`: whether a function given may change its input ([parameters](design/parameters.md)); refused until decided
 - *Slices:* whether an empty slice still checks its ends lie inside the array (`u[7 .. 6]` on five elements): Python never checks a slice's ends, Julia lets any empty one through *(from memory)* ([intervals](design/intervals.md))
 - *Slices:* a function returning a window into its input (`row(grid, i)`), worked out by the compiler with nothing written; it would relax "a borrow never outlives the function it's made in" ([memory](design/memory.md)) ([Swift and Rust](research/COMPARE_SWIFT_RUST.md))

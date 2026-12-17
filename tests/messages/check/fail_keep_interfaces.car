@@ -89,7 +89,15 @@ print(puts(Pair(1), Pair(2)))
 # help: `Puts` asks for `put(self, other: ThisType) -> i64`
 print(puts(Pair([1]), Pair([2])))
 
-# Not built yet.
+# A method keeping `self` where the interface only lends it; an interface may ask for `keep self` too.
+Sizes := interface
+    size(self) -> i64
+Hull := struct
+    # message at 16: doesnt-implement: `Hull` implements `Sizes`, but its `size` keeps `self`, which is only lent to it (5)
+    # help: to hand it over, ask for `keep self`
+    # help: `Sizes` asks for `size(self) -> i64`
+    implements Sizes
+    points: List[f64]
+    size(keep self) -> i64 := len(self.points)
 Ends := interface
-    # message at 9: not-built-yet: `keep self` isn't built yet (4)
     end(keep self)

@@ -119,6 +119,7 @@ In a file of its own: [structs in LLVM](STRUCTS_IN_LLVM.md).
 ## What it leaves Caracal to decide
 
 - **A function that keeps its argument** (decided Dec 8 2026, the first, [parameters](../design/parameters.md)): a word on the parameter, nothing at the call (Swift, Hylo); a word at both (C++, Mojo: the hand-over shows); or worked out from the body (but a changed body breaks callers, and interfaces still need it written).
+- **Where `mut` and `keep` go** (decided Dec 15 2026: before the name, [parameters](../design/parameters.md)). Weighed: the word after the colon (Swift's `x: consuming T`, Hylo's), kept from Dec 8, but then a function's type needs brackets for a kept input, `f: (keep List[f64]) -> i64`, or `f: keep …` means two things told apart only at the `->`. Against the choice: Rust's `mut x: T` means a local that may change, and every `mut` and `keep` already written moved, by a script.
 - **A small value both read and changed by one call** (decided: copied first) (`ball.moveBy(ball.velocity)`): an error, by the rule as written; or the small one copied first (Rust, Swift).
 - **Files and GPU handles:** how cleanup is written, and that such a type can't be copied, though it holds no list. `close()` that can fail: optional, or required as Mojo can.
 - **When cleanup runs** (decided Dec 11 2026: memory at last use, custom cleanup at the block's end, [memory](../design/memory.md)): block's end (guards work, memory held longer), last use (least memory, guards break), or memory at last use and custom cleanup at the block's end.

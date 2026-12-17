@@ -26,3 +26,14 @@ spare := Mesh(3, [])
 # fix maybe: 40 (0) ".copy()"
 for i in 0 .. 1 do addMesh(world, spare)
 twice(world, Mesh(4, []))
+
+# A method keeping `self` uses up what it is called on.
+Hull := struct
+    points: List[f64]
+    scrap(keep self) -> i64 := len(self.points)
+hull := Hull([2.5])
+print(hull.scrap())
+# message at 7: used-after-move: `hull` was kept by `scrap` on line 26, so it can't be used any more (4)
+# help: to keep both, copy it on line 26: `hull.copy()`
+# fix maybe: 26:11 (0) ".copy()"
+print(hull)
