@@ -1162,9 +1162,7 @@ void BodyChecker::assign(std::uint32_t node) {
         return;
     }
     if (replacesList && pickedWindow(target)) {
-        context.reportError(diagnostics::Kind::notBuiltYet, target.span,
-                            std::format("writing into a window an `if` picked, as `{}` is, isn't built yet",
-                                        context.textOf(target.span)));
+        writeIntoPickedWindow(node, target, std::move(value));
         return;
     }
     const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;

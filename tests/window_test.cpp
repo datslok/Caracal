@@ -251,9 +251,9 @@ TEST(aListWrittenIntoAWindowAnIfPickedOverwritesIt) {
     rows := if c then mut grid[0 .. 1] else mut grid[1 ..]
     rows = [[9], [8, 7]]
     print(grid)
-    mixed := if c then mut u[2 ..] else mut v
-    mixed[0 ..] = [4, 4, 4]
-    print(u, v)
+    mixed := if c then mut u[3 ..] else mut grid[2]
+    mixed[0 ..] = [4, 4]
+    print(u, grid)
 show(true)
 show(false)
 )"),
@@ -261,12 +261,12 @@ show(false)
 [0, 0, 30, 40, 50] [1, 2, 3]
 [0, 0, 30, 5, 6] [1, 2, 3]
 [[9], [8, 7], [5]]
-[0, 0, 4, 4, 4] [1, 2, 3]
+[0, 0, 30, 4, 4] [[9], [8, 7], [5]]
 [10, 20, 30, 40, 50] [1, 7, 8] [7, 8]
 [10, 20, 30, 40, 50] [1, 0, 0]
 [10, 20, 30, 40, 50] [5, 6, 0]
 [[1, 2], [9], [8, 7]]
-[10, 20, 30, 40, 50] [4, 4, 4]
+[10, 20, 30, 40, 50] [[1, 2], [9], [4, 4]]
 )");
 }
 

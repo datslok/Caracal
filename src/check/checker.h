@@ -1492,14 +1492,18 @@ private:
     bool isWindowEnds(const std::vector<Operand>& inside) const;
     GivenLook* windowLook(const Operand& value);
     bool isWindowOfNumbers(const Operand& value);
+    std::vector<const GivenLook*> windowsOf(const Operand& value);
     const GivenLook* pickedWindow(const Operand& value);
+    void writeIntoPickedWindow(std::uint32_t node, const Operand& target, Operand value);
     std::optional<Operand> windowChanging(std::uint32_t local, base::Span span);
     bool nameChangingWindow(const Operand& binding, const Operand& value, base::Position mutAt);
     std::optional<ErrorCause> refuseWindowResized(const Operand& target);
     void writeIntoWindow(std::uint32_t node, const Operand& target, Operand value);
     void writeListIntoWindow(const Operand& target, Operand value, base::Position at);
     void fillWindow(const Operand& target, const Operand& value);
+    bool refuseWrongLength(const Operand& target, const Operand& value);
     std::optional<std::int64_t> writtenLength(const Operand& value);
+    std::optional<std::int64_t> windowLength(const GivenLook& window);
     // window_apart.cpp: two windows of a list given to one call that changes one.
     bool isWindowPair(const Operand& one, const Operand& other);
     std::expected<bool, ErrorCause> windowsMayMeet(const std::string& start, const Operand& one, const Operand& other,

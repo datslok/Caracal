@@ -16,7 +16,7 @@ either = [1, 2]
 part := u[1 .. 3]
 # message at 1: look-cant-change: `part` can't change here: it only looks at `u[1 .. 3]` (4)
 # help: to change `u[1 .. 3]` itself, write `part := mut u[1 .. 3]`
-# fix maybe: 6:9 (0) "mut "
+# fix maybe: 12:9 (0) "mut "
 # help: for a list of your own, copy it: `part := u[1 .. 3].copy()`
 part = [7, 8, 9]
 print(part)

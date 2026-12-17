@@ -710,7 +710,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)
             - [x] Elements changed, `part[0] = 99`, a function changing numbers, never grown; each side's list changed
                 - [x] Tests: one line and a long `if`, two lists, a loop, a check; a lone window used after `double(w)`
-            - [ ] `part = [7, 8]` and `part = 0` written in on windows only, refused on a mix
+            - [x] `part = [7, 8]` and `part = 0` written in on windows only, refused on a mix
                 - [x] Tests: two lists, a long `if`, rows, lengths told or checked, a holder's check; a mix's `[0 ..]`
             - [ ] Beside another argument, compared while running; nothing a side lies in resized while used
         - [x] Windows given to functions: one that grows refused, two windows of a list apart by position
