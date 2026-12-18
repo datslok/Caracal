@@ -180,3 +180,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Split by every third first place, not by its type as planned: 14 of the 16 places are lists, so by type one part held nearly all. By position the parts stay even as places are added.
 - Seven tables in three parts each, `everyUseBesideAnotherInACallPart1` and so on; the six under 4 s stay whole. All 27 together: none over 3.8 s, from four timed out.
 - Not planted: the cases checked are the same, only spread over more files.
+
+### `every-use-elements` (Dec 18 2026)
+
+- Four places join the every-use table: `grid[i]` and `other[j]` at a variable position, `grid[0 .. 1]`, a window of rows, and `other[1]`; numbers are a type of their own, copied where only read or kept (parameters.md), a change adding 1.0, their value printed after.
+- The user chose B for positions only the run tells apart: a line that may stop beside a place they meet is left out, as one stop ends the file; lines only reading, or copying a number, stay in.
+- Found on the first run: `bump(y[1], keptLength(y))`, a `mut` number named before a later call keeps its list, was written after the list was freed (`-9.87e148`); `ship.speed` beside `oneKeepShip(ship)` too. Fixed: `noteStillRead` notes it, `changeableLocal` tells it as a row is told. MISTAKES row 60 at 7.
+- Rulebook fixes: a number held by `mut` while its list grows is refused, as a row in a growing grid.
+- Not built yet, on ROADMAP: a read, then a change later on the line, compared by position, `outer(grid[0], grow(grid[i]))` and `part` beside `other[1]`; refused, safe, and the table says so.
+- The interface keep table split too: 29 tests, none over 7 s run together.
+- Plant of the `if-picked-windows` address fix tried twice: not caught, and it does not bring the crash back, so no catch either way. The table never changes a window, as every change appends: on ROADMAP to weigh later. The fix here was seen failing first, its message test and the table both.
