@@ -245,3 +245,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `freshest-setup` (Dec 18 2026)
 
 - `CLAUDE.md` no longer sends agents to copy Ocelot's setup: Caracal's is the freshest now (the user's word), and Mewton takes from it.
+
+### `function-value-overlap` (Dec 18 2026)
+
+- Found from another project: `f(xs, grow(xs))` with `f` a function value printed 0.0 from freed memory. `takeInputs` replaced the argument by a plain value, dropping `changedBy`; it now asks `refuseChangedUnread` first. Structs, windows and a changed element (the new value read) alike.
+- Right already: `mut` and `keep` inputs, rows apart by position, a function value as the changer.
+- Planted: three, all caught. Not in the every-use table, which has no calls through function values.

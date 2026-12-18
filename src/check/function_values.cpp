@@ -511,6 +511,11 @@ std::expected<void, ErrorCause> BodyChecker::takeInputs(const Operand& value, co
             if (const std::optional<ErrorCause> told = mayOwn(argument, "", inputs[index])) {
                 return std::unexpected(*told);
             }
+        } else if (!signature.mutsInput(index)) {
+            // Asked here, as the value that replaces the argument below no longer says what changed it.
+            if (const std::optional<ErrorCause> told = refuseChangedUnread(argument)) {
+                return std::unexpected(*told);
+            }
         }
     }
     // Handed over before the others are read, so one that is the same list is told as read after its move.

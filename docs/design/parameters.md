@@ -77,7 +77,7 @@ Every way out must have refilled it: an early `return`, and an error travelling 
 - **A list and a part of another, where only the run tells** (Dec 14 2026): `take(grid[i], grid[j][0])`, `addAll(grid[i], grid[j])` and `refuel(fleets[i][0], fleets[0])` run, and stop only if they meet: "`take` changes both `xs` and `n`, but here `grid[1][0]` is part of `grid[i]`", or "both are `grid[1]`".
   - Looks, loops and a place an `if` picked too, however deep the part lies. An error while compiling where the lines show it, also through a look: `cell := mut grid[0][0]`, then `take(grid[0], cell)`.
   - It costs one comparison, however long the lists are, and nothing in a loop that skips `i == j`.
-  - Changed by a later argument, `show(grid[i], grow(grid[j]))` stays an error, whatever `i` and `j` are.
+  - Changed by a later argument, `show(grid[i], grow(grid[j]))` too stops only if they meet (Dec 18 2026).
 - **A struct or tuple holding lists** (Dec 14 2026): `size(ship)`, `ship.total()`, `ship.add(5)` and `push(pair)` follow the rules of lists above, as it is big whatever its size.
   - **Nothing copied:** the function gets the caller's own, so `ship.join(ship)` and `ship.addAll(ship.points)` are errors, their help a copy. `ship.move(ship.at)` is fine, the small `at` copied first.
   - **Only the first line counts here too:** `ship.hit(p)` in `for p in ship.points`, with `hit(mut self, …)`, is an error even where `hit` leaves `points` alone: "`hit` may change the lists in `ship`, but the loop on line 3 runs over `ship.points`". With `self` it is fine, and so is `for p in mut ship.points do p.x += 1`.
