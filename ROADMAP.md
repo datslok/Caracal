@@ -715,11 +715,11 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Tests: rows read, looked up or written beside a row changed; a window beside an element; each meeting stops
             - [x] Where only positions keep them apart, compared before the inner call instead of refused
             - [x] Found by the random programs: an earlier `a, b = ...` line's targets compared by a later call
-        - [ ] The every-use table changes windows in place, `a[0] += 1.0` (the user's choice A): `every-use-window-writes`
-            - [ ] The table: a write for each window; `part` beside its list's parts told while running, left out
-            - [ ] Found by it: a window named before a later call on its line growing its list crashed; refused
-            - [ ] Found by it: a window given to `mut` said to change size, refusing looks beside it; lifted
-            - [ ] The nested-call table split finer, each part under 10 s
+        - [x] The every-use table changes windows in place, `a[0] += 1.0` (the user's choice A): `every-use-window-writes`
+            - [x] The table: a write for each window; `part` beside its list's parts told while running, left out
+            - [x] Found by it: a window named before a later call on its line growing its list crashed; refused
+            - [x] Found by it: a window given to `mut` said to change size, refusing looks beside it; lifted
+            - [x] The tables split in four, each part under 10 s
         - [ ] A window written beside other changes on one line, `u[1 ..], n = [7, 8], 5`; large_values must see it
         - [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`
             - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)

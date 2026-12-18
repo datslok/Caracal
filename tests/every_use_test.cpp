@@ -180,10 +180,12 @@ std::vector<std::string> grownBy(const Place& place) {
 }
 
 // A named look stops being usable when the list it lies in grows: `row` in `grid`, `part` in `other` (memory.md). A
-// look at the grown list itself, `seen` at `ship.points`, still is. A window changed grows nothing (intervals.md).
+// look at the grown list itself, `seen` at `ship.points`, still is. A window changed can't grow (intervals.md), but by
+// its first line, one of rows may grow each row in it (parameters.md): `grid[0][3 .. 4]` beside `grid[0 .. 1]`.
 bool liesInGrown(const Place& place, const Place& changed) {
     if (changed.window) {
-        return false;
+        return changed.sort == Sort::grid && place.path.size() > changed.path.size() &&
+               place.path.front() == changed.path.front() && stepsMeet(place.path[1], changed.path[1]);
     }
     const std::vector<std::string> grown = grownBy(changed);
     return grown.size() < place.path.size() && std::equal(grown.begin(), grown.end(), place.path.begin());

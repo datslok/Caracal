@@ -1512,6 +1512,8 @@ private:
     bool isWindowEnds(const std::vector<Operand>& inside) const;
     GivenLook* windowLook(const Operand& value);
     bool isWindowOfNumbers(const Operand& value);
+    std::optional<ListPlace> placeOfContents(const Operand& value);
+    bool mayResizeAround(const Operand& changed, const Operand& list);
     std::vector<const GivenLook*> windowsOf(const Operand& value);
     const GivenLook* pickedWindow(const Operand& value);
     void writeIntoPickedWindow(std::uint32_t node, const Operand& target, Operand value);

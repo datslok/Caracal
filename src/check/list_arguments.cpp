@@ -332,7 +332,8 @@ void BodyChecker::noteChangedUnread(Operand& waiting, const Operand& changed, Ch
     const GivenLook* window = windowLook(waiting);
     const Operand& read = window ? window->list : waiting;
     const bool changesRead = holdsList(waiting) && !waiting.changedBy && lyingInList(changed, read) != Meeting::never;
-    const bool resizesRead = holdsList(changed) && !waiting.placeLost && lyingInList(read, changed) != Meeting::never;
+    const bool resizesRead = holdsList(changed) && !waiting.placeLost && lyingInList(read, changed) != Meeting::never &&
+                             mayResizeAround(changed, read);
     if (changesRead || (resizesRead && argument.isTarget)) {
         if (isWindowPair(changed, waiting) && windowsMeeting(changed, waiting).meeting == Meeting::never) {
             return;
@@ -356,10 +357,10 @@ void BodyChecker::noteChangedUnread(Operand& waiting, const Operand& changed, Ch
         return;
     }
     waiting.resizedBy = changed.span;
-    waiting.resizedIsList = context.program.types.isList(changed.type);
-    // A list itself, a row, or a field of a struct holding lists, is still where it was.
-    const std::optional<ListPlace> place = placeOfList(waiting);
-    waiting.placeLost = !place || !liesByItself(placeOfList(changed).value(), *place);
+    waiting.resizedIsList = context.program.types.isList(changed.type) && windowsOf(changed).empty();
+    // A list itself, a row, or a field of a struct holding lists, is still where it was; a window's elements aren't.
+    const std::optional<ListPlace> place = placeOfContents(waiting);
+    waiting.placeLost = !place || !liesByItself(placeOfContents(changed).value(), *place);
     if (holdsList(waiting)) {
         waiting.changedBy = changed.span;
     }
