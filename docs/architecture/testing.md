@@ -99,7 +99,7 @@ Every example in `docs/learn/` is a test (`docs/design/lessons.md`): `tests/less
 - **What it doesn't cover:** two uses on different lines, loops, recursion, `self` inside its own method, a case that must stop while running, a window written beside another change in `a, b = x, y` (not built yet), and whether the message is the right one.
 - **Positions told by the run** (the user's choice B, Dec 18 2026): `grid[i]` and `other[j]` stay in every table, and so does `part`, a named window whose ends the line doesn't show; beside a place only the run finds them meeting, a line that may stop, one changing or keeping, is left out, as one stop ends the file. Stops have tests of their own, as everywhere: big tables check what runs through. Weighed: each stop in a run of its own, in the call table only, about a minute more each run.
 - **In parts:** a table too slow for one test is checked in `tableParts` tests, each taking every fourth first place, `everyUseBesideAnotherInACallPart1` to `Part4`, so the runner runs them beside each other.
-- **Cost:** lines × uses² × places², 37 tests, none over 9 s run together (Dec 18 2026).
+- **Cost:** lines × uses² × places², 37 tests, none over 9 s run together (Dec 18 2026). Kept whole, in more parts as it grows (the user's choice A, Dec 18 2026, [why](../research/COMBINATION_GROWTH.md)); **a tier of one case per ownership relationship is weighed again when a part passes 10 s or the parts outnumber the cores.**
 
 ## Random programs
 
