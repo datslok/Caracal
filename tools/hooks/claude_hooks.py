@@ -264,7 +264,9 @@ def refused_before(command_line):
     if age > (HELD_MARK_SECONDS if kind == "held" else REFUSED_MARK_SECONDS):
         mark.unlink(missing_ok=True)
         return None
-    leave_mark("held", reason)
+    # A step held keeps the first hold's time: a new one each time held a step resent within the window for ever.
+    if kind != "held":
+        leave_mark("held", reason)
     first = reason.strip().splitlines()[0] if reason.strip() else "(no reason given)"
     return ("A call a hook refused shortly before this one may be one this step needs, so it is held back once. "
             f"The refusal was: {first} Look at what it changed, then send this again.")
