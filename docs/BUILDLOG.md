@@ -224,3 +224,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The table's rulebook corrected twice by the compiler: `part` beside itself or its list's elements is told while running (intervals.md), so left out as `grid[i]` is; a window of rows may still grow each row in it (parameters.md's first line), so `grid[0][3 .. 4]` named before it is refused.
 - Planted: four, all caught; one first MISSED, as its expected line was caught by the place fix alone; the index after the call, `other[writeFirst(other[0 .. 1])]`, was the case it guards, added to the run test.
 - The interfaces take windows already: each call gets its copy of the method, so its body is read.
+
+### `every-use-growth` (Dec 18 2026)
+
+- A reviewer noted the every-use tables grow as lines × uses² × places² and suggested grouping cases by their ownership relationship. Only places grow in practice: doubling them is about 4× the time.
+- The user chose A: the table stays whole, split in more parts as it grows, revisited when a part passes 10 s run together or the parts outnumber the 16 cores. Weighed: a routine tier of one case per relationship, the full table only when `src/check/` or `src/lower/` change; it saves little while nearly every phase 4 branch changes the checker, and row 60's bugs lay in cases it would have grouped with passing ones.
+- Covering arrays (NIST) left out: five factors with many values each make 4-way coverage nearly the whole table ([research](research/COMBINATION_GROWTH.md)).
