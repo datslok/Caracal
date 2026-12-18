@@ -768,6 +768,23 @@ struct WrittenWindowEnds {
 };
 // Whether two values, or two places, are one.
 enum class Meeting : std::uint8_t { never, always, maybe };
+// Whether two places meet as far as the line shows, and where they always do, how: "`u[4]` is part of `u[3 .. 5]`".
+struct MeetingTold {
+    Meeting meeting;
+    std::string said = {};
+};
+// A place read earlier on the line, beside what a call in it changes, that only the running program can tell apart
+// (list_arguments.cpp). The pair counts the read as 0 and the changed argument as 1.
+struct ReadBeside {
+    Operand read;
+    std::size_t changed;
+    ApartPair pair;
+};
+// A call's argument it changes, by its order there; beside it, whether what the line read is a place to write to.
+struct ChangedArgument {
+    std::size_t at;
+    bool isTarget = false;
+};
 // choices.cpp: for a choice of written numbers, the one that decides which types it may take; else the operand.
 const Operand& decidingNumber(const Operand& operand);
 // Whether an interval's operator leaves out its start (`<..`, `<..<`) or its end (`..<`, `<..<`).
@@ -1511,10 +1528,9 @@ private:
     bool isWindowPair(const Operand& one, const Operand& other);
     std::expected<bool, ErrorCause> windowsMayMeet(const std::string& start, const Operand& one, const Operand& other,
                                                    std::vector<diagnostics::Help> help);
+    MeetingTold windowsMeeting(const Operand& one, const Operand& other);
     bool isElementBeside(const Operand& element, const Operand& window);
-    std::expected<bool, ErrorCause> elementMayMeet(const std::string& start, const Operand& element,
-                                                   const Operand& window, base::Span later,
-                                                   std::vector<diagnostics::Help> help);
+    MeetingTold elementMeeting(const Operand& element, const Operand& window);
     WrittenWindowEnds writtenEndsOf(const GivenLook& window);
     std::optional<std::int64_t> writtenWhole(program::InstructionId value);
     void checkWindowsApart(const ApartPair& pair, const std::vector<Operand>& passed,
@@ -1541,13 +1557,20 @@ private:
     Meeting lyingInList(const Operand& changed, const Operand& list);
     std::expected<std::vector<ApartPair>, ErrorCause> listsLookedAtApart(const FunctionInfo& called,
                                                                          const OrderedArguments& arguments);
-    void noteListsChangedUnread(const OrderedArguments& arguments, const FunctionInfo& called);
+    std::vector<ReadBeside> noteListsChangedUnread(const OrderedArguments& arguments, const FunctionInfo& called);
     std::optional<ErrorCause> mayLook(Operand& argument, std::optional<program::Type> wanted, bool changes);
-    void noteChangedUnread(Operand& waiting, const Operand& changed);
+    void noteChangedUnread(Operand& waiting, const Operand& changed, ChangedArgument argument,
+                           std::vector<ReadBeside>& apart);
+    std::optional<ApartPair> readApartByRun(const Operand& waiting, const Operand& changed, bool isTarget);
+    void checkReadsApart(const std::vector<ReadBeside>& reads, const std::vector<Operand>& passed,
+                         const std::vector<program::InstructionId>& values);
+    std::string saidChangedAfterRead(std::string_view changed, std::string_view read);
+    std::string saidResizedAfterLookUp(std::string_view changed, std::string_view lookedUp, bool isList);
     std::optional<ErrorCause> refuseChangedUnread(const Operand& list);
     diagnostics::Reported reportResized(const Operand& lookedUp);
     std::expected<bool, ErrorCause> listAndPartMayMeet(const std::string& start, const Operand& whole,
                                                        const Operand& part, std::vector<diagnostics::Help> help);
+    MeetingTold listAndPartMeeting(const Operand& whole, const Operand& part);
     Operand named(const Operand& value);
     Operand whereItLies(const Operand& value);
     bool liesByItself(const ListPlace& whole, const ListPlace& part);
@@ -1730,6 +1753,8 @@ private:
     std::string sayMeeting(const Operand& left, const Operand& right);
     void checkAllApart(const std::vector<ApartPair>& pairs, std::vector<Operand> passed,
                        std::vector<program::InstructionId> addresses, const std::vector<bool>& muts);
+    void checkPairApart(const ApartPair& pair, const std::vector<Operand>& passed,
+                        const std::vector<program::InstructionId>& addresses);
     void checkApart(const ApartPair& pair, const std::vector<Operand>& passed,
                     const std::vector<program::InstructionId>& addresses);
     program::InstructionId addressOf(const Operand& argument);
@@ -2216,6 +2241,8 @@ private:
     std::map<std::uint32_t, Operand> loopedOver = {};
     // The range's `[ ]` read to change what they give, by node, sorted.
     std::vector<std::pair<std::uint32_t, ElementUse>> changedElements;
+    // Where the range's `=` and `+=` targets begin: a call in the value may change what one lies in, and it is written.
+    std::vector<base::Position> assignedAt;
     // The places the line's `=` changes among several, by their `targetPlace`; and the flow events before the line.
     std::map<std::uint32_t, Operand> targetPlaces;
     std::size_t lineEvents = 0;

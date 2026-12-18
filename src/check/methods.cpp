@@ -314,13 +314,18 @@ void BodyChecker::checkAllApart(const std::vector<ApartPair>& pairs, std::vector
         }
     }
     for (const ApartPair& pair : pairs) {
-        if (pair.isWindows) {
-            checkWindowsApart(pair, passed, addresses);
-        } else if (pair.isPart) {
-            checkPartApart(pair, passed, addresses);
-        } else {
-            checkApart(pair, passed, addresses);
-        }
+        checkPairApart(pair, passed, addresses);
+    }
+}
+
+void BodyChecker::checkPairApart(const ApartPair& pair, const std::vector<Operand>& passed,
+                                 const std::vector<program::InstructionId>& addresses) {
+    if (pair.isWindows) {
+        checkWindowsApart(pair, passed, addresses);
+    } else if (pair.isPart) {
+        checkPartApart(pair, passed, addresses);
+    } else {
+        checkApart(pair, passed, addresses);
     }
 }
 

@@ -606,24 +606,11 @@ void forEachTwoUses(Add add, Part part = whole) {
     }
 }
 
-// Two places of one list that only their positions keep apart, one at a variable position or a window beside an
-// element: `grid[0]` and `grid[i]`, `part` and `other[1]`. Read, then changed later on the line, they aren't compared
-// by position yet, so refused (not built yet: ROADMAP, the user's go, Dec 18 2026); in one call they are.
-bool apartOnlyByPosition(const Place& a, const Place& b) {
-    const bool sameList = a.path.front() == b.path.front() && a.path.size() > 1 && b.path.size() > 1;
-    const bool windowBesideElement =
-        a.window.has_value() != b.window.has_value() && (a.sort == Sort::number || b.sort == Sort::number);
-    return sameList && !overlap(a, b) && (a.toldByRun || b.toldByRun || windowBesideElement);
-}
-
 // `outer(a, one(b))`: `a` is named first, then `b` used, then `a` (parameters.md). What was only to be read or kept may
 // not change in between; a list to change may, `xs.append(grow(xs))`, unless where it lies does.
 // A number only read or kept is copied where it is named, so it sees nothing after.
 bool mayFollowNamed(const Place& a, Use first, const Place& b, Use second) {
     if (!allowed(a, first) || !allowed(b, second)) {
-        return false;
-    }
-    if (second == Use::change && first != Use::change && !copied(a, first) && apartOnlyByPosition(a, b)) {
         return false;
     }
     if (second == Use::look || !overlap(a, b) || copied(a, first) || copied(b, second)) {

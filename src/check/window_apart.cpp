@@ -27,20 +27,30 @@ bool BodyChecker::isElementBeside(const Operand& element, const Operand& window)
            elementOf(element).has_value();
 }
 
-/*
- * Whether only the running program can tell the two apart; told after `start` if the line shows they meet. A window
- * beside its whole list is refused whatever its ends, as an element beside its list is. A window of a window lies at a
- * position of its list the line doesn't show, so it is compared as the program runs.
- */
+// Whether only the running program can tell the two apart; told after `start` if the line shows they meet.
 std::expected<bool, ErrorCause> BodyChecker::windowsMayMeet(const std::string& start, const Operand& one,
                                                             const Operand& other, std::vector<diagnostics::Help> help) {
+    const MeetingTold told = windowsMeeting(one, other);
+    if (told.meeting != Meeting::always) {
+        return told.meeting == Meeting::maybe;
+    }
+    const base::Span later = one.span.start.value < other.span.start.value ? other.span : one.span;
+    return std::unexpected(
+        context.reportError(diagnostics::Kind::mutOverlap, later, start + told.said, std::move(help)));
+}
+
+/*
+ * Whether the two meet, as far as the line shows, and how where they do. A window beside its whole list meets it
+ * whatever its ends, as an element beside its list does. A window of a window lies at a position of its list the line
+ * doesn't show, so it is compared as the program runs.
+ */
+MeetingTold BodyChecker::windowsMeeting(const Operand& one, const Operand& other) {
     const bool inOrder = one.span.start.value < other.span.start.value;
     const Operand& first = inOrder ? one : other;
     const Operand& second = inOrder ? other : one;
     if (first.type != second.type) {
         const bool elementFirst = isElementBeside(first, second);
-        return elementMayMeet(start, elementFirst ? first : second, elementFirst ? second : first, second.span,
-                              std::move(help));
+        return elementMeeting(elementFirst ? first : second, elementFirst ? second : first);
     }
     const GivenLook* firstWindow = windowLook(first);
     const GivenLook* secondWindow = windowLook(second);
@@ -48,19 +58,16 @@ std::expected<bool, ErrorCause> BodyChecker::windowsMayMeet(const std::string& s
     const Operand& secondList = secondWindow ? secondWindow->list : second;
     const Meeting lists = lyingInList(secondList, firstList);
     if (lists == Meeting::never) {
-        return false;
+        return {.meeting = Meeting::never};
     }
     if (lists == Meeting::maybe || windowLook(firstList) || windowLook(secondList)) {
-        return true;
+        return {.meeting = Meeting::maybe};
     }
-    const auto refuse = [&](const std::string& said) {
-        return std::unexpected(
-            context.reportError(diagnostics::Kind::mutOverlap, second.span, start + said, std::move(help)));
-    };
+    const auto meet = [](std::string said) { return MeetingTold{.meeting = Meeting::always, .said = std::move(said)}; };
     if (!firstWindow || !secondWindow) {
         const Operand& window = firstWindow ? first : second;
         const Operand& whole = firstWindow ? second : first;
-        return refuse(std::format("`{}` is part of `{}`", context.textOf(window.span), context.textOf(whole.span)));
+        return meet(std::format("`{}` is part of `{}`", context.textOf(window.span), context.textOf(whole.span)));
     }
     const WrittenWindowEnds a = writtenEndsOf(*firstWindow);
     const WrittenWindowEnds b = writtenEndsOf(*secondWindow);
@@ -71,17 +78,17 @@ std::expected<bool, ErrorCause> BodyChecker::windowsMayMeet(const std::string& s
     const bool apart =
         before(a.last, a.first) || before(b.last, b.first) || before(a.last, b.first) || before(b.last, a.first);
     if (apart) {
-        return false;
+        return {.meeting = Meeting::never};
     }
     if (!a.first || !a.last || !b.first || !b.last) {
-        return true;
+        return {.meeting = Meeting::maybe};
     }
     const std::int64_t from = std::max(*a.first, *b.first);
     const std::int64_t to = std::min(*a.last, *b.last);
     const std::string_view list = context.textOf(firstList.span);
     const std::string shared =
         from == to ? std::format("`{}[{}]`", list, from) : std::format("`{}[{} .. {}]`", list, from, to);
-    return refuse(
+    return meet(
         std::format("`{}` and `{}` both hold {}", context.textOf(first.span), context.textOf(second.span), shared));
 }
 
@@ -116,23 +123,22 @@ std::optional<std::int64_t> BodyChecker::writtenWhole(program::InstructionId val
 }
 
 // `both(u[0 .. 2], u[4])`: told by the position against the ends where all three are written, as two windows are.
-std::expected<bool, ErrorCause> BodyChecker::elementMayMeet(const std::string& start, const Operand& element,
-                                                            const Operand& window, base::Span later,
-                                                            std::vector<diagnostics::Help> help) {
+MeetingTold BodyChecker::elementMeeting(const Operand& element, const Operand& window) {
     const GivenLook* lone = windowLook(window);
     if (lone == nullptr) {
         // An `if` picked it: which side ran, only the running program knows.
-        return std::ranges::any_of(windowsOf(window), [&](const GivenLook* side) {
+        const bool mayMeet = std::ranges::any_of(windowsOf(window), [&](const GivenLook* side) {
             return lyingInList(element, side->list) != Meeting::never;
         });
+        return {.meeting = mayMeet ? Meeting::maybe : Meeting::never};
     }
     const GivenLook& look = *lone;
     const Meeting lists = lyingInList(element, look.list);
     if (lists == Meeting::never) {
-        return false;
+        return {.meeting = Meeting::never};
     }
     if (lists == Meeting::maybe || windowLook(look.list)) {
-        return true;
+        return {.meeting = Meeting::maybe};
     }
     const std::optional<std::int64_t> position = writtenWhole(elementOf(element)->position);
     const WrittenWindowEnds ends = writtenEndsOf(look);
@@ -140,15 +146,13 @@ std::expected<bool, ErrorCause> BodyChecker::elementMayMeet(const std::string& s
         return left && right && *left < *right;
     };
     if (before(position, ends.first) || before(ends.last, position) || before(ends.last, ends.first)) {
-        return false;
+        return {.meeting = Meeting::never};
     }
     if (!position || !ends.first || !ends.last) {
-        return true;
+        return {.meeting = Meeting::maybe};
     }
-    return std::unexpected(context.reportError(
-        diagnostics::Kind::mutOverlap, later,
-        start + std::format("`{}` is part of `{}`", context.textOf(element.span), context.textOf(window.span)),
-        std::move(help)));
+    return {.meeting = Meeting::always,
+            .said = std::format("`{}` is part of `{}`", context.textOf(element.span), context.textOf(window.span))};
 }
 
 // Stops the program before the call if the two windows, a window and a list, or a window and an element, share one.
