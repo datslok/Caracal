@@ -97,6 +97,42 @@ print(f(1))
                 "[[0], [5]]\n");
 }
 
+// Through a function value, as in a direct call: a number and a copy are read before the change, a list changed first
+// is read after it, and rows only their positions keep apart are compared as the program runs. Refused ones:
+// tests/messages/check/fail_changed_before_function_value.car.
+TEST(aReadThenAChangeThroughAFunctionValue) {
+    const std::string through = functions + R"(first(row: List[f64], n: i64) -> f64 := row[0] + n
+size(n: i64, row: List[f64]) -> i64 := n * 10 + len(row)
+twice(x: f64, n: i64) -> f64 := x * 2 + n
+put(mut row: List[f64], n: i64) -> f64 :=
+    row[0] = 7.0 + n
+    return row[0]
+number(f: (f64, i64) -> f64, mut xs: List[f64]) -> f64 := f(xs[0], grow(xs))
+copied(f: (List[f64], i64) -> f64, mut xs: List[f64]) -> f64 := f(xs.copy(), grow(xs))
+after(f: (i64, List[f64]) -> i64, mut xs: List[f64]) -> i64 := f(grow(xs), xs)
+changed(f: (mut List[f64], i64) -> f64, mut xs: List[f64]) -> f64 := f(xs, grow(xs))
+rows(f: (List[f64], i64) -> f64, mut g: List[List[f64]], i: i64) -> f64 := f(g[0], grow(g[i]))
+)";
+    CHECK_EQUAL(outputAtEveryLimit("readThenChangeValue", through + R"(print(number(twice, other))
+print(copied(first, other))
+print(after(size, other))
+print(changed(put, other))
+print(rows(first, grid, 1))
+print(other, grid)
+)"),
+                R"(6.0
+6.0
+66
+14.0
+3.0
+[14.0, 2.0, 3.0, 1.0, 1.0, 1.0, 1.0] [[1.0], [2.0, 1.0]]
+)");
+    const ProgramRun met = buildAndRun("readThenChangeValueMeet", through + "print(rows(first, grid, 0))\n");
+    CHECK_EQUAL(met.output, "");
+    CHECK_EQUAL(met.exitCode, runtimeErrorExitCode);
+    CHECK(met.errors.find("this changes `g[i]` after `g[0]` was read") != std::string::npos);
+}
+
 // The same place read, then changed: the program stops before the change, saying where they met.
 TEST(aReadThenAChangeOfTheSamePlaceStops) {
     const std::string read = "after `grid[0]` was read, earlier on the same line";

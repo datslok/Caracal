@@ -1,0 +1,77 @@
+# A list looked at by a function value, then changed later on the same line: refused as in a direct call
+# (docs/design/parameters.md). Ones that run: tests/read_then_change_test.cpp.
+Ship := struct
+    points: List[f64]
+
+grow(mut xs: List[f64]) -> i64 :=
+    xs.append(1.0)
+    return len(xs)
+bump(mut xs: List[f64]) -> i64 :=
+    xs[0] += 1.0
+    return 1
+load(mut ship: Ship) -> i64 := grow(ship.points)
+first(xs: List[f64], n: i64) -> f64 := xs[0]
+firstOf(ship: Ship, n: i64) -> f64 := ship.points[0]
+store(keep xs: List[f64], n: i64) -> f64 := xs[0]
+
+# message at 75: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 68 (0) ".copy()"
+grows(f: (List[f64], i64) -> f64, mut xs: List[f64]) -> f64 := f(xs, grow(xs))
+# message at 75: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 68 (0) ".copy()"
+bumps(f: (List[f64], i64) -> f64, mut xs: List[f64]) -> f64 := f(xs, bump(xs))
+# message at 96: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# note at 33:1: f is a function (List[f64], i64) -> f64 and g is a function mut List[f64] -> i64 in this copy, made by the call (20)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 92 (0) ".copy()"
+both(f: (List[f64], i64) -> f64, g: mut List[f64] -> i64, mut xs: List[f64]) -> f64 := f(xs, g(xs))
+# message at 84: mut-overlap: this changes `xs` after `xs[0 .. 1]` was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs[0 .. 1].copy()`
+# fix maybe: 77 (0) ".copy()"
+window(f: (List[f64], i64) -> f64, mut xs: List[f64]) -> f64 := f(xs[0 .. 1], grow(xs))
+# message at 86: mut-overlap: this changes `grid[0]` after it was read, earlier on the same line (7)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `grid[0].copy()`
+# fix maybe: 79 (0) ".copy()"
+row(f: (List[f64], i64) -> f64, mut grid: List[List[f64]]) -> f64 := f(grid[0], grow(grid[0]))
+# message at 69: mut-overlap: this changes `ship` after it was read, earlier on the same line (4)
+# help: for the changed one, make the change on a line of its own first
+# help: for the one as it was, copy it: `ship.copy()`
+# fix maybe: 62 (0) ".copy()"
+loads(f: (Ship, i64) -> f64, mut ship: Ship) -> f64 := f(ship, load(ship))
+# message at 81: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `xs.copy()`
+# fix maybe: 74 (0) ".copy()"
+keeps(f: (keep List[f64], i64) -> f64, keep xs: List[f64]) -> f64 := f(xs, grow(xs))
+looped(f: (List[f64], i64) -> f64, mut xs: List[f64]) :=
+    for i in 0 .. 1 do
+        # message at 40: mut-overlap: this changes `xs` after it was read, earlier on the same line (2)
+        # help: for the changed list, make the change on a line of its own first
+        # help: for the list as it was, copy it: `xs.copy()`
+        # fix maybe: 33 (0) ".copy()"
+        if i > 0 then print(f(xs, grow(xs)))
+
+u := [5.0, 2.0]
+grid := [[5.0], [6.0]]
+ship := Ship([5.0])
+grows(first, u)
+bumps(first, u)
+both(first, grow, u)
+window(first, u)
+row(first, grid)
+loads(firstOf, ship)
+looped(first, u)
+named := first
+# message at 15: mut-overlap: this changes `u` after it was read, earlier on the same line (1)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `u.copy()`
+# fix maybe: 8 (0) ".copy()"
+named(u, grow(u))
+keeps(store, u)

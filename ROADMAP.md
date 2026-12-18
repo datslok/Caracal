@@ -724,6 +724,9 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A step held after a refusal no longer starts the hook's 5 s window again: `hook-hold-no-refresh`
             - [x] Tests: held within 5 s of the first hold; the repo's real mark left as it was
             - [x] The hook keeps the first hold's time
+        - [x] Bug: `f(xs, grow(xs))` through a function value accepted, read freed memory: `function-value-overlap`
+            - [x] Tests: a list, window and struct refused, as in a direct call; numbers, copies and rows apart still run
+            - [x] The checker asks before an argument of a function value is replaced, as in a direct call
         - [ ] A window written beside other changes on one line, `u[1 ..], n = [7, 8], 5`; large_values must see it
         - [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`
             - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)
