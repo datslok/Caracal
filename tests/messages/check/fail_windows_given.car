@@ -67,3 +67,16 @@ part := u[1 .. 3]
 # help: for a list of your own, copy it: `part := u[1 .. 3].copy()`
 outer(part)
 print(u, part)
+# A window looked up, then its list grown later on the line: the window's elements may have moved.
+setFirst(mut xs: List[i64], n: i64) := xs[0] = n
+addOne(mut xs: List[i64]) -> i64 :=
+    xs.append(0)
+    return len(xs)
+setRow(mut rows: List[List[i64]], n: i64) := rows[0][0] = n
+addRow(mut rows: List[List[i64]]) -> i64 :=
+    rows.append([0])
+    return len(rows)
+grid := [[1, 2], [3]]
+setFirst(u[0 .. 1], addOne(u))
+setRow(grid[0 .. 1], addRow(grid))
+setFirst(grid[0][0 .. 1], addOne(grid[0]))
