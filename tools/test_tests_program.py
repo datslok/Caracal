@@ -11,7 +11,7 @@ import tests_program  # noqa: E402
 
 
 class TestsProgramTest(unittest.TestCase):
-    # Windows won't start a relative path with /, which MSYS2's Python writes (docs/MISTAKES.md).
+    # Windows won't start a relative path with /, which MSYS2's Python writes (docs/MISTAKES_FIXED.md).
     def test_the_program_is_named_by_its_absolute_path(self):
         command = tests_program.tests_command(Path("."), "debug", ["word"])
         self.assertTrue(os.path.isabs(command[0]), command[0])

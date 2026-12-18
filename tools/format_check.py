@@ -84,7 +84,7 @@ ESCAPE_BEFORE = re.compile(r"\\[A-Za-z]$|\\x[0-9A-Fa-f]+$")
 
 
 # Each word split across adjacent string literals: clang-format splits a long literal mid-word, and splits it anew on
-# the next run, so the hook and this check disagree (MISTAKES.md). One problem per split, by path and line.
+# the next run, so the hook and this check disagree (MISTAKES_FIXED.md). One problem per split, by path and line.
 def split_words(root):
     problems = []
     for path in formatted_files(root):

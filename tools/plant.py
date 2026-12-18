@@ -41,7 +41,7 @@ class Plant:
     old: str
     new: str
     # What the tests should show differently, written before the run: a plant nothing rests on looks missed
-    # (docs/MISTAKES.md).
+    # (docs/MISTAKES_FIXED.md).
     expect: str
 
     # Tested by a Python test file, so nothing is built.
@@ -167,7 +167,7 @@ def branch_diff(root):
 
 
 # A test the branch added that no plant's word runs would make a plant only it catches look missed, ten times so far
-# (docs/MISTAKES.md); tests.exe runs a test whose name holds a word, capitals aside.
+# (docs/MISTAKES_FIXED.md); tests.exe runs a test whose name holds a word, capitals aside.
 def check_added_tests_run(plants, added):
     words = [word.lower() for plant in plants if not plant.in_python() for word in plant.tests]
     if not words:

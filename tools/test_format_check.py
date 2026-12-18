@@ -126,7 +126,7 @@ class SplitWords(unittest.TestCase):
         root = Check.repo(self, {"tests/a.cpp": text, "build/b.cpp": 'auto b = "ab" "cd";\n'})
         return format_check.split_words(root)
 
-    # clang-format splits a long literal mid-word, and splits it anew on the next run (MISTAKES.md): refused, the line
+    # clang-format splits a long literal mid-word, and splits it anew on the next run (MISTAKES_FIXED.md): refused, the line
     # of the split named.
     def test_a_word_split_across_literals_is_refused(self):
         problems = self.problems('int x;\nauto t = "fall"\n           "ing";\nauto u = "ab" "cd";\n')
