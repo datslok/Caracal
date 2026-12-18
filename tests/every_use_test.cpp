@@ -571,14 +571,16 @@ std::string partName(const std::string& table, Part part) {
     return part.count == 1 ? table : std::format("{}_{}", table, part.index + 1);
 }
 
-template <typename Add>
-void forEachPair(Add add, Part part = whole) {
+// Every pair of places, but those meeting where only the run sees it in a line that may stop (`meetOnlyByRun`): by
+// default any, as a line putting both in one value moves them.
+template <typename Add, typename MayStop>
+void forEachPair(Add add, Part part, MayStop mayStop) {
     for (std::size_t first = 0; first < places.size(); ++first) {
         if (static_cast<int>(first % part.count) != part.index) {
             continue;
         }
         for (const Place& b : places) {
-            if (!meetOnlyByRun(places[first], b)) {
+            if (!meetOnlyByRun(places[first], b) || !mayStop(places[first], b)) {
                 add(places[first], b);
             }
         }
@@ -586,12 +588,32 @@ void forEachPair(Add add, Part part = whole) {
 }
 
 template <typename Add>
+void forEachPair(Add add, Part part = whole) {
+    forEachPair(add, part, [](const Place&, const Place&) { return true; });
+}
+
+// Two uses meeting stop only where one changes or hands over what the other uses: both only read, or a number copied,
+// run through, `firstOf(grid[0 .. 1], grid[i])`.
+template <typename Add>
 void forEachTwoUses(Add add, Part part = whole) {
     for (const Use first : everyUse) {
         for (const Use second : everyUse) {
-            forEachPair([&](const Place& a, const Place& b) { add(a, first, b, second); }, part);
+            const auto mayStop = [&](const Place& a, const Place& b) {
+                return !(first == Use::look && second == Use::look) && !copied(a, first) && !copied(b, second);
+            };
+            forEachPair([&](const Place& a, const Place& b) { add(a, first, b, second); }, part, mayStop);
         }
     }
+}
+
+// Two places of one list that only their positions keep apart, one at a variable position or a window beside an
+// element: `grid[0]` and `grid[i]`, `part` and `other[1]`. Read, then changed later on the line, they aren't compared
+// by position yet, so refused (not built yet: ROADMAP, the user's go, Dec 18 2026); in one call they are.
+bool apartOnlyByPosition(const Place& a, const Place& b) {
+    const bool sameList = a.path.front() == b.path.front() && a.path.size() > 1 && b.path.size() > 1;
+    const bool windowBesideElement =
+        a.window.has_value() != b.window.has_value() && (a.sort == Sort::number || b.sort == Sort::number);
+    return sameList && !overlap(a, b) && (a.toldByRun || b.toldByRun || windowBesideElement);
 }
 
 // `outer(a, one(b))`: `a` is named first, then `b` used, then `a` (parameters.md). What was only to be read or kept may
@@ -599,6 +621,9 @@ void forEachTwoUses(Add add, Part part = whole) {
 // A number only read or kept is copied where it is named, so it sees nothing after.
 bool mayFollowNamed(const Place& a, Use first, const Place& b, Use second) {
     if (!allowed(a, first) || !allowed(b, second)) {
+        return false;
+    }
+    if (second == Use::change && first != Use::change && !copied(a, first) && apartOnlyByPosition(a, b)) {
         return false;
     }
     if (second == Use::look || !overlap(a, b) || copied(a, first) || copied(b, second)) {
@@ -657,6 +682,10 @@ void checkLooksInAnInterface(Part part) {
 
 void checkChangesInAnInterface(Part part) {
     checkInterface(Use::change, "every_use_interface_change", part);
+}
+
+void checkKeepsInAnInterface(Part part) {
+    checkInterface(Use::keep, "every_use_interface_keep", part);
 }
 
 // A function's type says look or keep; `mut` isn't decided yet (parameters.md).
@@ -771,14 +800,11 @@ static_assert(tableParts == 3, "one TEST a part below");
 TESTS_IN_PARTS(everyUseBesideAnotherInACall, checkCalls)
 TESTS_IN_PARTS(everyLookBesideAnotherUseInAnInterfacesMethod, checkLooksInAnInterface)
 TESTS_IN_PARTS(everyChangeBesideAnotherUseInAnInterfacesMethod, checkChangesInAnInterface)
+TESTS_IN_PARTS(everyKeepBesideAnotherUseInAnInterfacesMethod, checkKeepsInAnInterface)
 TESTS_IN_PARTS(everyUseBesideAnotherThroughAFunctionsType, checkFunctionTypes)
 TESTS_IN_PARTS(everyUseBeforeACallInsideTheLine, checkCallsInside)
 TESTS_IN_PARTS(everyUseAfterACallOnTheLine, checkCallsAfter)
 TESTS_IN_PARTS(everyTwoPlacesGivenToAFunctionGivingOneBack, checkGivenBack)
-
-TEST(everyKeepBesideAnotherUseInAnInterfacesMethod) {
-    checkInterface(Use::keep, "every_use_interface_keep");
-}
 
 TEST(everyUseBesideItsMethodsOwn) {
     std::vector<Case> cases;
