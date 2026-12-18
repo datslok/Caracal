@@ -161,7 +161,7 @@ class RunTest(unittest.TestCase):
         self.assertIn("no test matches", output)
         self.assertEqual(self.builds, [ORIGINAL])
 
-    # A test the branch added that no word runs would make a plant only it catches look missed (docs/MISTAKES.md).
+    # A test the branch added that no word runs would make a plant only it catches look missed (docs/MISTAKES_FIXED.md).
     def test_a_test_the_branch_added_that_no_word_runs_stops_before_building(self):
         with self.assertRaises(plant.PlantError) as raised:
             self.run_plants("    return a - b;", added=("subtractsTwice",))

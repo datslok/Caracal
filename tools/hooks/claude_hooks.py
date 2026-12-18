@@ -298,7 +298,7 @@ def sed_in_place(command_line):
 
 
 # Why a command line must not run, or None: a heredoc whose body holds a backslash. The Bash tool turns \n in a
-# heredoc's body into a real line break, which broke escapes three times (docs/MISTAKES.md).
+# heredoc's body into a real line break, which broke escapes three times (docs/MISTAKES_FIXED.md).
 def heredoc_backslash(command_line):
     for match in HEREDOC.finditer(command_line):
         if "\\" in match.group(0).split("\n", 1)[1]:
@@ -320,7 +320,7 @@ def discards_work(command):
 
 
 # Why a command line must not run, or None: a command that throws work away, in a chain with others. Slipped into a
-# chain three times, once where a path would have lost the work (docs/MISTAKES.md); alone, it is seen.
+# chain three times, once where a path would have lost the work (docs/MISTAKES_FIXED.md); alone, it is seen.
 def discarding_in_chain(command_line):
     commands = commands_run(command_line)
     if len(commands) < 2:
@@ -536,7 +536,7 @@ def ends_a_merge(words):
 
 
 # Why a line must not merge or push, or None: files are uncommitted, so a commit before it failed or was forgotten,
-# and its work would be left out; main on GitHub once held tests without their code (docs/MISTAKES.md). A commit
+# and its work would be left out; main on GitHub once held tests without their code (docs/MISTAKES_FIXED.md). A commit
 # earlier in the line counts only through a chain of &&, which stops if it fails.
 def uncommitted_problem(command_line, changed):
     if not changed:
@@ -816,7 +816,7 @@ def check_format(event):
     block_split_words([path], root)
 
 
-# Words split across string literals, which clang-format leaves in a long one (MISTAKES.md), shown once the files
+# Words split across string literals, which clang-format leaves in a long one (MISTAKES_FIXED.md), shown once the files
 # are formatted, as the format check would show them in the suite.
 def block_split_words(paths, root):
     problems = []
@@ -827,7 +827,7 @@ def block_split_words(paths, root):
 
 
 # The changed-files format hook (PostToolUse, Bash and PowerShell): formats the C++ files git sees changed or new, as
-# a script's edit skips the Edit hook (MISTAKES.md). clang-format rewrites only files it changes, so its cost grows
+# a script's edit skips the Edit hook (MISTAKES_FIXED.md). clang-format rewrites only files it changes, so its cost grows
 # with what changed, not with the repo.
 def check_changed_format(event):
     root = project_root()
