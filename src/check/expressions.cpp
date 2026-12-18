@@ -2079,9 +2079,12 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const Operand& argument = passed[index];
         if (muts[index]) {
             const std::uint32_t changed = argument.placeLocal.value_or(argument.id);
+            // A window can't grow, so only looks into the lists among its elements are lost.
             if (holdsList(argument) && !isWindowOfNumbers(argument)) {
-                cutLooksInto(placeOfList(argument).value(), FlowEvent::By::given, argument.span, name,
-                             context.program.types.isList(argument.type));
+                const bool isWindow = !windowsOf(argument).empty();
+                const Type changedType = isWindow ? context.program.types.shape(argument.type).element : argument.type;
+                cutLooksInto(placeOfContents(argument).value(), FlowEvent::By::given, argument.span, name,
+                             context.program.types.isList(changedType));
             }
             checkChanged(changed, argument.placePath, true, callee.span);
             // A change that gives something back, `counted.next()`, was of use.

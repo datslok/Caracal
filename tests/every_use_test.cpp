@@ -19,8 +19,9 @@
  */
 namespace {
 
-// What a line does with a place: reads it, takes it over, or changes it.
-enum class Use { look, keep, change };
+// What a line does with a place: reads it, takes it over, or changes it. A change appends, but a window's writes in
+// place, `a[0] += 1.0`, as it can't grow (the user's choice A, Dec 18 2026); `write` names those functions only.
+enum class Use { look, keep, change, write };
 const std::array<Use, 3> everyUse = {Use::look, Use::keep, Use::change};
 
 // The types: a struct of two lists, a list, a list of lists, and a number, an element of a list.
@@ -43,8 +44,8 @@ struct Place {
     std::optional<int> madeSize = std::nullopt;
     // A window's first and last positions: it never changes size (intervals.md).
     std::optional<std::pair<int, int>> window = std::nullopt;
-    // Its position is a variable, `grid[i]`, so only the run tells it from another element (parameters.md); `path`
-    // holds the position it has.
+    // Only the run tells it from another part of its list: its position is a variable, `grid[i]` (parameters.md), or
+    // it is a named window, whose ends the line doesn't show (intervals.md); `path` holds the position it has.
     bool toldByRun = false;
 };
 
@@ -87,27 +88,25 @@ const std::vector<Place> places = {
      .mayMove = false,
      .mayChange = false,
      .madeSize = 7},
-    // Windows: each part of its list, so never moved, and never grown by the functions here, which all append.
+    // Windows: each part of its list, so never moved, and changed by writing in place (`calledFor`).
     {.code = "other[0 .. 1]",
      .sort = Sort::list,
      .path = {"other", "0 .. 1"},
      .mayMove = false,
-     .mayChange = false,
      .window = std::pair{0, 1}},
     {.code = "grid[0][3 .. 4]",
      .sort = Sort::list,
      .path = {"grid", "0", "3 .. 4"},
      .mayMove = false,
-     .mayChange = false,
      .window = std::pair{3, 4}},
     {.code = "part",
      .sort = Sort::list,
      .path = {"other", "2 .."},
      .named = "part := mut other[2 ..]",
      .mayMove = false,
-     .mayChange = false,
      .isLook = true,
-     .window = std::pair{2, 2}},
+     .window = std::pair{2, 2},
+     .toldByRun = true},
     // Elements read by position (the user's fix at 6, Dec 18 2026): a row and a number at a variable position, a
     // window of rows, and a number at a written position. A number is copied when kept, so it may move.
     {.code = "grid[i]",
@@ -120,7 +119,6 @@ const std::vector<Place> places = {
      .sort = Sort::grid,
      .path = {"grid", "0 .. 1"},
      .mayMove = false,
-     .mayChange = false,
      .window = std::pair{0, 1}},
     {.code = "other[1]", .sort = Sort::number, .path = {"other", "1"}},
     {.code = "other[j]", .sort = Sort::number, .path = {"other", "2"}, .named = "j := 2", .toldByRun = true},
@@ -182,8 +180,13 @@ std::vector<std::string> grownBy(const Place& place) {
 }
 
 // A named look stops being usable when the list it lies in grows: `row` in `grid`, `part` in `other` (memory.md). A
-// look at the grown list itself, `seen` at `ship.points`, still is.
+// look at the grown list itself, `seen` at `ship.points`, still is. A window changed can't grow (intervals.md), but by
+// its first line, one of rows may grow each row in it (parameters.md): `grid[0][3 .. 4]` beside `grid[0 .. 1]`.
 bool liesInGrown(const Place& place, const Place& changed) {
+    if (changed.window) {
+        return changed.sort == Sort::grid && place.path.size() > changed.path.size() &&
+               place.path.front() == changed.path.front() && stepsMeet(place.path[1], changed.path[1]);
+    }
     const std::vector<std::string> grown = grownBy(changed);
     return grown.size() < place.path.size() && std::equal(grown.begin(), grown.end(), place.path.begin());
 }
@@ -232,9 +235,14 @@ struct Sizes {
                                               : rows[std::stoi(place.path.back())];
     }
 
-    // Every change adds one: to a number, a ship's points, a list, or a row to a grid.
+    // Every change adds one: to a number, a ship's points, a list, or a row to a grid. A window's adds 1.0 to its first
+    // number in place, which shows only in `other`'s, as the rows' numbers aren't followed.
     void change(const Place& place) {
-        if (place.sort == Sort::number) {
+        if (place.window) {
+            if (place.path.size() == 2 && place.path.front() == "other") {
+                ++others[place.window->first];
+            }
+        } else if (place.sort == Sort::number) {
             ++others[std::stoi(place.path.back())];
         } else if (place.sort == Sort::grid) {
             rows.push_back(1);
@@ -302,7 +310,21 @@ std::string sizeCode(Sort sort, const std::string& code) {
 }
 
 std::string useName(Use use) {
-    return use == Use::look ? "Look" : use == Use::keep ? "Keep" : "Change";
+    return use == Use::look ? "Look" : use == Use::keep ? "Keep" : use == Use::change ? "Change" : "Write";
+}
+
+// The function a line calls for a place: a window changed is written in place.
+Use calledFor(const Place& place, Use use) {
+    return use == Use::change && place.window ? Use::write : use;
+}
+
+// The functions a sort has: writes only for lists and grids, the sorts of windows, so their cost grows with those.
+std::vector<Use> usesOf(Sort sort) {
+    std::vector<Use> uses(everyUse.begin(), everyUse.end());
+    if (sort == Sort::list || sort == Sort::grid) {
+        uses.push_back(Use::write);
+    }
+    return uses;
 }
 
 std::string parameter(Use use, const std::string& name, Sort sort) {
@@ -312,6 +334,9 @@ std::string parameter(Use use, const std::string& name, Sort sort) {
 
 // The line changing a parameter, one per parameter that is `mut`.
 std::string changeCode(Use use, const std::string& name, Sort sort) {
+    if (use == Use::write) {
+        return std::format("    {}[0]{} += 1.0\n", name, sort == Sort::grid ? "[0]" : "");
+    }
     if (use != Use::change) {
         return "";
     }
@@ -325,6 +350,11 @@ std::string changeCode(Use use, const std::string& name, Sort sort) {
 // `takeLookKeepShipList`, a function of two parameters, or an interface's or a struct's method of that name.
 std::string twoName(Use first, Use second, Sort a, Sort b) {
     return std::format("take{}{}{}{}", useName(first), useName(second), shortName(a), shortName(b));
+}
+
+// The function of two a line calls for these places, a window changed written in place.
+std::string calledName(const Place& a, Use first, const Place& b, Use second) {
+    return twoName(calledFor(a, first), calledFor(b, second), a.sort, b.sort);
 }
 
 std::string twoBody(Use first, Use second, Sort a, Sort b) {
@@ -362,8 +392,8 @@ enum class Calls { two, interface, methods, one, either, nothing };
 std::string shipMethods() {
     std::string text;
     for (const Use self : {Use::look, Use::change}) {
-        for (const Use use : everyUse) {
-            for (const Sort sort : everySort) {
+        for (const Sort sort : everySort) {
+            for (const Use use : usesOf(sort)) {
                 text += std::format("    with{}{}{}({}self, {}) -> i64 :=\n", useName(self), useName(use),
                                     shortName(sort), self == Use::change ? "mut " : "", parameter(use, "b", sort));
                 text += self == Use::change ? "        self.points.append(0.5)\n" : "";
@@ -379,7 +409,7 @@ std::string shipMethods() {
 std::string functionsOfOne() {
     std::string text;
     for (const Sort a : everySort) {
-        for (const Use use : everyUse) {
+        for (const Use use : usesOf(a)) {
             const std::string given = parameter(use, "a", a);
             const std::string change = changeCode(use, "a", a);
             text +=
@@ -399,8 +429,8 @@ std::string functionsOfTwo(bool asInterface) {
     std::string looker = "Looker := struct\n    implements Takes\n    n: i64\n";
     const auto onlyLooks = [](Use use) { return use == Use::keep ? Use::look : use; };
     forEachTwoSorts([&](Sort a, Sort b) {
-        for (const Use first : everyUse) {
-            for (const Use second : everyUse) {
+        for (const Use first : usesOf(a)) {
+            for (const Use second : usesOf(b)) {
                 const std::string name = twoName(first, second, a, b);
                 const std::string body = twoBody(first, second, a, b);
                 const std::string given = std::format("{}, {}", parameter(first, "a", a), parameter(second, "b", b));
@@ -558,7 +588,7 @@ Called calledWith(const Place& a, Use first, const Place& b, Use second) {
 
 // A table too slow for one test is checked in parts, each taking every `tableParts`-th first place, so each part stays
 // under the runner's 10 s (docs/architecture/testing.md) and all grow alike as places are added.
-constexpr int tableParts = 3;
+constexpr int tableParts = 4;
 
 struct Part {
     int index = 0;
@@ -640,7 +670,7 @@ void checkInterface(Use first, const std::string& name, Part part = whole) {
             [&](const Place& a, const Place& b) {
                 const Called called = calledWith(a, first, b, second);
                 const std::string call =
-                    std::format("r := t.{}({}, {})", twoName(first, second, a.sort, b.sort), a.code, b.code);
+                    std::format("r := t.{}({}, {})", calledName(a, first, b, second), a.code, b.code);
                 cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after,
                                      movedBy(a, first, b, second), "t: Takes", {"Keeper(1)", "Looker(1)"}));
             },
@@ -654,8 +684,7 @@ void checkCalls(Part part) {
     forEachTwoUses(
         [&](const Place& a, Use first, const Place& b, Use second) {
             const Called called = calledWith(a, first, b, second);
-            const std::string call =
-                std::format("r := {}({}, {})", twoName(first, second, a.sort, b.sort), a.code, b.code);
+            const std::string call = std::format("r := {}({}, {})", calledName(a, first, b, second), a.code, b.code);
             cases.push_back(
                 cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
         },
@@ -712,8 +741,9 @@ void checkCallsInside(Part part) {
                 }
                 called.answer = (copied(a, first) ? named : called.after.of(a)) * 1000 + inner;
             }
-            const std::string call = std::format("r := outer{}{}({}, {}({}))", useName(first), shortName(a.sort),
-                                                 a.code, oneName(second, b.sort), b.code);
+            const std::string call =
+                std::format("r := outer{}{}({}, {}({}))", useName(calledFor(a, first)), shortName(a.sort), a.code,
+                            oneName(calledFor(b, second), b.sort), b.code);
             cases.push_back(
                 cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
         },
@@ -737,8 +767,8 @@ void checkCallsAfter(Part part) {
                 }
                 called.answer = before * 1000 + called.after.of(a);
             }
-            const std::string call = std::format("r := {}({}) * 1000 + {}({})", oneName(second, b.sort), b.code,
-                                                 oneName(first, a.sort), a.code);
+            const std::string call = std::format("r := {}({}) * 1000 + {}({})", oneName(calledFor(b, second), b.sort),
+                                                 b.code, oneName(calledFor(a, first), a.sort), a.code);
             cases.push_back(
                 cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
         },
@@ -772,7 +802,7 @@ void checkGivenBack(Part part) {
 } // namespace
 
 // One test a part of a table (`tableParts`), so the runner checks the parts beside each other.
-static_assert(tableParts == 3, "one TEST a part below");
+static_assert(tableParts == 4, "one TEST a part below");
 #define TESTS_IN_PARTS(name, check)                                                                                    \
     TEST(name##Part1) {                                                                                                \
         check({.index = 0, .count = tableParts});                                                                      \
@@ -782,6 +812,9 @@ static_assert(tableParts == 3, "one TEST a part below");
     }                                                                                                                  \
     TEST(name##Part3) {                                                                                                \
         check({.index = 2, .count = tableParts});                                                                      \
+    }                                                                                                                  \
+    TEST(name##Part4) {                                                                                                \
+        check({.index = 3, .count = tableParts});                                                                      \
     }
 
 TESTS_IN_PARTS(everyUseBesideAnotherInACall, checkCalls)
@@ -800,8 +833,8 @@ TEST(everyUseBesideItsMethodsOwn) {
             return;
         }
         const Called called = calledWith(a, first, b, second);
-        const std::string call =
-            std::format("r := {}.with{}{}{}({})", a.code, useName(first), useName(second), shortName(b.sort), b.code);
+        const std::string call = std::format("r := {}.with{}{}{}({})", a.code, useName(first),
+                                             useName(calledFor(b, second)), shortName(b.sort), b.code);
         cases.push_back(cell(cases.size(), a, b, call, "r", called.answer, called.after, movedBy(a, first, b, second)));
     });
     checkEveryCase("every_use_method", setup(Calls::methods), cases);
@@ -835,7 +868,7 @@ TEST(everyTwoPlacesPutIntoOneValue) {
 
 // `a, b = x, y` with the places on the left (tuples.md): each changes at most once a line, so two that hold one another
 // are refused, and a look only reading or a part of a value with no name can't change; else each gets its new value.
-// A window written beside another change isn't built yet (ROADMAP), so refused as `mayChange` says.
+// A window written beside another change isn't built yet (ROADMAP), so refused.
 TEST(everyTwoPlacesChangedOnOneLine) {
     std::vector<Case> cases;
     forEachPair([&](const Place& a, const Place& b) {
@@ -843,7 +876,7 @@ TEST(everyTwoPlacesChangedOnOneLine) {
         const int secondLength = 8;
         Sizes after;
         std::optional<int> answer;
-        if (allowed(a, Use::change) && allowed(b, Use::change) && !overlap(a, b)) {
+        if (allowed(a, Use::change) && allowed(b, Use::change) && !overlap(a, b) && !a.window && !b.window) {
             after.replace(a, firstLength);
             after.replace(b, secondLength);
             answer = 0;

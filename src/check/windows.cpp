@@ -57,6 +57,27 @@ bool BodyChecker::isWindowOfNumbers(const Operand& value) {
            !context.program.types.holdsList(context.program.types.shape(value.type).element);
 }
 
+// Where what a value holds lies: a window's elements lie in its list's block, which moves when the list grows, and are
+// all a function changing the window may resize, as one growing it is refused. Any other value's, its own place.
+std::optional<ListPlace> BodyChecker::placeOfContents(const Operand& value) {
+    std::optional<ListPlace> place = placeOfList(value);
+    if (place && !windowsOf(value).empty()) {
+        place->path.push_back(ListPlace::anElement);
+    }
+    return place;
+}
+
+// Whether changing `changed` may change the size of `list` or of one it lies in: a window can't change size, so only
+// a list among its elements may, none in a window of numbers.
+bool BodyChecker::mayResizeAround(const Operand& changed, const Operand& list) {
+    if (windowsOf(changed).empty()) {
+        return true;
+    }
+    const std::optional<ListPlace> contents = placeOfContents(changed);
+    const std::optional<ListPlace> place = placeOfList(list);
+    return !isWindowOfNumbers(changed) && contents && place && mayHold(*contents, *place);
+}
+
 // The window a value is, or the one of each side when an `if` picked a window on every side; none otherwise.
 std::vector<const BodyChecker::GivenLook*> BodyChecker::windowsOf(const Operand& value) {
     if (value.kind != OperandKind::local) {

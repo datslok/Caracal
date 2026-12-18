@@ -215,3 +215,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - False alarms, left: Windows' `RtlCaptureStackBackTrace` and Java's `FloatToDecimal`, named as what we don't use; Rust's `ErrorGuaranteed`; `interfaceCheck` and `everyUseBesideAnotherInACall`, the starts of test names; `snake_case`, `PascalCase` and `MAX_N`, naming styles.
 - `mistake-pointers` had missed eight comments in `tools/hooks/test_claude_hooks.py` and `tests/framework_test.cpp` still naming MISTAKES.md for fixed rows, three with stale counts; a new MISTAKES row at 1.
 - Not run, as no phase closed: the compile-time table and the phase's roadmap trim.
+
+### `every-use-window-writes` (Dec 18 2026)
+
+- The user's choice A, after weighing it: the every-use table changes its four windows in place, `a[0] += 1.0`, as no change there may grow one. `write` functions are made only for lists and grids, the windows' sorts; the parts went from 29 tests to 37, each table in four.
+- Found on the first run, a crash: a window named first, then a later call on the line growing its list, `outerWriteGrid(grid[0 .. 1], oneChangeGrid(grid))`, an access violation; the list and row cases ran only while the list had room. A window's place was its list's own, so the check took it as still where it was. Now its contents are a step below (`placeOfContents`), refused as an element is. MISTAKES row at 8, the user approving this branch as its fix.
+- Found too, refused for nothing: a window given to `mut` taken to change its own size, so `row` beside `oneWriteGrid(grid[0 .. 1])`, `grid[1]` changed or `other[1]` beside a window write were refused. Now only what lies among its elements may resize (`mayResizeAround`), told "may change the lists in `grid[0 .. 1]`".
+- The table's rulebook corrected twice by the compiler: `part` beside itself or its list's elements is told while running (intervals.md), so left out as `grid[i]` is; a window of rows may still grow each row in it (parameters.md's first line), so `grid[0][3 .. 4]` named before it is refused.
+- Planted: four, all caught; one first MISSED, as its expected line was caught by the place fix alone; the index after the call, `other[writeFirst(other[0 .. 1])]`, was the case it guards, added to the run test.
+- The interfaces take windows already: each call gets its copy of the method, so its body is read.
