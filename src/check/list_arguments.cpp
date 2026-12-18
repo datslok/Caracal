@@ -302,11 +302,18 @@ std::vector<ReadBeside> BodyChecker::noteListsChangedUnread(const OrderedArgumen
             const bool isCalledOn = waiting.kind == OperandKind::method || waiting.kind == OperandKind::listMethod;
             // `grid[0][0] = grow(grid[i])`: the target waits at the bottom.
             const bool isTarget =
-                &waiting == &operands.front() && assignedAt && waiting.span.start.value == assignedAt->value;
+                &waiting == &operands.front() && std::ranges::any_of(assignedAt, [&](base::Position start) {
+                    return waiting.span.start.value == start.value;
+                });
             noteChangedUnread(isCalledOn ? waiting.writtenParts.front() : waiting, place,
                               {.at = at, .isTarget = isTarget}, apart);
         }
-        // `xs[0], n = grow(xs), 2`
+        // `xs[0], n = grow(xs), 2`; an earlier line's targets, kept until the next such line, lie in no block here.
+        const bool unpacking = std::ranges::any_of(
+            operands, [](const Operand& operand) { return operand.kind == OperandKind::unpackStart; });
+        if (!unpacking) {
+            continue;
+        }
         for (auto& [node, target] : targetPlaces) {
             noteChangedUnread(target, place, {.at = at, .isTarget = true}, apart);
         }

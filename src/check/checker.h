@@ -2241,8 +2241,8 @@ private:
     std::map<std::uint32_t, Operand> loopedOver = {};
     // The range's `[ ]` read to change what they give, by node, sorted.
     std::vector<std::pair<std::uint32_t, ElementUse>> changedElements;
-    // Where the range's `=` or `+=` target begins: a call in the value may change what it lies in, and it is written.
-    std::optional<base::Position> assignedAt;
+    // Where the range's `=` and `+=` targets begin: a call in the value may change what one lies in, and it is written.
+    std::vector<base::Position> assignedAt;
     // The places the line's `=` changes among several, by their `targetPlace`; and the flow events before the line.
     std::map<std::uint32_t, Operand> targetPlaces;
     std::size_t lineEvents = 0;
