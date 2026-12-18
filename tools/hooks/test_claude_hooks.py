@@ -260,7 +260,7 @@ class MainBranch(unittest.TestCase):
         self.assertIsNone(claude_hooks.main_branch_problem("git merge main", "claude-hooks", False))
 
     # A branch made earlier in the same command, joined by && so the commit runs only if it was made, is the
-    # commit's branch (docs/MISTAKES.md).
+    # commit's branch (docs/MISTAKES_FIXED.md).
     def test_branch_made_in_the_same_command(self):
         for line in ["git checkout -b x && git add -A && git commit -m y", "git switch -c x && git commit",
                      "git switch --create x && git commit", "git checkout -B x && git commit"]:
@@ -286,7 +286,7 @@ class MainBranch(unittest.TestCase):
 
 class UncommittedFiles(unittest.TestCase):
     # A merge or push sent beside a commit that failed ran without it, leaving main on GitHub with tests but not their
-    # code (docs/MISTAKES.md).
+    # code (docs/MISTAKES_FIXED.md).
     def test_merge_or_push_over_changes_is_blocked(self):
         for line in ["git merge --no-ff x -m y", "git push origin main", "git -C E:/r push", "git push",
                      "git checkout -q main && git merge --no-ff x"]:
@@ -331,7 +331,7 @@ class UncommittedFiles(unittest.TestCase):
 
 
 class Heredocs(unittest.TestCase):
-    # The Bash tool turns \n in a heredoc's body into a real line break, breaking escapes (docs/MISTAKES.md).
+    # The Bash tool turns \n in a heredoc's body into a real line break, breaking escapes (docs/MISTAKES_FIXED.md).
     def test_backslash_in_a_body_is_blocked(self):
         for line in ["python - <<'EOF'\nprint('a\\nb')\nEOF", 'cat > a.cpp <<EOF\nx = "\\t";\nEOF\nls']:
             self.assertIsNotNone(claude_hooks.heredoc_backslash(line), line)
@@ -368,7 +368,7 @@ class SedInPlace(unittest.TestCase):
 
 
 class DiscardingCommands(unittest.TestCase):
-    # A command that throws work away, slipped into a chain, three times so far (docs/MISTAKES.md): it must run alone.
+    # A command that throws work away, slipped into a chain (docs/MISTAKES_FIXED.md): it must run alone.
     def test_discarding_in_a_chain_is_blocked(self):
         for line in ["cd x && git checkout -- src/a.cpp", "nice ninja; git checkout -- .",
                      "git stash -q && git stash pop -q", "make && git restore src/a.cpp", "ls || git reset --hard", "git clean -fd && ls",
@@ -388,8 +388,7 @@ class DiscardingCommands(unittest.TestCase):
 
 
 class Backups(unittest.TestCase):
-    # A copy made into /tmp or above the repo outlives the session's scratchpad, three times so far
-    # (docs/MISTAKES.md).
+    # A copy made into /tmp or above the repo outlives the session's scratchpad (docs/MISTAKES_FIXED.md).
     def test_copy_into_tmp_or_above_the_repo_is_blocked(self):
         for line in ["cp src/a.cpp /tmp/a.bak", "cp a.cpp ../a.cpp.bak", "Copy-Item src/a.cpp /tmp/a.bak",
                      "cd x && cp -r src /tmp/", "cp a.cpp ..", "copy a.cpp C:/tmp/a.bak"]:
@@ -573,8 +572,8 @@ class Formatting(unittest.TestCase):
             self.assertEqual(source.read_bytes(),
                              b"int f(int a) {\n    if (a) {\n        return 1;\n    }\n    return 2;\n}\n")
 
-    # A word split across string literals, as clang-format leaves a long one (MISTAKES.md), is shown to Claude once
-    # the file is formatted, with its line, so it is rewritten at once, not found later in a test's output.
+    # A word split across string literals, as clang-format leaves a long one (MISTAKES_FIXED.md), is shown to Claude
+    # once the file is formatted, with its line, so it is rewritten at once, not found later in a test's output.
     def test_a_split_word_is_shown(self):
         with tempfile.TemporaryDirectory() as folder:
             shutil.copy(REPO_ROOT / ".clang-format", Path(folder) / ".clang-format")
@@ -617,8 +616,8 @@ class Formatting(unittest.TestCase):
 
 class FormattingChangedFiles(unittest.TestCase):
     # After a command, the C++ files git sees changed or new are formatted: a script's edit skips the Edit hook
-    # (MISTAKES.md). A committed file left as it was, and a file not C++, stay untouched, so the cost grows with what
-    # changed.
+    # (MISTAKES_FIXED.md). A committed file left as it was, and a file not C++, stay untouched, so the cost grows with
+    # what changed.
     def test_changed_cpp_files_are_formatted(self):
         unformatted = b"int f(int a){return a;}\n"
         formatted = b"int f(int a) {\n    return a;\n}\n"
