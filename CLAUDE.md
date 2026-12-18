@@ -47,6 +47,7 @@ The C++ the compiler is written in, not Caracal itself: Caracal has no braces, a
 
 ## Docs
 
+- `docs/INDEX.md`: every doc and what it holds. Start there when you don't know which file to read.
 - **Where each fact goes, how docs are written, budgets:** `.claude/rules/docs.md` (loads when editing any `.md`).
 - `docs/DESIGN.md` and its topic files are the truth for the language as decided; `ROADMAP.md` for unbuilt work (a step split into substeps lists them under it, indented; each step's commit ticks or rewrites its line).
 - **Never lose meaning:** over budget, move facts to their home or split the file; never trim meaning away (`compact-docs` skill).
