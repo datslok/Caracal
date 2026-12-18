@@ -230,3 +230,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - A reviewer noted the every-use tables grow as lines × uses² × places² and suggested grouping cases by their ownership relationship. Only places grow in practice: doubling them is about 4× the time.
 - The user chose A: the table stays whole, split in more parts as it grows, revisited when a part passes 10 s run together or the parts outnumber the 16 cores. Weighed: a routine tier of one case per relationship, the full table only when `src/check/` or `src/lower/` change; it saves little while nearly every phase 4 branch changes the checker, and row 60's bugs lay in cases it would have grouped with passing ones.
 - Covering arrays (NIST) left out: five factors with many values each make 4-way coverage nearly the whole table ([research](research/COMBINATION_GROWTH.md)).
+
+### `hook-hold-no-refresh` (Dec 18 2026)
+
+- Found merging `every-use-growth`: after a refusal, each step held wrote the mark again, so a step resent within 5 s was held again, six times in a row. Now the held window runs from the first hold; steps sent together are still all held.
+- Found beside it: `test_a_refusal_inside_the_tests_marks_no_repo` failed whenever Claude had a real refusal in the last 10 minutes, as it wanted no mark in the repo; it now checks the repo's mark is left as it was.
+- Planted: the old refresh, caught by `test_the_held_window_runs_from_the_first_hold`.
