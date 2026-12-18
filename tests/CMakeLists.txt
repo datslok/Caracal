@@ -49,6 +49,7 @@ add_executable(tests
     look_test.cpp
     window_test.cpp
     call_apart_test.cpp
+    read_then_change_test.cpp
     branch_list_test.cpp
     branch_look_test.cpp
     choice_look_test.cpp
