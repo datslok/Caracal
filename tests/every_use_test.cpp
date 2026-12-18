@@ -23,9 +23,9 @@ namespace {
 enum class Use { look, keep, change };
 const std::array<Use, 3> everyUse = {Use::look, Use::keep, Use::change};
 
-// The types: a struct of two lists, a list, and a list of lists.
-enum class Sort { ship, list, grid };
-const std::array<Sort, 3> everySort = {Sort::ship, Sort::list, Sort::grid};
+// The types: a struct of two lists, a list, a list of lists, and a number, an element of a list.
+enum class Sort { ship, list, grid, number };
+const std::array<Sort, 4> everySort = {Sort::ship, Sort::list, Sort::grid, Sort::number};
 
 struct Place {
     std::string code;
@@ -43,6 +43,9 @@ struct Place {
     std::optional<int> madeSize = std::nullopt;
     // A window's first and last positions: it never changes size (intervals.md).
     std::optional<std::pair<int, int>> window = std::nullopt;
+    // Its position is a variable, `grid[i]`, so only the run tells it from another element (parameters.md); `path`
+    // holds the position it has.
+    bool toldByRun = false;
 };
 
 const std::vector<Place> places = {
@@ -105,21 +108,69 @@ const std::vector<Place> places = {
      .mayChange = false,
      .isLook = true,
      .window = std::pair{2, 2}},
+    // Elements read by position (the user's fix at 6, Dec 18 2026): a row and a number at a variable position, a
+    // window of rows, and a number at a written position. A number is copied when kept, so it may move.
+    {.code = "grid[i]",
+     .sort = Sort::list,
+     .path = {"grid", "1"},
+     .named = "i := 1",
+     .mayMove = false,
+     .toldByRun = true},
+    {.code = "grid[0 .. 1]",
+     .sort = Sort::grid,
+     .path = {"grid", "0 .. 1"},
+     .mayMove = false,
+     .mayChange = false,
+     .window = std::pair{0, 1}},
+    {.code = "other[1]", .sort = Sort::number, .path = {"other", "1"}},
+    {.code = "other[j]", .sort = Sort::number, .path = {"other", "2"}, .named = "j := 2", .toldByRun = true},
 };
 
-// Whether `whole` is the place or holds it.
-bool holds(const Place& whole, const Place& part) {
-    return whole.path.size() <= part.path.size() && std::equal(whole.path.begin(), whole.path.end(), part.path.begin());
+// The position a step of a path names, or the window it is: `1`, `0 .. 1`, `2 ..` to the end.
+std::pair<int, int> stepRange(const std::string& step) {
+    const std::size_t dots = step.find(" ..");
+    if (dots == std::string::npos) {
+        const int position = std::stoi(step);
+        return {position, position};
+    }
+    const std::string last = step.substr(dots + 3);
+    return {std::stoi(step.substr(0, dots)), last.empty() ? 1000 : std::stoi(last)};
 }
 
-// Two windows of one list meet when they share a position (intervals.md).
-bool windowsMeet(const Place& a, const Place& b) {
-    return a.window && b.window && std::equal(a.path.begin(), a.path.end() - 1, b.path.begin(), b.path.end() - 1) &&
-           a.window->first <= b.window->second && b.window->first <= a.window->second;
+bool isPosition(const std::string& step) {
+    return !step.empty() && std::isdigit(static_cast<unsigned char>(step.front()));
 }
 
+// Two steps of paths meet when they name the same field, or positions or windows sharing a position (intervals.md).
+bool stepsMeet(const std::string& a, const std::string& b) {
+    if (!isPosition(a) || !isPosition(b)) {
+        return a == b;
+    }
+    const auto [aFirst, aLast] = stepRange(a);
+    const auto [bFirst, bLast] = stepRange(b);
+    return aFirst <= bLast && bFirst <= aLast;
+}
+
+// Two places overlap when one holds the other, or each step down their paths meets: `other[1]` lies in `other[0 .. 1]`.
 bool overlap(const Place& a, const Place& b) {
-    return !a.madeSize && (holds(a, b) || holds(b, a) || windowsMeet(a, b));
+    // A part of a value with no name is made anew each time it is written.
+    if (a.madeSize || b.madeSize) {
+        return false;
+    }
+    const std::size_t common = std::min(a.path.size(), b.path.size());
+    for (std::size_t step = 0; step < common; ++step) {
+        if (!stepsMeet(a.path[step], b.path[step])) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// Whether two places meet at a position only the run knows, `grid[i]` beside `grid[0 .. 1]`: such a case stops while
+// running, and one stop ends the file, so it is left out (the user's choice B, Dec 18 2026; testing.md). A place
+// holding the whole list, `grid` beside `grid[i]`, the compiler sees.
+bool meetOnlyByRun(const Place& a, const Place& b) {
+    return (a.toldByRun || b.toldByRun) && std::min(a.path.size(), b.path.size()) > 1 && overlap(a, b);
 }
 
 // The path of the list a change of `place` grows: a ship's points, a grid itself, or the list.
@@ -132,9 +183,13 @@ std::vector<std::string> grownBy(const Place& place) {
 
 // A named look stops being usable when the list it lies in grows: `row` in `grid`, `part` in `other` (memory.md). A
 // look at the grown list itself, `seen` at `ship.points`, still is.
-bool brokenBy(const Place& look, const Place& changed) {
+bool liesInGrown(const Place& place, const Place& changed) {
     const std::vector<std::string> grown = grownBy(changed);
-    return look.isLook && grown.size() < look.path.size() && std::equal(grown.begin(), grown.end(), look.path.begin());
+    return grown.size() < place.path.size() && std::equal(grown.begin(), grown.end(), place.path.begin());
+}
+
+bool brokenBy(const Place& look, const Place& changed) {
+    return look.isLook && liesInGrown(look, changed);
 }
 
 bool allowed(const Place& place, Use use) {
@@ -145,15 +200,20 @@ bool allowed(const Place& place, Use use) {
 struct Sizes {
     int points = 2;
     int extra = 4;
-    int other = 3;
+    // `other`'s numbers, each as `floor` gives it: `[1.5, 2.5, 3.5]`.
+    std::vector<int> others = {1, 2, 3};
     std::vector<int> rows = {5, 1};
 
     int of(const Place& place) const {
         if (place.madeSize) {
             return *place.madeSize;
         }
+        if (place.sort == Sort::number) {
+            return others[std::stoi(place.path.back())];
+        }
         if (place.window) {
-            return place.window->second - place.window->first + 1;
+            const int length = place.window->second - place.window->first + 1;
+            return place.sort == Sort::grid ? length * 100 + rows[0] * 10 + rows[1] : length;
         }
         switch (place.sort) {
         case Sort::ship:
@@ -161,54 +221,61 @@ struct Sizes {
         case Sort::grid:
             return static_cast<int>(rows.size()) * 100 + rows[0] * 10 + rows[1];
         case Sort::list:
+        case Sort::number:
             break;
         }
         if (place.path.front() == "other") {
-            return other;
+            return static_cast<int>(others.size());
         }
         return place.path.back() == "points"  ? points
                : place.path.back() == "extra" ? extra
-               : place.path.back() == "0"     ? rows[0]
-                                              : rows[1];
+                                              : rows[std::stoi(place.path.back())];
     }
 
-    // Every change adds one: to a ship's points, a list, or a row to a grid.
+    // Every change adds one: to a number, a ship's points, a list, or a row to a grid.
     void change(const Place& place) {
-        if (place.sort == Sort::grid) {
+        if (place.sort == Sort::number) {
+            ++others[std::stoi(place.path.back())];
+        } else if (place.sort == Sort::grid) {
             rows.push_back(1);
         } else if (place.sort == Sort::ship || place.path.back() == "points") {
             ++points;
         } else if (place.path.back() == "extra") {
             ++extra;
         } else if (place.path.front() == "other") {
-            ++other;
+            others.push_back(0);
         } else {
-            ++rows[place.path.back() == "0" ? 0 : 1];
+            ++rows[std::stoi(place.path.back())];
         }
     }
 
-    // `place = newValue(sort, length)`: a list of that length, a ship of that many points and one extra, a grid of
-    // two rows, the first that long.
+    // `place = newValue(sort, length)`: a number `length.5`, a list of that length, a ship of that many points and one
+    // extra, a grid of two rows, the first that long.
     void replace(const Place& place, int length) {
-        if (place.sort == Sort::ship) {
+        if (place.sort == Sort::number) {
+            others[std::stoi(place.path.back())] = length;
+        } else if (place.sort == Sort::ship) {
             points = length;
             extra = 1;
         } else if (place.sort == Sort::grid) {
             rows = {length, 1};
         } else if (place.path.front() == "other") {
-            other = length;
+            others.assign(length, 0);
         } else if (place.path.back() == "points") {
             points = length;
         } else if (place.path.back() == "extra") {
             extra = length;
         } else {
-            rows[place.path.back() == "0" ? 0 : 1] = length;
+            rows[std::stoi(place.path.back())] = length;
         }
     }
 };
 
 // A new value for a place of this sort, as `replace` sees it.
 std::string newValue(Sort sort, int length) {
+    if (sort == Sort::number) {
+        return std::format("{}.5", length);
+    }
     std::string list = "[";
     for (int element = 0; element < length; ++element) {
         list += element == 0 ? "0.5" : ", 0.5";
@@ -220,11 +287,14 @@ std::string newValue(Sort sort, int length) {
 }
 
 std::string typeName(Sort sort) {
-    return sort == Sort::ship ? "Ship" : sort == Sort::list ? "List[f64]" : "List[List[f64]]";
+    return sort == Sort::ship   ? "Ship"
+           : sort == Sort::list ? "List[f64]"
+           : sort == Sort::grid ? "List[List[f64]]"
+                                : "f64";
 }
 
 std::string shortName(Sort sort) {
-    return sort == Sort::ship ? "Ship" : sort == Sort::list ? "List" : "Grid";
+    return sort == Sort::ship ? "Ship" : sort == Sort::list ? "List" : sort == Sort::grid ? "Grid" : "Num";
 }
 
 std::string sizeCode(Sort sort, const std::string& code) {
@@ -244,6 +314,9 @@ std::string parameter(Use use, const std::string& name, Sort sort) {
 std::string changeCode(Use use, const std::string& name, Sort sort) {
     if (use != Use::change) {
         return "";
+    }
+    if (sort == Sort::number) {
+        return std::format("    {} += 1.0\n", name);
     }
     return std::format("    {}{}.append({})\n", name, sort == Sort::ship ? ".points" : "",
                        sort == Sort::grid ? "[0.5]" : "0.5");
@@ -343,12 +416,13 @@ std::string functionsOfTwo(bool asInterface) {
     return asInterface ? asked + keeper + looker : functions;
 }
 
-// `eitherList(first, a, b)`, giving back a look at `a` or `b`.
+// `eitherList(first, a, b)`, giving back a look at `a` or `b`; a number is given back copied.
 std::string functionsGivingBack() {
     std::string text;
     for (const Sort sort : everySort) {
         const std::string type = typeName(sort);
-        text += std::format("either{}(first: bool, a: {}, b: {}) -> look {} :=\n", shortName(sort), type, type, type);
+        text += std::format("either{}(first: bool, a: {}, b: {}) -> {}{} :=\n", shortName(sort), type, type,
+                            sort == Sort::number ? "" : "look ", type);
         text += "    if first then return a\n    return b\n";
     }
     return text;
@@ -360,6 +434,7 @@ std::string setup(Calls calls) {
     text += R"(sizeShip(x: Ship) -> i64 := len(x.points) * 10 + len(x.extra)
 sizeList(x: List[f64]) -> i64 := len(x)
 sizeGrid(x: List[List[f64]]) -> i64 := len(x) * 100 + len(x[0]) * 10 + len(x[1])
+sizeNum(x: f64) -> i64 := floor(x)
 made() -> List[List[f64]] := [[1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5], [8.5]]
 madeShip() -> Ship := Ship([1.5, 2.5, 3.5, 4.5, 5.5, 6.5], [7.5])
 )";
@@ -407,6 +482,13 @@ Case cell(std::size_t id, const Place& a, const Place& b, const std::string& lin
     add(places[0], "Ship([1.5, 2.5], [1.5, 2.5, 3.5, 4.5])");
     add(places[4], "[1.5, 2.5, 3.5]");
     add(places[5], "[[1.5, 2.5, 3.5, 4.5, 5.5], [6.5]]");
+    // A number changed shows in no size, so the caller's own is given back too.
+    for (const Place* place : {&a, &b}) {
+        if (place->sort == Sort::number && !std::ranges::contains(moved, place->path.front())) {
+            parts += ", " + sizeCode(Sort::number, place->code);
+            shown += ", " + std::to_string(after.of(*place));
+        }
+    }
     const auto name = [&](const Place& place) { code += place.named.empty() ? "" : "    " + place.named + "\n"; };
     name(a);
     if (a.code != b.code) {
@@ -425,21 +507,28 @@ Case cell(std::size_t id, const Place& a, const Place& b, const std::string& lin
     return {.code = code, .answer = answer ? Answer(printed) : std::nullopt};
 }
 
-// The variables moved, whole or in part.
+// A number only read or kept is copied first, so it meets anything (parameters.md, memory.md).
+bool copied(const Place& place, Use use) {
+    return place.sort == Sort::number && use != Use::change;
+}
+
+// The variables moved, whole or in part; a number kept is copied.
 std::vector<std::string> movedBy(const Place& a, Use first, const Place& b, Use second) {
     std::vector<std::string> moved;
-    if (first == Use::keep) {
+    if (first == Use::keep && !copied(a, first)) {
         moved.push_back(a.path.front());
     }
-    if (second == Use::keep) {
+    if (second == Use::keep && !copied(b, second)) {
         moved.push_back(b.path.front());
     }
     return moved;
 }
 
-// Two arguments of one call: a place changed or handed over meets no other use of it (parameters.md).
+// Two arguments of one call: a place changed or handed over meets no other use of it (parameters.md), unless one is a
+// number copied first.
 bool mayMeet(const Place& a, Use first, const Place& b, Use second) {
-    return allowed(a, first) && allowed(b, second) && (!overlap(a, b) || (first == Use::look && second == Use::look));
+    return allowed(a, first) && allowed(b, second) &&
+           (!overlap(a, b) || (first == Use::look && second == Use::look) || copied(a, first) || copied(b, second));
 }
 
 struct Called {
@@ -452,13 +541,18 @@ Called calledWith(const Place& a, Use first, const Place& b, Use second) {
     if (!mayMeet(a, first, b, second)) {
         return called;
     }
+    const Sizes before = called.after;
     if (first == Use::change) {
         called.after.change(a);
     }
     if (second == Use::change) {
         called.after.change(b);
     }
-    called.answer = called.after.of(a) * 1000 + called.after.of(b);
+    // What the function sees: a copied number as it was before the call.
+    const auto seen = [&](const Place& place, Use use) {
+        return copied(place, use) ? before.of(place) : called.after.of(place);
+    };
+    called.answer = seen(a, first) * 1000 + seen(b, second);
     return called;
 }
 
@@ -477,46 +571,75 @@ std::string partName(const std::string& table, Part part) {
     return part.count == 1 ? table : std::format("{}_{}", table, part.index + 1);
 }
 
-template <typename Add>
-void forEachPair(Add add, Part part = whole) {
+// Every pair of places, but those meeting where only the run sees it in a line that may stop (`meetOnlyByRun`): by
+// default any, as a line putting both in one value moves them.
+template <typename Add, typename MayStop>
+void forEachPair(Add add, Part part, MayStop mayStop) {
     for (std::size_t first = 0; first < places.size(); ++first) {
         if (static_cast<int>(first % part.count) != part.index) {
             continue;
         }
         for (const Place& b : places) {
-            add(places[first], b);
+            if (!meetOnlyByRun(places[first], b) || !mayStop(places[first], b)) {
+                add(places[first], b);
+            }
         }
     }
 }
 
 template <typename Add>
+void forEachPair(Add add, Part part = whole) {
+    forEachPair(add, part, [](const Place&, const Place&) { return true; });
+}
+
+// Two uses meeting stop only where one changes or hands over what the other uses: both only read, or a number copied,
+// run through, `firstOf(grid[0 .. 1], grid[i])`.
+template <typename Add>
 void forEachTwoUses(Add add, Part part = whole) {
     for (const Use first : everyUse) {
         for (const Use second : everyUse) {
-            forEachPair([&](const Place& a, const Place& b) { add(a, first, b, second); }, part);
+            const auto mayStop = [&](const Place& a, const Place& b) {
+                return !(first == Use::look && second == Use::look) && !copied(a, first) && !copied(b, second);
+            };
+            forEachPair([&](const Place& a, const Place& b) { add(a, first, b, second); }, part, mayStop);
         }
     }
 }
 
+// Two places of one list that only their positions keep apart, one at a variable position or a window beside an
+// element: `grid[0]` and `grid[i]`, `part` and `other[1]`. Read, then changed later on the line, they aren't compared
+// by position yet, so refused (not built yet: ROADMAP, the user's go, Dec 18 2026); in one call they are.
+bool apartOnlyByPosition(const Place& a, const Place& b) {
+    const bool sameList = a.path.front() == b.path.front() && a.path.size() > 1 && b.path.size() > 1;
+    const bool windowBesideElement =
+        a.window.has_value() != b.window.has_value() && (a.sort == Sort::number || b.sort == Sort::number);
+    return sameList && !overlap(a, b) && (a.toldByRun || b.toldByRun || windowBesideElement);
+}
+
 // `outer(a, one(b))`: `a` is named first, then `b` used, then `a` (parameters.md). What was only to be read or kept may
 // not change in between; a list to change may, `xs.append(grow(xs))`, unless where it lies does.
+// A number only read or kept is copied where it is named, so it sees nothing after.
 bool mayFollowNamed(const Place& a, Use first, const Place& b, Use second) {
     if (!allowed(a, first) || !allowed(b, second)) {
         return false;
     }
-    if (second == Use::look || !overlap(a, b)) {
+    if (second == Use::change && first != Use::change && !copied(a, first) && apartOnlyByPosition(a, b)) {
+        return false;
+    }
+    if (second == Use::look || !overlap(a, b) || copied(a, first) || copied(b, second)) {
         return true;
     }
-    return second == Use::change && first == Use::change && !(b.sort == Sort::grid && a.sort == Sort::list);
+    // Both changed, unless `a` lies inside the list `b` grows, a row or a number, whose place may move.
+    return second == Use::change && first == Use::change && !liesInGrown(a, b);
 }
 
 // `one(b)` then `a`, on one line: read left to right, so `a` is what `b` left, unless it was handed over, or `a` is a
-// look at a row of a list whose size changed.
+// look at a row of a list whose size changed. A number `b` only read or kept is copied, so it changes nothing.
 bool mayFollowUsed(const Place& a, Use first, const Place& b, Use second) {
     if (!allowed(a, first) || !allowed(b, second)) {
         return false;
     }
-    if (second == Use::look || !overlap(a, b)) {
+    if (second == Use::look || !overlap(a, b) || copied(b, second)) {
         return true;
     }
     return second == Use::change && !brokenBy(a, b);
@@ -561,6 +684,10 @@ void checkChangesInAnInterface(Part part) {
     checkInterface(Use::change, "every_use_interface_change", part);
 }
 
+void checkKeepsInAnInterface(Part part) {
+    checkInterface(Use::keep, "every_use_interface_keep", part);
+}
+
 // A function's type says look or keep; `mut` isn't decided yet (parameters.md).
 void checkFunctionTypes(Part part) {
     std::vector<Case> cases;
@@ -588,6 +715,7 @@ void checkCallsInside(Part part) {
         [&](const Place& a, Use first, const Place& b, Use second) {
             Called called;
             if (mayFollowNamed(a, first, b, second)) {
+                const int named = called.after.of(a);
                 if (second == Use::change) {
                     called.after.change(b);
                 }
@@ -595,7 +723,7 @@ void checkCallsInside(Part part) {
                 if (first == Use::change) {
                     called.after.change(a);
                 }
-                called.answer = called.after.of(a) * 1000 + inner;
+                called.answer = (copied(a, first) ? named : called.after.of(a)) * 1000 + inner;
             }
             const std::string call = std::format("r := outer{}{}({}, {}({}))", useName(first), shortName(a.sort),
                                                  a.code, oneName(second, b.sort), b.code);
@@ -672,14 +800,11 @@ static_assert(tableParts == 3, "one TEST a part below");
 TESTS_IN_PARTS(everyUseBesideAnotherInACall, checkCalls)
 TESTS_IN_PARTS(everyLookBesideAnotherUseInAnInterfacesMethod, checkLooksInAnInterface)
 TESTS_IN_PARTS(everyChangeBesideAnotherUseInAnInterfacesMethod, checkChangesInAnInterface)
+TESTS_IN_PARTS(everyKeepBesideAnotherUseInAnInterfacesMethod, checkKeepsInAnInterface)
 TESTS_IN_PARTS(everyUseBesideAnotherThroughAFunctionsType, checkFunctionTypes)
 TESTS_IN_PARTS(everyUseBeforeACallInsideTheLine, checkCallsInside)
 TESTS_IN_PARTS(everyUseAfterACallOnTheLine, checkCallsAfter)
 TESTS_IN_PARTS(everyTwoPlacesGivenToAFunctionGivingOneBack, checkGivenBack)
-
-TEST(everyKeepBesideAnotherUseInAnInterfacesMethod) {
-    checkInterface(Use::keep, "every_use_interface_keep");
-}
 
 TEST(everyUseBesideItsMethodsOwn) {
     std::vector<Case> cases;
@@ -711,7 +836,9 @@ TEST(everyTwoPlacesPutIntoOneValue) {
         if (a.sort == b.sort) {
             add(std::format("t := [{}, {}]", a.code, b.code), "t[0]", "t[1]");
         }
-        const auto empty = [](Sort sort) { return sort == Sort::ship ? "Ship([], [])" : "[]"; };
+        const auto empty = [](Sort sort) {
+            return sort == Sort::ship ? "Ship([], [])" : sort == Sort::number ? "0.0" : "[]";
+        };
         add(std::format("x: {} = {}\n    y: {} = {}\n    x, y = {}, {}", typeName(a.sort), empty(a.sort),
                         typeName(b.sort), empty(b.sort), a.code, b.code),
             "x", "y");

@@ -91,6 +91,21 @@ u := (1, [2.5])
 # fix maybe: 15 (0) ".copy()"
 (v, w), x := u, u[1]
 print(v, w, x)
+# A number given to `mut`, named before what holds it is kept: it would be written after it was freed.
+bump(mut x: f64, n: i64) -> i64 := n
+bumpWhole(mut x: i64, n: i64) -> i64 := n
+keptLength(keep xs: List[f64]) -> i64 := len(xs)
+keptShip(keep ship: Ship) -> i64 := ship.id
+y := [1.5, 2.5]
+# message at 12: used-after-move: this reads `y[1]` after `y` was kept by `keptLength`, later on the same line (4)
+# help: to keep both, copy it: `y.copy()`
+# fix maybe: 30 (0) ".copy()"
+print(bump(y[1], keptLength(y)))
+z := Ship(1, [1.5])
+# message at 17: used-after-move: this reads `z.id` after `z` was kept by `keptShip`, later on the same line (4)
+# help: to keep both, copy it: `z.copy()`
+# fix maybe: 33 (0) ".copy()"
+print(bumpWhole(z.id, keptShip(z)))
 # Fine: a number is read before, another list, a copy.
 j := [1.5]
 print(withNumber(j, j[0]))

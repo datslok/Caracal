@@ -1247,6 +1247,14 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
     if (target.placeLost) {
         return std::unexpected(reportResized(target));
     }
+    if (target.movedAwayIn) {
+        flowEvents.push_back({.at = nextInstruction(),
+                              .kind = FlowEvent::Kind::uses,
+                              .item = *target.movedAwayIn,
+                              .span = target.span,
+                              .sameLine = true,
+                              .path = placeOfList(target).value().path});
+    }
     // An element changes as its list does.
     if (const std::optional<ElementPlace> element = elementPlace(target)) {
         return changeableLocal(holderOf(*element, target.span), false, changer);

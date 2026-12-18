@@ -705,6 +705,12 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Writing into a window: `u[1 .. 3] = [7, 8, 9]`, `part = [7, 8, 9]`, `u[1 .. 3] = 0`; lengths checked: `window-writes`
             - [x] Tests: each form, a list moved in, overlapping windows, wrong lengths written or while running
             - [x] The checker's two instructions, write and fill; lowering's `memmove` and loop; the length check
+        - [x] every_use_test: elements read by position, numbers and rows, and a window of rows (the user's fix at 6)
+            - [x] The slowest tables split in three by the first place, each under 10 s: `every-use-split`
+            - [x] Places `grid[i]`, `grid[0 .. 1]`, `other[1]`, `other[j]`; numbers a type of the table: `every-use-elements`
+                - [x] Found by it: `bump(y[1], keptLength(y))`, a `mut` number written after its list was freed
+        - [ ] A read, then a change later on the line, by position as in a call: `outer(grid[0], grow(grid[i]))`
+        - [ ] Weigh later: the every-use table changing a window in place, `a[0] = 9.5`, as no change there can grow it
         - [ ] A window written beside other changes on one line, `u[1 ..], n = [7, 8], 5`; large_values must see it
         - [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`
             - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)
@@ -731,9 +737,6 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Windows among the places: `other[0 .. 1]`, a row's window, a named `mut` one: `every-use-windows`
                 - [x] The places added; one case refused wrongly, `outer(grid[0][3 .. 4], grow(grid[1]))`
                 - [x] A window read before a change on its line compared by the list it lies in, as in a call
-        - [ ] every_use_test: elements read by position, numbers and rows, and a window of rows (the user's fix at 6)
-            - [x] The slowest tables split in three by the first place, each under 10 s: `every-use-split`
-            - [ ] Places `grid[k]`, `grid[0 .. 1]`, `other[1]`, `other[k]`; numbers a type of the table: `every-use-elements`
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)
