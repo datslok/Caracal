@@ -548,6 +548,9 @@ struct Operand {
     // inside the list, `xs[0]`, is then no place to change any more (`placeLost`).
     std::optional<base::Span> resizedBy = std::nullopt;
     bool placeLost = false;
+    // A number or other small value inside what a call on this line has since kept or moved, `y[1]` beside
+    // `keptLength(y)`: that variable, as changing it in place would write where it was (BodyChecker::noteStillRead).
+    std::optional<std::uint32_t> movedAwayIn = std::nullopt;
     // What was resized is a list, not a struct or tuple holding some.
     bool resizedIsList = true;
     // A callee called through a value with a written type: what the call must give.
