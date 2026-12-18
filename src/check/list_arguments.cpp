@@ -136,32 +136,38 @@ Operand BodyChecker::outTo(const ListPlace& whole, const Operand& part) {
 std::expected<bool, ErrorCause> BodyChecker::listAndPartMayMeet(const std::string& start, const Operand& whole,
                                                                 const Operand& part,
                                                                 std::vector<diagnostics::Help> help) {
+    const MeetingTold told = listAndPartMeeting(whole, part);
+    if (told.meeting != Meeting::always) {
+        return told.meeting == Meeting::maybe;
+    }
+    const base::Span later = whole.span.start.value < part.span.start.value ? part.span : whole.span;
+    return std::unexpected(
+        context.reportError(diagnostics::Kind::mutOverlap, later, start + told.said, std::move(help)));
+}
+
+// Whether the part lies in the list, as far as the line shows, and how where it does. What a call gave back may be a
+// list it was given, and has no place of its own to compare as the program runs, so it is told as meeting.
+MeetingTold BodyChecker::listAndPartMeeting(const Operand& whole, const Operand& part) {
     const std::string_view wholeName = context.textOf(whole.span);
     const std::string_view partName = context.textOf(part.span);
-    const base::Span later = whole.span.start.value < part.span.start.value ? part.span : whole.span;
+    const bool isSame = whole.type == part.type;
     switch (holdsList(whole) ? lyingInList(part, whole) : Meeting::never) {
     case Meeting::never:
-        return false;
+        return {.meeting = Meeting::never};
     case Meeting::maybe: {
-        // What a call gave back may be a list it was given, and has no place of its own to compare as the program runs.
         const bool isGiven = comesFromGiven(placeOfList(whole).value()) || comesFromGiven(placeOfList(part).value());
         if (!isGiven) {
-            return true;
+            return {.meeting = Meeting::maybe};
         }
-        return std::unexpected(context.reportError(
-            diagnostics::Kind::mutOverlap, later,
-            start + (whole.type == part.type ? std::format("`{}` may be `{}`", wholeName, partName)
-                                             : std::format("`{}` may be part of `{}`", partName, wholeName)),
-            std::move(help)));
+        return {.meeting = Meeting::always,
+                .said = isSame ? std::format("`{}` may be `{}`", wholeName, partName)
+                               : std::format("`{}` may be part of `{}`", partName, wholeName)};
     }
     case Meeting::always:
         break;
     }
-    const bool isSame = whole.type == part.type;
-    return std::unexpected(context.reportError(
-        diagnostics::Kind::mutOverlap, later,
-        start + (isSame ? sayMeeting(whole, part) : std::format("`{}` is part of `{}`", partName, wholeName)),
-        std::move(help)));
+    return {.meeting = Meeting::always,
+            .said = isSame ? sayMeeting(whole, part) : std::format("`{}` is part of `{}`", partName, wholeName)};
 }
 
 // Stops the program before the call if the part lies in the list. The part's own address says nothing, as its list's
@@ -277,38 +283,69 @@ std::expected<std::vector<ApartPair>, ErrorCause> BodyChecker::listsLookedAtApar
 }
 
 // A call changes these places while what the line has named before still waits to be used: what that may not be used
-// for any more is noted on it, for what then uses it to refuse. A line's few names against a call's few arguments.
-void BodyChecker::noteListsChangedUnread(const OrderedArguments& arguments, const FunctionInfo& called) {
-    std::vector<Operand> changed;
+// for any more is noted on it, for what then uses it to refuse. Those only their positions may keep apart are given
+// back, to be compared before the call. A line's few names against a call's few arguments.
+std::vector<ReadBeside> BodyChecker::noteListsChangedUnread(const OrderedArguments& arguments,
+                                                            const FunctionInfo& called) {
+    std::vector<std::size_t> changed;
     std::size_t next = 0;
     for (std::size_t index = 0; index < arguments.given.size(); ++index) {
         if (arguments.given[index] && called.parameterMuts[index]) {
-            changed.push_back(arguments.values[next]);
+            changed.push_back(next);
         }
         next += arguments.given[index] ? 1 : 0;
     }
-    for (const Operand& place : changed) {
+    std::vector<ReadBeside> apart;
+    for (const std::size_t at : changed) {
+        const Operand& place = arguments.values[at];
         for (Operand& waiting : operands) {
             const bool isCalledOn = waiting.kind == OperandKind::method || waiting.kind == OperandKind::listMethod;
-            noteChangedUnread(isCalledOn ? waiting.writtenParts.front() : waiting, place);
+            // `grid[0][0] = grow(grid[i])`: the target waits at the bottom.
+            const bool isTarget =
+                &waiting == &operands.front() && assignedAt && waiting.span.start.value == assignedAt->value;
+            noteChangedUnread(isCalledOn ? waiting.writtenParts.front() : waiting, place,
+                              {.at = at, .isTarget = isTarget}, apart);
         }
         // `xs[0], n = grow(xs), 2`
         for (auto& [node, target] : targetPlaces) {
-            noteChangedUnread(target, place);
+            noteChangedUnread(target, place, {.at = at, .isTarget = true}, apart);
         }
     }
+    return apart;
 }
 
-// A list with the changed place in it is no longer as the line read it. Where the changed place is a list, its elements
-// may have moved, so neither it nor what lies in it can be used as it was looked up. A window is compared by the list
-// it lies in, as in a call (window_apart.cpp): `grid[0][3 .. 4]` beside a change to `grid[1]` never meets it.
-void BodyChecker::noteChangedUnread(Operand& waiting, const Operand& changed) {
+/*
+ * A list with the changed place in it is no longer as the line read it. Where the changed place is a list, its
+ * elements may have moved, so neither it nor what lies in it can be used as it was looked up. A window is compared by
+ * the list it lies in, as in a call (window_apart.cpp): `grid[0][3 .. 4]` beside a change to `grid[1]` never meets it.
+ * Where only their positions keep the two apart, `grid[0]` and `grid[i]`, they are compared as the program runs.
+ */
+void BodyChecker::noteChangedUnread(Operand& waiting, const Operand& changed, ChangedArgument argument,
+                                    std::vector<ReadBeside>& apart) {
     const GivenLook* window = windowLook(waiting);
     const Operand& read = window ? window->list : waiting;
-    if (holdsList(waiting) && !waiting.changedBy && lyingInList(changed, read) != Meeting::never) {
+    const bool changesRead = holdsList(waiting) && !waiting.changedBy && lyingInList(changed, read) != Meeting::never;
+    const bool resizesRead = holdsList(changed) && !waiting.placeLost && lyingInList(read, changed) != Meeting::never;
+    if (changesRead || (resizesRead && argument.isTarget)) {
+        if (isWindowPair(changed, waiting) && windowsMeeting(changed, waiting).meeting == Meeting::never) {
+            return;
+        }
+        if (std::optional<ApartPair> pair = readApartByRun(waiting, changed, argument.isTarget)) {
+            const std::string_view changedText = context.textOf(changed.span);
+            const std::string_view readText = context.textOf(waiting.span);
+            const bool lookedUp = pair->isPart && pair->first == 1;
+            pair->start =
+                (lookedUp ? saidResizedAfterLookUp(changedText, readText, context.program.types.isList(changed.type))
+                          : saidChangedAfterRead(changedText, readText)) +
+                "; here ";
+            apart.push_back({.read = waiting, .changed = argument.at, .pair = std::move(*pair)});
+            return;
+        }
+    }
+    if (changesRead) {
         waiting.changedBy = changed.span;
     }
-    if (!holdsList(changed) || waiting.placeLost || lyingInList(read, changed) == Meeting::never) {
+    if (!resizesRead) {
         return;
     }
     waiting.resizedBy = changed.span;
@@ -321,14 +358,81 @@ void BodyChecker::noteChangedUnread(Operand& waiting, const Operand& changed) {
     }
 }
 
+/*
+ * The read beside the changed argument, if only the running program can tell whether they meet: as a call compares a
+ * list it looks at beside one it changes (listsLookedAtApart). A place read inside the changed list counts only as a
+ * target, `grid[0][0] = grow(grid[i])`, where it is written; a number read, `grid[0][0] + grow(grid[i])`, is copied.
+ */
+std::optional<ApartPair> BodyChecker::readApartByRun(const Operand& waiting, const Operand& changed, bool isTarget) {
+    // What an `if` picked is told while compiling still: only positions are compared here (ROADMAP).
+    const auto isPicked = [&](const Operand& place) {
+        if (windowLook(place) != nullptr) {
+            return false;
+        }
+        const std::optional<ListPlace> list = placeOfList(place);
+        return (list && everyPlace(*list).size() > 1) || windowsOf(place).size() > 1;
+    };
+    if (isPicked(waiting) || isPicked(changed)) {
+        return std::nullopt;
+    }
+    if (isWindowPair(changed, waiting)) {
+        if (windowsMeeting(changed, waiting).meeting != Meeting::maybe) {
+            return std::nullopt;
+        }
+        return ApartPair{.first = 0, .second = 1, .start = {}, .isWindows = true};
+    }
+    const MeetingTold isIn = listAndPartMeeting(waiting, changed);
+    if (waiting.type == changed.type) {
+        return isIn.meeting == Meeting::maybe ? std::optional(ApartPair{.first = 0, .second = 1, .start = {}})
+                                              : std::nullopt;
+    }
+    const MeetingTold holds = listAndPartMeeting(changed, waiting);
+    if (isIn.meeting == Meeting::always || holds.meeting == Meeting::always) {
+        return std::nullopt;
+    }
+    if (isIn.meeting == Meeting::maybe) {
+        return ApartPair{.first = 0, .second = 1, .start = {}, .isPart = true};
+    }
+    if (holds.meeting == Meeting::maybe && isTarget) {
+        return ApartPair{.first = 1, .second = 0, .start = {}, .isPart = true};
+    }
+    return std::nullopt;
+}
+
+// Before the call, each read beside what it changes, compared as a call's own two arguments are. The read's place is
+// taken where the check compares it: not for a window, nor for a part, which is gone out from to its list.
+void BodyChecker::checkReadsApart(const std::vector<ReadBeside>& reads, const std::vector<Operand>& passed,
+                                  const std::vector<program::InstructionId>& values) {
+    for (const ReadBeside& beside : reads) {
+        const Operand& changed = passed[beside.changed];
+        const bool isWindow = beside.pair.isWindows && !isElementBeside(beside.read, changed);
+        const bool isPart = beside.pair.isPart && beside.pair.second == 0;
+        Operand read = beside.read;
+        program::InstructionId address = {};
+        if (!isWindow && !isPart) {
+            read = whereItLies(read);
+            address = addressOf(read);
+        }
+        checkPairApart(beside.pair, {read, changed}, {address, values[beside.changed]});
+    }
+}
+
+std::string BodyChecker::saidChangedAfterRead(std::string_view changed, std::string_view read) {
+    return std::format("this changes `{}` after {} was read, earlier on the same line", changed,
+                       changed == read ? "it" : std::format("`{}`", read));
+}
+
+std::string BodyChecker::saidResizedAfterLookUp(std::string_view changed, std::string_view lookedUp, bool isList) {
+    return std::format("this may change {} `{}` after {} was looked up, earlier on this line",
+                       isList ? "the size of" : "the lists in", changed,
+                       changed == lookedUp ? "it" : std::format("`{}`", lookedUp));
+}
+
 // `xs[0] = grow(xs)`: where `xs[0]` was is known from before the call, which may have moved it.
 diagnostics::Reported BodyChecker::reportResized(const Operand& lookedUp) {
-    const std::string_view name = context.textOf(lookedUp.span);
-    const std::string_view changed = context.textOf(*lookedUp.resizedBy);
-    const std::string before = changed == name ? "it" : std::format("`{}`", name);
     return context.reportError(diagnostics::Kind::mutOverlap, *lookedUp.resizedBy,
-                               std::format("this may change {} `{}` after {} was looked up, earlier on this line",
-                                           lookedUp.resizedIsList ? "the size of" : "the lists in", changed, before),
+                               saidResizedAfterLookUp(context.textOf(*lookedUp.resizedBy),
+                                                      context.textOf(lookedUp.span), lookedUp.resizedIsList),
                                {{.text = "make the change on a line of its own first"}});
 }
 
@@ -338,13 +442,10 @@ std::optional<ErrorCause> BodyChecker::refuseChangedUnread(const Operand& list) 
     if (!list.changedBy) {
         return std::nullopt;
     }
-    const std::string_view name = context.textOf(list.span);
-    const std::string_view changed = context.textOf(*list.changedBy);
     const std::string_view what = context.program.types.isList(list.type) ? "list" : "one";
     return context.reportError(
         diagnostics::Kind::mutOverlap, *list.changedBy,
-        std::format("this changes `{}` after {} was read, earlier on the same line", changed,
-                    changed == name ? "it" : std::format("`{}`", name)),
+        saidChangedAfterRead(context.textOf(*list.changedBy), context.textOf(list.span)),
         {{.text = std::format("for the changed {}, make the change on a line of its own first", what)},
          copyOfLookedAt(std::format("for the {} as it was, copy it", what), list)});
 }

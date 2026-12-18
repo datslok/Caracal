@@ -2027,9 +2027,10 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
             keeps.push_back(called.builds || keptBy(called, index));
         }
     }
+    std::vector<ReadBeside> readsBeside;
     if (std::ranges::contains(muts, true)) {
         readWaitingVariables();
-        noteListsChangedUnread(arguments, called);
+        readsBeside = noteListsChangedUnread(arguments, called);
     }
     // An element given to a `mut` parameter is reached where it lies in its list.
     std::vector<Operand> passed = arguments.values;
@@ -2051,6 +2052,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     if (!mayMeet.empty()) {
         checkAllApart(mayMeet, passed, values, muts);
     }
+    checkReadsApart(readsBeside, passed, values);
     const auto firstArgument = static_cast<std::uint32_t>(context.program.arguments.size());
     context.program.arguments.insert(context.program.arguments.end(), values.begin(), values.end());
     const Type returns = *given;

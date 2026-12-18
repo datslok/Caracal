@@ -239,9 +239,14 @@ void BodyChecker::startRange(parse::NodeRange range) {
     rangeIntervals.clear();
     choices.clear();
     changedElements.clear();
+    assignedAt.reset();
     for (auto node = static_cast<std::uint32_t>(range.begin); node < range.end; ++node) {
         if (isLogic(context, node)) {
             shortCircuitStarts.emplace_back(shape->subtreeBegin(node - 1), node);
+        }
+        if (context.node(node).kind == parse::NodeKind::assignment) {
+            const std::uint32_t target = shape->subtreeBegin(node - 1) - 1;
+            assignedAt = context.nodeSpan(shape->subtreeBegin(target)).start;
         }
         if (context.node(node).kind == parse::NodeKind::assignment &&
             context.tokenKind(node) == lex::TokenKind::equal) {

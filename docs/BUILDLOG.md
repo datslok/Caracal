@@ -190,3 +190,13 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Not built yet, on ROADMAP: a read, then a change later on the line, compared by position, `outer(grid[0], grow(grid[i]))` and `part` beside `other[1]`; refused, safe, and the table says so.
 - The interface keep table split too: 29 tests, none over 7 s run together.
 - Plant of the `if-picked-windows` address fix tried twice: not caught, and it does not bring the crash back, so no catch either way. The table never changes a window, as every change appends: on ROADMAP to weigh later. The fix here was seen failing first, its message test and the table both.
+
+### `read-then-change-by-position` (Dec 18 2026)
+
+- A read, then a change later on the line, that only positions keep apart is compared before the inner call, as a call's own two arguments are: `outer(grid[0], grow(grid[i]))` runs, and stops only where `i` is 0, "...; here both are `grid[0]`". The user's go, Dec 18.
+- The "may meet" checks split in two, deciding (`windowsMeeting`, `elementMeeting`, `listAndPartMeeting`) and telling, so the line can decide without reporting; the call uses the same three.
+- A window read beside an element changed outside its written ends now passes while compiling; it was refused, its list being changed at all.
+- A place looked up inside the changed list is compared only as an `=` or `+=` target (`assignedAt`); a number only read, `grid[0][0] + grow(grid[i])`, is copied first and still runs whatever `i` is.
+- Left out, told while compiling still: what an `if` picked, `show(if c then xs else ys, grow(xs))`, though a call compares those while running; and a place looked up then handed to a `mut` parameter.
+- every_use_test's "not built yet" refusal gone: the nested-call table passes, its parts 4 to 5 s.
+- Planted: six caught (two rows never compared, the check left out, the wrong message, a target never told, a window apart refused, a pick compared); one more was planted after a `return`, never ran, and was redone (MISTAKES row 42 at 4).
