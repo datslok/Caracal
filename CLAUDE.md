@@ -2,7 +2,7 @@
 
 A programming language that reads like Python, is written like maths notation and runs like C++: for games and simulations, as ClowderOS's native app language, and for quick prototyping with plots. Motto "fast and easy"; files `.car`. What it is: `README.md`.
 
-Same workflow as the user's GameEngine; Ocelot has the freshest setup to copy (local paths: `CLAUDE.local.md`). Read other projects freely, never modify them.
+Same workflow as the user's GameEngine, and now the freshest version of it (local paths: `CLAUDE.local.md`). Read other projects freely, never modify them.
 
 **Status:** phases 0 (design), 1 (tooling), 2 (the first program: `caracal run fib.car`, a Windows .exe with no C library) and 3 (numbers and functions: `examples/projectile.car` prints its table) done; phase 4, ownership and structs, is current. The decided language: `docs/DESIGN.md`, by topic in `docs/design/`. Work order: `ROADMAP.md`. Research: `docs/research/LANGUAGE_PLAN.md`.
 

@@ -241,3 +241,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 
 - `CLAUDE.md` points to `docs/INDEX.md` again, its line lost on Dec 1 2026 (`ccf4537`): the docs rules told agents to list docs there, nothing told them to look one up.
 - Found by a fresh agent planning a change to windows from the docs alone: it found its files by text search, its example sharing names with the build log, so whether the line helps is still to be tried.
+
+### `freshest-setup` (Dec 18 2026)
+
+- `CLAUDE.md` no longer sends agents to copy Ocelot's setup: Caracal's is the freshest now (the user's word), and Mewton takes from it.
