@@ -236,3 +236,8 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found merging `every-use-growth`: after a refusal, each step held wrote the mark again, so a step resent within 5 s was held again, six times in a row. Now the held window runs from the first hold; steps sent together are still all held.
 - Found beside it: `test_a_refusal_inside_the_tests_marks_no_repo` failed whenever Claude had a real refusal in the last 10 minutes, as it wanted no mark in the repo; it now checks the repo's mark is left as it was.
 - Planted: the old refresh, caught by `test_the_held_window_runs_from_the_first_hold`.
+
+### `index-pointer` (Dec 18 2026)
+
+- `CLAUDE.md` points to `docs/INDEX.md` again, its line lost on Dec 1 2026 (`ccf4537`): the docs rules told agents to list docs there, nothing told them to look one up.
+- Found by a fresh agent planning a change to windows from the docs alone: it found its files by text search, its example sharing names with the build log, so whether the line helps is still to be tried.
