@@ -207,3 +207,11 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - The user's choice A: a mistake counts only when it got past the step (committed, merged, told the user, found by them, or a whole redo); one Claude's own checks catch in the step isn't written down. Asked after a new row came with almost every change: 33 of 52 rows had never been seen twice.
 - MISTAKES.md cleaned by it (the user's ask): 52 rows to 31. Dropped, caught in their step: a stale suite log, a roadmap line misplaced, a resend held, a script stopped halfway, CRLF endings, a stray `cat`, docs forgotten (the hook refused it), a link from memory, an unsearched name, a script before its input, `fits` misread, `sed` over its own input, a Git Bash path, a module's name, PowerShell's UTF-8, cache-answered timings, a narrow-type test, a plant test's catch. Moved to the fixed file: plant words, plant `expect:`, split literals.
 - MISTAKES_FIXED.md compacted, 20 KB to 9 KB: each row the mistake, its count, what stops it and the user's approvals; case stories dropped. Dropped too, one-off compiler bugs a named test now guards: a cache key, named arguments' copy, a nested `if`'s list, a choice's nameless list, a broken name after an `if`, a message kind's file, the Stop hook's decoding, a heredoc after a branch. Git keeps every row.
+
+### `docs-review-mistakes` (Dec 18 2026)
+
+- A docs review after the mistakes rebuild (the user's ask). The docs check passed; its report's 12 names the code no longer has were read one by one.
+- Stale, fixed: `atKeptInput` became `atFunctionInput` (it takes `mut` too, since `mut-in-function-types`), `looksOnlyForKind` became `bigOnlyForKind`, `elementMayMeet` became `elementMeeting` (`read-then-change-by-position`).
+- False alarms, left: Windows' `RtlCaptureStackBackTrace` and Java's `FloatToDecimal`, named as what we don't use; Rust's `ErrorGuaranteed`; `interfaceCheck` and `everyUseBesideAnotherInACall`, the starts of test names; `snake_case`, `PascalCase` and `MAX_N`, naming styles.
+- `mistake-pointers` had missed eight comments in `tools/hooks/test_claude_hooks.py` and `tests/framework_test.cpp` still naming MISTAKES.md for fixed rows, three with stale counts; a new MISTAKES row at 1.
+- Not run, as no phase closed: the compile-time table and the phase's roadmap trim.
