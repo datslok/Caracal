@@ -721,6 +721,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Found by it: a window given to `mut` said to change size, refusing looks beside it; lifted
             - [x] The tables split in four, each part under 10 s
         - [x] The every-use table stays whole as it grows; a fast tier when a part passes 10 s (the user's choice A): `every-use-growth`
+        - [x] A step held after a refusal no longer starts the hook's 5 s window again: `hook-hold-no-refresh`
         - [ ] A window written beside other changes on one line, `u[1 ..], n = [7, 8], 5`; large_values must see it
         - [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`
             - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)

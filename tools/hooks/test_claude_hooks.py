@@ -824,6 +824,16 @@ class RefusedBefore(unittest.TestCase):
         self.assertIn("heredoc", beside.stderr)
         self.assertEqual(run_hook("commands", self.command("git push origin main"), root).returncode, 2)
 
+    # A hold doesn't start the window again: resent before it closed, a step was held, and held, for ever (Dec 18 2026).
+    def test_the_held_window_runs_from_the_first_hold(self):
+        root = self.project()
+        run_hook("commands", self.REFUSED, root)
+        self.assertEqual(run_hook("commands", self.command("git stash pop"), root).returncode, 2)
+        self.age_mark(root, claude_hooks.HELD_MARK_SECONDS - 2)
+        self.assertEqual(run_hook("commands", self.command("git stash pop"), root).returncode, 2)
+        self.age_mark(root, 3)
+        self.assertEqual(run_hook("commands", self.command("git stash pop"), root).returncode, 0)
+
     def test_a_refused_edit_counts_too(self):
         root = self.project()
         edit = {"tool_name": "Edit", "tool_input": {"file_path": "E:/r/CMakePresets.json", "new_string": "-DNDEBUG"}}
@@ -850,13 +860,16 @@ class RefusedBefore(unittest.TestCase):
             self.assertFalse(claude_hooks.holds_back(line), line)
 
     # A check called inside the tests' own process marks a folder of the tests' own, never the repo's, whose mark
-    # would hold back Claude's next commit.
+    # would hold back Claude's next commit. The repo may hold a real mark, from Claude's own refusal: left as it was.
     def test_a_refusal_inside_the_tests_marks_no_repo(self):
         self.addCleanup(clear_mark)
+        repo_mark = REPO_ROOT / claude_hooks.REFUSED_MARK
+        before = repo_mark.read_text(encoding="utf-8") if repo_mark.exists() else None
         with unittest.mock.patch("sys.stderr", new_callable=io.StringIO), self.assertRaises(SystemExit):
             claude_hooks.refuse("a test's refusal")
         self.assertNotEqual(claude_hooks.project_root().resolve(), REPO_ROOT.resolve())
-        self.assertFalse((REPO_ROOT / claude_hooks.REFUSED_MARK).exists())
+        after = repo_mark.read_text(encoding="utf-8") if repo_mark.exists() else None
+        self.assertEqual(after, before)
 
 
 class EndToEnd(unittest.TestCase):
