@@ -712,6 +712,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] A read, then a change later on the line, by position as in a call: `outer(grid[0], grow(grid[i]))`: `read-then-change-by-position`
             - [x] Tests: rows read, looked up or written beside a row changed; a window beside an element; each meeting stops
             - [x] Where only positions keep them apart, compared before the inner call instead of refused
+            - [ ] Found by the random programs: an earlier `a, b = ...` line's targets compared by a later call
         - [ ] Weigh later: the every-use table changing a window in place, `a[0] = 9.5`, as no change there can grow it
         - [ ] A window written beside other changes on one line, `u[1 ..], n = [7, 8], 5`; large_values must see it
         - [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`

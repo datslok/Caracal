@@ -52,6 +52,26 @@ print(other)
 )");
 }
 
+// The targets of an earlier `a, b = ...` line are kept until the next such line, but are nothing a later call
+// compares (random program 1730236 made broken LLVM code).
+TEST(aReadThenAChangeSkipsAnEarlierLinesTargets) {
+    CHECK_EQUAL(outputAtEveryLimit("readThenChangeEarlierTargets", R"(take(mut xs: List[i64], mut n: i64) :=
+    n = 0
+f(n: i64) :=
+    g := [[n, 2], [3]]
+    h := [[4], [5]]
+    if len(h) > 1 then
+        g[1], h[0] = h[0], g[1]
+    if len(h) > 1 then
+        at := 1
+        row := mut h[at]
+        take(row, h[0][0])
+    return h
+print(f(1))
+)"),
+                "[[0], [5]]\n");
+}
+
 // The same place read, then changed: the program stops before the change, saying where they met.
 TEST(aReadThenAChangeOfTheSamePlaceStops) {
     const std::string read = "after `grid[0]` was read, earlier on the same line";
