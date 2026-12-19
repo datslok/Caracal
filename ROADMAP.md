@@ -124,7 +124,7 @@ Milestone: a thousand particles bouncing in a box, the leak report empty.
 - [x] Mistakes split: those that can still happen, and those something automatic stops, uncounted: `mistakes-split`
 - [x] A hung test ends at its limit: the watchdog ends `tests.exe` at once, skipping LLVM's exit (testing.md): `watchdog-exit`
 - [x] The test window closes 10 s after a failure, not 60 (the user's choice): `failure-window`
-- [x] A test trying every two uses of a list on one line (testing.md): right or refused: `every-use-test`
+- [x] A test trying every two uses of a list on one line (every-use.md): right or refused: `every-use-test`
     - [x] Found by it: `take(grid, grid[0])` and `a, b := grid, grid[0]` read a list already given away; refused
 - [x] A test trying every operation on every type ([EVERY_TYPE_TEST.md](docs/research/EVERY_TYPE_TEST.md)): right or refused, no crash: `every-type-test`
     - [x] Found by it: `5 in pair`, a tuple, crashed the compiler; refused
@@ -733,6 +733,7 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] A window beside other changes, no trades: `window-beside-changes`
                 - [x] Tests: lists, fills, `mut` windows, picked ones, tuple parts, large structs, freed lists, meetings
                 - [x] The checker's changes hold window writes; lowering's large values see them; the every-use table
+            - [x] every_use_test: large structs of numbers in a list (the user's fix at 10): `every-use-number-structs`
             - [ ] Lists inside a list trade in a circle, `grid[0], grid[1], grid[2] = grid[1], grid[2], grid[0]`
                 - [x] Decided: `i == k` found while running stops, where numbers would differ (tuples.md): `decide-trade-meeting`
             - [ ] Windows trade, two or N, one loop; timed against the same by hand, not slower

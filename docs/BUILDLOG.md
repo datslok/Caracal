@@ -180,3 +180,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 ### `decide-trade-meeting` (Dec 19 2026)
 
 - Trading in a circle with two places found to be one while running, `i == k`: numbers give `[10, 10]`, a chain of swaps `[10, 20]`. The user brought the case, and chose to stop the program there.
+
+### `every-use-number-structs` (Dec 19 2026)
+
+- The every-use table holds large structs of numbers, the user's fix for a mistake at 10: `add(ps[1], change(part))` gave the changed numbers. Each kind of line runs again with `other`'s numbers made structs of six, by rewriting the program's text, so places and rules are written once.
+- No relative of the bug found. About 11 s of work, 1.5 s of a run eight at once; as new places in the whole table it would have been some 2,000 pairs more.
+- `std::regex` can't be used in `tests.exe`: lld's library carries a copy of its own, and the link fails on two.
+- Planted bugs caught: 2 of 2, the old bug for a window written in place, named and not.
