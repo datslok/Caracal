@@ -172,5 +172,5 @@
 | [buildlog/phase-4-part-7.md](buildlog/phase-4-part-7.md) | The build log's seventh part for phase 4: `list-replace` to `looks-on-one-line` |
 | [buildlog/phase-4-part-8.md](buildlog/phase-4-part-8.md) | The build log's eighth part for phase 4: `plan-plotting` to `random-returned-looks` |
 | [buildlog/phase-4-part-9.md](buildlog/phase-4-part-9.md) | The build log's ninth part for phase 4: `written-looks` to `interface-answers-exact` |
-| [buildlog/phase-4-part-10.md](buildlog/phase-4-part-10.md) | The build log's tenth part for phase 4: `nothing-on-first-lines` to `mut-in-function-types` |
+| [buildlog/phase-4-part-10.md](buildlog/phase-4-part-10.md) | The build log's tenth part for phase 4: `nothing-on-first-lines` to `mistake-fix-names` |
 | [../ROADMAP.md](../ROADMAP.md) | Phases and steps, what is done and what comes next |

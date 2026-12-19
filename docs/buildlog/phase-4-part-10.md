@@ -1,6 +1,6 @@
 # Build log: phase 4, ownership and structs, part 10
 
-Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, what was measured, and what was tried and dropped. Phase 4's entries from `nothing-on-first-lines` to `mut-in-function-types`, Dec 16 to 17 2026.
+Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, what was measured, and what was tried and dropped. Phase 4's entries from `nothing-on-first-lines` to `mistake-fix-names`, Dec 16 to 17 2026.
 
 ### `nothing-on-first-lines` (Dec 16 2026)
 
@@ -101,3 +101,92 @@ Part of the [build log](../BUILDLOG.md): when each roadmap item was built, why, 
 - The random programs write it: `stepOne`, `stepAll` (over a grid's rows, `for row in mut rows`), `stepWith` and the ship's `fly`, given `bump` or `grow` (changing), `tell` or `pointsOf` (looking) and unnamed changers, `xs => xs.append(3)`. No bug found: 1000 programs print what Python prints.
 - Its test first missed cases by chance at 200 programs a maker; it now reads 500, about 5 s more.
 - Planted bugs caught: 7 of 7 by the tests; of 4 more, the random programs caught 3 (an unnamed function not changing, the argument copied, a named changer refused). The 4th, a stand-in's input not `mut`, changes only a message: the message tests caught it.
+
+### `read-windows` (Dec 17 2026)
+
+- Reading a window, `u[1 .. 3]`, the first slice step, the user's go. A window is a look at its list exactly as a call's result is one at an argument, so `lookAtGiven` gave it the size rule, the list kept alive and the `looked-into` messages with nothing new; the new parts are the open ends, `isWindowEnds` and `listWindow`.
+- Ends worked out in 128 bits, so a u64's `top <.. top` can't wrap; the stop prints the ends as written, its form picked while running, shared with the clamp's message (`intervalForm`).
+- The decision left an empty slice's earliest end open: built as -1, so `u[0 .. n - 1]` works at `n = 0` and `u[0 .. -2]` stops, told to the user.
+- Changing through a window said `not-built-yet`, `part.append(1)` too, until `change-windows`.
+- Planted bugs caught: 11 of 11; one more was dropped before running, as it would have crashed the checker rather than fail a test.
+
+### `build-progress` (Dec 17 2026)
+
+- The user asked to see the build in the test window, as it is part of the run and takes a while; they chose the tests' bar over ninja's own lines. The build moved from the hidden shell into the window.
+- A Python script, not PowerShell, reads ninja's `[n/total]` lines, so its formatting is unit tested and the window gets one bar line per file, drawn on `CONOUT$` as `tests.exe` draws its own; everything else goes to the log, so warnings are still in the printed log.
+- The bar's width is written twice, C++ and Python; a test reads `tests/progress.cpp` and compares, so they can't drift.
+- Planted bugs caught: 5 of 5.
+
+### `random-empty-read` (Dec 17 2026)
+
+- The user's first run with the build bar ran the random programs, and the maker wrote one Python refused (seed 1612569): `stepOne(c, xs => xs.clear())` emptied a list that a later line read at `[0]`. A bug in the maker from `mut-in-function-types`, not the compiler.
+- Both unguarded reads of `a`, `b` or `c` now stand behind `if len(x) > 0 then`; the seed's program is a test, which also refuses either read unguarded. Planted bugs caught: 2 of 2.
+
+### `quiet-nested-runs` (Dec 17 2026)
+
+- The user saw stray bars in the test window, `0/5 misbehavingCrash` among `5/1231`: three framework tests start a `tests.exe` of their own, which drew its bar on the same window. Since `parallel-tests`, Dec 15.
+- `--no-bar` turns it off; the three now start through one helper, `runNestedTests`, which always passes it, so their copied starting code went too.
+- The first test passed before the change: an unknown `--no-bar` was quietly taken as a test-name filter. So `tests.exe` now refuses any `--` word it doesn't know, which the test can see, and which also catches a misspelt `--timout`.
+- Whether the bar is drawn can't be seen by a test (the window's own screen); the plants check the option reaches the nested run and is taken. Planted bugs caught: 3 of 3.
+
+### `suite-nothing-new` (Dec 17 2026)
+
+- A mistake at 6, the user's choice A: the suite, sent beside a branch-and-commit a hook refused, ran whole on a clean `main`. `visible_tests.ps1` now asks `docs_only.py --nothing-new` first: on `main`, nothing uncommitted, `HEAD` as `origin/main`, it says so and exits 1; `-Anyway` runs it.
+- Beside `docs_only.py`, which already decides from git what the suite needs; anything git can't tell counts as something new, so the guard never stops a run it should allow.
+- Tested on a throwaway repo pushed to a bare one standing for GitHub; planted bugs caught: 3 of 3.
+
+### `change-windows` (Dec 17 2026)
+
+- Changing through a window, after the user's choice B (`decide-mut-windows`): a named window changes its list only with `mut`, as an element does. The window keeps its list as written; `changeableLocal` hands the question to it, so every permission the list has, a parameter's, a look's, a list with no name's, is the window's with no new message.
+- An unnamed window counts as changing wherever a change targets it: `+=` reads its element, so the use passed down said `read`, and the first try refused `u[1 ..][last] += 5`.
+- The first `refuseWindowChange` refused replacing any target that wasn't a plain variable, `ship.points = ...` too; six message files caught it.
+- Left `not-built-yet`: `part = [...]` and `u[1 .. 3] = [...]`, a window given to a function that changes it (the next substep), and one an `if` picked: tried by hand, it said "only looks" with a fix writing `mut mut`, as an `if`'s picked places know no window.
+- Planted bugs caught: 7 of 7.
+
+### `mistakes-ask-again` (Dec 17 2026)
+
+- The user asked why a row stood at 4 after its fix at 3: the session-start check let any "the user approved" end a row's question, so a fix stopping only some cases silenced it for good. Six rows had grown past such a fix, one to 11.
+- The user's rule: an answer holds for the count it was given at. The check reads each answer's count, "at 4 the user approved" or "the user approved at 4", and shows a row whose count is past the highest; "chose" counts as an answer. One answer written with no count was found approved at 4 in the history and given it.
+- The decisions hook takes "Decision needed: mistake at N" at any count as no design question.
+- Seven rows wait now, each to be asked on its own.
+- Planted bugs caught: 2 of 2.
+
+### `refused-step-hook` (Dec 17 2026)
+
+- The first mistake asked again under `mistakes-ask-again`, at 4: a step sent beside a call a hook refused. The user chose A: a refusal before a call runs (`commands`, `build-files`) leaves its reason in `build/hook-refused.txt`; the next commit, merge, push, `git stash pop` or suite run within 10 minutes is held back once, the reason told, and the mark used up.
+- Weighed: a commit only alone in its message, which also catches a failed `sed` but slows every step; declining.
+- The hooks' own tests now give every hook run a fresh project folder, so a test's refusal never marks the repo's build folder.
+- `runs_suite` now names the suite's start once, for the piped-suite check and this one.
+- Three of the row's four cases moved to the fixed file; the failed `sed` stays, at 1.
+- Found at its own merge: a hook test calling the commands check inside its process left a real mark, which held back the commit; the merge sent beside it ran, as holding back used the mark up. The tests now mark a folder of their own; the user chose D: a held step marks 5 s, so steps sent together are all held. Two calls sent together ran 0.14 s apart; the 5 s rests on that.
+- Planted bugs caught: 2 of 2 in the mark, 3 of 3 in the hold-back and the tests' own folder.
+
+### `relative-program-hook` (Dec 17 2026)
+
+- A mistake at 9, asked again under `mistakes-ask-again`: scripts written by hand started `build/debug/tests.exe` by its relative path, which Windows won't start; `tools/tests_program.py` already covered the tools. The user approved a hook.
+- The `build-files` check now also reads a `.py` being written: one that uses `subprocess` and quotes a relative program path with `/` (`build/...`, or `.../x.exe`) is refused, unless that line makes it absolute (`abspath`, `resolve()`) or only prints it.
+- Left out: backslash paths and bare names, which Windows does start; a script run inline (`python -c`), not written to a file.
+- Found while committing: a held commit resent within 5 s is held again, since each hold marks 5 s; three resends were held before the mark was read. Waiting past 5 s works, as designed.
+- Planted bugs caught: 1 of 1 (the full-path exemption turned off).
+
+### `refuse-sed-in-place` (Dec 17 2026)
+
+- A mistake at 9, asked again: a find-and-replace that changed nothing, or the wrong text, in silence, mostly `sed -i`. The user chose A, as recommended: the `commands` hook refuses `sed -i` (`-Ei`, `-i.bak`, `--in-place`) on any file in the repo; Edit refuses text it doesn't find exactly once, and the format and build-files hooks see what it writes. Weighed: B, the same plus `tools/replace.py` for many files at once, all or nothing, which would skip those hooks.
+- A file outside the repo, the scratchpad's, may still be changed by `sed -i`; Git Bash's `/e/...` paths count as the drive's.
+- The roadmap check's `sed -i … ROADMAP.md && git commit` case went: `sed -i` can't edit the roadmap now.
+- The row split: its 7 `sed` and guessed-text cases moved to the fixed file; a script stopped halfway, 2, stays, its rule to find every old text before writing any file.
+- The tests' first scratch path, under a user's home folder, was caught by the personal check at commit; they use `D:/scratch`.
+- Planted bugs caught: 2 of 2 (`-i` not recognised; every path taken as outside the repo).
+
+### `stash-list-not-discarding` (Dec 17 2026)
+
+- The discarding check took every `git stash` for one that throws work away, so `git stash list` in a chain was refused, and the push after it held back once (found merging `relative-program-hook`). `list` and `show`, which only read, now pass.
+- Seen failing first: the new test's two lines were refused before the fix.
+
+### `mistake-fix-names` (Dec 17 2026)
+
+- The user asked what keeps the mistake system working; the gap found that day: their Dec 16 answer for "a new rule never tried beside others" (`every-use-nameless`) was never written into its row, so the session-start check asked again. They chose both A and B, as recommended.
+- A: the docs check fails when a ticked roadmap line `A mistake at N: …` ends in a branch no row of either mistake file names. Its first run found one: `run-option-examples`, whose row held the answer but not the branch.
+- B: a rule in MISTAKES.md: before a row is asked again, search the build log and roadmap since its last answer for a fix already chosen.
+- Left out: watching for "Decision needed: mistake at N" questions, as the Dec 16 answer came through a design question, which it wouldn't have seen.
+- Planted bugs caught: 1 of 1 (a fix no row names passed).
