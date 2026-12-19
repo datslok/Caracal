@@ -731,9 +731,10 @@ The top open step is the next one; a change of order is made here first (the use
         - [ ] A window written beside other changes on one line, `u[1 ..], n = [7, 8], 5`; large_values must see it
             - [x] Decided: any number of places may trade on one line, lists in a list and windows (tuples.md)
             - [ ] A window beside other changes, no trades: `window-beside-changes`
-                - [ ] Tests: lists, fills, `mut` windows, picked ones, tuple parts, large structs, freed lists, meetings
+                - [x] Tests: lists, fills, `mut` windows, picked ones, tuple parts, large structs, freed lists, meetings
                 - [ ] The checker's changes hold window writes; lowering's large values see them; the every-use table
             - [ ] Lists inside a list trade in a circle, `grid[0], grid[1], grid[2] = grid[1], grid[2], grid[0]`
+                - [ ] Decide first: `i == k` found while running, where numbers give `A, A` and swaps `A, B`
             - [ ] Windows trade, two or N, one loop; timed against the same by hand, not slower
         - [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`
             - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)

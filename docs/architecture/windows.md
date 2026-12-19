@@ -1,6 +1,6 @@
 # Windows into a list
 
-Covers: `src/check/windows.cpp`, `src/check/window_calls.cpp`, `tests/window_test.cpp`
+Covers: `src/check/windows.cpp`, `src/check/window_calls.cpp`, `tests/window_test.cpp`, `tests/window_beside_test.cpp`
 
 How `u[1 .. 3]` is read and changed through ([the rules](../design/intervals.md), [memory](../design/memory.md)). Two windows of a list given to one call, and getting one back, are on `ROADMAP.md`.
 
