@@ -2,6 +2,8 @@
 
 Covers: `src/check/tuples.cpp`, `src/check/unpacking.cpp`, `src/check/several_changed.cpp`, `src/check/swaps.cpp`, `tests/tuple_test.cpp`, `tests/swap_test.cpp`
 
+A window among several changed on one line: [windows.md](windows.md).
+
 How the checker ([checker.md](checker.md)) makes and reads tuples, decided in docs/design/tuples.md. Their returns are in checker.md's "Returns"; copies made per tuple type in its "The passes".
 
 ## Values, types and `==`

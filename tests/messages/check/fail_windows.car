@@ -72,7 +72,6 @@ mixed = [1, 2]
 # fix maybe: 6 (0) "[0 ..]"
 mixed = 0
 mixed[0 ..] = [1, 2]
-# message at 1: not-built-yet: writing into a window beside other changes on one line isn't built yet; give it a line of its own (6)
 picked, n = [1, 2], 2
 side := if n > 0 then mut u[0 .. 1] else u[3 ..]
 # message at 1: look-cant-change: `side` can't change after the `if` on line 40: on one side it only looks at `u[3 ..]` (7)

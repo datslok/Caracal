@@ -67,7 +67,7 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
   **Why:** it is Python's line, and `a, b = b, a` already swaps variables, so it means the same for big and small elements. A `swap(mut ps[i], mut ps[j])` function (Swift's `swapAt`) would make the line fail only when elements happen to be big, and would need an exception to the overlap rule for `i == j`.
 - **The swap as built (Dec 14 2026, told to the user, not reviewed):** two elements, fields, looks (`mut`) or variables, in any mix, also beside other changes: `a[i], a[j], b[i], b[j] = a[j], a[i], b[j], b[i]`.
   - Both sides must name the same two places as written: `rows[j + 1]` and `rows[last]` do, `rows[f()]` doesn't, as `f` might give another number.
-  - Rotating three, or `grid[0], grid[1] = grid[1], other`, is "`grid[1]` belongs to the list it is in, so it can't be moved out". `grid[0], n = row, 5` gives the row a new list, the old one freed.
+  - Rotating three (to be allowed, [tuples](tuples.md)), or `grid[0], grid[1] = grid[1], other`, is "`grid[1]` belongs to the list it is in, so it can't be moved out". `grid[0], n = row, 5` gives the row a new list, the old one freed.
   - A trade counts as replacing both: refused in a loop over either, and while a look into either is used later.
 - **As built (Dec 12 2026, told to the user, not reviewed):**
   - The path rule's message (`looked-into`): "`b` still looks into `balls`, so `balls` can't change size here; `b` is used on line 11", with the help "do this after the last use of `b`"; in a loop, "used again on line 24, in the loop's next round". For a field: "so `ball` can't be replaced here". A position's element may still be replaced, `balls[0] = other`, as its numbers change in place.

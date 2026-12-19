@@ -260,7 +260,12 @@ struct Sizes {
     // `place = newValue(sort, length)`: a number `length.5`, a list of that length, a ship of that many points and one
     // extra, a grid of two rows, the first that long.
     void replace(const Place& place, int length) {
-        if (place.sort == Sort::number) {
+        if (place.window && place.sort == Sort::list) {
+            // The rows' numbers aren't followed.
+            for (int at = place.window->first; place.path.front() == "other" && at <= place.window->second; ++at) {
+                others[at] = 0;
+            }
+        } else if (place.sort == Sort::number) {
             others[std::stoi(place.path.back())] = length;
         } else if (place.sort == Sort::ship) {
             points = length;
@@ -278,6 +283,18 @@ struct Sizes {
         }
     }
 };
+
+// How long a list given to the place is: a window of numbers takes as many as it holds (intervals.md).
+int newLength(const Place& place, int otherwise) {
+    return place.window && place.sort == Sort::list ? place.window->second - place.window->first + 1 : otherwise;
+}
+
+// Whether a window in a row may lie in the row replaced, `grid[0][3 .. 4]` beside `grid[i]`: only the run knows, and it
+// would be written into a freed list.
+bool mayLieInReplacedRow(const Place& window, const Place& row) {
+    return window.window && window.path.size() == 3 && row.toldByRun && row.sort == Sort::list && !row.window &&
+           row.path.front() == window.path.front();
+}
 
 // A new value for a place of this sort, as `replace` sees it.
 std::string newValue(Sort sort, int length) {
@@ -868,15 +885,17 @@ TEST(everyTwoPlacesPutIntoOneValue) {
 
 // `a, b = x, y` with the places on the left (tuples.md): each changes at most once a line, so two that hold one another
 // are refused, and a look only reading or a part of a value with no name can't change; else each gets its new value.
-// A window written beside another change isn't built yet (ROADMAP), so refused.
+// A window written holds as many numbers as before. A row given another list beside a window in a row only the run
+// tells apart is refused, as the window may lie in the list that goes.
 TEST(everyTwoPlacesChangedOnOneLine) {
     std::vector<Case> cases;
     forEachPair([&](const Place& a, const Place& b) {
-        const int firstLength = 6;
-        const int secondLength = 8;
+        const int firstLength = newLength(a, 6);
+        const int secondLength = newLength(b, 8);
         Sizes after;
         std::optional<int> answer;
-        if (allowed(a, Use::change) && allowed(b, Use::change) && !overlap(a, b) && !a.window && !b.window) {
+        if (allowed(a, Use::change) && allowed(b, Use::change) && !overlap(a, b) && !mayLieInReplacedRow(a, b) &&
+            !mayLieInReplacedRow(b, a)) {
             after.replace(a, firstLength);
             after.replace(b, secondLength);
             answer = 0;

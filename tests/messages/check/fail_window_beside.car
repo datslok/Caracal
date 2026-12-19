@@ -1,0 +1,85 @@
+u := [1, 2, 3, 4, 5, 6]
+v := [0, 0]
+n := 0
+a, b := 0, 1
+# message at 32: mut-overlap: `u[0 .. 1]` is read after `u[0 .. 1]` changes, earlier on this line, which would overwrite it (9)
+# help: for its values from before the line, copy it: `u[0 .. 1].copy()`
+# fix maybe: 41 (0) ".copy()"
+u[0 .. 1], u[2 .. 3] = [7, 8], u[0 .. 1]
+# message at 35: mut-overlap: `u[0 .. 1]` is read after `u[0 .. 1]` changes, earlier on this line, which would overwrite it (9)
+# help: for its values from before the line, copy it: `u[0 .. 1].copy()`
+# fix maybe: 44 (0) ".copy()"
+u[0 .. 1], u[2 .. 3] = u[2 .. 3], u[0 .. 1]
+# message at 22: mut-overlap: `u[0 .. b]` is read after `u[a]` changes, earlier on this line, which may overwrite it (9)
+# help: for its values from before the line, copy it: `u[0 .. b].copy()`
+# fix maybe: 31 (0) ".copy()"
+u[a], v[0 .. 1] = 9, u[0 .. b]
+# message at 12: changed-twice: `u[2 .. 3]` changes twice on this line: `u[0 .. 2]` and `u[2 .. 3]` both hold `u[2]` (9)
+u[0 .. 2], u[2 .. 3] = 0, 1
+# message at 12: changed-twice: `u[1]` changes twice on this line: `u[1]` is part of `u[0 .. 2]` (4)
+u[0 .. 2], u[1] = 0, 1
+# message at 7: changed-twice: `u[0 .. 2]` changes twice on this line: `u[1]` is part of `u[0 .. 2]` (9)
+u[1], u[0 .. 2] = 1, 0
+# message at 4: changed-twice: `u[0 .. 1]` changes twice on this line: `u[0 .. 1]` is part of `u` (9)
+u, u[0 .. 1] = [1, 2], 5
+# message at 12: changed-twice: `u` changes twice on this line: `u[0 .. 1]` is part of `u` (1)
+u[0 .. 1], u = 5, [1, 2]
+# message at 16: window-length-mismatch: the window holds 2 elements, but the list written in has 3 (9)
+u[0 .. 1], n = [7, 8, 9], 5
+# message at 16: mismatched-types: `u[0 .. 1]` is a List[i64], but this is a list of decimals (10)
+u[0 .. 1], n = [1.5, 2.5], 5
+# message at 16: mismatched-types: `u[0 .. 1]` holds an i64, but this is a bool (4)
+u[0 .. 1], n = true, 5
+part := u[1 .. 2]
+# message at 1: look-cant-change: `part` can't change here: it only looks at `u[1 .. 2]` (4)
+# help: to change `u[1 .. 2]` itself, write `part := mut u[1 .. 2]`
+# fix maybe: 16:9 (0) "mut "
+# help: for a list of your own, copy it: `part := u[1 .. 2].copy()`
+part, n = [7, 8], 5
+print(part)
+whole := mut u[0 .. 1]
+# message at 15: moved-out-of-list: `whole` may be `u`, so it can't be moved (5)
+# help: copy it: `whole.copy()`
+# fix maybe: 20 (0) ".copy()"
+whole, v = v, whole
+print(whole)
+xs := [1, 2, 3]
+# message at 22: mut-overlap: `xs[0 .. 1]` is read after `xs` changes, earlier on this line, which would overwrite it (10)
+# help: for its values from before the line, copy it: `xs[0 .. 1].copy()`
+# fix maybe: 32 (0) ".copy()"
+xs, v[0 .. 1] = [9], xs[0 .. 1]
+ys := [1, 2]
+# message at 5: used-after-move: `xs` is moved on this line, so `xs[0 .. 1]` can't change on it too (10)
+# help: to keep both, write `xs.copy()`
+ys, xs[0 .. 1] = xs, [1, 2]
+zs := [1, 2]
+# message at 28: used-after-move: `zs` is moved on this line, so `zs[0 .. 1]` can't be read on it too (10)
+# help: for its values from before the line, copy it: `zs[0 .. 1].copy()`
+# fix maybe: 38 (0) ".copy()"
+v[0 .. 1], u[0 .. 1] = zs, zs[0 .. 1]
+change(mut list: List[i64]) :=
+    list[0] = 99
+    return 1
+ts := [1, 2, 3]
+# message at 35: mut-overlap: this changes `ts` after `ts[0 .. 1]` was read, earlier on the same line (2)
+# help: for the changed list, make the change on a line of its own first
+# help: for the list as it was, copy it: `ts[0 .. 1].copy()`
+# fix maybe: 26 (0) ".copy()"
+v[0 .. 1], n = ts[0 .. 1], change(ts)
+us := [1, 2, 3]
+# message at 21: used-after-move: `us` is moved on this line, so `us[0 .. 1]` can't be read on it too (10)
+# help: for its values from before the line, copy it: `us[0 .. 1].copy()`
+# fix maybe: 31 (0) ".copy()"
+ys, v[0 .. 1] = us, us[0 .. 1]
+ws := [1, 2, 3]
+nested := [[0]]
+# message at 28: used-after-move: `ws` is moved on this line, so `ws[0 .. 1]` can't be read on it too (10)
+# help: for its values from before the line, copy it: `ws[0 .. 1].copy()`
+# fix maybe: 38 (0) ".copy()"
+nested[0], v[0 .. 1] = ws, ws[0 .. 1]
+qs := [1, 2, 3]
+# message at 35: used-after-move: `qs` is moved on this line, so `qs[0 .. 1]` can't be read on it too (10)
+# help: for its values from before the line, copy it: `qs[0 .. 1].copy()`
+# fix maybe: 45 (0) ".copy()"
+nested[0 .. 0], v[0 .. 1] = [qs], qs[0 .. 1]
+print(u, v, n, xs, ys, nested)

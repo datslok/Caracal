@@ -30,7 +30,8 @@ std::vector<std::optional<std::size_t>> BodyChecker::findSwaps(const UnpackedLin
 
 // Whether the target and a value holding lists are one place, as far as the line shows.
 bool BodyChecker::namesSamePlace(std::uint32_t target, const Operand& value) {
-    if (!holdsList(value)) {
+    // Windows trading places aren't built yet (ROADMAP.md): each is written by itself.
+    if (!holdsList(value) || !windowsOf(value).empty()) {
         return false;
     }
     const std::optional<ListPlace> place = placeOfList(value);

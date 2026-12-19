@@ -96,10 +96,9 @@ std::vector<const BodyChecker::GivenLook*> BodyChecker::windowsOf(const Operand&
 
 // `part = [7, 8]` and `part = 0`, where an `if` picked `part`, write into the window of the side that ran; a whole
 // list on some side is refused, as `=` would overwrite one and replace the other (the user's rule, intervals.md).
-void BodyChecker::writeIntoPickedWindow(std::uint32_t node, const Operand& target, Operand value) {
+bool BodyChecker::refuseMixedPick(const Operand& target, const Operand& value) {
     if (!windowsOf(target).empty()) {
-        writeIntoWindow(node, target, std::move(value));
-        return;
+        return false;
     }
     const std::string_view name = context.textOf(target.span);
     const base::Span after = {.start = {.value = target.span.start.value + target.span.length}, .length = 0};
@@ -109,6 +108,7 @@ void BodyChecker::writeIntoPickedWindow(std::uint32_t node, const Operand& targe
         {{.text = std::format("to overwrite either, write into all of it: `{}[0 ..] = {}`", name,
                               context.textOf(value.span)),
           .fix = diagnostics::Fix{.edits = {{.span = after, .text = "[0 ..]"}}}}});
+    return true;
 }
 
 // The list a window changes, standing where the change is written; none if it only reads. One with no name is only
@@ -175,35 +175,61 @@ std::optional<ErrorCause> BodyChecker::refuseWindowResized(const Operand& target
 // `u[1 .. 3] = [7, 8, 9]` and `part = [7, 8, 9]` overwrite the window's elements, the list keeping its size; one value
 // of its element type, `u[1 .. 3] = 0`, fills it (the user's rules, docs/design/intervals.md).
 void BodyChecker::writeIntoWindow(std::uint32_t node, const Operand& target, Operand value) {
-    if (!changeableLocal(target, false)) {
+    if (refuseMixedPick(target, value)) {
         return;
+    }
+    if (const std::optional<WindowWrite> write = windowWrite(target, std::move(value))) {
+        writeWindow(target, *write, context.nodeSpan(node).start);
+        checkHolder(target, target.span);
+    }
+}
+
+// What the window is to hold, worked out and checked but not written, so a line may change other places beside it;
+// none after a mistake.
+std::optional<BodyChecker::WindowWrite> BodyChecker::windowWrite(const Operand& target, Operand value) {
+    if (!changeableLocal(target, false)) {
+        return std::nullopt;
     }
     const bool givesList = value.kind == OperandKind::writtenList ||
                            (typeOf(value) && context.program.types.isList(value.type) && meets(value, target.type));
-    if (givesList) {
-        writeListIntoWindow(target, std::move(value), context.nodeSpan(node).start);
+    return givesList ? listWrite(target, std::move(value)) : fillWrite(target, value);
+}
+
+// Lengths only the running program knows are compared at `at`. The rows overwritten are freed, so the looks into them
+// end here.
+void BodyChecker::writeWindow(const Operand& target, const WindowWrite& write, base::Position at) {
+    const program::InstructionId window = materialize(target, target.type);
+    if (write.fills) {
+        emit({.op = Op::fillWindow, .first = window.value, .second = write.value.value});
         return;
     }
-    fillWindow(target, value);
+    emit({.op = Op::writeWindow, .first = window.value, .second = write.value.value, .at = at});
+    for (const ListPlace& place : write.rows) {
+        cutLooksInto(place, FlowEvent::By::replaced, target.span);
+    }
 }
 
 // The given list moves in, its elements the window's; a window of the same list is read in place, as if copied first
 // where the two overlap. A list of lists' rows belong to it, so none is read from a window of one.
-void BodyChecker::writeListIntoWindow(const Operand& target, Operand value, base::Position at) {
+std::optional<BodyChecker::WindowWrite> BodyChecker::listWrite(const Operand& target, Operand value) {
     const std::string name(context.textOf(target.span));
     settleMeeting(target.type, value, value.span);
     const bool readsWindow = windowLook(value) != nullptr;
+    // `v[0 .. 1], n = xs[0 .. 1], change(xs)`.
+    if (readsWindow && refuseChangedUnread(value)) {
+        return std::nullopt;
+    }
     if ((!mayBecome(value, target.type) && !isValue(value)) ||
         (!readsWindow && mayOwn(value, name + " =", target.type))) {
-        return;
+        return std::nullopt;
     }
     if (!meets(value, target.type)) {
         reportMisfit(value, target.type, target.span,
                      std::format("`{}` is {}, but this is {}", name, describe(target.type), describeOperand(value)));
-        return;
+        return std::nullopt;
     }
     if (refuseWrongLength(target, value)) {
-        return;
+        return std::nullopt;
     }
     const bool holdsRows = context.program.types.holdsList(context.program.types.shape(target.type).element);
     std::vector<ListPlace> rows;
@@ -214,7 +240,7 @@ void BodyChecker::writeListIntoWindow(const Operand& target, Operand value, base
         }
         place->path.push_back(ListPlace::anElement);
         if (refuseIfReplacedInLoop(*place, target.span)) {
-            return;
+            return std::nullopt;
         }
         rows.push_back(std::move(*place));
     }
@@ -224,16 +250,11 @@ void BodyChecker::writeListIntoWindow(const Operand& target, Operand value, base
                             std::format("the elements of `{}` belong to `{}`, so they can't be moved out", rowsName,
                                         context.textOf(windowLook(value)->list.span)),
                             {copyInstead(std::format("copy them: `{}.copy()`", rowsName), value.span)});
-        return;
+        return std::nullopt;
     }
     const program::InstructionId given =
         readsWindow ? materialize(value, target.type) : own(value, target.type, MovedInto::assignment, name);
-    const program::InstructionId window = materialize(target, target.type);
-    emit({.op = Op::writeWindow, .first = window.value, .second = given.value, .at = at});
-    for (const ListPlace& place : rows) {
-        cutLooksInto(place, FlowEvent::By::replaced, target.span);
-    }
-    checkHolder(target, target.span);
+    return WindowWrite{.value = given, .fills = false, .rows = std::move(rows)};
 }
 
 // A list whose length the line writes, written into windows whose lengths it writes too, matching none of them: told
@@ -264,16 +285,16 @@ bool BodyChecker::refuseWrongLength(const Operand& target, const Operand& value)
 }
 
 // One value written into each element; one holding a list would be copied into each, which only `.copy()` does.
-void BodyChecker::fillWindow(const Operand& target, const Operand& value) {
+std::optional<BodyChecker::WindowWrite> BodyChecker::fillWrite(const Operand& target, const Operand& value) {
     const Type element = context.program.types.shape(target.type).element;
     const std::string_view name = context.textOf(target.span);
     if (!isValue(value) && !mayBecome(value, element)) {
-        return;
+        return std::nullopt;
     }
     if (!meets(value, element)) {
         reportMisfit(value, element, target.span,
                      std::format("`{}` holds {}, but this is {}", name, describe(element), describeOperand(value)));
-        return;
+        return std::nullopt;
     }
     if (context.program.types.holdsList(element)) {
         const std::string_view given = context.textOf(value.span);
@@ -284,12 +305,9 @@ void BodyChecker::fillWindow(const Operand& target, const Operand& value) {
                 name, given),
             {{.text = std::format("write a list of them, or fill it in a loop: `for x in mut {} do x = {}.copy()`",
                                   name, given)}});
-        return;
+        return std::nullopt;
     }
-    const program::InstructionId filled = widened(value, element, value.span);
-    const program::InstructionId window = materialize(target, target.type);
-    emit({.op = Op::fillWindow, .first = window.value, .second = filled.value});
-    checkHolder(target, target.span);
+    return WindowWrite{.value = widened(value, element, value.span), .fills = true};
 }
 
 // A window's length or a list's, where the line writes it.

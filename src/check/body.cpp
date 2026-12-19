@@ -1162,12 +1162,8 @@ void BodyChecker::assign(std::uint32_t node) {
         assignElement(node, target, *element, value);
         return;
     }
-    if (replacesList && windowLook(target)) {
+    if (replacesList && (windowLook(target) || pickedWindow(target))) {
         writeIntoWindow(node, target, std::move(value));
-        return;
-    }
-    if (replacesList && pickedWindow(target)) {
-        writeIntoPickedWindow(node, target, std::move(value));
         return;
     }
     const std::uint32_t targetRoot = shape->subtreeBegin(node - 1) - 1;
