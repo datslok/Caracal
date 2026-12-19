@@ -1,0 +1,35 @@
+# Windows trading places on one line (docs/design/tuples.md).
+u := [1, 2, 3, 4, 5, 6]
+v := [0, 0]
+halves := [0.5, 1.5]
+grid := [[1], [2], [3], [4]]
+n := 0
+# They may not partly overlap, and must be equally long.
+u[0 .. 1], u[1 .. 2] = u[1 .. 2], u[0 .. 1]
+u[0 .. 1], u[2 .. 4] = u[2 .. 4], u[0 .. 1]
+u[0 .. 1], halves[0 .. 1] = halves[0 .. 1], u[0 .. 1]
+# What only looks like a trade.
+u[0 .. 1], u[2 .. 3], u[4 .. 5] = u[2 .. 3], u[4 .. 5], v[0 .. 1]
+u[0 .. 1], u[2 .. 3] = [7, 8], u[0 .. 1]
+grid[0 .. 1], grid[2 .. 3] = grid[2 .. 3], [[5], [6]]
+# A window read once the trade has begun.
+u[0 .. 1], v[0 .. 1], u[2 .. 3] = u[2 .. 3], u[2 .. 3], u[0 .. 1]
+u[0 .. 1], u[2 .. 3], v[0 .. 1] = u[2 .. 3], u[0 .. 1], u[0 .. 1]
+# A window beside a whole list.
+v, u[0 .. 1] = u[0 .. 1], v
+# What can't change can't be traded.
+part := u[0 .. 1]
+part, u[2 .. 3] = u[2 .. 3], part
+print(part)
+# Rows looped over stay; numbers may change.
+for row in grid do
+    grid[0 .. 1], grid[2 .. 3] = grid[2 .. 3], grid[0 .. 1]
+for x in u do
+    u[0 .. 1], u[2 .. 3] = u[2 .. 3], u[0 .. 1]
+# Changed by a call after it was read, or moved on the line.
+change(mut list: List[i64]) :=
+    list[0] = 99
+    return 1
+u[0 .. 1], u[2 .. 3], n = u[2 .. 3], u[0 .. 1], change(u)
+kept := [0]
+kept, u[0 .. 1], u[2 .. 3] = u, u[2 .. 3], u[0 .. 1]

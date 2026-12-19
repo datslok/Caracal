@@ -742,6 +742,7 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: before, between and after the places that trade, rows, fields and structs
                 - [x] The two places compared before anything changes, only where they may meet: `new-list-beside-trade`
             - [ ] Windows trade, two or N, one loop; timed against the same by hand, not slower
+                - [x] Tests: two, circles, ends while running, rows, other changes beside; overlap, length, one window twice
         - [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`
             - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)
             - [x] Elements changed, `part[0] = 99`, a function changing numbers, never grown; each side's list changed
