@@ -14,10 +14,11 @@ rows[0], rows[1] = rows[1], other
 # message at 38: moved-out-of-list: `rows[2]` belongs to the list it is in, so it can't be moved out (7)
 # help: copy it: `rows[2].copy()`
 # fix maybe: 45 (0) ".copy()"
-# message at 47: moved-out-of-list: `rows[0]` belongs to the list it is in, so it can't be moved out (7)
-# help: copy it: `rows[0].copy()`
-# fix maybe: 54 (0) ".copy()"
-rows[0], rows[1], rows[2] = rows[1], rows[2], rows[0]
+rows[0], rows[1], rows[2] = rows[1], rows[2], other
+# message at 29: moved-out-of-list: `rows[1]` belongs to the list it is in, so it can't be moved out (7)
+# help: copy it: `rows[1].copy()`
+# fix maybe: 36 (0) ".copy()"
+rows[2], rows[0], rows[1] = rows[1], rows[1], rows[0]
 # message at 28: moved-out-of-list: `rows[1]` belongs to the list it is in, so it can't be moved out (7)
 # help: copy it: `rows[1].copy()`
 # fix maybe: 35 (0) ".copy()"
@@ -45,6 +46,9 @@ words := [0.5]
 # message at 18: mismatched-types: `rows[0]` is a List[i64], but this is a List[f64] (5)
 # message at 25: mismatched-types: `words` is a List[f64], but this is a List[i64] (7)
 rows[0], words = words, rows[0]
+rows[0], other, words = other, words, rows[0]
+# message at 19: changed-twice: `rows[0]` changes twice on this line (7)
+rows[0], rows[1], rows[0] = rows[1], rows[0], rows[0]
 # The row given away or freed holds the other place.
 # message at 10: changed-twice: `rows[b]` gets another list on this line, so `rows[0][0]` can't change on it too (10)
 rows[b], rows[0][0] = [3], 4
