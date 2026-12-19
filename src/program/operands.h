@@ -92,6 +92,7 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
         visit(instruction.second);
         return;
     case Op::tradePlaces:
+    case Op::tradeWindows:
         for (const InstructionId place : program.trades[instruction.first].places) {
             visit(place.value);
         }

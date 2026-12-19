@@ -6,9 +6,6 @@ a, b := 0, 1
 # help: for its values from before the line, copy it: `u[0 .. 1].copy()`
 # fix maybe: 41 (0) ".copy()"
 u[0 .. 1], u[2 .. 3] = [7, 8], u[0 .. 1]
-# message at 35: mut-overlap: `u[0 .. 1]` is read after `u[0 .. 1]` changes, earlier on this line, which would overwrite it (9)
-# help: for its values from before the line, copy it: `u[0 .. 1].copy()`
-# fix maybe: 44 (0) ".copy()"
 u[0 .. 1], u[2 .. 3] = u[2 .. 3], u[0 .. 1]
 # message at 22: mut-overlap: `u[0 .. b]` is read after `u[a]` changes, earlier on this line, which may overwrite it (9)
 # help: for its values from before the line, copy it: `u[0 .. b].copy()`

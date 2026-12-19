@@ -170,6 +170,12 @@ private:
         } else if (instruction.op == Op::appendToList) {
             // A full list moves before the new element is written, so one read from it must be a copy by then.
             noteChange(instruction.first, {}, index, true);
+        } else if (instruction.op == Op::tradeWindows) {
+            for (const program::InstructionId window : program.trades[instruction.first].places) {
+                if (const std::optional<std::uint32_t> list = variableOf(window.value)) {
+                    noteChange(*list, {}, index, false);
+                }
+            }
         } else if (instruction.op == Op::tradePlaces) {
             for (const program::InstructionId place : program.trades[instruction.first].places) {
                 noteChange(at(place.value).first, path(at(place.value).second), index, false);

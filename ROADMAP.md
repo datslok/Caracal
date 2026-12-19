@@ -728,7 +728,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [x] Bug: `f(xs, grow(xs))` through a function value accepted, read freed memory: `function-value-overlap`
             - [x] Tests: a list, window and struct refused, as in a direct call; numbers, copies and rows apart still run
             - [x] The checker asks before an argument of a function value is replaced, as in a direct call
-        - [ ] A window written beside other changes on one line, `u[1 ..], n = [7, 8], 5`; large_values must see it
+        - [x] A window written beside other changes on one line, `u[1 ..], n = [7, 8], 5`; large_values must see it
             - [x] Decided: any number of places may trade on one line, lists in a list and windows (tuples.md)
             - [x] A window beside other changes, no trades: `window-beside-changes`
                 - [x] Tests: lists, fills, `mut` windows, picked ones, tuple parts, large structs, freed lists, meetings
@@ -741,7 +741,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] A new list given where a trade lands later on the line stops: `grid[k], grid[i], grid[j] = [5], grid[j], grid[i]`
                 - [x] Tests: before, between and after the places that trade, rows, fields and structs
                 - [x] The two places compared before anything changes, only where they may meet: `new-list-beside-trade`
-            - [ ] Windows trade, two or N, one loop; timed against the same by hand, not slower
+            - [x] Windows trade, two or N, one loop; timed against the same by hand: `windows-trade`
+                - [x] Tests: two, circles, ends while running, rows, other changes beside; overlap, length, one window twice
+                - [x] One loop, every check before it; a window's range checked in 64 bits, as 128 made small trades slower
         - [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`
             - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)
             - [x] Elements changed, `part[0] = 99`, a function changing numbers, never grown; each side's list changed
