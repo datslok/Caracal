@@ -320,6 +320,9 @@ struct CopyInfo {
     std::vector<ListPlace> looksInto = {};
     // Whether it may also give a new one, none of its inputs.
     bool givesNew = false;
+    // Whether some `return` gives an input, or a part of one, only to look at, or one that may change but is no window.
+    bool givesOnlyLooks = false;
+    bool givesWholes = false;
 };
 
 // A mistake inside copies a call made, held until every body is checked, so copies failing alike give one message
@@ -1238,6 +1241,10 @@ private:
         // A window's interval, its ends.
         program::InstructionId ends = {};
         bool changes = false;
+        // The copy whose call gave it; none for a window, or what an interface asks for.
+        std::optional<std::uint32_t> calledCopy = std::nullopt;
+        // The arguments a change to it changes, for what a window given back is one over; else empty.
+        std::vector<Operand> changed = {};
     };
     // What a list about to be returned may be: an input or a part of one, and the function's own or a part of it, in no
     // list.
@@ -1555,6 +1562,16 @@ private:
     std::optional<std::int64_t> writtenWhole(program::InstructionId value);
     void checkWindowsApart(const ApartPair& pair, const std::vector<Operand>& passed,
                            const std::vector<program::InstructionId>& addresses);
+    // windows_given_back.cpp: `middle(u)[0] = 99`.
+    bool changesItsPlace(const Operand& value);
+    void noteWayBack(const Operand& value);
+    bool givesWindows(std::uint32_t called) const;
+    Operand windowGivenBack(const Operand& result, const std::vector<ListPlace>& given,
+                            const std::vector<Operand>& passed);
+    Operand partOfArgument(const Operand& argument, const std::vector<std::uint32_t>& path, program::Type type);
+    std::vector<Operand> changedByGiven(const Operand& value) const;
+    std::string describeWindowed(const GivenLook& window) const;
+    std::optional<diagnostics::Reported> reportNoWayBack(const Operand& value);
     // window_calls.cpp: windows given to functions that change them.
     void noteWindowCalls(const FunctionInfo& called, const OrderedArguments& arguments, std::uint32_t made,
                          base::Span callSpan);

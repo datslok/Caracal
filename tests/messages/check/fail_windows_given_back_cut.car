@@ -1,0 +1,19 @@
+# While a window a function gave back is used, its list can't change size, be replaced or moved.
+middle(mut u: List[i64]) := u[1 .. 3]
+u := [1, 2, 3, 4, 5]
+m := mut middle(u)
+# message at 1: looked-into: `m` still looks into `u`, so `u` can't change size here; `m` is used on line 6 (11)
+# help: do this after the last use of `m`
+u.append(6)
+m[0] = 1
+n := mut middle(u)
+# message at 1: looked-into: `n` still looks into `u`, so `u` can't be replaced here; `n` is used on line 9 (1)
+# help: do this after the last use of `n`
+u = [1, 2, 3, 4]
+n[0] = 1
+k := mut middle(u)
+# message at 6: looked-into: `k` still looks into `u`, so `u` can't be moved here; `k` is used on line 12 (1)
+# help: do this after the last use of `k`
+w := u
+k[0] = 1
+print(w)

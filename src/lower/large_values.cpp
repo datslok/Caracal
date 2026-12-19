@@ -91,6 +91,10 @@ private:
                 continue;
             }
             if (namesWindow(instruction)) {
+                if (at(instruction.second).op == Op::call) {
+                    noteGiven(instruction);
+                    continue;
+                }
                 if (const std::optional<std::uint32_t> list = variableOf(instruction.second)) {
                     join(instruction.first, *list);
                     isInside[instruction.first] = true;
@@ -118,9 +122,16 @@ private:
         }
     }
 
-    // A window's three numbers kept, which changes no element; its elements lie in its list.
+    // A window's three numbers kept, or those of a list a call may have been given, which changes no element; its
+    // elements lie in its list. A list read by its name is only looked at: one moved is a `takeLocal`.
     bool namesWindow(const Instruction& instruction) const {
-        return instruction.op == Op::writeLocal && at(instruction.second).op == Op::listWindow;
+        if (instruction.op != Op::writeLocal) {
+            return false;
+        }
+        const Instruction& value = at(instruction.second);
+        return value.op == Op::listWindow ||
+               (program.types.isList(value.type) &&
+                (value.op == Op::readLocal || (value.op == Op::call && !called(value).looksInto.empty())));
     }
 
     // What a call gave back may be any argument its function gives back.

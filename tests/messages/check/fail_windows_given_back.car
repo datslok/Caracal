@@ -1,0 +1,91 @@
+# A window a function gives back (docs/design/returned-lists.md): it keeps its size and its list's, and changes nothing
+# where the function only looks, or may give something else back.
+middle(mut u: List[i64]) := u[1 .. 3]
+looked(u: List[i64]) := u[1 .. 3]
+named(mut u: List[i64]) :=
+    part := u[1 .. 3]
+    return part
+orNew(mut u: List[i64]) := if len(u) > 3 then u[1 .. 3] else [0]
+orLooked(mut u: List[i64], v: List[i64]) := if len(u) > 3 then u[1 .. 3] else v[0 .. 0]
+written(mut u: List[i64]) -> look List[i64] := u[1 .. 3]
+row(mut grid: List[List[i64]]) := grid[1]
+either(mut a: List[i64], mut b: List[i64]) := if len(a) > 3 then a[0 .. 1] else b[0 .. 1]
+made() := [1, 2]
+Ship := struct
+    fuel: i64
+    points: List[i64]
+pick(mut fleet: List[Ship]) := fleet[0]
+u := [1, 2, 3, 4, 5]
+v := [6, 7]
+grid := [[1], [2]]
+fleet := [Ship(1, [1])]
+# message at 1: window-cant-resize: `middle(u)` is a window into `u`, so it can't change size (9)
+middle(u).append(4)
+# message at 1: window-cant-resize: `either(u, v)` is a window into `u` or `v`, so it can't change size (12)
+either(u, v).clear()
+# message at 1: look-cant-change: `looked(u)` can't change: `looked` only looks at `u` (12)
+# help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name a copy: `looked(u).copy()`
+looked(u)[0] = 1
+# message at 1: look-cant-change: `named(u)` can't change: `named` only looks at `u` (11)
+# help: to change it through `named`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name a copy: `named(u).copy()`
+named(u)[0] = 1
+# message at 1: look-cant-change: `orNew(u)` can't change: `orNew` may give back a new one, not `u` (11)
+# help: for one of your own, name a copy: `orNew(u).copy()`
+orNew(u)[0] = 1
+# message at 1: look-cant-change: `orLooked(u, v)` can't change: `orLooked` only looks at `u` or `v` (17)
+# help: to change it through `orLooked`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name a copy: `orLooked(u, v).copy()`
+orLooked(u, v)[0] = 1
+# message at 1: look-cant-change: `written(u)` can't change: `-> look` says `written` gives it only to look at (10)
+# help: for one of your own, name a copy: `written(u).copy()`
+written(u) = [1, 2, 3]
+# message at 1: not-built-yet: changing what `row` gives back, inside `grid`, is only built for windows so far, as `u[1 .. 3]` (12)
+row(grid)[0] = 1
+# message at 1: not-assignable: only a variable, or a part of one, can be changed (9)
+made()[0] = 1
+# message at 14: look-cant-change: `looked(u)` can't change: `looked` only looks at `u` (9)
+# help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name a copy: `looked(u).copy()`
+for x in mut looked(u) do x = 1
+# message at 1: not-built-yet: changing what `pick` gives back, inside `fleet`, is only built for windows so far, as `u[1 .. 3]` (16)
+pick(fleet).fuel = 1
+# message at 10: look-cant-change: `looked(u)` can't change: `looked` only looks at `u` (9)
+# help: to change it through `looked`, write `mut` on its parameter, and on a name it gives back
+# help: for one of your own, name a copy: `looked(u).copy()`
+a := mut looked(u)
+# message at 10: not-built-yet: changing what `row` gives back, inside `grid`, is only built for windows so far, as `u[1 .. 3]` (9)
+b := mut row(grid)
+# message at 10: mut-needs-variable: `mut` names an element of a list or a field of a variable, so that it can change, but this is neither (6)
+c := mut made()
+d := middle(u)
+# message at 1: look-cant-change: `d` can't change here: it only looks at `middle(u)` (4)
+# help: to change `middle(u)` itself, write `d := mut middle(u)`
+# fix maybe: 36:6 (0) "mut "
+# help: for a list of your own, copy it: `d := middle(u).copy()`
+d[0] = 1
+# Beside the whole list it lies in, as `u[1 .. 3]` is.
+addTo(mut a: List[i64], b: List[i64]) := a[0] += b[0]
+track(mut ship: Ship) := ship.points[0 ..]
+# message at 18: mut-overlap: `addTo` changes `a` and looks at `b`, but here `middle(u)` is part of `u` (1)
+# help: to look at it as it is before the call, copy it: `u.copy()`
+# fix maybe: 19 (0) ".copy()"
+addTo(middle(u), u)
+e := mut middle(u)
+# message at 10: mut-overlap: `addTo` changes `a` and looks at `b`, but here `e` is part of `u` (1)
+# help: to look at it as it is before the call, copy it: `e.copy()`
+# fix maybe: 11 (0) ".copy()"
+addTo(u, e)
+ship := Ship(1, [1])
+t := mut track(ship)
+# message at 10: mut-overlap: `addTo` changes `a` and looks at `b`, but here `t` is part of `ship.points` (11)
+# help: to look at it as it is before the call, copy it: `ship.points.copy()`
+# fix maybe: 21 (0) ".copy()"
+addTo(t, ship.points)
+# message at 1: window-cant-resize: `t` is a window into `ship.points`, so it can't change size (1)
+t.append(1)
+# message at 10: moved-out-of-list: `t` is a window into `ship.points`, so it can't be moved (1)
+# help: copy it: `t.copy()`
+# fix maybe: 11 (0) ".copy()"
+moved := t

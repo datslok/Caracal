@@ -209,6 +209,12 @@ Operand BodyChecker::resultOf(std::uint32_t called, const std::vector<ListPlace>
                               .isLocal = !given.empty(),
                               .passed = passed});
     }
+    if (!given.empty()) {
+        givenLooks.at(value.id).calledCopy = called;
+        if (context.program.types.isList(type) && givesWindows(called)) {
+            return windowGivenBack(value, given, passed);
+        }
+    }
     return value;
 }
 
@@ -323,9 +329,11 @@ diagnostics::Reported BodyChecker::reportGivenLook(std::uint32_t local, base::Sp
 
 diagnostics::Reported BodyChecker::reportGivenMoved(const Operand& value) {
     const std::string_view name = context.textOf(value.span);
+    const GivenLook& given = givenLooks.at(value.id);
     return context.reportError(
         diagnostics::Kind::movedOutOfList, value.span,
-        std::format("`{}` may be {}, so it can't be moved", name, describeGiven(givenLooks.at(value.id))),
+        given.isWindow ? std::format("`{}` is a window into {}, so it can't be moved", name, describeWindowed(given))
+                       : std::format("`{}` may be {}, so it can't be moved", name, describeGiven(given)),
         {copyInstead(std::format("copy it: `{}.copy()`", name), value.span)});
 }
 
@@ -414,6 +422,7 @@ program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOv
         result = {.value = value.id};
         noteGivesNew();
     }
+    std::optional<std::uint32_t> ofItself;
     for (EarlyCall& call : earlyCalls) {
         // Of a part of what it gives, only what it was known to give is taken: checked once its body is.
         const bool isResult = isPlace
@@ -422,6 +431,9 @@ program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOv
         if (isResult && isNameless(call)) {
             call.givenBack = true;
             handOverArguments(call, value.type, found);
+            if (call.called == copy && call.isLocal && call.result == value.id) {
+                ofItself = call.result;
+            }
         }
     }
     for (const ListPlace& own : found.own) {
@@ -430,7 +442,13 @@ program::InstructionId BodyChecker::giveInputBack(const Operand& value, HandedOv
                        .first = result.value,
                        .second = own.variable,
                        .third = addPath(own.path)});
-        noteGivesNew();
+        // What a call of itself gives is new only if another `return` gives a new one.
+        if (own.variable != ofItself) {
+            noteGivesNew();
+        }
+    }
+    if (isPlace && !ofItself) {
+        noteWayBack(value);
     }
     for (const ListPlace& place : found.looked) {
         noteLooksInto(place);

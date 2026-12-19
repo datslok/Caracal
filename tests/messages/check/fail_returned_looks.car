@@ -28,7 +28,8 @@ grow(best)
 # help: copy it: `best.copy()`
 # fix maybe: 13 (0) ".copy()"
 mine := best
-# message at 1: not-assignable: only a variable, or a part of one, can be changed (14)
+# message at 1: look-cant-change: `orZero(monday)` can't change: `orZero` may give back a new one, not `monday` (14)
+# help: for one of your own, name a copy: `orZero(monday).copy()`
 orZero(monday).append(1.0)
 
 # It can't be kept, only copied.

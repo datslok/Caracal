@@ -108,6 +108,9 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::lookHolder(const Operand& 
             std::format("`mut` names an element or a field, but `{}` is a whole variable, which has a name already",
                         context.textOf(value.span))));
     }
+    if (const std::optional<diagnostics::Reported> told = reportNoWayBack(value)) {
+        return std::unexpected(*told);
+    }
     if (!elementPlace(value) && !value.placeLocal) {
         return std::unexpected(context.reportError(
             diagnostics::Kind::mutNeedsVariable, value.span,

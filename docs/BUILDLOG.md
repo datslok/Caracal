@@ -210,3 +210,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Now at least as fast as by hand but for three windows of 1 or 2 elements, about 0.3 ns a line slower. Against `.copy()` 2 to 40 times faster, the most for small windows.
 - A guess that the slowness came from the benchmark trading the same 12 numbers over and over was wrong: walking along a list gave the same.
 - The random programs don't write windows yet (ROADMAP.md).
+
+### `windows-given-back` (Dec 20 2026)
+
+- `middle(u)[0] = 99` changes `u`, where every `return` gives a window that may change. Nothing new while running: the call gave the window's three numbers already.
+- The decision of Dec 17 said `u` couldn't be used beside `m := mut middle(u)`, though it could beside `m := mut u[1 .. 3]`; asked, the user chose the same rules for both.
+- First every result was a window over what the call gave. The every-use table found `addTo(tail, other)` then stopped the program, where the rule for a window beside its whole list is an error: one that can only lie in one list is now a window into it.
+- Some 130 lines tried each in a program of its own. `middle(u)[0] += middle(u)[1]` is refused, as a call with `mut` counts as growing its list.
+- "`u[0 .. 1]` may be `u`, so it can't be moved" says "is a window into `u`" now.
+- Planted bugs caught: 6 of 6.
