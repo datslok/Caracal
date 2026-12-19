@@ -219,3 +219,10 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Some 130 lines tried each in a program of its own. `middle(u)[0] += middle(u)[1]` is refused, as a call with `mut` counts as growing its list.
 - "`u[0 .. 1]` may be `u`, so it can't be moved" says "is a window into `u`" now.
 - Planted bugs caught: 6 of 6.
+
+### `one-mistake-one-message` (Dec 20 2026)
+
+- Found by another Claude writing Caracal, brought by the user: `xs := []` then `xs.append(speed)`, with no `speed`, first said "`xs` is never given anything", which isn't true, and only then named the typo.
+- Wider than reported: about 20 kinds of line did it, `xs = typo`, `xs = 5`, `add(xs, typo)`, unpacking, rows, returns and structs.
+- The list isn't taken as broken at once: a later line may still say its type, so later mistakes are still found.
+- Planted bugs caught: 6 of 6.

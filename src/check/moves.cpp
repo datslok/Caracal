@@ -307,18 +307,24 @@ std::optional<BodyChecker::GivenList> BodyChecker::givenList(const Place& place,
             return GivenList{.value = emitGiven({.local = local}, value)};
         }
     }
-    if ((isWaiting(target) || !mayBecome(value, target.type)) && !isValue(value)) {
-        return std::nullopt;
+    if (isWaiting(target) || !mayBecome(value, target.type)) {
+        if (const std::expected<void, ErrorCause> isOne = isValue(value); !isOne) {
+            noteGivenBroken(target, isOne.error());
+            return std::nullopt;
+        }
     }
     const auto typeNow = [&] { return place.path.empty() ? typeOfLocal(local) : target.type; };
-    if (mayOwn(value, std::format("{} =", name), isWaiting(target) ? std::nullopt : std::optional(typeNow()))) {
+    if (const std::optional<ErrorCause> told =
+            mayOwn(value, std::format("{} =", name), isWaiting(target) ? std::nullopt : std::optional(typeNow()))) {
+        noteGivenBroken(target, *told);
         return std::nullopt;
     }
     if (isWaiting(target)) {
         const Type valueType = defaultType(value);
         if (!context.program.types.isList(valueType)) {
-            context.reportError(diagnostics::Kind::mismatchedTypes, value.span,
-                                std::format("`{}` is a list, but this is {}", name, describeOperand(value)));
+            noteGivenBroken(target, context.reportError(
+                                        diagnostics::Kind::mismatchedTypes, value.span,
+                                        std::format("`{}` is a list, but this is {}", name, describeOperand(value))));
             return std::nullopt;
         }
         if (!waitsAfter({.local = local}, {.known = WaitingKind::Known::type, .type = valueType}, value)) {

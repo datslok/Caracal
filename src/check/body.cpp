@@ -1152,6 +1152,9 @@ void BodyChecker::assign(std::uint32_t node) {
         return;
     }
     noteTarget(target);
+    if (value.kind == OperandKind::error) {
+        noteGivenBroken(target, causeOf(value));
+    }
     const bool isWhole = isListVariable(target) || isListPart(target);
     const bool replacesList = isWhole && context.tokenKind(node) == lex::TokenKind::equal;
     if (!replacesList && isWhole && context.program.types.isList(target.type)) {

@@ -17,6 +17,12 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
     statementReturns(false);
     const UnpackedLine line = takeUnpackedLine(node);
     std::vector<Change> changes;
+    for (std::size_t index = 0; index < line.targets.size(); ++index) {
+        const std::size_t from = line.bare ? index : 0;
+        if (from < line.values.size() && line.values[from].kind == OperandKind::error) {
+            noteTargetsGivenBroken(line.targets[index], causeOf(line.values[from]));
+        }
+    }
     if (!line.bare) {
         const Operand& value = line.values.front();
         if (const UnpackedPart whole = tupleToUnpack(value)) {

@@ -400,6 +400,7 @@ diagnostics::Reported BodyChecker::reportUnknownStruct(Type type, base::Span spa
     if (waiting == waitingStructs.end()) {
         throw std::logic_error("a stand-in of no waiting struct");
     }
+    waiting->told = waiting->told ? waiting->told : waiting->givenBroken;
     if (!waiting->told) {
         const std::string_view name = context.textOf(waiting->name);
         const std::string message =
@@ -478,7 +479,7 @@ void BodyChecker::settleWaitingStructs() {
         }
         told.push_back(*open);
         // Another `return` was a mistake, told, and may have been the one to say it.
-        if (waiting.told || (waiting.isReturned && brokenReturn)) {
+        if (waiting.told || waiting.givenBroken || (waiting.isReturned && brokenReturn)) {
             continue;
         }
         const std::string_view name = context.textOf(waiting.name);

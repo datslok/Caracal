@@ -16,6 +16,7 @@ add_library(check STATIC
     function_values.cpp
     changed_since.cpp
     generics.cpp
+    given_broken.cpp
     interfaces.cpp
     clamp.cpp
     lists.cpp

@@ -425,6 +425,9 @@ ErrorCause BodyChecker::breakWaiting(std::uint32_t local, ErrorCause told) {
 
 // Nothing given yet, or only empty lists: the list has no type to read, told at `span`.
 ErrorCause BodyChecker::reportUnknownList(std::uint32_t local, std::size_t lists, base::Span span) {
+    if (const std::optional<ErrorCause> broken = waitingLists.at(local).givenBroken) {
+        return breakWaiting(local, *broken);
+    }
     if (unnamedChoices.contains(local)) {
         return breakWaiting(local, reportUntypedChoice(local));
     }
@@ -622,6 +625,10 @@ void BodyChecker::settleWaitingLists() {
             settleList(first->first, typeAlone(context.program.types, waiting.kind), waiting.name);
             continue;
         }
+        if (waiting.givenBroken) {
+            waitingLists.erase(first);
+            continue;
+        }
         if (unnamedChoices.contains(first->first)) {
             reportUntypedChoice(first->first);
             waitingLists.erase(first);
@@ -707,6 +714,7 @@ void BodyChecker::settleBranches(const std::vector<Binding>& branches, const Bra
         first.written.append_range(std::move(other.written));
         first.inOtherBranches.push_back(branch.id);
         first.inOtherBranches.append_range(other.inOtherBranches);
+        first.givenBroken = first.givenBroken ? first.givenBroken : other.givenBroken;
         waitingLists.erase(branch.id);
     }
     first.kind = together.kind;
