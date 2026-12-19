@@ -195,7 +195,11 @@ void BodyChecker::checkPicked(std::uint32_t local, base::Span at) {
         const program::InstructionId ran =
             emit({.op = Op::isPicked, .type = Type::boolean, .first = local, .second = branch});
         emit({.op = Op::ifStart, .first = ran.value});
-        checkChanged(place.local, place.path, false, at);
+        if (windowed) {
+            checkHolder(*windowed, at);
+        } else {
+            checkChanged(place.local, place.path, false, at);
+        }
         emit({.op = Op::ifEnd});
     }
 }

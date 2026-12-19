@@ -49,6 +49,9 @@ struct Place {
     bool toldByRun = false;
 };
 
+// Named before any other look: its call may change `other`'s size by its first line (parameters.md).
+const std::string tailNamed = "tail := mut tailOf(other)";
+
 const std::vector<Place> places = {
     {.code = "ship", .sort = Sort::ship, .path = {"ship"}},
     {.code = "ship.points", .sort = Sort::list, .path = {"ship", "points"}},
@@ -103,6 +106,15 @@ const std::vector<Place> places = {
      .sort = Sort::list,
      .path = {"other", "2 .."},
      .named = "part := mut other[2 ..]",
+     .mayMove = false,
+     .isLook = true,
+     .window = std::pair{2, 2},
+     .toldByRun = true},
+    // A window a function gave back (returned-lists.md) is one as any other.
+    {.code = "tail",
+     .sort = Sort::list,
+     .path = {"other", "2 .."},
+     .named = tailNamed,
      .mayMove = false,
      .isLook = true,
      .window = std::pair{2, 2},
@@ -484,6 +496,7 @@ sizeGrid(x: List[List[f64]]) -> i64 := len(x) * 100 + len(x[0]) * 10 + len(x[1])
 sizeNum(x: f64) -> i64 := floor(x)
 made() -> List[List[f64]] := [[1.5, 2.5, 3.5, 4.5, 5.5, 6.5, 7.5], [8.5]]
 madeShip() -> Ship := Ship([1.5, 2.5, 3.5, 4.5, 5.5, 6.5], [7.5])
+tailOf(mut xs: List[f64]) := xs[2 ..]
 )";
     switch (calls) {
     case Calls::two:
@@ -537,9 +550,10 @@ Case cell(std::size_t id, const Place& a, const Place& b, const std::string& lin
         }
     }
     const auto name = [&](const Place& place) { code += place.named.empty() ? "" : "    " + place.named + "\n"; };
-    name(a);
+    const bool secondFirst = b.named == tailNamed;
+    name(secondFirst ? b : a);
     if (a.code != b.code) {
-        name(b);
+        name(secondFirst ? a : b);
     }
     code += line.empty() ? "" : "    " + line + "\n";
     // Always a tuple, so each call prints alike.

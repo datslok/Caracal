@@ -226,6 +226,17 @@ void BodyChecker::checkHolder(const Operand& list, base::Span at) {
             checkHolder(*windowed, at);
             return;
         }
+        // Each argument as after the call: which of them the window lies in only the run knows, and a check only reads.
+        if (const std::vector<Operand> given = changedByGiven(place); !given.empty()) {
+            for (const Operand& argument : given) {
+                if (holdsList(argument) && context.program.types.isList(argument.type)) {
+                    checkHolder(argument, at);
+                } else {
+                    checkChanged(argument.placeLocal.value_or(argument.id), argument.placePath, true, at);
+                }
+            }
+            return;
+        }
     }
     if (place.kind == OperandKind::local || place.placeLocal) {
         checkChanged(place.placeLocal.value_or(place.id), place.placePath, false, at);

@@ -65,3 +65,27 @@ d := middle(u)
 # fix maybe: 36:6 (0) "mut "
 # help: for a list of your own, copy it: `d := middle(u).copy()`
 d[0] = 1
+# Beside the whole list it lies in, as `u[1 .. 3]` is.
+addTo(mut a: List[i64], b: List[i64]) := a[0] += b[0]
+track(mut ship: Ship) := ship.points[0 ..]
+# message at 18: mut-overlap: `addTo` changes `a` and looks at `b`, but here `middle(u)` is part of `u` (1)
+# help: to look at it as it is before the call, copy it: `u.copy()`
+# fix maybe: 19 (0) ".copy()"
+addTo(middle(u), u)
+e := mut middle(u)
+# message at 10: mut-overlap: `addTo` changes `a` and looks at `b`, but here `e` is part of `u` (1)
+# help: to look at it as it is before the call, copy it: `e.copy()`
+# fix maybe: 11 (0) ".copy()"
+addTo(u, e)
+ship := Ship(1, [1])
+t := mut track(ship)
+# message at 10: mut-overlap: `addTo` changes `a` and looks at `b`, but here `t` is part of `ship.points` (11)
+# help: to look at it as it is before the call, copy it: `ship.points.copy()`
+# fix maybe: 21 (0) ".copy()"
+addTo(t, ship.points)
+# message at 1: window-cant-resize: `t` is a window into `ship.points`, so it can't change size (1)
+t.append(1)
+# message at 10: moved-out-of-list: `t` is a window into `ship.points`, so it can't be moved (1)
+# help: copy it: `t.copy()`
+# fix maybe: 11 (0) ".copy()"
+moved := t

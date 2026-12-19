@@ -1265,10 +1265,26 @@ std::expected<std::uint32_t, ErrorCause> BodyChecker::changeableLocal(const Oper
             target.kind == OperandKind::local ? windowChanging(target.id, target.span) : std::nullopt) {
         return changeableLocal(*list, false, changer);
     }
+    // What a call gave back changes as each argument it may lie in does.
+    if (const std::vector<Operand> given = changedByGiven(target); !given.empty()) {
+        for (Operand argument : given) {
+            argument.span = target.span;
+            if (const std::expected<std::uint32_t, ErrorCause> changed = changeableLocal(argument, false, changer);
+                !changed) {
+                return changed;
+            }
+        }
+        return target.id;
+    }
     // A part of a variable's tuple or struct changes as the variable does (the user's rule, docs/design/tuples.md).
     const bool isPart = target.placeLocal.has_value();
     const bool hasVariable = (target.kind == OperandKind::local || isPart) &&
                              !unnamedChoices.contains(target.placeLocal.value_or(target.id));
+    if (!hasVariable) {
+        if (const std::optional<diagnostics::Reported> told = reportNoWayBack(target)) {
+            return std::unexpected(*told);
+        }
+    }
     if (!hasVariable && !changer.empty()) {
         return std::unexpected(
             context.reportError(diagnostics::Kind::mutNeedsVariable, target.span,

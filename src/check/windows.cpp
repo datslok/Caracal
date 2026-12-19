@@ -164,12 +164,11 @@ std::optional<ErrorCause> BodyChecker::refuseWindowResized(const Operand& target
         return std::nullopt;
     }
     const std::string_view name = context.textOf(target.span);
-    return context.reportError(diagnostics::Kind::windowCantResize, target.span,
-                               window != nullptr
-                                   ? std::format("`{}` is a window into `{}`, so it can't change size", name,
-                                                 context.textOf(window->list.span))
-                                   : std::format("`{}` may be a window into `{}`, so it can't change size", name,
-                                                 context.textOf(picked->list.span)));
+    return context.reportError(
+        diagnostics::Kind::windowCantResize, target.span,
+        window != nullptr
+            ? std::format("`{}` is a window into {}, so it can't change size", name, describeWindowed(*window))
+            : std::format("`{}` may be a window into {}, so it can't change size", name, describeWindowed(*picked)));
 }
 
 // `u[1 .. 3] = [7, 8, 9]` and `part = [7, 8, 9]` overwrite the window's elements, the list keeping its size; one value
@@ -239,8 +238,8 @@ std::optional<BodyChecker::WindowWrite> BodyChecker::listWrite(const Operand& ta
     if (holdsRows && readsWindow) {
         const std::string_view rowsName = context.textOf(value.span);
         context.reportError(diagnostics::Kind::movedOutOfList, value.span,
-                            std::format("the elements of `{}` belong to `{}`, so they can't be moved out", rowsName,
-                                        context.textOf(windowLook(value)->list.span)),
+                            std::format("the elements of `{}` belong to {}, so they can't be moved out", rowsName,
+                                        describeWindowed(*windowLook(value))),
                             {copyInstead(std::format("copy them: `{}.copy()`", rowsName), value.span)});
         return std::nullopt;
     }
