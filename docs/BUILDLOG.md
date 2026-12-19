@@ -251,3 +251,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Found from another project: `f(xs, grow(xs))` with `f` a function value printed 0.0 from freed memory. `takeInputs` replaced the argument by a plain value, dropping `changedBy`; it now asks `refuseChangedUnread` first. Structs, windows and a changed element (the new value read) alike.
 - Right already: `mut` and `keep` inputs, rows apart by position, a function value as the changer.
 - Planted: three, all caught. Not in the every-use table, which has no calls through function values.
+
+### `build-speed` (Dec 19 2026)
+
+- Builds and tests timed ([numbers](research/PARALLEL_TESTS.md)); the user kept them as they are. A mistake at 9, function values outside the every-use table: the user chose no new rule.

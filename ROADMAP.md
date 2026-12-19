@@ -319,6 +319,7 @@ The top open step is the next one; a change of order is made here first (the use
 - [x] A tests.exe started by a test draws no bar on the window, `--no-bar`; an unknown option refused: `quiet-nested-runs`
 - [x] The random programs read `a[0]` only if `a` isn't empty, as `xs => xs.clear()` may empty it: `random-empty-read`
 - [x] The build shown in the test window, a bar as the tests' (the user's choice, Dec 17 2026; testing.md): `build-progress`
+- [x] Builds and tests timed part by part, kept as they are (the user's choice, Dec 19 2026): `build-speed`
 - [x] The whole suite side by side, 3 minutes to under 1 (the user's choice, Dec 15 2026; [PARALLEL_TESTS.md](docs/research/PARALLEL_TESTS.md))
     - [x] A test that looked for an ended program too soon waits for its end: `parallel-tests`
     - [x] `tests.exe` gives its tests to 8 helpers, slowest first; failures in file order; timing tests alone at the end
