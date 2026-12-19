@@ -1,0 +1,75 @@
+# A list or struct whose type nothing has said yet, given something with a mistake in it: the mistake alone is told, as
+# what was meant may have said the type (one mistake, one message).
+Stack[T] := struct
+    items: List[T] = []
+    push(mut self, x: T) := self.items.append(x)
+add(mut ys, x) := ys.append(x)
+pair(n) := (n, n)
+
+appended := []
+appended.append(missing)
+print(appended)
+read := []
+read.append(missing)
+y := read[0]
+inList := []
+inList.append([missing, 1.0])
+rows := []
+rows.append([])
+rows[0].append(missing)
+rows[0] = missing
+replaced := []
+replaced = missing
+written := []
+written = [missing]
+number := []
+number = 5
+several := []
+n := 0
+several, n = missing, 1
+unpacked := []
+unpacked, n = pair(missing)
+added := []
+add(added, missing)
+two := []
+two.append(1, 2)
+looped := []
+for x in missing do looped.append(x)
+branch := []
+if n == 0 then branch.append(missing)
+noValue := []
+noValue.append(print(1))
+s := Stack()
+s.push(missing)
+print(s)
+t := Stack()
+t.items.append(missing)
+v := Stack()
+v.items = missing
+early := Stack()
+early.push(missing)
+z := early.items[0]
+given(m) :=
+    xs := []
+    xs.append(m + missing)
+    return xs
+print(given(2))
+givenStack(m) :=
+    made := Stack()
+    made.push(m + missing)
+    return made
+print(givenStack(2))
+
+# A later use still says the type, and what disagrees with it is told.
+later := []
+later.append(missing)
+later.append(1.5)
+later.append(true)
+
+# Given nothing at all, they are told as ever, also beside another's mistake.
+never := []
+other := []
+other.append(missing)
+print(never)
+neverStack := Stack()
+print(never, missing)
