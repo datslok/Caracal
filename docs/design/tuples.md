@@ -23,6 +23,7 @@ Part of [Caracal's design](../DESIGN.md). Several values in one, `(low := 2.0, h
 - **Elements, fields and tuple parts among them, as built (Dec 14 2026, told to the user, not reviewed):** `xs[i], xs[j] = xs[j], xs[i]`, `r.low, r.high = r.high, r.low`, `ball.x, n = pair`. Elements that are or hold lists trade places too ([memory](memory.md)).
   - "Once a line" covers them: `xs[i], xs[i] = 1, 2` and `ball, ball.x = other, 5` are errors. Two positions found equal only as the program runs keep the last value, as two lines would: nothing breaks.
   - `xs, xs[0] = [3], 4`, `rows[i], rows[0][0] = [3], 4` and `ys, xs[0] = xs, 1` are errors, as the element would lie in a list freed or moved away on the same line.
+  - Windows among them (Dec 19 2026, told to the user, not reviewed): `u[1 ..], n = [7, 8], 5`, fills and named `mut` windows too. `u[0 .. 1], v[0 .. 1] = [7, 8], u[0 .. 1]` is an error asking for `.copy()`, also where the two only may meet, `u[i .. j]`.
   - A struct's checks run after the whole line, so `s.low, s.high = 7, 8` may pass through a low above the high.
   - `xs[0], q := 1, 2` is an error: `:=` only defines.
 - **Rule (the user's, Dec 19 2026): any number of places may trade on one line, two or N,** as long as the same places stand on both sides; lists inside a list and windows alike (not built yet: lists inside a list trade in pairs only, windows not at all):

@@ -64,6 +64,35 @@ print(u)
 )");
 }
 
+// What the window read lies in may be replaced, moved or traded later on the line, or have no name of its own.
+TEST(aWindowIsReadBeforeItsListGoes) {
+    CHECK_EQUAL(outputAtEveryLimit("windowBesideGoes", R"(v := [0, 0]
+xs := [1, 2, 3]
+v[0 .. 1], xs = xs[0 .. 1], [4]
+print(v, xs)
+ys := [5, 6, 7]
+v[0 .. 1], xs, ys = ys[1 .. 2], ys, xs
+print(v, xs, ys)
+v[0 .. 1], ys = xs[0 .. 1], xs
+print(v, ys)
+grid := [[1, 2], [3, 4], [5, 6]]
+v[0 .. 1], grid[0], grid[1] = grid[0][0 .. 1], grid[1], grid[0]
+print(v, grid)
+grid[0], grid[1], grid[2 .. 2] = grid[1], grid[0], [[0]]
+print(grid)
+made() := [7, 8, 9]
+v[0 .. 0], v[1 .. 1] = made()[0 .. 0], made()[2 .. 2]
+print(v)
+)"),
+                R"([1, 2] [4]
+[6, 7] [5, 6, 7] [4]
+[5, 6] [5, 6, 7]
+[1, 2] [[3, 4], [1, 2], [5, 6]]
+[[1, 2], [3, 4], [0]]
+[7, 9]
+)");
+}
+
 // Lists move in, those they overwrite freed; every program runs on a checked heap.
 TEST(aWindowOfRowsIsWrittenBesideOtherChanges) {
     CHECK_EQUAL(outputAtEveryLimit("windowBesideRows", R"(grid := [[1, 2], [3], [5, 6]]

@@ -90,6 +90,13 @@ private:
                 noteGiven(instruction);
                 continue;
             }
+            if (namesWindow(instruction)) {
+                if (const std::optional<std::uint32_t> list = variableOf(instruction.second)) {
+                    join(instruction.first, *list);
+                    isInside[instruction.first] = true;
+                }
+                continue;
+            }
             const bool isElement = instruction.op == Op::lookAtElement ||
                                    (instruction.op == Op::forStart &&
                                     function.locals[program::LocalId{.value = instruction.first}].isLook);
@@ -109,6 +116,11 @@ private:
                 isInside[picked->value] = true;
             }
         }
+    }
+
+    // A window's three numbers kept, which changes no element; its elements lie in its list.
+    bool namesWindow(const Instruction& instruction) const {
+        return instruction.op == Op::writeLocal && at(instruction.second).op == Op::listWindow;
     }
 
     // What a call gave back may be any argument its function gives back.
@@ -140,6 +152,9 @@ private:
 
     void noteChanges(std::uint32_t index) {
         const Instruction& instruction = at(index);
+        if (namesWindow(instruction)) {
+            return;
+        }
         if (instruction.op == Op::takePlace) {
             noteChange(instruction.first, path(instruction.second), index, false);
         } else if (instruction.op == Op::writeLocal || instruction.op == Op::takeLocal) {
@@ -147,7 +162,8 @@ private:
             noteChange(instruction.first, {}, index, false);
         } else if (instruction.op == Op::writePlace) {
             noteChange(instruction.first, path(instruction.third), index, false);
-        } else if (instruction.op == Op::setListElement) {
+        } else if (instruction.op == Op::setListElement || instruction.op == Op::writeWindow ||
+                   instruction.op == Op::fillWindow) {
             if (const std::optional<std::uint32_t> list = variableOf(instruction.first)) {
                 noteChange(*list, {}, index, false);
             }
@@ -175,7 +191,7 @@ private:
     // The storage of the variable a list was read from, itself or as one inside it, `grid[1][0]` or `ship.points`: a
     // change anywhere in what the variable holds counts as one of it all.
     std::optional<std::uint32_t> variableOf(std::uint32_t list) const {
-        while (at(list).op == Op::listElement || at(list).op == Op::tuplePart) {
+        while (at(list).op == Op::listElement || at(list).op == Op::tuplePart || at(list).op == Op::listWindow) {
             list = at(list).first;
         }
         const bool isRead = at(list).op == Op::readLocal || at(list).op == Op::readPlace;

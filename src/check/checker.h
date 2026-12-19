@@ -1114,6 +1114,14 @@ public:
     // Ends a checker with no body of its own, as the script's consts': nothing of it stays in the program.
     void finishConsts();
 
+    // A window's new elements, worked out but not yet written: a list, or one value filling it; and where the rows it
+    // overwrites lie, none if it holds numbers (windows.cpp).
+    struct WindowWrite {
+        program::InstructionId value;
+        bool fills;
+        std::vector<ListPlace> rows = {};
+    };
+
 private:
     enum class FrameKind : std::uint8_t { ifChain, whileLoop, forLoop };
     struct Frame {
@@ -1168,6 +1176,8 @@ private:
         std::optional<std::size_t> swap = std::nullopt;
         // Once written, where in an element the part changed lies.
         std::optional<Place> writtenPart = std::nullopt;
+        // What a window is written with; `element`, `place` and `value` then say nothing (window_changes.cpp).
+        std::optional<WindowWrite> window = std::nullopt;
     };
 
     // Where a choice's three parts begin, and how far the walk is through one (choices.cpp).
@@ -1516,13 +1526,15 @@ private:
     bool mayResizeAround(const Operand& changed, const Operand& list);
     std::vector<const GivenLook*> windowsOf(const Operand& value);
     const GivenLook* pickedWindow(const Operand& value);
-    void writeIntoPickedWindow(std::uint32_t node, const Operand& target, Operand value);
+    bool refuseMixedPick(const Operand& target, const Operand& value);
     std::optional<Operand> windowChanging(std::uint32_t local, base::Span span);
     bool nameChangingWindow(const Operand& binding, const Operand& value, base::Position mutAt);
     std::optional<ErrorCause> refuseWindowResized(const Operand& target);
     void writeIntoWindow(std::uint32_t node, const Operand& target, Operand value);
-    void writeListIntoWindow(const Operand& target, Operand value, base::Position at);
-    void fillWindow(const Operand& target, const Operand& value);
+    std::optional<WindowWrite> windowWrite(const Operand& target, Operand value);
+    std::optional<WindowWrite> listWrite(const Operand& target, Operand value);
+    std::optional<WindowWrite> fillWrite(const Operand& target, const Operand& value);
+    void writeWindow(const Operand& target, const WindowWrite& write, base::Position at);
     bool refuseWrongLength(const Operand& target, const Operand& value);
     std::optional<std::int64_t> writtenLength(const Operand& value);
     std::optional<std::int64_t> windowLength(const GivenLook& window);
@@ -2012,9 +2024,15 @@ private:
     void changePlace(const Operand& target, bool namesConst, const Operand& value, const std::string& written,
                      std::vector<Change>& changes, std::optional<std::size_t> swap);
     bool changedAlready(const Operand& target, const std::vector<Change>& changes);
+    // window_changes.cpp: a window among them.
+    void changeWindow(const Operand& target, const Operand& value, std::vector<Change>& changes);
+    bool refuseOverwrittenRead(const Operand& value, const std::vector<Change>& changes);
+    MeetingTold placesMeeting(const Operand& one, const Operand& other);
+    bool refuseBesideWindow(const Change& earlier, const Operand& target);
     bool holdsInside(const ListPlace& outer, const ListPlace& inner);
     bool movedOnLine(const std::vector<Change>& changes);
-    void writeChange(Change& change, std::vector<Change>& changes);
+    const FlowEvent* movedSinceLineStart(const ListPlace& place);
+    void writeChange(Change& change, std::vector<Change>& changes, base::Position at);
     void checkChange(const Change& change);
     // swaps.cpp: `grid[i], grid[j] = grid[j], grid[i]` of lists.
     std::vector<std::optional<std::size_t>> findSwaps(const UnpackedLine& line);

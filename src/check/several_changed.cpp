@@ -32,15 +32,15 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
         return;
     }
     for (Change& change : changes) {
-        writeChange(change, changes);
+        writeChange(change, changes, context.nodeSpan(node).start);
     }
     for (const Change& change : changes) {
         checkChange(change);
     }
 }
 
-// A swap is written at the first of its two places.
-void BodyChecker::writeChange(Change& change, std::vector<Change>& changes) {
+// A swap is written at the first of its two places; `at` is the line's `=`.
+void BodyChecker::writeChange(Change& change, std::vector<Change>& changes, base::Position at) {
     const base::Span span = change.target.span;
     if (change.swap) {
         const auto pair = std::ranges::find(changes, change.swap, &Change::swap);
@@ -50,6 +50,10 @@ void BodyChecker::writeChange(Change& change, std::vector<Change>& changes) {
         if (&*pair == &change && other != changes.end()) {
             swapPlaces(change, *other);
         }
+        return;
+    }
+    if (change.window) {
+        writeWindow(change.target, *change.window, at);
         return;
     }
     if (change.element) {
@@ -70,7 +74,9 @@ void BodyChecker::writeChange(Change& change, std::vector<Change>& changes) {
 
 // The structs a changed place lies in are checked, every change of the line done.
 void BodyChecker::checkChange(const Change& change) {
-    if (change.element) {
+    if (change.window) {
+        checkHolder(change.target, change.target.span);
+    } else if (change.element) {
         checkElement(change.target, *change.element, change.writtenPart);
     } else {
         checkChanged(change.place.local, change.place.path, false, change.target.span);
@@ -139,8 +145,7 @@ void BodyChecker::changePlace(const Operand& named, bool namesConst, const Opera
         return;
     }
     if (windowLook(named) || pickedWindow(named)) {
-        const std::string message = "writing into a window beside other changes on one line isn't built yet";
-        context.report(diagnostics::Kind::notBuiltYet, named.span, message + "; give it a line of its own");
+        changeWindow(named, value, changes);
         return;
     }
     Operand target = named;
@@ -213,6 +218,12 @@ void BodyChecker::changePlace(const Operand& named, bool namesConst, const Opera
 bool BodyChecker::changedAlready(const Operand& target, const std::vector<Change>& changes) {
     const std::string_view name = context.textOf(target.span);
     for (const Change& earlier : changes) {
+        if (!windowsOf(earlier.target).empty() || !windowsOf(target).empty()) {
+            if (refuseBesideWindow(earlier, target)) {
+                return true;
+            }
+            continue;
+        }
         if (meeting(earlier.target, target) == Meeting::always) {
             const bool same = context.textOf(earlier.target.span) == name;
             context.report(diagnostics::Kind::changedTwice, target.span,
@@ -248,17 +259,11 @@ bool BodyChecker::holdsInside(const ListPlace& outer, const ListPlace& inner) {
 bool BodyChecker::movedOnLine(const std::vector<Change>& changes) {
     for (const Change& change : changes) {
         // A variable's own list may go as the line gives it another.
-        if (change.givesList && !change.element && !change.swap) {
+        if (change.givesList && !change.element && !change.swap && !change.window) {
             continue;
         }
         const ListPlace place = placeOfList(change.target).value();
-        const auto moved =
-            std::find_if(flowEvents.begin() + static_cast<std::ptrdiff_t>(std::min(lineEvents, flowEvents.size())),
-                         flowEvents.end(), [&](const FlowEvent& event) {
-                             return event.kind == FlowEvent::Kind::changes && event.by == FlowEvent::By::moved &&
-                                    mayHold(placeOfPart({.local = event.item, .path = event.path}), place);
-                         });
-        if (moved != flowEvents.end()) {
+        if (const FlowEvent* moved = movedSinceLineStart(place)) {
             const std::string_view list = context.textOf(moved->span);
             context.report(diagnostics::Kind::usedAfterMove, change.target.span,
                            std::format("`{}` is moved on this line, so `{}` can't change on it too", list,
@@ -268,6 +273,17 @@ bool BodyChecker::movedOnLine(const std::vector<Change>& changes) {
         }
     }
     return false;
+}
+
+// Where the line moved away the list a place lies in, if it did.
+const FlowEvent* BodyChecker::movedSinceLineStart(const ListPlace& place) {
+    const std::size_t start = std::min(lineEvents, flowEvents.size());
+    const auto moved = std::find_if(
+        flowEvents.begin() + static_cast<std::ptrdiff_t>(start), flowEvents.end(), [&](const FlowEvent& event) {
+            return event.kind == FlowEvent::Kind::changes && event.by == FlowEvent::By::moved &&
+                   mayHold(placeOfPart({.local = event.item, .path = event.path}), place);
+        });
+    return moved == flowEvents.end() ? nullptr : &*moved;
 }
 
 } // namespace check

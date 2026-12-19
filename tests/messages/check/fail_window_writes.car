@@ -23,13 +23,10 @@ print(part)
 # message at 13: mismatched-types: `u[0 .. 1]` is a List[i64], but this is a list of decimals (10)
 u[0 .. 1] = [1.5, 2.5]
 n := 0
-# message at 1: not-built-yet: writing into a window beside other changes on one line isn't built yet; give it a line of its own (7)
 u[1 ..], n = [7, 8, 9, 10, 11], 5
 whole := mut u[..]
-# message at 1: not-built-yet: writing into a window beside other changes on one line isn't built yet; give it a line of its own (5)
 whole, n = [1, 2, 3, 4, 5, 6], 5
 pair() := ([1, 2], 3)
-# message at 1: not-built-yet: writing into a window beside other changes on one line isn't built yet; give it a line of its own (7)
 u[.. 1], n = pair()
 print(u, n)
 grid := [[1, 2], [3, 4], [5, 6]]
