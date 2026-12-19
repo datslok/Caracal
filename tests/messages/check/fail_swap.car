@@ -46,6 +46,8 @@ words := [0.5]
 # message at 18: mismatched-types: `rows[0]` is a List[i64], but this is a List[f64] (5)
 # message at 25: mismatched-types: `words` is a List[f64], but this is a List[i64] (7)
 rows[0], words = words, rows[0]
+# message at 32: mismatched-types: `other` is a List[i64], but this is a List[f64] (5)
+# message at 39: mismatched-types: `words` is a List[f64], but this is a List[i64] (7)
 rows[0], other, words = other, words, rows[0]
 # message at 19: changed-twice: `rows[0]` changes twice on this line (7)
 rows[0], rows[1], rows[0] = rows[1], rows[0], rows[0]
@@ -70,20 +72,20 @@ kept := [[8]]
 kept, whole[0], other = whole, other, whole[0]
 # A list looped over stays.
 for x in rows[0] do
-    # message at 5: looked-into: a list inside `rows` can't be replaced while the loop on line 30 runs over one (7)
+    # message at 5: looked-into: a list inside `rows` can't be replaced while the loop on line 33 runs over one (7)
     # help: keep the new list in a variable of its own, and replace it after the loop
-    # message at 14: looked-into: a list inside `rows` can't be replaced while the loop on line 30 runs over one (7)
+    # message at 14: looked-into: a list inside `rows` can't be replaced while the loop on line 33 runs over one (7)
     # help: keep the new list in a variable of its own, and replace it after the loop
     rows[0], rows[1] = rows[1], rows[0]
 for x in other do
-    # message at 14: looked-into: `other` can't be replaced while the loop on line 32 runs over it (5)
+    # message at 14: looked-into: `other` can't be replaced while the loop on line 35 runs over it (5)
     # help: keep the new list in a variable of its own, and replace it after the loop
     rows[0], other = other, rows[0]
 # What can't change can't be traded.
 only := rows[0]
 # message at 1: look-cant-change: `only` can't change here: it only looks at `rows[0]` (4)
 # help: to change `rows[0]` itself, write `only := mut rows[0]`
-# fix maybe: 35:9 (0) "mut "
+# fix maybe: 38:9 (0) "mut "
 # help: for a list of your own, copy it: `only := rows[0].copy()`
 only, rows[1] = rows[1], only
 print(only)

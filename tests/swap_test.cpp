@@ -299,7 +299,7 @@ empty := []
 other := []
 empty, other, grid[0] = other, grid[0], empty
 print(grid, empty, other)
-turned(mut a: List[i64], mut b: List[i64], mut c: List[i64])
+turned(mut a: List[i64], mut b: List[i64], mut c: List[i64]) :=
     a, b, c = b, c, a
 mine, yours, theirs := [1], [2, 2], [3, 3, 3]
 turned(mine, yours, theirs)

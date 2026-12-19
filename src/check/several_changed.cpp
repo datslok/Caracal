@@ -23,9 +23,10 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
             changeInto(line.targets, *whole, value.type, std::string(context.textOf(value.span)), changes);
         }
     } else if (sameCount(line)) {
-        const std::vector<std::optional<std::size_t>> swaps = findSwaps(line);
+        const std::vector<std::optional<Trading>> trades = findTrades(line);
+        settleTrades(line, trades);
         for (std::size_t index = 0; index < line.targets.size(); ++index) {
-            changeTo(line.targets[index], line.values[index], "", changes, swaps[index]);
+            changeTo(line.targets[index], line.values[index], "", changes, trades[index]);
         }
     }
     if (movedOnLine(changes)) {
@@ -39,16 +40,12 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
     }
 }
 
-// A swap is written at the first of its two places; `at` is the line's `=`.
+// The places that trade are all written at the first of them; `at` is the line's `=`.
 void BodyChecker::writeChange(Change& change, std::vector<Change>& changes, base::Position at) {
     const base::Span span = change.target.span;
-    if (change.swap) {
-        const auto pair = std::ranges::find(changes, change.swap, &Change::swap);
-        const auto other = std::find_if(std::next(pair), changes.end(),
-                                        [&](const Change& later) { return later.swap == change.swap; });
-        // Without the other, a mistake told.
-        if (&*pair == &change && other != changes.end()) {
-            swapPlaces(change, *other);
+    if (change.trade) {
+        if (&*std::ranges::find_if(changes, [](const Change& each) { return each.trade.has_value(); }) == &change) {
+            tradePlaces(changes);
         }
         return;
     }
@@ -104,7 +101,7 @@ void BodyChecker::changeInto(const std::vector<std::uint32_t>& targets, program:
 // One target takes its value: `written` is the tuple part it comes from, `pair[1]`, or empty for a value written
 // on the line.
 void BodyChecker::changeTo(std::uint32_t target, const Operand& value, const std::string& written,
-                           std::vector<Change>& changes, std::optional<std::size_t> swap) {
+                           std::vector<Change>& changes, std::optional<Trading> trade) {
     const parse::NodeKind kind = context.node(target).kind;
     if (kind == parse::NodeKind::ignoredPart) {
         return;
@@ -112,11 +109,11 @@ void BodyChecker::changeTo(std::uint32_t target, const Operand& value, const std
     if (kind == parse::NodeKind::targetName) {
         const base::NameId name = context.nameAt(target);
         const bool namesConst = context.scopes.find(name).kind == BindingKind::constant;
-        changePlace(resolve(name, context.nodeSpan(target)), namesConst, value, written, changes, swap);
+        changePlace(resolve(name, context.nodeSpan(target)), namesConst, value, written, changes, trade);
         return;
     }
     if (kind == parse::NodeKind::targetPlace) {
-        changePlace(targetPlaces.at(target), false, value, written, changes, swap);
+        changePlace(targetPlaces.at(target), false, value, written, changes, trade);
         return;
     }
     if (value.kind == OperandKind::error || !isValue(value)) {
@@ -140,7 +137,7 @@ void BodyChecker::changeTo(std::uint32_t target, const Operand& value, const std
 
 // A variable's, element's or part's new value, checked as `x = value` is, its type the place's.
 void BodyChecker::changePlace(const Operand& named, bool namesConst, const Operand& value, const std::string& written,
-                              std::vector<Change>& changes, std::optional<std::size_t> swap) {
+                              std::vector<Change>& changes, std::optional<Trading> trade) {
     if (named.kind == OperandKind::error) {
         return;
     }
@@ -156,10 +153,10 @@ void BodyChecker::changePlace(const Operand& named, bool namesConst, const Opera
         return;
     }
     const Place place = {.local = *local, .path = target.placePath};
-    if (swap) {
-        if (maySwap(target, value)) {
+    if (trade) {
+        if (mayTrade(target, value)) {
             changes.push_back(
-                {.target = target, .element = element, .place = place, .value = {}, .givesList = true, .swap = swap});
+                {.target = target, .element = element, .place = place, .value = {}, .givesList = true, .trade = trade});
         }
         return;
     }
@@ -259,7 +256,7 @@ bool BodyChecker::holdsInside(const ListPlace& outer, const ListPlace& inner) {
 bool BodyChecker::movedOnLine(const std::vector<Change>& changes) {
     for (const Change& change : changes) {
         // A variable's own list may go as the line gives it another.
-        if (change.givesList && !change.element && !change.swap && !change.window) {
+        if (change.givesList && !change.element && !change.trade && !change.window) {
             continue;
         }
         const ListPlace place = placeOfList(change.target).value();

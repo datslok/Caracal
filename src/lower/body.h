@@ -143,7 +143,8 @@ private:
     llvm::BasicBlock* startFailure(llvm::Value* failed);
     void checkApart(const program::Instruction& instruction);
     void checkWindowsApart(const program::Instruction& instruction);
-    void swapPlaces(const program::Instruction& instruction);
+    void tradePlaces(const program::Trade& trade);
+    void stopWhereTradeMeets(const program::Trade& trade);
 
     void startIf(llvm::Value* condition);
     void startElse();

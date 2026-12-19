@@ -65,10 +65,10 @@ Every value has exactly one owner, and it's freed when its owner goes away. You 
 - **Rule (the user's, Dec 11 2026): `ps[i], ps[j] = ps[j], ps[i]` swaps anything.** On big elements it is one exchange of their contents: nothing copied, no hole left, `i == j` does nothing. A line that only looks like a swap, `ps[i], ps[j] = ps[j], other`, moves out of the list and stays an error.
 
   **Why:** it is Python's line, and `a, b = b, a` already swaps variables, so it means the same for big and small elements. A `swap(mut ps[i], mut ps[j])` function (Swift's `swapAt`) would make the line fail only when elements happen to be big, and would need an exception to the overlap rule for `i == j`.
-- **The swap as built (Dec 14 2026, told to the user, not reviewed):** two elements, fields, looks (`mut`) or variables, in any mix, also beside other changes: `a[i], a[j], b[i], b[j] = a[j], a[i], b[j], b[i]`.
-  - Both sides must name the same two places as written: `rows[j + 1]` and `rows[last]` do, `rows[f()]` doesn't, as `f` might give another number.
-  - Rotating three (to be allowed, [tuples](tuples.md)), or `grid[0], grid[1] = grid[1], other`, is "`grid[1]` belongs to the list it is in, so it can't be moved out". `grid[0], n = row, 5` gives the row a new list, the old one freed.
-  - A trade counts as replacing both: refused in a loop over either, and while a look into either is used later.
+- **The swap as built (Dec 14 2026, told to the user, not reviewed):** elements, fields, looks (`mut`) or variables, two or more ([tuples](tuples.md)), in any mix, also beside other changes: `a[i], a[j], b[i], b[j] = a[j], a[i], b[j], b[i]`.
+  - Both sides must name the same places as written: `rows[j + 1]` and `rows[last]` do, `rows[f()]` doesn't, as `f` might give another number.
+  - `grid[0], grid[1] = grid[1], other` is "`grid[1]` belongs to the list it is in, so it can't be moved out". `grid[0], n = row, 5` gives the row a new list, the old one freed.
+  - A trade counts as replacing each: refused in a loop over one, and while a look into one is used later.
 - **As built (Dec 12 2026, told to the user, not reviewed):**
   - The path rule's message (`looked-into`): "`b` still looks into `balls`, so `balls` can't change size here; `b` is used on line 11", with the help "do this after the last use of `b`"; in a loop, "used again on line 24, in the loop's next round". For a field: "so `ball` can't be replaced here". A position's element may still be replaced, `balls[0] = other`, as its numbers change in place.
   - The lost change (`lost-change`, a warning, once a copy): "`b` is a copy, so this change is lost: `b` is never read after it", with the fix `b := mut balls[i]` where that could change. Reading it only to change it again, `total += n`, is no read. A `mut` call that gives something back, `counted.next()`, is never warned about: its change was of use.

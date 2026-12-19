@@ -1162,6 +1162,11 @@ private:
         std::vector<Operand> values;
         bool bare = false;
     };
+    // Two of a line's targets, counted from 0: one, and the one whose old contents it takes.
+    struct Trading {
+        std::uint32_t target;
+        std::uint32_t takes;
+    };
     // What an `=` of several changes and its new value, written once every value is worked out.
     struct Change {
         Operand target;
@@ -1172,8 +1177,8 @@ private:
         // Its new value is a list or holds some, and the variable that was moved out of, if any.
         bool givesList = false;
         std::optional<std::uint32_t> movedFrom = std::nullopt;
-        // Trades what it holds with the one other change of the same number, `value` then empty (swaps.cpp).
-        std::optional<std::size_t> swap = std::nullopt;
+        // Takes what another of the line's targets holds, `value` then empty (swaps.cpp).
+        std::optional<Trading> trade = std::nullopt;
         // Once written, where in an element the part changed lies.
         std::optional<Place> writtenPart = std::nullopt;
         // What a window is written with; `element`, `place` and `value` then say nothing (window_changes.cpp).
@@ -2020,9 +2025,9 @@ private:
     void changeInto(const std::vector<std::uint32_t>& targets, program::InstructionId whole, program::Type type,
                     const std::string& written, std::vector<Change>& changes);
     void changeTo(std::uint32_t target, const Operand& value, const std::string& written, std::vector<Change>& changes,
-                  std::optional<std::size_t> swap = std::nullopt);
+                  std::optional<Trading> trade = std::nullopt);
     void changePlace(const Operand& target, bool namesConst, const Operand& value, const std::string& written,
-                     std::vector<Change>& changes, std::optional<std::size_t> swap);
+                     std::vector<Change>& changes, std::optional<Trading> trade);
     bool changedAlready(const Operand& target, const std::vector<Change>& changes);
     // window_changes.cpp: a window among them.
     void changeWindow(const Operand& target, const Operand& value, std::vector<Change>& changes);
@@ -2034,13 +2039,16 @@ private:
     const FlowEvent* movedSinceLineStart(const ListPlace& place);
     void writeChange(Change& change, std::vector<Change>& changes, base::Position at);
     void checkChange(const Change& change);
-    // swaps.cpp: `grid[i], grid[j] = grid[j], grid[i]` of lists.
-    std::vector<std::optional<std::size_t>> findSwaps(const UnpackedLine& line);
+    // swaps.cpp: `grid[i], grid[j] = grid[j], grid[i]` of lists, two places or more.
+    std::vector<std::optional<Trading>> findTrades(const UnpackedLine& line);
+    void settleTrades(const UnpackedLine& line, const std::vector<std::optional<Trading>>& trades);
     bool namesSamePlace(std::uint32_t target, const Operand& value);
     bool leavesItsPlace(const Operand& list);
-    bool maySwap(Operand& target, Operand value);
-    std::optional<ErrorCause> settleForSwap(Operand& side, std::optional<program::Type> wanted);
-    void swapPlaces(Change& one, Change& other);
+    bool mayTrade(Operand& target, Operand value);
+    std::optional<ErrorCause> settleForTrade(Operand& side);
+    void tradePlaces(std::vector<Change>& changes);
+    std::vector<program::Trade::Stop> tradeStops(const std::vector<Change*>& trading,
+                                                 const std::vector<std::uint32_t>& takes);
     std::string_view targetsWord(const std::vector<std::uint32_t>& targets) const;
     std::vector<std::uint32_t> subtreeRoots(std::uint32_t first, std::uint32_t end) const;
     base::Span spanOfTargets(const std::vector<std::uint32_t>& targets) const;

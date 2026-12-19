@@ -734,10 +734,11 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Tests: lists, fills, `mut` windows, picked ones, tuple parts, large structs, freed lists, meetings
                 - [x] The checker's changes hold window writes; lowering's large values see them; the every-use table
             - [x] every_use_test: large structs of numbers in a list (the user's fix at 10): `every-use-number-structs`
-            - [ ] Lists inside a list trade in a circle, `grid[0], grid[1], grid[2] = grid[1], grid[2], grid[0]`
+            - [x] Lists inside a list trade in a circle, `grid[0], grid[1], grid[2] = grid[1], grid[2], grid[0]`
                 - [x] Decided: `i == k` found while running stops, where numbers would differ (tuples.md): `decide-trade-meeting`
                 - [x] Tests: rows, variables, looks, parameters, structs and fields; two places found to be one
-                - [ ] The checker finds which place each takes; lowering reads all, then writes all; the stop: `trade-in-circle`
+                - [x] The checker finds which place each takes; lowering reads all, then writes all; the stop: `trade-in-circle`
+            - [ ] Decide: a list given where a trade lands, `grid[k], grid[i], grid[j] = [5], grid[j], grid[i]`, `k == i`
             - [ ] Windows trade, two or N, one loop; timed against the same by hand, not slower
         - [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`
             - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)

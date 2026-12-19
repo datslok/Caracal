@@ -54,6 +54,22 @@ struct ApartCheck {
     std::string after = {};
 };
 
+// What an Op::tradePlaces exchanges, each place an addressOf, in the line's order.
+struct Trade {
+    std::vector<InstructionId> places;
+    // For each place, the number of the one whose old contents it gets.
+    std::vector<std::uint32_t> takes;
+    // Two places each keeping what the line gives it, as no later one is the same place, yet taking from one place:
+    // its contents would be wanted twice, so the program stops, saying `said`.
+    struct Stop {
+        std::uint32_t first;
+        std::uint32_t second;
+        std::string said;
+        base::Position at;
+    };
+    std::vector<Stop> stops = {};
+};
+
 // The built-in maths functions an Op::maths computes (docs/design/maths.md).
 enum class MathsFunction : std::uint8_t {
     // Exact by IEEE; nan for a negative.
@@ -104,7 +120,7 @@ enum class Op : std::uint8_t {
     // lying there before are freed.
     writePlace,
     // Where a local or a part of it is, as readPlace names it, for a `mut` parameter: only ever a call's argument, what
-    // checkApart compares, the list a part given to the call lies in too, and what swapPlaces exchanges. The
+    // checkApart compares, the list a part given to the call lies in too, and what tradePlaces exchanges. The
     // instruction's type is what lies there.
     addressOf,
     // Stops the program at `at` if the two places `first` and `second`, each an addressOf made for one call, are the
@@ -115,9 +131,9 @@ enum class Op : std::uint8_t {
     // where their elements lie, so an empty one meets none. Beside a window, one may be an addressOf one of its
     // elements' type, a place it may hold. `third` is the message in Program::apartChecks.
     checkWindowsApart,
-    // The places `first` and `second`, each an addressOf of one type, exchange what they hold: no list is copied or
-    // freed, and one place named twice stays as it is. Gives nothing.
-    swapPlaces,
+    // The places of Program::trades' `first` exchange what they hold, all read before any is written: no list is copied
+    // or freed. Gives nothing.
+    tradePlaces,
     // Arithmetic on two values of the instruction's type, `first` and `second`. On whole numbers, a result that doesn't
     // fit and a whole zero divisor stop the program, at `at` (docs/design/numbers.md).
     add,
@@ -365,6 +381,7 @@ struct Program {
     // Each struct check's condition as written, `low <= high`, which a failed one shows.
     std::vector<std::string> checkTexts;
     std::vector<ApartCheck> apartChecks;
+    std::vector<Trade> trades;
     // The script's own lines, run top to bottom when the program starts: a function with no parameters.
     FunctionId script;
 };
