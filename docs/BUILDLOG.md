@@ -176,3 +176,7 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - An older bug, in `main` since `windows-to-functions`: `add(ps[1], change(part))`, `ps` holding large structs, gave the changed numbers, as `large_values.cpp` didn't know windows; fixed.
 - Two windows trading still get the `.copy()` error; the random programs don't write windows yet (ROADMAP.md).
 - Planted bugs caught: 6 of 6.
+
+### `decide-trade-meeting` (Dec 19 2026)
+
+- Trading in a circle with two places found to be one while running, `i == k`: numbers give `[10, 10]`, a chain of swaps `[10, 20]`. The user brought the case, and chose to stop the program there.
