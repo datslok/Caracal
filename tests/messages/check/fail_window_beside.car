@@ -35,7 +35,7 @@ part := u[1 .. 2]
 part, n = [7, 8], 5
 print(part)
 whole := mut u[0 .. 1]
-# message at 15: moved-out-of-list: `whole` may be `u`, so it can't be moved (5)
+# message at 15: moved-out-of-list: `whole` is a window into `u`, so it can't be moved (5)
 # help: copy it: `whole.copy()`
 # fix maybe: 20 (0) ".copy()"
 whole, v = v, whole

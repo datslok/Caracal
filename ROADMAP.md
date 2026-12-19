@@ -765,7 +765,7 @@ The top open step is the next one; a change of order is made here first (the use
         - [ ] Windows given back: `middle(u)[0] = 99`, `-> mut List[i64]`
             - [x] Decided: `u` may be used beside `m := mut middle(u)`, as beside `u[1 .. 3]` (returned-lists.md)
             - [ ] Windows, no type written: in place, named with `mut`, looped, given on: `windows-given-back`
-                - [ ] Tests: each form, picked, nested calls, rows, structs' checks, overlaps; only looks told why
+                - [x] Tests: each form, picked, nested calls, rows, structs' checks, overlaps; only looks told why
                 - [ ] The checker: a window given back is one over what the call gave, changing its arguments
             - [ ] Rows, structs and numbers: `row(grid, 1)[0] = 99`, `pick(fleet, 1).fuel = 9`, `cell(u, 1) = 99`
             - [ ] Written `-> mut List[i64]`, on functions and methods, then in function types and interfaces

@@ -33,7 +33,7 @@ u[0 .. 1], v[0 .. 1], u[2 .. 3] = u[2 .. 3], u[2 .. 3], u[0 .. 1]
 # fix maybe: 66 (0) ".copy()"
 u[0 .. 1], u[2 .. 3], v[0 .. 1] = u[2 .. 3], u[0 .. 1], u[0 .. 1]
 # A window beside a whole list.
-# message at 16: moved-out-of-list: `u[0 .. 1]` may be `u`, so it can't be moved (9)
+# message at 16: moved-out-of-list: `u[0 .. 1]` is a window into `u`, so it can't be moved (9)
 # help: copy it: `u[0 .. 1].copy()`
 # fix maybe: 25 (0) ".copy()"
 v, u[0 .. 1] = u[0 .. 1], v
