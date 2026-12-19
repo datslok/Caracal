@@ -32,6 +32,7 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
     if (movedOnLine(changes)) {
         return;
     }
+    stopWhereGivenMeetsTrade(changes);
     for (Change& change : changes) {
         writeChange(change, changes, context.nodeSpan(node).start);
     }

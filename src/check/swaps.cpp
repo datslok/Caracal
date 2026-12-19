@@ -182,19 +182,43 @@ std::vector<program::Trade::Stop> BodyChecker::tradeStops(const std::vector<Chan
                 meeting(one, other) == Meeting::never) {
                 continue;
             }
-            const auto isWholeElement = [&](const Operand& place) {
-                const std::optional<ElementPlace> element = elementPlace(place);
-                return element && element->path.empty();
-            };
-            stops.push_back({.first = first,
-                             .second = second,
-                             .said = std::format("`{}` and `{}` are the same {}", context.textOf(one.span),
-                                                 context.textOf(other.span),
-                                                 isWholeElement(one) && isWholeElement(other) ? "element" : "place"),
-                             .at = other.span.start});
+            stops.push_back(
+                {.first = first, .second = second, .said = saySamePlace(one, other), .at = other.span.start});
         }
     }
     return stops;
+}
+
+std::string BodyChecker::saySamePlace(const Operand& one, const Operand& other) {
+    const auto isWholeElement = [&](const Operand& place) {
+        const std::optional<ElementPlace> element = elementPlace(place);
+        return element && element->path.empty();
+    };
+    return std::format("`{}` and `{}` are the same {}", context.textOf(one.span), context.textOf(other.span),
+                       isWholeElement(one) && isWholeElement(other) ? "element" : "place");
+}
+
+// Stops the program where a new list is given to a place a trade writes later on the line: numbers would keep the
+// trade's, but the trade would pass the new one on (the user's rule, docs/design/tuples.md). Before anything changes.
+void BodyChecker::stopWhereGivenMeetsTrade(const std::vector<Change>& changes) {
+    for (std::size_t later = 0; later < changes.size(); ++later) {
+        for (std::size_t earlier = 0; earlier < later && changes[later].trade; ++earlier) {
+            const Change& given = changes[earlier];
+            const Operand& traded = changes[later].target;
+            if (given.trade || !given.givesList || given.window || given.target.type != traded.type ||
+                meeting(given.target, traded) == Meeting::never) {
+                continue;
+            }
+            context.program.apartChecks.push_back({.before = saySamePlace(given.target, traded)});
+            const program::InstructionId one = addressOf(lookedAt(given.target));
+            const program::InstructionId other = addressOf(lookedAt(traded));
+            emit({.op = Op::checkApart,
+                  .first = one.value,
+                  .second = other.value,
+                  .third = static_cast<std::uint32_t>(context.program.apartChecks.size() - 1),
+                  .at = traded.span.start});
+        }
+    }
 }
 
 } // namespace check

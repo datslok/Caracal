@@ -372,6 +372,55 @@ for row in mut grid do
     CHECK(run.errors.starts_with(runtimeError("`row` and `grid[2]` are the same place", 3, 19)));
 }
 
+// A new list written where a trade lands later on the line would be lost for numbers, and outlive the trade for lists
+// (the user's rule, docs/design/tuples.md); one written after the trade stays for both.
+TEST(aNewListMeetingALaterTradeStops) {
+    const std::string start = "grid := [[1], [2], [3]]\ni, j, k := 0, 1, 0\n";
+    const ProgramRun before = buildAndRun("givenBefore", start + R"(grid[k], grid[i], grid[j] = [5], grid[j], grid[i]
+print(grid)
+)");
+    CHECK_EQUAL(before.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(before.output, "");
+    CHECK(before.errors.starts_with(runtimeError("`grid[k]` and `grid[i]` are the same element", 3, 10)));
+    const ProgramRun between = buildAndRun("givenBetween", start + R"(grid[i], grid[k], grid[j] = grid[j], [5], grid[i]
+print(grid)
+k = 1
+grid[i], grid[k], grid[j] = grid[j], [6], grid[i]
+print(grid)
+)");
+    CHECK_EQUAL(between.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(between.output, "[[5], [1], [3]]\n");
+    CHECK(between.errors.starts_with(runtimeError("`grid[k]` and `grid[j]` are the same element", 6, 19)));
+    const ProgramRun fine = buildAndRun("givenAfter", start + R"(grid[i], grid[j], grid[k] = grid[j], grid[i], [5]
+print(grid)
+k = 2
+grid[k], grid[i], grid[j] = [6], grid[j], grid[i]
+print(grid)
+)");
+    CHECK_EQUAL(fine.errors, "");
+    CHECK_EQUAL(fine.output, "[[5], [1], [3]]\n[[1], [5], [6]]\n");
+}
+
+TEST(aNewStructOrFieldMeetingALaterTradeStops) {
+    const std::string start = R"(Ship := struct
+    id: i64
+    points: List[i64]
+ships := [Ship(1, [1]), Ship(2, [2])]
+i, j, k := 0, 1, 1
+)";
+    const ProgramRun whole =
+        buildAndRun("givenStruct", start + R"(ships[k], ships[i], ships[j] = Ship(3, [3]), ships[j], ships[i]
+)");
+    CHECK_EQUAL(whole.exitCode, runtimeErrorExitCode);
+    CHECK(whole.errors.starts_with(runtimeError("`ships[k]` and `ships[j]` are the same element", 6, 21)));
+    const ProgramRun field = buildAndRun("givenField", start + R"(a := mut ships[i]
+b := mut ships[j]
+ships[k].points, a.points, b.points = [3], b.points, a.points
+)");
+    CHECK_EQUAL(field.exitCode, runtimeErrorExitCode);
+    CHECK(field.errors.starts_with(runtimeError("`ships[k].points` and `b.points` are the same place", 8, 28)));
+}
+
 // The structs around the two places are checked once both have changed.
 TEST(swapChecksTheStructsAround) {
     const std::string start = R"(Crew := struct

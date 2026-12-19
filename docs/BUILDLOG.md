@@ -195,3 +195,9 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - Two swaps on one line, `grid[i], grid[j], grid[k], grid[m] = grid[j], grid[i], grid[m], grid[k]`, with `i == k` ran one after the other and gave what numbers wouldn't; they count as one trade now, and stop.
 - Found, not fixed: a new list given to a place the trade also finds, `grid[k], grid[i], grid[j] = [5], grid[j], grid[i]` with `k == i`, gives `[[2], [5]]` where numbers give `[2, 1]`; nothing is lost or freed twice (ROADMAP.md).
 - The random programs write circles, 1000 like Python's. Planted bugs caught: 6 of 6.
+
+### `new-list-beside-trade` (Dec 19 2026)
+
+- `grid[k], grid[i], grid[j] = [5], grid[j], grid[i]` with `k == i` gave `[[2], [5]]` where numbers give `[2, 1]`; it stops now. The user pointed out that their rule for trades already covered it.
+- A script over every order of the three places: only a new list written before the place it meets differs from numbers, so only those pairs are compared.
+- Planted bugs caught: 2 of 2.

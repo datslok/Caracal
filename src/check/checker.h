@@ -2047,6 +2047,8 @@ private:
     bool mayTrade(Operand& target, Operand value);
     std::optional<ErrorCause> settleForTrade(Operand& side);
     void tradePlaces(std::vector<Change>& changes);
+    std::string saySamePlace(const Operand& one, const Operand& other);
+    void stopWhereGivenMeetsTrade(const std::vector<Change>& changes);
     std::vector<program::Trade::Stop> tradeStops(const std::vector<Change*>& trading,
                                                  const std::vector<std::uint32_t>& takes);
     std::string_view targetsWord(const std::vector<std::uint32_t>& targets) const;
