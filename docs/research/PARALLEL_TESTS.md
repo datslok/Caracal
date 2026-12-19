@@ -37,3 +37,20 @@ It starts a program that leaves `ping` running, then looked at once whether `pin
 - **The times file,** rewritten whole at the end of each run.
 - **In one process:** the outcome being recorded is a global, `watchdog_test.cpp` sets an environment variable, and the watchdog ends the whole process. Threads would need each of these changed.
 - **The clock:** `watchdog_test.cpp` sleeps 100 to 300 ms and `program_cache_test.cpp` 100 to 200 ms, expecting things to have happened, or not, by then.
+
+## Builds and tests timed again (Dec 19 2026)
+
+Asked by the user: is every part as fast as it can be? Each timed once, release, low priority, 8 cores with 16 threads. **The user kept all of it as it is.**
+
+| Part | Now | Tried |
+|---|---|---|
+| Build from nothing | 115 s | 90 s with `-g1` for `-g`; 80 s with precompiled headers too |
+| Rebuild after one checker file | 11 s | 7 s with `-g1` |
+| Rebuild after one test file | 8 s | 5 s with `-g1` |
+| The C++ tests, 1281 | 49 s at 8 at once | 41 s at 12, 40 s at 16 |
+| Python tests and checks | 13 s | Beside the C++ tests: not tried |
+| 1000 random programs | 31 s | Nothing |
+
+- **`-g1` in release:** `tests.exe` 91 MB instead of 497; a debugger there would no longer show local variables.
+- **Precompiled headers** gain about 0.2 s on a small rebuild; `<filesystem>` among them brings in `std::quoted`, which breaks `tests/message_files.cpp`.
+- **Linking** `tests.exe` takes 2 s, so a faster linker gains little.
