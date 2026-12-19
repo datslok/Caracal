@@ -1882,6 +1882,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
     }
     std::expected<OrderedArguments, ErrorCause> matched = matchArguments(called, callee, written);
     if (!matched) {
+        noteCallBroken(called, written, matched.error());
         return Operand::broken(matched.error());
     }
     OrderedArguments& arguments = *matched;
@@ -1891,6 +1892,10 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         const auto failed = std::ranges::find(arguments.values, OperandKind::error, &Operand::kind);
         return Operand::broken(failed != arguments.values.end() ? causeOf(*failed)
                                                                 : reportCallInConst(callSpan, callee.span));
+    }
+    if (const auto failed = std::ranges::find(arguments.values, OperandKind::error, &Operand::kind);
+        failed != arguments.values.end()) {
+        noteCallBroken(called, written, causeOf(*failed));
     }
     settleArguments(called, arguments);
     if (!called.brokenSignature) {
@@ -1975,6 +1980,7 @@ Operand BodyChecker::callFunction(const Operand& callee, const std::vector<Opera
         }
     }
     if (broken) {
+        noteCallBroken(called, written, *broken);
         return Operand::broken(*broken);
     }
     // An uncalled body makes no copy or filler: a call needing one gives a value whose type waits for a call.

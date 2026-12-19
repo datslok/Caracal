@@ -776,6 +776,9 @@ The top open step is the next one; a change of order is made here first (the use
             - [x] Windows among the places: `other[0 .. 1]`, a row's window, a named `mut` one: `every-use-windows`
                 - [x] The places added; one case refused wrongly, `outer(grid[0][3 .. 4], grow(grid[1]))`
                 - [x] A window read before a change on its line compared by the list it lies in, as in a call
+    - [x] `xs := []` then `xs.append(typo)` tells the typo alone, not "never given anything" too: `one-mistake-one-message`
+        - [x] Tests: a list or struct still waiting given a mistake, by each line that gives; given nothing, told as before
+        - [x] The checker: what is given a mistake while its type waits keeps the cause, and says nothing of its own
     - [ ] Lists compared, `xs == ys`, searched, `x in xs`, and sorted; had no step
         - [ ] Decide first: `xs == ys` one true or false, or one per element as numpy's; `xs > 0` too (arrays.md)
         - [ ] Decide first: `<` on tuples and lists, dictionary order or every part smaller (tuples.md)

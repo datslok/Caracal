@@ -1661,6 +1661,10 @@ private:
     void noteWaitingLook(program::LocalId look, const Operand& element);
     std::optional<ErrorCause> settleWhole(Operand& list);
     ErrorCause breakWaiting(std::uint32_t local, ErrorCause told);
+    // given_broken.cpp: `xs.append(speed)`, `xs` still waiting and no `speed`.
+    void noteGivenBroken(const Operand& target, const ErrorCause& told);
+    void noteCallBroken(const FunctionInfo& called, const std::vector<Operand>& arguments, const ErrorCause& told);
+    void noteTargetsGivenBroken(std::uint32_t target, const ErrorCause& told);
     ErrorCause reportUnknownList(std::uint32_t local, std::size_t lists, base::Span span);
     diagnostics::Reported reportUntypedChoice(std::uint32_t local);
     std::optional<ErrorCause> readWaiting(Operand& list, base::Span span);
@@ -2232,6 +2236,8 @@ private:
         std::vector<Written> written = {};
         // The other branches' locals, where an `if` names the list in each: one list to what follows it.
         std::vector<std::uint32_t> inOtherBranches = {};
+        // A mistake in what it was given, told, which may have been to say its type.
+        std::optional<ErrorCause> givenBroken = std::nullopt;
     };
     std::map<std::uint32_t, WaitingList> waitingLists = {};
     // What nothing says yet of a struct, its `T`: what it was settled as and where, the interfaces its struct asks of
@@ -2254,6 +2260,7 @@ private:
         // Some of its blanks were known where it is made, the `K` of `Table([1])`.
         bool saidWhenMade = false;
         std::optional<diagnostics::Reported> told = std::nullopt;
+        std::optional<diagnostics::Reported> givenBroken = std::nullopt;
     };
     std::vector<WaitingStruct> waitingStructs = {};
     // A call made before its types are known: its copy is made once they are. `key` as copyFor takes it, after the

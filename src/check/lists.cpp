@@ -545,11 +545,18 @@ Operand BodyChecker::callListMethod(const Operand& callee, const std::vector<Ope
 
 // `xs.append(v)`: `v` goes in at the end, the room doubled first when full; the list is a variable that may change.
 Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand>& arguments, base::Span span) {
-    if (const std::expected<void, ErrorCause> fine = unnamedArguments("append", callee, arguments, 1, true); !fine) {
-        return Operand::broken(fine.error());
-    }
     const Operand& list = callee.writtenParts.front();
+    const auto refused = [&](const ErrorCause& told) {
+        noteGivenBroken(list, told);
+        return Operand::broken(told);
+    };
+    if (const std::expected<void, ErrorCause> fine = unnamedArguments("append", callee, arguments, 1, true); !fine) {
+        return refused(fine.error());
+    }
     Operand value = arguments.front();
+    if (value.kind == OperandKind::error) {
+        noteGivenBroken(list, causeOf(value));
+    }
     const std::expected<std::uint32_t, ErrorCause> local = listToChange(list, span, SizeChange::adds);
     if (!local) {
         return Operand::broken(local.error());
@@ -559,13 +566,13 @@ Operand BodyChecker::callAppend(const Operand& callee, const std::vector<Operand
     const std::optional<Type> wanted =
         waiting ? std::nullopt : std::optional(context.program.types.shape(typeOfLocal(*local)).element);
     if (const std::optional<ErrorCause> told = mayOwn(value, "", wanted)) {
-        return Operand::broken(*told);
+        return refused(*told);
     }
     if (waiting) {
         waiting->path.push_back(0);
         const auto given = giveWaiting(*waiting, value);
         if (!given) {
-            return Operand::broken(given.error());
+            return refused(given.error());
         }
         if (*given) {
             emit({.op = Op::appendToList, .first = *local, .second = (*given)->value, .at = span.start});

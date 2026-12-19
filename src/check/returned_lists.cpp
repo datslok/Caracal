@@ -132,6 +132,13 @@ void BodyChecker::reportUntypedReturns() {
         settleReturnType(defaultType(number), number.span);
         return;
     }
+    // One given a mistake may have said it.
+    for (const PendingReturn& pending : pendingReturns) {
+        const auto waiting = pending.waitingList ? waitingLists.find(*pending.waitingList) : waitingLists.end();
+        if (!brokenReturn && waiting != waitingLists.end()) {
+            brokenReturn = waiting->second.givenBroken;
+        }
+    }
     for (const PendingReturn& pending : pendingReturns) {
         if (!pending.waitingList || !waitingLists.contains(*pending.waitingList)) {
             continue;

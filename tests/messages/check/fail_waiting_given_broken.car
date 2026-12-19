@@ -1,0 +1,127 @@
+# A list or struct whose type nothing has said yet, given something with a mistake in it: the mistake alone is told, as
+# what was meant may have said the type (one mistake, one message).
+Stack[T] := struct
+    items: List[T] = []
+    push(mut self, x: T) := self.items.append(x)
+add(mut ys, x) := ys.append(x)
+pair(n) := (n, n)
+
+appended := []
+# message at 17: unknown-name: `missing` isn't defined (7)
+appended.append(missing)
+print(appended)
+read := []
+# message at 13: unknown-name: `missing` isn't defined (7)
+read.append(missing)
+y := read[0]
+inList := []
+# message at 16: unknown-name: `missing` isn't defined (7)
+inList.append([missing, 1.0])
+rows := []
+rows.append([])
+# message at 16: unknown-name: `missing` isn't defined (7)
+rows[0].append(missing)
+# message at 11: unknown-name: `missing` isn't defined (7)
+rows[0] = missing
+replaced := []
+# message at 12: unknown-name: `missing` isn't defined (7)
+replaced = missing
+written := []
+# message at 12: unknown-name: `missing` isn't defined (7)
+written = [missing]
+number := []
+# message at 10: mismatched-types: `number` is a list, but this is a whole number (1)
+number = 5
+several := []
+n := 0
+# message at 14: unknown-name: `missing` isn't defined (7)
+several, n = missing, 1
+unpacked := []
+# message at 20: unknown-name: `missing` isn't defined (7)
+unpacked, n = pair(missing)
+added := []
+# message at 12: unknown-name: `missing` isn't defined (7)
+add(added, missing)
+two := []
+# message at 5: wrong-argument-count: `append` takes 1 argument, but was given 2 (6)
+two.append(1, 2)
+looped := []
+# message at 10: unknown-name: `missing` isn't defined (7)
+for x in missing do looped.append(x)
+branch := []
+# message at 30: unknown-name: `missing` isn't defined (7)
+if n == 0 then branch.append(missing)
+noValue := []
+# message at 16: no-value: this call gives no value (8)
+noValue.append(print(1))
+s := Stack()
+# message at 8: unknown-name: `missing` isn't defined (7)
+s.push(missing)
+print(s)
+t := Stack()
+# message at 16: unknown-name: `missing` isn't defined (7)
+t.items.append(missing)
+v := Stack()
+# message at 11: unknown-name: `missing` isn't defined (7)
+v.items = missing
+early := Stack()
+# message at 12: unknown-name: `missing` isn't defined (7)
+early.push(missing)
+z := early.items[0]
+given(m) :=
+    xs := []
+    # message at 19: unknown-name: `missing` isn't defined (7)
+    # note at 56:7: m is an i64 in this copy, made by the call (8)
+    xs.append(m + missing)
+    return xs
+print(given(2))
+givenStack(m) :=
+    made := Stack()
+    # message at 19: unknown-name: `missing` isn't defined (7)
+    # note at 61:7: m is an i64 in this copy, made by the call (13)
+    made.push(m + missing)
+    return made
+print(givenStack(2))
+if n == 0 then
+    either := []
+    print(1)
+else
+    either := []
+    # message at 19: unknown-name: `missing` isn't defined (7)
+    either.append(missing)
+print(either)
+twoReturns(m) :=
+    ws := []
+    if m > 1 then return []
+    # message at 15: unknown-name: `missing` isn't defined (7)
+    # note at 74:7: m is an i64 in this copy, made by the call (13)
+    ws.append(missing)
+    return ws
+print(twoReturns(2))
+# message at 3: wrong-argument-count: `push` takes 1 argument, but was given 2 (4)
+s.push(1, 2)
+called := Stack()
+# message at 8: wrong-argument-count: `push` takes 1 argument, but was given 2 (4)
+called.push(1, 2)
+
+# A later use still says the type, and what disagrees with it is told.
+later := []
+# message at 14: unknown-name: `missing` isn't defined (7)
+later.append(missing)
+later.append(1.5)
+# message at 14: mismatched-types: `later` became a List[f64] on line 82, but this is a bool (4)
+later.append(true)
+
+# Given nothing at all, they are told as ever, also beside another's mistake.
+# message at 1: list-type-unknown: `never` is never given anything, so its type is unknown (5)
+# help: write its type, as in `never: List[f64] = []`
+never := []
+other := []
+# message at 14: unknown-name: `missing` isn't defined (7)
+other.append(missing)
+print(never)
+# message at 1: list-type-unknown: `neverStack` is never given anything, so its type is unknown (10)
+# help: write its type, as in `neverStack: Stack[f64] = Stack()`
+neverStack := Stack()
+# message at 14: unknown-name: `missing` isn't defined (7)
+print(never, missing)
