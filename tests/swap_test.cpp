@@ -413,11 +413,12 @@ i, j, k := 0, 1, 1
 )");
     CHECK_EQUAL(whole.exitCode, runtimeErrorExitCode);
     CHECK(whole.errors.starts_with(runtimeError("`ships[k]` and `ships[j]` are the same element", 6, 21)));
-    const ProgramRun field = buildAndRun("givenField", start + R"(a, b := mut ships[i], mut ships[j]
+    const ProgramRun field = buildAndRun("givenField", start + R"(a := mut ships[i]
+b := mut ships[j]
 ships[k].points, a.points, b.points = [3], b.points, a.points
 )");
     CHECK_EQUAL(field.exitCode, runtimeErrorExitCode);
-    CHECK(field.errors.starts_with(runtimeError("`ships[k].points` and `b.points` are the same place", 7, 28)));
+    CHECK(field.errors.starts_with(runtimeError("`ships[k].points` and `b.points` are the same place", 8, 28)));
 }
 
 // The structs around the two places are checked once both have changed.

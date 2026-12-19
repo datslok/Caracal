@@ -738,8 +738,9 @@ The top open step is the next one; a change of order is made here first (the use
                 - [x] Decided: `i == k` found while running stops, where numbers would differ (tuples.md): `decide-trade-meeting`
                 - [x] Tests: rows, variables, looks, parameters, structs and fields; two places found to be one
                 - [x] The checker finds which place each takes; lowering reads all, then writes all; the stop: `trade-in-circle`
-            - [ ] A new list given where a trade lands later on the line stops: `grid[k], grid[i], grid[j] = [5], grid[j], grid[i]`
+            - [x] A new list given where a trade lands later on the line stops: `grid[k], grid[i], grid[j] = [5], grid[j], grid[i]`
                 - [x] Tests: before, between and after the places that trade, rows, fields and structs
+                - [x] The two places compared before anything changes, only where they may meet: `new-list-beside-trade`
             - [ ] Windows trade, two or N, one loop; timed against the same by hand, not slower
         - [x] Changing through a window an `if` picked, `part := if c then mut u[0 .. 1] else mut u[2 .. 3]`: `if-picked-windows`
             - [x] Decided: `=` on a window and a whole list picked is an error, `part[0 ..] =` offered (intervals.md)

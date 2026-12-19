@@ -123,7 +123,8 @@ enum class Op : std::uint8_t {
     // checkApart compares, the list a part given to the call lies in too, and what tradePlaces exchanges. The
     // instruction's type is what lies there.
     addressOf,
-    // Stops the program at `at` if the two places `first` and `second`, each an addressOf made for one call, are the
+    // Stops the program at `at` if the two places `first` and `second`, each an addressOf made for one call or line,
+    // are the
     // same or
     // one lies in the other; `third` is the message in Program::apartChecks. Gives nothing.
     checkApart,
