@@ -201,3 +201,12 @@ When each roadmap item was built, why, what was measured, and what was tried and
 - `grid[k], grid[i], grid[j] = [5], grid[j], grid[i]` with `k == i` gave `[[2], [5]]` where numbers give `[2, 1]`; it stops now. The user pointed out that their rule for trades already covered it.
 - A script over every order of the three places: only a new list written before the place it meets differs from numbers, so only those pairs are compared.
 - Planted bugs caught: 2 of 2.
+
+### `windows-trade` (Dec 19 2026)
+
+- `u[0 .. 1], u[2 .. 3] = u[2 .. 3], u[0 .. 1]`, two windows or any number, rows too: one loop reads an element of each and writes them all.
+- Found by trying 20 lines one at a time before the tests ran: `row, u[0 .. 1] = u[0 .. 1], row` was taken as a trade and did nothing; refused, as before.
+- Timed: small windows came out up to twice as slow as by hand. LLVM had removed every check the trade adds; what was left was each window's range check, in 128 bits. In 64 bits, the same answer for every type but u64 (checked by script and at the edges), every window is cheaper, trades or not.
+- Now at least as fast as by hand but for three windows of 1 or 2 elements, about 0.3 ns a line slower. Against `.copy()` 2 to 40 times faster, the most for small windows.
+- A guess that the slowness came from the benchmark trading the same 12 numbers over and over was wrong: walking along a list gave the same.
+- The random programs don't write windows yet (ROADMAP.md).

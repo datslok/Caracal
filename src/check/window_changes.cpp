@@ -10,24 +10,28 @@ namespace check {
 
 using program::Type;
 
-// The window's new elements, worked out and checked as `part = value` is, for `writeChange` to write.
-void BodyChecker::changeWindow(const Operand& target, const Operand& value, std::vector<Change>& changes) {
+// The window's new elements, worked out and checked as `part = value` is, for `writeChange` to write; in a trade, only
+// checked.
+void BodyChecker::changeWindow(const Operand& target, const Operand& value, std::vector<Change>& changes,
+                               std::optional<Trading> trade) {
     noteTarget(target);
     if (value.kind == OperandKind::error || refuseMixedPick(target, value) || changedAlready(target, changes) ||
-        refuseOverwrittenRead(value, changes)) {
+        (!trade && refuseOverwrittenRead(value, changes))) {
         return;
     }
-    std::optional<WindowWrite> write = windowWrite(target, value);
+    Operand traded = target;
+    std::optional<WindowWrite> write = trade ? windowTrade(traded, value) : windowWrite(target, value);
     if (!write) {
         return;
     }
     const bool moves = isListVariable(value) && windowsOf(value).empty();
-    changes.push_back({.target = target,
+    changes.push_back({.target = traded,
                        .element = std::nullopt,
                        .place = {},
                        .value = {},
                        .givesList = !write->rows.empty(),
                        .movedFrom = moves ? std::optional(value.id) : std::nullopt,
+                       .trade = trade,
                        .window = std::move(write)});
 }
 
@@ -53,11 +57,43 @@ bool BodyChecker::refuseOverwrittenRead(const Operand& value, const std::vector<
         if (met == Meeting::never) {
             continue;
         }
-        context.report(diagnostics::Kind::mutOverlap, value.span,
-                       std::format("`{}` is read after `{}` changes, earlier on this line, which {} overwrite it", name,
-                                   context.textOf(earlier.target.span), met == Meeting::always ? "would" : "may"),
-                       copied);
+        reportOverwrittenRead(value, std::format("`{}` changes", context.textOf(earlier.target.span)), met);
         return true;
+    }
+    return false;
+}
+
+void BodyChecker::reportOverwrittenRead(const Operand& value, const std::string& after, Meeting met) {
+    const std::string_view name = context.textOf(value.span);
+    context.report(
+        diagnostics::Kind::mutOverlap, value.span,
+        std::format("`{}` is read after {}, earlier on this line, which {} overwrite it", name, after,
+                    met == Meeting::always ? "would" : "may"),
+        {copyInstead(std::format("for its values from before the line, copy it: `{}.copy()`", name), value.span)});
+}
+
+// All of a line's windows trade at the first of them, so one read after it may already hold what a later target gets:
+// `u[0 .. 1], v[0 .. 1], u[2 .. 3] = u[2 .. 3], u[2 .. 3], u[0 .. 1]`. Those before are told as any change is.
+bool BodyChecker::refuseReadAfterTrade(const UnpackedLine& line, const std::vector<std::optional<Trading>>& trades) {
+    bool begun = false;
+    for (std::uint32_t index = 0; index < line.values.size(); ++index) {
+        const Operand& value = line.values[index];
+        if (windowsOf(value).empty()) {
+            continue;
+        }
+        begun = begun || trades[index];
+        for (const std::optional<Trading>& later : trades) {
+            if (!begun || trades[index] || !later || later->takes < index) {
+                continue;
+            }
+            // What a target takes names the target it takes it from.
+            const Operand& traded = line.values[later->target];
+            const Meeting met = windowsOf(traded).empty() ? Meeting::never : placesMeeting(traded, value).meeting;
+            if (met != Meeting::never) {
+                reportOverwrittenRead(value, "the windows trade", met);
+                return true;
+            }
+        }
     }
     return false;
 }

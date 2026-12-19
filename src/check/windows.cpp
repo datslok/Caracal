@@ -231,19 +231,11 @@ std::optional<BodyChecker::WindowWrite> BodyChecker::listWrite(const Operand& ta
     if (refuseWrongLength(target, value)) {
         return std::nullopt;
     }
-    const bool holdsRows = context.program.types.holdsList(context.program.types.shape(target.type).element);
-    std::vector<ListPlace> rows;
-    for (const GivenLook* window : windowsOf(target)) {
-        std::optional<ListPlace> place = placeOfList(window->list);
-        if (!holdsRows || !place) {
-            continue;
-        }
-        place->path.push_back(ListPlace::anElement);
-        if (refuseIfReplacedInLoop(*place, target.span)) {
-            return std::nullopt;
-        }
-        rows.push_back(std::move(*place));
+    std::optional<std::vector<ListPlace>> rows = rowsOverwritten(target);
+    if (!rows) {
+        return std::nullopt;
     }
+    const bool holdsRows = context.program.types.holdsList(context.program.types.shape(target.type).element);
     if (holdsRows && readsWindow) {
         const std::string_view rowsName = context.textOf(value.span);
         context.reportError(diagnostics::Kind::movedOutOfList, value.span,
@@ -254,7 +246,27 @@ std::optional<BodyChecker::WindowWrite> BodyChecker::listWrite(const Operand& ta
     }
     const program::InstructionId given =
         readsWindow ? materialize(value, target.type) : own(value, target.type, MovedInto::assignment, name);
-    return WindowWrite{.value = given, .fills = false, .rows = std::move(rows)};
+    return WindowWrite{.value = given, .fills = false, .rows = *std::move(rows)};
+}
+
+// Where the rows a write into the window overwrites lie, none for numbers; nothing where a loop runs over them, told.
+std::optional<std::vector<ListPlace>> BodyChecker::rowsOverwritten(const Operand& target) {
+    std::vector<ListPlace> rows;
+    if (!context.program.types.holdsList(context.program.types.shape(target.type).element)) {
+        return rows;
+    }
+    for (const GivenLook* window : windowsOf(target)) {
+        std::optional<ListPlace> place = placeOfList(window->list);
+        if (!place) {
+            continue;
+        }
+        place->path.push_back(ListPlace::anElement);
+        if (refuseIfReplacedInLoop(*place, target.span)) {
+            return std::nullopt;
+        }
+        rows.push_back(std::move(*place));
+    }
+    return rows;
 }
 
 // A list whose length the line writes, written into windows whose lengths it writes too, matching none of them: told

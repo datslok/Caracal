@@ -13,7 +13,7 @@ TEST(windowsTrade) {
     CHECK_EQUAL(outputAtEveryLimit("windowTrade", R"(u := [1, 2, 3, 4, 5, 6]
 u[0 .. 1], u[2 .. 3] = u[2 .. 3], u[0 .. 1]
 print(u)
-u[0 .. 1], u[2 .. 3], u[4 .. 5] = u[2 ..< 4], u[4 ..], u[0 .. 1]
+u[0 .. 1], u[2 .. 3], u[4 ..] = u[2 ..< 4], u[4 ..], u[0 .. 1]
 print(u)
 v := [7, 8, 9]
 part := mut u[1 .. 2]
@@ -21,8 +21,9 @@ part, v[0 .. 1] = v[0 .. 1], part
 print(u, v)
 part, v[0 .. 1] = v[0 .. 1], u[1 .. 2]
 part, v[0 .. 1] = v[0 .. 1], u[1 .. 2]
-u[0 .. -1], v[3 .. 2] = v[3 .. 2], u[0 .. -1]
-u[0 .. 0], v[2 .. 2] = v[last .. last], u[0 .. 0]
+none := 0
+u[0 ..< none], v[3 ..< none + 3] = v[3 ..< none + 3], u[0 ..< none]
+u[0 .. 0], v[last .. last] = v[last .. last], u[0 .. 0]
 print(u, v)
 )"),
                 R"([3, 4, 1, 2, 5, 6]

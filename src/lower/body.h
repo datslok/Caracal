@@ -144,7 +144,17 @@ private:
     void checkApart(const program::Instruction& instruction);
     void checkWindowsApart(const program::Instruction& instruction);
     void tradePlaces(const program::Trade& trade);
-    void stopWhereTradeMeets(const program::Trade& trade);
+    void tradeWindows(const program::Instruction& instruction);
+    void tradeElements(const program::Trade& trade, const std::vector<std::uint32_t>& windows, llvm::Value* from,
+                       llvm::Value* length);
+    void exchange(const std::vector<llvm::Value*>& places, const std::vector<program::Type>& types,
+                  const std::vector<std::uint32_t>& takes);
+    using ArePlacesOne = llvm::function_ref<llvm::Value*(std::uint32_t, std::uint32_t)>;
+    void stopWhereTradeMeets(const program::Trade& trade, ArePlacesOne areOne);
+    // Where a block of elements starts, and one past its end.
+    using Block = std::pair<llvm::Value*, llvm::Value*>;
+    Block blockOf(std::uint32_t list);
+    llvm::Value* shareElements(const Block& one, const Block& other);
 
     void startIf(llvm::Value* condition);
     void startElse();

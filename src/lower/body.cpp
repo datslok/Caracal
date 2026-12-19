@@ -409,6 +409,9 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::tradePlaces:
         tradePlaces(parts.program.trades[instruction.first]);
         return nullptr;
+    case Op::tradeWindows:
+        tradeWindows(instruction);
+        return nullptr;
     case Op::inRange:
         return inRange(instruction);
     case Op::forStart:
@@ -552,81 +555,200 @@ void BodyLowerer::checkApart(const program::Instruction& instruction) {
     enter(fine);
 }
 
-// Two blocks meet if each starts before the other ends; an empty block, its start its end, meets none. A list's block
-// is its elements; an element's, beside a list of its type, is the one it fills.
+// A list's block is its elements; a place beside one, an element or a part of one, is the block it fills.
 void BodyLowerer::checkWindowsApart(const program::Instruction& instruction) {
-    const Type firstType = typeOfValue(instruction.first);
-    const Type secondType = typeOfValue(instruction.second);
-    const auto block = [&](std::uint32_t value, Type other) {
-        const Type type = typeOfValue(value);
-        if (type != other && !(parts.program.types.isList(type) && parts.program.types.shape(type).element == other)) {
-            llvm::Value* start = valueOf(value);
-            return std::pair{start, builder.CreateConstInBoundsGEP1_64(parts.types.inMemory(type), start, 1)};
-        }
-        llvm::Value* list = valueOf(value);
-        const Type element = parts.program.types.shape(type).element;
-        llvm::Value* start = builder.CreateExtractValue(list, 0);
-        llvm::Value* end =
-            builder.CreateInBoundsGEP(parts.types.inMemory(element), start, builder.CreateExtractValue(list, 1));
-        return std::pair{start, end};
-    };
-    const auto [leftStart, leftEnd] = block(instruction.first, secondType);
-    const auto [rightStart, rightEnd] = block(instruction.second, firstType);
-    llvm::Value* bothHoldSome =
-        builder.CreateAnd(builder.CreateICmpULT(leftStart, leftEnd), builder.CreateICmpULT(rightStart, rightEnd));
-    llvm::Value* crossing =
-        builder.CreateAnd(builder.CreateICmpULT(leftStart, rightEnd), builder.CreateICmpULT(rightStart, leftEnd));
-    llvm::BasicBlock* fine = startFailure(builder.CreateAnd(bothHoldSome, crossing));
+    const Block one = blockOf(instruction.first);
+    const Block other = blockOf(instruction.second);
+    llvm::BasicBlock* fine = startFailure(shareElements(one, other));
     parts.runtime.samePlace(builder, parts.program.apartChecks[instruction.third].before, place(instruction.at));
     enter(fine);
 }
 
-// Every place is read before any is written, so places found to be one end as numbers would: the last written stays.
+BodyLowerer::Block BodyLowerer::blockOf(std::uint32_t list) {
+    const Type type = typeOfValue(list);
+    llvm::Value* value = valueOf(list);
+    if (function.instructions[program::InstructionId{.value = list}].op == Op::addressOf) {
+        return {value, builder.CreateConstInBoundsGEP1_64(parts.types.inMemory(type), value, 1)};
+    }
+    llvm::Type* element = parts.types.inMemory(parts.program.types.shape(type).element);
+    llvm::Value* start = builder.CreateExtractValue(value, 0);
+    return {start, builder.CreateInBoundsGEP(element, start, builder.CreateExtractValue(value, 1))};
+}
+
+// Two blocks meet if each starts before the other ends; an empty block, its start its end, meets none.
+llvm::Value* BodyLowerer::shareElements(const Block& one, const Block& other) {
+    llvm::Value* bothHoldSome = builder.CreateAnd(builder.CreateICmpULT(one.first, one.second),
+                                                  builder.CreateICmpULT(other.first, other.second));
+    llvm::Value* crossing = builder.CreateAnd(builder.CreateICmpULT(one.first, other.second),
+                                              builder.CreateICmpULT(other.first, one.second));
+    return builder.CreateAnd(bothHoldSome, crossing);
+}
+
+// Two places of different types are never one.
 void BodyLowerer::tradePlaces(const program::Trade& trade) {
-    stopWhereTradeMeets(trade);
+    std::vector<llvm::Value*> places;
+    std::vector<Type> types;
+    for (const program::InstructionId place : trade.places) {
+        places.push_back(valueOf(place.value));
+        types.push_back(typeOfValue(place.value));
+    }
+    stopWhereTradeMeets(trade, [&](std::uint32_t one, std::uint32_t other) -> llvm::Value* {
+        return types[one] == types[other] ? builder.CreateICmpEQ(places[one], places[other]) : builder.getFalse();
+    });
+    exchange(places, types, trade.takes);
+}
+
+// Every place is read before any is written, so places found to be one end as numbers would: the last written stays.
+void BodyLowerer::exchange(const std::vector<llvm::Value*>& places, const std::vector<Type>& types,
+                           const std::vector<std::uint32_t>& takes) {
     std::vector<llvm::Value*> taken;
-    for (const std::uint32_t from : trade.takes) {
-        const Type type = typeOfValue(trade.places[from].value);
-        llvm::Value* place = valueOf(trade.places[from].value);
-        if (!parts.types.isLarge(type)) {
-            taken.push_back(load(type, place));
+    for (const std::uint32_t from : takes) {
+        if (!parts.types.isLarge(types[from])) {
+            taken.push_back(load(types[from], places[from]));
             continue;
         }
         // The first is written before any other changes, so it needs no copy.
-        llvm::Value* kept = taken.empty() ? place : newPlace(type);
-        if (kept != place) {
-            store(place, type, kept);
+        if (taken.empty()) {
+            taken.push_back(places[from]);
+            continue;
         }
-        taken.push_back(kept);
+        taken.push_back(newPlace(types[from]));
+        store(places[from], types[from], taken.back());
     }
     for (std::size_t index = 0; index < taken.size(); ++index) {
-        const std::uint32_t place = trade.places[index].value;
-        store(taken[index], typeOfValue(place), valueOf(place));
+        store(taken[index], types[index], places[index]);
     }
 }
 
-// Costs a few comparisons, and only where the positions are known while running (Trade::Stop).
-void BodyLowerer::stopWhereTradeMeets(const program::Trade& trade) {
-    const auto isOnePlace = [&](std::uint32_t one, std::uint32_t other) -> llvm::Value* {
-        const std::uint32_t first = trade.places[one].value;
-        const std::uint32_t second = trade.places[other].value;
-        return typeOfValue(first) == typeOfValue(second) ? builder.CreateICmpEQ(valueOf(first), valueOf(second))
-                                                         : builder.getFalse();
-    };
+// Costs a few comparisons, and only where the positions are known while running (Trade::stops).
+void BodyLowerer::stopWhereTradeMeets(const program::Trade& trade, ArePlacesOne areOne) {
     const auto staysWritten = [&](std::uint32_t index) {
         llvm::Value* stays = builder.getTrue();
         for (std::uint32_t later = index + 1; later < trade.places.size(); ++later) {
-            stays = builder.CreateAnd(stays, builder.CreateNot(isOnePlace(index, later)));
+            stays = builder.CreateAnd(stays, builder.CreateNot(areOne(index, later)));
         }
         return stays;
     };
     for (const program::Trade::Stop& stop : trade.stops) {
         llvm::Value* bothStay = builder.CreateAnd(staysWritten(stop.first), staysWritten(stop.second));
-        llvm::Value* wantedTwice = isOnePlace(trade.takes[stop.first], trade.takes[stop.second]);
+        llvm::Value* wantedTwice = areOne(trade.takes[stop.first], trade.takes[stop.second]);
         llvm::BasicBlock* fine = startFailure(builder.CreateAnd(wantedTwice, bothStay));
         parts.runtime.samePlace(builder, stop.said, place(stop.at));
         enter(fine);
     }
+}
+
+namespace {
+
+// The trades a line holds, each a circle of places, every one taking from the next.
+std::vector<std::vector<std::uint32_t>> circlesOf(const std::vector<std::uint32_t>& takes) {
+    std::vector<std::vector<std::uint32_t>> circles;
+    std::vector<bool> met(takes.size(), false);
+    for (std::uint32_t start = 0; start < takes.size(); ++start) {
+        if (met[start]) {
+            continue;
+        }
+        std::vector<std::uint32_t>& circle = circles.emplace_back();
+        for (std::uint32_t at = start; !met[at]; at = takes[at]) {
+            met[at] = true;
+            circle.push_back(at);
+        }
+    }
+    return circles;
+}
+
+} // namespace
+
+/*
+ * Equal lengths and no partial overlap, both checked first, let one loop trade the windows position by position. Two
+ * trades on a line may differ in length: they share the loop as far as the shortest goes, since only windows equally
+ * long can be one, and each then goes on alone.
+ */
+void BodyLowerer::tradeWindows(const program::Instruction& instruction) {
+    const program::Trade& trade = parts.program.trades[instruction.first];
+    const auto lengthOf = [&](std::uint32_t window) {
+        return builder.CreateExtractValue(valueOf(trade.places[window].value), 1);
+    };
+    const std::vector<std::vector<std::uint32_t>> circles = circlesOf(trade.takes);
+    for (const std::vector<std::uint32_t>& circle : circles) {
+        for (const std::uint32_t window : circle) {
+            // The last is as long as the rest are.
+            if (window == circle.back()) {
+                continue;
+            }
+            llvm::Value* length = lengthOf(window);
+            llvm::Value* given = lengthOf(trade.takes[window]);
+            llvm::BasicBlock* fine = startFailure(builder.CreateICmpNE(length, given));
+            parts.runtime.windowLengthMismatch(builder, length, given, place(instruction.at));
+            enter(fine);
+        }
+    }
+    const auto areOne = [&](std::uint32_t one, std::uint32_t other) -> llvm::Value* {
+        if (typeOfValue(trade.places[one].value) != typeOfValue(trade.places[other].value)) {
+            return builder.getFalse();
+        }
+        const Block first = blockOf(trade.places[one].value);
+        const Block second = blockOf(trade.places[other].value);
+        llvm::Value* sameEnds = builder.CreateAnd(builder.CreateICmpEQ(first.first, second.first),
+                                                  builder.CreateICmpEQ(first.second, second.second));
+        return builder.CreateAnd(sameEnds, builder.CreateICmpNE(first.first, first.second));
+    };
+    for (const program::Trade::Stop& pair : trade.overlaps) {
+        llvm::Value* sharing =
+            shareElements(blockOf(trade.places[pair.first].value), blockOf(trade.places[pair.second].value));
+        llvm::BasicBlock* fine =
+            startFailure(builder.CreateAnd(sharing, builder.CreateNot(areOne(pair.first, pair.second))));
+        parts.runtime.samePlace(builder, pair.said, place(pair.at));
+        enter(fine);
+    }
+    stopWhereTradeMeets(trade, areOne);
+    if (circles.size() == 1) {
+        tradeElements(trade, circles.front(), builder.getInt64(0), lengthOf(circles.front().front()));
+        return;
+    }
+    std::vector<std::uint32_t> all;
+    llvm::Value* shortest = lengthOf(circles.front().front());
+    for (const std::vector<std::uint32_t>& circle : circles) {
+        all.append_range(circle);
+        shortest = builder.CreateBinaryIntrinsic(llvm::Intrinsic::umin, shortest, lengthOf(circle.front()));
+    }
+    tradeElements(trade, all, builder.getInt64(0), shortest);
+    for (const std::vector<std::uint32_t>& circle : circles) {
+        tradeElements(trade, circle, shortest, lengthOf(circle.front()));
+    }
+}
+
+// The elements of these windows from one position up to the length, each position traded as places are.
+void BodyLowerer::tradeElements(const program::Trade& trade, const std::vector<std::uint32_t>& windows,
+                                llvm::Value* from, llvm::Value* length) {
+    // In the line's order, so the last written stays.
+    std::vector<std::uint32_t> ordered = windows;
+    std::ranges::sort(ordered);
+    std::vector<llvm::Value*> starts;
+    std::vector<Type> types;
+    std::vector<std::uint32_t> takes;
+    for (const std::uint32_t window : ordered) {
+        const std::uint32_t value = trade.places[window].value;
+        starts.push_back(builder.CreateExtractValue(valueOf(value), 0));
+        types.push_back(parts.program.types.shape(typeOfValue(value)).element);
+        takes.push_back(static_cast<std::uint32_t>(std::ranges::find(ordered, trade.takes[window]) - ordered.begin()));
+    }
+    llvm::BasicBlock* before = builder.GetInsertBlock();
+    llvm::BasicBlock* loop = newBlock("trade");
+    llvm::BasicBlock* traded = newBlock("traded");
+    builder.CreateCondBr(builder.CreateICmpEQ(from, length), traded, loop);
+    enter(loop);
+    llvm::PHINode* position = builder.CreatePHI(builder.getInt64Ty(), 2);
+    position->addIncoming(from, before);
+    std::vector<llvm::Value*> places;
+    for (std::size_t index = 0; index < starts.size(); ++index) {
+        places.push_back(builder.CreateInBoundsGEP(parts.types.inMemory(types[index]), starts[index], position));
+    }
+    exchange(places, types, takes);
+    llvm::Value* next = builder.CreateNUWAdd(position, builder.getInt64(1));
+    position->addIncoming(next, builder.GetInsertBlock());
+    builder.CreateCondBr(builder.CreateICmpEQ(next, length), traded, loop);
+    enter(traded);
 }
 
 llvm::BasicBlock* BodyLowerer::startFailure(llvm::Value* failed) {
@@ -1274,14 +1396,15 @@ llvm::Value* BodyLowerer::elementAddress(std::uint32_t listValue, std::uint32_t 
 
 /*
  * A window, `u[1 .. 3]` (docs/design/intervals.md): where its first element lies, how many, and no room, so freeing it
- * does nothing. Worked out in 128 bits, so no end of any whole type wraps, `top <.. top` of a u64 too. It may start one
+ * does nothing. No end of any whole type wraps into range: in 64 bits, one past the largest i64 is still past any list,
+ * and only a u64's, `top <.. top`, needs 128, three times the instructions of a small window. It may start one
  * past the list's end and end at -1, one before the first, for an empty window; any end beyond stops the program.
  */
 llvm::Value* BodyLowerer::listWindow(const program::Instruction& instruction) {
     llvm::Value* list = valueOf(instruction.first);
     llvm::Value* interval = valueOf(instruction.second);
     const Type endType = parts.program.types.shape(typeOfValue(instruction.second)).element;
-    llvm::Type* wide = builder.getInt128Ty();
+    llvm::Type* wide = endType == Type::u64 ? builder.getInt128Ty() : builder.getInt64Ty();
     const auto widenedTo = [&](llvm::Value* value, llvm::Type* type) {
         return isUnsigned(endType) ? builder.CreateZExt(value, type) : builder.CreateSExt(value, type);
     };
@@ -1291,10 +1414,11 @@ llvm::Value* BodyLowerer::listWindow(const program::Instruction& instruction) {
     llvm::Value* openEnd = builder.CreateTrunc(builder.CreateExtractValue(interval, 3), builder.getInt1Ty());
     llvm::Value* start = builder.CreateAdd(widenedTo(writtenStart, wide), builder.CreateZExt(openStart, wide));
     // One past its last element.
-    llvm::Value* past = builder.CreateSub(builder.CreateAdd(widenedTo(writtenEnd, wide), builder.getIntN(128, 1)),
-                                          builder.CreateZExt(openEnd, wide));
+    llvm::Value* past =
+        builder.CreateSub(builder.CreateAdd(widenedTo(writtenEnd, wide), llvm::ConstantInt::get(wide, 1)),
+                          builder.CreateZExt(openEnd, wide));
     llvm::Value* length = builder.CreateExtractValue(list, 1);
-    llvm::Value* wideLength = builder.CreateZExt(length, wide);
+    llvm::Value* wideLength = builder.CreateZExtOrTrunc(length, wide);
     // Unsigned, so a negative end is past any length too.
     llvm::Value* outside =
         builder.CreateOr(builder.CreateICmpUGT(start, wideLength), builder.CreateICmpUGT(past, wideLength));

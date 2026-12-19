@@ -93,13 +93,21 @@ TEST(aWindowOutsideItsListStopsTheProgram) {
         CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
         CHECK(run.errors.starts_with(runtimeError(message, 3, 8)));
     }
-    const ProgramRun huge = buildAndRun("windowOutsideHuge", R"(u := [10, 20, 30, 40, 50]
+    // At the edges of the whole numbers, where one past an end would wrap.
+    const std::vector<std::pair<std::string, std::string>> edges = {
+        {"0 .. top", "0 .. 18446744073709551615"},   {"top <.. top", "18446744073709551615 <.. 18446744073709551615"},
+        {"0 .. most", "0 .. 9223372036854775807"},   {"most <.. most", "9223372036854775807 <.. 9223372036854775807"},
+        {"least .. 2", "-9223372036854775808 .. 2"}, {"0 ..< least", "0 ..< -9223372036854775808"},
+    };
+    for (const auto& [ends, shown] : edges) {
+        const ProgramRun run = buildAndRun("windowOutsideEdges", R"(u := [10, 20, 30, 40, 50]
 top: u64 = 18446744073709551615
-print(u[0 .. top])
-)");
-    CHECK_EQUAL(huge.exitCode, runtimeErrorExitCode);
-    CHECK(huge.errors.starts_with(
-        runtimeError("slice 0 .. 18446744073709551615 is out of range for a list of length 5", 3, 8)));
+most: i64 = 9223372036854775807
+least := -most - 1
+print(u[)" + ends + "])\n");
+        CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+        CHECK(run.errors.starts_with(runtimeError("slice " + shown + " is out of range for a list of length 5", 5, 8)));
+    }
 }
 
 // A window has its list's permissions: unnamed it changes the list, named it does with `mut` (the user's rule, Dec 17

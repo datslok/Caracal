@@ -28,6 +28,9 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
         for (std::size_t index = 0; index < line.targets.size(); ++index) {
             changeTo(line.targets[index], line.values[index], "", changes, trades[index]);
         }
+        if (refuseReadAfterTrade(line, trades)) {
+            return;
+        }
     }
     if (movedOnLine(changes)) {
         return;
@@ -41,12 +44,18 @@ void BodyChecker::changeSeveral(std::uint32_t node) {
     }
 }
 
-// The places that trade are all written at the first of them; `at` is the line's `=`.
+// The places that trade are all written at the first of them, the windows at the first window; `at` is the line's `=`.
 void BodyChecker::writeChange(Change& change, std::vector<Change>& changes, base::Position at) {
     const base::Span span = change.target.span;
     if (change.trade) {
-        if (&*std::ranges::find_if(changes, [](const Change& each) { return each.trade.has_value(); }) == &change) {
-            tradePlaces(changes);
+        std::vector<Change*> trading;
+        for (Change& each : changes) {
+            if (each.trade && each.window.has_value() == change.window.has_value()) {
+                trading.push_back(&each);
+            }
+        }
+        if (trading.front() == &change) {
+            tradePlaces(std::move(trading), at);
         }
         return;
     }
@@ -143,7 +152,7 @@ void BodyChecker::changePlace(const Operand& named, bool namesConst, const Opera
         return;
     }
     if (windowLook(named) || pickedWindow(named)) {
-        changeWindow(named, value, changes);
+        changeWindow(named, value, changes, trade);
         return;
     }
     Operand target = named;

@@ -1538,6 +1538,7 @@ private:
     void writeIntoWindow(std::uint32_t node, const Operand& target, Operand value);
     std::optional<WindowWrite> windowWrite(const Operand& target, Operand value);
     std::optional<WindowWrite> listWrite(const Operand& target, Operand value);
+    std::optional<std::vector<ListPlace>> rowsOverwritten(const Operand& target);
     std::optional<WindowWrite> fillWrite(const Operand& target, const Operand& value);
     void writeWindow(const Operand& target, const WindowWrite& write, base::Position at);
     bool refuseWrongLength(const Operand& target, const Operand& value);
@@ -2030,7 +2031,10 @@ private:
                      std::vector<Change>& changes, std::optional<Trading> trade);
     bool changedAlready(const Operand& target, const std::vector<Change>& changes);
     // window_changes.cpp: a window among them.
-    void changeWindow(const Operand& target, const Operand& value, std::vector<Change>& changes);
+    void changeWindow(const Operand& target, const Operand& value, std::vector<Change>& changes,
+                      std::optional<Trading> trade);
+    bool refuseReadAfterTrade(const UnpackedLine& line, const std::vector<std::optional<Trading>>& trades);
+    void reportOverwrittenRead(const Operand& value, const std::string& after, Meeting met);
     bool refuseOverwrittenRead(const Operand& value, const std::vector<Change>& changes);
     MeetingTold placesMeeting(const Operand& one, const Operand& other);
     bool refuseBesideWindow(const Change& earlier, const Operand& target);
@@ -2046,9 +2050,17 @@ private:
     bool leavesItsPlace(const Operand& list);
     bool mayTrade(Operand& target, Operand value);
     std::optional<ErrorCause> settleForTrade(Operand& side);
-    void tradePlaces(std::vector<Change>& changes);
+    const GivenLook* targetWindow(std::uint32_t target);
+    bool isSameWindow(const GivenLook& one, const GivenLook& other);
+    bool isSameEnd(const GivenLook& one, const GivenLook& other, bool first);
+    std::optional<WindowWrite> windowTrade(Operand& target, Operand value);
+    void tradePlaces(std::vector<Change*> trading, base::Position at);
+    std::vector<program::Trade::Stop> tradeOverlaps(const std::vector<Change*>& trading);
+    Meeting meetingInTrade(const Operand& one, const Operand& other);
     std::string saySamePlace(const Operand& one, const Operand& other);
     void stopWhereGivenMeetsTrade(const std::vector<Change>& changes);
+    void stopWhereTheyMeet(const Operand& earlier, const Operand& traded);
+    program::InstructionId blockToCompare(const Operand& place);
     std::vector<program::Trade::Stop> tradeStops(const std::vector<Change*>& trading,
                                                  const std::vector<std::uint32_t>& takes);
     std::string_view targetsWord(const std::vector<std::uint32_t>& targets) const;

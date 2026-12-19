@@ -54,20 +54,23 @@ struct ApartCheck {
     std::string after = {};
 };
 
-// What an Op::tradePlaces exchanges, each place an addressOf, in the line's order.
+// What an Op::tradePlaces or Op::tradeWindows exchanges, each place an addressOf or a window, in the line's order.
 struct Trade {
     std::vector<InstructionId> places;
     // For each place, the number of the one whose old contents it gets.
     std::vector<std::uint32_t> takes;
-    // Two places each keeping what the line gives it, as no later one is the same place, yet taking from one place:
-    // its contents would be wanted twice, so the program stops, saying `said`.
+    // Two of them, the program stopping where they meet as said below.
     struct Stop {
         std::uint32_t first;
         std::uint32_t second;
         std::string said;
         base::Position at;
     };
+    // Two each keeping what the line gives it, as no later one is the same place, yet taking from one place: its
+    // contents would be wanted twice.
     std::vector<Stop> stops = {};
+    // Two windows sharing elements, yet not all of them.
+    std::vector<Stop> overlaps = {};
 };
 
 // The built-in maths functions an Op::maths computes (docs/design/maths.md).
@@ -135,6 +138,10 @@ enum class Op : std::uint8_t {
     // The places of Program::trades' `first` exchange what they hold, all read before any is written: no list is copied
     // or freed. Gives nothing.
     tradePlaces,
+    // The windows of Program::trades' `first` exchange their elements, position by position, as if all were read before
+    // any is written: nothing is copied to a list or freed. One taking from a window of another length stops the
+    // program at `at`, the `=`. Gives nothing.
+    tradeWindows,
     // Arithmetic on two values of the instruction's type, `first` and `second`. On whole numbers, a result that doesn't
     // fit and a whole zero divisor stop the program, at `at` (docs/design/numbers.md).
     add,

@@ -240,6 +240,9 @@ Meeting BodyChecker::sameRead(program::InstructionId left, program::InstructionI
         const Meeting list = sameRead({.value = one.first}, {.value = other.first});
         return list == Meeting::always ? sameRead({.value = one.second}, {.value = other.second}) : list;
     }
+    // `ships[0].points`.
+    case Op::tuplePart:
+        return one.second == other.second ? sameRead({.value = one.first}, {.value = other.first}) : Meeting::maybe;
     case Op::add:
     case Op::subtract:
     case Op::multiply:
@@ -272,6 +275,11 @@ bool BodyChecker::unchangedBetween(program::InstructionId left, program::Instruc
     for (std::uint32_t index = std::min(left.value, right.value) + 1; index < std::max(left.value, right.value);
          ++index) {
         const program::Instruction& between = body().instructions[program::InstructionId{.value = index}];
+        // A window written on the line, kept in a local of its own, changes nothing else.
+        if (between.op == Op::writeLocal &&
+            body().instructions[program::InstructionId{.value = between.second}].op == Op::listWindow) {
+            continue;
+        }
         if (between.type == Type::nothing || between.op == Op::addressOf) {
             return false;
         }
