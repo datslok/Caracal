@@ -1,6 +1,6 @@
 # How a table of every combination stays affordable
 
-Research for the every-use table's growth, lines × uses² × places² (`docs/architecture/testing.md`), after a reviewer suggested grouping its cases by their ownership relationship. Checked Dec 18 2026 through a web search's summaries, not by reading the papers themselves.
+Research for the every-use table's growth, lines × uses² × places² (`docs/architecture/every-use.md`), after a reviewer suggested grouping its cases by their ownership relationship. Checked Dec 18 2026 through a web search's summaries, not by reading the papers themselves.
 
 | Way | What it says | For the every-use table |
 |---|---|---|
