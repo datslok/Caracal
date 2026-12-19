@@ -33,8 +33,8 @@ const char* opName(Op op) {
         return "lookAtPart";
     case Op::lookAtResult:
         return "lookAtResult";
-    case Op::swapPlaces:
-        return "swapPlaces";
+    case Op::tradePlaces:
+        return "tradePlaces";
     case Op::checkWindowsApart:
         return "checkWindowsApart";
     case Op::appendToList:

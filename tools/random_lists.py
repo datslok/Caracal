@@ -996,7 +996,7 @@ class GridMaker(Maker):
         g, h, a, n = self.grid(), self.grid(), self.row(), self.digit()
         i, j = self.digit() % 3, self.digit() % 3
         with self.with_row(g, i):
-            kind = self.random.choice(["rows", "rows", "variable", "look", "beside", "replaced"])
+            kind = self.random.choice(["rows", "rows", "variable", "look", "beside", "replaced", "circle"])
             if kind == "variable":
                 self.put(self.random.choice([f"{g}[{i}], {a} = {a}, {g}[{i}]", f"{a}, {g}[{i}] = {g}[{i}], {a}"]))
                 self.put(f"{a}.append({n})")
@@ -1013,6 +1013,16 @@ class GridMaker(Maker):
                     self.put(f"{k}, {h}[{k}], {a}, {h}[{k} + 1] = len({a}), {h}[{k} + 1], [{n}], {h}[{k}]",
                              f"{k}, {h}[{j}], {a}, {h}[{j + 1}] = len({a}), {h}[{j + 1}], [{n}], {h}[{j}]")
                     self.put(f"print({k})")
+                elif kind == "circle" and (g, i) != (h, j + 1):
+                    # The first two may be one row, as numbers end the same there; a variable between them may not.
+                    k = self.new_name("k")
+                    self.put(f"{k} := {j}")
+                    places = [f"{g}[{i}]", f"{h}[{k}]", f"{h}[{k} + 1]"]
+                    if (g, i) != (h, j):
+                        places.append(a)
+                        self.random.shuffle(places)
+                    self.put(f"{', '.join(places)} = {', '.join(places[1:] + places[:1])}")
+                    self.put(f"print({a})")
                 elif kind == "replaced" and (g, i) != (h, j):
                     self.put(f"{g}[{i}], {h}[{j}] = [{n}, {n}], {a}")
                     self.put(f"{a} = [{n}]")
@@ -1801,8 +1811,10 @@ class HolderMaker(Maker):
             if j == 1 and self.chance(0.5):
                 trade = self.random.choice([(f"fleet[{i}]", f"fleet[{i + 1}]"),
                                             (f"fleet[{i}].points", f"fleet[{i + 1}].points")])
-            one, other = self.random.sample(trade, 2)
-            self.put(f"{one}, {other} = {other}, {one}")
+            if self.chance(0.3):
+                trade = self.random.choice([(f"fleet[{i}]", "s", "u"), (f"fleet[{i}].points", a, f"{s}.points")])
+            places = self.random.sample(trade, len(trade))
+            self.put(f"{', '.join(places)} = {', '.join(places[1:] + places[:1])}")
             self.put(f"print(fleet, {s}, {a})")
 
     def show(self):

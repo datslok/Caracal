@@ -406,8 +406,8 @@ llvm::Value* BodyLowerer::lowerInstruction(const program::Instruction& instructi
     case Op::checkWindowsApart:
         checkWindowsApart(instruction);
         return nullptr;
-    case Op::swapPlaces:
-        swapPlaces(instruction);
+    case Op::tradePlaces:
+        tradePlaces(parts.program.trades[instruction.first]);
         return nullptr;
     case Op::inRange:
         return inRange(instruction);
@@ -581,21 +581,52 @@ void BodyLowerer::checkWindowsApart(const program::Instruction& instruction) {
     enter(fine);
 }
 
-// Both are read before either is written, so one place given twice keeps what it holds.
-void BodyLowerer::swapPlaces(const program::Instruction& instruction) {
-    const Type type = typeOfValue(instruction.first);
-    llvm::Value* one = valueOf(instruction.first);
-    llvm::Value* other = valueOf(instruction.second);
-    if (parts.types.isLarge(type)) {
-        llvm::Value* kept = newPlace(type);
-        store(one, type, kept);
-        store(other, type, one);
-        store(kept, type, other);
-        return;
+// Every place is read before any is written, so places found to be one end as numbers would: the last written stays.
+void BodyLowerer::tradePlaces(const program::Trade& trade) {
+    stopWhereTradeMeets(trade);
+    std::vector<llvm::Value*> taken;
+    for (const std::uint32_t from : trade.takes) {
+        const Type type = typeOfValue(trade.places[from].value);
+        llvm::Value* place = valueOf(trade.places[from].value);
+        if (!parts.types.isLarge(type)) {
+            taken.push_back(load(type, place));
+            continue;
+        }
+        // The first is written before any other changes, so it needs no copy.
+        llvm::Value* kept = taken.empty() ? place : newPlace(type);
+        if (kept != place) {
+            store(place, type, kept);
+        }
+        taken.push_back(kept);
     }
-    llvm::Value* kept = load(type, one);
-    store(load(type, other), type, one);
-    store(kept, type, other);
+    for (std::size_t index = 0; index < taken.size(); ++index) {
+        const std::uint32_t place = trade.places[index].value;
+        store(taken[index], typeOfValue(place), valueOf(place));
+    }
+}
+
+// Costs a few comparisons, and only where the positions are known while running (Trade::Stop).
+void BodyLowerer::stopWhereTradeMeets(const program::Trade& trade) {
+    const auto isOnePlace = [&](std::uint32_t one, std::uint32_t other) -> llvm::Value* {
+        const std::uint32_t first = trade.places[one].value;
+        const std::uint32_t second = trade.places[other].value;
+        return typeOfValue(first) == typeOfValue(second) ? builder.CreateICmpEQ(valueOf(first), valueOf(second))
+                                                         : builder.getFalse();
+    };
+    const auto staysWritten = [&](std::uint32_t index) {
+        llvm::Value* stays = builder.getTrue();
+        for (std::uint32_t later = index + 1; later < trade.places.size(); ++later) {
+            stays = builder.CreateAnd(stays, builder.CreateNot(isOnePlace(index, later)));
+        }
+        return stays;
+    };
+    for (const program::Trade::Stop& stop : trade.stops) {
+        llvm::Value* bothStay = builder.CreateAnd(staysWritten(stop.first), staysWritten(stop.second));
+        llvm::Value* wantedTwice = isOnePlace(trade.takes[stop.first], trade.takes[stop.second]);
+        llvm::BasicBlock* fine = startFailure(builder.CreateAnd(wantedTwice, bothStay));
+        parts.runtime.samePlace(builder, stop.said, place(stop.at));
+        enter(fine);
+    }
 }
 
 llvm::BasicBlock* BodyLowerer::startFailure(llvm::Value* failed) {

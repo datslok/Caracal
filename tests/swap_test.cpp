@@ -247,6 +247,131 @@ print(own.cell.d, ships[0].cell.d, kept.d)
     CHECK_EQUAL(output, "2 1 1\n2 3 3\n");
 }
 
+// Any number of places trade, in any order (the user's rule, docs/design/tuples.md); two found to be one only as the
+// program runs pass where numbers would end the same.
+TEST(rowsTradeInACircle) {
+    const ProgramRun run = buildAndRun("circleRows", R"(grid := [[1, 2], [3], [], [4, 5, 6]]
+grid[0], grid[1], grid[2] = grid[1], grid[2], grid[0]
+print(grid)
+grid[0], grid[1], grid[2] = grid[2], grid[0], grid[1]
+print(grid)
+i, j, k := 0, 1, 3
+grid[i], grid[j], grid[k] = grid[j], grid[k], grid[i]
+print(grid)
+grid[0], grid[1], grid[2], grid[last] = grid[last], grid[2], grid[0], grid[1]
+grid[1].append(7)
+print(grid)
+i, j, k = 1, 1, 3
+grid[i], grid[j], grid[k] = grid[j], grid[k], grid[i]
+print(grid)
+i, j, k = 0, 3, 3
+grid[i], grid[j], grid[k] = grid[j], grid[k], grid[i]
+print(grid)
+i, j, k = 2, 2, 2
+grid[i], grid[j], grid[k] = grid[j], grid[k], grid[i]
+print(grid)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, R"([[3], [], [1, 2], [4, 5, 6]]
+[[1, 2], [3], [], [4, 5, 6]]
+[[3], [4, 5, 6], [], [1, 2]]
+[[1, 2], [7], [3], [4, 5, 6]]
+[[1, 2], [4, 5, 6], [3], [7]]
+[[7], [4, 5, 6], [3], [1, 2]]
+[[7], [4, 5, 6], [3], [1, 2]]
+)");
+}
+
+// Variables, looks and parameters among the rows, and a number beside them.
+TEST(aCircleMixesRowsAndVariables) {
+    const ProgramRun run = buildAndRun("circleMixed", R"(grid := [[1], [2, 2], [3]]
+row := [7, 8]
+row, grid[0], grid[2] = grid[0], grid[2], row
+row.append(9)
+print(grid, row)
+first := mut grid[0]
+first, row, grid[1] = row, grid[1], first
+print(first, grid, row)
+n := 0
+grid[0], n, grid[1], grid[2] = grid[2], len(grid[0]), grid[0], grid[1]
+print(grid, n)
+empty := []
+other := []
+empty, other, grid[0] = other, grid[0], empty
+print(grid, empty, other)
+turned(mut a: List[i64], mut b: List[i64], mut c: List[i64]) :=
+    a, b, c = b, c, a
+mine, yours, theirs := [1], [2, 2], [3, 3, 3]
+turned(mine, yours, theirs)
+print(mine, yours, theirs)
+)");
+    CHECK_EQUAL(run.errors, "");
+    CHECK_EQUAL(run.output, R"([[3], [2, 2], [7, 8]] [1, 9]
+[1, 9] [[1, 9], [3], [7, 8]] [2, 2]
+[[7, 8], [1, 9], [3]] 2
+[[], [1, 9], [3]] [] [7, 8]
+[2, 2] [3, 3, 3] [1]
+)");
+}
+
+TEST(structsAndFieldsTradeInACircle) {
+    const std::string output = outputAtEveryLimit("circleStructs", R"(Ship := struct
+    id: i64
+    points: List[i64]
+ships := [Ship(1, [1]), Ship(2, [2, 2]), Ship(3, [])]
+own := Ship(4, [4])
+ships[0], ships[1], ships[2] = ships[2], ships[0], ships[1]
+print(ships[0], ships[1], ships[2])
+own, ships[0], ships[2] = ships[2], own, ships[0]
+print(own, ships[0], ships[1], ships[2])
+ships[0].points, own.points, ships[1].points = own.points, ships[1].points, ships[0].points
+print(own, ships[0], ships[1], ships[2])
+)");
+    CHECK_EQUAL(output, R"(Ship(id = 3, points = []) Ship(id = 1, points = [1]) Ship(id = 2, points = [2, 2])
+Ship(id = 2, points = [2, 2]) Ship(id = 4, points = [4]) Ship(id = 1, points = [1]) Ship(id = 3, points = [])
+Ship(id = 2, points = [1]) Ship(id = 4, points = [2, 2]) Ship(id = 1, points = [4]) Ship(id = 3, points = [])
+)");
+}
+
+// Numbers would leave one row twice and another nowhere, so the program stops (the user's rule).
+TEST(aTradeStopsWhereNumbersWouldDiffer) {
+    const std::string start = "grid := [[1], [2], [3]]\n";
+    const ProgramRun circle = buildAndRun("circleMeets", start + R"(i, j, k := 0, 1, 0
+grid[i], grid[j], grid[k] = grid[j], grid[k], grid[i]
+print(grid)
+)");
+    CHECK_EQUAL(circle.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(circle.output, "");
+    CHECK(circle.errors.starts_with(runtimeError("`grid[i]` and `grid[k]` are the same element", 3, 19)));
+    // Two trades on one line.
+    const ProgramRun pairs = buildAndRun("pairsMeet", start + R"(i, j, k, m := 0, 1, 0, 2
+grid[i], grid[j], grid[k], grid[m] = grid[j], grid[i], grid[m], grid[k]
+print(grid)
+)");
+    CHECK_EQUAL(pairs.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(pairs.output, "");
+    CHECK(pairs.errors.starts_with(runtimeError("`grid[i]` and `grid[k]` are the same element", 3, 19)));
+    // Four places found to be two, as in a swap.
+    const ProgramRun twice = buildAndRun("circleTwice", start + R"(i, j, k, m := 0, 1, 0, 1
+grid[i], grid[j], grid[k], grid[m] = grid[j], grid[k], grid[m], grid[i]
+print(grid)
+)");
+    CHECK_EQUAL(twice.errors, "");
+    CHECK_EQUAL(twice.output, "[[2], [1], [3]]\n");
+}
+
+// A loop's row is the second of the circle, then the third.
+TEST(aTradeStopsWhereALookMeetsAnother) {
+    const ProgramRun run = buildAndRun("looksMeet", R"(grid := [[1], [2], [3]]
+for row in mut grid do
+    row, grid[1], grid[2] = grid[1], grid[2], row
+    print(grid)
+)");
+    CHECK_EQUAL(run.exitCode, runtimeErrorExitCode);
+    CHECK_EQUAL(run.output, "[[2], [3], [1]]\n[[2], [1], [3]]\n");
+    CHECK(run.errors.starts_with(runtimeError("`row` and `grid[2]` are the same place", 3, 19)));
+}
+
 // The structs around the two places are checked once both have changed.
 TEST(swapChecksTheStructsAround) {
     const std::string start = R"(Crew := struct

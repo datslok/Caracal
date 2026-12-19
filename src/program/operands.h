@@ -87,10 +87,14 @@ void eachOperand(const Program& program, const Instruction& instruction, Visit v
     case Op::listWindow:
     case Op::writeWindow:
     case Op::fillWindow:
-    case Op::swapPlaces:
     case Op::checkWindowsApart:
         visit(instruction.first);
         visit(instruction.second);
+        return;
+    case Op::tradePlaces:
+        for (const InstructionId place : program.trades[instruction.first].places) {
+            visit(place.value);
+        }
         return;
     case Op::checkApart:
         visit(instruction.first);
